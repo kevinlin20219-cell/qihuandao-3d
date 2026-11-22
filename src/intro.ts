@@ -105,7 +105,7 @@ export function setupIntro() {
     tryEnter();
   };
   // 私有试玩页：开始画面右侧「第二章 · 灰盒试玩」（用户 11-10）。不放开场动画、不清第一章存档，加载好直接进第二章（main.ts 看 #chapter-2）
-  const ch2Btn = document.createElement('button'); ch2Btn.id = 'startCh2'; ch2Btn.textContent = '第二章 · 灰盒试玩 ›';
+  const ch2Btn = document.createElement('button'); ch2Btn.id = 'startCh2'; ch2Btn.textContent = '第二章 ›'; // 11-22 第二章已有完整场景，去掉「灰盒试玩」
   const ch2Base = 'z-index:40;padding:14px 18px;border-radius:14px;border:2px solid rgba(122,90,50,.8);background:rgba(246,239,220,.95);color:#24382b;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18)';
   const placeCh2 = () => { // 卡片右边放得下就放右边（竖直居中对齐卡片），放不下就放进卡片里「开始冒险」下面
     const r = card.getBoundingClientRect();
@@ -113,6 +113,10 @@ export function setupIntro() {
     else { ch2Btn.style.cssText = 'display:block;width:100%;margin-top:10px;' + ch2Base + ';box-shadow:none'; if (ch2Btn.previousElementSibling !== (fresh ?? startBtn)) (fresh ?? startBtn).after(ch2Btn); }
   };
   placeCh2(); addEventListener('resize', placeCh2); requestAnimationFrame(placeCh2);
+  { // 11-22 版本号：卡片右下角小字，用户一眼看出公网是不是最新
+    const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v125 · 11-22';
+    ver.style.cssText = 'position:absolute;right:16px;bottom:10px;font-size:12px;color:rgba(36,56,43,.45);pointer-events:none';
+    if (getComputedStyle(card).position === 'static') card.style.position = 'relative'; card.appendChild(ver); }
   // 进第二章不放剪纸动画（用户 11-10）：还没加载完就留在简介卡上显示进度，加载好直接进
   let ch2Chosen = false;
   const goCh2 = () => {
