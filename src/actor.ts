@@ -237,7 +237,7 @@ export class Actor {
     }
     A.cur = want;
     // 跑步：用户 2026-10-27 定为全速时 1.5 倍播放（跑速不变）；没跑满时按比例放慢
-    const ws = THREE.MathUtils.clamp(speed / A.refWalk, 0.5, 1.6), rs = THREE.MathUtils.clamp(RUN_PLAYBACK * speed / this.def.run, 0.6, RUN_PLAYBACK);
+    const ws = THREE.MathUtils.clamp(speed / A.refWalk, 0.5, 1.6), RP = RUN_PLAYBACK_BY[this.def.id] ?? RUN_PLAYBACK, rs = THREE.MathUtils.clamp(RP * speed / this.def.run, 0.6, RP);
     A.actions.walk.setEffectiveTimeScale(ws);
     A.actions.run.setEffectiveTimeScale(rs);
     if (O) for (const n of ['walk', 'run'] as const) O.masked[n].setEffectiveTimeScale(A.actions[n].getEffectiveTimeScale());
@@ -566,6 +566,9 @@ export class Actor {
 
 /** 跑步动作在全速时的播放倍率 */
 export const RUN_PLAYBACK = 1.5;
+/** 12-19 佑佑、北北的跑步片段步幅短，按 1.5 倍放脚明显往前滑（实测佑佑着地脚滑 1.85 m/s，北北 0.79 m/s）。
+ *  这两人单独加快播放，让步频和另外三人一样（一步循环约 0.31–0.34 秒），跑速不变。 */
+export const RUN_PLAYBACK_BY: Record<string, number> = { youyou: 2.0, beibei: 1.8 };
 
 /** 片段隐含的移动速度（m/s）：采样一个周期，取较低那只脚贴地时在角色前后方向的速度中位数 */
 export function impliedSpeed(model: THREE.Object3D, clip: THREE.AnimationClip): number {
