@@ -89,7 +89,7 @@ export function buildPoolRim(root: THREE.Object3D, stone: THREE.Material, boulde
   // 小卵石：散在外侧 0.2–1.2 m
   for (let i = 0; i < 44; i++) { const s = R() * 60, [x0, z0, nx, nz] = rimPoint(s, 0.6 + R() * 1.0, RC); add(x0 + nx * R() * 0.2, z0 + nz * R() * 0.2, 0.08 + R() * 0.08, 0.07 + R() * 0.05); }
 
-  const group = new THREE.Group(); group.name = 'ch2_pool_rim'; root.add(group);
+  const group = new THREE.Group(); group.name = 'ch2_pool_rim'; root.add(group); const extraMats: THREE.Material[] = [];
   const gateGroup = new THREE.Group(); gateGroup.name = 'ch2_pool_rim_gate'; group.add(gateGroup);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (const gateSet of [false, true]) for (let k = 0; k < 3; k++) {
@@ -103,15 +103,17 @@ export function buildPoolRim(root: THREE.Object3D, stone: THREE.Material, boulde
   if (boulder) {
     const bb = new THREE.Box3().setFromObject(boulder), size = bb.getSize(new THREE.Vector3()), base = Math.max(size.x, size.z) / boulder.scale.x;
     const spots: [number, number, number][] = [[X0 - 0.55, Z0 - 0.5, 1.3], [X1 + 0.55, Z0 - 0.5, 1.1], [X1 + 0.6, Z1 + 0.5, 1.25], [X0 - 0.6, Z1 + 0.55, 1.0], [36.6, Z0 - 0.75, 1.15], [42.6, Z1 + 0.75, 0.95]]; // 南边那块避开推石龟的站位 (39, 50.9)
+    let anchorMat: THREE.MeshStandardMaterial | null = null; // 环境评审：外包大石偏橙像海绵，和灰色中石混在一起不统一 → 压暗偏灰
     for (const [x, z, w] of spots) {
       const o = boulder.clone(); o.position.set(x, -0.12, z); o.rotation.set(0, R() * 6.28, 0); o.scale.setScalar(w / Math.max(base, 1e-3));
-      o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); group.add(o);
+      o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (!anchorMat) { anchorMat = (m.material as THREE.MeshStandardMaterial).clone(); anchorMat.color.multiply(new THREE.Color(0.78, 0.76, 0.72)); } m.material = anchorMat; } }); group.add(o);
     }
+    if (anchorMat) extraMats.push(anchorMat);
   }
   return {
     group, count: pl.length,
     setGateOpen(open: boolean) { gateGroup.visible = !open; },
     // 锚石的几何体和材质是和河边大石共用的，不在这里释放
-    dispose() { group.removeFromParent(); for (const g of geos) g.dispose(); mat.dispose(); group.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); }); },
+    dispose() { group.removeFromParent(); for (const g of geos) g.dispose(); mat.dispose(); for (const m of extraMats) m.dispose(); group.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose(); }); },
   };
 }

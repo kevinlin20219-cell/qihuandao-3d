@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { Actor } from '../actor';
 import { gripBar, releaseGrip, type GripStats } from './ch2_grip';
 import { BRACE, LEVER } from './chapter2_rescue_kit';
+import { waterStain } from './ch2_envfix';
 
 const PIV = new THREE.Vector3(LEVER.x - 0.52, 0.28, LEVER.z); // 拉杆转轴（佑佑站在 LEVER，面朝 -x）
 // 12-19 两份评审后重算：佑佑 pry 动作里手在身前 0.18–0.30 m、高 0.65–0.75 m，手臂只有 0.23 m。
@@ -52,6 +53,8 @@ export class Ch2Posts {
 
   /** 12-19 Blender 做的拉杆（石座 + 杆）。材质按名字换成游戏里已有的（木纹、石头、铁件），GLB 里不带贴图 */
   setLeverModels(base: THREE.Object3D, pole: THREE.Object3D, mats: { wood?: THREE.Material | null; stone?: THREE.Material | null; iron?: THREE.Material | null }) {
+    // 练习石的石材在这里显得发白（拉杆石座离镜头近、受光面大），复制一份压暗
+    if (mats.stone) { const st = this.own((mats.stone as THREE.MeshStandardMaterial).clone()); st.color.multiplyScalar(0.72); mats = { ...mats, stone: st }; }
     const swap = (root: THREE.Object3D) => root.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = false;
       const n = (m.material as THREE.Material).name;
       const to = /wood/i.test(n) ? mats.wood ?? this.wood : /stone/i.test(n) ? mats.stone : /iron/i.test(n) ? mats.iron : null;
@@ -66,6 +69,9 @@ export class Ch2Posts {
   setBrace(scene: THREE.Object3D) {
     this.brace = scene; scene.position.copy(BRACE); scene.position.y = 0; scene.position.x += 0.5; scene.position.y = -0.2; this.group.add(scene); // 杆尾原在 1.06 m 高（到汤团下巴），整体再降 0.2 m 到胸口高；木板本来就有一截埋在地下 // 杆尾原本伸到汤团胸口里，整体往闸门挪 0.5 m（代码评审：0.32 还差 0.15–0.2）
     this.root.updateWorldMatrix(true, true);
+    // 12-19 美术评审：木板像一块独立的牌子 → 下沿 0.35 m 压暗偏绿成水渍带（木板材质和杆共用，复制一份只给木板）
+    { let stain: THREE.MeshStandardMaterial | null = null; scene.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh || !/sideboard|board_seam/i.test(m.name + (m.parent?.name ?? ''))) return;
+        if (!stain) { stain = this.own((m.material as THREE.MeshStandardMaterial).clone()); waterStain(stain, this.root.getWorldPosition(new THREE.Vector3()).y + 0.02, 0.35); } m.material = stain; }); }
     const pole = scene.getObjectByName('VIS_brace_pole') as THREE.Mesh | undefined;
     let mesh: THREE.Mesh | undefined = pole; if (pole && !pole.isMesh) pole.traverse((c) => { if (!mesh?.isMesh && (c as THREE.Mesh).isMesh) mesh = c as THREE.Mesh; });
     if (!mesh || !mesh.isMesh) return;
