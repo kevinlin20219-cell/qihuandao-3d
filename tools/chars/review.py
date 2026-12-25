@@ -7,7 +7,7 @@ def grid(v,rows,size):
         for c,(f,p,l,fov) in enumerate(q): f and f(); W.paste(Image.open(io.BytesIO(v.shot(None,*size,p,l,fov))),(c*size[0],r*size[1]))
     return W
 def run(src,out,ids,port=8911,extra=True):
-    os.makedirs(out,exist_ok=True); v=V(port=port); u=lambda k:f'new/{k}.glb' if src=='new' else f'old/{OLD[k]}.wasm'; v.load('_t','old/tangtuan_i1.wasm'); cl={}
+    os.makedirs(out,exist_ok=True); v=V(port=port); u=lambda k:f'new/{k}.glb' if src=='new' else f'old/{OLD[k]}.wasm'; v.load('_t','old/tangtuan_i1.wasm' if src!='new' else 'new/tangtuan.glb'); cl={}
     for k in dict.fromkeys(list(ids)+(IDS if extra else [])): cl[k]=v.load(k,u(k))['clips']
     P=lambda k,n,t:(lambda:v.pose(k,n,t,None if n in cl[k] else '_t'))
     for k in ids:

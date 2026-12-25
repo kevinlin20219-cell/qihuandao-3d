@@ -24,11 +24,20 @@ def bear(col='9a5a2c',mz='fff3e0',clover=False):
     return d
 circle=lambda a:np.ones(len(a))*.98
 def ball(c):
-    c.set_source_rgb(*hx('2b2f33')); c.paint(); _e(c,0,0,.90,.90,'fbfbf7')
-    def pent(x,y,r,ro):
-        t=ro+np.arange(5)*2*np.pi/5; c.new_path(); [c.line_to(x+r*np.cos(u),y+r*np.sin(u)) for u in t]; c.close_path()
-    c.save(); c.arc(0,0,.90,0,7); c.clip(); c.set_source_rgb(*hx('2b2f33')); pent(0,0,.33,np.pi/2); c.fill(); c.set_line_width(.055)
-    for k in range(5): t=np.pi/2+k*2*np.pi/5; pent(np.cos(t)*.90,np.sin(t)*.90,.30,t+np.pi); c.fill(); c.move_to(np.cos(t)*.32,np.sin(t)*.32); c.line_to(np.cos(t)*.62,np.sin(t)*.62); c.stroke(); u=t+np.pi/5; [ (c.move_to(np.cos(u)*.60,np.sin(u)*.60),c.line_to(np.cos(w)*.70,np.sin(w)*.70),c.stroke()) for w in(u-.36,u+.36)]; c.move_to(np.cos(u)*.60,np.sin(u)*.60); c.line_to(np.cos(u)*.92,np.sin(u)*.92); c.stroke()
+    "真正的截角二十面体正投影：黑五边形 + 连到边的缝线"
+    g=(1+5**.5)/2; V=np.array([(0,a,b*g) for a in(-1,1) for b in(-1,1)]+[(a,b*g,0) for a in(-1,1) for b in(-1,1)]+[(b*g,0,a) for a in(-1,1) for b in(-1,1)],float); V/=np.linalg.norm(V[0]); z=V[np.argmax(V@[0,.0,1.])]; x=np.cross([0,1.,0],z); x/=np.linalg.norm(x); y=np.cross(z,x); V=V@np.stack([x,y,z],1); nb=[[k for k in range(12) if k!=i and np.linalg.norm(V[i]-V[k])<1.1] for i in range(12)]; un=lambda p:p/np.linalg.norm(p); R=.90
+    c.set_source_rgb(*hx('2b2f33')); c.paint(); _e(c,0,0,R,R,'fbfbf7'); c.save(); c.arc(0,0,R,0,7); c.clip(); c.set_source_rgb(*hx('2b2f33')); c.set_line_width(.046); c.set_line_cap(1)
+    for i in range(12):
+        for k in nb[i]:
+            if k>i:
+                a,b=un(V[i]*2+V[k]),un(V[i]+V[k]*2); Q=[un(a*(1-t)+b*t) for t in np.linspace(0,1,9)]; Q=[p for p in Q if p[2]>-.06]
+                if len(Q)>1: c.new_path(); c.move_to(Q[0][0]*R,Q[0][1]*R); [c.line_to(p[0]*R,p[1]*R) for p in Q[1:]]; c.stroke()
+        if V[i][2]>-.30:
+            z=V[i]; u=un(V[nb[i][0]]-z*(V[nb[i][0]]@z)); w=np.cross(z,u); ps=sorted([un(z*2+V[k]) for k in nb[i]],key=lambda p:np.arctan2(p@w,p@u)); c.new_path(); st=True
+            for a,b in zip(ps,ps[1:]+ps[:1]):
+                for t in np.linspace(0,1,7)[:-1]:
+                    p=un(a*(1-t)+b*t); q=p[:2]*R if p[2]>0 else p[:2]/max(np.hypot(*p[:2]),1e-6)*R*1.05; (c.move_to if st else c.line_to)(*q); st=False
+            c.close_path(); c.fill()
     c.restore()
 def compass(bg='fdf0d2',ink='23405e',red='e2452f',ring='f0a73a'):
     def d(c):

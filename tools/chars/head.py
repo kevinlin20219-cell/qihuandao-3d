@@ -157,7 +157,7 @@ class Hair:
         if N is None: N=N0 if N0 is not None else unit(P-s.C)
         elif np.ndim(N)==2 and len(N)!=n: N=unit(cat(N,n))
         pw=(root+(1-root)*ss(0,.35,t))*np.maximum(1-ss(blunt,1,t)**1.15*1.0,.0 if not blunt else 0)**tip if blunt else (root+(1-root)*ss(0,.38,t))*np.clip(1-t**2.4,0,1)**tip; pw=np.maximum(pw,.02)
-        m=sweep(P,prof,w*pw,th*(.35+.65*pw),N); s.id+=1; m[3][:,1]=m[3][:,1]*.98+s.id; s.L.append(m); return m
+        m=sweep(P,prof,w*pw,th*np.minimum(.35+.65*pw,.06+2.6*pw),N); s.id+=1; m[3][:,1]=m[3][:,1]*.98+s.id; s.L.append(m); return m
     def dome(s,end,h=.0,na=16,np_=56,k=.96,edge=-.006):
         p=np.linspace(0,360,np_,endpoint=False); e=end(p); t=np.linspace(0,1,na); A=t[:,None]*e[None]*k; hh=h+(edge-h)*ss(.80,1,t)[:,None]*np.ones(np_); P,N=s.pt(A,np.broadcast_to(p,A.shape),hh); v=P.reshape(-1,3); i=np.arange(na-1)[:,None]*np_+np.arange(np_)[None]; j=np.arange(na-1)[:,None]*np_+(np.arange(np_)[None]+1)%np_; f=np.concatenate([np.stack([i,j,j+np_],-1).reshape(-1,3),np.stack([i,j+np_,i+np_],-1).reshape(-1,3)]).astype(np.int32); n=N.reshape(-1,3); f=fixw(v,f,n); nn=normals(v,f); ps=np.where(p>180,360-p,p); s.L.append((v.astype(np.float32),nn,f,np.c_[np.repeat(t,np_),np.tile(ps/360*22,na)+.3])); return s
     def part(s,col,W=None,dens=.85,rough=.50,name='hair',tipc=None,L_=None,streak=1.,groove=1.):
