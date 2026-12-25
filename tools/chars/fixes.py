@@ -52,7 +52,7 @@ def belt(s,P,w,th,col,sel,n=30,off=.0012,name='belt',W=None,rough=.8,edge=.16):
     for it in range(4):
         d,q=T.query(P,k=14); w_=(1/(d+.003))*s.area[i][q]**.5; nn=unit((s.fn[i][q]*w_[...,None]).sum(1)); c_=(s.cen[i][q]*w_[...,None]).sum(1)/w_.sum(1)[:,None]; P=P+nn*(((c_-P)*nn).sum(1))[:,None]; P=np.c_[[np.convolve(np.pad(P[:,k],2,'edge'),np.ones(5)/5,'valid') for k in range(3)]].T; nn=unit(np.c_[[np.convolve(np.pad(nn[:,k],2,'edge'),np.ones(5)/5,'valid') for k in range(3)]].T)
     P=P+nn*off; c0=hx(col) if isinstance(col,str) else np.asarray(col); s.add(part(name,sweep(P,np.array([[-1,-.6],[-1,.5],[-.7,1],[.7,1],[1,.5],[1,-.6]],float),w/2,th,nn),lambda q:(tone(q,c0,.05),rough),W or s.nearW(sel,all_=True),dens=1.,ao=.4,cast=False)); return P,nn
-def straps(s,path,w,col,dark,sel,sides=(-1,1),mir=False,buck=(.36,),zc=.02,th=.0034,drop=.004,W=None,floor=None,cap=False,hug=False,name='strap2'):
+def straps(s,path,w,col,dark,sel,sides=(-1,1),mir=False,buck=(.36,),zc=.02,th=.0034,drop=.004,W=None,floor=None,cap=False,hug=False,sink=(),name='strap2'):
     "背包带整条重做：从帽兜下面出来，经过胸前、绕到腋下接回背包。path=[(绕身角度, 高[, 半径])]；半径取衣服表面最外一层，旧肩带的凸起压平到带子下面。buck：扣子在全长的什么位置"
     c0,c1=hx(col),hx(dark); i=np.nonzero(sel)[0]; Q=s.cen[i]; W=W or s.nearW(sel,all_=True); pr=np.array([[-1,-.8],[-1,.35],[-.80,1],[.80,1],[1,.35],[1,-.8]],float); pa=np.array([(*p,0)[:3] for p in path],float); n=48
     for sg in sides:
@@ -63,7 +63,7 @@ def straps(s,path,w,col,dark,sel,sides=(-1,1),mir=False,buck=(.36,),zc=.02,th=.0
             if m.sum()>3: r[k]=np.percentile(rr[m],85)-drop
             if floor is not None:
                 t=np.linspace(.20,.07,131); d=floor.d(np.c_[np.sin(q)*t,0*t+y,zc+np.cos(q)*t]); h=np.nonzero(d<0)[0]; r[k]=np.nanmax([r[k],t[h[0]]+(.0060 if hug else .0015) if len(h) else np.nan,.08])
-        g=~np.isnan(r); r=np.interp(np.arange(n),np.nonzero(g)[0],r[g]); hi=np.convolve(np.pad(r,4,'edge'),np.ones(9)/9,'valid'); r=np.where(fr>.5,r,np.maximum(r,hi))+.0035*ss(A[0,1]-.075,A[0,1]-.030,A[:,1])*(1-ss(A[0,1]-.016,A[0,1]-.002,A[:,1])); r=np.convolve(np.pad(r,5,'reflect',reflect_type='odd'),np.ones(11)/11,'valid'); r=r+.0100*ss(42,54,A[:,0])*ss(96,74,A[:,0]); q=np.radians(A[:,0])*sg; P=np.c_[s.x0+np.sin(q)*r,A[:,1],zc+np.cos(q)*r]; N=np.c_[np.sin(q),0*q+.12,np.cos(q)]
+        g=~np.isnan(r); r=np.interp(np.arange(n),np.nonzero(g)[0],r[g]); hi=np.convolve(np.pad(r,4,'edge'),np.ones(9)/9,'valid'); r=np.where(fr>.5,r,np.maximum(r,hi))+.0035*ss(A[0,1]-.075,A[0,1]-.030,A[:,1])*(1-ss(A[0,1]-.016,A[0,1]-.002,A[:,1])); r=np.convolve(np.pad(r,5,'reflect',reflect_type='odd'),np.ones(11)/11,'valid'); r=r+.0100*ss(42,54,A[:,0])*ss(96,74,A[:,0]); r[:len(sink)]-=np.array(sink); q=np.radians(A[:,0])*sg; P=np.c_[s.x0+np.sin(q)*r,A[:,1],zc+np.cos(q)*r]; N=np.c_[np.sin(q),0*q+.12,np.cos(q)]
         N[fr>.5]=N[fr>.5]+[0,.5,0]; T=cKDTree(P); ps=[]; w0=W(P); Wc=W if hug else lambda Q_,T=T,w0=w0:(lambda k:(w0[0][k],w0[1][k]))(T.query(np.asarray(Q_,float))[1])
         def rew(JI,JW,ids,v,w_,names,flip=False): # 带子底下的衣服跟带子走同一套权重，转肩膀时不会从带子边上咬出来
             sw=lambda n:n.replace('Left','#').replace('Right','Left').replace('#','Right'); ix={n:i for i,n in enumerate(names)}; q=v.copy(); 
