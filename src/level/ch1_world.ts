@@ -21,11 +21,12 @@ const CFG: EnvCfg = {
     paver0: { near: ['paver0'], max: 60, r: .6, kind: 'rock' }, paver1: { near: ['paver1'], max: 60, r: .6, kind: 'rock' }, paver2: { near: ['paver2'], max: 60, r: .6, kind: 'rock' },
     tstone: { near: ['tstone'], max: 45, r: .6, kind: 'rock' },
     grass: { near: ['grass'], max: 44, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
+    fern: { near: ['fern'], max: 42, r: .9, kind: 'leaf' }, bushA: { near: ['bushA'], max: 84, shadow: true, r: 1.2, kind: 'leaf' },
     grassT: { near: ['grassT'], max: 40, r: .8, kind: 'grass' }, // 高草画到 40 米（共用设置是 52），远处看不出来，省面
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
     maple: { near: ['maple', 'maple_b'], far: ['mapleF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, mapleF: { near: ['mapleF'], max: 400, r: 7, kind: 'leaf' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
-    berry: { near: ['berry'], max: 80, shadow: true, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 70, shadow: true, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 42, r: .7, kind: 'leaf' },
-    lupin: { near: ['lupin'], max: 48, r: .8, kind: 'leaf' }, foxg: { near: ['foxg'], max: 48, r: .9, kind: 'leaf' }, goldr: { near: ['goldr'], max: 48, r: .8, kind: 'leaf' }, pamp: { near: ['pamp'], max: 62, shadow: true, r: 1.6, kind: 'leaf' },
+    berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 66, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
+    lupin: { near: ['lupin'], max: 48, r: .8, kind: 'leaf' }, foxg: { near: ['foxg'], max: 48, r: .9, kind: 'leaf' }, goldr: { near: ['goldr'], max: 48, r: .8, kind: 'leaf' }, pamp: { near: ['pamp'], max: 58, r: 1.6, kind: 'leaf' },
     flO: { near: ['flO'], max: 40, r: .5, kind: 'leaf' }, flC: { near: ['flC'], max: 40, r: .5, kind: 'leaf' }, clov: { near: ['clov'], max: 24, r: .5, kind: 'leaf' },
     caps: { near: ['caps'], max: 24, r: .4, kind: 'leaf' }, fung: { near: ['fung'], max: 34, r: .6, kind: 'leaf' }, vfl: { near: ['vfl'], max: 60, r: 1.8, kind: 'leaf' },
   },
@@ -55,7 +56,7 @@ export class Ch1World extends EnvWorld {
   /** 远山调暖；山脊上的树画成一层淡淡的剪影，不再像贴上去的绿树 */
   private warmHills() {
     const h = this.group.getObjectByName('ch1w_hills') as THREE.Mesh | undefined, c = h?.geometry.attributes.color as THREE.BufferAttribute | undefined, z = [.80, .70, .47];
-    if (c) { const n = c.count / 3; for (let i = 0; i < c.count; i++) { const k = [.80, .70, .58][Math.min(2, Math.floor(i / n))]; c.setXYZ(i, c.getX(i) * 1.15 * (1 - k) + z[0] * k, c.getY(i) * (1 - k) + z[1] * k, c.getZ(i) * .8 * (1 - k) + z[2] * k); } c.needsUpdate = true; }
+    if (c) { const n = c.count / 3; for (let i = 0; i < c.count; i++) { const k = [.90, .72, .58][Math.min(2, Math.floor(i / n))]; c.setXYZ(i, c.getX(i) * 1.15 * (1 - k) + z[0] * k, c.getY(i) * (1 - k) + z[1] * k, c.getZ(i) * .8 * (1 - k) + z[2] * k); } c.needsUpdate = true; }
     const w = this.named<THREE.MeshBasicMaterial>('hillwood'); if (w) { w.color.set(1, 1, 1); w.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(vec3(.47, .44, .26), vec3(.60, .54, .33), diffuseColor.g * 1.5);'); }; }
   }
   /** 石头的亮棱和凹处：按网格算每个点是凸是凹，写进遮蔽通道（凸棱亮、凹缝和底部暗），不加面 */
@@ -74,19 +75,21 @@ export class Ch1World extends EnvWorld {
   private paint() {
     const patch = (m: THREE.Material | null | undefined, V: [string, string][], F: [string, string][]) => { if (!m) return; const f0 = m.onBeforeCompile; const go = (src: string, L: [string, string][]) => { for (const [a, b] of L) { if (!src.includes(a)) console.warn('第一章着色补丁没对上：', a.slice(0, 60)); src = src.replace(a, () => b); } return src; }; m.onBeforeCompile = (s, r) => { f0.call(m, s, r); s.vertexShader = go(s.vertexShader, V); s.fragmentShader = go(s.fragmentShader, F); }; };
     // 树叶：每片叶子的随机明暗收小；整棵树上下分出两大块：顶上暖亮、底下冷暗；离镜头很近的叶子压暗，当前景
-    const L: [string, string][] = [['mix(vec3(.62, .86, .78), vec3(.96, 1.0, .74), vH) * (.86 + .26 * vC.b)', 'mix(vec3(.74, .92, .84), vec3(1.0, .98, .76), vH) * (.95 + .09 * vC.b) * mix(vec3(.50, .72, .82), vec3(1.20, 1.07, .80), smoothstep(.30, .88, vC.r)) * mix(.62, 1., smoothstep(1.8, 6.5, length(vViewPosition)))']];
+    const L: [string, string][] = [['mix(vec3(.62, .86, .78), vec3(.96, 1.0, .74), vH) * (.86 + .26 * vC.b)', 'mix(vec3(.74, .92, .84), vec3(1.0, .98, .76), vH) * (.95 + .09 * vC.b) * mix(vec3(.62, .84, .90), vec3(1.20, 1.07, .80), smoothstep(.30, .88, vC.r)) * mix(.80, 1., smoothstep(1.8, 6.5, length(vViewPosition)))'],
+      ['float aoV = vC.r * vC.r * 1.15;', 'float aoV = .13 + vC.r * vC.r * 1.04;']];
     patch(this.leafMat, [], L); patch(this.woodMat, [], L);
     // 草：根部接近地面色，只亮草尖；逆光只透草尖；脚边的草压暗
-    patch(this.named('grass'), [['vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.90, 1.09 + vG * .30, t) * (.92 + .16 * vH);', 'float t2 = t * t; vGC = grassCol(tin, mac, mac2, .40 + t2 * (.17 + .10 * vC.b)) * mix(.86, 1.10 + vG * .22, t2) * (.95 + .10 * vH) * mix(.84, 1., smoothstep(2.2, 6.5, distance(instanceMatrix[3].xyz, uCamL)));']],
+    patch(this.named('grass'), [['vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.90, 1.09 + vG * .30, t) * (.92 + .16 * vH);', 'float t2 = t * t; vGC = grassCol(max(tin, vec3(.94, .97, .80)), mac, mac2, .40 + t2 * (.17 + .10 * vC.b)) * mix(.86, 1.10 + vG * .22, t2) * (.95 + .10 * vH) * mix(.84, 1., smoothstep(2.2, 6.5, distance(instanceMatrix[3].xyz, uCamL)));']],
       [['vec3(1.0, 1.15, .55) * uSunC * (.04 + .5 * bk) * vC.a', 'vec3(.96, 1.02, .50) * uSunC * (.02 + .50 * bk) * vC.a * vC.a * vC.a']]);
     // 石头：三档颜色（冷暗的底、暖灰的面、亮棱），朝天的面偏亮；苔藓边缘打碎，不再像盖了块毯子
     patch(this.rockMat, [], [['rk = .62 + (rk - .62) * .55; vec3 c = mix(vec3(.075, .08, .08), mix(vec3(.45, .435, .39), vec3(.40, .44, .46), vH), clamp(rk * 1.35 - .12, 0., 1.)); c *= .82 + .4 * vC.r;',
-      'float rt = clamp(.50 + (rk - .61) * 1.45 + (nW.y - .35) * .20 + (vC.r - .62) * .95, 0., 1.); vec3 rm3 = mix(vec3(.355, .322, .262), vec3(.290, .310, .302), vH); vec3 c = rt < .5 ? mix(vec3(.150, .172, .182), rm3, rt * 2.) : mix(rm3, vec3(.660, .585, .440), rt * 2. - 1.); c *= mix(vec3(.94, 1.0, 1.04), vec3(1.07, 1.0, .90), mo);'],
-      ['c * vec3(1.40, 1.22, .98)', 'c * vec3(.80, .77, .70)'],
+      'float rt = clamp(.50 + (rk - .61) * 1.45 + (nW.y - .35) * .20 + (vC.r - .62) * .95, 0., 1.); vec3 rm3 = mix(vec3(.355, .322, .262), vec3(.290, .310, .302), vH); vec3 c = rt < .5 ? mix(vec3(.150, .172, .182), rm3, rt * 2.) : mix(rm3, vec3(.560, .495, .375), rt * 2. - 1.); c *= mix(vec3(.94, 1.0, 1.04), vec3(1.07, 1.0, .90), mo);'],
+      ['float aoV = vC.r;', 'float aoV = .22 + .78 * vC.r;'], ['c * vec3(1.40, 1.22, .98)', 'c * vec3(.74, .73, .68)'],
       ['smoothstep(.60, .74, nW.y * .80 + mo * .55 + (gr - .5) * .22 - .10)', 'smoothstep(.60, .72, nW.y * .58 + (mo - .5) * 1.05 + (gr - .5) * .55 + (rk - .61) * .60 + .26)']]);
     // 地面（崖壁的遮蔽最暗只到 .6，不再是一道黑口子）：路按 tint 图上色（中间亮、两边潮暗、落叶色块）；土、石、岩加一层细浮雕，斜阳下有手感；岩壁的层理打乱，不再是一条条重复的横纹
     patch(this.named('terrain'), [], [
       ['gAO = nao.b;', 'gAO = max(nao.b, mix(.36, .60, smoothstep(.75, .45, gN.y)));'], ['vec3 cb = ramp(', 'cs *= mix(vec3(1.), tin, .92); vec3 cb = ramp('],
+      ['wP = smoothstep(.32, .68, sp.r + (.45 - g) * .55 + (mac2 - .5) * .25)', 'wP = smoothstep(.36, .64, sp.r + (.45 - g) * .20 + (so - .57) * .55 + (mac2 - .5) * .25)'],
       ['float ly = vP.y * .92 + (mac2 - .5) * 2.6 + (mac - .5) * 1.3 + (rk2 - .6) * .35;', 'float ly = vP.y * .50 + (mac2 - .5) * 3.4 + (mac - .5) * 3.0 + (rk2 - .6) * 1.5;'],
       ['.35), .85);', '.35), .46);'],
       ['float rl = .60 + (rk2 - .60) * .55 + (rk - .60) * .22;', 'float rl = .56 + (rk2 - .60) * .95 + (rk - .60) * .50;'],
@@ -128,14 +131,16 @@ function waterfall(tex: THREE.Texture) {
   const g0 = new THREE.Group(); g0.name = 'ch1w_fall'; const nx = 12, ny = 34, X0 = -21, pos: number[] = [], uv: number[] = [], idx: number[] = [];
   // 两叠：崖口平流一段 → 落到半山的石台（y≈-4.3）→ 再落进河里（y=-11）；台子的位置按地形量出来的
   const prof = (t: number): [number, number, number] => { if (t < .14) return [-75.2 + t / .14 * 4.2, .98, 0]; if (t < .48) { const a = (t - .14) / .34; return [-71 + 2.1 * a ** .6, .95 - 5.2 * a ** 1.6, a]; } if (t < .56) { const a = (t - .48) / .08; return [-68.9 + .7 * a, -4.25 - .30 * a, .6]; } const b = (t - .56) / .44; return [-68.2 + 2.4 * b ** .6, -4.55 - 6.75 * b ** 1.5, b]; };
-  for (let l = 0; l < 2; l++) { const b = pos.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, t = j / ny, [z, y, a] = prof(t), w = 2.9 * (1 + t * .55 + l * .1);
+  for (let l = 0; l < 2; l++) { const b = pos.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, t = j / ny, [z, y, a] = prof(t), w = (2.5 + .5 * Math.sin(t * 9 + l)) * (1 + t * .62 + .55 * Math.exp(-(((t - .54) * 9) ** 2)) + l * .16);
       pos.push(X0 + (u - .5) * w, y - .10 * Math.abs(u - .5), z + (.28 * Math.sin(u * 9 + l * 2) + l * .3) * a); uv.push(u + l * 2, t); }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = b + j * (nx + 1) + i; idx.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const T = { value: 0 }, m = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true }); m.defines = { USE_UV: '' };
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { tWatN: { value: tex }, uT: T }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWatN; uniform float uT;').replace('#include <map_fragment>', `
-  float ly = step(1.5, vUv.x); float ux = vUv.x - ly * 2.; vec2 q = vec2(ux + ly * .41, vUv.y + ly * .23); float s1 = texture2D(tWatN, vec2(q.x * 1.3, q.y * .55 - uT * .34)).b, s2 = texture2D(tWatN, vec2(q.x * 3.1 + .3, q.y * .9 - uT * .55)).b, s = s1 * .6 + s2 * .4;
-  float t = vUv.y, ed = smoothstep(0., .10 + .10 * s, ux) * smoothstep(0., .10 + .10 * s, 1. - ux); diffuseColor.rgb = mix(vec3(.26, .38, .36), vec3(.86, .78, .62), smoothstep(.36, .66, s + t * .14)); diffuseColor.a = smoothstep(.30, .52, s + .20 - .10 * t - (1. - ed) * .34) * .95;`); };
+  float ly = step(1.5, vUv.x); float ux = vUv.x - ly * 2., t = vUv.y; vec2 q = vec2(ux + ly * .41, t + ly * .23); vec3 w1 = texture2D(tWatN, vec2(q.x * 1.1 + .1, q.y * .42 - uT * .30)).rgb, w2 = texture2D(tWatN, vec2(q.x * 3.4 + .3, q.y * .70 - uT * .52)).rgb, w3 = texture2D(tWatN, vec2(q.x * .55 + .6, q.y * .16 - uT * .05)).rgb; float s = w1.b * .55 + w2.b * .45;
+  // 一股一股的水：大缝隙慢慢挪、细水丝往下跑；越往下越散，石台那里（t≈.5）摊开一片白
+  float br = smoothstep(.10, .45, t) * (1. - .8 * exp(-pow((t - .52) * 14., 2.))); float ragged = .05 + .34 * w3.b * (.35 + .65 * t) * (.4 + 1.1 * w2.b); float ed = smoothstep(0., 1., ux / ragged) * smoothstep(0., 1., (1. - ux) / (ragged * 1.15)); float gap = smoothstep(.42, .56, w3.b + (w1.b - .5) * .55) * br;
+  float a = (s - .30) * 2.6 + .55 - gap * 1.15 - (1. - ed) * 1.5 + exp(-pow((t - .52) * 12., 2.)) * .5 + smoothstep(.86, 1., t) * .45; diffuseColor.a = clamp(a, 0., .96); diffuseColor.rgb = mix(vec3(.24, .38, .40), vec3(.80, .77, .66), smoothstep(.34, .70, s + .10 * t + .22 * exp(-pow((t - .52) * 12., 2.)) - gap * .12));`); };
   const f = new THREE.Mesh(g, m); f.renderOrder = 2; g0.add(f);
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(.5, 'rgba(255,255,255,.26)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
   const mt = new THREE.CanvasTexture(cv); mt.colorSpace = THREE.SRGBColorSpace; const sm = new THREE.SpriteMaterial({ map: mt, color: 0xfff0d2, transparent: true, opacity: .20, depthWrite: false }); // 水雾：离崖壁远一点、淡一点，不会被崖面切出一道道硬边
@@ -186,7 +191,7 @@ function applyLook(scene: THREE.Scene, Q: any) {
   for (const p of Q.composer?.passes ?? []) if ('threshold' in p && 'strength' in p) { p.threshold = .95; p.strength = .34; }
   Q.sunOff = SUN.toArray();
   scene.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight;
-    if (l.isDirectionalLight && l.castShadow) { l.shadow.normalBias = .05; l.shadow.radius = 2.2; l.color.setHex(0xffb352); l.intensity = 7.8; }
+    if (l.isDirectionalLight && l.castShadow) { l.shadow.normalBias = .05; l.shadow.radius = 2.2; l.color.setHex(0xffb352); l.intensity = 7.0; }
     if (h.isHemisphereLight) { h.color.setHex(0xc4d8dc); h.groundColor.setHex(0x8a7848); h.intensity = 1.0; } });
   if (f) { f.color.setRGB(.86, .70, .44); f.near = 13; f.far = 150; }
   r.toneMappingExposure = 1.07;
@@ -220,7 +225,7 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
         const m = r.material as THREE.MeshBasicMaterial; r.onBeforeRender = () => { m.opacity = Math.min(1, m.opacity * (r.name === 'glow' ? 1.1 : 1.75)); m.color.lerp(CREAM, .18); }; r.add(edge); });
       // 整章偏暖的调色（最后一道后期）：亮部偏金、暗部偏暖棕。第二章不管这几个数，所以按章节来回换
       const gu = (Q.composer?.passes ?? []).map((p: any) => p.uniforms).find((u: any) => u?.warmDark && u?.gold), g0 = gu && { gold: gu.gold.value.clone(), dark: gu.warmDark.value.clone(), sat: gu.sat.value, con: gu.uContrast.value }; let graded = false;
-      const grade = (on: boolean) => { if (!gu || on === graded) return; graded = on; if (on) { gu.gold.value.set(1.12, 1.03, .80); gu.warmDark.value.set(.000, .014, .020); gu.sat.value = 1.03; gu.uContrast.value = 1.08; } else { gu.gold.value.copy(g0.gold); gu.warmDark.value.copy(g0.dark); gu.sat.value = g0.sat; gu.uContrast.value = g0.con; } };
+      const grade = (on: boolean) => { if (!gu || on === graded) return; graded = on; if (on) { gu.gold.value.set(1.12, 1.03, .80); gu.warmDark.value.set(.010, .026, .034); gu.sat.value = 1.03; gu.uContrast.value = 1.08; } else { gu.gold.value.copy(g0.gold); gu.warmDark.value.copy(g0.dark); gu.sat.value = g0.sat; gu.uContrast.value = g0.con; } };
       let seen = -1; const old = scene.onBeforeRender;
       scene.onBeforeRender = function (this: unknown, ...a: any[]) { (old as any).apply(scene, a);
         const on = Q.game.chapter === 'ch1'; w.group.visible = on; level.water.visible = on; grade(on); if (!on) return;

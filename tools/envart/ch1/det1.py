@@ -13,8 +13,8 @@ g0=cv2.resize(old[...,2],(N,N),interpolation=cv2.INTER_CUBIC); cl=pn(14,5,3); g=
 b1=pn(4,101,4); b2=pn(18,102,3); s=.55+.13*b1+.07*b2
 sl=np.zeros((N,N),np.float32)   # 扁刷子横着抹出来的土面
 for _ in range(2600):
-  x,y=R.random(2)*N; a=R.normal(.35,.5); l=R.uniform(60,210); h=R.uniform(10,30); d=np.array([np.cos(a),np.sin(a)]); q=np.array([-d[1],d[0]]); t=np.linspace(-1,1,9); e=np.sqrt(np.clip(1-t**2,0,1)); P=np.concatenate([[np.array([x,y])+d*l*.5*u+q*h*.5*v for u,v in zip(t,e)],[np.array([x,y])+d*l*.5*u-q*h*.5*v for u,v in zip(t[::-1],e[::-1])]]); wrap_poly(sl,P,R.uniform(-1,1))
-s+=.075*w(sl,2.2)
+  x,y=R.random(2)*N; a=R.random()*3.1416; l=R.uniform(50,150); h=R.uniform(22,60); d=np.array([np.cos(a),np.sin(a)]); q=np.array([-d[1],d[0]]); t=np.linspace(-1,1,9); e=np.sqrt(np.clip(1-t**2,0,1)); P=np.concatenate([[np.array([x,y])+d*l*.5*u+q*h*.5*v for u,v in zip(t,e)],[np.array([x,y])+d*l*.5*u-q*h*.5*v for u,v in zip(t[::-1],e[::-1])]]); wrap_poly(sl,P,R.uniform(-1,1))
+s+=.045*w(sl,6)
 gm=ss(.10,.62,pn(6,103,3)); st=s.copy(); stones(st,None,1500,5,24,.58,.90,24,1.05); s=s*(1-gm)+st*gm    # 小石子只在一片一片的地方有
 LM=pn(5,104,3)
 for _ in range(1500):  # 落叶碎屑：成片，亮暗都有
