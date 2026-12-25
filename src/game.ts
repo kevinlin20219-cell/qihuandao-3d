@@ -2,6 +2,8 @@ import { readChapter, writeChapter, clearChapter, type ChapterId } from './runti
 import { buildChapter2Shell, type Ch2Shell } from './level/chapter2_shell';
 import type { Ch2Tracks } from './level/chapter2_tracks';
 import { Ch2Play } from './level/chapter2_play';
+import { buildChapter3Shell, type Ch3Shell } from './level/chapter3_shell';
+import { Ch3Play } from './level/chapter3_play';
 import { alignBridgeGrip, bridgeRailPoint } from './codex/bridge_grip_ik';
 import { setVineProgress } from './scene_manifest';
 import * as THREE from 'three';
@@ -137,6 +139,9 @@ export class Game {
   ch2Time = 0;
   /** 第二章整章玩法（C3–C10），见 level/chapter2_play.ts */
   ch2Play: Ch2Play | null = null;
+  /** 第三章：灰盒地图和整章玩法，见 level/chapter3_play.ts */
+  ch3: Ch3Shell | null = null;
+  ch3Play: Ch3Play | null = null;
   /** 测试和旧代码用：第二章进度、线索、对岸伙伴 */
   get ch2Stage() { return this.ch2Play?.s.stage ?? 'tracks'; }
   get ch2Tracks(): Ch2Tracks | null { return this.ch2Play?.tracks ?? null; }
@@ -161,6 +166,7 @@ export class Game {
   save() {
     if (this.noSave) return; // ?jump 测试时不覆盖孩子的存档
     if (this.chapter === 'ch2') { this.ch2Play?.save(); return; } // 第二章独立存档段，不碰第一章的
+    if (this.chapter === 'ch3') { this.ch3Play?.save(); return; }
     writeChapter('ch1', { stage: this.stage, cp: this.cp, leaves: this.leaves, time: this.time, falls: this.falls, gate: this.gateOpen, bag: this.bag, got: this.level.pickups.filter((pk) => pk.taken).map((pk) => pk.id), rope: this.level.ropeclipFix.fixed } satisfies Save as unknown as Record<string, unknown>); // B1：版本化存档（runtime/chapter_save.ts）
   }
   /** 只清当前章节的存档段：在第二章里「从头再玩」不能把第一章的进度清掉 */
@@ -200,7 +206,13 @@ export class Game {
     this.cinematic = null; this.shout = null; this.observing = false; this.pickSlide = null; this.respawning = 0; this.ui.fade(false);
     this.ui.clearLines(); this.ui.countEnd(); this.ui.hold(null, 0); this.ui.xray(null); this.ui.warn(false); this.ui.observe(false); this.ui.crosshair(false);
     for (const a of Object.values(this.actors)) { a.goal = null; a.holding = false; }
-    if (id === 'ch2') {
+    this.leaveChapter();
+    if (id === 'ch3') {
+      this.ch3 = buildChapter3Shell(this.scene, this.ph);
+      this.chapter = 'ch3';
+      this.ch3Play = new Ch3Play(this);
+      this.save();
+    } else if (id === 'ch2') {
       this.ch2 = buildChapter2Shell(this.scene, this.ph);
       this.chapter = 'ch2';
       const s = readChapter('ch2'); this.ch2Time = s && typeof s.time === 'number' ? s.time : 0; this.ch2Cp = 'A_entry';
@@ -210,15 +222,19 @@ export class Game {
       this.save();
     } else {
       this.chapter = 'ch1';
-      this.ch2Play?.save(); // 离开前把第二章用时等写进存档（里程碑之间的时间也不丢）
-      this.ch2Play?.dispose(); this.ch2Play = null;
-      this.ch2?.dispose(); this.ch2 = null;
-      this.squad = CHAPTER1_SQUAD.slice(); if (!this.squad.includes(this.active)) this.active = this.squad[0];
       this.ui.party(this.squad, this.active); this.ui.leaves(this.leaves); this.ui.bag(this.bag.map((i) => ITEMS[i])); // 回第一章：背包换回第一章的东西
       this.respawnAll();
       this.ui.objective(OBJECTIVES[this.stage]);
       this.save(); // 第一章的状态在第二章期间没动过，按原样写回，同时把「当前章节」改回第一章
     }
+  }
+
+  /** 离开第二、三章：先存档（里程碑之间的时间也不丢），再整章释放，队伍换回最初三人 */
+  private leaveChapter() {
+    if (this.chapter === 'ch1') return;
+    this.ch2Play?.save(); this.ch2Play?.dispose(); this.ch2Play = null; this.ch2?.dispose(); this.ch2 = null;
+    this.ch3Play?.save(); this.ch3Play?.dispose(); this.ch3Play = null; this.ch3?.dispose(); this.ch3 = null;
+    this.squad = CHAPTER1_SQUAD.slice(); if (!this.squad.includes(this.active)) this.active = this.squad[0];
   }
 
   /** 第二章的主循环全部交给 Ch2Play（走、换队、各段玩法、提示、笔记） */
@@ -231,6 +247,7 @@ export class Game {
   // ---------- 主循环 ----------
   update(dt: number, t: number, camYaw: number, camFwd: THREE.Vector3) {
     if (this.chapter === 'ch2') return this.updateCh2(dt, t, camYaw);
+    if (this.chapter === 'ch3') { this.ch3Play?.update(dt, t, camYaw); this.ch3?.update(dt, t); return; }
     this.time += dt; this.stageT += dt;
     if (this.stage >= Stage.Inspect) this.level.roam?.releaseBoulder(this.ph); // 巨石推走以后，坡两侧可以走
     const inp = this.input;
