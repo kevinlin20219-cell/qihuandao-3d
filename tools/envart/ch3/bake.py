@@ -96,7 +96,7 @@ own('flag3',-4.5,25); own('wreck3',-8.5,-22,y=-.35,yaw=-.80)
 from scipy.ndimage import gaussian_filter as gf_
 RB=np.random.default_rng(303); gz_,gx_=np.gradient(gf_(H,2),C); st_=np.hypot(gx_,gz_); B0=[]; BX=np.array([(a,b,c) for a in(-.95,0,.95) for b in(-.6,0,.6) for c in(-.55,0,.55)]); SX=np.array([(a,b,c) for a in(-1.6,0,1.6) for b in(-1.1,0,1.1) for c in(-.45,0,.45)])
 wall=(slope>.95)&(H>-.3)&(sd>.2)&(sd<34)&(dw>14)&on
-for kind,Q_,em_,L_ in(('slab',SX,.30,((60,2.3,3.7),(56,1.4,2.2))),('block',BX,.60,((60,2.1,3.5),(110,1.2,2.0),(30,.8,1.1)))):
+for kind,Q_,em_,L_ in(('slab',SX,.30,((60,2.3,3.7),(56,1.4,2.2))),('block',BX,.60,((60,2.1,3.5),(110,1.3,2.1)))):
   for n_k,s0,s1 in L_:
     w_=wall*np.clip(st_,0,2.5)*np.sqrt(1+st_**2)*ss(40,18,np.minimum(dw,40)-14+8); w_=wall*np.clip(st_,0,2.5); cp=w_.ravel().cumsum(); k=0
     if cp[-1]<=0: break
@@ -142,7 +142,7 @@ for k in range(26):
   if abs(x-8)<1.4: continue
   P['bushA' if k%2 else 'bushB'].append([x,float(hy(x,z)[0])-.08,z,RB.random()*6.28,RB.uniform(.8,1.5),RB.random()])
 for t_ in('rock0','rock1','rock2','rock3','rock4','pebb','grassT','reed','block'): P[t_]=[q for q in P.get(t_,[]) if not(abs(q[0]-7)<5.4 and -76<q[2]<-62.9+.4*(t_ in('grassT','pebb')))]   # 星光路上不留半截石头和断草
-for dx,dz,s_,k in((-.46,.10,.50,1),(.62,.12,.66,3),(.12,.38,.44,3),(1.05,-.22,.50,1),(-.72,-.34,.36,1),(.1,-.6,.6,3)): P[f'rock{k}'].append([11+dx,-.30,-65.9+dz,RB.random()*6.28,s_,RB.random()])      # 石碑脚下一圈石头：不再尖着一个角悬在水上
+for dx,dz,s_,k in((-.46,.10,.50,1),(.62,.12,.66,3),(.12,.38,.44,3),(1.05,-.22,.50,1),(-.72,-.34,.36,1),(.1,-.6,.6,3)): P[f'rock{k}'].append([11+dx,-.32-.32*s_,-65.9+dz,RB.random()*6.28,s_,RB.random()])      # 石碑脚下一圈石头：不再尖着一个角悬在水上
 scatter('rock1',26,((sd>-.45)&(sd<.25)&(dw>.3)&(dw<1.5)&(np.abs(XX-8)>1.6))*1.,.26,.56,1.1,dy=-.20); scatter('rock3',26,((sd>-.45)&(sd<.25)&(dw>.3)&(dw<1.5)&(np.abs(XX-8)>1.6))*1.,.24,.5,1.1,dy=-.18)      # 可走区外沿的岸边多压几块石头：盖住直边
 for x,z,s_,k in((9.9,-40.95,.34,1),(10.5,-41.1,.24,3),(11.0,-40.8,.42,3),(12.3,-41.0,.30,1),(5.6,-40.95,.36,3),(4.9,-41.1,.26,1),(12.6,-64.3,.52,1),(13.3,-64.1,.36,3),(12.0,-64.5,.30,3)): P[f'rock{k}'].append([x,-.27-.30*s_,z,RB.random()*6.28,s_,RB.random()])
 for x,z in((10.2,-41.0),(11.6,-41.0),(12.0,-40.9),(5.2,-41.0),(12.9,-64.1),(12.3,-64.2),(13.7,-64.0)): P['grassT'].append([x,float(hy(x,z)[0])-.03,z,RB.random()*6.28,RB.uniform(.7,1.),RB.random()])
@@ -150,6 +150,18 @@ P['pebb']=[q for q in P['pebb'] if not(-6<q[0]<4.5 and -45<q[2]<-39.5)]
 for j,x in enumerate(np.linspace(5.9,10.3,13)): z=-41.75+.22*np.sin(j*2.3); P[f'rock{(1,3,2)[j%3]}'].append([float(x+.12*np.sin(j*5.1)),-.235-.03*(j%2),float(z),RB.random()*6.28,(.20,.13,.26,.15,.22)[j%5],RB.random()])   # 灯塔岛上岸口的水边：小石头打断那条直边
 for j,x in enumerate(np.linspace(5.6,10.6,9)): P['pebb'].append([float(x),float(hy(x,-42.15+.12*np.cos(j*3.))[0])+.01,float(-42.15+.12*np.cos(j*3.)),RB.random()*6.28,.8,RB.random()])
 P['pebb']=[q for q in P['pebb'] if not(5.4<q[0]<10.8 and -42.6<q[2]<-41.6)]
+for x,s_ in((5.7,.42),(6.5,.30),(7.7,.36),(8.9,.28),(9.6,.40),(10.5,.46)): z=-42.05+.18*np.sin(x*7); P['grassT'].append([x,float(hy(x,z)[0])-.04,z,RB.random()*6.28,s_,RB.random()])       # 上岸口水边几丛矮草，盖住那条直边
+A_=np.arange(8)*.7854
+for t_ in('oak','oakF','birch','pine','pineF','cherry'):                       # 树根悬在崖外的树：往山里挪，挪不到平处就不要
+  L=[]
+  for q in P.get(t_,[]):
+    ok=False
+    for _ in range(5):
+      y=float(hy(q[0],q[2])[0]); rd=1.0*q[4]; e_=hy(q[0]+rd*np.cos(A_),q[2]+rd*np.sin(A_))
+      if y-float(np.min(e_))<.95*q[4]: ok=True; break
+      gx0,gz0=float(at(gx_,q[0],q[2])),float(at(gz_,q[0],q[2])); g0=np.hypot(gx0,gz0)+1e-6; q=[q[0]+gx0/g0*1.1,q[1],q[2]+gz0/g0*1.1,*q[3:]]; q[1]=float(hy(q[0],q[2])[0])-.18
+    if ok: L.append(q)
+  print(t_,len(P.get(t_,[])),'->',len(L)); P[t_]=L
 P['litter']=[q for q in P['litter'] if float(hy(q[0],q[2])[0])>-.35+.16]           # 落叶和石子只在干地上，不漂在水里
 for t_ in('grass','grassT','reed','weed','daisy'): P[t_]=[q for q in P.get(t_,[]) if not(11.9<q[0]<16.1 and 9.4<q[2]<16.9) and not(-23.4<q[0]<-16.6 and 8.6<q[2]<16.4)]           # 码头木板底下不长草
 P['lampN']=P.pop('lamp')                                                     # 换成灯体小一号的路灯
