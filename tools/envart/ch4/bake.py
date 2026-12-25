@@ -166,6 +166,12 @@ for t in('pine','pineF'):                                                 # 机�
 lw2=low_*((XX>-9.6)&(XX<-1.2)&(ZZ>-4.6)&(ZZ<1.6))*ss(.60,.35,wp); scatter('grass',150,lw2,.45,.85,.26,kscale=.6)      # 喷嚏花前面那块草皮补几丛
 for t in('grass','grass_b'):                                              # 外面远一点的草每五丛省一丛（省三角面，看不出来）
   if t in P: P[t]=[q for i,q in enumerate(P[t]) if i%5 or np.hypot(q[0]+5.2,q[2]-3)<30 or np.hypot(q[0],q[2]-44)<9]
+def drop(pre,fn):                                                         # 事后拿掉长错地方的几棵（不动前面的随机数，别的都不挪）
+  for t in P:
+    if t.startswith(pre): P[t]=[q for q in P[t] if not fn(*q[:3])]
+drop('bushA',lambda x,y,z:29.5<x<34.5 and -24.5<z<-19.5)                  # 出口小路正中的灌木
+drop('fern',lambda x,y,z:2.9<y<3.4 and -17.1<x<-13.8 and -12<z<18)        # 西栈桥木板上的蕨
+drop('boug',lambda x,y,z:22.3<x<24.3 and 1.0<z<3.8 and y<2.2)             # 从种子架背板里穿出来的粉花
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
 n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)

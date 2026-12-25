@@ -20,9 +20,10 @@ def banan(seed,H=2.6,n=9,L=2.3):
   for k in range(n):
     a=k*2.399+r.uniform(-.2,.2); t=k/(n-1); o=V(.15,H-.05,.05)+dirv(a)*.08; up=1.35-.95*t; l=L*r.uniform(.8,1.08)*(1-.25*abs(t-.5)); pt=o+dirv(a)*.25*(1-.4*(1-t))+V(0,.35*up,0); tube(b,[o-V(0,.3,0),o,pt],[.05,.045,.03],5,(*sw(LEAFL),*sw(LEAFL)),wind=V(0,.05,.15),ao=V(.6,.7,.8)); strip(b,pt,dirv(a),l,l*.36,BAN,up=up,droop=1.05+.35*t,seg=5,ao=(.6,1.),wind=.7,rnd=r.random(),fold=.22)
   # 一串香蕉
-  p=curve([.2,H-.1,.1],[.75,H+.25,.35],[.95,H-.55,.45],6); pipe(b,p,.035,LEAFM,5)
+  p=curve([.2,H-.1,.1],[.75,H+.25,.35],[.92,H-.20,.44],6); pipe(b,p,.040,LEAFM,6); t_=p[-1]; pipe(b,[t_+V(0,.03,0),t_-V(0,.36,0),t_-V(0,.72,0)],.040,LEAFM,6); blob(b,t_-V(0,.80,0),(.075,.13,.075),PDEEP,1,8,6)   # 一根果轴往下垂，三层香蕉一圈圈长在轴上、往上翘，底下一个紫花苞
   for k in range(3):
-    for j in range(6): a=j*1.05; c=p[-1]+V(np.cos(a)*.10,.02+k*.16,np.sin(a)*.10); tube(b,[c,c+V(np.cos(a)*.10,.05,np.sin(a)*.10),c+V(np.cos(a)*.13,.17,np.sin(a)*.13)],[.018,.034,.012],5,(*sw(YEL),*sw(YEL)),ao=V(.7,.9,1.))
+    R_=.13-.012*k; y_=-.12-.19*k
+    for j in range(7): a=(j+.5*(k%2))*2*np.pi/7; e=V(np.cos(a),0,np.sin(a)); c=t_+V(0,y_,0); tube(b,[c+e*.025,c+e*R_*.75+V(0,-.035,0),c+e*R_*1.25+V(0,.05,0),c+e*R_*1.20+V(0,.17,0),c+e*R_*1.05+V(0,.21,0)],[.020,.034,.040,.028,.008],6,(*sw(YEL),*sw(YEL)),ao=V(.55,.72,.9,1.,.8))
   return b
 def palm(seed,H=5.4,n=17,L=2.7):
   r=rg(seed); b=B(); lx=r.uniform(-.5,.5); tp=curve([0,-.3,0],[lx*.2,H*.5,0],[lx,H,.2],10); tube(b,tp,np.linspace(.24,.13,10),7,BARK,ao=np.linspace(.55,.8,10),flare=.35)

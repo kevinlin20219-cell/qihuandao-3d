@@ -27,24 +27,23 @@ def dome():
     if not hall:
       L=np.linalg.norm(p1-p0); ry=np.arctan2(-(p1-p0)[2],(p1-p0)[0]); top=2.55 if ex else .95
       boxc(b,pm+V(0,top/2-.2,0),(L+.05,top+.4,.42),BRK,ry=ry); boxc(b,pm+V(0,top+.05,0),(L+.12,.12,.56),STN,ry=ry)
-      if ex:                                                              # 出口：石门框，上面照样是玻璃
-        bar(b,p0+V(0,6.75,0),p1+V(0,6.75,0),.2,.3)
       ys=(1.0,3.05,5.05)
       if not ex:
-        for m in(1/3,2/3): q=p0+(p1-p0)*m; bar(b,q+V(0,1,0),q+V(0,6.2,0),.06,.09,up=dn)
+        for m in(1/3,2/3): q=p0+(p1-p0)*m; bar(b,q+V(0,1,0),q+V(0,6.53,0),.06,.09,up=dn)
         for y in ys[1:]: bar(b,p0+V(0,y,0),p1+V(0,y,0),.07,.09)
         for j in range(7):                                                # 每一间顶上一道圆拱
           f=lambda u:p0+(p1-p0)*(.5-.5*np.cos(u*np.pi))+V(0,5.15+1.45*np.sin(u*np.pi),0); bar(b,f(j/7),f((j+1)/7),.09,.10,up=dn,caps=False)
         for m in range(3):
           u0,u1=m/3,(m+1)/3; q0,q1=p0+(p1-p0)*u0,p0+(p1-p0)*u1
-          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9)): pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.20,shard=r.random()<.6)
-    if not(inhall(p0)) and k!=42: bar(b,p0+V(0,.9,0),p0+V(0,7,0),.24,.24,up=dn); boxc(b,p0+V(0,6.55,0),(.36,.16,.36),IRON,ry=-a0,m=2.); boxc(b,p0+V(0,1.15,0),(.36,.3,.36),IRON,ry=-a0,m=2.)
-    bar(b,p0+V(0,7.05,0),p1+V(0,7.05,0),.5,.34,cell=IRON); bar(b,p0+dn*.12+V(0,7.28,0),p1+dn*.12+V(0,7.28,0),.62,.10); rod(b,p0+dn*.3+V(0,7.3,0),p0+dn*.3+V(0,7.95,0),.045,CREAM,6,r1=.012,caps=False); blob(b,p0+dn*.3+V(0,7.62,0),(.09,.09,.09),BRASS,1,8,6)
+          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9)): pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.20,shard=r.random()<.22)
+    if not(inhall(p0)) and k not in(41,42,43): bar(b,p0+V(0,.9,0),p0+V(0,7,0),.24,.24,up=dn); boxc(b,p0+V(0,6.55,0),(.36,.16,.36),IRON,ry=-a0,m=2.); boxc(b,p0+V(0,1.15,0),(.36,.3,.36),IRON,ry=-a0,m=2.)
+    if not ex: bar(b,p0+V(0,7.05,0),p1+V(0,7.05,0),.5,.34,cell=IRON); bar(b,p0+dn*.12+V(0,7.28,0),p1+dn*.12+V(0,7.28,0),.62,.10); rod(b,p0+dn*.3+V(0,7.3,0),p0+dn*.3+V(0,7.95,0),.045,CREAM,6,r1=.012,caps=False); blob(b,p0+dn*.3+V(0,7.62,0),(.09,.09,.09),BRASS,1,8,6)
     # 弧顶：主肋 24 根、细肋 24 根，九圈横杆；破洞那里肋断了几根
     main=k%2==0
     for j in range(9):
       if not main and j>=6: break
-      p,q=dp(a0,LV[j]),dp(a0,LV[j+1]); 
+      p,q=dp(a0,LV[j]),dp(a0,LV[j+1])
+      if k==42 and j==0: continue                                         # 出口石拱正中不垂铁肋下来
       if inH((p+q)/2,.93) and k!=20: 
         d=q-p; w_=.24 if main else .12
         if not inH(p,.93): bar(b,p,p+d*.32,w_,w_*1.3,up=nd(a0,LV[j])); bar(b,p+d*.32,p+d*r.uniform(.45,.65)+V(r.normal(0,.4),-r.uniform(.9,2.1),r.normal(0,.4)),w_*.9,w_*1.1,up=nd(a0,LV[j]))
@@ -54,7 +53,7 @@ def dome():
     for j in range(1,10):
       p,q=dp(a0,LV[j]),dp(a1,LV[j])
       if inH((p+q)/2,.95): continue
-      bar(b,p,q,.10 if j%3 else .24,.12 if j%3 else .28,up=nd(a0,LV[j]),caps=False)
+      big=j%3==0 or (ex and j==1); bar(b,p,q,.24 if big else .10,.28 if big else .12,up=nd(a0,LV[j]),caps=False)
     for j in range(9):
       if j>=6 and not main: continue
       b1=a1 if j<6 else A[k+2]; P=[dp(a0,LV[j]),dp(b1,LV[j]),dp(b1,LV[j+1]),dp(a0,LV[j+1])]; m=sum(P)/4
@@ -103,7 +102,7 @@ def hall():
     for j in range(N): 
       m=cr((j+.5)/N,(Z[i]+Z[i+1])/2)
       if np.hypot(m[0]-CX,m[2]-CZ)<R0-1.5 and m[1]>7.2: pass
-      pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.20,shard=r.random()<.6)
+      pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.20,shard=r.random()<.22)
   for z,s_ in((26,-1),(36.1,1)):                                          # 两头的扇形窗
     bar(b,(-Rv,ys,z),(Rv,ys,z),.2,.2) if s_<0 else None
     y0=ys if s_<0 else 3.95
