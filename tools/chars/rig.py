@@ -18,7 +18,7 @@ class Rig:
             for k,w in fn(P).items(): D[:,s.ix[k]]+=w
             return s.top(D)
         return g
-    def dense(s,P,arm=1.,leg=1.,soft=1.):
+    def dense(s,P,arm=1.,leg=1.,soft=1.,side=0.):
         J=s.j; D=np.zeros((len(P),len(s.names))); x,y=P[:,0]-s.x0,P[:,1]; Y=[J[k][1] for k in SP]
         # 躯干：按高度在脊柱各节之间过渡
         c=[(Y[i]+Y[i+1])/2 for i in range(5)]; g=[ss(Y[i]+(c[i]-Y[i])*.2,Y[i+1]+(Y[i+1]-c[i])*.2,y) for i in range(5)]; t=np.ones(len(P))
@@ -27,7 +27,7 @@ class Rig:
         for sd,sg in(('Left',1),('Right',-1)):
             X=x*sg; sh,el,wr=(abs(J[sd+k][0]-s.x0) for k in('Arm','ForeArm','Hand')); sy=J[sd+'Arm'][1]; L=wr-sh
             low=ss(sy-.33*L*.8,sy-.12*L,y) # 腋下往下的躯干侧面不跟手臂
-            A=ss(sh-.10*L*soft,sh+.13*L*soft,X)*np.maximum(low,ss(sh+.10*L,sh+.2*L,X))*arm; F=ss(el-.10*L,el+.10*L,X); H=ss(wr-.05*L,wr+.03*L,X)
+            A=ss(sh-.10*L*soft,sh+.13*L*soft,X)*np.maximum(low,ss(sh+.10*L,sh+.2*L,X)*(1-side*(1-ss(sy-.40*L,sy-.27*L,y))))*arm; F=ss(el-.10*L,el+.10*L,X); H=ss(wr-.05*L,wr+.03*L,X)
             cl=ss(.25*sh,.95*sh,X)*(1-A)*ss(sy-.18*L,sy+.02*L,y)*.75
             D*=(1-A-cl)[:,None]; D[:,s.ix[sd+'Shoulder']]+=cl; D[:,s.ix[sd+'Arm']]+=A*(1-F); D[:,s.ix[sd+'ForeArm']]+=A*F*(1-H); D[:,s.ix[sd+'Hand']]+=A*F*H
         if leg:

@@ -297,5 +297,5 @@ def generic(id): s=base(id); s.matte(); s.smooth_skin(); return s
 if __name__=='__main__':
     sys.modules['fixup']=sys.modules['__main__']
     a=[x for x in sys.argv[1:] if x[0]!='-']
-    from fixes import ALL
+    from fixes import ALL; import wear
     for k in(FACE if a==['all'] else a): t=time.time(); (ALL.get(k) or generic)(*(() if k in ALL else (k,))).save(); print(k,round(time.time()-t,1),'s',flush=True)
