@@ -37,6 +37,11 @@ async function boot() {
   const progTimer = setInterval(() => { const mp = (window as any).__qhdManifestProgress as { done: number; total: number } | undefined; const env = mp && mp.total ? mp.done / Math.max(mp.total, 150) : 0; intro.setProgress(0.3 * bootStage + 0.7 * env, env > 0 ? '正在布置森林' : '正在准备角色'); }, 300);
   const view = $('view');
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // 提前编译着色器的途中切章：three 自己的写法会去问已经释放的材质，报错而且永远等不完。换成「已经没了就算好了」（12-26，切章测试查出来）
+  renderer.compileAsync = (sc: THREE.Object3D, cam: THREE.Camera, target: THREE.Scene | null = null) => {
+    const left = renderer.compile(sc, cam, target) as unknown as Set<THREE.Material>;
+    return new Promise((ok) => { const check = () => { left.forEach((m) => { const pr = (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; if (!pr || pr.isReady()) left.delete(m); }); if (left.size) setTimeout(check, 10); else ok(sc); }; if (renderer.extensions.get('KHR_parallel_shader_compile') !== null) check(); else setTimeout(check, 10); });
+  };
   // ?quality=high|mid|low 固定画质；默认 auto（自动测试 / 无头浏览器时不自动调，保证截图一致）
   let qParam = new URLSearchParams(location.search).get('quality') || 'auto';
   // 11-10 用户反馈 Windows 画面糊：自动降档最低只到屏幕实际像素的约 2/3（高分屏不低于 1.0，普通屏不低于 0.85），不再降到 0.7
