@@ -1,0 +1,172 @@
+/* 立体纸艺（用户 12-26 00:39 定）：四章共用。分三档，别混用——
+   一、要按的（按钮、键帽、选项、工具圆钮）：厚卡纸，按下去真的沉；
+   二、要读的（任务卡、对话、名牌、提示条）：薄纸，一点点厚边加落影；
+   三、热闹的（喊口令、过关、徽章）：好几层叠起来，像立体书。
+   没亮的点、进度条、勾选框是挖下去的槽，亮了才鼓起来。光从上面来：上边亮、下边暗。 */
+body.ui2{
+  --h:calc(1px*var(--u));
+  --grain:url(./grain.webp);
+  --kraft:#dcbd84; --kraft2:#b98f52; --kraft3:#8a6430;             /* 卡纸的侧面：浅、中、深 */
+  --thin:0 0 0 1px rgba(110,80,28,.34),0 calc(2*var(--h)) 0 .5px #e3cb95,0 calc(4*var(--h)) 0 .5px #b8955a,0 calc(5*var(--h)) 0 .5px rgba(70,48,12,.5),0 calc(9*var(--h)) calc(8*var(--h)) rgba(8,28,22,.24),0 calc(16*var(--h)) calc(26*var(--h)) rgba(8,28,22,.22);
+  --thick:0 0 0 1.5px #b08a4e,0 calc(2.5*var(--h)) 0 1.5px var(--kraft),0 calc(3.5*var(--h)) 0 1.5px var(--kraft2),0 calc(6*var(--h)) 0 1.5px var(--kraft),0 calc(7.5*var(--h)) 0 1.5px var(--kraft3),0 calc(12*var(--h)) calc(9*var(--h)) rgba(60,40,8,.34);
+  --down:0 0 0 1.5px #b08a4e,0 calc(1.5*var(--h)) 0 1.5px var(--kraft3),0 calc(3*var(--h)) calc(3*var(--h)) rgba(60,40,8,.3);
+  --hi:inset 0 calc(2*var(--h)) 0 rgba(255,255,255,.95),inset 0 calc(-2*var(--h)) calc(3*var(--h)) rgba(150,112,44,.16);
+  --well:inset 0 calc(2.5*var(--h)) calc(3*var(--h)) rgba(66,46,12,.42),inset 0 0 0 1px rgba(90,64,20,.3),0 calc(1.5*var(--h)) 0 rgba(255,255,255,.9);  /* 挖下去的槽 */
+  --lift:var(--thin);
+}
+/* ---------- 二、要读的 ---------- */
+body.ui2 .paper,body.ui2 .st,body.ui2 #toast,body.ui2 #keys{background:var(--grain),linear-gradient(#fff6de,var(--sheet) 46%,#f8e4b8);border-color:var(--cut)}
+body.ui2 .paper:not(#say)::after,body.ui2 #keys::after{content:"";position:absolute;inset:0;border-radius:calc(13*var(--h));box-shadow:inset 0 0 0 1px rgba(150,110,40,.2),inset 0 calc(2*var(--h)) calc(3*var(--h)) rgba(120,84,20,.16);pointer-events:none} /* 米色纸嵌在白卡里 */
+body.ui2 #objective::before,.qpanel::before,body.ui2 .screen .card::before{filter:drop-shadow(0 calc(2*var(--h)) 0 rgba(40,34,8,.38)) drop-shadow(0 calc(5*var(--h)) calc(3*var(--h)) rgba(8,28,22,.34))}
+body.ui2 #say{background:var(--grain),linear-gradient(#fff,#fffaf0 60%,#f6ecd6);box-shadow:0 0 0 calc(3*var(--h)) color-mix(in srgb,var(--who) 78%,#14342a),0 calc(4*var(--h)) 0 calc(3*var(--h)) color-mix(in srgb,var(--who) 46%,#0c241c),0 calc(12*var(--h)) calc(12*var(--h)) rgba(8,28,22,.3),0 calc(20*var(--h)) calc(30*var(--h)) rgba(8,28,22,.2)}
+body.ui2 #say b{background:linear-gradient(color-mix(in srgb,var(--who) 72%,#14342a),color-mix(in srgb,var(--who) 56%,#14342a));box-shadow:0 0 0 1px rgba(20,40,30,.35),0 calc(3*var(--h)) 0 rgba(12,36,28,.6),0 calc(6*var(--h)) calc(5*var(--h)) rgba(8,28,22,.25)}
+body.ui2 #say.bubble::after{background:#f6ecd6}
+.nmt{background:var(--grain),linear-gradient(#fff,#f4ead2);box-shadow:0 0 0 1px rgba(110,80,28,.4),0 calc(2*var(--h)) 0 .5px #dcc28c,0 calc(3.5*var(--h)) 0 .5px #8f6d38,0 calc(7*var(--h)) calc(6*var(--h)) rgba(8,28,22,.34)}
+/* 头像：照片嵌在圆框里，框是鼓的 */
+body.ui2 .ava{border-color:#fff8e6;box-shadow:inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(16,34,26,.45),inset 0 0 0 1px rgba(20,52,42,.3),0 0 0 1px #b99656,0 calc(2*var(--h)) 0 1px #d8ba80,0 calc(3.5*var(--h)) 0 1px #97733a,0 calc(6*var(--h)) calc(5*var(--h)) rgba(8,28,22,.32)}
+body.ui2 :is(#objective .ls,#objective .sd2,.qpanel .deck) .ava{box-shadow:inset 0 2px 2px rgba(16,34,26,.35),0 0 0 1px #b99656,0 2px 0 .5px #a5814a}
+#party .pm .nm{background:var(--grain),linear-gradient(#fff6de,#f8e4b8);border-color:var(--cut);box-shadow:0 0 0 1px rgba(110,80,28,.3),0 calc(2*var(--h)) 0 .5px #dfc68f,0 calc(4*var(--h)) 0 .5px #a5814a,0 calc(8*var(--h)) calc(7*var(--h)) rgba(8,28,22,.26)}
+#party .pm .kn{background:radial-gradient(circle at 50% 22%,#3d6656,var(--deep) 62%);box-shadow:0 0 0 1px rgba(20,40,30,.4),0 calc(2.5*var(--h)) 0 #0a1d17}
+#party .pm.on .ava{border-color:#ffd257;box-shadow:inset 0 calc(4*var(--h)) calc(5*var(--h)) rgba(16,34,26,.42),0 0 0 calc(3*var(--h)) var(--cut),0 0 0 calc(4*var(--h)) #a87412,0 calc(3*var(--h)) 0 calc(4*var(--h)) #e0a52a,0 calc(6*var(--h)) 0 calc(4*var(--h)) #8a5a00,0 calc(13*var(--h)) calc(11*var(--h)) calc(2*var(--h)) rgba(8,28,22,.36)}
+#party .pm.on .nm{background:var(--grain),linear-gradient(#ffdc77,#ffc838 55%,#f2b41c);border-color:#fff3cd;box-shadow:0 0 0 1px #a87412,0 calc(3*var(--h)) 0 1px #d89c1e,0 calc(5*var(--h)) 0 1px #8a5a00,0 calc(10*var(--h)) calc(8*var(--h)) rgba(8,28,22,.3)}
+#party .pm.on .kn{background:radial-gradient(circle at 50% 22%,#c08a24,var(--sun3) 62%);box-shadow:0 0 0 1px rgba(70,44,0,.5),0 calc(2.5*var(--h)) 0 #4d3200}
+/* 槽和鼓起来的点 */
+#objective .ls .bx,#objective .pg i,.qpanel .col .pp2 i{background:#e6d5a8;border-color:transparent;box-shadow:var(--well)}
+#objective .ls .ok .bx,#objective .pg i.on{background:radial-gradient(circle at 42% 24%,#7cc77f,var(--leaf2) 58%,#23643a);border-color:transparent;box-shadow:0 0 0 1px #1b5433,0 calc(2.5*var(--h)) 0 .5px #123c24,0 calc(4*var(--h)) calc(3*var(--h)) rgba(20,52,30,.35),inset 0 1.5px 0 rgba(255,255,255,.55)}
+.qpanel .col .pp2 i.on{background:radial-gradient(circle at 42% 24%,#fff0b0,var(--sun2) 55%,#e6a417);border-color:transparent;box-shadow:0 0 0 1px #a87412,0 calc(2.5*var(--h)) 0 .5px #8a5a00,inset 0 1.5px 0 rgba(255,255,255,.7)}
+#objective .ls .nob{border:0;background:#e6d5a8;box-shadow:var(--well)}
+#objective .sd2{border-top:0;box-shadow:0 -1.5px 0 #d9c48c,0 -3px 0 #fffaf0;padding-top:.6em;margin-top:.65em}
+body.ui2 #leaves i{background:#dccb9c;border-color:transparent;box-shadow:inset 1px calc(3*var(--h)) calc(3*var(--h)) rgba(66,46,12,.5),inset 0 0 0 1px rgba(90,64,20,.35),0 calc(1.5*var(--h)) 0 rgba(255,255,255,.9)}
+body.ui2 #leaves i.on{background:linear-gradient(150deg,#fff3b8,var(--sun2) 46%,#eda813);border-color:#fff4cc;box-shadow:0 0 0 1.5px #a86f00,calc(1*var(--h)) calc(3.5*var(--h)) 0 1px #8a5a00,0 calc(5*var(--h)) calc(5*var(--h)) rgba(90,60,0,.35),0 0 calc(9*var(--h)) calc(2*var(--h)) rgba(255,205,70,.7)}
+/* 进度条：槽里躺着一根圆圆的彩条 */
+#hold2 .bar,#hold2.gg .bar,#hold2.last .bar,#hold2.gg.rest .bar,#hold2.gg.now .bar{height:calc(18px*var(--u));padding:calc(3*var(--h));border:0;background:#d9c492;box-shadow:inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(66,46,12,.5),inset 0 0 0 1px rgba(90,64,20,.4),0 calc(2*var(--h)) 0 rgba(255,255,255,.9);overflow:hidden}
+#hold2 .bar i{--b:var(--river);--b3:var(--river3);background:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 52%,rgba(0,0,0,.2)),var(--b);box-shadow:0 0 0 1px var(--b3),0 1.5px 0 1px var(--b3)}
+#hold2.gg .bar i{--b:#3f9a52;--b3:var(--leaf3);background:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 52%,rgba(0,0,0,.2)),var(--b)}
+#hold2.last .bar i{--b:#f2a11f;--b3:#8a5a00;background:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 52%,rgba(0,0,0,.2)),var(--b)}
+#hold2.gg.now .bar i{--b:#e2512c;--b3:var(--go3);background:linear-gradient(rgba(255,255,255,.62),rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 52%,rgba(0,0,0,.2)),var(--b)}
+#hold2.gg.rest .bar i{--b3:var(--river3);background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,0) 50%,rgba(0,0,0,.18)),repeating-linear-gradient(115deg,var(--river) 0 9px,#7cc3cf 9px 18px)}
+#hold2 .s{text-shadow:0 1.5px 0 #fffef8,0 3px 0 rgba(120,90,30,.28)}
+
+/* ---------- 一、要按的 ---------- */
+/* 键帽：小小一块厚方块；真的按键盘时会跟着沉下去（ui2.ts 加 .dn） */
+body.ui2 kbd,body.ui2 #keys span kbd,body.ui2 #keys span.main kbd{position:relative;background:linear-gradient(#fff,#fbf4e2 70%,#efe3c4);border:0;padding:.14em .46em .1em;margin-bottom:.3em;box-shadow:0 0 0 1.5px #9c8350,0 calc(1.5*var(--h)) 0 1.5px #d9c08c,0 calc(4*var(--h)) 0 1.5px #a5844a,0 calc(5*var(--h)) 0 1.5px #6f5426,0 calc(8*var(--h)) calc(4*var(--h)) rgba(50,34,6,.3),inset 0 1.5px 0 #fff;border-radius:.4em;transition:transform .06s,box-shadow .06s}
+body.ui2 kbd.dn,body.ui2 #keys span kbd.dn,body.ui2 #keys span.main kbd.dn{transform:translateY(calc(4*var(--h)));background:linear-gradient(#ffe9a4,#ffd257);box-shadow:0 0 0 1.5px #8a5a00,0 calc(1*var(--h)) 0 1.5px #6f4a00,inset 0 1.5px 0 #fff6d4}
+body.ui2 #objective kbd{margin-inline:.24em}
+body.ui2 #keys{padding-block:calc(8px*var(--u))}
+body.ui2 #keys span kbd{margin:0 .1em .22em}
+body.ui2 #keys span.main{background:var(--grain),linear-gradient(#ffe38c,var(--sun2) 50%,#f0b11b);box-shadow:0 0 0 calc(3*var(--h)) var(--cut),0 0 0 calc(4*var(--h)) #a87412,0 calc(3*var(--h)) 0 calc(4*var(--h)) #e0a52a,0 calc(6*var(--h)) 0 calc(4*var(--h)) #8a5a00,0 calc(12*var(--h)) calc(9*var(--h)) calc(2*var(--h)) rgba(60,40,8,.32)}
+/* 工具圆钮 */
+.tb .c{background:var(--grain),radial-gradient(circle at 50% 18%,#fffaf0,var(--sheet) 58%,#f3dba6);box-shadow:var(--thick),var(--hi);transition:transform .07s,box-shadow .07s}
+.tb .c>.ico{filter:drop-shadow(0 1.5px 0 #fff)}
+.tb:hover .c{background:linear-gradient(#ffe38c,var(--sun2));transform:translateY(calc(-2*var(--h)))}
+.tb:active .c{transform:translateY(calc(5*var(--h)));box-shadow:var(--down)}
+.tb .l{background:linear-gradient(#fff6de,#f8e4b8);margin-top:calc(-5px*var(--u));box-shadow:0 0 0 1px rgba(110,80,28,.32),0 calc(2.5*var(--h)) 0 .5px #a5814a,0 calc(5*var(--h)) calc(4*var(--h)) rgba(8,28,22,.28)}
+body.ui2 .qtools{gap:calc(12px*var(--u))!important}
+#bag .it{box-shadow:var(--thin)}
+#bag .it :is(.ico,img){filter:drop-shadow(0 calc(3*var(--h)) calc(1.5*var(--h)) rgba(70,46,8,.4))}
+#bag .it .n{background:radial-gradient(circle at 50% 22%,#55a866,var(--leaf2) 60%);box-shadow:0 0 0 1px #1b5433,0 calc(2.5*var(--h)) 0 #123c24;z-index:1}
+/* 面板里的大按钮：绿 */
+body.ui2 :is(.qpanel button,.screen .card button){background:var(--grain),linear-gradient(#3a8d4d,var(--leaf2) 45%,#276b37);box-shadow:0 0 0 1.5px #164427,0 calc(3*var(--h)) 0 1.5px #21653a,0 calc(7*var(--h)) 0 1.5px #164427,0 calc(8*var(--h)) 0 1.5px #0d2f1a,0 calc(13*var(--h)) calc(9*var(--h)) rgba(20,40,12,.36),inset 0 calc(2*var(--h)) 0 rgba(255,255,255,.4);text-shadow:0 1.5px 0 rgba(6,40,20,.55);transition:transform .07s,box-shadow .07s;margin-bottom:calc(9*var(--h))}
+body.ui2 :is(.qpanel button,.screen .card button):hover{background:var(--grain),linear-gradient(#45a05a,#358948 45%,#2b773d);transform:translateY(calc(-1.5*var(--h)))}
+body.ui2 :is(.qpanel button,.screen .card button):active{transform:translateY(calc(6*var(--h)));box-shadow:0 0 0 1.5px #164427,0 calc(1.5*var(--h)) 0 1.5px #0d2f1a,inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(6,36,18,.45)}
+/* 白卡纸做的选项 */
+body.ui2 .qpanel :is(button.alt,button.opt,.cards button,.crew button,.seats button,.fk button),body.ui2 .qpanel .pick:not(.info),body.ui2 .screen .card .row button.ghost,body.ui2 .screen .card button.ghost,body.ui2 #chBtns button,body.ui2 #title details summary{background:var(--grain),linear-gradient(#fff,#fffdf6 55%,#f6ecd4)!important;color:var(--deep)!important;box-shadow:var(--thick),var(--hi)!important;text-shadow:none;margin-bottom:calc(9*var(--h));transition:transform .07s,box-shadow .07s}
+body.ui2 .qpanel :is(button.alt,button.opt,.cards button,.crew button,.seats button,.fk button):hover,body.ui2 .qpanel .pick:not(.info):hover,body.ui2 .screen .card .row button.ghost:hover,body.ui2 .screen .card button.ghost:hover,body.ui2 #chBtns button:hover,body.ui2 #title details summary:hover{background:var(--grain),linear-gradient(#fffbe9,#fff1c4)!important;transform:translateY(calc(-1.5*var(--h)))}
+body.ui2 .qpanel :is(button.alt,button.opt,.cards button,.crew button,.seats button,.fk button):active,body.ui2 .qpanel .pick:not(.info):active,body.ui2 .screen .card button.ghost:active,body.ui2 .screen .card .row button.ghost:active,body.ui2 #chBtns button:active,body.ui2 #title details summary:active{transform:translateY(calc(6*var(--h)));box-shadow:var(--down)!important}
+body.ui2 .qpanel button.opt{margin-bottom:calc(16*var(--h))}
+body.ui2 .qpanel .cards,.qpanel .crew{row-gap:calc(8*var(--h))}
+/* 选中了 = 按下去停在那里 */
+body.ui2 .qpanel :is(button.on,.cards button.on,.cards.tx button.on,.crew button.on){background:var(--grain),linear-gradient(#ffd766,#ffe08a 60%,#ffe9a8)!important;color:#3c2700!important;text-shadow:none;transform:translateY(calc(4*var(--h)));box-shadow:0 0 0 2.5px var(--sun3),0 calc(2.5*var(--h)) 0 2.5px #5d3d00,0 calc(5*var(--h)) calc(4*var(--h)) rgba(60,40,8,.3),inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(138,90,0,.42)!important}
+body.ui2 .qpanel .fk button.on{background:linear-gradient(#2a7039,#358948)!important;color:#fff!important;transform:translateY(calc(4*var(--h)));box-shadow:0 0 0 1.5px #164427,0 calc(1.5*var(--h)) 0 1.5px #0d2f1a,inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(6,36,18,.5)!important}
+body.ui2 .qpanel .pick:has(input:checked),body.ui2 .qpanel .seats button.has{background:var(--grain),linear-gradient(#cfe8bd,#e6f3dc 50%)!important;transform:translateY(calc(4*var(--h)));box-shadow:0 0 0 calc(3*var(--h)) var(--leaf2),0 calc(2.5*var(--h)) 0 calc(3*var(--h)) var(--leaf3),0 calc(5*var(--h)) calc(4*var(--h)) rgba(20,52,30,.3),inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(27,84,51,.35)!important}
+body.ui2 .qpanel .cards button.done{background:var(--grain),linear-gradient(#f1f9ea,#dcefd0)!important}
+body.ui2 .qpanel .cards button.tried{background:var(--grain),linear-gradient(#ece3c8,#f3ecd8)!important;color:var(--soft)!important;transform:translateY(calc(4*var(--h)));box-shadow:0 0 0 1.5px #b4a070,0 calc(2*var(--h)) 0 1.5px #8d7844,inset 0 calc(2.5*var(--h)) calc(3*var(--h)) rgba(90,64,20,.3)!important}
+body.ui2 :is(.qpanel button,.screen .card button):disabled{background:#d9d5bd!important;color:#46554b!important;text-shadow:none;transform:translateY(calc(5*var(--h)));box-shadow:0 0 0 1.5px #aaa788,0 calc(1.5*var(--h)) 0 1.5px #8f8c6c,inset 0 calc(2*var(--h)) calc(3*var(--h)) rgba(70,64,30,.25)!important}
+/* 船上的座位：小坐垫，空着是凹的，坐了人就鼓起来 */
+body.ui2 .qpanel .crew button{gap:calc(6*var(--h))}
+body.ui2 .qpanel .crew button small{margin-top:calc(-5*var(--h))}
+body.ui2 .qpanel .deck button{margin:0;transition:none;background:rgba(236,214,164,.96);box-shadow:inset 0 calc(4*var(--h)) calc(5*var(--h)) rgba(70,40,8,.5),0 0 0 2px #7a4a1e,0 2.5px 0 1px rgba(255,236,200,.75);color:var(--deep);text-shadow:none}
+body.ui2 .qpanel .deck button:hover{background:#ffe9a4;transform:translate(-50%,-50%)}
+body.ui2 .qpanel .deck button:active{transform:translate(-50%,-47%)}
+.qpanel .fk>div.cur{width:max-content;background:#f3d489;box-shadow:inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(110,70,0,.42),inset 0 0 0 1px rgba(110,70,0,.35),0 calc(1.5*var(--h)) 0 rgba(255,255,255,.9);padding-right:calc(10px*var(--u))}
+.qpanel .fk{gap:calc(9px*var(--u))}
+body.ui2 .qpanel .fk button{margin-bottom:calc(6*var(--h))}
+.qpanel .fk>div>b{background:radial-gradient(circle at 50% 22%,#3d6656,var(--deep) 62%);box-shadow:0 calc(2.5*var(--h)) 0 #0a1d17}
+body.ui2 .qpanel .deck button.has{background:linear-gradient(#fff,#e6f3dc);box-shadow:0 0 0 2.5px var(--leaf2),0 calc(4*var(--h)) 0 2.5px var(--leaf3),0 calc(10*var(--h)) calc(7*var(--h)) rgba(40,20,0,.45),var(--hi)}
+.qpanel :is(.pick .ck,.cards.tx .tk1){background:radial-gradient(circle at 50% 22%,#55a866,var(--leaf2) 60%);box-shadow:0 0 0 1px #1b5433,0 calc(3*var(--h)) 0 1px #123c24,0 calc(6*var(--h)) calc(4*var(--h)) rgba(20,52,30,.35)}
+.qpanel :is(.crew .no,.seats .no){border:0;background:#e6d5a8;box-shadow:var(--well)}
+
+/* ---------- 面板：一叠厚纸，标题是另贴上去的一条 ---------- */
+body.ui2 .qpanel{background:var(--grain),linear-gradient(#fff5da,var(--sheet) 30%,#f9e6bb)!important;box-shadow:0 0 0 1.5px #a88246,0 calc(3*var(--h)) 0 1.5px #ecd6a4,0 calc(4.5*var(--h)) 0 1.5px #b98f52,0 calc(8*var(--h)) 0 1.5px #ecd6a4,0 calc(9.5*var(--h)) 0 1.5px #b98f52,0 calc(13*var(--h)) 0 1.5px #dcbd84,0 calc(14.5*var(--h)) 0 1.5px #7a5826,0 calc(26*var(--h)) calc(20*var(--h)) rgba(4,18,13,.42),0 calc(44*var(--h)) calc(80*var(--h)) rgba(4,18,13,.42)!important}
+.qpanel .row{margin-top:calc(9px*var(--u))}
+.qpanel .bd{background:none;padding-bottom:calc(15px*var(--u))}
+.qpanel:not(.fine) .hd{background:none;margin-bottom:calc(2*var(--h));filter:drop-shadow(0 calc(2.5*var(--h)) 0 color-mix(in srgb,var(--hc,#1b5433) 62%,#000)) drop-shadow(0 calc(5*var(--h)) calc(4*var(--h)) rgba(60,40,8,.42))}
+.qpanel:not(.fine) .hd::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--grain),linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,0) 60%,rgba(0,0,0,.12)),var(--hc,var(--leaf3));--tear:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 620 14' preserveAspectRatio='none'%3E%3Cpath d='M0 0H620V9l-5-5-67 5-47-6-55 5-40-4-63 6-49-6-58 4-44-5-61 7-52-6-38 5L0 7z'/%3E%3C/svg%3E");
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 13px*var(--u)) no-repeat,var(--tear) bottom/100% calc(14px*var(--u)) no-repeat;mask:linear-gradient(#000,#000) top/100% calc(100% - 13px*var(--u)) no-repeat,var(--tear) bottom/100% calc(14px*var(--u)) no-repeat}
+.qpanel .hd h3{text-shadow:0 calc(2*var(--h)) 0 rgba(0,0,0,.35)}
+.qpanel .hd .ico{filter:drop-shadow(0 calc(2*var(--h)) 0 rgba(0,0,0,.32))}
+.qpanel .hd .pp i{background:rgba(0,0,0,.26);box-shadow:inset 0 calc(2.5*var(--h)) calc(3*var(--h)) rgba(0,0,0,.5),0 1.5px 0 rgba(255,255,255,.3)}
+.qpanel .hd .pp i.on{background:radial-gradient(circle at 42% 24%,#fff3bd,var(--sun2) 55%,#e6a417);box-shadow:0 0 0 1px #8a5a00,0 calc(2.5*var(--h)) 0 .5px #6b4500,inset 0 1.5px 0 rgba(255,255,255,.8)}
+/* 图是从纸上挖出来的一个窗 */
+.qpanel .fig,.qpanel .trio>div{background:linear-gradient(#fdfaf0,#fff 30%);box-shadow:inset 0 calc(4*var(--h)) calc(6*var(--h)) rgba(86,60,16,.32),inset 0 0 0 1.5px rgba(150,112,48,.4),0 calc(2*var(--h)) 0 rgba(255,255,255,.95)}
+.qpanel .fig svg,.qpanel .trio svg{filter:drop-shadow(0 calc(3*var(--h)) calc(2*var(--h)) rgba(60,44,10,.28))}
+.qpanel .pick svg,.qpanel .cards button svg{filter:drop-shadow(0 calc(3*var(--h)) calc(2*var(--h)) rgba(60,44,10,.3))}
+.qpanel .seen{background:var(--grain),linear-gradient(#e9f6f4,#d3e9e7)!important;box-shadow:0 0 0 1px rgba(15,82,98,.4),0 calc(2.5*var(--h)) 0 .5px #7fb0b4,0 calc(3.5*var(--h)) 0 .5px #3d7d86,0 calc(8*var(--h)) calc(6*var(--h)) rgba(20,60,66,.2);margin-bottom:calc(17*var(--h))}
+.qpanel .pick.info{background:var(--grain),linear-gradient(#fff,#fbf3df);box-shadow:var(--thin)}
+
+/* ---------- 三、热闹的 ---------- */
+/* 喊口令：白卡一层厚边，彩纸再垫高一层 */
+#cd .burst .sh{fill:rgba(4,18,13,.30)}
+#cd .burst .ex{fill:var(--kraft2)} #cd .burst .ex.e2,#cd .burst .ex.e4{fill:var(--kraft)} #cd .burst .ex.e1{fill:var(--kraft3)}
+#cd .burst .f2{fill:color-mix(in srgb,var(--c3) 82%,#000)}
+#cd .burst .bk{fill:#fffdf4}
+#cd .burst .b2k{stroke:var(--cut);stroke-width:4.5}
+#cd .num{-webkit-text-stroke-width:calc(11px*var(--u));text-shadow:0 calc(3*var(--h)) 0 var(--c3),0 calc(6*var(--h)) 0 color-mix(in srgb,var(--c3) 86%,#000),0 calc(9*var(--h)) 0 color-mix(in srgb,var(--c3) 70%,#000),0 calc(12*var(--h)) 0 color-mix(in srgb,var(--c3) 58%,#000)}
+#cd .num::after{content:attr(data-t);position:absolute;inset:0;-webkit-text-stroke:0;text-shadow:none;color:transparent;background:linear-gradient(#fff 38%,color-mix(in srgb,var(--c2) 70%,#fff) 74%,var(--c2));-webkit-background-clip:text;background-clip:text}
+#cd .who .ava{box-shadow:inset 0 calc(5*var(--h)) calc(6*var(--h)) rgba(16,34,26,.42),0 0 0 1.5px #a88246,0 calc(3*var(--h)) 0 1.5px var(--kraft),0 calc(4.5*var(--h)) 0 1.5px var(--kraft2),0 calc(7.5*var(--h)) 0 1.5px var(--kraft),0 calc(9*var(--h)) 0 1.5px var(--kraft3),0 calc(17*var(--h)) calc(14*var(--h)) rgba(4,18,13,.4)}
+/* 节拍绳：一条厚木板纸，上面挖了槽；喊到哪一站，哪一站就鼓出来 */
+#cd .track{border-width:calc(4px*var(--u));background:var(--grain),linear-gradient(#fff6de,var(--sheet) 50%,#f6dfae);box-shadow:0 0 0 1.5px #a88246,0 calc(3*var(--h)) 0 1.5px var(--kraft),0 calc(4.5*var(--h)) 0 1.5px var(--kraft2),0 calc(7.5*var(--h)) 0 1.5px var(--kraft),0 calc(9*var(--h)) 0 1.5px var(--kraft3),0 calc(18*var(--h)) calc(16*var(--h)) rgba(4,18,13,.36)}
+#cd .st{background:#d9c492;color:#5b4a22;box-shadow:inset 0 calc(4*var(--h)) calc(5*var(--h)) rgba(66,46,12,.5),inset 0 0 0 1px rgba(90,64,20,.4),0 calc(2*var(--h)) 0 rgba(255,255,255,.9);transition:background .15s,color .15s,transform .15s cubic-bezier(.2,1.8,.4,1),box-shadow .15s}
+#cd .rp{background:#d9c492;box-shadow:inset 0 calc(3*var(--h)) calc(3*var(--h)) rgba(66,46,12,.45),0 calc(1.5*var(--h)) 0 rgba(255,255,255,.8)}
+#cd .st.lit{--a:#58ad69;--b:var(--leaf2);--c:#123c24;background:radial-gradient(circle at 46% 20%,var(--a),var(--b) 62%);transform:translateY(calc(-4*var(--h)));text-shadow:0 1.5px 0 rgba(0,0,0,.35);box-shadow:0 0 0 calc(2.5*var(--h)) var(--cut),0 0 0 calc(3.5*var(--h)) var(--c),0 calc(5*var(--h)) 0 calc(3*var(--h)) var(--c),0 calc(11*var(--h)) calc(7*var(--h)) rgba(40,28,4,.4),inset 0 calc(2*var(--h)) 0 rgba(255,255,255,.5)}
+#cd .st.s1.lit{--a:#ffe58f;--b:var(--sun2);--c:#8a5a00;text-shadow:0 1.5px 0 rgba(255,255,255,.55)} #cd .st.s2.lit{--a:#f2794f;--b:var(--go);--c:#6b1a05}
+#cd .run b{background:linear-gradient(135deg,rgba(255,255,255,.5),transparent 55%),var(--leaf2);box-shadow:calc(2*var(--h)) calc(2*var(--h)) 0 rgba(20,40,20,.55),calc(4*var(--h)) calc(4*var(--h)) calc(4*var(--h)) rgba(20,30,10,.3)}
+#cd.b1 .run b{background:linear-gradient(135deg,rgba(255,255,255,.5),transparent 55%),#d98a00}#cd.b2 .run b{background:linear-gradient(135deg,rgba(255,255,255,.5),transparent 55%),var(--go)}
+/* 口令里的大键帽 */
+#cd .key kbd,#hold2 .s kbd{margin:0 0 .22em;border-radius:.36em;box-shadow:0 0 0 2px #9c8350,0 calc(3*var(--h)) 0 2px #d9c08c,0 calc(7*var(--h)) 0 2px #a5844a,0 calc(9*var(--h)) 0 2px #6f5426,0 calc(15*var(--h)) calc(9*var(--h)) rgba(50,34,6,.36),inset 0 2px 0 #fff}
+#cd.b2 .key kbd,#hold2.gg.now .s kbd{background:linear-gradient(#f0683f,var(--go) 60%,#b83212);color:#fff;text-shadow:0 2px 0 rgba(80,16,0,.5);box-shadow:0 0 0 2px #7a1d05,0 calc(3*var(--h)) 0 2px #b5371a,0 calc(8*var(--h)) 0 2px #8d2509,0 calc(10*var(--h)) 0 2px #5a1302,0 calc(17*var(--h)) calc(10*var(--h)) rgba(80,20,0,.42),inset 0 2px 0 rgba(255,255,255,.45);animation:cdkey .36s ease-in-out infinite alternate}
+@keyframes cdkey{from{transform:none}to{transform:translateY(calc(7*var(--h)));box-shadow:0 0 0 2px #7a1d05,0 calc(1.5*var(--h)) 0 2px #5a1302,inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(80,16,0,.45)}}
+#cd .key .tx kbd{margin:0 .26em .2em}
+#cd .conf i{box-shadow:0 0 0 2px var(--cut),calc(1*var(--h)) calc(3*var(--h)) 0 2px rgba(60,44,10,.5)}
+/* 过关：立体书弹开——横幅两头折到后面去 */
+.qpanel.fine .hd{background:var(--grain),linear-gradient(rgba(255,255,255,.26),rgba(255,255,255,0) 50%,rgba(0,0,0,.14)),var(--hc);box-shadow:0 0 0 1.5px rgba(20,40,20,.45),0 calc(3*var(--h)) 0 1.5px #e9d3a0,0 calc(6*var(--h)) 0 1.5px var(--kraft2),0 calc(7*var(--h)) 0 1.5px var(--kraft3),0 calc(18*var(--h)) calc(16*var(--h)) rgba(8,28,22,.4)}
+.qpanel.fine .hd::before,.qpanel.fine .hd::after{content:"";position:absolute;z-index:-1;top:calc(24px*var(--u));width:calc(74px*var(--u));height:100%;background:linear-gradient(90deg,rgba(0,0,0,.1),rgba(0,0,0,.52)),var(--hc);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}
+.qpanel.fine .hd::before{left:calc(-44px*var(--u))}
+.qpanel.fine .hd::after{right:calc(-44px*var(--u));transform:scaleX(-1)}
+.qpanel.fine .hd h3{--k:color-mix(in srgb,var(--hc) 42%,#1a0c00);color:#fff;-webkit-text-stroke:calc(6*var(--h)) var(--k);paint-order:stroke fill;text-shadow:0 calc(2.5*var(--h)) 0 var(--k),0 calc(5*var(--h)) 0 color-mix(in srgb,var(--k) 80%,#000),0 calc(11*var(--h)) calc(7*var(--h)) rgba(0,0,0,.3)}
+.qpanel :is(.five,.avs) .ava{box-shadow:inset 0 calc(5*var(--h)) calc(6*var(--h)) rgba(16,34,26,.4),0 0 0 1.5px #a88246,0 calc(3*var(--h)) 0 1.5px var(--kraft),0 calc(6*var(--h)) 0 1.5px var(--kraft2),0 calc(7*var(--h)) 0 1.5px var(--kraft3),0 calc(14*var(--h)) calc(10*var(--h)) rgba(60,40,8,.36)}
+.qpanel .five .lit .ava{border-color:#ffd257;box-shadow:inset 0 calc(5*var(--h)) calc(6*var(--h)) rgba(16,34,26,.36),0 0 0 calc(3*var(--h)) var(--cut),0 0 0 calc(4*var(--h)) #a87412,0 calc(4*var(--h)) 0 calc(4*var(--h)) #e0a52a,0 calc(7*var(--h)) 0 calc(4*var(--h)) #8a5a00,0 calc(12*var(--h)) calc(18*var(--h)) calc(6*var(--h)) rgba(255,180,30,.6)}
+.qpanel .five>div{padding-bottom:0;row-gap:calc(13*var(--h))}
+.qpanel .five .lf{background:linear-gradient(135deg,#fff3b8,var(--sun2) 45%,#e99f0c);box-shadow:0 0 0 1px #a86f00,calc(-2*var(--h)) calc(2*var(--h)) 0 1px #8a5a00,calc(-5*var(--h)) calc(5*var(--h)) calc(5*var(--h)) rgba(80,50,0,.4)}
+.qpanel .five .lf.bg{background:radial-gradient(circle at 45% 22%,#6cc3d0,var(--river) 58%,var(--river3));box-shadow:0 0 0 1px var(--river3),0 calc(3.5*var(--h)) 0 1px #0a3a46,0 calc(8*var(--h)) calc(6*var(--h)) rgba(8,40,48,.4)}
+.qpanel .bdg>div{background:var(--grain),linear-gradient(#fff,#f3f9ea);box-shadow:0 0 0 1px #1b5433,0 calc(3*var(--h)) 0 1px #cfe0b6,0 calc(6*var(--h)) 0 1px #2f7a40,0 calc(7*var(--h)) 0 1px #123c24,0 calc(14*var(--h)) calc(9*var(--h)) rgba(20,52,30,.34);margin-bottom:calc(9*var(--h))}
+.qpanel .bdg svg{filter:drop-shadow(0 calc(3*var(--h)) calc(1.5*var(--h)) rgba(20,52,30,.42))}
+.qpanel .fin .rain i{box-shadow:calc(1*var(--h)) calc(2*var(--h)) 0 rgba(90,64,10,.35)}
+
+/* ---------- 开始页、休息页 ---------- */
+body.ui2 .screen .card{background:var(--grain),linear-gradient(#fff6de,var(--sheet) 40%,#f9e6bb);box-shadow:0 0 0 1.5px #a88246,0 calc(3*var(--h)) 0 1.5px #ecd6a4,0 calc(4.5*var(--h)) 0 1.5px #b98f52,0 calc(8*var(--h)) 0 1.5px #ecd6a4,0 calc(9.5*var(--h)) 0 1.5px #b98f52,0 calc(13*var(--h)) 0 1.5px #dcbd84,0 calc(14.5*var(--h)) 0 1.5px #7a5826,0 calc(26*var(--h)) calc(20*var(--h)) rgba(4,18,13,.42),0 calc(44*var(--h)) calc(80*var(--h)) rgba(4,18,13,.45)}
+body.ui2 #title .card h1{position:relative;width:max-content;font-size:calc(62px*var(--u));letter-spacing:.09em;color:#4fa85e;-webkit-text-stroke:calc(12*var(--h)) #1d5a34;paint-order:stroke fill;text-shadow:0 calc(3*var(--h)) 0 #174a2a,0 calc(5*var(--h)) 0 #134024,0 calc(7*var(--h)) 0 #0f361e,0 calc(9*var(--h)) 0 #0b2816,0 calc(18*var(--h)) calc(10*var(--h)) rgba(60,40,8,.45);padding:0 calc(6*var(--h)) calc(9*var(--h))}
+body.ui2 #title .card h1::after{content:attr(data-t);position:absolute;left:calc(6*var(--h));top:0;-webkit-text-stroke:0;text-shadow:none;color:transparent;background:linear-gradient(#fffbe0 20%,#ffe48a 48%,#ffc838 78%);-webkit-background-clip:text;background-clip:text}
+body.ui2 #title .intro-chars b{margin-top:.5em}
+body.ui2 #chBtns{padding-top:calc(2*var(--h))}
+body.ui2 #title .intro-chars div{background:var(--grain),linear-gradient(#fff,#fbf3df);box-shadow:var(--thin)}
+body.ui2 #title .card>#start{box-shadow:0 0 0 1.5px #164427,0 calc(4*var(--h)) 0 1.5px #21653a,0 calc(9*var(--h)) 0 1.5px #164427,0 calc(10.5*var(--h)) 0 1.5px #0d2f1a,0 calc(18*var(--h)) calc(12*var(--h)) rgba(20,40,12,.4),inset 0 calc(2.5*var(--h)) 0 rgba(255,255,255,.42)}
+body.ui2 #title .card>#start:active{transform:translateY(calc(8*var(--h)));box-shadow:0 0 0 1.5px #164427,0 calc(2*var(--h)) 0 1.5px #0d2f1a,inset 0 calc(3*var(--h)) calc(5*var(--h)) rgba(6,36,18,.5)}
+body.ui2 #pause .card h1{background:var(--grain),linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,0) 60%,rgba(0,0,0,.12)),var(--leaf3);box-shadow:0 calc(2.5*var(--h)) 0 #0e3320,0 calc(8*var(--h)) calc(6*var(--h)) rgba(60,40,8,.36);text-shadow:0 calc(2*var(--h)) 0 rgba(0,0,0,.35);margin-bottom:calc(10*var(--h))}
+.qveil .lf i{box-shadow:calc(1*var(--h)) calc(3*var(--h)) 0 rgba(30,50,20,.45)}
+/* 小窗口：图矮一点，按钮不用往下滚 */
+@media (max-height:680px){.qpanel .bd>.fig svg{max-height:31vh}.qpanel .fig.big svg,.qpanel .fig.ask svg{max-height:25vh}.qpanel .fig{padding-block:calc(5px*var(--u));margin-bottom:calc(9px*var(--u))}.qpanel .seen{padding-block:calc(7px*var(--u))!important;margin-bottom:calc(13*var(--h))}.qpanel .bd{padding-top:calc(9px*var(--u))}}
+/* 休息页里一排小选项：选中的那个是按下去的黄色，和「继续冒险」这种大按钮分开 */
+body.ui2 #pause .card .row~.row button:not(.ghost){background:var(--grain),linear-gradient(#ffd766,#ffe08a 60%,#ffe9a8);color:#3c2700;text-shadow:none;transform:translateY(calc(4*var(--h)));box-shadow:0 0 0 2.5px var(--sun3),0 calc(2.5*var(--h)) 0 2.5px #5d3d00,inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(138,90,0,.42)}
+/* 实验图、选项图里的每一块都是单独剪的纸：各自有厚边和落影 */
+.qpanel :is(.fig,.trio,.pick,.cards button) svg :is(path,rect,circle,ellipse,line,polygon,polyline,image):not(clipPath *,defs *,mask *,pattern *){filter:drop-shadow(0 1.3px 0 rgba(58,38,8,.5)) drop-shadow(0 2.2px 1.6px rgba(40,26,4,.3))}

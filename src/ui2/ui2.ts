@@ -2,6 +2,7 @@
 // 界面与文字标准 v1：剪纸贴纸风。body.ui2 打开时生效，ui.ts 里各方法先问 v2 再画。
 // 图标全部自己画（不用表情符号：不同电脑画出来不一样）；头像从游戏里的正式模型拍下来（tools/ui/ava.py）。
 import './ui2.css';
+import './ui2_depth.css';
 import { CHARS, CharId } from '../data/characters';
 
 const AVA = import.meta.glob('./ava/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -70,7 +71,13 @@ export const pic = (n: string) => `<svg class="ico" viewBox="0 0 48 40" aria-hid
 // ---------- 开关与大小 ----------
 let ready = false;
 function fit() { const u = Math.max(0.86, Math.min(1.6, Math.min(innerWidth / 1280, innerHeight / 760))); document.body.style.setProperty('--u', u.toFixed(3)); }
+/** 真的按键盘时，屏幕上画着同一个键的键帽跟着沉下去 */
+const CAP: Record<string, string> = { Space: '空格', Enter: '回车', NumpadEnter: '回车', ShiftLeft: 'Shift', ShiftRight: 'Shift', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+const cap = (e: KeyboardEvent, on: boolean) => { if (on && e.repeat) return; const n = CAP[e.code] ?? e.code.replace(/^(Key|Digit|Numpad)/, ''); document.querySelectorAll('kbd').forEach((k) => { if (k.textContent === n) k.classList.toggle('dn', on); else if (!on && e.code.startsWith('Shift')) k.classList.remove('dn'); }); };
+let capOn = false;
+const capUp = () => document.querySelectorAll('kbd.dn').forEach((k) => k.classList.remove('dn'));
 export function theme(on: boolean) {
+  if (on && !capOn) { capOn = true; addEventListener('keydown', (e) => cap(e, true), true); addEventListener('keyup', (e) => cap(e, false), true); addEventListener('blur', capUp); }
   document.body.classList.toggle('ui2', on);
   if (!on) return; fit();
   if (!ready) { ready = true; addEventListener('resize', fit); }
@@ -141,7 +148,7 @@ function cdEl(o: Shout) {
   if (!el) { el = document.createElement('div'); el.id = 'cd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   if (el.dataset.sig !== sig) {
     el.dataset.sig = sig; const w = o.words.map((x) => x.replace(/[—！!]/g, ''));
-    el.innerHTML = `<div class="stage"><svg class="burst" viewBox="0 0 200 200">${SLIVER}<g class="lay"><path class="sh" transform="translate(3 9)"/><path class="b2k" transform="translate(6 -3) rotate(15 100 100)"/><path class="bk"/><path class="fr"/><path class="in"/></g></svg><div class="num"></div>`
+    el.innerHTML = `<div class="stage"><svg class="burst" viewBox="0 0 200 200">${SLIVER}<g class="lay"><path class="sh" transform="translate(3 21)"/><path class="b2k" transform="translate(6 -3) rotate(15 100 100)"/>${[1, 2, 3, 4, 5].map((k) => `<path class="ex e${k}" transform="translate(0 ${13 - k * 2.3})"/>`).join('')}<path class="bk"/><path class="f2"/><path class="fr"/><path class="in"/></g></svg><div class="num"></div>`
       + `<div class="who">${ava(o.who)}<svg viewBox="0 0 60 60"><path d="M12 30A22 22 0 0 1 30 48"/><path d="M14 10A42 42 0 0 1 50 46"/></svg></div>`
       + `<div class="conf">${[[-150, -70, -160], [-95, -130, 120], [-20, -150, 200], [70, -140, -140], [140, -80, 180], [165, 10, -200], [-165, 20, 140]].map(([x, y, r], i) => `<i style="--x:${x}px;--y:${y}px;--r:${r}deg;background:${['#ffc838', '#3c8d4c', '#e8512b'][i % 3]}"></i>`).join('')}</div></div>`
       + `<div class="track">${w.map((t, i) => `${i ? `<span class="rp r${i}"><i></i></span>` : ''}<span class="st s${i}${t.length > 1 ? ' w2' : ''}">${t}</span>`).join('')}<div class="key">${o.key ? `<span class="kw"><kbd>${o.key}</kbd><svg class="ring" viewBox="0 0 70 70"><rect x="4" y="4" width="62" height="62" rx="19" pathLength="100"/></svg></span>` : o.to ? ava(o.to) : ''}<span class="tx"></span></div><i class="run"><b></b></i></div>`;
@@ -151,8 +158,8 @@ function cdEl(o: Shout) {
 const hit = (el: Element | null) => { if (!el) return; el.classList.remove('hit'); void (el as HTMLElement).getBoundingClientRect(); el.classList.add('hit'); };
 function face(el: HTMLElement, b: number, text: string) {
   const d = SHAPE[b], n = el.querySelector('.num') as HTMLElement; el.querySelectorAll('.burst .lay path').forEach((p) => p.setAttribute('d', d));
-  (el.querySelector('.burst .fr') as SVGPathElement).setAttribute('transform', 'translate(7.5 7.5) scale(.925)'); (el.querySelector('.burst .in') as SVGPathElement).setAttribute('transform', 'translate(29 25) scale(.72)');
-  n.textContent = text; n.style.setProperty('--ns', text === '再来' ? '64px' : text.length > 1 ? '76px' : ['112px', '126px', '140px'][b]); hit(n); hit(el.querySelector('.burst'));
+  (el.querySelector('.burst .fr') as SVGPathElement).setAttribute('transform', 'translate(7.5 6) scale(.925)'); (el.querySelector('.burst .f2') as SVGPathElement).setAttribute('transform', 'translate(7.5 11) scale(.925)'); (el.querySelector('.burst .in') as SVGPathElement).setAttribute('transform', 'translate(29 25) scale(.72)');
+  n.textContent = text; n.dataset.t = text; n.style.setProperty('--ns', text === '再来' ? '64px' : text.length > 1 ? '76px' : ['112px', '126px', '140px'][b]); hit(n); hit(el.querySelector('.burst'));
 }
 /** 喊第 beat 声（0、1、2） */
 let again = '';

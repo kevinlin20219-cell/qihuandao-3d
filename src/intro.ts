@@ -43,7 +43,7 @@ export function setupIntro() {
   const keylist = card.querySelector('.keylist');
   // 简介卡：标题、故事、三个人、操作说明（折叠）、开始按钮 + 加载进度
   card.querySelector('.tag')!.textContent = '3D 冒险 · 八个人的奇幻岛';
-  card.querySelector('h1')!.textContent = '奇幻岛';
+  card.querySelector('h1')!.textContent = '奇幻岛'; card.querySelector('h1')!.dataset.t = '奇幻岛';
   card.querySelector('p')!.innerHTML = '岛中央的大树，一天比一天暗。八个好朋友来到岛上，要点亮八片光之叶。<br><b>一个人打不开的门，是留给朋友的。</b>';
   const chars = document.createElement('div'); chars.className = 'intro-chars';
   chars.innerHTML = ([['tangtuan', '汤团', '力气大，推得动巨石'], ['hanhan', '涵涵', '会安排，喊口令'], ['paipai', '派派', '眼睛尖，有放大镜']] as const).map(([k, n, t]) => `<div>${ava(k)}<b>${n}</b><span>${t}</span></div>`).join('');
@@ -108,14 +108,12 @@ export function setupIntro() {
   // 私有试玩页：开始画面右侧「第二章 · 灰盒试玩」（用户 11-10）。不放开场动画、不清第一章存档，加载好直接进第二章（main.ts 看 #chapter-2）
   const ch2Btn = document.createElement('button'); ch2Btn.id = 'startCh2'; ch2Btn.textContent = '第二章 ›'; // 11-22 第二章已有完整场景，去掉「灰盒试玩」
   const ch2Base = 'z-index:40;padding:14px 18px;border-radius:14px;border:2px solid rgba(122,90,50,.8);background:rgba(246,239,220,.95);color:#24382b;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18)';
-  // 各章入口排成一列：卡片右边放得下就放右边，放不下就放进卡片里「开始冒险」下面
+  // 各章入口：在卡片里「开始冒险」下面排成一排（样式在 ui2.css 的 #chBtns）
   const chBox = document.createElement('div'); chBox.id = 'chBtns'; ch2Btn.style.cssText = ch2Base; chBox.appendChild(ch2Btn);
   const placeCh2 = () => {
-    const r = card.getBoundingClientRect(), side = innerWidth - r.right >= 230, host = side ? (document.getElementById('title') as HTMLElement) : card;
-    chBox.style.cssText = side ? `position:fixed;left:${Math.round(r.right + 20)}px;top:${Math.round(r.top + r.height / 2)}px;transform:translateY(-50%);z-index:40;display:grid;gap:14px` : 'display:flex;gap:10px;flex-wrap:wrap';
-    if (side) { if (chBox.parentElement !== host) host.appendChild(chBox); } else if (chBox.previousElementSibling !== (fresh ?? startBtn)) (fresh ?? startBtn).after(chBox);
+    if (chBox.previousElementSibling !== (fresh ?? startBtn)) (fresh ?? startBtn).after(chBox);
   };
-  placeCh2(); addEventListener('resize', placeCh2); requestAnimationFrame(placeCh2);
+  placeCh2(); requestAnimationFrame(placeCh2);
   { // 11-22 版本号：卡片右下角小字，用户一眼看出公网是不是最新
     const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v132 · 12-26';
     ver.style.cssText = 'position:absolute;right:16px;bottom:10px;font-size:12px;color:rgba(36,56,43,.45);pointer-events:none';
