@@ -17,18 +17,19 @@ export const LIGHTS: EnvLight[] = [
   ...POLES.map(([x, z, a]) => lit(x + Math.cos(a) * .52, 1.72, z - Math.sin(a) * .52)),
   ...SLAMPS.map(([x, z]) => lit(x, .82, z, 6.2, [.98, .47, .16])), lit(WRECK[0], -.2, WRECK[1], 6.5, [.16, .85, .95], 1.0), // 支线：小路灯（点了才亮）、沉船边的小鱼群
 ];
+const BK = ['A', 'C', 'E'].map((c) => 'block' + c), SK = ['A', 'C'].map((c) => 'slab' + c);
 const own = (max: number, r: number, shadow = true) => ({ max, r, shadow, kind: 'wood' as const });
 const CFG: EnvCfg = {
-  id: 'ch3', map: { x0: -112, z0: -128, span: 224 }, level: -.35, models: true, water: {}, hills: { x: 2, z: -42, dense: 99 },
-  night: { dim: .16, lamp: 4.6, calm: .62, glint: .33, leaf: [.40, .50, .84], wood: [.86, .90, 1] }, lights: LIGHTS,
+  id: 'ch3', map: { x0: -112, z0: -128, span: 224 }, level: -.35, models: true, water: { probes: [[14, .1, 2], [-12, .1, 1], [3, .1, -30], [8, .1, -80]] }, hills: { x: 2, z: -42, dense: 99 },
+  night: { dim: .16, lamp: 3.3, calm: .62, glint: .33, leaf: [.40, .50, .84], wood: [.86, .90, 1] }, lights: LIGHTS,
   look: {
     ambSky: [.155, .245, .43], ambGround: [.085, .115, .135], sun: [.50, .66, .95],
     grass: [[.026, .078, .060], [.066, .175, .112], [.150, .300, .185]], soil: [[.085, .062, .050], [.245, .185, .135], [.44, .36, .27]], gravel: [[.10, .095, .085], [.29, .28, .26], [.56, .56, .52]], rock: [[.060, .070, .086], [.215, .235, .262], [.44, .47, .50]],
     waterShallow: [.035, .125, .165], waterDeep: [.006, .030, .070], reflect: [[.105, .185, .300], [.022, .055, .150]],
     sky: [[.115, .200, .315], [.036, .082, .195], [.010, .024, .082]], cloud: [[.030, .055, .115], [.150, .205, .320]], cloudAmount: .55,
-    hills: [[.055, .100, .175], [.034, .068, .110], [.016, .040, .050]], haze: [.090, .165, .265],
+    hills: [[.078, .134, .220], [.066, .118, .190], [.052, .094, .146]], haze: [.092, .162, .255],
   },
-  lod: { fern3: { near: ['fern3'], max: 48, r: .9, kind: 'leaf' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
+  lod: { slab: { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, r: 3, kind: 'rock' }, block: { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, r: 1.7, kind: 'rock' }, /* 崖壁都在 14 米外：不投影子，省绘制 */ fern3: { near: ['fern3'], max: 48, r: .9, kind: 'leaf' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['lampN', 110, 1.5], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
 };
 /** 本章自制道具的石头、铜、铸铁原来是纯色块：这里按颜色格加石纹、裂缝、青苔、铜锈和高光 */
 const STONE_HEAD = `
@@ -37,10 +38,16 @@ float d3(vec3 p, vec3 w) { return dot(vec3(dn(p.yz), dn(p.zx + 5.), dn(p.xy + 11
 `;
 const STONE_BODY = `
   int sid = vMapUv.x > .75 && vMapUv.y > .968 ? int(floor((vMapUv.x * 2048. - 1536.) / 32.)) + 16 * int(floor((1. - vMapUv.y) * 64.)) : -1; float metal = 0.; vec3 wNd = inverseTransformDirection(normal, viewMatrix);
-  if (sid == 11 || sid == 4 || sid == 15) { vec3 w = pow(abs(wNd), vec3(3.)); w /= w.x + w.y + w.z; float a = d3(vWP * 1.7, w), b = d3(vWP * 6.5 + 3., w), c = d3(vWP * 23., w), ck = d3(vWP * 2.6 + 9., w);
-    float crack = smoothstep(.030, .0, abs(ck - .5)) * smoothstep(.35, .6, a), pit = smoothstep(.30, .16, b) * .5; vec3 tone = mix(vec3(1.0, 1.05, 1.15), vec3(1.30, 1.21, 1.08), a); diffuseColor.rgb *= tone * (.62 + .50 * a) * (.74 + .46 * b) * (.86 + .26 * c) * (1. - .55 * crack) * (1. - .45 * pit);
+  if (sid == 4) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.200, .188, .172), .78); if (sid == 11 || sid == 4 || sid == 15) { vec3 w = pow(abs(wNd), vec3(3.)); w /= w.x + w.y + w.z; float a = d3(vWP * 1.7, w), b = d3(vWP * 6.5 + 3., w), c = d3(vWP * 23., w), ck = d3(vWP * 2.6 + 9., w);
+    float crack = 0. * ck, pit = smoothstep(.30, .16, b) * .5; vec3 tone = mix(vec3(1.0, 1.05, 1.15), vec3(1.30, 1.21, 1.08), a); diffuseColor.rgb *= tone * (.62 + .50 * a) * (.74 + .46 * b) * (.86 + .26 * c) * (1. - .55 * crack) * (1. - .45 * pit);
     { float g = d3(vWP * 58., w), g2 = d3(vWP * 11. + 21., w); diffuseColor.rgb *= (.76 + .46 * g) * (1. - .42 * smoothstep(.045, .0, abs(g2 - .5))); } float ms = smoothstep(.60, .74, a * .50 + b * .24 + c * .10 + wNd.y * .16 - clamp(vWP.y - .3, 0., 2.5) * .07 + .06); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .135, .045) * (.6 + .9 * c), ms * .80);
     float h = a * .5 + b * .32 + c * .12 - crack * .35 - pit * .25; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); vec3 gr = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(abs(dt) * normal - clamp(gr, -abs(dt) * 1.4, abs(dt) * 1.4) * .10); }
+  else if ((sid == 0 || sid == 1) && vWP.y > .9 && vWP.y < 15.4 && length(vWP.xz - vec2(8., -56.)) < 3.1) { /* 灯塔塔身：砖缝、剥落露砖、雨水痕、脚下的青苔 */
+    vec2 td = vWP.xz - vec2(8., -56.); float an = atan(td.y, td.x), hh = vWP.y, row = floor(hh / .37); vec2 bq = vec2(an / 6.2831853 * 20. + mod(row, 2.) * .5, hh / .37), bf = abs(fract(bq) - .5), id = floor(bq); float fw = clamp(length(vViewPosition) / 26., 0., 1.);
+    float jo = smoothstep(.5, .5 - .045, bf.x) * smoothstep(.5, .5 - .085, bf.y); jo = mix(jo, .86, fw); float n1 = dn(vec2(an * 5., hh * 1.1)), n2 = dn(vec2(an * 17., hh * 4.)), n3 = dn(vec2(an * 60., hh * 22.)), bd = fract((hh - 1.) / 2.2);
+    float bare = smoothstep(.665, .72, n1 * .62 + n2 * .28 + dh(id) * .10 + .10 * smoothstep(.80, 1., abs(bd * 2. - 1.))) * (hh < 12. ? 1. : .4); vec3 pt = sid == 0 ? vec3(.330, .046, .038) : vec3(.500, .490, .465); pt *= (.80 + .26 * n1 + .16 * n2) * mix(.72, 1., jo) * (.92 + .16 * dh(id + 7.));
+    vec3 br = mix(vec3(.200, .110, .080), vec3(.300, .185, .130), dh(id + 3.)) * mix(.38, 1., jo) * (.75 + .5 * n3); vec3 tc = mix(pt, br, bare * .92); float stk = smoothstep(.50, .82, dn(vec2(an * 24., hh * .32))) * smoothstep(.05, .95, bd); tc *= 1. - .42 * stk; tc *= 1. - .34 * smoothstep(.90, 1., bd) - .16 * smoothstep(.08, .0, bd); tc = mix(tc, vec3(.085, .115, .060) * (.6 + .8 * n2), smoothstep(3.1, 1.0, hh + n1 * 1.2) * .62 * (.4 + .6 * n2)); tc *= mix(1., .50, smoothstep(13.0, 14.5, hh)); diffuseColor.rgb = tc;
+    { float h = jo * (.35 + .5 * bare) - bare * .35 + n3 * .10; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); vec3 gr = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(abs(dt) * normal - clamp(gr, -abs(dt) * 1.2, abs(dt) * 1.2) * .055 * (1. - fw)); } }
   else if (sid == 0 || sid == 1) { vec3 w = pow(abs(wNd), vec3(3.)); w /= w.x + w.y + w.z; float a = d3(vWP * vec3(1.6, .35, 1.6), w), b = d3(vWP * 5., w), c = d3(vWP * vec3(9., 1.1, 9.), w); diffuseColor.rgb *= (.78 + .30 * a) * (.88 + .20 * b) * mix(1., .80 + .30 * c, .55); }
   else if (sid == 10 || sid == 5 || sid == 9) { vec3 w = pow(abs(wNd), vec3(3.)); w /= w.x + w.y + w.z; float a = d3(vWP * 5., w), b = d3(vWP * 19., w); metal = sid == 9 ? .35 : 1.; if (sid == 10) { diffuseColor.rgb = mix(vec3(.30, .155, .038), vec3(.52, .30, .080), a) * (.70 + .5 * b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10, .30, .23), smoothstep(.60, .78, a * .7 + b * .3) * .75); } else if (sid == 5) { diffuseColor.rgb = mix(vec3(.030, .085, .060), vec3(.075, .165, .095), a) * (.7 + .5 * b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .085, .035), smoothstep(.62, .76, b * .5 + a * .5) * .7); metal *= smoothstep(-.6, .2, 1. - a); } }
 `;
@@ -53,6 +60,8 @@ export class Ch3World extends EnvWorld {
     m.customProgramCacheKey = () => 'ch3_detail'; m.needsUpdate = true;
   }
   constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
+  /** 自制模型的几何体（给倒影用） */
+  geo(name: string) { return (this as unknown as { geoMap: Map<string, THREE.BufferGeometry> }).geoMap.get(name) ?? null; }
   /** 改一盏灯：亮度倍数 k，位置可选 */
   setLight(i: number, k: number, p?: V3) { const l = this.lights[i]; if (!l) return; l.k = k; if (p) l.p = p; }
   /** 某个位置被灯照得多亮（线性颜色），给人物用的环境光跟着走 */

@@ -23,7 +23,7 @@ for (x,z,r) in [(-40,-33,4.2),(35,-27,4.8),(-31,-69,5.4),(43,-73,5.0),(-9,-84,3.
   for k in range(5): a=k*1.26+R.random(); add(f'rock{int(R.integers(5))}',x+np.cos(a)*r*.86,z+np.sin(a)*r*.76,R.uniform(.5,1.1),dy=-.25)
 # ---- 栅栏沿着外缘（正好是看不见的墙）、灯、路牌、营地 ----
 for r in [(-12.4,43.6,-12.4,35),(-12.4,31.4,-12.4,28.6),(12.4,28.6,12.4,32),(12.4,36,12.4,43.6),(-11.6,44.4,-4,44.4),(4,44.4,11.6,44.4),(-25.6,28.4,-13,28.4),(13,28.4,19,28.4),(22,28.4,25.6,28.4),(-26.4,27.6,-26.4,20),(26.4,20.4,26.4,27.6)]: E.fence(*r)
-add('tent',-6.6,41.2,1.,1.1); add('bench',1.2,42.6,1.,.5); add('bench',5.1,42.3,.95,-.7); add('stump',.9,39.6,.8,1.); add('sign',2.6,27.2,1.,-.35)
+add('tent',-7.9,42.4,1.,1.1); add('bench',1.2,42.6,1.,.5); add('bench',5.1,42.3,.95,-.7); add('stump',.9,39.6,.8,1.); add('sign',2.6,27.2,1.,-.35)
 for x,z,y in((-1.5,29.2,3.0),(-9.2,22.6,1.2),(10.4,23.2,.4),(23.2,17.6,2.6),(5.2,17.0,1.4),(-18.2,-11.0,1.6),(10.2,-43.6,2.6),(11.9,-51.2,.6),(16.0,-61.2,.8),(4.4,-61.6,2.4)): add('lamp',x,z,1.,y)
 for x,z,y in((-14.4,34.8,1.2),(24.2,29.6,.2),(-28.4,20.6,1.4),(18.4,-65.0,.3)): add('mlog',x,z,1.,y,dy=-.05)
 # ---- 成片的树：围着湖一圈，近处几层，远处换粗模型 ----
@@ -52,7 +52,7 @@ while len(GC)<12 and tr<20000:                                                # 
 scatter('pebb',260,((np.abs(sd+.02)<.5)&(slope<1.3)&(dw<14))*1.,.7,1.5,.7,kscale=.5); scatter('pebb',70,1.*(wp>.45)*(wp<.9)*(dw<1.5),.4,.8,1.6,kscale=.6)
 # ---- 营火一圈石头 ----
 for k in range(9): a=k*.698; P.setdefault(f'rock{k%5}',[]).append([3+np.cos(a)*.62,-.05,41+np.sin(a)*.62,a*2,.17+.03*(k%3),.5])
-tuft(-8.6,39.4,-4.6,43); tuft(-14.9,17.2,-13.1,18.8); tuft(7.0,18.3,9,19.7,p=.6)
+tuft(-9.9,40.6,-5.9,44.2); tuft(-14.9,17.2,-13.1,18.8); tuft(7.0,18.3,9,19.7,p=.6)
 for t_,r_ in(('oak',.62),('cherry',.6),('willow',.7),('birch',.3),('pine',.4),('stump',.5),('mlog',.0),('lamp',.13),('sign',.13)):
   for q in P.get(t_,[]):
     if at(dw,q[0],q[2])>14: continue
@@ -65,9 +65,9 @@ E.ground_rocks()
 gapw=(segd(-20,16,-20,-10)>2.6)&(segd(14,16,14,6)>2.6)&(dr>3.0)&(np.hypot(XX-8,ZZ+41)>4)&(np.hypot(XX-8,ZZ+68)>6)&~((np.abs(XX)<26)&(ZZ>13)&(n_(.33,0)<.1))   # 码头、浮叶、航线、上岸口留空；湖岸正面隔一段露出水面
 wet=1.*((sd>-.95)&(sd<.15))*gapw
 scatter('reed',150,wet*(dw<12)*(n_(.42,1)>-.1),.8,1.3,.42,kscale=.9); scatter('reed',170,wet*(dw>12)*lake*(n_(.21,2)>.0),.9,1.5,.8)
-scatter('reed',210,(shoal>.42)*(dr>2.7)*1.,.85,1.45,.40)                         # 芦苇滩：密密一片，孩子一眼看出要绕开
+scatter('reed',150,(shoal>.42)*(dr>2.7)*1.*(n_(1.15,3)>-.05),.8,1.65,.36,kscale=.9); scatter('reed',30,(shoal>.2)*(shoal<.6)*(dr>2.7)*1.,.5,.95,.9)                         # 芦苇滩：密密一片，孩子一眼看出要绕开
 lw=((sd<-.6)&(sd>-4.5))*gapw*1.*((dw<16)|~on)+2.2*((shoal>.12)&(shoal<.5)&(dr>2.6))+.7*((dr>3.4)&(dr<6)&(sd<-1)&(n_(.3,4)>.35)); lp_=lw.ravel().cumsum(); LC=[]
-while len(LC)<54:
+while len(LC)<74:
   j,i=divmod(int(np.searchsorted(lp_,R.random()*lp_[-1])),N); x,z=X0+(i+.5)*C,Z0+(j+.5)*C
   if any(np.hypot(x-a,z-b)<2.4 for a,b in LC): continue
   LC.append((x,z))
@@ -80,7 +80,7 @@ scatter('fern3',230,gr*(slope<.75)*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3
 fm=(dw<7)&gr&(wp<.1)&(ws<.3)&(sd>.6)
 for t,m_,c in(('flW',430,17),('flB',420,16),('flP',330,13),('flY',160,7)): scatter(t,m_,patches(c,1.9,fm)**1.5*(meadow*(dw<9)),.8,1.35,.24,kscale=.7)
 gw=meadow*np.where(inw,1,ss(14,4,dw))*(.35+.65*ss(.1,.5,1-wp)); gsc=lambda x,z:float(.70+.5*np.clip(at(dw,x,z)/2.5,0,1)+.25*(1-min(1,max(0,at(sd,x,z))/2)))
-scatter('grass',30000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
+scatter('grass',27000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
 scatter('mush',90,gr*ss(.2,.9,dw)*ss(3,1.0,dw)*(1-wp),.9,1.7,1.2)
 for x,z in((-14.0,38.6),(13.8,38.9),(-24.4,-15.6),(23.6,-58.2)):
   for k in range(8): a=k*.785; add('mush',x+np.cos(a)*.9,z+np.sin(a)*.8,R.uniform(1.1,1.9))
@@ -92,10 +92,43 @@ for x,z in LAMPS3: own('lamp3',x,z)
 own('hook',-18.75,-.6); own('hook',-18.75,9.9); own('glass',8,-112,3.0); own('tower3',8,-56)
 for k,(x,z) in enumerate(SL): own('slamp',x,z,yaw=k*.7)
 own('flag3',-4.5,25); own('wreck3',-8.5,-22,y=-.35,yaw=-.80)
+# ---- 崖壁：嵌石块、崩落的石堆、石台上的灌木。单独的随机数，不打乱前面的布点 ----
+from scipy.ndimage import gaussian_filter as gf_
+RB=np.random.default_rng(303); gz_,gx_=np.gradient(gf_(H,2),C); st_=np.hypot(gx_,gz_); B0=[]; BX=np.array([(a,b,c) for a in(-.95,0,.95) for b in(-.6,0,.6) for c in(-.55,0,.55)]); SX=np.array([(a,b,c) for a in(-1.6,0,1.6) for b in(-1.1,0,1.1) for c in(-.45,0,.45)])
+wall=(slope>.95)&(H>-.3)&(sd>.2)&(sd<34)&(dw>14)&on
+for kind,Q_,em_,L_ in(('slab',SX,.12,((46,1.7,3.0),(60,1.0,1.7))),('block',BX,.40,((60,2.0,3.4),(120,1.1,1.9),(130,.6,1.0)))):
+  for n_k,s0,s1 in L_:
+    w_=wall*np.clip(st_,0,2.5)*np.sqrt(1+st_**2)*ss(40,18,np.minimum(dw,40)-14+8); w_=wall*np.clip(st_,0,2.5); cp=w_.ravel().cumsum(); k=0
+    if cp[-1]<=0: break
+    for _ in range(12000):
+      if k>=n_k: break
+      j,i=divmod(int(np.searchsorted(cp,RB.random()*cp[-1])),N); x,z=X0+(i+.5)*C,Z0+(j+.5)*C; s_=RB.uniform(s0,s1); g=np.array([-float(at(gx_,x,z)),-float(at(gz_,x,z))]); g/=np.hypot(*g)+1e-6; y=float(hy(x,z)[0])
+      if at(dw,x,z)<8+1.5*s_ or any((x-a)**2+(z-b)**2+(y-c)**2<((.95 if kind=='slab' else .62)*(s_+d))**2 for a,b,c,d in B0): continue
+      yw=np.arctan2(g[0],g[1])+RB.normal(0,.16 if kind=='slab' else .26); em=em_*s_; cx,cy,cz=x-g[0]*em,y-.08*s_,z-g[1]*em; q=Q_*s_; wx=cx+q[:,0]*np.cos(yw)+q[:,2]*np.sin(yw); wz=cz-q[:,0]*np.sin(yw)+q[:,2]*np.cos(yw); ins=hy(wx,wz)>cy+q[:,1]
+      if not .42<ins.mean()<.88 or ins[q[:,1]<0].mean()<.66: continue
+      k+=1; B0.append((x,z,y,s_)); P.setdefault(kind,[]).append([cx,cy,cz,yw,s_,RB.random()])
+foot=(sd>-1.2)&(sd<3.4)&(dw>14)&on&(gf_((slope>1.0).astype(np.float32),14)>.10); cp=foot.ravel().cumsum(); k=0                      # 崖脚崩落的石堆
+for _ in range(4000):
+  if k>=110 or cp[-1]<=0: break
+  j,i=divmod(int(np.searchsorted(cp,RB.random()*cp[-1])),N); x,z=X0+(i+.5)*C,Z0+(j+.5)*C; s_=RB.choice([RB.uniform(.5,.9),RB.uniform(1.,1.9)],p=[.65,.35]); y=float(hy(x,z)[0]); k+=1; P.setdefault('block' if RB.random()<.45 else f'rock{int(RB.integers(5))}',[]).append([x,y-.16*s_,z,RB.random()*6.28,s_,RB.random()])
+led=(sd>.6)&(sd<30)&(dw>14)&on&(slope<.75)&(gf_((slope>1.1).astype(np.float32),8)>.22); cp=led.ravel().cumsum(); k=0                   # 石台上长灌木
+for _ in range(3000):
+  if k>=90 or cp[-1]<=0: break
+  j,i=divmod(int(np.searchsorted(cp,RB.random()*cp[-1])),N); x,z=X0+(i+.5)*C,Z0+(j+.5)*C; k+=1; P['bushA' if k%3 else 'bushB'].append([x,float(hy(x,z)[0])-.1,z,RB.random()*6.28,RB.uniform(.9,1.9),RB.random()])
+print('崖壁石块',len(B0))
+# ---- 温室前面的小路、台阶石和灌木 ----
+for k in range(11): z=-101.6-k*.62; x=8+.35*np.sin(k*1.1); P.setdefault('flag',[]).append([x,float(hy(x,z)[0])+.04,z,RB.random()*6.28,1.15,RB.random()])
+for k in range(26):
+  a=RB.uniform(-.2,3.35); q=RB.uniform(5.6,8.4); x,z=8+np.cos(a)*q,-112+np.sin(a)*q
+  if abs(x-8)<1.4: continue
+  P['bushA' if k%2 else 'bushB'].append([x,float(hy(x,z)[0])-.08,z,RB.random()*6.28,RB.uniform(.8,1.5),RB.random()])
+for t_ in('rock0','rock1','rock2','rock3','rock4','pebb','grassT','reed','block'): P[t_]=[q for q in P.get(t_,[]) if not(abs(q[0]-7.5)<6.8 and -76<q[2]<-63.9 and np.hypot(q[0]-11,q[2]+65.9)>1.7)]   # 星光路上不留半截石头和断草
+P['pebb']=[q for q in P['pebb'] if not(-6<q[0]<4.5 and -45<q[2]<-39.5)]
+P['lampN']=P.pop('lamp')                                                     # 换成灯体小一号的路灯
 print({k:len(v) for k,v in P.items()})
 # ---- 湖水几乎不流：一圈慢慢转的细流 ----
 n=512; c5=S/n; ds=lambda A:cv2.resize(A.astype(np.float32),(n,n),interpolation=cv2.INTER_AREA); gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz+42,gx-2); fx,fz=-np.sin(a)*.10,np.cos(a)*.10
 dep=ds(np.clip(-.35-H,0,3)); open(OUT+'/flow.bin','wb').write(np.stack([fx*127+128,fz*127+128,np.sqrt(dep/3)*255,dep*0],-1).clip(0,255).astype(np.uint8).tobytes())
-ao=E.shade([('oak',4.9,.40),('willow',4.0,.40),('birch',2.3,.30),('pine',1.6,.42),('oakF',3.4,.5),('pineF',2.,.55),('bushA',.75,.55),('bushB',.7,.5),*[(f'rock{k}',.85,.55) for k in range(5)],('cherry',4.6,.38),('fence',.55,.22),('lamp',.28,.5),('sign',.28,.5),('stump',.62,.55),('mlog',1.0,.5),('bench',.6,.5),('tent',1.7,.5)],
+ao=E.shade([('oak',4.9,.40),('willow',4.0,.40),('birch',2.3,.30),('pine',1.6,.42),('oakF',3.4,.5),('pineF',2.,.55),('bushA',.75,.55),('bushB',.7,.5),*[(f'rock{k}',.85,.55) for k in range(5)],('cherry',4.6,.38),('fence',.55,.22),('lampN',.28,.5),('block',.9,.5),('sign',.28,.5),('stump',.62,.55),('mlog',1.0,.5),('bench',.6,.5),('tent',1.7,.5)],
   [(-14,18,.95,.55),(8,19,1.3,.5),(8,-56,3.4,.55),(15.6,-47,1.8,.4),(9,-66,.5,.5),*[(x,z,.6,.5) for x,z in LAMPS3],*[(x,z,.42,.45) for x,z in SL],(-4.5,25,.3,.4)])
 E.maps(ao,ws,wr,wp); E.mesh(bed=(sd<-1.4)&(H<-1.0)); E.write()

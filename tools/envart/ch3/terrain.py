@@ -39,9 +39,12 @@ on=main>-1.5                                                             # 大�
 bw=2.6+2.2*np.clip(n3+.4*n1,-.7,1.2); berm=(1.2+.5*n1+.4*n3)*ss(.1,bw,dw)
 hill=ss(3,26,dw)*(3.6+2.4*n3+.7*n1)+ss(16,60,dw)*(9+7*n4+2.0*n3)
 cliff=ss(.25,.55,n3)*ss(30,44,dw)                                         # 湖边只有几段是崖，其余是缓坡
-val=ss(.3,9,sd)*cliff+ss(.6,30,sd)*(1-cliff)*(1-ss(6,2,dw))+ss(.3,9,sd)*(1-cliff)*ss(6,2,dw)
+sdn=sd+(3.4*noise(9.5,41,2)+1.5*noise(4.2,43,2))*ss(.5,4,sd)                # 崖面前凸后凹，不是一整片平滑的幕布
+val=ss(.6,8,sdn)*cliff+ss(.6,30,sd)*(1-cliff)*(1-ss(6,2,dw))+ss(.3,9,sd)*(1-cliff)*ss(6,2,dw)
 opn=1-.75*ss(20,6,np.abs(X-8))*ss(-88,-104,Z)                            # 正北压低：温室和天际露出来
 H=np.where((sd>0)&on,H+val*(berm*ss(-2,3,Z-14)*0+berm+hill)*opn*ss(0,.6,sd),H)
+_st=np.hypot(*np.gradient(gf(H,3),C)); _k=cliff*ss(26,36,dw)*ss(.9,1.6,_st)*(sd>0)*on; _k=gf(_k.astype(np.float32),2.); _t=(H+1.1*n3+.55*n1)/4.3; _f=_t-np.floor(_t); _T=4.3*(np.floor(_t)+ss(.30,.86,_f))-1.1*n3-.55*n1   # 崖面分层：一级一级的石台，不是一面滑坡
+H=np.where(sd>0,H*(1-_k*.85)+np.maximum(_T,-.2)*_k*.85,H)
 eh=(ss(22.4,26.5,X)*ss(-40,-46,Z)*(2.3+.8*n1)+ss(-5.8,-9,X)*ss(-57,-61,Z)*(1.0+.4*n1))*ss(.2,2.2,sd)       # 灯塔岛东侧岩台
 ch=(ss(.2,2.2,np.maximum(-25-X,-18.2-Z))*(.7+.4*n1))*ss(.2,1.2,sd)*(np.abs(Z+14)<8)*(X<-12)*(X>-30)
 ih=np.where(i_>0,1-np.exp(-(np.clip(i_,0,None)/2.2)**1.4),0)*(1.5+.9*n1+.6*n3)
