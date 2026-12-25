@@ -41,9 +41,11 @@ async def main():
     elif cmd in("shots","stats"):
       cams=json.load(open(sys.argv[2])); sel=set(sys.argv[4].split(",")) if len(sys.argv)>4 else None
       tot=[]
+      first=True
       for c in cams:
         if sel and c["n"] not in sel: continue
         t=time.time(); await cam(pg,c)
+        if first: first=False; await pg.evaluate("()=>{const w=__qhd.game.ch3Play.art?.world; for(let i=0;i<40&&(!w.probeQ||w.probeQ.length);i++) __qhdStep();}")
         if cmd=="shots":
           os.makedirs(sys.argv[3],exist_ok=True)
           d=await pg.evaluate("()=>{__qhdStep(); return __qhd.renderer.domElement.toDataURL('image/jpeg',0.92)}"); open(f"{sys.argv[3]}/{c['n']}.jpg","wb").write(base64.b64decode(d.split(",")[1]))

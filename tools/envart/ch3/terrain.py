@@ -50,6 +50,7 @@ ch=(ss(.2,2.2,np.maximum(-25-X,-18.2-Z))*(.7+.4*n1))*ss(.2,1.2,sd)*(np.abs(Z+14)
 ih=np.where(i_>0,1-np.exp(-(np.clip(i_,0,None)/2.2)**1.4),0)*(1.5+.9*n1+.6*n3)
 H=np.where((sd>0)&~on,H+np.maximum.reduce([eh,ch,ih]),H)
 gk=ss(9,3,np.hypot(X-8,Z+112)); H=H*(1-gk)+gk*np.where(sd>0,3.0,H)        # 温室脚下一块平台
+rg_=ss(-117.8,-122.5,Z)*ss(46,34,np.abs(X-8)); H=np.where(rg_>0,np.maximum(H,H+(np.maximum(H,6.5+2.2*n1+1.5*n3)-H)*rg_),H)                    # 温室后面一道坡：挡住地图尽头那条白边
 H=np.where(inw,H*(1-ss(0,.25,sd))*(sd<.4),H)
 rockn=np.abs(noise(3.6,21,2,.5)); steep=np.hypot(*np.gradient(gf(H,2),C)); H=H+np.where(dw>.6,ss(.7,1.4,steep)*(rockn-.35)*.55*ss(.6,2,dw),0)
 H=H.astype(np.float32)

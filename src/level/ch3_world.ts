@@ -5,7 +5,7 @@ import { SLAMPS, WRECK } from './ch3_layout';
 
 type V3 = [number, number, number];
 /** 灯笼杆的灯头在杆子旁边 0.52 米、高 1.72 米（和 veg.py 的 lamp() 一致），yaw 和 bake.py 里摆的一样 */
-const POLES: [number, number, number][] = [[-1.5, 29.2, 3.0], [-9.2, 22.6, 1.2], [10.4, 23.2, .4], [23.2, 17.6, 2.6], [5.2, 17.0, 1.4], [-18.2, -11.0, 1.6], [10.2, -43.6, 2.6], [11.9, -51.2, .6], [16.0, -61.2, .8], [4.4, -61.6, 2.4]];
+const POLES: [number, number, number][] = [[-1.5, 29.2, 3.0], [-9.2, 22.6, 1.2], [10.4, 23.2, .4], [23.2, 17.6, 2.6], [5.2, 17.0, 1.4], [-18.2, -11.0, 1.6], [12.8, -43.3, 2.9], [11.9, -51.2, .6], [16.0, -61.2, .8], [4.4, -61.6, 2.4]];
 const WARM: V3 = [1.55, .80, .30], HOT: V3 = [1.75, .80, .27], TOP: V3 = [1.9, 1.35, .70];
 const lit = (x: number, y: number, z: number, r = 7.5, c = WARM, w = 1): EnvLight => ({ p: [x, y, z], r, c, w });
 /** 灯的编号：程序按名字改亮度 */
@@ -26,10 +26,10 @@ const CFG: EnvCfg = {
     ambSky: [.155, .245, .43], ambGround: [.085, .115, .135], sun: [.50, .66, .95],
     grass: [[.026, .078, .060], [.066, .175, .112], [.150, .300, .185]], soil: [[.085, .062, .050], [.245, .185, .135], [.44, .36, .27]], gravel: [[.10, .095, .085], [.29, .28, .26], [.56, .56, .52]], rock: [[.060, .070, .086], [.215, .235, .262], [.44, .47, .50]],
     waterShallow: [.035, .125, .165], waterDeep: [.006, .030, .070], reflect: [[.105, .185, .300], [.022, .055, .150]],
-    sky: [[.115, .200, .315], [.036, .082, .195], [.010, .024, .082]], cloud: [[.030, .055, .115], [.150, .205, .320]], cloudAmount: .55,
-    hills: [[.078, .134, .220], [.066, .118, .190], [.052, .094, .146]], haze: [.092, .162, .255],
+    sky: [[.115, .200, .315], [.036, .082, .195], [.010, .024, .082]], cloud: [[.056, .095, .180], [.140, .195, .310]], cloudAmount: .55,
+    hills: [[.050, .092, .176], [.044, .080, .150], [.036, .066, .118]], haze: [.080, .144, .235],
   },
-  lod: { slab: { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, r: 3, kind: 'rock' }, block: { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, r: 1.7, kind: 'rock' }, /* 崖壁都在 14 米外：不投影子，省绘制 */ fern3: { near: ['fern3'], max: 48, r: .9, kind: 'leaf' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['lampN', 110, 1.5], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
+  lod: { slab: { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, r: 3, kind: 'rock' }, block: { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, r: 1.7, kind: 'rock' }, /* 崖壁都在 14 米外：不投影子，省绘制 */ pine: { near: ['pine', 'pine_b', 'pine_c'], far: ['pineF', 'pineF_b', 'pineF_c'], lod: 46, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b', 'pineF_c'], max: 400, r: 7, kind: 'leaf' }, fern3: { near: ['fern3'], max: 30, r: .9, kind: 'leaf' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['lampN', 110, 1.5], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
 };
 /** 本章自制道具的石头、铜、铸铁原来是纯色块：这里按颜色格加石纹、裂缝、青苔、铜锈和高光 */
 const STONE_HEAD = `
@@ -40,7 +40,7 @@ const STONE_BODY = `
   int sid = vMapUv.x > .75 && vMapUv.y > .968 ? int(floor((vMapUv.x * 2048. - 1536.) / 32.)) + 16 * int(floor((1. - vMapUv.y) * 64.)) : -1; float metal = 0.; vec3 wNd = inverseTransformDirection(normal, viewMatrix);
   if (sid == 4) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.200, .188, .172), .78); if (sid == 11 || sid == 4 || sid == 15) { vec3 w = pow(abs(wNd), vec3(3.)); w /= w.x + w.y + w.z; float a = d3(vWP * 1.7, w), b = d3(vWP * 6.5 + 3., w), c = d3(vWP * 23., w), ck = d3(vWP * 2.6 + 9., w);
     float crack = 0. * ck, pit = smoothstep(.30, .16, b) * .5; vec3 tone = mix(vec3(1.0, 1.05, 1.15), vec3(1.30, 1.21, 1.08), a); diffuseColor.rgb *= tone * (.62 + .50 * a) * (.74 + .46 * b) * (.86 + .26 * c) * (1. - .55 * crack) * (1. - .45 * pit);
-    { float g = d3(vWP * 58., w), g2 = d3(vWP * 11. + 21., w); diffuseColor.rgb *= (.76 + .46 * g) * (1. - .42 * smoothstep(.045, .0, abs(g2 - .5))); } float ms = smoothstep(.60, .74, a * .50 + b * .24 + c * .10 + wNd.y * .16 - clamp(vWP.y - .3, 0., 2.5) * .07 + .06); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .135, .045) * (.6 + .9 * c), ms * .80);
+    { float g = d3(vWP * 58., w), g2 = d3(vWP * 11. + 21., w); diffuseColor.rgb *= (.76 + .46 * g) * (.88 + .24 * g2); } float ms = smoothstep(.60, .74, a * .50 + b * .24 + c * .10 + wNd.y * .16 - clamp(vWP.y - .3, 0., 2.5) * .07 + .06); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .135, .045) * (.6 + .9 * c), ms * .80);
     float h = a * .5 + b * .32 + c * .12 - crack * .35 - pit * .25; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); vec3 gr = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(abs(dt) * normal - clamp(gr, -abs(dt) * 1.4, abs(dt) * 1.4) * .10); }
   else if ((sid == 0 || sid == 1) && vWP.y > .9 && vWP.y < 15.4 && length(vWP.xz - vec2(8., -56.)) < 3.1) { /* 灯塔塔身：砖缝、剥落露砖、雨水痕、脚下的青苔 */
     vec2 td = vWP.xz - vec2(8., -56.); float an = atan(td.y, td.x), hh = vWP.y, row = floor(hh / .37); vec2 bq = vec2(an / 6.2831853 * 20. + mod(row, 2.) * .5, hh / .37), bf = abs(fract(bq) - .5), id = floor(bq); float fw = clamp(length(vViewPosition) / 26., 0., 1.);
