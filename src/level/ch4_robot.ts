@@ -49,6 +49,8 @@ export class Robot implements Part {
   private wall() { const P = this.P; this.bulk.forEach((b, i) => { const shut = i >= P.s.cabins; if (shut && !b.c) b.c = P.col(X0(i) + CABIN_L + 0.25, 1.5, BELLY[1], 0.34, 3, 2, false); if (!shut && b.c) { P.uncol(b.c); b.c = null; } }); }
   private get hum() { return this.pushes >= 3 ? 6 : 4; }
   private get cab() { return this.P.s.cabins; }
+  /** 正在跟着拍子拔水管 */
+  get tugging() { return !!this.pulling; }
   safe(): XZ { return [this.safeX || X0(this.cab) + 0.2, BELLY[1]]; }
   // ---------- 进机器人 ----------
   private ready() { return POST.every(([id]) => this.P.manned(id)); }

@@ -239,7 +239,7 @@ export class Ch4Play {
   }
   private showKeys() {
     const k: [string, string][] = [], g = this.g, ins = this.robot.inside;
-    if (ins) k.push(['A D', '往回爬、往前爬']); else { k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); }
+    if (ins) { if (!this.robot.tugging) k.push(['A D', '往回爬、往前爬']); } else { k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); }
     if (this.team) k.push(['G', this.team === 'up' ? '换到下面' : '换到上面']); this.part().keys?.(k); g.ui.keys(hotKeys(k, this.tip, (key) => key !== 'F' || (this.shout ? this.shout.beat >= this.shout.words.length : this.part().fNow?.() ?? true)));
   }
   /** 任务卡：现在做什么、谁来做、按哪个键；分成两队时下面多一条，写另一队在干什么 */

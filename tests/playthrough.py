@@ -214,7 +214,7 @@ async def main():
         await press("KeyE", 0.5)
         print("deer freed", await pg.evaluate("__qhd.game.level.deerState.freed"), "leaves", await pg.evaluate("__qhd.game.leaves"), flush=True)
         await asyncio.sleep(6.5)
-        done = await pg.evaluate("!document.querySelector('#done').hidden")
+        done = await pg.evaluate("!!document.querySelector('#ch1panel .fin')||!document.querySelector('#done').hidden")
         await shot("done" if done else "not_done")
         s = await st()
         print(json.dumps({"done": done, "falls": s["falls"], "stage": s["stage"]}))
