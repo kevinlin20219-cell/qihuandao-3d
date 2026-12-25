@@ -22,9 +22,9 @@ const CFG: EnvCfg = {
     arch: { near: ['arch'], max: 120, shadow: true, r: 6.5, kind: 'leaf' }, bramble: { near: ['bramble'], max: 90, shadow: true, r: 3, kind: 'leaf' },
     paver0: { near: ['paver0'], max: 60, r: .6, kind: 'rock' }, paver1: { near: ['paver1'], max: 60, r: .6, kind: 'rock' }, paver2: { near: ['paver2'], max: 60, r: .6, kind: 'rock' },
     tstone: { near: ['tstone0', 'tstone1', 'tstone2'], max: 45, r: .6, kind: 'rock' },
-    grass: { near: ['grass'], max: 44, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
-    fern: { near: ['fern'], max: 42, r: .9, kind: 'leaf' }, bushA: { near: ['bushA'], max: 84, shadow: true, r: 1.2, kind: 'leaf' },
-    grassT: { near: ['grassT'], max: 40, r: .8, kind: 'grass' }, // 高草画到 40 米（共用设置是 52），远处看不出来，省面
+    grass: { near: ['grass'], max: 42, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
+    fern: { near: ['fern'], max: 42, r: .9, kind: 'leaf' }, bushA: { near: ['bushA'], max: 74, shadow: true, r: 1.2, kind: 'leaf' },
+    grassT: { near: ['grassT'], max: 38, r: .8, kind: 'grass' }, // 高草画到 38 米（共用设置是 52），远处看不出来，省面
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
     fall: { near: ['fall'], max: 26, r: .5, kind: 'leaf' }, maple: { near: ['maple', 'maple_b'], far: ['mapleF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, mapleF: { near: ['mapleF'], max: 400, r: 7, kind: 'leaf' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
     berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 66, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
@@ -234,7 +234,7 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
         if (!t || (t.m.length < 2 && a.anim)) { const m: { c: THREE.Color; b: THREE.Color }[] = [], had = new Set(); a.root.traverse((o: any) => { for (const k of ([] as any[]).concat(o.isMesh ? o.material : [])) if (k?.isMeshStandardMaterial && !had.has(k)) { had.add(k); m.push({ c: k.color, b: k.color.clone() }); } }); TN.set(a, t = { k: -1, m }); }
         const p = a.pos, v = SH(p.x, p.z); t.k = t.k < 0 ? v : t.k + (v - t.k) * Math.min(1, dt * 5); CT.copy(CS).lerp(CL, t.k); for (const q of t.m) q.c.copy(q.b).multiply(CT); } };
       toneOff = () => { TN.forEach((t) => t.m.forEach((q) => q.c.copy(q.b))); TN.clear(); };
-      level.env = { tick: (dt) => { w.update(dt, SUN, LV); feet(); tone(dt); guide(dt); w.reflectStep(Q.renderer, scene, [...Q.game.squad.map((i: string) => Q.game.actors[i]?.root), zoo.group, w.shafts, fall.group].filter(Boolean)); fall.T.value += dt; pen.T.value += dt; (w.shafts!.material as THREE.ShaderMaterial).uniforms.uT.value += dt; if (live) zoo.update(dt, Q.camera.position, Q.game.squad.map((id: string) => Q.game.actors[id]?.pos).filter(Boolean)); } };
+      level.env = { tick: (dt) => { w.update(dt, SUN, LV); feet(); tone(dt); guide(dt); if (!Q.sun?.castShadow || Q.sun.shadow.map) /* 阴影图还没有时不画倒影，不然显卡报错 */ w.reflectStep(Q.renderer, scene, [...Q.game.squad.map((i: string) => Q.game.actors[i]?.root), zoo.group, w.shafts, fall.group].filter(Boolean)); fall.T.value += dt; pen.T.value += dt; (w.shafts!.material as THREE.ShaderMaterial).uniforms.uT.value += dt; if (live) zoo.update(dt, Q.camera.position, Q.game.squad.map((id: string) => Q.game.actors[id]?.pos).filter(Boolean)); } };
       Q.ch1env = w.info; Q.ch1zoo = zoo; };
     if (Q.game.chapter === 'ch1') await mount(); else void mount();
     try { sessionStorage.removeItem(RETRY); } catch { /* */ }
