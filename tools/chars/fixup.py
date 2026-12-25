@@ -262,8 +262,19 @@ class Fix:
         "脸片下半部分外面贴着的杂片（男孩脸上没有垂下来的头发）"
         P,c=s.cen,s.col; u,v=s.f.px(P[:,0],P[:,1]); iu,iv=np.clip(u.astype(int),0,SZ-1),np.clip(v.astype(int),0,SZ-1); inb=(u>0)&(u<SZ)&(v>0)&(v<SZ); s.kill(inb&(s.f.D[iv,iu]>.0005)&(P[:,1]<(top or s.c['eL'][1]-.018))&(np.abs(P[:,2]-s.f.Zs[iv,iu])<.02)&(s.lab!=SKN)&(P[:,1]>s.chin+.014))
     def add(s,*p): s.extra+=p
+    def unify_skin(s,tgt=(.945,.645,.520),k=.65):
+        "八个人肤色往同一个基准靠；手臂再对到自己的脸"
+        g=(np.array(tgt)/np.asarray(s.f.skinm))**k; fin=np.asarray(s.f.skinm)*g; F=s.f.img; m=isskin(F).astype(np.float32); m=cv2.GaussianBlur(m,(0,0),1.5)[...,None]; s.f.img=np.clip(F*(1+(g-1)*m),0,1).astype(F.dtype); o=s.o; ga=g
+        for (mi,kk),im in o.im.items():
+            if kk!='map': continue
+            ok,P,N,T=o.texel(mi); q=im.reshape(-1,3); c=q[ok]; hx_=s.r.j['LeftHand'][0]-s.x0; a0_=hx_-.02 if s.id=='jiaxun' else .30; m=isskin(c)&(s.lab[T]==SKN)&~((s.id=='jiaxun')&(np.abs(P[:,0]-s.x0)>.16)&(np.abs(P[:,0]-s.x0)<a0_-.01)); ax=np.abs(P[:,0]-s.x0); a=m&(ax>a0_)&(P[:,1]>.5)
+            if a.sum()>500: ga=np.clip((fin/np.median(c[a],0))**.85,.94,1.06)
+            t=ss(a0_-.06,a0_+.02,ax)[:,None]*(P[:,1]>.5)[:,None]; c[m]=np.clip(c*(g*(1-t)+ga*t),0,1)[m]; q[ok]=c
+        for p in s.extra:
+            if p['mat']=='skin': p['paint']=(lambda pf,h:(lambda q:(lambda r:(np.clip(r[0]*h,0,1),r[1]))(pf(q))))(p['paint'],ga if p['name']=='wrist' else g)
+        print('  肤色',s.id,g.round(2),np.round(ga,2),flush=True)
     def save(s,tex_extra=1024,rays=32):
-        s.stains(); s.holes(); s.overlap()
+        s.stains(); s.holes(); s.overlap(); s.unify_skin()
         D=f'{BK}/{s.id}'; os.makedirs(D,exist_ok=True); [os.remove(f'{D}/{f}') for f in os.listdir(D) if not os.path.isdir(f'{D}/{f}')]; o=s.o; w=lambda n,a,t:np.ascontiguousarray(np.asarray(a,t)).tofile(f'{D}/{n}.bin'); v,n,f,uv=s.join_face()
         w('P',s.P,np.float32); w('N',s.N,np.float32); w('JW',s.JW,np.float32); w('JI',s.JI,np.uint16); w('keep',s.keep,np.uint8)
         for (mi,k),im in o.im.items(): cv2.imwrite(f"{D}/tex_{mi}_{dict(map='color',normalMap='normal',roughnessMap='orm')[k]}.png",(np.clip(im if k=='map' else cv2.resize(im,(1024,1024),interpolation=cv2.INTER_AREA),0,1)[...,::-1]*255+.5).astype(np.uint8))
