@@ -11,20 +11,26 @@ const CFG: EnvCfg = {
   lod: Object.fromEntries([
     ...one('dome4 hall4 walls4 bridge4 deck4', 900, 46, 'wood'), ...one('floor4', 900, 46, 'wood', false), ...one('citrus potA potB potC', 90, 1.6, 'wood'), ...one('barrow4 can4 spout4', 70, 1.4, 'wood'),
     ...one('palm palm_b', 170, 5.5, 'leaf'), ...one('banan banan_b', 120, 3.4, 'leaf'), ...one('tfern tfern_b', 100, 2.4, 'leaf'),  ...one('hibR hibO hibP', 70, 1.2, 'leaf', false),
-    ...one('hang hang_b hang_c', 110, 3.8, 'leaf'), ...one('garl', 70, 2.4, 'leaf', false), ...one('ivyw ivyw_b', 100, 2.8, 'leaf', false), ...one('vcol', 100, 4.8, 'leaf', false), ...one('basket', 90, 2.8, 'leaf', false), ...one('glily', 60, 1.4, 'wood', false),
+    ...one('hang hang_b hang_c', 110, 3.8, 'leaf'), ...one('garl', 70, 2.4, 'leaf', false), ...one('ivyw ivyw_b', 100, 2.8, 'leaf', false), ...one('vcol', 100, 4.8, 'leaf', false), ...one('basket', 90, 2.8, 'leaf', false), ...one('crot crot_b', 80, 1.1, 'leaf'), ...one('boug boug_b', 110, 2.8, 'leaf', false), ...one('pitch', 60, 1.4, 'leaf', false), ...one('cactA cactB', 80, 1.4, 'wood'), ...one('lant4', 90, 1.6, 'wood', false), ...one('debris', 70, 1.8, 'wood'), ...one('litter litter_b', 34, 1.1, 'wood', false),
+    ['lily', { near: ['lily', 'lily_b'], max: 70, r: 1.4, kind: 'wood' }],
     // 外面的树隔着玻璃看：早一点换成粗模型
-    ['oak', { near: ['oak', 'oak_b'], far: ['oakF'], lod: 38, max: 400, shadow: true, r: 6.5, kind: 'leaf' }], ['birch', { near: ['birch', 'birch_b'], far: ['oakF'], lod: 44, max: 260, shadow: true, r: 5.5, kind: 'leaf' }],
+    ['oak', { near: ['oak', 'oak_b'], far: ['oakF'], lod: 38, max: 400, shadow: true, r: 6.5, kind: 'leaf' }],
     ...['monst', 'monst_b'].map((n) => [n, { near: [n], far: ['monF'], lod: 20, max: 80, r: 1.6, shadow: true, kind: 'leaf' as const }] as const),
   ]) as EnvCfg['lod'],
   // 上午十点：金色的光从破洞斜着照进来，影子里带一点天空的蓝和叶子反出来的绿
   look: {
     sun: [1, .80, .47], ambSky: [.300, .350, .375], ambGround: [.165, .180, .085],
     grass: [[.052, .112, .020], [.155, .270, .048], [.36, .47, .105]], soil: [[.072, .046, .026], [.225, .150, .082], [.44, .31, .18]], gravel: [[.20, .165, .11], [.52, .44, .31], [.86, .77, .59]], rock: [[.094, .092, .080], [.33, .315, .26], [.64, .60, .48]],
-    waterShallow: [.070, .215, .190], waterDeep: [.020, .110, .120], reflect: [[.60, .70, .56], [.17, .33, .37]],
+    waterShallow: [.070, .215, .190], waterDeep: [.020, .110, .120], reflect: [[.66, .74, .62], [.22, .42, .50]],
     sky: [[.93, .90, .74], [.46, .66, .77], [.14, .35, .62]], cloud: [[.62, .66, .70], [1.0, .95, .82]], cloudAmount: 1,
     hills: [[.50, .60, .64], [.32, .44, .34], [.17, .29, .11]], haze: [.80, .86, .76],
   },
 };
+/** 各区自己的色调：西边蕨庭偏冷偏暗，种子库偏暖 */
+const ZONE = `\nvec3 zone4(vec2 p) { float in4 = 1. - smoothstep(29., 30.2, length(p - vec2(-5.2, 3.))); float w = in4 * smoothstep(-17.2, -20., p.x), s = step(13.9, p.x) * step(p.x, 24.3) * step(-4.3, p.y) * step(p.y, 8.3); return mix(vec3(1.), vec3(.66, .88, .95), w) * mix(vec3(1.), vec3(1.14, 1.0, .80), s); }`;
+/** 上了漆的铁（模型 A 通道 0.2）：漆皮斑驳处露出锈，朝上、靠下的地方长青苔 */
+const RUST = `diffuseColor.rgb *= zone4(vWP.xz);
+  if (vC.a > .1 && vC.a < .3) { float r1 = texture2D(tD1, vec2(vWP.x + vWP.z, vWP.y) * .17).g, r2 = texture2D(tD1, vec2(vWP.x - vWP.z * .7, vWP.y * 1.3) * .83).g; float ru = smoothstep(.54, .66, r1 * .55 + r2 * .45); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.27, .105, .038), vec3(.13, .055, .028), r2), ru * .72); float mo = smoothstep(.50, .64, r1 * .4 + r2 * .6 + .10 * smoothstep(1.6, 0., vWP.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.11, .165, .035), mo * (1. - ru) * .42); }`;
 /** 会积水的范围：花圃、种子库 */
 const WET = (p: string) => `(max(step(-11.15, ${p}.x) * step(${p}.x, 14.1) * step(-9.15, ${p}.y) * step(${p}.y, 24.1), step(14., ${p}.x) * step(${p}.x, 24.1) * step(-4.1, ${p}.y) * step(${p}.y, 8.1)))`;
 export class Ch4World extends EnvWorld {
@@ -37,9 +43,9 @@ export class Ch4World extends EnvWorld {
     for (const m of [this.leafMat, this.woodMat]) (m as THREE.MeshLambertMaterial).map = t; old.dispose();
     const patch = (m: THREE.Material | null | undefined, from: string, to: string) => { if (!m) return; const f0 = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.customProgramCacheKey = () => key + '_wet4'; m.onBeforeCompile = (s, r) => { f0.call(m, s, r); if (!s.fragmentShader.includes(from)) console.warn('第四章：湿地改动没对上', from); s.fragmentShader = s.fragmentShader.replace(from, to); }; };
     // 镜头贴到叶子、栏杆跟前时，近的那一点化成网点让开，不会一片大叶子糊满画面
-    for (const m of [this.leafMat, this.woodMat]) patch(m, '#include <map_fragment>', '{ float nd = length(vViewPosition); if (nd < 1.7 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= smoothstep(.75, 1.7, nd)) discard; }\n  #include <map_fragment>');
+    for (const m of [this.leafMat, this.woodMat]) { patch(m, '#include <common>', '#include <common>\nuniform sampler2D tD1;' + ZONE); patch(m, '#include <map_fragment>', '{ float nd = length(vViewPosition); if (nd < 1.7 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= smoothstep(.75, 1.7, nd)) discard; }\n  #include <map_fragment>\n' + RUST); }
     patch((this.group.getObjectByName('ch4w_terrain') as THREE.Mesh | undefined)?.material as THREE.Material, 'float wy = vP.y', `float wy = (1. - ${WET('vP.xz')}) * 9. + vP.y`); patch(this.rockMat, 'float wy = vWP.y', `float wy = (1. - ${WET('vWP.xz')}) * 9. + vWP.y`);
-    { const m = this.waterMat!, f0 = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.customProgramCacheKey = () => key + '_clear4'; m.onBeforeCompile = (s, r) => { f0.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('gS = 1.;', 'diffuseColor.a = max(diffuseColor.a * .52, fo * .9); gS = 1.;').replace('float k = fr * (1. - gF);', 'float k = fr * (1. - gF) * .82;'); }; } // 只有没过脚背的浅水：更清，看得见底下的石板
+    { const m = this.waterMat!, f0 = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.customProgramCacheKey = () => key + '_clear4'; m.onBeforeCompile = (s, r) => { f0.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('gS = 1.;', 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.045, .20, .20), .35 * (1. - fo)); diffuseColor.a = max(diffuseColor.a * .92, fo * .9); gS = 1.;').replace('float k = fr * (1. - gF);', 'float k = fr * (1. - gF) * 1.05;'); }; } // 只有没过脚背的浅水：更清，看得见底下的石板
     return ok;
   }
   /** 只要形状：玻璃用自己的材质画 */

@@ -71,7 +71,7 @@ export class Robot implements Part {
   // ---------- 每帧 ----------
   update(dt: number, _t: number) {
     const P = this.P, s = P.s; if (s.stage === 'done') return; if (s.stage === 'sing') { if (s.sung && P.local().x > EXIT_X) P.finish(); return; } if (!this.inside) return;
-    const a = P.g.actors.jiashuo, p = P.local(a), O = P.sh.world(0, 0, 0), q = (window as any).__qhd; this.x = p.x; if (q) q.camOverride = { pos: [O.x + p.x + 0.9, 1.75, O.z + BELLY[1] + 6.4], look: [O.x + p.x + 0.9, 1.3, O.z + BELLY[1]] };
+    const a = P.g.actors.jiashuo, p = P.local(a), O = P.sh.world(0, 0, 0), q = (window as any).__qhd; this.x = p.x; if (q) q.camOverride = { pos: [O.x + p.x + 1.1, 1.6, O.z + BELLY[1] + 5], look: [O.x + p.x + 1.1, 1.32, O.z + BELLY[1]] };
     if (P.panelOpen) return; const u = p.x - X0(Math.min(2, Math.max(0, Math.floor((p.x - BELLY[0]) / CABIN)))), k = Math.min(2, Math.floor((p.x - BELLY[0]) / CABIN)), H = this.hum;
     if (this.pulling) { this.pull(dt); return; }
     this.songT += dt; if (this.songT >= H + BREATH) { this.songT = 0; this.warned = 0; } const left = H - this.songT, sing = left > 0;

@@ -1,25 +1,26 @@
 """第四章的房子：大穹顶、门厅、花圃和种子库的玻璃墙、栈桥、铺地。坐标直接用第四章局部坐标（米），所以每个模型都摆在原点。
 g 开头的是玻璃（每块一个四边形，uv 0..1，随机数在 B 通道），游戏里用自己的玻璃材质画。"""
 from kit4 import *
-CX,CZ,R0,Y0,HH=-5.2,3.,29.5,7.,10.5; HOLE=(-10.6,7.,4.7); rg=np.random.default_rng
+CX,CZ,R0,Y0,HH=-5.2,3.,29.5,7.,10.5; HOLES=((-10.6,7.,6.1),(-21.5,-6.5,3.7),(9.5,15.,3.5))   # 破洞：(x, z, 半径)，第一个是正对苗床的大洞
+rg=np.random.default_rng
 def pol(a,r): return V(CX+np.cos(a)*r,0,CZ+np.sin(a)*r)
 def dp(a,t): return pol(a,R0*np.cos(t*np.pi/2))+V(0,Y0+HH*np.sin(t*np.pi/2),0)
 def nd(a,t): return nz(V(np.cos(a)*np.cos(t*np.pi/2)*HH,R0*np.sin(t*np.pi/2)*1.6,np.sin(a)*np.cos(t*np.pi/2)*HH))
-def pane(g,P,r,n=None,brk=.07,ao=1.):
+def pane(g,P,r,n=None,brk=.07,ao=1.,shard=False):
   """一块玻璃：偶尔缺一块，或者只剩边上几片碎的"""
   P=[V(*p) for p in P]
   if r.random()<brk:
-    if r.random()<.45: return
+    if r.random()<.45 and not shard: return
     c=sum(P)/4
     for i in range(4):
-      if r.random()<.35: continue
+      if r.random()<(.12 if shard else .35): continue
       a,b=P[i],P[(i+1)%4]; q=(a+b)/2+(c-(a+b)/2)*r.uniform(.25,.75)+(b-a)*r.uniform(-.3,.3); T=np.array([a,b,q]); m=nz(np.cross(b-a,q-a)); g.add(T,m,[(0,1),(1,1),(.5,.4)],[ao,0,r.random(),0],[[0,1,2]])
     return
   quad(g,P,n,(0,0,1,1),ao=ao,rnd=r.random())
 inhall=lambda p:abs(p[0])<5.45 and p[2]>24
 EXB=(41,42)   # 圆墙 48 间里的这两间是北边的出口，正对出口小路
 def dome():
-  b=B(); g=B(); r=rg(4); K=48; A=np.arange(K+1)*2*np.pi/K+.0; LV=np.linspace(0,.9025,10); inH=lambda p,k=1.:np.hypot(p[0]-HOLE[0],p[2]-HOLE[1])<HOLE[2]*k
+  b=B(); g=B(); r=rg(4); K=48; A=np.arange(K+1)*2*np.pi/K+.0; LV=np.linspace(0,.9025,10); inH=lambda p,k=1.:any(np.hypot(p[0]-x,p[2]-z)<R_*k for x,z,R_ in HOLES)
   for k in range(K):
     a0,a1,am=A[k],A[k+1],(A[k]+A[k+1])/2; p0,p1,pm=pol(a0,R0),pol(a1,R0),pol(am,R0); hall=inhall(pm) or (inhall(p0) and inhall(p1)); ex=k in EXB; dn=nz(pm-V(CX,0,CZ))
     if not hall:
@@ -43,19 +44,21 @@ def dome():
     for j in range(9):
       if not main and j>=6: break
       p,q=dp(a0,LV[j]),dp(a0,LV[j+1]); 
-      if inH((p+q)/2,.86) and not(main and k%4==0): 
-        if r.random()<.5: d=q-p; bar(b,p,p+d*r.uniform(.2,.5)+V(0,-.25,0),.07,.12,up=nd(a0,LV[j]))
+      if inH((p+q)/2,.93) and k!=20: 
+        d=q-p; w_=.22 if main else .08
+        if not inH(p,.93): bar(b,p,p+d*.32,w_,w_*1.3,up=nd(a0,LV[j])); bar(b,p+d*.32,p+d*r.uniform(.5,.75)+V(r.normal(0,.2),-r.uniform(.5,1.1),r.normal(0,.2)),w_*.9,w_*1.1,up=nd(a0,LV[j]))
+        elif not inH(q,.93): bar(b,q,q-d*.30,w_,w_*1.3,up=nd(a0,LV[j])); bar(b,q-d*.30,q-d*r.uniform(.45,.7)+V(r.normal(0,.2),-r.uniform(.4,1.),r.normal(0,.2)),w_*.9,w_*1.1,up=nd(a0,LV[j]))
         continue
       bar(b,p,q,.30 if main else .10,.38 if main else .14,up=nd(a0,LV[j]),caps=False)
     for j in range(1,10):
       p,q=dp(a0,LV[j]),dp(a1,LV[j])
-      if inH((p+q)/2,.9): continue
+      if inH((p+q)/2,.95): continue
       bar(b,p,q,.10 if j%3 else .24,.12 if j%3 else .28,up=nd(a0,LV[j]),caps=False)
     for j in range(9):
       if j>=6 and not main: continue
       b1=a1 if j<6 else A[k+2]; P=[dp(a0,LV[j]),dp(b1,LV[j]),dp(b1,LV[j+1]),dp(a0,LV[j+1])]; m=sum(P)/4
-      if inH(m,1.0+r.uniform(-.12,.12)): continue
-      pane(g,P,r,nd((a0+b1)/2,(LV[j]+LV[j+1])/2),.07)
+      if inH(m,.98): continue
+      pane(g,P,r,nd((a0+b1)/2,(LV[j]+LV[j+1])/2),.98 if inH(m,1.32) else .10,shard=inH(m,1.32))
   # 顶上的小亭子
   yt=Y0+HH*np.sin(.9025*np.pi/2); rt=R0*np.cos(.9025*np.pi/2)
   for k in range(12):
@@ -154,9 +157,9 @@ def planks(b,r,x0,x1,z0,z1,alongx,y=3.,w=.29,rows=1):
   """一片木板地：alongx=板子顺着 x；板头参差、偶尔换新板"""
   a0,a1,c0,c1=(z0,z1,x0,x1) if alongx else (x0,x1,z0,z1); n=int(round((a1-a0)/w)); w=(a1-a0)/n; Lr=(c1-c0)/rows
   for i in range(n):
-    q=a0+(i+.5)*w
+    q=a0+(i+.5)*w; cut=[c0]+[c0+(j+[.28,-.30,.02,-.12,.36][(i*2+j)%5]*r.uniform(.7,1.1))*Lr for j in range(1,rows)]+[c1]   # 板缝错开
     for j in range(rows):
-      s0=c0+j*Lr+(.012 if j else -r.uniform(0,.10)); s1=c0+(j+1)*Lr-(.012 if j<rows-1 else -r.uniform(0,.10)); h=y-.035+r.normal(0,.006); t=r.normal(0,.006); P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w-.022,.07,k=int(r.integers(4)),ao=r.uniform(.78,1.1))
+      s0=cut[j]+(.010 if j else -r.uniform(0,.10)); s1=cut[j+1]-(.010 if j<rows-1 else -r.uniform(0,.10)); h=y-.035+r.normal(0,.006); t=r.normal(0,.006); P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w-.022,.07,k=int(r.integers(4)),ao=r.uniform(.78,1.1))
 def rail(b,r,x0,z0,x1,z1,y=3.):
   L=np.hypot(x1-x0,z1-z0); n=max(1,int(round(L/1.9))); P=[V(x0+(x1-x0)*i/n,y,z0+(z1-z0)*i/n) for i in range(n+1)]
   for p in P: h=1.06+r.uniform(-.02,.05); log(b,p-V(0,.25,0),p+V(r.normal(0,.012),h,r.normal(0,.012)),.075,.068,7,seg=1); ring(b,p+V(0,.88,0),.082,.018)
@@ -166,7 +169,7 @@ def irail(b,x0,z0,x1,z1,y=3.):
   for p in P: bar(b,p-V(0,.3,0),p+V(0,1.2,0),.10,up=nr); blob(b,p+V(0,1.30,0),(.075,.09,.075),BRASS,1,8,6)
   for a,c in zip(P,P[1:]):
     bar(b,a+V(0,1.10,0),c+V(0,1.10,0),.10,.07); bar(b,a+V(0,.92,0),c+V(0,.92,0),.035); bar(b,a+V(0,.12,0),c+V(0,.12,0),.05)
-    for j in range(1,6): q=a+d*s*j/6; bar(b,q+V(0,.12,0),q+V(0,.92,0),.030,up=nr,caps=False)
+    for j in(1,2,4,5): q=a+d*s*j/6; bar(b,q+V(0,.12,0),q+V(0,.92,0),.034,up=nr,caps=False)
     m=(a+c)/2+V(0,.52,0)
     for j in range(12): u,w=j*np.pi/6,(j+1)*np.pi/6; f=lambda t:m+d*np.cos(t)*.30+V(0,np.sin(t)*.30,0); bar(b,f(u),f(w),.035,up=nr,caps=False,s=VERD)
 def deckunder(b,r,legs,beams):
@@ -194,8 +197,8 @@ def deck():
   L=[(x,z) for x in(-16.6,-11.6,-6.6,-1.6,3.4,7.6) for z in(-12.4,-18,-23.6)]+[(13.6,-15.4),(12.0,-20.6)]; Bm=[((-17,2.86,z),(8,2.86,z)) for z in(-12.3,-15,-18,-21,-23.7)]+[((x,2.7,-12),(x,2.7,-24)) for x in(-16.6,-11.6,-6.6,-1.6,3.4,7.6)]+[((8,2.8,-15.3),(18.2,2.8,-15.3)),((8,2.8,-20.7),(18.2,2.8,-20.7)),((8,2.8,-18),(18.2,2.8,-18))]; deckunder(b,r,L,Bm)
   # 出口的石门框（正好在穹顶边上）：两根石柱、一道拱、一盏铜灯
   q0,q1=[pol(np.radians(t),R0) for t in(306.6,323.4)]; ry=np.arctan2(-(q1-q0)[2],(q1-q0)[0]); nr=nz(V(-(q1-q0)[2],0,(q1-q0)[0]))
-  for q in(q0,q1): boxc(b,q+V(0,4.45,0),(.72,3.7,.72),STN,ry=ry,m=.72); boxc(b,q+V(0,3.12,0),(.92,.34,.92),STN,ry=ry); boxc(b,q+V(0,6.35,0),(.94,.2,.94),STN,ry=ry); lathe(b,[(.22,6.44),(.34,6.62),(.38,6.9),(.2,7.25),(0,7.4)],10,TERRA,o=q)
-  for j in range(12): f=lambda u,k=0.:(q0+q1)/2+(q1-q0)*.46*-np.cos(u*np.pi)+V(0,5.15+(1.75+k)*np.sin(u*np.pi),0); bar(b,f(j/12),f((j+1)/12),.5,.36,up=nz(f((j+.5)/12)-(q0+q1)/2-V(0,4.4,0)),cell=STN,ao=.94+.1*(j%2))
+  for q in(q0,q1): boxc(b,q+V(0,4.45,0),(.72,3.7,.72),STN,ry=ry,m=.72); boxc(b,q+V(0,3.12,0),(.92,.34,.92),STN,ry=ry); boxc(b,q+V(0,6.35,0),(.94,.2,.94),STN,ry=ry); None
+  for j in range(12): f=lambda u,k=0.:(q0+q1)/2+(q1-q0)*.5*-np.cos(u*np.pi)+V(0,6.42+(1.7+k)*np.sin(u*np.pi),0); bar(b,f(j/12+.004),f((j+1)/12-.004),.56,.42,up=nz(f((j+.5)/12)-(q0+q1)/2-V(0,5.6,0)),cell=STN,ao=.94+.1*(j%2))
   return b
 def step(): b=B(); r=rg(5); [beam(b,(x,.10,-1.5),(x,.10,1.5),.29,.08,k=k+1,ao=1-.1*k) for k,x in enumerate((-.15,.15))]; [beam(b,(-.28,-.02,z),(.28,-.02,z),.09,.16,k=2,ao=.7) for z in(-1.2,1.2)]; return b
 def poly(b,c,rad,r,y,s=None,n=None,sink=.0):
@@ -210,7 +213,7 @@ def floor():
     for j in range(16):
       x,z=-4.69+i*.625,26.32+j*.62
       if r.random()<.05: continue
-      s=.292; y=.016+r.normal(0,.004); t=r.normal(0,.006,2); P=[V(x-s,y-t[0]+t[1],z+s),V(x+s,y+t[0]+t[1],z+s),V(x+s,y+t[0]-t[1],z-s),V(x-s,y-t[0]-t[1],z-s)]; k=r.uniform(.82,1.05); quad(b,P,V(0,1,0),STN if (i+j)%2 else None,[TERRA,TERRAL,BRICK][int(r.integers(3))],k*(1 if (i+j)%2 else .92))
+      s=.292; y=.016+r.normal(0,.004); t=r.normal(0,.006,2); P=[V(x-s,y-t[0]+t[1],z+s),V(x+s,y+t[0]+t[1],z+s),V(x+s,y+t[0]-t[1],z-s),V(x-s,y-t[0]-t[1],z-s)]; k=r.uniform(.82,1.05); rr=int(r.integers(4)); quad(b,P[rr:]+P[:rr],V(0,1,0),STN if (i+j)%2 else None,[TERRA,TERRAL,BRICK][int(r.integers(3))],k*(1 if (i+j)%2 else .92))
   def near(p,L,d): return any((np.hypot(p[0]-a,p[1]-c)<d+q) for a,c,q in L)
   L=[(3,-1,1.75),(6.25,14.75,0),(2,8,.0)]
   for q,n,rd in((2.15,14,.42),(3.02,20,.45)):                             # 苗床四周两圈石板

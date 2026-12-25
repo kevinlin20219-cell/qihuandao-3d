@@ -21,8 +21,8 @@ def boxc(b,c,s,cell,ao=1.,ry=0.,faces='xXzZY',m=1.):
     o,e1,e2,L,H=F[f]; n1=max(1,int(np.ceil(L/m-1e-6))); n2=max(1,int(np.ceil(H/m-1e-6)))
     for i in range(n1):
       for j in range(n2):
-        a0,a1=i*m,min(L,(i+1)*m); b0,b1=j*m,min(H,(j+1)*m); u1=cell[0]+(cell[2]-cell[0])*(a1-a0)/m; v1=cell[3]-(cell[3]-cell[1])*(b1-b0)/m
-        P=[R(o+e1*a0+e2*b0),R(o+e1*a1+e2*b0),R(o+e1*a1+e2*b1),R(o+e1*a0+e2*b1)]; b.add(P,nz(np.cross(P[1]-P[0],P[3]-P[0])),[(cell[0],cell[3]),(u1,cell[3]),(u1,v1),(cell[0],v1)],[[ao*.8,0,.5,0],[ao*.8,0,.5,0],[ao,0,.5,0],[ao,0,.5,0]] if f!='Y' else [ao,0,.5,0],[[0,1,2],[0,2,3]])
+        a0,a1=i*m,min(L,(i+1)*m); b0,b1=j*m,min(H,(j+1)*m); u0_,u2_=(cell[0],cell[2]) if (i*7+j*3+len(b.p))%2==0 or m==1. else (cell[2],cell[0]); u1=u0_+(u2_-u0_)*(a1-a0)/m; v0_,v2_=(cell[3],cell[1]) if m==1. or (i*5+j+len(b.p)//2)%2==0 else (cell[1],cell[3]); v1=v0_-(v0_-v2_)*(b1-b0)/m
+        P=[R(o+e1*a0+e2*b0),R(o+e1*a1+e2*b0),R(o+e1*a1+e2*b1),R(o+e1*a0+e2*b1)]; b.add(P,nz(np.cross(P[1]-P[0],P[3]-P[0])),[(u0_,v0_),(u1,v0_),(u1,v1),(u0_,v1)],[[ao*.8,0,.5,0],[ao*.8,0,.5,0],[ao,0,.5,0],[ao,0,.5,0]] if f!='Y' else [ao,0,.5,0],[[0,1,2],[0,2,3]])
 def blob(b,c,s,sw_=CREAM,e=.35,m=28,n=14,cell=None,ao0=.62,ao1=1.,top=1.,bot=-1.):
   """圆角方块 / 圆球（超椭球）：e=1 是椭球，e 越小越方；top/bot 可以截掉上下"""
   c=V(*c); s=V(*s); P=[];N_=[];U=[];C=[];f=lambda x,q:np.sign(x)*np.abs(x)**q
@@ -56,6 +56,8 @@ def hibi(b,p,n,s,k,rnd=.5): card(b,p,n,[.1,1,.05],s,s,HIB[k],nz(V(*n)+V(0,.5,0))
 def pack(ML,path):
   hd={};bl=[];off=0
   for k,m in ML.items():
-    m=m.out() if isinstance(m,B) else m; assert len(m['p'])<65536,k; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
+    m=m.out() if isinstance(m,B) else m; assert len(m['p'])<65536,k; m['c']=m['c'].copy(); old=np.zeros(len(m['p']),bool)
+    for n_ in(CREAM,VERD,VERDD,TEAL,TEALL,TEALD,STEEL,STEELD,COPPER,TERRAL): old|=np.abs(m['u']-np.array(sw(n_))).max(1)<1e-4
+    old|=(m['u'][:,0]>=IRON[0]-1e-4)&(m['u'][:,1]>=IRON[1]-1e-4)&(m['u'][:,1]<=IRON[3]+1e-4); m['c'][old&(m['c'][:,3]==0),3]=.2; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
     hd[k]=[off,len(m['p']),len(m['i'])*3]; q=p+n+u+c+i; bl.append(q); off+=len(q); print(f'{k:9s}',len(m['i']),'tris',np.round(m['p'].min(0),1),np.round(m['p'].max(0),1))
   j=json.dumps(hd).encode(); j+=b' '*(-len(j)%4); open(path,'wb').write(struct.pack('<I',len(j))+j+b''.join(bl)); print('own_models',off)

@@ -7,7 +7,7 @@ import { Sneeze } from './ch4_sneeze';
 
 export class Gate implements Part {
   stages: Part['stages'] = ['gate', 'flood'];
-  flower: Sneeze; latch: THREE.Mesh; wave: THREE.Mesh; private waveT = -1; private miss = 0; private going = false;
+  flower: Sneeze; latch: THREE.Mesh; wave: THREE.Mesh; waveT = -1; private miss = 0; private going = false;
   constructor(private P: Ch4Play) {
     this.flower = new Sneeze(P, FLOWER0, 0.75); this.latch = P.box(LATCH[0], LATCH[1], LATCH[2], 1.5, 0.22, 0.2, 0xd8903a, 0x5a2a08); P.box(LATCH[0], LATCH[1] + 0.32, LATCH[2] - 0.15, 3.4, 0.4, 0.3, 0x6f8f86);
     this.wave = P.mesh(new THREE.BoxGeometry(1.6, 1.5, 3), P.track(new THREE.MeshStandardMaterial({ color: 0x6fb6cc, transparent: true, opacity: 0.75, roughness: 0.3 })), 0, 0, 28); P.keep(this.wave).visible = false;

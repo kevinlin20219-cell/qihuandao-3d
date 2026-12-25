@@ -35,7 +35,7 @@ wp=np.where(out,ss(.55,.95,n1*.6+n2*.5)*.7*(1-ws),wp)
 t=np.clip(.5+.5*n3+.25*n1,0,1); col=np.ones((N,N,3),np.float32)
 def tint(m,c):
   global col; m=np.clip(m,0,1); col=col*(1-m[...,None])+m[...,None]*col*np.array(c,np.float32)
-tint(ss(.45,.95,t),(1.12,1.05,.84)); tint(ss(.5,.0,t)*.8,(.84,.97,.86)); tint(dome*.6,(.86,1.0,.80)); tint(up*.6,(.72,.80,.76)); tint(ss(30,80,far)*.5,(.90,1.0,.95))
+tint(ss(.45,.95,t),(1.12,1.05,.84)); tint(ss(.5,.0,t)*.8,(.84,.97,.86)); tint(dome*.6,(.86,1.0,.80)); tint(up*.6,(.72,.80,.76)); tint(ss(30,80,far)*.5,(.90,1.0,.95)); tint(dome*ss(-17,-19.5,X)*.9,(.72,.92,.96)); tint(dome*seed*1.,(1.12,1.0,.86))
 json.dump(dict(X0=X0,Z0=Z0,S=S,river=[[-60,-40],[0,-40],[60,-40]]),open(OUT+'/meta.json','w')); f4=lambda a:np.asarray(a).astype(np.float32); z=np.zeros((N,N),np.float32)
 np.savez(OUT+'/terrain.npz',H=H,sd=z+99,dw=dw,din=din,pd=z+9,wp=f4(wp),wr=f4(wr),ws=f4(ws),col=col,slope=f4(slope),inw=inw,rap=z,cl=z-1,on=out,up=up,du=du,rD=f4(rD),dp=f4(dp_),gard=gard,path=f4(pd_))
 print('H',H.min(),H.max(),'可走区',np.abs(H[inw]).max())

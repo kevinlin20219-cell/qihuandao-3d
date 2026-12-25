@@ -9,8 +9,15 @@ def tone(x,y,w,h,m):  # 温室里的绿更鲜一点、偏暖；只动绿的像�
   s=np.s_[y*CL:(y+h)*CL,x*CL:(x+w)*CL]; c=im[s]; g=np.clip((c[...,1]-np.maximum(c[...,0],c[...,2])*.96)*9,0,1)[...,None]; im[s]=np.clip(c*(1-g)+c*np.array(m,np.float32)*g,0,1)
 for q in((0,0,1,1),(1,0,1,1),(1,1,1,1),(3,1,1,1),(2,1,1,1),(0,1,1,2)): tone(*q,(1.10,1.06,.80))
 def clear(x,y,w,h): im[y:y+h,x:x+w]=0; al[y:y+h,x:x+w]=0
-clear(CL,2*CL,2*CL,CL); clear(3*CL,3*CL+256,CL,160)
+clear(2*CL,0,CL,CL); clear(CL,2*CL,2*CL,CL); clear(3*CL,3*CL+256,CL,160)
 r=np.random.default_rng(41)
+# ---- 彩叶（2,0）：玫红、紫、镶黄绿边的一团大叶子 ----
+q_=np.random.default_rng(71)
+for L in range(4):
+  for _ in range([46,40,34,20][L]):
+    th=q_.random()*6.283; rr=178*np.sqrt(q_.random())*[1,.95,.82,.62][L]; x,y=256+rr*np.cos(th),256+rr*np.sin(th)*.94; a=th+q_.normal(0,.6); l=q_.uniform(62,92); w=q_.uniform(30,44); k=[.50,.74,.96,1.16][L]*(1.14-.30*y/512); ex,ey=x+np.cos(a)*l,y+np.sin(a)*l
+    if min(ex,ey)<10 or max(ex,ey)>502: continue
+    c=hexc(['#b52c5e','#8c2f78','#d8486a','#a63a86','#c9722e'][q_.integers(5)]); e=hexc(['#9fbf4a','#c9c65a','#6f9a3c'][q_.integers(3)]); b_=q_.uniform(-.4,.4); leaf(x,y,a,l,w,e*k,2*CL,0,bend=b_,rib=False); leaf(x+np.cos(a)*l*.07,y+np.sin(a)*l*.07,a,l*.84,w*.68,np.clip(c*k,0,1),2*CL,0,bend=b_)
 # ---- 龟背竹：心形大叶、两侧深裂口、中脉到叶边的侧脉。叶柄在下 ----
 ox,oy=CL,2*CL; t=np.linspace(0,1,60); hw=236*np.sin(np.pi*np.clip(t*.86+.10,0,1))**.62*(1-.28*t)
 for sg in(-1,1):
@@ -53,7 +60,13 @@ for row in range(12):
       if b<=a: continue
       Y0,Y1=int(oy+y0+2),int(oy+y0+19); im[Y0:Y1,int(ox+a):int(ox+b)]=col*(1+.14*pat(256,411)[Y0-oy:Y1-oy,int(a):int(b)])[...,None]; im[Y0:Y0+2,int(ox+a):int(ox+b)]*=1.16; im[Y1-2:Y1,int(ox+a):int(ox+b)]*=.78
 m_=np.clip((pat(256,421)+.10+.9*(np.arange(256)[:,None]/256-.62))*3,0,1)[...,None]; im[oy:oy+256,ox:ox+256]=im[oy:oy+256,ox:ox+256]*(1-m_*.75)+hexc('#66803a')*(.8+.4*pat(256,431))[...,None]*m_*.75   # 砖根部长苔
-oy+=256; yy,xx=np.mgrid[0:256,0:256].astype(np.float32); e=np.minimum(np.minimum(xx,255-xx),np.minimum(yy,255-yy)); ed=np.clip(e/9,0,1); st=(1+.12*pat(256,441)+.07*pn(40,442,2,.5,256))*(.62+.38*ed); im[oy:oy+256,ox:ox+256]=np.clip(hexc('#d2c7ac')*st[...,None],0,1); g_=np.clip((pat(256,451)+.05+(1-ed)*.9)*2.2,0,1)[...,None]*.55; im[oy:oy+256,ox:ox+256]=im[oy:oy+256,ox:ox+256]*(1-g_)+hexc('#8a9a58')*g_
+oy+=256; yy,xx=np.mgrid[0:256,0:256].astype(np.float32); e=np.minimum(np.minimum(xx,255-xx),np.minimum(yy,255-yy))+3.5*pat(256,445); ed=np.clip((e-2)/7,0,1); st=1+.10*pat(256,441)+.10*pn(40,442,3,.6,256); im[oy:oy+256,ox:ox+256]=np.clip(hexc('#cfc3a6')*st[...,None],0,1)
+q_=np.random.default_rng(72)                                              # 凿痕、小坑、裂纹
+for _ in range(70): x,y=q_.uniform(12,244,2); L_=q_.uniform(8,22); d=q_.normal(.8,.25); v=q_.choice([.80,1.16]); P=np.array([[x,y],[x+np.cos(d)*L_,y+np.sin(d)*L_],[x+np.cos(d)*L_+1.8,y+np.sin(d)*L_+1.8],[x+2.4,y+2.4]]); poly(P,np.clip(hexc('#cfc3a6')*v,0,1),ox,oy,.55)
+for _ in range(3):
+  x,y=q_.uniform(40,216,2); d=q_.random()*6.28
+  for k in range(9): d+=q_.normal(0,.5); x2,y2=np.clip(x+np.cos(d)*17,6,250),np.clip(y+np.sin(d)*17,6,250); n_=np.array([-np.sin(d),np.cos(d)])*(1.6-.14*k); poly([(x-n_[0],y-n_[1]),(x+n_[0],y+n_[1]),(x2+n_[0]*.8,y2+n_[1]*.8),(x2-n_[0]*.8,y2-n_[1]*.8)],hexc('#7d735c'),ox,oy,.9); x,y=x2,y2
+im[oy:oy+256,ox:ox+256]*=(.50+.50*ed)[...,None]; g_=np.clip((pat(256,451)*.45+.30*pn(24,452,2,.6,256)-.52+(1-np.clip((e-2)/30,0,1))*.72)*3.2,0,1)[...,None]*.62; im[oy:oy+256,ox:ox+256]=im[oy:oy+256,ox:ox+256]*(1-g_)+hexc('#7f9348')*(.82+.35*pn(30,453,2,.6,256))[...,None]*g_; al[oy:oy+256,ox:ox+256]=1
 # ---- 斑驳铁漆（512×96）----
 ox,oy=3*CL,3*CL+264; al[oy:oy+104,ox:ox+512]=1; q=cv2.resize(pn(4,461,5,.6,512),(512,512))[:104]; q2=cv2.resize(pn(18,462,3,.6,512),(512,512))[:104]; f=np.clip((q+.35*q2-.30)*3.2,0,1)[...,None]; im[oy:oy+104,ox:ox+512]=np.clip(hexc('#dbe3cf')*(1+.07*q2)[...,None]*(1-f)+hexc('#86ab98')*(1+.12*q2)[...,None]*f,0,1)
 # ---- 色块 32..63 ----

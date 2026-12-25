@@ -36,6 +36,7 @@ async def main():
         await pg.goto(URL); await pg.wait_for_selector("#start:not([disabled])", timeout=600000, state="attached")
         await pg.evaluate("localStorage.clear()"); await pg.evaluate("document.getElementById('start').click()"); await asyncio.sleep(2)
         await pg.evaluate("window.__qhdManual=true; window.__qhdNoRender=true"); await pg.evaluate(H); E = lambda s: pg.evaluate(s)
+        async def art(): await E("(async()=>{for(let i=0;i<360;i++){const p=__qhd.game.ch4Play;if(p&&(!p.art||p.art.loaded))return;await new Promise(r=>setTimeout(r,250))}})()"); await asyncio.sleep(1.2) # 等正式美术和人物模型到齐、幕布揭开
         def ck(name, ok, info=None): R["checks"].append([name, bool(ok), info]); print(("OK  " if ok else "FAIL"), name, "" if ok else json.dumps(info, ensure_ascii=False)[:500], flush=True)
         async def mark(n):
             s = await E("__T.st()"); R["marks"].append([n, s["time"]]); print(f"-- {n} {s['time']}s", flush=True)
@@ -45,7 +46,7 @@ async def main():
         st = lambda: E("__T.st()")
         await E("__T.step(10,1/30)"); await E("(()=>{const g=__qhd.game; g.cp='north'; g.openGate(true); g.save();})()"); await E("__T.step(30)")
         base = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length})")
-        await E("__qhdChapter('ch4')"); await E("__T.step(3)"); s = await st(); ck("进入第四章", s and s["stage"] == "gate" and s["squad"].count(",") == 5, s); await shot("01_yard")
+        await E("__qhdChapter('ch4')"); await art(); await E("__T.step(3)"); s = await st(); ck("进入第四章", s and s["stage"] == "gate" and s["squad"].count(",") == 5, s); await shot("01_yard")
 
         # ---- 门口的喷嚏花 ----
         await E("__T.quiet()"); t = await E("(()=>{__T.walk(-4,37,20); __T.walk(-4,33,4); return __T.loc()})()"); ck("门没开，穿不过玻璃墙", t[2] > 36, t)
@@ -67,7 +68,7 @@ async def main():
         # 中途离开再回来
         await E("__qhdChapter('ch1')"); await E("__T.step(3)"); mid = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length, cp:__qhd.game.cp, sv:JSON.parse(localStorage.qhd3d_save_v2)})")
         ck("离开后碰撞体、角色全部释放", mid["c"] == base["c"] and mid["a"] == base["a"], {"base": base, "now": [mid["c"], mid["a"]]}); ck("第一章存档没动，第四章存住了", mid["cp"] == "north" and mid["sv"]["chapters"]["ch1"]["cp"] == "north" and mid["sv"]["chapters"]["ch4"]["pipe"] == 2)
-        await E("__qhdChapter('ch4')"); await E("__T.step(3)"); s = await st(); ck("再进第四章接上", s["stage"] == "drain" and s["pipe"] == 2 and await E("__T.P().s.head"), s)
+        await E("__qhdChapter('ch4')"); await art(); await E("__T.step(3)"); s = await st(); ck("再进第四章接上", s["stage"] == "drain" and s["pipe"] == 2 and await E("__T.P().s.head"), s)
         await E("__T.team('down')"); await E("__T.route([[-7,12],[-9.6,6]])"); await E("__T.key('KeyE')"); ck("下面接住，合成疏通刷", await E("__T.P().s.pipe===3"), await st())
         await E("__T.route([[-4,10],[2,10.8],[8.4,10.8]])"); await shot("10_brush")
         for _ in range(3): await E("__T.key('KeyE')"); await E("__T.step(6)")
@@ -117,7 +118,7 @@ async def main():
         r = await crawl(6.5); ck("爬到第 1 舱尾", r[0] > 6.2, r); await E("__T.key('KeyE')"); ck("拔错水管只喷水汽", await E("__T.P().s.cabins===0")); await E("__T.key('KeyG')"); ck("G 看检修图", "检修图" in await E("__T.txt()")); await shot("28_map1"); await E("__T.click('in')")
         await E("__T.walk(605.85,600,6,0.12)"); await E("__T.key('KeyE')"); ck("第 1 舱：三角形那根", await E("__T.P().s.cabins===1"), await E(rel)); await E("__T.step(10)")
         # 机器人做到一半：离开再回来，从第 2 舱开头接着
-        await E("__qhdChapter('ch1')"); await E("__T.step(3)"); await E("__qhdChapter('ch4')"); await E("__T.step(5)"); s = await st(); ck("中途退出再进：三个人还在岗位", s["step"] == "enter" and s["cabins"] == 1, s); ck("镜头还原", await E("!__qhd.camOverride")); await E("__T.who('jiashuo')"); await E("__T.route([[-5.6,-15.4],[-5.2,-16.8]])"); await E("__T.key('KeyE')"); await E("__T.step(14)"); p = await E(rel); ck("从第 2 舱开头接着", await E("__T.P().robot.inside") and -0.2 < p < 1, p)
+        await E("__qhdChapter('ch1')"); await E("__T.step(3)"); await E("__qhdChapter('ch4')"); await art(); await E("__T.step(5)"); s = await st(); ck("中途退出再进：三个人还在岗位", s["step"] == "enter" and s["cabins"] == 1, s); ck("镜头还原", await E("!__qhd.camOverride")); await E("__T.who('jiashuo')"); await E("__T.route([[-5.6,-15.4],[-5.2,-16.8]])"); await E("__T.key('KeyE')"); await E("__T.step(14)"); p = await E(rel); ck("从第 2 舱开头接着", await E("__T.P().robot.inside") and -0.2 < p < 1, p)
         r = await crawl(5.2); await E("__T.key('KeyG')"); ck("第 2 舱的图是从背后画的", "背后" in await E("__T.txt()")); await shot("29_map2"); await E("__T.click('in')"); await E("__T.key('KeyE')"); ck("照图上的左边拔：拔错", await E("__T.P().s.cabins===1"), r); await E("__T.walk(600+7.6+6.5,600,6,0.12)"); await shot("30_pipes"); await E("__T.key('KeyE')"); ck("左右反过来才对", await E("__T.P().s.cabins===2"), await E(rel)); await E("__T.step(10)")
         r = await crawl(5.2); await E("__T.key('KeyG')"); await shot("31_map3"); await E("__T.click('in')"); await E("__T.key('KeyE')"); ck("第 3 舱：通到水枪的那根，开始拔", await E("!!__T.P().robot.pulling"), [r, await st()]); await E("(()=>{const L=__T.P().robot.pulling; while(Math.abs((L.t%1.2)-0.6)>0.05) __T.step(1,1/30);})()"); await E("__T.key('KeyE')"); ck("按错拍子只是没拔动", await E("__T.P().robot.pulling.n===0"))
         await E("(()=>{const R=__T.P().robot; for(let k=0;k<3;k++){ let n=0; while(R.pulling&&n++<200){ const c=R.pulling.t%1.2, near=Math.min(c,1.2-c); if(near<0.08&&R.pulling.t>0.5) break; __T.step(1,1/30);} __T.key('KeyE'); }})()"); await shot("32_pull"); await E("__T.step(30)"); s = await st(); ck("拔出来，回到外面", s["stage"] == "sing" and not await E("__T.P().robot.inside") and s["squad"].count(",") == 5, s); await mark("水管拔掉"); await E("__T.quiet()")
