@@ -11,13 +11,13 @@ const T = 6, STEP = 0.8, UP = 3.5, UP_EASY = 4.8; // 一轮 6 秒；后一片比
 interface Leaf { m: THREE.Mesh; mat: THREE.MeshStandardMaterial; col: RAPIER.Collider; seg: number; i: number; y: number; left: number }
 export class Leaves implements Part {
   stages: Part['stages'] = ['leaf', 'latch'];
-  leaves: Leaf[] = []; private clock = 0; private pumpT = 0; private eye = false; private reach = 0; private hooks: THREE.Mesh[]; private arm: THREE.Mesh; private planks: THREE.Mesh[] = []; private fix = 0; private boardHeld = false;
+  leaves: Leaf[] = []; private clock = 0; private pumpT = 0; private eye = false; private reach = 0; hooks: THREE.Mesh[]; arm: THREE.Mesh; planks: THREE.Mesh[] = []; private fix = 0; private boardHeld = false;
   constructor(private P: Ch3Play) {
     const geo = P.track(new THREE.CylinderGeometry(LEAF_R, LEAF_R * 0.9, 0.16, 20));
     LEAF_Z.forEach((zs, seg) => zs.forEach((z, i) => { const mat = P.std(0x5f9a5a, 0x1a3a1a) as THREE.MeshStandardMaterial, m = new THREE.Mesh(geo, mat); m.position.set(LEAF_X, -1, z); m.receiveShadow = true; P.root.add(m);
       this.leaves.push({ m, mat, col: P.col(LEAF_X, -1, z, LEAF_R * 2, 0.16, 1.7), seg, i, y: -1, left: 0 }); }));
     this.hooks = CATCH.map(([x, z]) => { P.box(x, 0.45, z, 0.14, 0.9, 0.14, 0x6b7378); return P.box(x, 0.95, z, 0.5, 0.12, 0.12, 0xd8a03a, 0x704a10); });
-    this.arm = P.box(PUMP[0], 1.45, PUMP[1], 3.3, 0.1, 0.1, 0xd8a03a, 0x40300a);
+    this.arm = P.box(PUMP[0], 1.12, PUMP[1], 3.3, 0.1, 0.1, 0xd8a03a, 0x40300a);
     for (let i = 0; i < 4; i++) this.planks.push(P.box(-21.0 + i * 0.66, 0.1, LATCH_Z - 0.4, 0.55, 0.1, 1.2, 0x8a6a48));
     P.box(HATCH[0], 0.04, HATCH[1], 0.8, 0.06, 0.8, 0x1c1410); P.box(BOARD[0] - 0.3, 0.6, BOARD[1] + 0.5, 0.3, 1.2, 0.12, 0xb98f5a, 0x40300a);
   }
@@ -44,7 +44,7 @@ export class Leaves implements Part {
     if (P.posts.has(w)) { P.unpost(w); P.now(w, '我歇一会儿。', 1.4); return true; }
     const ps = this.pumpers(); if (ps.length >= 2) { P.now(w, '已经有两个人在压了。', 1.8); return true; }
     const free = PUMP_ST.filter((p) => ![...P.posts.values()].some((q) => q.at === p)).sort((a, b) => P.dist(a) - P.dist(b))[0]; // 站到离自己近的那一头
-    P.post(w, { at: free, pose: 'push', look: PUMP }); P.progress();
+    P.post(w, { at: free, pose: 'push', look: PUMP, inter: 'pump' }); P.progress();
     P.now(w, w === 'tangtuan' ? '我来压！一口气能压 8 秒。' : '我也来！不过我一次只能压 4 秒。', 2.4);
     if (ps.length === 0) P.then('hanhan', w === 'tangtuan' ? '汤团也要歇气，再来一个人接着压。' : '一个人压不久，再来一个人轮着压。', 2.6); else P.then('hanhan', '两个人轮着压，叶子就一直有劲。按 G 换到湖心！', 2.8);
     return true;
@@ -72,10 +72,10 @@ export class Leaves implements Part {
     const P = this.P, s = P.s; if (s.stage === 'leaf') { this.clock += dt; if (this.pumpers().length) this.pumpT += dt; }
     if (s.stage === 'leaf') {
       const z = P.local(P.g.actors.jiaxun).z; if (z > -1.9 && P.local(P.g.actors.jiaxun).y > -0.1) this.reach = Math.max(this.reach, 1); if (z > 9.1) this.reach = 2;
-      const S = this.shift(); P.bar(S ? `${CHARS[S.who].name}在压泵` : this.pumpers().length ? (this.pumpers().some((id) => P.g.actors[id].holding) ? '压泵的人在歇气……' : '正往水泵那里走……') : null, S?.frac ?? 0);
+      const S = this.shift(); for (const id of this.pumpers()) P.posts.get(id)!.inter = S && S.who !== id ? null : 'pump'; P.bar(S ? `${CHARS[S.who].name}在压泵` : this.pumpers().length ? (this.pumpers().some((id) => P.g.actors[id].holding) ? '压泵的人在歇气……' : '正往水泵那里走……') : null, S?.frac ?? 0);
     } else if (s.stage === 'latch') {
       const near = P.dist(HATCH) < 1, on = near && P.g.active === 'jiashuo' && P.g.input.down('KeyE');
-      if (on && this.boardHeld) { this.fix += dt; P.bar('甲溯在修连接扣', this.fix / 3); if (this.fix >= 3) this.fixed(); } else { if (this.fix > 0) this.fix = Math.max(0, this.fix - dt * 0.5); P.bar(this.fix > 0 ? '按住 E 继续修' : null, this.fix / 3); }
+      if (on && this.boardHeld) { P.leadInter = 'crouch_grab_rope'; this.fix += dt; P.bar('甲溯在修连接扣', this.fix / 3); if (this.fix >= 3) this.fixed(); } else { if (this.fix > 0) this.fix = Math.max(0, this.fix - dt * 0.5); P.bar(this.fix > 0 ? '按住 E 继续修' : null, this.fix / 3); }
       this.boardHeld = P.posts.has('jiaxun') && P.dist(BOARD, P.g.actors.jiaxun) < 0.9;
     }
   }
@@ -87,7 +87,7 @@ export class Leaves implements Part {
     const P = this.P, s = P.s, w = P.g.active;
     if (s.stage === 'latch') {
       const b = P.dist(BOARD), h = P.dist(HATCH); if (Math.min(b, h) > 1.2) return false;
-      if (b < h) { if (w !== 'jiaxun') { P.now('jiashuo', '我力气小，推不动这块板子……', 2); P.err(); return true; } P.post('jiaxun', { at: BOARD, pose: 'push', look: [BOARD[0], BOARD[1] + 2] }); P.now('jiaxun', '我顶住了。真麻烦……你快点修，小心手。', 2.6); P.progress(); return true; }
+      if (b < h) { if (w !== 'jiaxun') { P.now('jiashuo', '我力气小，推不动这块板子……', 2); P.err(); return true; } P.post('jiaxun', { at: BOARD, pose: 'push', look: [BOARD[0], BOARD[1] + 2], inter: 'brace_door' }); P.now('jiaxun', '我顶住了。真麻烦……你快点修，小心手。', 2.6); P.progress(); return true; }
       if (w !== 'jiashuo') { P.now('jiaxun', '洞太小，我钻不进去……这个得让甲溯来。', 2.4); P.err(); return true; }
       if (!this.boardHeld) { P.now('jiashuo', '板子一直晃，我不敢钻……哥哥帮我顶住！', 2.4); P.err(); } else P.then('jiashuo', '我钻进来了！按住 E 不要松哦。', 2, 'crawl_fix'); return true;
     }

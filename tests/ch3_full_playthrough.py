@@ -24,7 +24,7 @@ async def main():
     R = {"checks": [], "marks": [], "errors": []}
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--enable-precise-memory-info"])
-        pg = await b.new_page(viewport={"width": 960, "height": 540}); pg.set_default_timeout(600000)
+        pg = await b.new_page(viewport={"width": int(os.environ.get("W",960)), "height": int(os.environ.get("H",540))}); pg.set_default_timeout(600000)
         pg.on("pageerror", lambda e: R["errors"].append(str(e)[:400]))
         await pg.goto(URL); await pg.wait_for_selector("#start:not([disabled])", timeout=600000, state="attached")
         await pg.evaluate("localStorage.clear()"); await pg.evaluate("document.getElementById('start').click()"); await asyncio.sleep(2)
@@ -37,7 +37,7 @@ async def main():
             await E("window.__qhdNoRender=false; __T.step(3,1/30)"); await pg.screenshot(path=f"{OUT}/{n}.png"); await E("window.__qhdNoRender=true")
         await E("__T.step(10,1/30)"); await E("(()=>{const g=__qhd.game; g.cp='north'; g.openGate(true); g.save();})()"); await E("__T.step(30)")
         base = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length})")
-        await E("__qhdChapter('ch3')"); await E("__T.step(3)"); s = await E("__T.st()"); ck("进入第三章", s and s["stage"] == "lantern", s); await shot("01_camp")
+        await E("__qhdChapter('ch3')"); await pg.wait_for_function("!__qhd.game.ch3Play?.art||__qhd.game.ch3Play.art.ready",polling=300); await E("__T.step(3)"); s = await E("__T.st()"); ck("进入第三章", s and s["stage"] == "lantern", s); await shot("01_camp")
 
         # ---- 萤火灯 ----
         await E("__T.walk(-7.2,34.5)"); await E("__T.key('KeyE')"); ck("没网捉不到，只提示", await E("__T.P().s.flies.length===0"), None)
@@ -61,7 +61,7 @@ async def main():
         # 中途存档：离开再回来
         await E("__qhdChapter('ch1')"); await E("__T.step(3)"); mid = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length, cp:__qhd.game.cp, sv:JSON.parse(localStorage.qhd3d_save_v2)})")
         ck("离开后碰撞体、角色全部释放", mid["c"] == base["c"] and mid["a"] == base["a"], {"base": base, "now": [mid["c"], mid["a"]]}); ck("第一章存档没动", mid["cp"] == "north" and mid["sv"]["chapters"]["ch1"]["cp"] == "north" and mid["sv"]["chapters"]["ch3"]["stage"] == "leaf")
-        await E("__qhdChapter('ch3')"); await E("__T.step(3)"); s = await E("__T.st()"); ck("再进第三章接上浮叶段", s["stage"] == "leaf" and s["fails"] == 0, s)
+        await E("__qhdChapter('ch3')"); await pg.wait_for_function("!__qhd.game.ch3Play?.art||__qhd.game.ch3Play.art.ready",polling=300); await E("__T.step(3)"); s = await E("__T.st()"); ck("再进第三章接上浮叶段", s["stage"] == "leaf" and s["fails"] == 0, s)
         await E("__T.who('tangtuan')"); await E("__T.walk(-15.3,19.2)"); await E("__T.key('KeyE')"); await E("__T.who('paipai')"); await E("__T.walk(-12.7,19.2)"); await E("__T.key('KeyE')"); await E("__T.step(20)"); await E("__T.key('KeyG')"); await E("__T.key('KeyQ')")
         # 故意晚走两次，第三次以后放宽
         for k in range(8):

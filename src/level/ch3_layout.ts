@@ -25,7 +25,7 @@ export const FIREFLIES: XZ[] = [[-8, 34], [8, 35], [-3, 30]];
 /** 足球：从黑暗里滚来停在 BALL_STOP，看完纸条后沿这条路一段一段滚到欧弟脚边 */
 export const BALL_ROAD: XZ[] = [[1, 33], [3, 26], [9, 23.5], [15, 22.5], [20.2, 21.2]];
 export const OUDI: XZ = [21, 22];
-export const PUMP: XZ = [-14, 18], PUMP_ST: XZ[] = [[-15.3, 18.95], [-12.7, 18.95]], PUMP_LID_Y = 2.6;
+export const PUMP: XZ = [-14, 18], PUMP_ST: XZ[] = [[-15.92, 18.05], [-12.08, 18.05]], PUMP_LID_Y = 2.6;
 /** 浮叶路：x = -20，每段 4 片 */
 export const LEAF_X = -20, LEAF_R = 0.8;
 export const LEAF_Z: number[][] = [[-8.88, -6.96, -5.04, -3.12], [2.12, 4.04, 5.96, 7.88]];

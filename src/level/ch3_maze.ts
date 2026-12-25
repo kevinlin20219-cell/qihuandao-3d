@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { LAKE, type Ch3Play } from './chapter3_play';
 import { CELL, LANDING, MAZE_AT, TOWER, WINDOW, type XZ } from './ch3_layout';
 import type { Dir, Part, Step } from './ch3_state';
+import { mazeLook, type MazeLook } from './ch3_maze_look';
 
 const GRID = ['#############', '#...........#', '#######.###.#', '#.#...#.#.#.#', '#.###.#.#.###', '#...#.......#', '###.###.###.#', '#.........#.#', '#.###.###.###', '#.###.###...#', '#############'];
 const CC = 6, CR = 5; // 图的中心格
@@ -15,30 +16,32 @@ const NAME: Record<Dir, string> = { L: '← 左', R: '右 →', U: '↑ 上', D:
 export const cellAt = (c: number, r: number): XZ => [MAZE_AT[0] + (c - CC) * CELL, MAZE_AT[1] + (r - CR) * CELL];
 export class Maze implements Part {
   stages: Part['stages'] = ['maze'];
-  inside = false; private at: XZ = START; private walls: THREE.InstancedMesh; private floor: THREE.InstancedMesh; private wc: XZ[] = []; private fc: XZ[] = []; private arrows: THREE.Mesh[]; private gears: THREE.Group[]; private door: THREE.Mesh; private hold = 0; private deadNow = -1; private turns: { m: THREE.Mesh; col: ReturnType<Ch3Play['col']>; at: XZ | null }[] = [];
+  inside = false; private at: XZ = START; private walls: THREE.InstancedMesh; private floor: THREE.InstancedMesh; private wc: XZ[] = []; private fc: XZ[] = []; private arrows: THREE.Mesh[]; private gears: THREE.Group[]; private L: MazeLook; private deco: { m: THREE.Mesh; v: number }[] = []; private door: THREE.Mesh; private hold = 0; private deadNow = -1; private turns: { m: THREE.Mesh; col: ReturnType<Ch3Play['col']>; at: XZ | null }[] = [];
   constructor(private P: Ch3Play) {
-    const open = (c: number, r: number) => (GRID[r]?.[c] ?? '#') !== '#'; GRID.forEach((row, r) => [...row].forEach((ch, c) => (ch === '#' ? this.wc : this.fc).push([c, r])));
-    const wg = P.track(new THREE.BoxGeometry(CELL, 0.45, CELL)), fg = P.track(new THREE.BoxGeometry(CELL * 0.98, 0.1, CELL * 0.98)), m = P.glow(0xffffff), M = new THREE.Matrix4();
-    this.walls = new THREE.InstancedMesh(wg, m, this.wc.length); this.floor = new THREE.InstancedMesh(fg, m, this.fc.length);
+    const L = this.L = mazeLook(P.sh.world(0, 0, 0)), open = (c: number, r: number) => (GRID[r]?.[c] ?? '#') !== '#'; GRID.forEach((row, r) => [...row].forEach((ch, c) => (ch === '#' ? this.wc : this.fc).push([c, r])));
+    const wg = P.track(new THREE.BoxGeometry(CELL, 0.45, CELL)), fg = P.track(new THREE.BoxGeometry(CELL, 0.1, CELL)), M = new THREE.Matrix4();
+    this.walls = new THREE.InstancedMesh(wg, L.mat('wall'), this.wc.length); this.floor = new THREE.InstancedMesh(fg, L.mat('floor'), this.fc.length);
     this.wc.forEach(([c, r], i) => { const p = cellAt(c, r); this.walls.setMatrixAt(i, M.makeTranslation(p[0], 0.225, p[1])); }); this.fc.forEach(([c, r], i) => { const p = cellAt(c, r); this.floor.setMatrixAt(i, M.makeTranslation(p[0], -0.05, p[1])); });
     { const o = P.mesh(new THREE.PlaneGeometry(90, 90), P.glow(0x070504), MAZE_AT[0], -0.3, MAZE_AT[1]); o.rotation.x = -Math.PI / 2; } // 底座外面一片黑
-    this.walls.frustumCulled = this.floor.frustumCulled = false; P.root.add(this.walls, this.floor); this.light(new THREE.Vector3(1e6, 0, 0));
+    this.walls.frustumCulled = this.floor.frustumCulled = false; P.root.add(this.walls, this.floor);
+    { const bm = L.mat('brass'), big = L.gear(0.5, 12, 0.07), mid = L.gear(0.34, 9, 0.07); // 墙顶上的大齿轮：修好几处就有几组转起来
+      for (const [c, r, g, by] of [[2, 2, 0, 0], [2.78, 2.05, 1, 0], [8, 2.05, 0, 1], [6, 3.6, 1, 1], [10, 2, 1, 0], [4, 4.5, 0, 2], [3, 5.95, 1, 0], [9, 6, 0, 1], [5, 6, 1, 2], [3, 8.4, 0, 0], [8.05, 9, 0, 1], [7, 8.1, 1, 1], [12, 4, 0, 2], [0, 6, 0, 1], [6, 10, 1, 2]] as [number, number, 0 | 1, number][]) { const p = cellAt(c, r), m = new THREE.Mesh(g ? mid : big, bm); m.position.set(p[0], 0.46, p[1]); P.root.add(m); this.deco.push({ m, v: g ? -1.35 : 0.92 }); m.userData.by = by; }
+      const pipe = P.track(new THREE.CylinderGeometry(0.055, 0.055, 1, 8)); for (const [c0, r0, c1, r1] of [[0, 0, 12, 0], [0, 0, 0, 5], [12, 0, 12, 3], [0, 10, 5, 10], [7, 10, 12, 10]]) { const a = cellAt(c0, r0), b = cellAt(c1, r1), m = new THREE.Mesh(pipe, bm); m.position.set((a[0] + b[0]) / 2, 0.52, (a[1] + b[1]) / 2 + 0.28); m.scale.y = Math.hypot(b[0] - a[0], b[1] - a[1]); m.rotation.set(r0 === r1 ? 0 : Math.PI / 2, 0, r0 === r1 ? Math.PI / 2 : 0); P.root.add(m); this.deco.push({ m, v: 0 }); } }
+    this.light(new THREE.Vector3(1e6, 0, 0));
     P.col(MAZE_AT[0], -0.5, MAZE_AT[1], 15, 1, 13); // 地面
     GRID.forEach((row, r) => { let c = 0; while (c < row.length) { if (open(c, r)) { c++; continue; } let e = c; while (e < row.length && !open(e, r)) e++; const a = cellAt(c, r), b = cellAt(e - 1, r); P.col((a[0] + b[0]) / 2, 1, a[1], (e - c) * CELL, 2, CELL); c = e; } });
     const shape = new THREE.Shape(); shape.moveTo(0, 0.5); shape.lineTo(0.36, 0.05); shape.lineTo(0.13, 0.05); shape.lineTo(0.13, -0.42); shape.lineTo(-0.13, -0.42); shape.lineTo(-0.13, 0.05); shape.lineTo(-0.36, 0.05); shape.closePath();
     this.arrows = FORKS.map((f) => { const p = cellAt(f.c, f.r), o = P.mesh(new THREE.ShapeGeometry(shape), P.glow(0x3fd060), p[0], 0.04, p[1]); o.rotation.order = 'YXZ'; o.rotation.x = -Math.PI / 2; o.visible = false; return o; });
-    this.gears = GEARS.map(([c, r]) => { const p = cellAt(c, r), g = new THREE.Group(); g.position.set(p[0], 0.5, p[1] - 0.35); P.root.add(g); const gm = P.std(0xd8a03a, 0x8a5a10); const d = P.mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 16), gm, 0, 0, 0, g); d.rotation.x = Math.PI / 2; for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, t = P.mesh(new THREE.BoxGeometry(0.1, 0.12, 0.1), gm, Math.cos(a) * 0.32, Math.sin(a) * 0.32, 0, g); t.rotation.z = a; } return g; });
+    this.gears = GEARS.map(([c, r]) => { const p = cellAt(c, r), g = new THREE.Group(); g.position.set(p[0], 0.5, p[1] - 0.35); P.root.add(g); const gm = P.std(0xe0a840, 0x9a6414), d = new THREE.Mesh(L.gear(0.36, 9, 0.1), gm); d.rotation.x = Math.PI / 2; g.add(d); return g; });
     for (const t of TURN) { const p = cellAt(...t.a); this.turns.push({ m: P.box(p[0], 0.4, p[1], CELL * 0.96, 0.8, CELL * 0.96, 0xb0502a, 0x5a1c08), col: P.col(p[0], 1, p[1], CELL, 2, CELL), at: null }); }
-    { const p = cellAt(...DOOR); this.door = P.box(p[0] - 0.45, 0.4, p[1], 0.1, 0.8, 0.8, 0x7ad0ff, 0x2a80c0); }
+    { const gm = L.mat('gate'); for (const T of this.turns) T.m.material = gm; }
+    { const p = cellAt(...DOOR); this.door = P.mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 24), P.std(0x7ad0ff, 0x2a80c0), p[0] - 0.45, 0.42, p[1]); this.door.rotation.z = Math.PI / 2; const r = P.mesh(new THREE.TorusGeometry(0.44, 0.06, 8, 28), P.std(0xc8923a, 0x5a3a0c), p[0] - 0.42, 0.42, p[1]); r.rotation.y = Math.PI / 2; }
     P.box(WINDOW[0], 1.2, TOWER[1] + 3.02, 1.1, 0.8, 0.12, 0xffe6a0, 0xffc860); P.box(WINDOW[0] - 1.6, 0.35, TOWER[1] + 2.75, 0.7, 0.7, 0.2, 0x14100c); // 透视窗、甲溯钻进去的矮洞
   }
   restore() { /* 迷宫里的箭头、齿轮都在存档里，进来时照着画 */ }
   /** 现在被转门挡住的格子 */
   private shut() { const s = this.P.s; return TURN.map((t) => (s.gears[t.by] ? t.b : t.a)); }
-  private light(p: THREE.Vector3) {
-    const C = new THREE.Color(), s = this.P.s, set = (im: THREE.InstancedMesh, cells: XZ[], base: number, dim: number) => { cells.forEach(([c, r], i) => { const q = cellAt(c, r); let d = Math.hypot(q[0] - p.x, q[1] - p.z); GEARS.forEach((g, k) => { if (s.gears[k]) d = Math.min(d, Math.hypot(g[0] - c, g[1] - r) * CELL + 0.8); }); im.setColorAt(i, C.setHex(base).multiplyScalar(dim + (1 - dim) * (1 - THREE.MathUtils.smoothstep(d, 1.5, 3.3)))); }); if (im.instanceColor) im.instanceColor.needsUpdate = true; };
-    set(this.walls, this.wc, 0x4a3826, 0.12); set(this.floor, this.fc, 0xd8c49a, 0.03);
-  }
+  private light(p: THREE.Vector3, t = 0) { this.L.light(p.x, p.z, GEARS.map((g, k) => (this.P.s.gears[k] ? cellAt(...g) : null)), t); }
   // ---------- 甲寻：看图 ----------
   map(msg = '') {
     const P = this.P, s = P.s, u = 24, jd = this.at, X = (c: number) => c * u + u / 2; if (this.inside) { this.leaveRoom(); } if (P.g.active !== 'jiaxun') P.sw('jiaxun');
@@ -54,9 +57,9 @@ export class Maze implements Part {
   private leaveRoom() { const P = this.P, p = P.local(P.g.actors.jiashuo), c = Math.round((p.x - MAZE_AT[0]) / CELL + CC), r = Math.round((p.z - MAZE_AT[1]) / CELL + CR); if (this.fc.some((q) => q[0] === c && q[1] === r)) this.at = [c, r]; this.inside = false; this.hold = 0; P.bar(null, 0); this.camOff(); P.place('jiashuo', [WINDOW[0] - 1.6, WINDOW[1]], Math.PI); }
   private rejoin() { const P = this.P; P.unpost('jiaxun'); if (P.g.squad.length < 6) P.setSquad(['tangtuan', 'hanhan', 'paipai', 'oudi', ...LAKE], 'jiaxun'); }
   private camOff() { const q = (window as any).__qhd; if (q) delete q.camOverride; }
-  update(dt: number, _t: number) {
+  update(dt: number, t: number) {
     const P = this.P, s = P.s; if (!this.inside) return; const j = P.g.actors.jiashuo, p = P.local(j), O = P.sh.world(0, 0, 0), q = (window as any).__qhd;
-    if (q) q.camOverride = { pos: [O.x + p.x, 7.4, O.z + p.z + 1.5], look: [O.x + p.x, 0.3, O.z + p.z] }; this.light(p);
+    if (q) q.camOverride = { pos: [O.x + p.x, 7.4, O.z + p.z + 1.5], look: [O.x + p.x, 0.3, O.z + p.z] }; this.light(p, t);
     const near = (c: XZ, d = 0.85) => { const w = cellAt(...c); return Math.hypot(p.x - w[0], p.z - w[1]) < d; };
     const g = GEARS.findIndex((c, i) => !s.gears[i] && near(c)); if (g >= 0 && P.g.input.down('KeyE')) { this.hold += dt; if (this.hold >= 2) { s.gears[g] = true; this.hold = 0; P.save(); P.progress(); const n = s.gears.filter(Boolean).length; P.now('jiashuo', '咔哒！它转起来了！', 1.8); P.then(null, n < 3 ? '（远处「轰隆」一声，有一扇门转了过去。）' : '（小门的锁「啪」地开了。）', 2.2); P.then('jiaxun', n === 3 ? '三个都好了！小门开了，我来画回来的路（按 G 换到我这里）。' : '路变了！等我重新看图、改箭头（按 G 换到我这里）。', 3.2); } } else this.hold = 0;
     P.bar(g >= 0 ? (this.hold > 0 ? '甲溯在修齿轮' : '按住 E 修齿轮') : null, this.hold / 2);
@@ -78,7 +81,7 @@ export class Maze implements Part {
   help() { const s = this.P.s; s.arrows = this.right(); this.P.save(); }
   anim(dt: number) {
     { const O = this.P.sh.world(0, 0, 0); this.shut().forEach((c, i) => { const T = this.turns[i]; if (T.at && T.at[0] === c[0] && T.at[1] === c[1]) return; T.at = c; const w = cellAt(...c); T.m.position.set(w[0], 0.4, w[1]); T.col.setTranslation({ x: O.x + w[0], y: 1, z: O.z + w[1] }); }); }
-    const s = this.P.s; s.arrows.forEach((d, i) => { const o = this.arrows[i]; o.visible = !!d; if (d) o.rotation.y = ANG[d]; }); this.gears.forEach((g, i) => { if (s.gears[i]) g.rotation.z += dt * 2; }); this.walls.visible = this.floor.visible = this.inside;
+    const s = this.P.s; s.arrows.forEach((d, i) => { const o = this.arrows[i]; o.visible = !!d; if (d) o.rotation.y = ANG[d]; }); this.gears.forEach((g, i) => { if (s.gears[i]) g.rotation.z += dt * 2; }); this.walls.visible = this.floor.visible = this.inside; for (const d of this.deco) { d.m.visible = this.inside; if (this.inside && d.v && s.gears[d.m.userData.by as number]) d.m.rotation.y += dt * d.v; }
     (this.door.material as THREE.MeshStandardMaterial).emissiveIntensity = s.gears.every(Boolean) ? 1.4 : 0.15;
   }
   step(): Step { return this.inside ? 'crawl' : 'map'; }
@@ -86,5 +89,5 @@ export class Maze implements Part {
   objective(st: Step) { const n = this.P.s.gears.filter(Boolean).length; return st === 'map' ? '修灯塔：到塔下的小窗看看里面的路' : n < 3 ? `修灯塔：照着箭头爬，把三处齿轮修好（${n}/3）` : '修灯塔：齿轮都转了，从小门出来'; }
   keys(k: [string, string][]) { if (this.inside) k.push(['E', '修齿轮（按住）'], ['G', '换甲寻改箭头']); else k.push(['E', '看窗子']); }
   safe(): XZ | null { return this.inside ? cellAt(...START) : LANDING; }
-  dispose() { this.camOff(); this.walls.dispose(); this.floor.dispose(); }
+  dispose() { this.camOff(); this.L.dispose(); this.walls.dispose(); this.floor.dispose(); }
 }

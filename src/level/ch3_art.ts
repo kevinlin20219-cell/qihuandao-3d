@@ -1,0 +1,91 @@
+// 第三章正式美术：把夜湖环境装进来，灰盒的地面、挡坎、方块道具全部变透明，会动的道具挂到原来的位置上。
+// 只管外观：碰撞、坐标、流程一律不动。网址带 ?ch3art=0（或没有美术资源）时就是原来的灰盒。
+import * as THREE from 'three';
+import type { Ch3Play } from './chapter3_play';
+import { CAMPFIRE, TABLE, WALK } from './ch3_layout';
+import { Ch3World, L3, LIGHTS } from './ch3_world';
+import { Ch3Fx } from './ch3_fx';
+import { sit } from './ch3_pose';
+
+type V3 = [number, number, number];
+const MOON = new THREE.Vector3(-.40, .34, -.85).normalize(), MOONLIGHT = [-20, 26, -21]; // 天上看见的月亮低一点（一抬眼就看得到），打光高一点（影子不会拖太长）
+export class Ch3Art {
+  static start(P: Ch3Play): Ch3Art | null {
+    const q = new URLSearchParams(location.search), base = q.get('ch3art') ?? (window as any).__DEFAULT_MODELS?.ch3art; if (!base || base === '0' || q.has('gray')) return null;
+    const a = new Ch3Art(P, base); void a.load(); return a;
+  }
+  ready = false; private world: Ch3World | null = null; private fx: Ch3Fx | null = null; private dead = false; private veil: HTMLElement | null = null; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
+  private life: THREE.Object3D | null = null; private hemi: THREE.HemisphereLight | null = null; private warm = new THREE.Color(); private gates: { o: THREE.Object3D; open(): boolean }[] = []; private stars: { m: THREE.Mesh; b: THREE.Mesh }[] = []; private oars: { o: THREE.Object3D; s: number }[] = []; private rowT = 0; private rings: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; src: THREE.MeshStandardMaterial }[] = [];
+  constructor(private P: Ch3Play, private base: string) {}
+
+  private cover(on: boolean) {
+    if (on) { const d = document.createElement('div'); d.id = 'ch3veil'; d.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2c4a78,#14264a 65%,#0a1430);transition:opacity .8s;font:700 22px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#ffe9b0;text-align:center'; d.innerHTML = '<div>✨<br>星光湖正在入夜……</div>'; document.body.appendChild(d); this.veil = d; setTimeout(() => this.cover(false), 45000); }
+    else if (this.veil) { const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
+  }
+  private async load() {
+    const P = this.P, sh = P.sh, Q = (window as any).__qhd; this.cover(true);
+    const w = this.world = new Ch3World(this.base, { origin: sh.world(0, 0, 0), water: sh.water });
+    try {
+      if (!(await w.load()) || this.dead) { w.dispose(); return; }
+      const fx = this.fx = new Ch3Fx(LIGHTS.length, [CAMPFIRE[0], .12, CAMPFIRE[1]]); this.look();
+      try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
+      if (this.dead) { w.dispose(); fx.dispose(); return; }
+      w.attachWater(); P.root.add(w.group, fx.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (w.group.visible) w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; });
+      this.dress(w, fx); this.ready = true;
+    } catch (e) { console.error('第三章美术加载失败，先用灰盒', e); w.dispose(); this.world = null; }
+    this.cover(false);
+  }
+  /** 夜晚的光：在 ch3_look.ts 的基础上再调（离开本章时先还原这里，再还原那边） */
+  private look() {
+    const q = (window as any).__qhd, sc = q.scene as THREE.Scene, r = q.renderer as THREE.WebGLRenderer, f = sc.fog as THREE.Fog | null, un = this.un;
+    const so = q.sunOff; q.sunOff = MOONLIGHT.slice(); un.push(() => { (window as any).__qhd.sunOff = so; });
+    for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = .92; b.strength = .42; un.push(() => { b.threshold = a; b.strength = c; }); }
+    sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight;
+      if (h.isHemisphereLight) { this.hemi = h; h.color.setHex(0x9db9ea); h.groundColor.setHex(0x46536a); h.intensity = 1.25; }
+      else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 2.2; l.color.setHex(0xa8c4f5); l.intensity = 1.75; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });
+    if (f) { f.color.setRGB(.075, .140, .235); f.near = 26; f.far = 300; } r.toneMappingExposure = 1.22;
+  }
+  /** 灰盒换成正式模型 */
+  private dress(w: Ch3World, fx: Ch3Fx) {
+    const P = this.P, sh = P.sh, hide = () => { const m = new THREE.MeshBasicMaterial({ visible: false }); this.res.push(m); return m; }, H = hide(), off = (o: THREE.Object3D) => o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) { m.material = H; m.castShadow = false; } });
+    const put = (name: string, to: THREE.Object3D, p: V3 = [0, 0, 0], s = 1, ry = 0) => { const o = w.prop(name, 'wood'); if (!o) return null; o.position.set(...p); o.scale.setScalar(s); o.rotation.y = ry; to.add(o); return o; };
+    // 灰盒地形、挡坎、塔、树影、星星、航线上的芦苇
+    const ids = new Set([...WALK.map((r) => 'ch3_' + r.id), 'ch3_bed', 'ch3_campfire', 'ch3_tower', 'ch3_reeds', 'ch3_trees', 'ch3_stars', 'ch3_clump']); ids.delete('ch3_star_road');
+    P.root.traverse((c) => { if (ids.has(c.name) || /^ch3_edge_/.test(c.name)) { if ((c as THREE.Mesh).isMesh) { (c as THREE.Mesh).material = H; c.castShadow = false; } else c.visible = false; } });
+    for (const m of P.gray) if (m.position.x < 300 || m.parent !== P.root) { m.material = H; m.castShadow = false; } // 迷宫里的留着（在 600 米外）
+    // 会动的道具
+    put('pumpA', P.leaves.arm); put('pumpL', P.lantern.lid); P.leaves.hooks.forEach((h) => put('hookA', h)); P.leaves.planks.forEach((p) => put('plankL', p));
+    off(P.boat.boat); put('boat3', P.boat.boat); for (const s of [1, -1]) { const h = new THREE.Group(); h.position.set(s * .99, .56, .62); h.rotation.order = 'YXZ'; put('oar3', h, [0, 0, 0], 1, s > 0 ? 0 : Math.PI); P.boat.boat.add(h); this.oars.push({ o: h, s }); } off(P.lantern.kit); put('kit3', P.lantern.kit); P.lampMesh.material = H; put('lan3', P.lampMesh, [0, .30, 0]);
+    put('boat3', P.root, [TABLE[0], .985, TABLE[1]], .17, 1.2);
+    P.leaves.leaves.forEach((L, i) => {
+      L.m.material = H; put(['padA', 'padB', 'padC', 'padB', 'padA', 'padC', 'padB', 'padC'][i], L.m, [0, .055, 0], 1, i * 2.1); const g = new THREE.RingGeometry(.70, .84, 40), m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); g.rotateX(-Math.PI / 2); this.res.push(g, m);
+      const o = new THREE.Mesh(g, m); o.position.y = .13; o.renderOrder = 6; L.m.add(o); this.rings.push({ m: o, mat: m, src: L.mat }); });
+    // 三块星星木牌：木牌 + 照亮时才发光的星
+    { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .075 : .17; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ShapeGeometry(s); this.res.push(g);
+      for (const b of P.tower.boards) { b.material = hide(); put('board3', b, [0, -.28, 0]); const m = new THREE.MeshBasicMaterial({ color: 0x6a5a34 }); this.res.push(m); const o = new THREE.Mesh(g, m); o.position.set(-.035, .02, 0); o.rotation.y = -Math.PI / 2; b.add(o); this.stars.push({ m: o, b }); } }
+    // 拦路绳：点亮提灯前、码头修好前
+    { const d = put('gateD', P.root, [0, 0, 28]), l = put('gateL', P.root, [-20, .04, 11.98]); if (d) this.gates.push({ o: d, open: () => sh.gates.dark.open }); if (l) this.gates.push({ o: l, open: () => sh.gates.latch.open }); }
+    // 湖灵、大鱼、星光路、光束
+    off(P.tower.spirit); P.tower.spirit.add(fx.spirit()); off(P.boat.fish); { const f = fx.fish(); f.renderOrder = 0; P.boat.fish.add(f); }
+    sh.starRoad.material = fx.starRoad(); sh.starRoad.renderOrder = 7; for (const l of P.tower.lamps) { l.beam.material = fx.beam(); l.beam.renderOrder = 11; l.beam.rotation.order = 'YXZ'; l.beam.rotation.x = .15; l.bulb.scale.setScalar(.62); l.bowl.scale.setScalar(.70); const m = l.bowl.material as THREE.MeshStandardMaterial; m.color.setHex(0xe8dcc0); m.emissive.setHex(0x6a5a38); }
+  }
+  update(dt: number, t: number) {
+    const w = this.world, fx = this.fx, P = this.P; if (!this.ready || !w || !fx) return; const inside = P.maze.inside, s = P.s; w.group.visible = fx.group.visible = !inside; P.sh.water.visible = !inside; { const l = this.life ??= ((window as any).__qhd.scene as THREE.Scene).getObjectByName('life') ?? null; if (l) l.visible = !inside; } if (inside) { this.hemi?.color.setHex(0x9db9ea); return; }
+    w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, MOON, P.sh.water.position.y); fx.update(dt);
+    const fl = 1 + Math.sin(t * 9.1) * .06 + Math.sin(t * 14.7 + 1) * .05 + Math.sin(t * 5.3) * .05; w.setLight(L3.fire, fl); fx.setFire(.96 + (fl - 1) * .8);
+    { const h = P.lampMesh.position, n = s.flies.length; w.setLight(L3.hand, P.lampMesh.visible ? .5 + n * .2 : 0, [h.x, h.y, h.z]); }
+    { const b = P.boat.boat, c = Math.cos(b.rotation.y), sn = Math.sin(b.rotation.y); w.setLight(L3.boat, 1, [b.position.x - sn * 2.4, b.position.y + 1.27, b.position.z - c * 2.4]); }
+    P.tower.lamps.forEach((l, i) => w.setLight(L3.lamp[i], l.on ? 1.15 : s.stage === 'lamps' ? .16 : .05)); w.setLight(L3.top, s.stage === 'spirit' || s.stage === 'done' ? 1.1 : ['lamps'].includes(s.stage) ? .55 : .22); w.setLight(L3.glass, .8 + Math.sin(t * .8) * .2);
+    { const g = P.tower.spirit; w.setLight(L3.spirit, g.visible ? 1 : 0, [g.position.x, g.position.y + .3, g.position.z]); const c = P.cam?.target, O = P.sh.world(0, 0, 0); if (c && g.visible) g.rotation.y = Math.atan2(c.x - O.x - g.position.x, c.z - O.z - g.position.z); }
+    // 灯晕跟着灯走
+    w.lights.forEach((l, i) => { const big = i === L3.fire ? 2.3 : i === L3.top ? 4.2 : i === L3.glass ? 7 : i === L3.spirit ? 3.6 : L3.lamp.includes(i) ? 1.7 : i === L3.hand ? .75 : 1.05, k = Math.min(1.6, l.k) * (i === L3.fire ? .30 : i === L3.glass ? .55 : i === L3.spirit ? .22 : i === L3.hand ? .8 : .62); fx.halos.set(i, l.p, k > .02 ? big : 0, [l.c[0] * k, l.c[1] * k, l.c[2] * k]); });
+    { const f = P.boat.fish; f.position.y += .42; fx.glowFish.position.set(f.position.x, P.sh.water.position.y + .02, f.position.z); fx.glowFish.scale.set(5.2, 1, 5.2); }
+    { const R = P.boat.riding; this.rowT += dt * (R ? Math.max(-2.6, Math.min(2.8, R.v * 1.7)) : 0); const a = Math.sin(this.rowT), lift = Math.max(0, Math.cos(this.rowT)) * .20; for (const x of this.oars) x.o.rotation.set(0, x.s * (-.18 + a * .42), x.s * (R ? lift - .02 : .16)); if (R) for (const id of Object.values(s.seats)) if (id) sit(P.g.actors[id]); }
+    for (const g of this.gates) g.o.visible = !g.open();
+    for (const x of this.stars) (x.m.material as THREE.MeshBasicMaterial).color.setHex(0x6a5a34).lerp(this.warm.setRGB(2.4, 1.7, .6), (x.b.material as unknown as { emissiveIntensity?: number }).emissiveIntensity ?? 0);
+    for (const x of this.rings) { x.m.visible = x.src.emissiveIntensity > .6; if (x.m.visible) x.mat.color.copy(x.src.emissive).multiplyScalar(1.5 + Math.sin(t * 5) * .3); }
+    if (this.hemi) { const p = P.local(); w.warmAt(p.x, p.z, this.warm); this.hemi.color.setHex(0x9db9ea); this.hemi.color.r += this.warm.r * .55; this.hemi.color.g += this.warm.g * .55; this.hemi.color.b += this.warm.b * .55; } // 人物走近灯，身上也暖起来
+  }
+  dispose() { this.dead = true; if (this.life) this.life.visible = true; this.cover(false); for (const f of this.un.reverse()) f(); this.un = []; this.fx?.dispose(); this.world?.dispose(); this.world = this.fx = null; for (const r of this.res) r.dispose(); this.res = []; }
+}
+
