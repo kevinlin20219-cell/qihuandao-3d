@@ -44,6 +44,8 @@ const PIC: Record<string, string> = {
   turtle: '<path d="M8 28C8 16 15 9 24 9s16 7 16 19z" fill="#7a6a45"/><path d="M12 20c3-7 7-9 12-9s9 2 12 9c-4-3-7-2-9 0-3-3-6-2-8 0-2-2-5-2-7 0z" fill="#5f9a3a"/><path d="M37 21c1-5 9-5 9 1 0 4-3 6-8 6z" fill="#a08a5c"/><circle cx="42" cy="21" r="1.3" fill="#14342a"/><path d="M11 28h7v6c0 1-7 1-7 0zM30 28h7v6c0 1-7 1-7 0z" fill="#a08a5c"/>',
   leaf: '<path d="M8 36C5 16 17 5 41 5c0 22-12 33-33 31z" fill="#3c8d4c"/>',
 };
+/** 各章自己的物品小图：[名字] = 48×40 的 svg 内容 */
+export const addPic = (o: Record<string, string>) => { Object.assign(PIC, o); };
 export const pic = (n: string) => `<svg class="ico" viewBox="0 0 48 40" aria-hidden="true">${PIC[n] ?? PIC.leaf}</svg>`;
 
 // ---------- 开关与大小 ----------
