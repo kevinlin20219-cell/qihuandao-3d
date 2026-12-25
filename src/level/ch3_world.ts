@@ -1,6 +1,6 @@
 // 第三章「星光湖」的环境配置（夜晚）。引擎在 env_world.ts（三章共用），地形、布点、自制道具由 tools/envart/ch3/ 生成。
 import * as THREE from 'three';
-import { EnvWorld, type EnvCfg, type EnvLight, type WorldOpts } from './env_world1';
+import { EnvWorld, type EnvCfg, type EnvLight, type WorldOpts } from './env_world3';
 import { SLAMPS, WRECK } from './ch3_layout';
 
 type V3 = [number, number, number];

@@ -6,7 +6,9 @@ from playwright.async_api import async_playwright
 PORT=int(os.environ.get('SPORT','9343')); URLF='/tmp/shotd_url' if PORT==9343 else f'/tmp/shotd_url_{PORT}'
 FL=["--headless=new","--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--mute-audio","--autoplay-policy=no-user-gesture-required",f"--remote-debugging-port={PORT}",f"--user-data-dir=/tmp/shotd_prof_{PORT}","--js-flags=--expose-gc","--hide-scrollbars"]
 async def conn(pw):
-  b=await pw.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}",timeout=600000); pg=b.contexts[0].pages[0]; pg.set_default_timeout(900000); return b,pg
+  b=await pw.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}",timeout=600000); pg=b.contexts[0].pages[0]; pg.set_default_timeout(900000)
+  if os.environ.get('VW'): await pg.set_viewport_size({'width':int(os.environ['VW']),'height':int(os.environ['VH'])})   # 每次重连都要重设，不然窗口会变扁
+  return b,pg
 SAVE=os.environ.get("SAVE","")
 async def load(pg,url):
   t=time.time(); errs=[]; pg.on("pageerror",lambda e: errs.append(str(e)[:300])); pg.on("console",lambda m: errs.append(m.text[:300]) if m.type=="error" else None)
