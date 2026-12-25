@@ -64,7 +64,7 @@ class Fix:
     def crumbs(s,m=None,A=1.2e-4,all_=False,log=True):
         "小碎片：和别的面不相连、总面积小于 A（平方米）的，拆掉"
         q=s.keep if m is None else s.keep&m; r,a=s.comps(q); k=(r>=0)&(a[r]<A); s.kill(k); log and print('  碎片',s.id,int(k.sum()),flush=True); return k
-    def collar(s,yf,yb,col,r=None,h=.011,th=.0050,mat='plain',tilt=0.,name='collar',ribs=64):
+    def collar(s,yf,yb,col,r=None,h=.011,th=.0050,mat='plain',tilt=0.,name='collar',ribs=64,W=None):
         "脖子上一圈干净的罗纹领口，盖住内搭和脖子的交界"
         n=64; a=np.arange(n)/n*2*np.pi; cs=np.cos(a); y=yf+(yb-yf)*(.5-.5*cs)**.8; o=s.o; q=np.nonzero((s.lab==SKN)&s.keep&(s.out>.1)&(s.rr<.075)&(s.cen[:,1]>min(yf,yb)-.012)&(s.cen[:,1]<max(yf,yb)+.022))[0]; an=np.arctan2(s.cen[q,0]-s.x0,s.cen[q,2]-s.neck(s.cen[q,1])[1]); R_=np.array([(lambda d:np.percentile(s.rr[q][d<.45],80) if (d<.45).sum()>3 else np.nan)(np.abs((an-b+np.pi)%(2*np.pi)-np.pi)) for b in a]); R_=np.where(np.isnan(R_),np.nanmedian(R_) if np.isfinite(R_).any() else .045,R_); R_=np.minimum(R_,np.nanmedian(R_)*1.25); R_=np.convolve(np.r_[R_[-6:],R_,R_[:6]],np.ones(13)/13,'valid'); R_=R_ if r is None else np.full(n,r); print('  领口半径',s.id,R_.round(3)[::16],flush=True)
         prof=[(-.0030,.0),(.0008,.0010),(.0024,.0),(.0034+tilt*.3,-h*.35),(.0040+tilt*.7,-h*.72),(.0038+tilt,-h),(.0005+tilt,-h-.0022),(-.0040,-h-.0010)]; rows=[]
@@ -73,7 +73,7 @@ class Fix:
         if (nv[n*3:n*4]*(v[n*3:n*4]-ce)*[1,0,1]).sum()<0: f=f[:,::-1].copy(); nv=-nv
         c0=hx(col); 
         def pf(q): u=np.sin(np.arctan2(q.P[:,0]-s.x0,q.P[:,2]-ce[2])*ribs); return np.clip(c0*(1-.055*(u<-.2)-.08*ss(.80,1.,q.st[:,0]))[:,None],0,1),.9
-        s.add(part(name,(v,nv,f,st),pf,s.nearW((s.lab!=HAIR)&(s.cen[:,1]<yb+.02)&(s.cen[:,1]>yf-.05)&(s.rr<.09)),dens=1.1,mat='cloth',ao=.5))
+        s.add(part(name,(v,nv,f,st),pf,W or s.nearW((s.lab!=HAIR)&(s.cen[:,1]<yb+.02)&(s.cen[:,1]>yf-.05)&(s.rr<.09)),dens=1.1,mat='cloth',ao=.5))
     def pad(s,mi):
         "边缘外扩，免得接缝漏色"
         o=s.o; ok=o.texel(mi)[0]; t=o.tex; im=o.im[mi,'map']; m=np.zeros(t*t,np.float32); m[ok]=1; m=m.reshape(t,t); b=cv2.GaussianBlur(im*m[...,None],(0,0),2.); w=cv2.GaussianBlur(m,(0,0),2.); u=(m<.5)&(w>.01); im[u]=(b/np.maximum(w,1e-4)[...,None])[u]
