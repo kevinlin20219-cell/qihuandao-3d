@@ -46,7 +46,7 @@ export class Ch3Art {
     const so = q.sunOff; q.sunOff = MOONLIGHT.slice(); un.push(() => { (window as any).__qhd.sunOff = so; });
     for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = .92; b.strength = .42; un.push(() => { b.threshold = a; b.strength = c; }); }
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight;
-      if (h.isHemisphereLight) { this.hemi = h; h.color.setHex(0x9db9ea); h.groundColor.setHex(0x3c4a66); h.intensity = .86; }
+      if (h.isHemisphereLight) { this.hemi = h; h.color.setHex(0x9db9ea); h.groundColor.setHex(0x3c4a66); h.intensity = .78; }
       else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 2.2; l.color.setHex(0xa8c4f5); l.intensity = 1.75; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });
     { const l = q.rim as THREE.DirectionalLight | undefined; if (l) { this.rim = l; l.color.setHex(0x9cc6ff); l.intensity = 1.9; } }
     if (f) { f.color.setRGB(.062, .118, .205); f.near = 26; f.far = 310; } r.toneMappingExposure = 1.22;
@@ -117,7 +117,7 @@ export class Ch3Art {
   private towers: THREE.Object3D[] = [];
   /** 人物的颜色压进夜色：偏冷、暗一成多，不再像贴上去的 */
   private tinted = new Map<THREE.MeshStandardMaterial, THREE.Color>();
-  private nightSkin() { for (const a of Object.values(this.P.g.actors)) { const m = a.model; if (!m || m.userData.ch3tint) continue; m.userData.ch3tint = true; m.traverse((o) => { const q = (o as THREE.Mesh).material; for (const t of Array.isArray(q) ? q : q ? [q] : []) { const s = t as THREE.MeshStandardMaterial; if (s.color && !this.tinted.has(s)) { this.tinted.set(s, s.color.clone()); s.color.multiply(new THREE.Color(.66, .75, .92)); } } }); } }
+  private nightSkin() { for (const a of Object.values(this.P.g.actors)) { const m = a.model; if (!m || m.userData.ch3tint) continue; m.userData.ch3tint = true; m.traverse((o) => { const q = (o as THREE.Mesh).material; for (const t of Array.isArray(q) ? q : q ? [q] : []) { const s = t as THREE.MeshStandardMaterial; if (s.color && !this.tinted.has(s)) { this.tinted.set(s, s.color.clone()); s.color.multiply(new THREE.Color(.66, .75, .92)); s.userData.ch3r = [s.roughness, s.metalness, s.envMapIntensity]; s.roughness = Math.max(.88, s.roughness); s.metalness = 0; s.envMapIntensity *= .55; } } }); } }
   /** 脚下的影子、湖灵脚下的涟漪和小鱼、足球拖尾、水泵出水、两手握压杆 */
   private camAt = new THREE.Vector3(); private camO: THREE.Camera | null = null;
   private extras(dt: number, t: number) {
@@ -140,7 +140,7 @@ export class Ch3Art {
   private mazeShadow() {
     const P = this.P, a = P.g.actors.jiashuo; if (!this.mzs) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(6,4,10,.85)'); g.addColorStop(.45, 'rgba(6,4,10,.50)'); g.addColorStop(1, 'rgba(6,4,10,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c), m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }), pg = new THREE.PlaneGeometry(1.05, .95); pg.rotateX(-Math.PI / 2); this.res.push(t, m, pg); this.mzs = new THREE.Mesh(pg, m); this.mzs.renderOrder = 2; P.root.add(this.mzs);
     }
-    const p = P.local(a); this.mzs.position.set(p.x + .05, .012, p.z + .06);
+    const p = P.local(a); this.mzs.position.set(p.x, .012, p.z - .02);
   }
   /** 营地的火光照到人身上：提灯点亮以前，用同一盏点光放在营火上 */
   private fireLight(t: number) { const P = this.P, L = P.night.lantern; L.intensity *= .80; if (P.s.stage === 'latch') L.intensity *= .45 * (1 - .74 * this.sq1); const p = P.local(), d = Math.hypot(p.x - CAMPFIRE[0], p.z - CAMPFIRE[1]); if (P.s.flies.length >= 3 || P.s.stage !== 'lantern' || d > 11) { L.distance = 9; L.color.setHex(0xffc774); return; } L.position.set(CAMPFIRE[0] - .3, 1.35, CAMPFIRE[1] - .2); L.color.setHex(0xffa04a); L.distance = 15; L.intensity = 19 + Math.sin(t * 9.1) * 1.6 + Math.sin(t * 14.7) * 1.1; }
@@ -156,6 +156,6 @@ export class Ch3Art {
     m.scale.setScalar(Math.max(.74, Math.min(1.04, L.def.height / 1.42)));
     m.position.set(hip.x - O.x, hip.y - O.y, hip.z - O.z); m.rotation.set(this.sw * w, L.yaw + (1 - w) * .6, 0, 'YXZ');
   }
-  dispose() { this.dead = true; for (const [m, c] of this.tinted) m.color.copy(c); this.tinted.clear(); for (const a of Object.values(this.P.g.actors)) if (a.model) delete a.model.userData.ch3tint; for (const a of Object.values(this.P.g.actors)) a.root.visible = true; for (const a of Object.values(this.P.g.actors)) a.model?.traverse((o) => { if (o.userData.cs0 !== undefined) { (o as THREE.Mesh).castShadow = o.userData.cs0 as boolean; delete o.userData.cs0; } delete o.userData.ch3sh; }); if (this.life) this.life.visible = true; this.cover(false); for (const f of this.un.reverse()) f(); this.un = []; if (!this.job) { this.fx?.dispose(); this.world?.dispose(); } this.world = this.fx = null; for (const r of this.res) r.dispose(); this.res = []; }
+  dispose() { this.dead = true; for (const [m, c] of this.tinted) { m.color.copy(c); const q = m.userData.ch3r as number[] | undefined; if (q) { [m.roughness, m.metalness, m.envMapIntensity] = q; delete m.userData.ch3r; } } this.tinted.clear(); for (const a of Object.values(this.P.g.actors)) if (a.model) delete a.model.userData.ch3tint; for (const a of Object.values(this.P.g.actors)) a.root.visible = true; for (const a of Object.values(this.P.g.actors)) a.model?.traverse((o) => { if (o.userData.cs0 !== undefined) { (o as THREE.Mesh).castShadow = o.userData.cs0 as boolean; delete o.userData.cs0; } delete o.userData.ch3sh; }); if (this.life) this.life.visible = true; this.cover(false); for (const f of this.un.reverse()) f(); this.un = []; if (!this.job) { this.fx?.dispose(); this.world?.dispose(); } this.world = this.fx = null; for (const r of this.res) r.dispose(); this.res = []; }
 }
 

@@ -80,7 +80,7 @@ scatter('fern3',14,gr*(slope<.75)*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3.
 fm=(dw<7)&gr&(wp<.1)&(ws<.3)&(sd>.6)
 for t,m_,c in(('flW',330,17),('flB',420,16),('flP',330,13),('flY',160,7)): scatter(t,m_,patches(c,1.9,fm)**1.5*(meadow*(dw<9)*(wp<.10)),.55 if t=='flW' else .7,.90 if t=='flW' else 1.15,.24,kscale=.7)
 gw=meadow*np.where(inw,1,ss(14,4,dw))*ss(.40,.12,wp); gsc=lambda x,z:float(.70+.5*np.clip(at(dw,x,z)/2.5,0,1)+.25*(1-min(1,max(0,at(sd,x,z))/2)))
-scatter('grass',38000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
+scatter('grass',38000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('weed',3600,gw,.75,1.45,.30,kscale=.6); scatter('litter',520,((wp>.30)*(dw<1.2)*(.35+.65*(wp<.80)))*1.,.8,1.25,.75,kscale=.5,dy=.004); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
 scatter('mush',90,gr*ss(.2,.9,dw)*ss(3,1.0,dw)*(1-wp),.9,1.7,1.2)
 for x,z in((-14.0,38.6),(13.8,38.9),(-24.4,-15.6),(23.6,-58.2)):
   for k in range(8): a=k*.785; add('mush',x+np.cos(a)*.9,z+np.sin(a)*.8,R.uniform(1.1,1.9))
@@ -96,7 +96,7 @@ own('flag3',-4.5,25); own('wreck3',-8.5,-22,y=-.35,yaw=-.80)
 from scipy.ndimage import gaussian_filter as gf_
 RB=np.random.default_rng(303); gz_,gx_=np.gradient(gf_(H,2),C); st_=np.hypot(gx_,gz_); B0=[]; BX=np.array([(a,b,c) for a in(-.95,0,.95) for b in(-.6,0,.6) for c in(-.55,0,.55)]); SX=np.array([(a,b,c) for a in(-1.6,0,1.6) for b in(-1.1,0,1.1) for c in(-.45,0,.45)])
 wall=(slope>.95)&(H>-.3)&(sd>.2)&(sd<34)&(dw>14)&on
-for kind,Q_,em_,L_ in(('slab',SX,.12,((46,1.7,3.0),(60,1.0,1.7))),('block',BX,.40,((60,2.0,3.4),(120,1.1,1.9),(130,.6,1.0)))):
+for kind,Q_,em_,L_ in(('slab',SX,.30,((46,1.7,3.0),(60,1.0,1.7))),('block',BX,.56,((60,2.0,3.4),(120,1.1,1.9),(130,.6,1.0)))):
   for n_k,s0,s1 in L_:
     w_=wall*np.clip(st_,0,2.5)*np.sqrt(1+st_**2)*ss(40,18,np.minimum(dw,40)-14+8); w_=wall*np.clip(st_,0,2.5); cp=w_.ravel().cumsum(); k=0
     if cp[-1]<=0: break
@@ -143,10 +143,12 @@ for k in range(26):
   P['bushA' if k%2 else 'bushB'].append([x,float(hy(x,z)[0])-.08,z,RB.random()*6.28,RB.uniform(.8,1.5),RB.random()])
 for t_ in('rock0','rock1','rock2','rock3','rock4','pebb','grassT','reed','block'): P[t_]=[q for q in P.get(t_,[]) if not(abs(q[0]-7)<5.4 and -76<q[2]<-62.9+.4*(t_ in('grassT','pebb')))]   # 星光路上不留半截石头和断草
 for dx,dz,s_,k in((-.46,.10,.50,1),(.62,.12,.66,3),(.12,.38,.44,3),(1.05,-.22,.50,1),(-.72,-.34,.36,1),(.1,-.6,.6,3)): P[f'rock{k}'].append([11+dx,-.30,-65.9+dz,RB.random()*6.28,s_,RB.random()])      # 石碑脚下一圈石头：不再尖着一个角悬在水上
-scatter('rock1',26,((sd>-.45)&(sd<.25)&(dw>.3)&(dw<1.5)&(np.abs(XX-8)>1.6))*1.,.26,.56,1.1,dy=-.12); scatter('rock3',26,((sd>-.45)&(sd<.25)&(dw>.3)&(dw<1.5)&(np.abs(XX-8)>1.6))*1.,.24,.5,1.1,dy=-.12)      # 可走区外沿的岸边多压几块石头：盖住直边
+scatter('rock1',26,((sd>-.45)&(sd<.25)&(dw>.3)&(dw<1.5)&(np.abs(XX-8)>1.6))*1.,.26,.56,1.1,dy=-.20); scatter('rock3',26,((sd>-.45)&(sd<.25)&(dw>.3)&(dw<1.5)&(np.abs(XX-8)>1.6))*1.,.24,.5,1.1,dy=-.18)      # 可走区外沿的岸边多压几块石头：盖住直边
 for x,z,s_,k in((9.9,-40.95,.34,1),(10.5,-41.1,.24,3),(11.0,-40.8,.42,3),(12.3,-41.0,.30,1),(5.6,-40.95,.36,3),(4.9,-41.1,.26,1),(12.6,-64.3,.52,1),(13.3,-64.1,.36,3),(12.0,-64.5,.30,3)): P[f'rock{k}'].append([x,-.24,z,RB.random()*6.28,s_,RB.random()])
 for x,z in((10.2,-41.0),(11.6,-41.0),(12.0,-40.9),(5.2,-41.0),(12.9,-64.1),(12.3,-64.2),(13.7,-64.0)): P['grassT'].append([x,float(hy(x,z)[0])-.03,z,RB.random()*6.28,RB.uniform(.7,1.),RB.random()])
 P['pebb']=[q for q in P['pebb'] if not(-6<q[0]<4.5 and -45<q[2]<-39.5)]
+for j,x in enumerate(np.linspace(5.9,10.3,13)): z=-41.75+.22*np.sin(j*2.3); P[f'rock{(1,3,2)[j%3]}'].append([float(x+.12*np.sin(j*5.1)),-.235-.03*(j%2),float(z),RB.random()*6.28,(.20,.13,.26,.15,.22)[j%5],RB.random()])   # 灯塔岛上岸口的水边：小石头打断那条直边
+for j,x in enumerate(np.linspace(5.6,10.6,9)): P['pebb'].append([float(x),float(hy(x,-42.15+.12*np.cos(j*3.))[0])+.01,float(-42.15+.12*np.cos(j*3.)),RB.random()*6.28,.8,RB.random()])
 P['lampN']=P.pop('lamp')                                                     # 换成灯体小一号的路灯
 print({k:len(v) for k,v in P.items()})
 # ---- 湖水几乎不流：一圈慢慢转的细流 ----
