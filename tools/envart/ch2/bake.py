@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """第二章布点 + 烘焙。先跑 ch2/terrain.py、veg.py；读 $OUT/terrain.npz，写 place.bin、terrain.bin、nao/splat/tint.png、flow.bin。工具在 ../lib_bake.py"""
-import numpy as np, os, sys
+import numpy as np, cv2, os, sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); from lib_bake import *
 from scipy.ndimage import gaussian_filter as gf_
 OUT=os.environ.get('OUT','/home/claude/w')
@@ -20,13 +20,13 @@ for t,x,z,s,y in [('cherry',52.8,62.2,1.0,4),('cherry',-24.9,21.6,1.1,1),('cherr
 # ---- 自制小道具：栅栏沿着外缘（正好是看不见的墙）、河沿的灯和路牌、营地、出口花门 ----
 run=E.fence
 for r in [(-22.4,28.5,-22.4,13.5),(-22.4,5,-22.4,-7),(-24.4,-21,-24.4,-36),(-21.5,30.4,-6.8,30.4),(22.4,4,22.4,-5),(-22.4,-7,-22.4,-11.2),(6.3,-40.4,10,-40.4),(-22.5,-40.4,-13.5,-40.4),(10,-40.4,19,-40.4),(22.4,13,22.4,4),(22.4,-5,22.4,-17),(24.4,-23,24.4,-35),
-  (8.5,14.4,20.5,14.4),(27.6,52,27.6,58),(50.4,47.5,50.4,56.5),(50.4,59.5,50.4,67.5),(28.5,68.4,34.8,68.4),(45.2,68.4,49.6,68.4),(35.6,68.4,35.6,74.2),(44.4,68.4,44.4,74.2),(37,45.75,46,45.75),
+  (8.5,14.4,20.5,14.4),(27.6,52,27.6,58),(50.4,47.5,50.4,56.5),(50.4,59.5,50.4,67.5),(28.5,68.4,35.6,68.4),(44.4,68.4,49.6,68.4),(35.6,68.4,35.6,74.2),(44.4,68.4,44.4,74.2),(37,45.75,46,45.75),
   (-6.2,22.8,-6.2,19.6),(6.2,-11,6.2,-14),(6.2,-17.8,6.2,-20.8)]: run(*r)
 for z in np.arange(5.6,13.2,1.0): add('bushA',-22.9+R.uniform(-.2,.3),z,R.uniform(.8,1.2),dy=-.08)
 for z in np.arange(-20.4,-16.4,1.0): add('bushA',-22.9+R.uniform(-.2,.3),z,R.uniform(.8,1.2),dy=-.08)
 add('gate',40,74,1.,0.); add('tent',-19.4,26.9,1.,1.72); add('bench',-12.6,28.9,1.,.12); add('bench',-9.7,26.2,.95,1.45); add('stump',-15.6,28.6,.85,1.)
 for x,z,y in((-6.3,-1.4,3.14),(-11.9,-5.0,.2),(6.3,-5.2,0),(-11.9,-20.4,.1),(6.35,-22,0),(-6.3,15.6,3.14),(33.3,60.9,2.6),(44.3,60.3,-.8),(-22.2,12.8,0)): add('lamp',x,z,1.,y)
-add('sign',-6.35,8.7,1.,2.9); add('sign',35.5,67.7,1.,-1.2); add('sign',6.4,-6.0,1.,.3)
+add('sign',-6.3,9.15,1.,2.9); add('sign',35.5,67.7,1.,-1.2); add('sign',6.4,-6.0,1.,.3)
 for x,z,y in((-25.6,-27.5,1.2),(25.8,-30,.4),(12.5,16.6,.2),(51.9,57.8,1.4),(-24.2,9.2,1.7)): add('mlog',x,z,1.,y,dy=-.05)
 for x,z in((23.9,9.4),(-25.6,-18.8),(27,62),(-24.3,4.4)): add('stump',x,z,1.1)
 view=np.minimum(segd(12,37,39,56),segd(24,43,80,82))>6  # 漂流时看石龟、灯塔的视线走廊：两侧 6 米不种高的
@@ -132,10 +132,24 @@ ao=E.shade([('oak',1.5,.34),('cherry',1.3,.30),('willow',1.4,.3),('birch',.7,.3)
 _m=ao.shape[0]; _g=(np.arange(_m)+.5)*S/_m; _x,_z=np.meshgrid(X0+_g,Z0+_g)   # 两处一直死黑的坡：瀑布左边那面崖、湖左岸，天光补一点
 for x0,x1,z0,z1,lo in((-9,1.5,-62,-52.5,.62),(31,54,19,36,.66)): w_=np.clip(np.minimum(np.minimum(_x-x0,x1-_x),np.minimum(_z-z0,z1-_z))/2.,0,1); ao=np.maximum(ao,lo*w_)
 _H0=H.copy(); _w=np.exp(-(((XX-11.42)**2+(ZZ-44.5)**2)/1.3**2)**2); H[:]=H*(1-_w)+np.minimum(H,gf_(H,14))*_w   # 右岸崖顶孤零零的一根尖锥：只在出地形的时候抹平，不影响石头怎么摆
+# 整面雕刻的峭壁（cliff.py）盖住的地方：地形压到石面下面，完全看不见的三角面删掉
+from scipy.ndimage import map_coordinates as _mc, minimum_filter as _minf, maximum_filter as _maxf
+_c=np.load(OUT+'/cliff_top.npz'); CT=np.full((N,N),-9.,np.float32); CM=np.zeros((N,N),np.float32)
+for n_ in('north','south','falls'):
+  x_,z_,h_=_c[n_+'_b']; t_=_c[n_+'_top']; q_=_mc(t_,[(XX-x_)/h_,(ZZ-z_)/h_],order=0,mode='constant',cval=-9); m_=_c[n_+'_m']; CT=np.maximum(CT,np.where(m_>.02,q_,-9)); CM=np.maximum(CM,m_)
+CT=np.where((CT>-.28)&((CM>.98)|(CT>H-.33)),CT,-9)      # 每一处最高的石面；-9 = 没有
+_lo=_minf(np.where(CT>-9,CT,99),size=11); _hv=np.where(_lo<90,np.minimum(H,_lo-.16),H); _gs=np.hypot(*np.gradient(gf_(H,3),C)); from scipy.ndimage import distance_transform_edt as _edt; _dwt=_edt(H>-.32)*C; _sw=(_gs>.42)&(_dwt<3.2)&(_minf(np.where(CT>.6,0,1),size=17)<1); _hv=np.where(_maxf(_sw,size=5),np.minimum(_hv,np.where(_dwt<.9,-.85,-.20)),_hv); H[:]=np.where(CM>.25,_hv,H); HV=H.copy()   # 贴着水的陡壁：地形整个让开，露出来的都是雕刻过的石头
+E.mesh(bed=(sd<-.6)&(cl<0)); _hid=(CT-HV>.10)&(CT>-9)&(CM>.9); _hid=~_maxf(~_hid,size=5)
+def _drop():
+  import struct,json; d=open(OUT+'/terrain.bin','rb').read(); a,b_,c_=struct.unpack('<III',d[:12]); J=json.loads(d[12:12+a]); V=np.frombuffer(d[12+a:12+a+b_],np.float32).reshape(-1,3); I=np.frombuffer(d[12+a+b_:],np.uint16); ch=[];o=[];n0=0
+  for vo,vn,io,n_ in J['chunks']:
+    t=I[io:io+n_].reshape(-1,3); p=V[vo+t.astype(int)]; k=np.ones(len(t),bool)
+    for w_ in((1,0,0),(0,1,0),(0,0,1),(.5,.5,0),(0,.5,.5),(.5,0,.5),(.33,.33,.34)): q=(p*np.array(w_)[None,:,None]).sum(1); k&=at(_hid,q[:,0],q[:,2])
+    n0+=k.sum(); t=t[~k]; ch.append([vo,vn,sum(len(x) for x in o),t.size]); o.append(t.reshape(-1))
+  j=json.dumps(dict(chunks=ch)).encode(); j+=b' '*(-len(j)%4); i_=np.concatenate(o).astype(np.uint16).tobytes(); open(OUT+'/terrain.bin','wb').write(struct.pack('<III',len(j),b_,len(i_))+j+d[12+a:12+a+b_]+i_); print('峭壁底下删掉地形面',n0)
+_drop()
+H[:]=np.maximum(HV,CT); _ao2=E.shade([(t_,r_*.8,k_*.6) for t_,r_,k_ in(('oak',4.9,.46),('willow',4.0,.44),('birch',2.3,.34),('pine',1.6,.45),('oakF',3.4,.5),('pineF',2.,.55))]); H[:]=_H0; _w=gf_(cv2.resize(CM,(_m,_m),interpolation=cv2.INTER_AREA),2); ao=ao*(1-_w)+np.maximum(_ao2,.40)*_w   # 石台上的草按新的石面算明暗
 E.maps(ao,ws,wr,wp)
-# ---- 三角网 ----
-E.mesh(bed=(sd<-.6)&(cl<0))
-H[:]=_H0
 # ---- 远处：浮空岛（带小树）、灯塔（下一章目标）----
 for d,u in((25,1),(31,-1),(37,.9)):
   (px,pz),t_=path(d); px+=-t_[1]*u; pz+=t_[0]*u; P.setdefault('reef',[]).append([px,-1.02,pz,d*1.3,1.28,.5])
@@ -310,5 +324,54 @@ for k in range(5):   # 林边那两块叠在一起看着像蘑菇：小的拿掉
   for q in P[f'rock{k}']:
     if np.hypot(q[0]-24.52,q[2]+.59)<.3: q[1]-=.32
 print('岩壁石块',len(B0))
+# ---- 峭壁换成整面雕刻之后：原来嵌的石块拿掉，草木重新落到石台上，落不稳的不要，再给石台补草 ----
+HC=np.maximum(HV,CT); RC=np.random.default_rng(2612); hc=lambda x,z: _mc(HC,[(np.atleast_1d(z)-Z0)/C-.5,(np.atleast_1d(x)-X0)/C-.5],order=1,mode='nearest')
+def spread(x,z,r_): a=np.arange(8)*.7854; h_=np.array([hc(x+np.cos(t)*r_,z+np.sin(t)*r_) for t in a]); return h_.max(0)-h_.min(0),h_.min(0)
+for t_ in('block','slab'):
+  P[t_]=[q for q in P[t_] if q[2]>58]
+  if not P[t_]: del P[t_]
+n0_=sum(len(v) for v in P.values())
+for t_,r_,tol in(('grass',.12,.10),('grassT',.16,.12),('fern',.28,.16),('bushA',.40,.30),('bushB',.40,.30),('flW',.10,.08),('flY',.10,.08),('flP',.10,.08),('flB',.10,.08),('mush',.08,.06),('oak',.5,.8),('oakF',.6,1.2),('birch',.3,.5),('pine',.4,.7),('pineF',.5,1.2),('cherry',.5,.8),('willow',.5,.8),('pebb',.3,.12)):
+  if not P.get(t_): continue
+  A_=np.array(P[t_],float); m_=at(CM,A_[:,0],A_[:,2])>.02; on=at(CT,A_[:,0],A_[:,2])>-9; s_,lo_=spread(A_[:,0],A_[:,2],r_*np.maximum(A_[:,4],.6)); A_[:,1]=np.where(m_,np.where(t_ in('oak','oakF','birch','pine','pineF','cherry','willow'),lo_-.10,lo_-.03),A_[:,1]); P[t_]=[list(q) for q,k_ in zip(A_,~(m_&on&(s_>tol*np.maximum(A_[:,4],.7)))) if k_]
+for k in range(5): P[f'rock{k}']=[q for q in P[f'rock{k}'] if at(CM,q[0],q[2])<=.02 or at(CT,q[0],q[2])<q[1]+.45*q[4]]
+fl_=(CT>-.15)&(CM>.3); gz_,gx_=np.gradient(gf_(HC,1.2),C); fl_&=np.hypot(gx_,gz_)<.42; fl_=(fl_*(1+2.5*(rd<11))).astype(np.float64)
+for t_,n_,s0,s1,r_,tol in(('grass',2600,.7,1.15,.12,.10),('grassT',620,.6,1.15,.15,.11),('fern',70,.6,1.05,.26,.15),('bushA',26,.5,.95,.36,.28),('bushB',9,.5,.8,.36,.28),('flW',60,.8,1.2,.1,.08),('flY',50,.8,1.2,.1,.08)):
+  cp=fl_.ravel().cumsum(); k=np.searchsorted(cp,RC.random(n_)*cp[-1]); j,i=np.divmod(k,N); x=X0+(i+RC.random(n_))*C; z=Z0+(j+RC.random(n_))*C; sz=RC.uniform(s0,s1,n_); s_,lo_=spread(x,z,r_*sz)
+  for a in np.where(s_<tol)[0]: P[t_].append([x[a],lo_[a]-.03,z[a],RC.random()*6.28,sz[a],RC.random()])
+# 台面边上往下挂的藤：找「脚下平、往外一步就掉下去一米多」的地方
+_ys=np.linspace(0,6.2832,12,endpoint=False); ev=((CT>.9)&(CM>.6)&(np.hypot(gx_,gz_)>.9)).astype(np.float64); cp=ev.ravel().cumsum(); V_=[]
+for _ in range(26000):
+  if len(V_)>=60: break
+  j,i=divmod(int(np.searchsorted(cp,RC.random()*cp[-1])),N); x,z=X0+(i+.5)*C,Z0+(j+.5)*C; h0=float(hc(x,z)[0]); hs=hc(x+np.cos(_ys)*.34,z+np.sin(_ys)*.34); a=_ys[int(np.argmin(hs))]; hb=float(hc(x-np.cos(a)*.22,z-np.sin(a)*.22)[0]); dr=hb-float(hs.min())
+  if dr<1.25 or abs(hb-h0)>.12 or hc(x+np.cos(a)*.9,z+np.sin(a)*.9)[0]>hb-1.1 or (z>20 and any(np.hypot(x-c1,z-c2)<1.6 for c1,c2 in((13.6,31.5),(4,29)))) or any(np.hypot(x-c1,z-c2)<.55 for c1,c2,*_q in V_): continue
+  V_.append((x,z,hb,a,dr))
+P['vine']=[[x+np.cos(a)*.10,h_+.02,z+np.sin(a)*.10,np.pi/2-a,float(np.clip(dr/1.9*RC.uniform(.75,1.05),.55,1.25)),RC.random()] for x,z,h_,a,dr in V_]; print('藤',len(V_))
+for cx_,cz_ in((52.8,62.2),(30.0,71.4)): P['oak']=[q for q in P['oak'] if np.hypot(q[0]-cx_,q[2]-cz_)>7.2]; P['birch']=[q for q in P['birch'] if np.hypot(q[0]-cx_,q[2]-cz_)>4.2]   # 樱花不再从别的树冠里穿出来
+# 路边：一簇簇渐稀的矮草，草和路咬在一起
+_pe=T['pdm']; em=((_pe>-.10)&(_pe<.55)&(sd>.5)&((dw<.4)|(ZZ>70))&(T['wr']<.3))*(ss(.55,-.05,_pe)*.5+.5).astype(np.float64); cp=em.ravel().cumsum(); k=np.searchsorted(cp,RC.random(2600)*cp[-1]); j,i=np.divmod(k,N); x=X0+(i+RC.random(2600))*C; z=Z0+(j+RC.random(2600))*C
+for a in range(2600):
+  if not ok(x[a],z[a],0,.6): continue
+  P['grass' if a%4 else 'grassT'].append([x[a],float(hy(x[a],z[a])[0])-.02,z[a],RC.random()*6.28,RC.uniform(.55,1.0) if a%4 else RC.uniform(.42,.72),RC.random()])
+# 高低不一：一片高、一片矮，中间几块草稀的地方
+_nz=cv2.resize(RC.random((58,58)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)*.6+cv2.resize(RC.random((21,21)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)*.4
+G_=np.array(P['grass']); w_=at(_nz,G_[:,0],G_[:,2]); G_[:,4]*=np.clip(.62+(w_-.5)*1.9+.42,.62,1.42); P['grass']=[list(q) for q,a in zip(G_,w_) if not(a<.36 and q[5]>.55)]
+_nf=0
+for k in range(5):
+  out=[]
+  for q in P[f'rock{k}']:
+    if at(CM,q[0],q[2])>.02 or at(pd,q[0],q[2])<.8 or q[4]<.3: out.append(q); continue
+    a_=np.arange(12)*.5236; lo_=float(np.min(np.r_[hy(q[0]+np.cos(a_)*.80*q[4],q[2]+np.sin(a_)*.80*q[4]),hy(q[0]+np.cos(a_)*.45*q[4],q[2]+np.sin(a_)*.45*q[4])])); top=q[1]+.85*q[4]
+    if q[1]-.02>lo_: _nf+=1; q[1]=max(lo_+.02,q[1]-.62*q[4])
+    if q[1]+.80*q[4]<float(hy(q[0],q[2])[0])+.06 or q[1]-.25*q[4]>lo_: continue   # 沉没了的、坡太陡坐不住的不要
+    out.append(q)
+  P[f'rock{k}']=out
+print('按实落地的石头',_nf)
+# 登岸口左下那道陡坎：几块石头和草盖住
+for x,z,s_,k in((25.15,46.55,.62,1),(25.75,46.95,.50,3),(24.75,46.95,.44,0),(26.35,46.45,.34,4),(25.35,47.35,.36,2)): P[f'rock{k}'].append([x,float(hy(x,z)[0])-.20*s_,z,RC.random()*6.28,s_,RC.random()])
+for _ in range(26): a=RC.random()*6.28; d_=RC.uniform(.4,1.3); x,z=25.5+np.cos(a)*d_*1.2,46.9+np.sin(a)*d_*.7; P['grassT'].append([x,float(hy(x,z)[0])-.04,z,RC.random()*6.28,RC.uniform(.6,1.),RC.random()])
+P['birch']=[q for q in P['birch'] if not(np.hypot(q[0]-26,q[2]-58)<3.5)]; P['fern']=[q for q in P['fern'] if np.hypot(q[0]-25.6,q[2]-46.9)>2.2]
+print('峭壁上重新落草木',n0_,'→',sum(len(v) for v in P.values()))
 bad=[(k,round(q[0],1),round(q[2],1),round(q[4],2)) for k in P if k[:4]=='rock' for q in P[k] if q[4]>.5 and at(inw,q[0],q[2]) and at(sd,q[0],q[2])>.35 and at(pd,q[0],q[2])>.8 and not(abs(q[0])<6.55 and q[2]<31)]; print('可走区内大石头',bad); assert not bad
 E.write()
+if os.environ.get('DBG'): np.savez(OUT+'/dbg.npz',HV=HV,CT=CT,CM=CM,H=H,sd=sd)

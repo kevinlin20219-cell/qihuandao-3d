@@ -19,6 +19,11 @@ else:
     if os.path.exists(f'{OUT}/{a}.bin'): shutil.copy(f'{OUT}/{a}.bin',f'{D}/{a}.wasm')
   if os.path.exists(OUT+'/own_models.bin'): shutil.copy(OUT+'/own_models.bin',D+'/models.wasm')  # 本章自己的模型（EnvCfg.models=true）
   ex={}
+  if os.path.exists(OUT+'/cliff.bin'):   # 整面雕刻的峭壁（cliff.py）
+    from PIL import Image; shutil.copy(OUT+'/cliff.bin',D+'/cliff.wasm'); Image.fromarray(cv2.cvtColor(cv2.imread(OUT+'/cliffn.png',-1),cv2.COLOR_BGRA2RGBA)).save(D+'/cliffn.webp',quality=82,alpha_quality=85,method=6,exact=True)
+  if os.path.exists(OUT+'/leaf2.png'): w('leaf2',cv2.imread(OUT+'/leaf2.png',-1),88); w('det0b',cv2.imread(OUT+'/det0b.png'),84)   # 本章自己的叶片图集（veg2.py）
+  if os.path.exists(OUT+'/hills2.png'):   # 离线画好的远山和云（far.py）
+    from PIL import Image; Image.fromarray(cv2.cvtColor(cv2.imread(OUT+'/hills2.png',-1),cv2.COLOR_BGRA2RGBA)).save(D+'/hills2.webp',quality=84,alpha_quality=90,method=6); w('cloud2',cv2.imread(OUT+'/cloud2.png'),90)
   if WHAT=='ch2':  # 崖顶上游小河的左右岸
     H=np.load(OUT+'/terrain.npz')['H']; N=H.shape[0]; C=224/N; up=[]
     for z in np.arange(-103.5,-58.4,1.5):
