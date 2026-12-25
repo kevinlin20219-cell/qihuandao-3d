@@ -15,7 +15,7 @@ export class Ch3Art {
     const a = new Ch3Art(P, base); void a.load(); return a;
   }
   /** 正在入夜（遮罩还在）：剧情先不走 */
-  busy = true; ready = false; private world: Ch3World | null = null; private fx: Ch3Fx | null = null; private dead = false; private veil: HTMLElement | null = null; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
+  busy = true; ready = false; private job: Promise<unknown> | null = null; private world: Ch3World | null = null; private fx: Ch3Fx | null = null; private dead = false; private veil: HTMLElement | null = null; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
   private life: THREE.Object3D | null = null; private hemi: THREE.HemisphereLight | null = null; private warm = new THREE.Color(); private gates: { o: THREE.Object3D; open(): boolean }[] = []; private stars: { m: THREE.Mesh; b: THREE.Mesh }[] = []; private yaw0: number[] = []; private shT = 0; private v = new THREE.Vector3(); private oars: { o: THREE.Object3D; s: number }[] = []; private rowT = 0; private rings: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; src: THREE.MeshStandardMaterial }[] = [];
   constructor(private P: Ch3Play, private base: string) {}
 
@@ -29,8 +29,8 @@ export class Ch3Art {
     try {
       if (!(await w.load()) || this.dead) { w.dispose(); return; }
       const fx = this.fx = new Ch3Fx(LIGHTS.length, [CAMPFIRE[0], .12, CAMPFIRE[1]]); this.look();
-      try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
-      if (this.dead) { w.dispose(); fx.dispose(); return; }
+      try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene).catch(() => 0); this.job = job; void job.then(() => { this.job = null; if (this.dead) { w.dispose(); fx.dispose(); } }); /* 编译途中离开：等编完再释放，不然 three 会去查已经释放的着色器 */ R.setRenderTarget(rt); await Promise.race([job, new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
+      if (this.dead) return;
       w.attachWater(); P.root.add(w.group, fx.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (w.group.visible) w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; });
       this.dress(w, fx); await this.people(); if (this.dead) return; this.ready = true;
     } catch (e) { console.error('第三章美术加载失败，先用灰盒', e); w.dispose(); this.world = null; }
@@ -96,6 +96,6 @@ export class Ch3Art {
     for (const x of this.rings) { x.m.visible = x.src.emissiveIntensity > .6; if (x.m.visible) x.mat.color.copy(x.src.emissive).multiplyScalar(1.5 + Math.sin(t * 5) * .3); }
     if (this.hemi) { const p = P.local(); w.warmAt(p.x, p.z, this.warm); this.hemi.color.setHex(0x9db9ea); this.hemi.color.r += this.warm.r * .55; this.hemi.color.g += this.warm.g * .55; this.hemi.color.b += this.warm.b * .55; } // 人物走近灯，身上也暖起来
   }
-  dispose() { this.dead = true; for (const a of Object.values(this.P.g.actors)) a.model?.traverse((o) => { if (o.userData.cs0 !== undefined) { (o as THREE.Mesh).castShadow = o.userData.cs0 as boolean; delete o.userData.cs0; } delete o.userData.ch3sh; }); if (this.life) this.life.visible = true; this.cover(false); for (const f of this.un.reverse()) f(); this.un = []; this.fx?.dispose(); this.world?.dispose(); this.world = this.fx = null; for (const r of this.res) r.dispose(); this.res = []; }
+  dispose() { this.dead = true; for (const a of Object.values(this.P.g.actors)) a.model?.traverse((o) => { if (o.userData.cs0 !== undefined) { (o as THREE.Mesh).castShadow = o.userData.cs0 as boolean; delete o.userData.cs0; } delete o.userData.ch3sh; }); if (this.life) this.life.visible = true; this.cover(false); for (const f of this.un.reverse()) f(); this.un = []; if (!this.job) { this.fx?.dispose(); this.world?.dispose(); } this.world = this.fx = null; for (const r of this.res) r.dispose(); this.res = []; }
 }
 
