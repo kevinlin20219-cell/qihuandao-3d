@@ -164,8 +164,8 @@ for a_ in(-68,-64.5,-61,-57.5,-33,-29.5,-26): own('ivyw_b' if int(a_)%2 else 'iv
 for t in('pine','pineF'):                                                 # 机器人身后那片天空前面的几棵松树拿掉，免得黑乎乎地戳在头顶
   if t in P: P[t]=[q for q in P[t] if not(q[2]<-24 and -14<q[0]<16+.35*(-24-q[2]) and np.hypot(q[0]+1.7,q[2]+10.3)<78)]
 lw2=low_*((XX>-9.6)&(XX<-1.2)&(ZZ>-4.6)&(ZZ<1.6))*ss(.60,.35,wp); scatter('grass',150,lw2,.45,.85,.26,kscale=.6)      # 喷嚏花前面那块草皮补几丛
-for t in('grass','grass_b'):                                              # 外面远一点的草每五丛省一丛（省三角面，看不出来）
-  if t in P: P[t]=[q for i,q in enumerate(P[t]) if i%5 or np.hypot(q[0]+5.2,q[2]-3)<30 or np.hypot(q[0],q[2]-44)<9]
+for t in('grass','grass_b'):                                              # 外面远一点的草隔一丛省一丛（省三角面，看不出来）
+  if t in P: P[t]=[q for i,q in enumerate(P[t]) if i%2 or np.hypot(q[0]+5.2,q[2]-3)<30 or np.hypot(q[0],q[2]-44)<9]
 def drop(pre,fn):                                                         # 事后拿掉长错地方的几棵（不动前面的随机数，别的都不挪）
   for t in P:
     if t.startswith(pre): P[t]=[q for q in P[t] if not fn(*q[:3])]

@@ -23,7 +23,7 @@ def banan(seed,H=2.6,n=9,L=2.3):
   p=curve([.2,H-.1,.1],[.75,H+.25,.35],[.92,H-.20,.44],6); pipe(b,p,.040,LEAFM,6); t_=p[-1]; pipe(b,[t_+V(0,.03,0),t_-V(0,.36,0),t_-V(0,.72,0)],.040,LEAFM,6); blob(b,t_-V(0,.80,0),(.075,.13,.075),PDEEP,1,8,6)   # 一根果轴往下垂，三层香蕉一圈圈长在轴上、往上翘，底下一个紫花苞
   for k in range(3):
     R_=.13-.012*k; y_=-.12-.19*k
-    for j in range(7): a=(j+.5*(k%2))*2*np.pi/7; e=V(np.cos(a),0,np.sin(a)); c=t_+V(0,y_,0); tube(b,[c+e*.025,c+e*R_*.75+V(0,-.035,0),c+e*R_*1.25+V(0,.05,0),c+e*R_*1.20+V(0,.17,0),c+e*R_*1.05+V(0,.21,0)],[.020,.034,.040,.028,.008],6,(*sw(YEL),*sw(YEL)),ao=V(.55,.72,.9,1.,.8))
+    for j in range(6): a=(j+.5*(k%2))*2*np.pi/6; e=V(np.cos(a),0,np.sin(a)); c=t_+V(0,y_,0); tube(b,[c+e*.03,c+e*R_*1.1+V(0,-.02,0),c+e*R_*1.25+V(0,.10,0),c+e*R_*1.05+V(0,.21,0)],[.020,.042,.040,.008],5,(*sw(YEL),*sw(YEL)),ao=V(.55,.8,1.,.8))
   return b
 def palm(seed,H=5.4,n=17,L=2.7):
   r=rg(seed); b=B(); lx=r.uniform(-.5,.5); tp=curve([0,-.3,0],[lx*.2,H*.5,0],[lx,H,.2],10); tube(b,tp,np.linspace(.24,.13,10),7,BARK,ao=np.linspace(.55,.8,10),flare=.35)
