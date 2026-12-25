@@ -280,7 +280,7 @@ for t_ in('ivy','vfl'):
   P[t_]=keep
 for t_,q in P.pop('_mv',[]): P[t_].append(q)
 for z_,sg in((-49.72,1),(-72.28,-1)):   # 桥头：几块石板压住断口，两边各一块石头
-  for k,x in enumerate((-1.02,.02,1.04)): put(f'paver{(k+(sg>0))%3}',x,1.5+.022,z_+R5.normal(0,.04),R5.uniform(1.02,1.12),R5.normal(0,.08))
+  for k,x in enumerate((-1.04,.02,1.06)): put(f'paver{(k+(sg>0))%3}',x,1.5+.012,z_+sg*(.36+.03*(k%2)),R5.uniform(1.0,1.08),R5.normal(0,.06))
   for sx in(-1,1): put(f'rock{int(R5.integers(5))}',sx*2.15,1.36,z_+sg*.28,.46); put('grassT',sx*1.72,1.46,z_+sg*.25,.6); put('fern',sx*2.55,1.44,z_+sg*.05,.8)
 # 垂柳：把几棵离路最近、最显眼的圆树换掉，水边和空地边上多一种轮廓
 for x,z,s_ in((-15,-53,1.15),(16,-53.5,1.2),(-14,-73,1.15),(17,-72.5,1.2),(-23,9,1.15),(22,1,1.1),(13.5,22,1.05),(-30,-66,1.2),(28,-62,1.2)):
@@ -295,28 +295,43 @@ def wallpt(x,z0,dz,y):   # 从崖顶往谷里走，找到崖面降到高度 y �
     if h<=y: j=int((z-Z0)/C); i=int((x-X0)/C); n=np.array([-GX[j,i],-GZ[j,i]]); L_=np.hypot(*n); return (x,z,n/L_) if L_>.55 else None
     z+=dz*.12
   return None
-def slabs(xs,z0f,dz,rows,pr,skip=lambda x,y:False,big=1.):
-  for r_,(y0,y1,sz) in enumerate(rows):
-    x=xs[0]+RC.uniform(0,1.5)
+SR=np.load(OUT+'/rocks.npz'); SN=('A','B','C'); BN=('A','E')
+def top_of(t,rd,u):   # 这块石头在横向 u 处的顶有多高（和游戏里挑模型的算法一致）
+  nm=SN if t=='slab' else BN; p_=SR[f"{t}{nm[int(np.floor(rd*255.99)/256*997)%len(nm)]}_p"]; m=np.abs(p_[:,0]-u)<.45; m=m if m.any() else np.ones(len(p_),bool); q=p_[m]; k=q[:,1].argmax(); return float(q[k,1]),float(q[k,2])
+def cap(row,t,n,pr=1.):   # 石块顶沿长出短草和垂下来的藤，不再是平切的绿毯子
+  x,y,z,yw,s_,rd=row; tx=np.array([np.cos(yw),-np.sin(yw)]); oz=np.array([np.sin(yw),np.cos(yw)]); W_=1.9 if t=='slab' else .9
+  for k in range(n):
+    if RC.random()>pr: continue
+    u=RC.uniform(-W_,W_); h,zz=top_of(t,rd,u); px=x+(tx[0]*u+oz[0]*(zz+.10))*s_; pz=z+(tx[1]*u+oz[1]*(zz+.10))*s_; py=y+h*s_-.05; v=RC.random()
+    if v<.60: put('grassT',px,py-.03,pz,RC.uniform(.5,.95))
+    elif v<.74: put('fern',px,py-.03,pz,RC.uniform(.6,1.0))
+    elif y>-6: put('ivy',px,py+.02,pz,RC.uniform(.45,1.25),yw+RC.normal(0,.2))
+ROWS=[(-1.05,1.25,.55),(-3.35,1.40,.60),(-8.1,1.35,.62)]
+def slabs(xs,z0f,dz,skip):
+  for r_,(y0,sz,emb) in enumerate(ROWS):
+    x=xs[0]; ph=r_*2.1+dz
     while x<xs[1]:
-      v=np.sin(x*.41+r_*2.1+dz)+np.sin(x*.17-r_*1.3)*.8; x+=RC.uniform(1.1,1.9)*sz*big
-      if v<-.15 or RC.random()>pr: continue
-      y=RC.uniform(y0,y1)
-      if skip(x,y): continue
-      w=wallpt(x,z0f(x),dz,y)
-      if w is None: continue
-      t='slab' if RC.random()<.78 else 'block'; s_=RC.uniform(.72,1.15)*sz*big*(1. if t=='slab' else .95); q=w[2]; e=.52 if t=='slab' else .55
-      WL.append((t,w[0],w[1],y,s_)); put(t,w[0]-q[0]*s_*e,y-.05*s_,w[1]-q[1]*s_*e,s_,float(np.arctan2(q[0],q[1])+RC.normal(0,.12)))
-rows=[(-1.5,-.5,1.30),(-3.9,-2.6,1.45),(-8.9,-7.6,1.40)]
-rimz=lambda sg:(lambda x:float(mz_(x)+sg*(11.8 if abs(x)<26 else 14))); mz_=lambda x:np.interp(x,[a_[0] for a_ in M['river']],[a_[1] for a_ in M['river']])
-slabs((-62,62),rimz(1),-1.,rows,.80,lambda x,y:False); slabs((-62,62),rimz(-1),1.,rows,.80,lambda x,y:abs(x+21)<2.3)
-for x,y,s_,k in((-23.6,.35,1.0,'block'),(-18.3,.30,1.05,'block'),(-23.9,-1.6,1.15,'slab'),(-18.0,-1.9,1.2,'slab'),(-23.4,-3.9,1.0,'block'),(-18.5,-4.0,1.05,'block'),(-24.2,-6.6,1.2,'slab'),(-17.8,-6.8,1.15,'slab'),(-23.2,-9.9,1.1,'block'),(-18.9,-10.1,1.0,'block'),(-21.3,-10.5,.8,'block')):   # 瀑布两边的框：崖口、石台、脚下
+      on=np.sin(x*.23+ph)+.55*np.sin(x*.61-ph*1.7); s_=sz*RC.uniform(.88,1.14)
+      if on<-.55: x+=1.6; continue
+      y=y0+.42*np.sin(x*.13+ph)+RC.normal(0,.10); t='slab' if RC.random()<.86 else 'block'; w=None if skip(x,y) else wallpt(x,z0f(x),dz,y)   # 同一层的石板一块挨一块，顺着岩层走
+      if w is not None:
+        q=w[2]; row=[w[0]-q[0]*s_*emb,y,w[1]-q[1]*s_*emb,float(np.arctan2(q[0],q[1])+RC.normal(0,.07)),s_,RC.random()]; P.setdefault(t,[]).append(row); WL.append(row); abs(x)<46 and cap(row,t,5 if r_<2 else 3)
+        if RC.random()<.55 and abs(x)<46: k=int(RC.integers(5)); put(f'rock{k}',row[0]+q[0]*s_*.95+RC.normal(0,.8),y-1.45*s_,row[2]+q[1]*s_*.95,RC.uniform(.35,.7))   # 石板脚下的碎石，盖住接缝
+      x+=(3.3 if t=='slab' else 1.9)*s_*RC.uniform(.86,1.04)
+mz_=lambda x:np.interp(x,[a_[0] for a_ in M['river']],[a_[1] for a_ in M['river']]); rimz=lambda sg:(lambda x:float(mz_(x)+sg*(11.8 if abs(x)<26 else 14)))
+slabs((-60,60),rimz(1),-1.,lambda x,y:False); slabs((-60,60),rimz(-1),1.,lambda x,y:abs(x+21)<4.2)
+for x,y,s_,k in((-24.6,.10,1.0,'block'),(-17.2,.05,1.0,'block'),(-25.2,-2.6,1.15,'slab'),(-16.9,-2.8,1.15,'slab'),(-25.4,-7.6,1.2,'slab'),(-16.6,-7.8,1.2,'slab')):   # 瀑布两边的框：离水留开
   w=wallpt(x,-76.,1.,y)
-  if w: put(k,w[0]-w[2][0]*s_*.28,y,w[1]-w[2][1]*s_*.28,s_,float(np.arctan2(w[2][0],w[2][1])+RC.normal(0,.25)))
-for k in range(20):   # 西边悬崖
-  z=RC.uniform(-20,5); y=float(RC.choice([-.6,-2.4,-4.6,-7.2]))+RC.normal(0,.4); x=-40.
-  l_=np.where((H[int((z-Z0)/C)]<y)&(XX[0]<-29)&(XX[0]>-62))[0]
-  if len(l_): i=l_[0]; j=int((z-Z0)/C); n=np.array([-GX[j,i],-GZ[j,i]]); n/=max(np.hypot(*n),1e-3); s_=RC.uniform(1.2,1.9); put('slab' if k%4 else 'block',XX[0][i]-n[0]*s_*.5,y,z-n[1]*s_*.5,s_,float(np.arctan2(n[0],n[1])))
+  if w: row=[w[0]-w[2][0]*s_*.55,y,w[1]-w[2][1]*s_*.55,float(np.arctan2(w[2][0],w[2][1])),s_,RC.random()]; P.setdefault(k,[]).append(row); cap(row,k,3)
+for k in range(18):   # 西边悬崖
+  z=RC.uniform(-20,5); y=float((-.9,-3.4,-7.2)[k%3])+RC.normal(0,.15); l_=np.where((H[int((z-Z0)/C)]<y)&(XX[0]<-29)&(XX[0]>-62))[0]
+  if len(l_): i=l_[0]; j=int((z-Z0)/C); n=np.array([-GX[j,i],-GZ[j,i]]); n/=max(np.hypot(*n),1e-3); s_=RC.uniform(1.25,1.7); row=[XX[0][i]-n[0]*s_*.55,y,z-n[1]*s_*.55,float(np.arctan2(n[0],n[1])),s_,RC.random()]; P.setdefault('slab',[]).append(row); cap(row,'slab',4)
+P['grassT']=[q for q in P['grassT'] if not(q[1]<-1.2 and at(slope,q[0],q[2])>.9 and at(gorge,q[0],q[2])>.5 and q[4]<1.5 and not any(abs(q[0]-w[0])+abs(q[2]-w[2])<3.4*w[4] and q[1]>w[1] for w in WL))]   # 贴在陡崖面上的小草团看着像污渍
+for t_ in('lupin','foxg'):   # 大石头身上、石头后面不长高花：只露半截花穗，像断在半空
+  _rk=np.array([[q[0],q[2],q[4]] for k in range(5) for q in P[f'rock{k}'] if q[4]>.7 and q[1]>-1]); P[t_]=[q for q in P[t_] if not (np.hypot(_rk[:,0]-q[0],_rk[:,1]-q[2])<_rk[:,2]*1.25).any()]
+for t_ in('oak','oakF','pine','pineF','mapleF','maple','birch','young','elder','bushA','bushB'):   # 地形边上十几米不种树：地面收进雾里了，树不能悬着
+  P[t_]=[q for q in P.get(t_,[]) if min(q[0]+112,112-q[0],q[2]+142,82-q[2])>17]
+lf=(pdm<.25)*(pdm>-1.0)*(1-wr)*(gorge<.02)*(dw<.6)*(ZZ<33)*(ZZ>-93); E.R=RC; scatter('fall',170,E.patches(24,1.1,lf>.5)**1.5*lf,.55,1.2,.30,kscale=.5)   # 路上一堆一堆的落叶
 print('崖壁石块',len(WL),{t:len(P[t]) for t in('slab','block')})
 E.R=_R
 _s=np.array([[q[0],q[2],q[4]*(.50 if t_=='tstone' else .52)] for t_ in('tstone','paver0','paver1','paver2') for q in P[t_]]); _k=cKDTree(_s[:,:2])
@@ -327,7 +342,7 @@ for t_ in list(P):   # 瀑布那一溜不长东西
   if not t_.startswith(('isle','elder')): P[t_]=[q for q in P[t_] if not(abs(q[0]+21)<2.7 and -73.5<q[2]<-64.5 and q[1]<1.2)]
 for x,z in((-4.2,-81.5),(4.2,-81.5)): wp=np.maximum(wp,.92*np.exp(-(np.hypot(XX-x,ZZ-z)/1.05)**4))   # 引鹿的两处苔花：地上露出一圈土，光圈看得清
 print('植物种类与数量',{k:len(v) for k,v in P.items() if k not in('grass','grassT') and not k.startswith(('rock','paver','isle','tstone'))})
-ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5),('hosta',.5,.22),('mapleF',3.6,.5),('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('willow',3.4,.36),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.95,.62) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.66,.50) for q in M['pave']]+[(q[0],q[2],.50,.46) for q in M['trail']]+[(0,-30,1.25,.42),(-4.6,-42.2,1.15,.55)]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
+ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5),('hosta',.5,.22),('mapleF',3.6,.5),('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('willow',3.4,.36),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.95,.62) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.56,.24) for q in M['pave']]+[(q[0],q[2],.55,.26) for q in M['trail']]+[(0,-30,1.25,.42),(-4.6,-42.2,1.15,.55)]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
 # 天上的浮空岛这一章不放：林子里只从树冠缝里露出一个底，看着像穿帮（12-26 评审）
 # ---- 地面上色（tint 图：草地上乘在草色上，路面上乘在土色上）+ 路面浮雕（只进法线，不改地形网格）----
 fr=lambda q:(lambda a:a/a.std())(gf(E.noise1,q)); n1_,n3_,n9_,n30=fr(1.2),fr(3.2),fr(9.),fr(30.); mx=lambda a,b,t:a+(np.asarray(b,np.float32)-a)*t[...,None]
@@ -335,7 +350,7 @@ co=E.T['col'].astype(np.float32).copy()
 co*=mx(mx(np.ones((N,N,3),np.float32),(1.12,1.01,.78),ss(.15,1.1,n30)),(.80,.98,.94),ss(-.10,-1.1,n30))      # 大块冷暖：一片偏金、一片偏青
 co*=mx(np.ones((N,N,3),np.float32),(.86,.90,.88),ss(.1,1.2,-n9_)*.8)
 lit_=back*ss(1.2,3.,dw)*ss(-.55,.65,.62*n9_+.50*n3_+.38*n1_); co=mx(co,(1.16,.80,.52),lit_*.62)                   # 林下落叶：碎边的暖褐，仍旧是草皮的质感
-dp=-pdm; pm=ss(.16,-.10,pdm)*(1-wr); so=mx(np.ones((N,N,3),np.float32),(.66,.68,.74),ss(.62,.02,dp+.10*n3_)); so=mx(so,(1.14,1.07,.94),ss(.55,1.15,dp+.16*n3_)*.85*np.where(ZZ<-70,.25,1.))  # 路：中间踩亮，两边潮暗
+dp=-pdm; pm=ss(.16,-.10,pdm)*(1-wr); so=mx(np.ones((N,N,3),np.float32),(.80,.80,.84),ss(.62,.02,dp+.10*n3_)); so=mx(so,(1.14,1.07,.94),ss(.55,1.15,dp+.16*n3_)*.85*np.where(ZZ<-70,.25,1.))  # 路：中间踩亮，两边潮暗
 so=mx(so,(.92,.62,.38),ss(.25,.95,.70*n9_+.55*n1_+.25*n3_)*ss(1.6,.4,dp)*.85); so=mx(so,(.86,.90,.96),ss(.55,1.3,-n9_)*.55); co=mx(co,so,pm)
 rut=np.exp(-((dp-.62-.07*n9_)/.17)**2)*ss(-.9,.3,n9_)*(dp>.1); H0=E.H; so=mx(so,(.74,.72,.70),rut*.55); co=mx(co,so,pm); E.H=H0+pm*(-.085*rut+.022*n3_+.009*n1_)
-_T=E.T; E.T=dict(H=_T['H'],dw=_T['dw'],pd=_T['pd'],rap=(_T['rap']*np.clip(.18+.95*ss(3.4,.4,-_T['sd']),0,1)*ss(-.5,.9,n9_+.5*n30)).astype(np.float32),sd=_T['sd'],inw=_T['inw'],slope=_T['slope'],col=np.clip(co,0,1.98)); ws=np.maximum(ws,(.04+.50*ss(.35,1.5,.55*n9_+.55*n3_+.45*n1_)+.34*ss(.36,.10,dp)*ss(-.2,1.,n3_+.4*n1_))*pm); E.flow(river,level=-11.,still_level=-11.); E.maps(ao,ws,wr,wp); E.H=H0; E.mesh(bed=(sd<-.7)&(u_>0)); E.write()
+_T=E.T; E.T=dict(H=_T['H'],dw=_T['dw'],pd=_T['pd'],rap=(_T['rap']*np.clip(.18+.95*ss(3.4,.4,-_T['sd']),0,1)*ss(-.5,.9,n9_+.5*n30)).astype(np.float32),sd=_T['sd'],inw=_T['inw'],slope=_T['slope'],col=np.clip(co,0,1.98)); ws=np.maximum(ws,(.04+.50*ss(.35,1.5,.55*n9_+.55*n3_+.45*n1_)+.34*ss(.36,.10,dp)*ss(-.2,1.,n3_+.4*n1_))*pm); E.flow(river,level=-11.,still_level=-11.); E.maps(ao,ws,wr,wp); E.H=H0+.020*np.where(inw|(dw<.4),1,0)*ss(2.2,.6,pdm); E.fine=ss(1.8,.2,pdm)*(dw<1); E.mesh(bed=(sd<-.7)&(u_>0)); E.write()

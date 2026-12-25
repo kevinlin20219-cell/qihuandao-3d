@@ -162,7 +162,7 @@ def wm(name):
 R0,R4=wm('rock0'),wm('rock4')  # 藤门两边那两块石头的真实网格（common1.py 拷进来的）
 def young(seed):
   """小树：细高的树干，往上收的三四根枝，蛋形的树冠——大中小叶团叠在一起，下大上尖，边上挑出几小簇；和圆冠的大树一眼分得开"""
-  r=np.random.default_rng(seed*31+7); b=B(); H_=7.4+r.uniform(-.3,.5); lean=np.array([r.uniform(-.4,.4),0,r.uniform(-.4,.4)]); tp=curve([0,-.3,0],np.array([-.4*lean[0],H_*.36,-.4*lean[2]]),np.array([0,H_*.80,0])+lean,8); trunk(b,tp,np.interp(np.linspace(0,1,8),[0,.1,.6,1],[.24,.165,.10,.035]),7,rep=2,ao=np.linspace(.80,.62,8),wind=np.linspace(0,.35,8)**2,lobes=.10,ph=seed)
+  r=np.random.default_rng(seed*31+7); b=B(); H_=7.4+r.uniform(-.3,.5); lean=np.array([r.uniform(-.4,.4),0,r.uniform(-.4,.4)]); tp=curve([0,-.3,0],np.array([-.4*lean[0],H_*.36,-.4*lean[2]]),np.array([0,H_*.80,0])+lean,8); trunk(b,tp,np.interp(np.linspace(0,1,8),[0,.1,.6,1],[.24,.165,.10,.035]),8,rep=2,ao=np.linspace(.84,.70,8),wind=np.linspace(0,.35,8)**2,lobes=.10,ph=seed)
   cen=np.array([0,H_*.60,0])+lean*.7; blobs=[]; a0=r.random()*6
   for t,rad,n,br in((.40,.95,4,1.05),(.58,.98,4,1.12),(.76,.62,3,.95)):
     for k in range(n):
@@ -290,19 +290,73 @@ def tuft(seed,n,L,w,rad,segs):
   r=np.random.default_rng(seed); b=B(); a0=r.random()*6.283
   for k in range(n): a=a0+r.normal(0,.95); q=rad*np.sqrt(r.random()); t=r.random()*6.283; blade(b,[np.cos(t)*q,-.03,np.sin(t)*q],np.array([np.cos(a),0,np.sin(a)]),L*r.uniform(.5,1.18),w*r.uniform(.8,1.25),r.uniform(.45,1.05),segs,(0,0),.25,1,r.random())
   return b.out()
+def root(m):
+  """草根收尖：贴地的两个点往中间并，再沉下去一点，路边看不到一排平切的草茬"""
+  P=m['p'].copy(); I=np.asarray(m['i']); lo=np.where(P[:,1]<-.02)[0]; adj={}
+  for t in I:
+    for x in t:
+      for y in t:
+        if x!=y: adj.setdefault(int(x),set()).add(int(y))
+  S=set(map(int,lo))
+  for x in lo:
+    for y in adj.get(int(x),()):
+      if y in S and y>x: c=(P[x]+P[y])/2; P[x]=c+(P[x]-c)*.16; P[y]=c+(P[y]-c)*.16
+  P[lo,1]-=.05; return {**m,'p':P}
 def fall(seed):
   r=np.random.default_rng(seed); b=B()
   for k in range(13):
     q=.50*r.random()**.62; a=r.random()*6.283; i=r.integers(12); z=r.uniform(.105,.175); t=r.random()*6.283; card(b,[np.cos(a)*q,.016+.005*(k%4)+.02*r.random(),np.sin(a)*q],nz(np.array([r.normal(0,.20),1,r.normal(0,.20)])),nz(np.array([np.cos(t),.01,np.sin(t)])),z,z,Q(1632+32*i,1984,32,32,.0004),[0,1,0],[r.uniform(.62,.92),0,r.random()*.8,.3])
   return b.out()
-NEW={'fall':fall(5),'grass':tuft(1,11,.42,.040,.22,2),'grassT':tuft(3,9,.80,.046,.17,3),'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'bushA':skirt(bush(1,BU),21),'bushB':skirt(bush(2,FB),22),'flW':soft(flower(1,0,.30,.115,6)),'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':skirt(bush(9,[BERY,BERY,BU[0]],34),23),'hydr':skirt(hydrangea(4),24,.72),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.40,.17,6),'flC':bloomf(10,COSM,.46,.15,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
-def flatstone(name,asp,thick,crown):
-  """铺地的石头：拿雕刻烘焙过的石头压扁，顶面磨平、边缘还是原来的破口和裂缝（A=.45：着色器认的「铺地石」，青苔少长）。长边 1 米，顶在 y=0"""
-  b=open(HERE+'/../../../site/models/ch1_env/common.wasm','rb').read(); n=struct.unpack('<I',b[:4])[0]; o,nv,ni=json.loads(b[4:4+n])[name]; o+=4+n
-  p=np.frombuffer(b,'<f4',nv*3,o).reshape(-1,3).astype(float); nn=np.frombuffer(b,'i1',nv*4,o+nv*12).reshape(-1,4)[:,:3]/127.; u=np.frombuffer(b,'<u2',nv*2,o+nv*16).reshape(-1,2)/65535.; i=np.frombuffer(b,'<u2',ni,o+nv*24).reshape(-1,3).astype(int)
-  lo,hi=p.min(0),p.max(0); q=(p-lo)/(hi-lo); y=1-q[:,1]; k=np.clip(1.10-.35*y,0,1); P=np.stack([(q[:,0]-.5)/k*.98,-(crown*np.clip(y/.35,0,1)**1.6+(thick-crown)*np.clip((y-.35)/.65,0,1)),(q[:,2]-.5)*asp/k*.98],1)
-  c=np.stack([np.clip(.52+.55*(1-y),0,1),np.zeros(nv),np.zeros(nv),np.full(nv,.45)],1); return dict(p=P,n=nz(nn*[1,1.6,1]),u=u,c=c,i=i)
-ML={**NEW,'willow':willow(1),'broad':oak(7),'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),24,5,(.90,1.0)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),16,8,(.90,1.0)),'arch':arch(4),'bramble':bramble(6),**{f'tstone{k}':flatstone(f'rock{a}',b,.42,.07) for k,(a,b) in enumerate(((1,.80),(3,.88),(2,.74),(0,.84)))},**{f'paver{k}':flatstone(f'rock{r}',a,.20,.030) for k,(r,a) in enumerate(((3,.56),(1,.68),(3,.82)))}}
+NEW={'fall':fall(5),'grass':root(tuft(1,11,.42,.040,.22,2)),'grassT':root(tuft(3,9,.80,.046,.17,3)),'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'bushA':skirt(bush(1,BU),21),'bushB':skirt(bush(2,FB),22),'flW':soft(flower(1,0,.30,.115,6)),'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':skirt(bush(9,[BERY,BERY,BU[0]],34),23),'hydr':skirt(hydrangea(4),24,.72),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.40,.17,6),'flC':bloomf(10,COSM,.46,.15,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
+def flag(seed,asp,sides=7,flat=.86,soil=True):
+  """铺地石：圆钝的多边形，顶面放平、微微起伏，边缘一圈磨圆的倒角带几个小缺口，往下直插进土里。长边 1 米，顶在 y=0（A=.012：着色器认的「石板」）"""
+  r=np.random.default_rng(seed); a=np.sort((np.arange(sides)+r.uniform(-.26,.26,sides))*6.2831853/sides); q=np.stack([np.cos(a)*r.uniform(.86,1.04,sides),np.sin(a)*r.uniform(.86,1.04,sides)],1)
+  for _ in range(2): q=np.stack([.76*q+.24*np.roll(q,-1,0),.24*q+.76*np.roll(q,-1,0)],1).reshape(-1,2)
+  q-=(q.max(0)+q.min(0))/2; q/=(q.max(0)-q.min(0)); q[:,1]*=asp; m=len(q); chip=np.clip(np.interp(np.arange(m),np.arange(0,m+4,4),r.random(m//4+2)[:len(np.arange(0,m+4,4))])-.62,0,1)*2.2
+  P=[[0,.006,0]]; I=[]; rings=[(.50,.004,0),(flat,-.001,0),(.945,-.012,.5),(.985,-.034,1.),(1.0,-.070,.6),(1.03,-.26,0)]+([(.96,-.045,0),(1.10,-.080,0),(1.26,-.160,0),(1.46,-.31,0)] if soil else [])
+  jit=np.convolve(np.r_[(z:=r.normal(0,.16,m))[-1],z,z[0]],[.25,.5,.25],'valid')
+  for k,(sc,y,c_) in enumerate(rings):
+    for t in range(m): w=(sc-chip[t]*.035*c_)*(1+(jit[t]*(k-6)/2 if k>6 else 0)); P.append([q[t,0]*w,y-chip[t]*.022*c_+(r.normal(0,.0016) if k<2 else 0),q[t,1]*w])
+  for t in range(m): I.append([0,1+(t+1)%m,1+t])
+  for k in range(len(rings)-1):
+    if k==5: continue
+    for t in range(m): c=1+k*m+t; d=1+k*m+(t+1)%m; I+=[[c,d,c+m],[d,d+m,c+m]]
+  P=np.array(P); f=np.array(I); fn=np.cross(P[f[:,1]]-P[f[:,0]],P[f[:,2]]-P[f[:,0]]); 
+  if fn[:m,1].mean()<0: f=f[:,::-1]; fn=-fn
+  n=np.zeros_like(P); [np.add.at(n,f[:,j],fn) for j in range(3)]; n[:1+m]=[0,1,0]; rr=np.r_[0,np.repeat(np.arange(len(rings)),m)]; c=np.zeros((len(P),4)); c[:,0]=np.array([1.,1.,1.,.96,.80,.50,.34,.62,.95,1.])[rr]; c[0,0]=1.; c[:,2]=np.where(rr>=6,1.,.06); c[:,3]=.012; return dict(p=P,n=nz(n),u=np.zeros((len(P),2)),c=c,i=f)
+def willow1(seed):
+  """垂柳：柳条分束，长的快到地、短的只有一半，束间留空，下摆参差"""
+  r=np.random.default_rng(seed); b=B(); tp=curve([0,-.35,0],[-.3,1.6,0],[.35,3.1,.1],6); trunk(b,tp,[.6,.42,.36,.32,.29,.26],8,rep=2,ao=np.linspace(.75,.6,6),lobes=.14,ph=seed); ends=[]
+  for k in range(7):
+    a=k*6.283/7+r.uniform(-.25,.25); L_=r.uniform(1.9,2.8); e=np.array([.35+np.cos(a)*L_,5.2+r.uniform(-.5,.8),np.sin(a)*L_]); q=curve(tp[-1],tp[-1]+(e-tp[-1])*[.3,.8,.3],e,5); trunk(b,q,np.linspace(.17,.03,5),5,rep=1,ao=np.full(5,.62),wind=np.linspace(0,.2,5)); ends.append(e)
+  ends+=[np.array([.35,6.2,0]),np.array([1.1,5.7,.8]),np.array([-.5,5.8,-.7])]; cen=np.array([.35,4.6,0]); crown(b,[(e,r.uniform(.95,1.45)) for e in ends],8.5,[CELL(2,0)],1.45,cen,3.6,2.4,7.2,r,wind=.5,up=.6)
+  for ring,(rad,yt,n,ln) in enumerate([(3.4,5.0,34,3.7),(2.6,5.8,20,3.3),(1.5,6.1,9,2.6)]):
+    nb=8; bund=r.uniform(.42,1.18,nb); ph=r.random()*6.28
+    for k in range(n):
+      a=ph+(k+r.uniform(-.35,.35))*6.283/n; z=(a-ph)/6.283*nb; fz=z-np.floor(z)
+      if ring<2 and (fz<.16 or fz>.90) and r.random()<.85: continue
+      d=np.array([np.cos(a),0,np.sin(a)]); s_=np.cross(d,[0,1,0]); R_=rad*r.uniform(.84,1.12)*(1+.10*np.sin(a*3+seed)); w=.46*r.uniform(.7,1.25); L=min(ln*r.uniform(.70,1.18)*bund[int(z)%nb],yt-.35); u0,v0,u1,v1=WI; hu=(u1-u0)*.5; uo=u0+hu*r.integers(2); P=[];U=[];Cc=[]
+      for j,t in enumerate((0,.18,.55,1)): c=cen*[1,0,1]+d*(R_*(.70+.36*min(1,t*4)-.08*t))+[0,yt+r.uniform(-.1,.1)*(j==0)+(.18 if j==1 else 0)-L*t,0]; P+=[c-s_*w*(1-.45*t)*.6,c+s_*w*(1-.45*t)*.6]; vv=v1-(v1-v0)*min(1,L/3.2)*(1-t); U+=[(uo,vv),(uo+hu,vv)]; g=.56+.28*(ring==0)+.12*(1-t); Cc+=[[g,.25+.9*t,(k*.37)%1,1]]*2
+      I=[];[I.extend([[2*j,2*j+2,2*j+1],[2*j+1,2*j+2,2*j+3]]) for j in range(3)]; b.add(P,nz(np.array(P)-cen+[0,1.2,0]),U,Cc,I)
+  return b.out()
+def pine1(seed,far=False):
+  """松树：枝层更密、长短不齐、每枝下垂不同，树尖收细；不再像一把把撑开的纸伞"""
+  r=np.random.default_rng(seed); b=B(); H=9.8; pts=[[0,-.4,0],[0,1.2,0],[0,H*.55,0],[0,H*.95,0]] if not far else [[0,-.4,0],[0,H*.6,0]]; tube(b,pts,[.34,.25,.14,.03] if not far else [.3,.12],6 if not far else 3,BARK,ao=[.7,.5,.4,.4] if not far else [.5,.3],flare=.35 if not far else 0); W=13 if not far else 7; u0,v0,u1,v1=PN; vm=(v0+v1)/2
+  for w in range(W):
+    t=w/(W-1); y=1.5+(H-1.5)*(t**.94); L=2.55*(1-t)**.86+.36; m=max(4,int(round((8 if not far else 6)*(1-t*.45)))); a0=w*2.4+r.random()*.8
+    for k in range(m):
+      a=a0+k*6.283/m+r.uniform(-.30,.30); d=np.array([np.cos(a),0,np.sin(a)]); l=L*r.uniform(.66,1.18); side=np.cross(d,[0,1,0]); wd=max(l*np.pi/m*.98,.24)*r.uniform(.8,1.1); rnd=r.random(); dr=r.uniform(.30,.62)*(1-t*.35); y_=y+r.uniform(-.22,.22)*(1-t); tw=r.uniform(-.25,.25)
+      f=lambda s,q:d*l*s*(1 if q==0 or s<.9 else .84)+[0,y_+.55*(1-s)**1.3*min(1,L)-dr*l*.72*s+.16*l*max(0,s-.62)*2,0]+side*wd*q*(.26+.74*s if s<.9 else .60)-np.array([0,(abs(q)*.20+q*tw*.5)*l*s,0]); ss_=[.0,.5,1.] if not far else [0,1.]; P=[];U=[];Cc=[]
+      for s in ss_:
+        for q in(-1,0,1): P.append(f(s,q)); U.append((u0+(u1-u0)*s,[v0,vm,v1][q+1])); Cc.append([np.clip(.36+.44*s+.24*t-(.08 if q else 0),.15,1),.30*s,rnd,1])
+      I=[]
+      for j in range(len(ss_)-1):
+        for q in(0,1): i=j*3+q; I+=[[i,i+1,i+4],[i,i+4,i+3]]
+      P=np.array(P); b.add(P,nz(P*[1,0,1]*.9+[0,.55*L,0]),U,Cc,I)
+  for k in range(2):
+    d=np.array([[1.,0,0],[0,0,1.]][k]); P=[np.array([0,H-1.05,0])-d*.46,np.array([0,H-1.05,0])+d*.46,[0,H+.5,0]]; b.add(P,nz(np.array([-d*.8+[0,.5,0],d*.8+[0,.5,0],[0,1,0]])),[(u0+.05,v0+.03),(u0+.05,v1-.03),(u1,vm)],[[.7,.2,.5,1]]*2+[[1,.35,.5,1]],[[0,1,2]])
+  return b.out()
+ML={**NEW,'willow':willow1(1),'pine':pine1(1),'pineF':pine1(2,True),'broad':oak(7),'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),24,5,(.90,1.0)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),16,8,(.90,1.0)),'arch':arch(4),'bramble':bramble(6),**{f'tstone{k}':flag(70+k,a,n_) for k,(a,n_) in enumerate(((.80,7),(.70,6),(.88,8)))},**{f'paver{k}':flag(40+k,a,n_,.88,False) for k,(a,n_) in enumerate(((.56,7),(.68,6),(.84,7)))}}
 hd={};bl=[];off=0
 for k,m in ML.items():
   assert len(m['p'])<65536; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
