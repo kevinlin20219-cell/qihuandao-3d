@@ -45,8 +45,7 @@ def elder(seed,far=False):
   ys=np.array([-.35,0,.2,.48,.9,1.5,2.4,3.8,5.2]) if not far else np.array([-.5,1.,5.2]); P=np.array([ax_(y)+[0,y,0] for y in ys]); ao_=np.interp(ys,[-.5,0,.5,2,5],[.50,.60,.76,.82,.60])
   if far: trunk(b,P,np.array([1.3,.88,.66]),7,rep=2,ao=ao_)
   else:
-    for a,q0 in bole(b,ax_,rad_,ys,ao_,seed):  # 根梢：从板根里接出来，贴着地钻进土里
-      d=np.array([np.cos(a),0,np.sin(a)]); sd=np.cross(d,[0,1,0])*r.uniform(-.35,.35); L=r.uniform(.55,1.0); trunk(b,[d*(q0-.42)+[0,.06,0],d*(q0+.02)+[0,.02,0],d*(q0+L*.55)+sd*.5-[0,.025,0],d*(q0+L)+sd-[0,.12,0]],[.13,.125,.09,.035],6,rep=1,ao=[.6,.7,.66,.5])
+    bole(b,ax_,rad_,ys,ao_,seed)
     for k in range(16):  # 根脚的苔藓叶团
       a=r.random()*6.283; y=r.uniform(.04,.42); d=np.array([np.cos(a),0,np.sin(a)]); q=np.interp(y,[0,.5],[1.50,1.08]); card(b,d*q+[0,y,0],nz(d+r.normal(0,.2,3)+[0,.5,0]),[0,1,.01],.5,.5,BU[0],nz(d+[0,.8,0]),[.62,.05,r.random(),1],.06)
   blobs=[]; nb=7; a0=r.random()*6; tips=[]
@@ -106,6 +105,7 @@ def arch(seed):
   at_=lambda x:q[np.argmin(np.abs(q[:,0]-x))]
   for x in np.concatenate([np.linspace(-3.7,-2.15,7),np.linspace(2.15,3.7,7)]): o=at_(x); strand(b,[x+r.normal(0,.06),o[1]-.05,o[2]+r.uniform(-.25,.25)],r.uniform(1.7,3.3)*min(1,(o[1]-.3)/3.2),r.uniform(.5,.75),r.uniform(-.35,.35),r,ao=.45)
   for x in np.linspace(-1.9,1.9,10): o=at_(x); strand(b,[x+r.normal(0,.08),o[1]-.08,o[2]+r.uniform(-.2,.2)],r.uniform(.45,1.15),r.uniform(.4,.6),r.uniform(-.3,.3),r,ao=.45)
+  bl_=[(at_(x)+[0,.42+r.uniform(-.05,.12),r.uniform(-.1,.1)],r.uniform(.55,.78)) for x in np.linspace(-2.7,2.8,8)]; crown(b,bl_,15,OA,.92,[0,5.0,0],3.2,4.4,6.2,r,wind=.35,up=.55)  # 拱顶一层叶子，盖住藤门模型冒出来的藤茬
   for k in range(34): i=r.integers(1,n-1); card(b,q[i]+[r.normal(0,.12),.27,r.normal(0,.16)],nz(np.array([r.normal(0,.25),1,r.normal(0,.3)])),[1,0,.01],r.uniform(.4,.62),.5,BU[0],nz(np.array([0,1.,.2])),[.85,.06,r.random(),1],.07)
   return b.out()
 def bramble(seed):
@@ -120,7 +120,11 @@ def bramble(seed):
       for m_ in range(3): i=r.integers(2,7); b.add(v1*.055+q[i]+[r.normal(0,.05),-.10-.06*m_,r.normal(0,.05)],v1,np.tile(red,(len(v1),1)),[.95,.08,.5,0],f1)
   return b.out()
 R0,R4=rock(1,3,sc=(1,.72,.86)),rock(5,3,sc=(.9,.8,1.1))  # 和 env_common 里的 rock0、rock4 同一个网格
-ML={'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),22,5,(.70,.97)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),14,8,(.66,.95)),'arch':arch(4),'bramble':bramble(6),'tstone':paver(60,.8,12,True),**{f'paver{k}':paver(40+k,a) for k,a in enumerate((.52,.66,.82))}}
+def young(seed):
+  """小树：白桦的骨架换成深色树皮，长在大树荫下（白树干伸进深色叶子里会像断头）"""
+  global WB,BI
+  k=(WB,BI); WB,BI=BARK,OA; m=birch(seed); WB,BI=k; return m
+ML={'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),22,5,(.70,.97)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),14,8,(.66,.95)),'arch':arch(4),'bramble':bramble(6),'tstone':paver(60,.8,12,True),**{f'paver{k}':paver(40+k,a) for k,a in enumerate((.52,.66,.82))}}
 hd={};bl=[];off=0
 for k,m in ML.items():
   assert len(m['p'])<65536; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)

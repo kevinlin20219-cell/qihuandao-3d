@@ -54,7 +54,7 @@ pe=pdm+.36*n2+.48*n1+.16*n5; wp=ss(.34,-.34,pe)
 gx,gz_=np.gradient(gf(H,1.2),C)[::-1]; slope=np.hypot(gx,gz_)
 # 林间空地：中间亮草地，四周树荫下是苔藓和落叶土
 gl=np.maximum(np.hypot((np.abs(X)-10.5)/6.2,(Z-4.5)/10.5),0); glade=ss(1.25,.72,gl+.10*n1); shade=1-glade
-litter=shade*ss(.14,.62,n1*.6+n2*.40+.20)*.60*(slope<.9)*ss(16,6,dw); wp=np.maximum(wp,litter)
+litter=shade*ss(.24,.72,n1*.6+n2*.40+.20)*.60*(slope<.9)*ss(16,6,dw); wp=np.maximum(wp,litter)
 wr=ss(.72,1.15,slope+.18*n2)*(dw>.5); wr=np.maximum(wr,np.maximum(gorge,ss(1.06,.98,cq)*~inw)*ss(.35,.8,slope)); wp*=1-wr
 ws=ss(.55,-.2,np.abs(pe)-.05+.35*n5)*.42*(np.abs(X)<30)*(Z>-52)*(wp>.2)       # 路边碎石
 ws*=1-wr
