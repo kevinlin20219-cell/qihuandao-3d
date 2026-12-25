@@ -538,9 +538,9 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
       });
     },
   };
-  // 新旧两版环境切换：?ch1env=new / old，默认旧版；新版加载失败会记下 old 再重开
-  { const W = window as any; let v = new URLSearchParams(location.search).get('ch1env') ?? W.__DEFAULT_MODELS?.ch1env; try { if (sessionStorage.getItem('qhd_ch1env') === 'old') v = 'old'; } catch { /* */ }
-    if (v === 'new' && W.__DEFAULT_MODELS?.env_manifest) { W.__DEFAULT_MODELS.env_manifest = 'models/ch1_env/props.json'; W.__qhdEnvWait = import('./ch1_world').then((m) => m.mountCh1World(scene, root, level, ph)); } }
+  // 第一章环境：用户 12-25 定为只用新版（ch1_world.ts）。?ch1env=old 只留给调试对比；网址自己带 env_manifest 的测试（灰盒、单独看道具）照旧，不装新环境
+  { const W = window as any, q = new URLSearchParams(location.search), v = q.get('ch1env') ?? (q.has('env_manifest') ? 'old' : 'new');
+    if (v !== 'old' && W.__DEFAULT_MODELS?.env_manifest) { W.__DEFAULT_MODELS.env_manifest = 'models/ch1_env/props.json'; W.__qhdEnvWait = import('./ch1_world').then((m) => m.mountCh1World(scene, root, level, ph)); } }
   return level;
 }
 

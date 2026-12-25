@@ -1,5 +1,5 @@
 // 第一章「森林峡谷」的新环境（任务 A，12-25）。引擎在 env_world.ts（三章共用），地形和布点由 tools/envart/ch1/ 生成。
-// 只管外观：玩法、坐标、存档一律不动；可走区的地面高度就是从碰撞里量出来的。?ch1env=new 打开，不写就是旧版。
+// 只管外观：玩法、坐标、存档一律不动；可走区的地面高度就是从碰撞里量出来的。默认就用它；?ch1env=old 只留给调试对比。
 // 新版不再下载旧美术（106 MB）：只下载玩法道具（props.json，11 MB）、碰撞（col.wasm，和旧版同一份三角网）和这一套新环境。
 import * as THREE from 'three';
 import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world';
@@ -198,7 +198,7 @@ function applyLook(scene: THREE.Scene, Q: any) {
 }
 
 /** 要在 main.ts 读默认清单之前调用（buildChapter1 里）：把旧美术清单换成只含玩法道具的那一份 */
-export const CH1_BASE = 'models/ch1_env/';
+export const CH1_BASE = 'models/ch1_env/'; const RETRY = 'qhd_ch1retry';
 export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, level: Level, ph: Physics) {
   const W = window as any, wait = (ok: () => unknown) => new Promise<void>((done) => { const t = () => (ok() ? done() : setTimeout(t, 150)); t(); });
   const w = new Ch1World(CH1_BASE, { origin: new THREE.Vector3(), water: level.water });
@@ -235,7 +235,12 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
       level.env = { tick: (dt) => { w.update(dt, SUN, LV); fall.T.value += dt; pen.T.value += dt; (w.shafts!.material as THREE.ShaderMaterial).uniforms.uT.value += dt; if (live) zoo.update(dt, Q.camera.position, Q.game.squad.map((id: string) => Q.game.actors[id]?.pos).filter(Boolean)); } };
       Q.ch1env = w.info; Q.ch1zoo = zoo; };
     if (Q.game.chapter === 'ch1') await mount(); else void mount();
-  } catch (e) { // 加载不下来：记一笔，重开成旧版
-    console.error('第一章新环境加载失败，换回旧版', e); w.dispose(); try { sessionStorage.setItem('qhd_ch1env', 'old'); location.reload(); } catch { /* */ }
+    try { sessionStorage.removeItem(RETRY); } catch { /* */ }
+  } catch (e) { // 加载不下来（多半是断网）：自己重开一次；还不行就请玩家点「重新加载」。不再退回旧画面
+    console.error('第一章环境加载失败', e); w.dispose(); let again = false; try { again = !sessionStorage.getItem(RETRY); sessionStorage.setItem(RETRY, '1'); } catch { /* */ }
+    if (again) { location.reload(); return; }
+    const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:120;display:grid;place-items:center;background:rgba(12,24,18,.72)';
+    d.innerHTML = '<div style="max-width:min(400px,calc(100vw - 72px));padding:24px;border-radius:14px;border:1.5px solid #c8a872;background:#fbf3df;color:#3b2c1c;font:17px/1.6 var(--font);text-align:center">森林没有加载好，可能是网断了一下。<br><button style="min-height:44px;margin-top:14px;padding:9px 22px;border:0;border-radius:12px;background:#2f5a3e;color:#fff;font:600 17px/1.4 var(--font);cursor:pointer">重新加载</button></div>';
+    d.querySelector('button')!.onclick = () => location.reload(); document.body.appendChild(d);
   }
 }

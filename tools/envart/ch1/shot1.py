@@ -12,7 +12,7 @@ async def load(pg,url):
   t=time.time(); errs=[]; pg.on("pageerror",lambda e: errs.append(str(e)[:300])); pg.on("console",lambda m: errs.append(m.text[:300]) if m.type=="error" else None)
   await pg.goto(url); await pg.evaluate("localStorage.clear()")
   await pg.add_init_script("window.__qhdManual=true; window.__qhdFixedDt=1/30;"); await pg.reload()
-  await pg.wait_for_function("()=>window.__qhd&&__qhd.manifest&&(!/ch1env=new/.test(location.search)||__qhd.ch1env)",timeout=1500000); print("manifest %.0fs"%(time.time()-t),flush=True)
+  await pg.wait_for_function("()=>window.__qhd&&__qhd.manifest&&(/ch1env=old|env_manifest=/.test(location.search)||__qhd.ch1env)",timeout=1500000); print("manifest %.0fs"%(time.time()-t),flush=True)
   await asyncio.sleep(4); await pg.wait_for_selector("#start:not([disabled])",state="attached"); await pg.evaluate("document.getElementById('start').click()"); await asyncio.sleep(1)
   await pg.evaluate("__qhd.game.noSave=true; __qhd.game.openGate(true); window.__qhdNoRender=true; for(let i=0;i<60;i++)__qhdStep(); window.__qhdNoRender=false")
   await pg.add_style_tag(content="body>*:not(#view):not(script){visibility:hidden!important} #view{visibility:visible!important}")
