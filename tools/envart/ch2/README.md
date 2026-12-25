@@ -1,6 +1,6 @@
 # 第二章美术资源怎么重新生成
 
-环境变量：`OUT` = 中间产物目录（默认 `/home/claude/w`），`KTX` = 装了 `ktx2-encoder@0.6.0` 的目录。
+环境变量：`OUT` = 中间产物目录（默认 `/home/claude/w`），`KTX` = 装了 `ktx2-encoder` 的目录（仓库根目录 `npm i` 过就行）。
 先按上一级 README 跑好公用的 `tiles.py`、`rocks_hi.py`、`veg.py`，再依次：
 
 1. `terrain.py` 地形
