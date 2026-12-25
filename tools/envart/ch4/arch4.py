@@ -13,8 +13,8 @@ def pane(g,P,r,n=None,brk=.07,ao=1.,shard=False):
     if r.random()<.45 and not shard: return
     c=sum(P)/4
     for i in range(4):
-      if r.random()<(.12 if shard else .35): continue
-      a,b=P[i],P[(i+1)%4]; q=(a+b)/2+(c-(a+b)/2)*r.uniform(.25,.75)+(b-a)*r.uniform(-.3,.3); T=np.array([a,b,q]); m=nz(np.cross(b-a,q-a)); g.add(T,m,[(0,1),(1,1),(.5,.4)],[ao,0,r.random(),0],[[0,1,2]])
+      if r.random()<(.04 if shard else .35): continue
+      a,b=P[i],P[(i+1)%4]; q=(a+b)/2+(c-(a+b)/2)*r.uniform(.45 if shard else .25,1.05 if shard else .75)+(b-a)*r.uniform(-.3,.3); T=np.array([a,b,q]); m=nz(np.cross(b-a,q-a)); g.add(T,m,[(0,1),(1,1),(.5,.4)],[ao,0,r.random(),0],[[0,1,2]])
     return
   quad(g,P,n,(0,0,1,1),ao=ao,rnd=r.random())
 inhall=lambda p:abs(p[0])<5.45 and p[2]>24
@@ -45,9 +45,9 @@ def dome():
       if not main and j>=6: break
       p,q=dp(a0,LV[j]),dp(a0,LV[j+1]); 
       if inH((p+q)/2,.93) and k!=20: 
-        d=q-p; w_=.22 if main else .08
-        if not inH(p,.93): bar(b,p,p+d*.32,w_,w_*1.3,up=nd(a0,LV[j])); bar(b,p+d*.32,p+d*r.uniform(.5,.75)+V(r.normal(0,.2),-r.uniform(.5,1.1),r.normal(0,.2)),w_*.9,w_*1.1,up=nd(a0,LV[j]))
-        elif not inH(q,.93): bar(b,q,q-d*.30,w_,w_*1.3,up=nd(a0,LV[j])); bar(b,q-d*.30,q-d*r.uniform(.45,.7)+V(r.normal(0,.2),-r.uniform(.4,1.),r.normal(0,.2)),w_*.9,w_*1.1,up=nd(a0,LV[j]))
+        d=q-p; w_=.24 if main else .12
+        if not inH(p,.93): bar(b,p,p+d*.32,w_,w_*1.3,up=nd(a0,LV[j])); bar(b,p+d*.32,p+d*r.uniform(.45,.65)+V(r.normal(0,.4),-r.uniform(.9,2.1),r.normal(0,.4)),w_*.9,w_*1.1,up=nd(a0,LV[j]))
+        elif not inH(q,.93): bar(b,q,q-d*.30,w_,w_*1.3,up=nd(a0,LV[j])); bar(b,q-d*.30,q-d*r.uniform(.40,.6)+V(r.normal(0,.4),-r.uniform(.8,1.9),r.normal(0,.4)),w_*.9,w_*1.1,up=nd(a0,LV[j]))
         continue
       bar(b,p,q,.30 if main else .10,.38 if main else .14,up=nd(a0,LV[j]),caps=False)
     for j in range(1,10):

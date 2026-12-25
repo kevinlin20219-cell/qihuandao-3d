@@ -44,7 +44,15 @@ scatter('mush',40,((up|J)&(dw>.4))*1.,1.,2.,1.2)
 for k in range(5): scatter(f'rock{k}',9,(J&(dw>1))*1.,.35,.9,2.2,dy=-.16,against=ag)
 # 穹顶上垂下来的藤：沿着主肋挂，花圃上方不低于 5 米，栈桥上方不低于 6.6 米；靠近圆墙的更密
 n=0; HG=[]
-while n<74:
+from arch4 import HOLES
+for x0,z0,R_ in HOLES:                                                    # 破洞口上：外面的粗藤一大把一大把灌进来
+  m_=int(R_*2.6)
+  for j in range(m_):
+    a=j/m_*6.283+R.normal(0,.10); x,z=x0+np.cos(a)*R_*1.0,z0+np.sin(a)*R_*1.0
+    if np.hypot(x+5.2,z-3)>28.6: continue
+    y=domeY(x,z)-.05; need=6.7 if at(du,x,z)<1.4 else 5.4 if at(inw,x,z) else 2.0; s_=min(R.uniform(1.0,2.5) if j%3 else R.uniform(2.0,3.0),(y-need)/3.6)
+    if s_>.45: own(['hang_c','hang'][j%2],x,z,y,a+1.57,s_); HG.append((x,z))
+while n<44:
   k=int(R.integers(24)); a=k*np.pi/12+R.normal(0,.012); r_=29.5*np.cos(R.uniform(.03,.92)**1.15*np.pi/2*.9025); x,z=-5.2+np.cos(a)*r_,3+np.sin(a)*r_; y=domeY(x,z)-.12; s_=R.uniform(.9,1.9)
   if np.hypot(x+10.6,z-7)<6.3 or np.hypot(x+22.8,z+6.6)<6.0 or np.hypot(x-9.5,z-15)<3.4 or (abs(x)<5.8 and z>24) or any(np.hypot(x-p,z-q)<1.5 for p,q in HG): continue
   need=6.7 if at(du,x,z)<1.4 else 5.2 if at(inw,x,z) else 2.2; s_=min(s_,(y-need)/3.6)

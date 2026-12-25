@@ -10,6 +10,16 @@ def tone(x,y,w,h,m):  # 温室里的绿更鲜一点、偏暖；只动绿的像�
 for q in((0,0,1,1),(1,0,1,1),(1,1,1,1),(3,1,1,1),(2,1,1,1),(0,1,1,2)): tone(*q,(1.10,1.06,.80))
 def clear(x,y,w,h): im[y:y+h,x:x+w]=0; al[y:y+h,x:x+w]=0
 clear(2*CL,0,CL,CL); clear(CL,2*CL,2*CL,CL); clear(3*CL,3*CL+256,CL,160)
+clear(2*CL,3*CL,CL,CL); q_=np.random.default_rng(83)
+for k in range(30):                                                       # 底下的小枝和叶子，有几片伸到外面
+  th=q_.random()*6.283; rr=q_.uniform(60,190); x,y=256+rr*np.cos(th),256+rr*np.sin(th); a=th+q_.normal(0,.5); l=q_.uniform(48,74); x-=np.cos(a)*l*.4; y-=np.sin(a)*l*.4
+  if 8<x+np.cos(a)*l<504 and 8<y+np.sin(a)*l<504: leaf(x,y,a,l,q_.uniform(20,28),hexc(['#4f8436','#699c42','#3f7030'][k%3]),2*CL,3*CL,bend=q_.uniform(-.4,.4))
+PT=[]
+for _ in range(400):
+  th=q_.random()*6.283; rr=196*np.sqrt(q_.random())*(.80+.20*np.sin(th*3+1.2)); R_=q_.uniform(34,50); x,y=256+rr*np.cos(th),256+rr*np.sin(th)
+  if len(PT)<27 and min(x,y)-R_>6 and max(x,y)+R_<506 and all(np.hypot(x-a,y-b)>(R_+c)*.66 for a,b,c in PT): PT.append((x,y,R_))
+for x,y,R_ in sorted(PT,key=lambda t:t[2]):
+  c=['#e879a6','#f29abf','#f7b9d2','#dd6496'][q_.integers(4)]; ph=q_.random()*6; bloom(x+2,y+4,R_*1.10,5,'#9c3a64','#9c3a64',2*CL,3*CL,w=.80,ph=ph,dark=.9); bloom(x,y,R_,5,c,'#fff0a8',2*CL,3*CL,w=.74,ph=ph,dark=.90)
 r=np.random.default_rng(41)
 def soft(x,y,w,h,k,sg):  # 叶脉太硬：和自己的模糊版混一混（只在叶子里头混，不碰透明边）
   g=np.s_[y:y+h,x:x+w]; A_=al[g][...,None]; B_=cv2.GaussianBlur(im[g]*A_,(0,0),sg)/np.maximum(cv2.GaussianBlur(al[g],(0,0),sg)[...,None],.05); im[g]=np.where(A_>.02,im[g]*(1-k)+np.clip(B_,0,1)*k,im[g])

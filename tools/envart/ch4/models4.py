@@ -114,10 +114,14 @@ def crot(seed,n=9):
   for k in range(3): tube(b,[[0,-.05,0],[np.cos(k*2.1)*.12,.45,np.sin(k*2.1)*.12]],[.03,.02],4,BARK)
   return b
 def boug(seed,W=1.5,H=2.4,n=22):
-  """三角梅：贴墙往下泻的一大片玫红花"""
-  r=rg(seed); b=B()
-  for k in range(n):
-    t=(k+.5)/n; y=H*(1-t*.92); x=r.normal(0,.34*W*(.5+.6*t)); n_=nz(V(r.normal(0,.25),.35+r.normal(0,.2),1)); pk=r.random()<.62; card(b,(x,y,.12+r.uniform(0,.16)),n_,[r.normal(0,.4),1,0],r.uniform(.50,.80),r.uniform(.50,.80),CELL(2,3) if pk else BU[0],nz(V(x*.3,.6,1)),[.80+.2*(1-t),.14,r.random(),.7 if pk else 1],.07)
+  """三角梅：几根枝条从上面拱下来，枝条上一簇簇花、花之间是叶子"""
+  r=rg(seed); b=B(); u,v=sw(4)
+  for k in range(max(3,n//6)):
+    x0=r.normal(0,.22*W); x1=x0+r.choice([-1,1])*r.uniform(.25,.7)*W*.6; P=smooth([[x0*.4,-.05 if k%2 else H*.2,.05],[x0,H*.55,.10],[(x0+x1)/2,H*r.uniform(.86,1.),.22],[x1,H*r.uniform(.45,.75),.32],[x1*1.12,H*r.uniform(.12,.4),.30]],4); tube(b,P,np.linspace(.028,.008,len(P)),4,(u,v,u,v),ao=np.full(len(P),.75))
+    for i,p in enumerate(P[3:]):
+      t=i/(len(P)-4); m=2 if t>.3 else 1
+      for c in range(m):
+        pk=(i+c+k)%3!=0 and t>.18; s_=r.uniform(.30,.52) if pk else r.uniform(.34,.55); n_=nz(V(r.normal(0,.4),.30+r.normal(0,.3),1)); card(b,p+V(r.normal(0,.10),r.normal(0,.09),r.uniform(.02,.12)),n_,[r.normal(0,.9),1,0],s_,s_,CELL(2,3) if pk else BU[0],nz(V(p[0]*.3,.6,1)),[.74+.26*(p[1]/H),.14,r.random(),.7 if pk else 1],.06)
   return b
 def cactus(b,o,h,r0,ribs=10,s=60,fl=True,seed=0):
   """一根有棱的仙人柱：棱用正反面深浅做出来"""
@@ -278,8 +282,8 @@ def drawer4():
   b=B(); r=rg(12); W=9.2; H=2.02; boxc(b,(0,H/2,-.12),(W,H,.30),WOOD,m=1.3,ao=.7)
   for k in range(3):
     for i in range(6):
-      x=-3.75+i*1.5; y=.50+k*.60; beam(b,(x-.68,y,.10),(x+.68,y,.10),.10,.50,k=int(r.integers(4)),ao=r.uniform(.88,1.12)); 
-      for s_ in(-1,1): beam(b,(x-.60,y+s_*.17,.165),(x+.60,y+s_*.17,.165),.03,.05,k=1,ao=.8)
+      x=-3.75+i*1.5; y=.50+k*.60; bar(b,(x-.68,y,.10),(x+.68,y,.10),.10,.50,s=VERD if (i+k)%2 else TEALL,ao=r.uniform(.88,1.06)); 
+      for s_ in(-1,1): bar(b,(x-.60,y+s_*.17,.165),(x+.60,y+s_*.17,.165),.03,.04,s=CREAM,ao=.95)
       quad(b,[V(x-.20,y+.0,.156),V(x+.20,y+.0,.156),V(x+.20,y+.13,.156),V(x-.20,y+.13,.156)],V(0,0,1),None,WHITE,.95); c=[ORG,LEAFM,PINK,YEL,2,WATER_][(i*2+k)%6]; blob(b,(x,y+.065,.165),(.045,.045,.012),c,1,8,6); ring_=np.linspace(np.pi,2*np.pi,7); u,v=sw(BRASS); tube(b,np.stack([x+np.cos(ring_)*.10,y-.06+np.sin(ring_)*.08,np.full(7,.20)],1),np.full(7,.018),5,(u,v,u,v))
   bar(b,(-W/2-.08,H+.04,-.08),(W/2+.08,H+.04,-.08),.50,.09,s=2,cell=WOOD); bar(b,(-W/2-.04,.10,-.06),(W/2+.04,.10,-.06),.44,.22,s=2,cell=WOOD,ao=.7)
   for i in range(7): bar(b,(-4.5+i*1.5,.2,.13),(-4.5+i*1.5,H,.13),.09,.06,up=(0,0,1),s=4,cell=WOOD)
@@ -294,12 +298,12 @@ def tray4(alive=0):
   b=B(); r=rg(3+alive); 
   for x in(-1,1): boxc(b,(x*.60,.33,0),(.14,.70,.74),WOOD,m=.9,ao=.85)
   beam(b,(-.72,.68,0),(.72,.68,0),.82,.06,k=1); beam(b,(-.6,.22,0),(.6,.22,0),.5,.05,k=2,ao=.6)
-  for z in(-.30,.30): bar(b,(-.62,.76,z),(.62,.76,z),.04,.11,s=2,cell=WOOD)
-  for k in range(6): bar(b,(-.61+k*.244 if k in(0,5) else -.55+k*.22,.76,-.30),(-.61+k*.244 if k in(0,5) else -.55+k*.22,.76,.30),.035,.10,s=2,cell=WOOD)
+  for z in(-.30,.30): bar(b,(-.62,.76,z),(.62,.76,z),.045,.12,s=CREAM)
+  for k in range(6): bar(b,(-.61+k*.244 if k in(0,5) else -.55+k*.22,.76,-.30),(-.61+k*.244 if k in(0,5) else -.55+k*.22,.76,.30),.035,.10,s=CREAM)
   quad(b,[V(-.6,.735,.3),V(.6,.735,.3),V(.6,.735,-.3),V(-.6,.735,-.3)],V(0,1,0),None,SOIL,.8)
   for j in range(5):
     if alive and j==2: continue
-    x=-.44+j*.22; blob(b,(x,.77,r.uniform(-.05,.05)),(.055,.035,.075),[2,18,14][j%3],1,9,6); bar(b,(x-.02,.79,.02),(x+.03,.79,-.03),.012,.012,s=DARK)
+    x=-.44+j*.22; blob(b,(x,.77,r.uniform(-.05,.05)),(.072,.05,.095),[CLOTHL,ORG,CLOTHL][j%3],1,10,7); bar(b,(x-.02,.79,.02),(x+.03,.79,-.03),.012,.012,s=DARK)
   return b
 def seed4(): b=B(); blob(b,(0,0,0),(.062,.05,.088),CLOTHL,1,12,8); blob(b,(0,.012,.0),(.05,.048,.06),ORG,1,10,7); pipe(b,smooth([[0,.03,-.08],[0,.07,-.11],[.02,.09,-.10]],4),.008,LEAFL,5); return b
 def nurs4():
@@ -378,9 +382,14 @@ def handle4(): b=B(); rope(b,(0,.42,0),(0,.05,0),0,.018); blob(b,(0,-.02,0),(.06
 def latch4():
   b=B(); rod(b,(-.78,0,0),(.78,0,0),.075,BRASS,10); blob(b,(-.80,0,0),(.12,.12,.12),BRASS,1,10,8); blob(b,(.80,0,0),(.12,.12,.12),BRASS,1,10,8); [boxc(b,(x,0,-.02),(.12,.26,.2),IRON,m=2.) for x in(-.35,.35)]; bar(b,(0,-.02,.02),(0,-.34,.06),.10,.07,s=RED); return b
 def leaf1(seed=0):
-  """一堆枯叶"""
-  b=B(); r=rg(seed)
-  for k in range(46): a=k*2.4; q=.42*np.sqrt(r.random()); y=.05+.34*(1-q/.46)*r.random(); s=r.uniform(.10,.17); c=V(np.cos(a)*q,y,np.sin(a)*q); n_=nz(V(r.normal(0,.6),1,r.normal(0,.6))); e=nz(np.cross(n_,dirv(r.random()*6.28))); f=np.cross(n_,e); P=[c-e*s,c+f*s*.5-e*s*.1,c+e*s,c-f*s*.5-e*s*.1]; b.add(P,n_,np.tile(sw([10,ORG,3,18,BRICK,4][k%6]),(4,1)),[r.uniform(.6,1.),.03,.5,0],[[0,1,2],[0,2,3]])
+  """一堆枯叶：一片片尖头带中脉的叶子叠起来"""
+  b=B(); r=rg(seed); C=[(BRASSD,CLOTH),(BRICK,TERRA),(CLOTH,CLOTHL),(BRASSD,ORG),(SOIL,BRASSD),(MOSS,LEAFM)]
+  for k in range(34):
+    a=k*2.4; q=.44*np.sqrt(r.random()); y=.04+.30*(1-q/.48)*r.random(); L=r.uniform(.24,.36); w=L*r.uniform(.22,.30); c=V(np.cos(a)*q,y,np.sin(a)*q); up=nz(V(r.normal(0,.45),1,r.normal(0,.45))); e=nz(np.cross(up,dirv(r.random()*6.28))); sd=np.cross(up,e); s0,s1=C[int(r.choice(6,p=[.26,.22,.20,.14,.12,.06]))]; cu=r.uniform(.15,.5)
+    for g in(-1,1):
+      P=[]; [P.extend([c+e*L*(t-.5),c+e*L*(t-.5)+sd*g*w*ww+up*cu*w*ww]) for t,ww in zip((0,.25,.55,.8,1.),(.03,.85,1.,.55,0.))]; I=[]
+      for n_ in range(4): I+=[[2*n_,2*n_+2,2*n_+1],[2*n_+1,2*n_+2,2*n_+3]]; I+=[[2*n_,2*n_+1,2*n_+2],[2*n_+1,2*n_+3,2*n_+2]]
+      b.add(np.array(P),nz(up-sd*g*cu),np.tile(sw(s0 if g<0 else s1),(10,1)),np.tile([[.66,.02,.5,0],[r.uniform(.8,1.),.02,.5,0]],(5,1)),I)
   return b
 def doorL(m=1):
   """正门的一扇（宽 1.5 高 2.75，轴在 x=0，往 +x 方向伸）：铁框、圆拱窗格、压花铁板；两根老藤沿着门框爬"""
@@ -509,7 +518,7 @@ def dvine(seed=61):
   b=B(); r=rg(seed); u,v=sw(14); hole=lambda p:any(np.hypot(p[0]-x,p[2]-z)<R_*1.05 for x,z,R_ in HOLES)
   for k in range(24):
     if r.random()<.10: continue
-    a0=k*np.pi/12+r.normal(0,.01); T1=r.uniform(.16,.62)*(1.25 if .6<a0<2.6 else 1.); w0=r.uniform(.6,1.15); n=int(T1*46); w_=r.uniform(-.03,.03)
+    a0=k*np.pi/12+r.normal(0,.01); T1=r.uniform(.14,.36)*(1.2 if .6<a0<2.6 else 1.); w0=r.uniform(.6,1.15); n=int(T1*46); w_=r.uniform(-.03,.03)
     if abs(dp(a0,0)[0])<6 and dp(a0,0)[2]>20: continue
     P=[]
     for i in range(n+1):
@@ -517,7 +526,7 @@ def dvine(seed=61):
       if hole(p): break
       P.append(p)
     if len(P)<4: continue
-    tube(b,P,np.linspace(.055,.016,len(P)),4,(u,v,u,v))
+    tube(b,P,np.linspace(.085,.022,len(P)),4,(u,v,u,v))
     for i,p in enumerate(P):
       q=i/len(P); t=T1*i/n; n0=nz(nd(a0,t)); tg=nz(P[min(i+1,len(P)-1)]-P[max(i-1,0)]); sd=np.cross(tg,n0)
       for c in range(max(2,int(3.4*(1-.5*q)+r.random()))): s_=r.uniform(.62,1.10)*(1-.35*q); o=p+sd*np.clip(r.normal(0,w0*(1-.85*q)),-1.5,1.5)+n0*r.uniform(.02,.16); z=r.random(); nn=nz(n0+r.normal(0,.20,3)); card(b,o,nn,nz(tg+sd*r.uniform(-.9,.9)),s_,s_,BU[0] if z<.5 else OA[0] if z<.72 else OA[1] if z<.86 else FB[0],nz(n0+V(0,.35,0)),[r.uniform(.80,1.),.10,r.random(),1],.10)

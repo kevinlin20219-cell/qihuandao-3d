@@ -27,7 +27,7 @@ const CFG: EnvCfg = {
   },
 };
 /** 各区自己的色调：西边蕨庭偏冷偏暗，种子库偏暖 */
-const ZONE = `\nvec3 zone4(vec2 p) { float in4 = 1. - smoothstep(29., 30.2, length(p - vec2(-5.2, 3.))); float w = in4 * smoothstep(-17.2, -20., p.x), s = step(13.9, p.x) * step(p.x, 24.3) * step(-4.3, p.y) * step(p.y, 8.3); float ea = in4 * smoothstep(14.1, 16.5, p.x) * (1. - s); return mix(vec3(1.), vec3(.50, .76, .84), w) * mix(vec3(1.), vec3(1.26, 1.0, .64), s) * mix(vec3(1.), vec3(1.20, 1.02, .58), ea); }`;
+const ZONE = `\nvec3 zone4(vec2 p) { float in4 = 1. - smoothstep(29., 30.2, length(p - vec2(-5.2, 3.))); float w = in4 * smoothstep(-17.2, -20., p.x), s = step(13.9, p.x) * step(p.x, 24.3) * step(-4.3, p.y) * step(p.y, 8.3); float ea = in4 * smoothstep(14.1, 16.5, p.x) * (1. - s); return mix(vec3(1.), vec3(.50, .76, .84), w) * mix(vec3(1.), vec3(1.12, 1.02, .78), s) * mix(vec3(1.), vec3(1.20, 1.02, .58), ea); }`;
 /** 上了漆的铁（模型 A 通道 0.2）：漆皮斑驳处露出锈，朝上、靠下的地方长青苔 */
 const RUST = `diffuseColor.rgb *= zone4(vWP.xz);
   if (vC.a > .1 && vC.a < .3) { float r1 = texture2D(tD1, vec2(vWP.x + vWP.z, vWP.y) * .17).g, r2 = texture2D(tD1, vec2(vWP.x - vWP.z * .7, vWP.y * 1.3) * .83).g; float ru = smoothstep(.54, .66, r1 * .55 + r2 * .45); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.27, .105, .038), vec3(.13, .055, .028), r2), ru * .72); float mo = smoothstep(.45, .61, r1 * .4 + r2 * .6 + .10 * smoothstep(1.6, 0., vWP.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.11, .165, .035), mo * (1. - ru) * .60); }`;

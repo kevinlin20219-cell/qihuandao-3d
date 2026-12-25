@@ -53,12 +53,12 @@ export class Seeds implements Part {
   }
   q() {
     const P = this.P, s = P.s; if (s.stage !== 'seed' || P.g.active !== 'beibei') return false; const k = TRAYS.findIndex((p) => P.dist(p) < 1.7); if (k < 0) return false;
-    this.ring.position.set(TRAYS[k][0], 0.95, TRAYS[k][1]); this.ringT = 0; (this.ring.material as THREE.MeshBasicMaterial).color.setHex(k === ALIVE ? 0x8fffb0 : 0x9ab0b8); if (!s.felt.includes(k)) s.felt.push(k); P.save(); P.progress();
+    this.ring.position.set(TRAYS[k][0], 0.06, TRAYS[k][1]); this.ringT = 0; (this.ring.material as THREE.MeshBasicMaterial).color.setHex(k === ALIVE ? 0x8fffb0 : 0x9ab0b8); if (!s.felt.includes(k)) s.felt.push(k); P.save(); P.progress();
     if (k === ALIVE) { P.bag(); P.now('beibei', '……这一颗，里面有一点点在动。', 2.6); P.then('youyou', '（玻璃外面）我看得见抽屉上的字：「旅行树」！', 2.6); P.then('jiashuo', '它还活着！要怎么让它发芽呢？', 2.2); P.then('beibei', '桌上有四杯豆子，我们先试试，别伤到它。', 2.6); } else P.now('beibei', ['泡得软软的……没有动静了。', '这一盘也没有。它们在水里泡太久了。'][k] ?? '没有动静。', 2.2);
     return true;
   }
   anim(dt: number, t: number) {
-    const P = this.P, s = P.s, after = P.past('plant'); this.ringT += dt; this.ring.visible = this.ringT < 2.4; if (this.ring.visible) this.ring.scale.setScalar(0.6 + (this.ringT % 0.8) * 1.6);
+    const P = this.P, s = P.s, after = P.past('plant'); this.ringT += dt; this.ring.visible = this.ringT < 2.4; if (this.ring.visible) this.ring.scale.setScalar(1.7 + (this.ringT % 0.8) * 1.5);
     this.seed.visible = !s.felt.includes(ALIVE) && !P.past('seed'); this.bell.visible = s.stage === 'plant' && s.pot; this.bell.rotation.y += this.bellT >= 0 && this.bellT < 1.6 ? dt * 8 : 0;
     this.light += ((after ? 1 : 0) - this.light) * Math.min(1, dt * 1.4); this.cloth.scale.x = Math.max(0.12, 1 - this.light * 0.88); this.cloth.position.x = NURSERY[0] - this.light * 2.2; const lit = after && this.carry < 12; (this.beam.material as THREE.MeshBasicMaterial).opacity = lit ? this.light * 0.09 : 0; this.beam.visible = lit;
     this.green += ((after ? 1 : 0) - this.green) * Math.min(1, dt * 0.9); this.leaf.color.setHex(0xd8cf6a).lerp(new THREE.Color(0x58b048), this.green); this.leaf.emissive.setHex(0x3a3408).lerp(new THREE.Color(0x124010), this.green);
