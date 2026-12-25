@@ -10,18 +10,18 @@ const V = THREE.Vector3, SW_Y = 2.1, NUM = ['1 号灯', '2 号灯', '3 号灯'];
 interface Relay { phase: 'count' | 'leg'; t: number; beat: number; k: number; pressed: boolean; first: number }
 export class Tower implements Part {
   stages: Part['stages'] = ['lamps', 'spirit', 'done'];
-  relay: Relay | null = null; private lamps: { bulb: THREE.Mesh; bowl: THREE.Mesh; beam: THREE.Mesh; on: number }[]; private boards: THREE.Mesh[]; private spirit: THREE.Group; private sT = -1; private bench: { bowl: THREE.Mesh; flat: THREE.Mesh }; private lost = 0;
+  relay: Relay | null = null; lamps: { bulb: THREE.Mesh; bowl: THREE.Mesh; beam: THREE.Mesh; on: number }[]; benchLamp: THREE.Mesh; boards: THREE.Mesh[]; spirit: THREE.Group; private sT = -1; bench: { bowl: THREE.Mesh; flat: THREE.Mesh }; private lost = 0;
   /** 三盏灯从开球到全亮用了几秒（测试看 5 秒内） */
   took = 0;
   constructor(private P: Ch3Play) {
     this.lamps = LAMPS.map(([x, z], i) => {
       P.box(x, 0.9, z, 0.3, 1.8, 0.3, 0x7a7f86); P.col(x, 1, z, 0.4, 2, 0.4); P.box(x, SW_Y, z + 0.18, 0.5, 0.5, 0.06, 0xd84a3a, 0x6a1a10); const to = SPIRIT[i], yaw = Math.atan2(to[0] - x, to[1] - z);
-      const bulb = P.mesh(new THREE.SphereGeometry(0.28, 14, 10), P.std(0xfff0c0, 0xffd070, 0.25), x, 2.65, z), bowl = P.mesh(new THREE.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), P.track(new THREE.MeshStandardMaterial({ color: 0xcfe6ee, metalness: 0.6, roughness: 0.3, side: THREE.DoubleSide, emissive: 0x4a6a78, emissiveIntensity: 0.4 })), x - Math.sin(yaw) * 0.12, 2.65, z - Math.cos(yaw) * 0.12); bowl.rotation.set(-Math.PI / 2, 0, 0); bowl.rotation.order = 'YXZ'; bowl.rotation.y = yaw; bowl.visible = false;
-      const len = 12, bg = new THREE.ConeGeometry(1.1, len, 18, 1, true); bg.translate(0, -len / 2, 0); bg.rotateX(-Math.PI / 2); const beam = P.mesh(bg, P.track(new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })), x, 2.65, z); beam.rotation.y = yaw; beam.visible = false;
+      const bulb = P.mesh(new THREE.SphereGeometry(0.28, 14, 10), P.std(0x9a8c6a, 0xffd070, 0.25), x, 2.65, z), bowl = P.mesh(new THREE.SphereGeometry(0.5, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), P.track(new THREE.MeshStandardMaterial({ color: 0xcfe6ee, metalness: 0.6, roughness: 0.3, side: THREE.DoubleSide, emissive: 0x4a6a78, emissiveIntensity: 0.4 })), x - Math.sin(yaw) * 0.12, 2.65, z - Math.cos(yaw) * 0.12); bowl.rotation.set(-Math.PI / 2, 0, 0); bowl.rotation.order = 'YXZ'; bowl.rotation.y = yaw; bowl.visible = false;
+      const len = 12, bg = new THREE.ConeGeometry(1.1, len, 40, 1, true); bg.translate(0, -len / 2, 0); bg.rotateX(-Math.PI / 2); const beam = P.mesh(bg, P.track(new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })), x, 2.65, z); beam.rotation.y = yaw; beam.visible = false;
       return { bulb, bowl, beam, on: 0 };
     });
     // 实验台：一盏小灯、三块木牌
-    P.box(BENCH[0] + 1.6, 0.4, BENCH[1], 5, 0.8, 0.9, 0x8a6a48); P.col(BENCH[0] + 1.6, 0.5, BENCH[1], 5, 1, 0.9); P.mesh(new THREE.SphereGeometry(0.12, 10, 8), P.glow(0xffe6a0), BENCH[0] - 0.4, 1.05, BENCH[1]); this.boards = [0.9, 2.3, 3.7].map((d) => P.box(BENCH[0] - 0.4 + d, 1.05, BENCH[1], 0.06, 0.5, 0.5, 0x7a6a4a, 0xffd060));
+    P.box(BENCH[0] + 1.6, 0.4, BENCH[1], 5, 0.8, 0.9, 0x8a6a48); P.col(BENCH[0] + 1.6, 0.5, BENCH[1], 5, 1, 0.9); this.benchLamp = P.mesh(new THREE.SphereGeometry(0.12, 10, 8), P.glow(0xffe6a0), BENCH[0] - 0.4, 1.05, BENCH[1]); this.boards = [0.9, 2.3, 3.7].map((d) => P.box(BENCH[0] - 0.4 + d, 1.05, BENCH[1], 0.06, 0.5, 0.5, 0x7a6a4a, 0xffd060));
     this.bench = { flat: P.box(BENCH[0] - 0.7, 1.05, BENCH[1], 0.04, 0.5, 0.5, 0xcfe6ee, 0x4a6a78), bowl: P.mesh(new THREE.SphereGeometry(0.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), P.track(new THREE.MeshStandardMaterial({ color: 0xcfe6ee, side: THREE.DoubleSide, emissive: 0x4a6a78 })), BENCH[0] - 0.5, 1.05, BENCH[1]) }; this.bench.bowl.rotation.z = Math.PI / 2; this.show(-1);
     // 湖灵：一只大水母
     const g = this.spirit = new THREE.Group(); g.name = 'ch3_spirit'; P.root.add(g); P.mesh(new THREE.SphereGeometry(1.5, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), P.track(new THREE.MeshStandardMaterial({ color: 0xb8a8ff, emissive: 0x8a78ff, emissiveIntensity: 0.9, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })), 0, 0, 0, g); const tm = P.std(0xcfc4ff, 0x9a88ff, 0.8); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; P.mesh(new THREE.CylinderGeometry(0.05, 0.02, 2.4, 5), tm, Math.cos(a) * 1.0, -1.1, Math.sin(a) * 1.0, g); }
@@ -84,7 +84,7 @@ export class Tower implements Part {
     if (this.lost > 0) return true; P.g.ui.clearLines(); P.progress(); this.relay = { phase: 'count', t: -0.3, beat: 0, k: 0, pressed: false, first: 0 }; return true;
   }
   anim(dt: number, t: number) {
-    const s = this.P.s; this.lamps.forEach((l) => { l.bowl.visible = s.backs; l.beam.visible = l.on > 0; const m = l.bulb.material as THREE.MeshStandardMaterial; m.emissiveIntensity = l.on ? 2.2 : ['lamps'].includes(s.stage) ? 0.5 : 0.05; (l.beam.material as THREE.MeshBasicMaterial).opacity = 0.14 + Math.sin(t * 2) * 0.03; });
+    const s = this.P.s; this.lamps.forEach((l) => { l.bowl.visible = s.backs; l.beam.visible = l.on > 0; const m = l.bulb.material as THREE.MeshStandardMaterial; m.emissiveIntensity = l.on ? 1.6 : ['lamps'].includes(s.stage) ? 0.5 : 0.05; (l.beam.material as THREE.MeshBasicMaterial).opacity = 0.14 + Math.sin(t * 2) * 0.03; });
     const g = this.spirit, bob = Math.sin(t * 1.2) * 0.18; if (this.sT >= 0 && this.sT < 90) { this.sT += dt; if (this.sT > 9) { this.sT = 99; this.openRoad(); this.P.progress(); } }
     if (this.sT < 0) g.position.set(-11.5 + Math.sin(t * 0.8) * 2.6, 0.5 + bob, -55 + Math.sin(t * 0.37) * 2); // 看不见路，一下一下撞向岸边
     else { const u = Math.min(1, this.sT / 8) * (SPIRIT.length - 1), i = Math.min(SPIRIT.length - 2, Math.floor(u)), f = u - i; g.position.set(SPIRIT[i][0] + (SPIRIT[i + 1][0] - SPIRIT[i][0]) * f, 0.5 + bob - Math.max(0, u - 2) * 3.4, SPIRIT[i][1] + (SPIRIT[i + 1][1] - SPIRIT[i][1]) * f); }

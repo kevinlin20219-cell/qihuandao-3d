@@ -5,6 +5,7 @@ import { LAKE, SHORE, type Ch3Play } from './chapter3_play';
 import { BOAT_E, CLUMPS, CREW, FISH, LANDING, ROUTE, SEATS, TABLE, TILT_OK, WATER_Y, type Seat, type XZ } from './ch3_layout';
 import type { Part, Step } from './ch3_state';
 import { balanceTest, boatSvg } from './ch3_tests';
+import { sitDrop } from './ch3_pose';
 
 const SEAT_AT: Record<Seat, [number, number]> = { front: [0, 1.25], back: [0, -1.25], left: [-0.62, 0], right: [0.62, 0] }; // 右、前
 const SEAT_NAME: Record<Seat, string> = { front: '船头', back: '船尾', left: '左边', right: '右边' };
@@ -13,7 +14,7 @@ const BEAT = 0.9, WORDS = ['三——', '二——', '停！'];
 interface Ride { d: number; u: number; v: number; k: number; phase: 'row' | 'call' | 'push' | 'wait'; t: number; beat: number; bump: number; told: boolean }
 export class Boat implements Part {
   stages: Part['stages'] = ['seat', 'cross'];
-  riding: Ride | null = null; private boat: THREE.Group; private fish: THREE.Group; private ring: THREE.Mesh; private roll = 0; private rollTo = 0; private seg: number[] = []; readonly len: number;
+  riding: Ride | null = null; boat: THREE.Group; fish: THREE.Group; ring: THREE.Mesh; private roll = 0; private rollTo = 0; private seg: number[] = []; readonly len: number;
   private pick: CharId | null = null; private c = { idle: 9, yaw: 0 };
   constructor(private P: Ch3Play) {
     let L = 0; for (let i = 1; i < ROUTE.length; i++) { const l = Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1]); this.seg.push(l); L += l; } this.len = L;
@@ -22,7 +23,7 @@ export class Boat implements Part {
     for (const k of SEATS) P.box(SEAT_AT[k][0], 0.2, -SEAT_AT[k][1], 0.55, 0.14, 0.4, 0xc99a62, 0, b); P.box(0, 0.9, -1.75, 0.08, 1.2, 0.08, 0x6a4a28, 0, b); P.mesh(new THREE.SphereGeometry(0.14, 10, 8), P.glow(0xffd98a), 0, 1.55, -1.75, b);
     // 小船模型（实验一）
     P.box(TABLE[0], 0.4, TABLE[1], 1.8, 0.8, 1.1, 0x8a6a48); P.col(TABLE[0], 0.5, TABLE[1], 1.8, 1, 1.1); P.box(TABLE[0], 0.88, TABLE[1], 1.2, 0.16, 0.8, 0x6fb0bc, 0x1a4a55); P.box(TABLE[0], 1.02, TABLE[1], 0.35, 0.14, 0.7, 0xb98a52, 0x3a2410);
-    for (const c of CLUMPS) for (let i = 0; i < 9; i++) { const p = this.at(c.d + (i % 3 - 1) * 0.5, c.u * 1.35 + (Math.floor(i / 3) - 1) * 0.4); P.mesh(new THREE.ConeGeometry(0.09, 1.7, 4), P.std(0x55784a, 0x14240f), p.x, 0.4, p.z); }
+    for (const c of CLUMPS) for (let i = 0; i < 9; i++) { const p = this.at(c.d + (i % 3 - 1) * 0.5, c.u * 1.35 + (Math.floor(i / 3) - 1) * 0.4); P.mesh(new THREE.ConeGeometry(0.09, 1.7, 4), P.std(0x55784a, 0x14240f), p.x, 0.4, p.z).name = 'ch3_clump'; }
     const f = this.fish = new THREE.Group(); f.name = 'ch3_fish'; P.root.add(f); const fm = P.std(0x7fe9ff, 0x46d8ff, 1.1); { const o = P.mesh(new THREE.SphereGeometry(1, 16, 10), fm, 0, 0, 0, f); o.scale.set(0.8, 0.5, 2.4); const tl = P.mesh(new THREE.ConeGeometry(0.8, 1.4, 4), fm, 0, 0, -2.7, f); tl.rotation.x = Math.PI / 2; tl.scale.set(1.2, 1, 0.3); }
     this.ring = P.mesh(new THREE.TorusGeometry(2.1, 0.07, 6, 40), P.glow(0x8ff0ff, 0.8), 0, WATER_Y + 0.06, 0); this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false; this.dock();
   }
@@ -85,7 +86,7 @@ export class Boat implements Part {
   private pose(t: number) {
     const R = this.riding!, P = this.P, p = this.at(R.d, R.u), f = this.dir(R.d), r = new THREE.Vector3(-f.z, 0, f.x), y = WATER_Y + 0.1 + Math.sin(t * 1.8) * 0.03, yaw = Math.atan2(f.x, f.z);
     this.boat.position.set(p.x, y, p.z); this.boat.rotation.set(0, Math.atan2(-f.x, -f.z), this.tilt() * 0.006 + Math.sin(t * 1.3) * 0.02, 'YXZ');
-    for (const k of SEATS) { const id = P.s.seats[k]; if (!id) continue; const [sx, sf] = SEAT_AT[k], a = P.g.actors[id]; a.teleport(P.W(p.x + r.x * sx + f.x * sf, p.z + r.z * sx + f.z * sf, y + 0.16), yaw); a.pose = id === 'tangtuan' && R.v > 0.3 ? 'push' : 'idle'; a.interWant = null; }
+    for (const k of SEATS) { const id = P.s.seats[k]; if (!id) continue; const [sx0, sf] = SEAT_AT[k], a = P.g.actors[id], sx = P.art?.ready ? sx0 * 0.76 : sx0; a.teleport(P.W(p.x + r.x * sx + f.x * sf, p.z + r.z * sx + f.z * sf, y + 0.16 - (P.art?.ready ? sitDrop(a) - 0.04 : 0)), yaw); a.pose = id === 'tangtuan' && R.v > 0.3 && !a.model ? 'push' : 'idle'; a.interWant = id === 'tangtuan' && P.art?.ready && Math.abs(R.v) > 0.3 ? 'row' : null; }
   }
   private camera(dt: number) { // 1.5 秒没动鼠标，镜头慢慢转到船头方向
     const cam = this.P.cam, R = this.riding!; if (!cam) return; if (Math.abs(cam.yaw - this.c.yaw) > 8e-4) this.c.idle = 0; else this.c.idle += dt;

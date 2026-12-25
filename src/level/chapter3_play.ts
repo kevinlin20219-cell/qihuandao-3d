@@ -10,6 +10,7 @@ import type { Ch3Shell } from './chapter3_shell';
 import { BROTHERS, CAMPFIRE, LANDING, OUDI, SPAWN, type XZ } from './ch3_layout';
 import { FRESH3, type Ch3Save, type Ch3Stage, type Part, type Step } from './ch3_state';
 import { applyNight, type NightLook } from './ch3_look';
+import { Ch3Art } from './ch3_art';
 import { Ball } from './ch3_ball';
 import { Lantern } from './ch3_lantern';
 import { Leaves } from './ch3_leaves';
@@ -23,7 +24,8 @@ import { buildHud, jumpList } from './ch3_hud';
 export const SHORE: CharId[] = ['tangtuan', 'hanhan', 'paipai'];
 export const LAKE: CharId[] = ['jiaxun', 'jiashuo'];
 const NEW: CharId[] = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'];
-interface Post { at: XZ; pose: 'push' | 'hold'; look?: XZ }
+/** inter = 有正式模型时做的整套动作（压泵 / 顶住……），没有这段动作的人就用 pose */
+export interface Post { at: XZ; pose: 'push' | 'hold'; look?: XZ; inter?: string | null }
 
 export class Ch3Play {
   root: THREE.Group; sh: Ch3Shell; s: Ch3Save; night: NightLook; ball: Ball;
@@ -31,9 +33,11 @@ export class Ch3Play {
   team: 'shore' | 'lake' = 'shore';
   /** 守岗位的人：换成别人操作时留在原地；自己走开 1.3 米就算离岗 */
   posts = new Map<CharId, Post>();
+  /** 领队这一帧要做的整套动作（各段每帧写一次） */
+  leadInter: string | null = null;
   private lastActive: Record<'shore' | 'lake', CharId> = { shore: 'tangtuan', lake: 'jiaxun' };
   private extras: Actor[] = []; private geos = new Set<THREE.BufferGeometry>(); private mats = new Set<THREE.Material>(); private cols = new Set<RAPIER.Collider>();
-  private hud: HTMLElement; private panelEl: HTMLDivElement | null = null; private lampMesh: THREE.Mesh; private beacon: THREE.Mesh; private beaconT = 0;
+  private hud: HTMLElement; private panelEl: HTMLDivElement | null = null; lampMesh: THREE.Mesh; private beacon: THREE.Mesh; private beaconT = 0;
   private stepNow: Step = 'kit'; private tier = 0; private idle = 0; private errs = 0; private lastObj = ''; private yaw0: number | null = 0;
   private fallT = 0; private fallen: Actor | null = null;
   lastHint: { step: Step; tier: number } | null = null;
@@ -45,11 +49,11 @@ export class Ch3Play {
     this.night = applyNight(this.root); this.ball = new Ball(this);
     this.lampMesh = new THREE.Mesh(this.track(new THREE.SphereGeometry(0.11, 12, 10)), this.glow(0xffcf7a)); this.root.add(this.lampMesh);
     this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true)), this.track(new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }))); this.beacon.position.y = 3; this.root.add(this.beacon);
-    for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 40)); g.actors[id] = a; this.extras.push(a); }
+    for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 40)); g.actors[id] = a; this.extras.push(a); (g as unknown as { loadCharModel?: (id: string) => void }).loadCharModel?.(id); } // 地址里没有模型就保持灰盒小人
     this.lantern = new Lantern(this); this.leaves = new Leaves(this); this.boat = new Boat(this); this.maze = new Maze(this); this.tower = new Tower(this);
     this.parts = [this.lantern, this.leaves, this.boat, this.maze, this.tower];
     this.hud = buildHud(this);
-    this.restore();
+    this.restore(); this.art = Ch3Art.start(this);
   }
 
   // ======================= 给各段用的小工具 =======================
@@ -57,7 +61,9 @@ export class Ch3Play {
   std(c: number, em = 0, k = 0.5) { return this.track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...(em ? { emissive: em, emissiveIntensity: k } : {}) })); }
   glow(c: number, opacity = 1) { return this.track(new THREE.MeshBasicMaterial({ color: c, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 })); }
   mesh(geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = this.root) { const o = new THREE.Mesh(this.track(geo), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = !(m as THREE.MeshBasicMaterial).isMeshBasicMaterial; parent.add(o); return o; }
-  box(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: number, em = 0, parent?: THREE.Object3D) { return this.mesh(new THREE.BoxGeometry(sx, sy, sz), this.std(c, em), x, y, z, parent); }
+  /** 灰盒方块：有正式美术时由 ch3_art.ts 全部藏起来（要留着的单独处理） */
+  gray: THREE.Mesh[] = []; art: Ch3Art | null = null;
+  box(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: number, em = 0, parent?: THREE.Object3D) { const o = this.mesh(new THREE.BoxGeometry(sx, sy, sz), this.std(c, em), x, y, z, parent); this.gray.push(o); return o; }
   col(x: number, y: number, z: number, sx: number, sy: number, sz: number) { const c = this.g.ph.box(this.W(x, z, y), { x: sx, y: sy, z: sz }); this.cols.add(c); return c; }
   W(x: number, z: number, y = 0.05) { return this.sh.world(x, y, z); }
   local(a: Actor = this.g.leader) { const O = this.sh.world(0, 0, 0), q = a.pos; return new THREE.Vector3(q.x - O.x, q.y, q.z - O.z); }
@@ -127,8 +133,8 @@ export class Ch3Play {
     if (!part.drive?.(dt, t, locked)) { this.walk(dt, this.maze.inside ? 0 : camYaw, locked); this.checkFalls(dt, part); }
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
-    for (const p of this.parts) p.anim(dt, t); this.ball.update(dt);
-    { const p = this.local(), y = g.leader.yaw, h = g.leader.def.height; this.night.lantern.position.set(p.x + Math.sin(y) * 0.5, p.y + h * 0.75, p.z + Math.cos(y) * 0.5); this.lampMesh.position.set(p.x + Math.cos(y) * 0.32, p.y + h * 0.42, p.z - Math.sin(y) * 0.32); }
+    for (const p of this.parts) p.anim(dt, t); this.ball.update(dt); this.art?.update(dt, t);
+    { const p = this.local(), y = g.leader.yaw, h = g.leader.def.height; const hi = this.art?.ready ? 1 : 0; /* 正式美术：光源抬高、放远一点，不把脸和旁边的人照得发白 */ this.night.lantern.position.set(p.x + Math.sin(y) * (0.5 + hi * 0.6), p.y + h * (0.75 - hi * 0.15) + hi * 1.35, p.z + Math.cos(y) * (0.5 + hi * 0.6)); if (hi) this.night.lantern.intensity *= 0.78; this.lampMesh.position.set(p.x + Math.cos(y) * 0.32, p.y + h * 0.42, p.z - Math.sin(y) * 0.32); }
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.4, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.tickHints(dt); this.showKeys();
     { const o = this.part().objective(this.part().step()); if (o !== this.lastObj) { g.ui.objective(o); this.lastObj = o; } }
@@ -142,7 +148,7 @@ export class Ch3Play {
     }
     const moving = wish.lengthSq() > 0; if (moving) wish.normalize();
     const speed = inp.down('ShiftLeft') || inp.down('ShiftRight') ? lead.def.run : lead.def.walk, lp = this.posts.get(g.active);
-    lead.pose = lp && !moving ? lp.pose : 'idle'; lead.interWant = null; lead.lockYaw = false; lead.pushMoving = false;
+    lead.pose = lp && !moving ? lp.pose : 'idle'; lead.interWant = lp && !moving && this.dist(lp.at) < 0.5 ? lp.inter ?? null : this.leadInter; this.leadInter = null; lead.lockYaw = false; lead.pushMoving = false;
     wish.multiplyScalar(locked ? 0 : speed); if (lp && !moving) { const p = this.W(...lp.at), dx = p.x - lead.pos.x, dz = p.z - lead.pos.z, d = Math.hypot(dx, dz); if (d > 0.1) wish.set(dx / d, 0, dz / d).multiplyScalar(Math.min(lead.def.walk, d * 5)); else if (lp.look) lead.faceTo(this.W(...lp.look)); } // 就位的人自己站到岗位正中
     lead.move(dt, wish, !locked && inp.pressed('Space') && !this.maze.inside);
     if (moving) this.leavePosts();
@@ -150,7 +156,7 @@ export class Ch3Play {
     for (const [id, a] of Object.entries(g.actors) as [CharId, Actor][]) {
       if (a === lead) continue; a.interWant = null; const p = this.posts.get(id);
       if (!g.squad.includes(id)) { const d = a.goal ? a.goal.clone().sub(a.pos) : null; if (d) d.y = 0; if (d && d.length() > 0.3) a.move(dt, d.normalize().multiplyScalar(a.def.run * 0.8), false); else { if (a.goal) a.holding = true; a.move(dt, new THREE.Vector3(), false); } a.pose = 'idle'; }
-      if (p) { a.pose = a.holding ? p.pose : 'idle'; if (p.look && a.holding) a.faceTo(this.W(...p.look)); }
+      if (p) { a.pose = a.holding ? p.pose : 'idle'; if (a.holding) a.interWant = p.inter ?? null; if (p.look && a.holding) a.faceTo(this.W(...p.look)); }
     }
   }
   private leavePosts() { const p = this.posts.get(this.g.active); if (p && this.dist(p.at) > 1.3) { this.unpost(this.g.active); this.now(this.g.active, '我先离开一下。', 1.4); } }
@@ -221,7 +227,7 @@ export class Ch3Play {
 
   // ======================= 释放 =======================
   dispose() {
-    this.closePanel(); this.hud.remove(); for (const p of this.parts) p.dispose?.();
+    this.closePanel(); this.hud.remove(); this.art?.dispose(); this.art = null; for (const p of this.parts) p.dispose?.();
     this.night.restore(); const g = this.g; g.ui.hold(null, 0); { const el = document.getElementById('holdbar'); if (el) el.style.top = '78px'; } g.ui.countEnd(); g.ui.bag([]); g.cinematic = null;
     if (this.cam && this.cam.dist > 5) this.cam.dist = 3.9;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();

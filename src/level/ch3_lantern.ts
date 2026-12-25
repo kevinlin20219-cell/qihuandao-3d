@@ -7,7 +7,7 @@ import type { Part, Step } from './ch3_state';
 const V = THREE.Vector3;
 export class Lantern implements Part {
   stages: Part['stages'] = ['lantern', 'meet'];
-  private kit: THREE.Group; private flies: THREE.Group[]; private lid: THREE.Mesh; private leg = 0; private kicked = false; private lidT = 0; private met = false;
+  kit: THREE.Group; flies: THREE.Group[]; lid: THREE.Mesh; private leg = 0; private kicked = false; private lidT = 0; private met = false;
   constructor(private P: Ch3Play) {
     this.kit = new THREE.Group(); this.kit.position.set(KIT[0], 0, KIT[1]); P.root.add(this.kit);
     P.mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.36, 12), P.std(0xbfe6ea, 0x86c8d0), -0.25, 0.2, 0, this.kit); P.mesh(new THREE.ConeGeometry(0.26, 0.5, 12, 1, true), P.std(0xe8e2c8, 0x807a60), 0.3, 0.26, 0, this.kit); P.box(0.3, 0.55, 0.3, 0.05, 0.05, 0.9, 0x9a7446, 0, this.kit);
