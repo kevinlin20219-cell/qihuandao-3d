@@ -65,7 +65,7 @@ def pumpB():
   for k in range(12):                                                        # 接水的小木桶
     a=k*.5236; p=c+[np.cos(a)*.24,0,np.sin(a)*.24]; beam(b,p+[0,.0,0],p+[np.cos(a)*.03,.34,np.sin(a)*.03],.125,.03,k=k%4,ao=.9)
   for h in(.08,.26): ring(b,c+[0,h,0],.262,.014,m=14,sw_=9)
-  disc(b,c+[0,.27,0],.245,5,m=14,ao=.75)
+  disc(b,c+[0,.12,0],.245,9,m=14,ao=.5)
   for s_ in(-1,1): beam(b,[s_*.30,.28,-.02],[s_*.30,1.27,-.02],.07,.12,k=1)
   log(b,[-.38,1.12,-.02],[.38,1.12,-.02],.032,.032,7,cap=9)
   for s_ in(-1,1): log(b,[s_*.46,-.1,-.42],[s_*.34,2.36,.16],.055,.045,7)
@@ -159,8 +159,8 @@ def board3():
   b=B(); beam(b,[0,0,0],[0,.56,0],.52,.045,k=1,roll=np.pi/2); log(b,[0,.02,-.22],[0,.02,.22],.03,.03,6); return b.out()
 def lamp3():
   """点灯人的石灯台：八角石座、石柱、朝 +z 的红靶开关、铁灯笼罩（灯泡、反光碗、光束由程序放）"""
-  b=B(); stones(b,.66,-.15,.12,1,12,(11,),seed=12); stones(b,.58,.12,.34,1,10,(11,),seed=14); disc(b,[0,.12,0],.60,11,m=14,ao=.8); disc(b,[0,.34,0],.52,11,m=12,ao=.9); lathe(b,[(.40,.34),(.40,.44),(.27,.52),(.235,1.55),(.30,1.66),(.40,1.72),(.40,1.80),(.0,1.81)],8,11,ao=.95); 
-  for h in(.80,1.24): ring(b,[0,h,0],.262,.02,sw_=9)
+  b=B(); stones(b,.66,-.15,.12,1,12,(11,),seed=12); stones(b,.58,.12,.34,1,10,(11,),seed=14); disc(b,[0,.12,0],.60,11,m=14,ao=.8); disc(b,[0,.34,0],.52,11,m=12,ao=.9); stones(b,.46,.34,.50,1,9,(11,),seed=15); stones(b,.325,.50,1.56,5,6,(11,11,4),seed=16,taper=.05); stones(b,.36,1.56,1.66,1,8,(11,),seed=17); stones(b,.44,1.66,1.80,1,9,(11,),seed=18); disc(b,[0,1.80,0],.40,11,m=12); disc(b,[0,.50,0],.34,11,m=12,ao=.8)
+  for h in(.72,1.36): ring(b,[0,h,0],.318-.05*(h-.5),.014,sw_=9)
   lathe(b,[(.34,-.05),(.36,0),(.30,.045),(0,.06)],18,0); P=b.p.pop(); Nn=b.n.pop(); q=lambda V:np.stack([V[:,0],-V[:,2],V[:,1]],1); b.p.append(q(P)+[0,2.10,.30]); b.n.append(q(Nn)); disc(b,[0,2.10,.352],.21,1,(0,0,1),16,dome=.012); disc(b,[0,2.10,.367],.10,0,(0,0,1),14,dome=.01)
   beam(b,[0,1.80,.16],[0,2.32,.16],.10,.09,k=1); beam(b,[0,1.80,-.02],[0,2.34,-.02],.12,.12,k=2)
   lathe(b,[(.0,2.30),(.34,2.31),(.36,2.36),(.30,2.39)],10,9)
@@ -169,8 +169,16 @@ def lamp3():
 def stone3():
   """点灯人的笔记石：一块立石，刻着一盏小灯"""
   g=rock(41,3,sc=(.92,1.12,.42),cuts=13,hard=.97); b=B(); b.add(g['p']*[.80,.80,.80]+[0,.02,0],g['n'],np.tile(sw(11),(len(g['p']),1)),np.stack([g['c'][:,0],g['c'][:,0]*0,g['c'][:,0]*0+.5,g['c'][:,0]*0],1),g['i'])
+  yy=b.p[-1][:,1]; C_=np.array(b.c[-1]); C_[:,0]=C_[:,0]*np.clip(.45+.75*yy,.45,1.06); b.c[-1]=C_
   zf=lambda y,w=.12: float(np.max((g['p']*[.80,.80,.80]+[0,.02,0])[(abs(g['p'][:,0]*.8)<w)&(abs(g['p'][:,1]*.8+.02-y)<.12)][:,2]))+.012
   for k in range(7): a=k*.898; r_=.17; y=.78+np.sin(a)*r_; disc(b,[np.cos(a)*r_,y,zf(y)],.024,8,(0,0,1),8,glow=1.)
+  q_=rr_(52)
+  for k in range(26):                                                       # 一道道凿痕、底下几颗小石头
+    x=q_.uniform(-.42,.42); y=q_.uniform(.18,1.45); 
+    if abs(x)<.27 and .42<y<1.08: continue
+    try: z=zf(y,.5) if abs(x)<.2 else float(np.max((g['p']*.80+[0,.02,0])[(abs(g['p'][:,0]*.8-x)<.13)&(abs(g['p'][:,1]*.8+.02-y)<.13)][:,2]))
+    except ValueError: continue
+    box(b,[x,y,z-.006],[q_.uniform(.012,.02),q_.uniform(.07,.16),.02],9,ao=.8)
   disc(b,[0,.78,zf(.78)],.08,8,(0,0,1),12,glow=1.); box(b,[0,.48,zf(.48)],[.03,.20,.02],8); b.c[-1]=np.tile([1,0,1.,0],(len(b.c[-1]),1)); return b.out()
 def glass():
   """对岸的旧温室：玻璃穹顶、铁骨架，里面一点绿光（第四章）"""
@@ -200,7 +208,7 @@ def tower3():
   lathe(b,[(1.25,15.0),(1.25,15.55)],14,0); lathe(b,[(1.18,15.55),(1.18,17.6)],14,15); 
   for j in range(8): a=j*.7854; box(b,[1.22*np.cos(a),16.55,1.22*np.sin(a)],[.09,2.1,.09],9,-a)
   lathe(b,[(1.75,17.55),(1.65,17.78),(.85,18.95),(.14,19.5),(.14,20.0),(.28,20.18),(0,20.45)],18,0); log(b,[0,20.3,0],[0,21.4,0],.03,.02,5,cap=9)
-  for h,a in((4.4,2.0),(8.0,1.1),(11.4,2.3),(6.4,-1.2),(10.2,-.5)): q=rr(h); box(b,[q*np.cos(a),h,q*np.sin(a)],[.30,1.12,.74],4,-a); box(b,[(q+.09)*np.cos(a),h,(q+.09)*np.sin(a)],[.16,.82,.46],8,-a,ao=.55); b.c[-6:]=[np.tile([.62,0,1.,0],(4,1)) for _ in range(6)]; box(b,[(q+.18)*np.cos(a),h,(q+.18)*np.sin(a)],[.03,.82,.05],9,-a); box(b,[(q+.18)*np.cos(a),h,(q+.18)*np.sin(a)],[.03,.05,.46],9,-a)
+  for h,a in((4.4,2.0),(8.0,1.1),(11.4,2.3),(6.4,-1.2),(10.2,-.5)): q=rr(h); box(b,[q*np.cos(a),h,q*np.sin(a)],[.30,1.12,.74],4,-a); box(b,[(q+.09)*np.cos(a),h,(q+.09)*np.sin(a)],[.16,.82,.46],9,-a,ao=.7); box(b,[(q+.18)*np.cos(a),h,(q+.18)*np.sin(a)],[.03,.82,.05],9,-a); box(b,[(q+.18)*np.cos(a),h,(q+.18)*np.sin(a)],[.03,.05,.46],9,-a)
   # 正面（+z）：透视窗（甲寻看图）、左下矮洞（甲溯钻）、右边木门
   z0=2.96; box(b,[0,1.35,z0-.16],[1.62,1.36,.46],4); box(b,[0,1.35,z0+.075],[1.30,1.04,.06],9); 
   for i in(-1,0,1): box(b,[i*.40,1.35,z0+.10],[.35,.92,.05],8); b.c[-6:]=[np.tile([.72,0,1.,0],(4,1)) for _ in range(6)]
@@ -216,6 +224,11 @@ def tower3():
   beam(b,d*(q+.04)-sd_*.86+np.array([0,2.16,0]),d*(q+.04)+sd_*.86+np.array([0,2.16,0]),.18,.24,k=2)
   g=d*(q+.02)-sd_*.98; log(b,g+[0,2.02,0],g+d*.40+[0,2.12,0],.03,.026,5); lantern(b,g+d*.36+[0,1.80,0],1.35)
   g=np.array([-2.36,0,2.22]); n_=nz(g); log(b,g*.97+[0,1.30,0],g+n_*.42+[0,1.42,0],.03,.026,5); lantern(b,g+n_*.38+[0,1.10,0],1.05)   # 矮洞上的灯
+  return b.out()
+def towerL():
+  """灯塔上层五扇窗的灯光（灯塔点亮以后才显示），位置和 tower3 的窗一样"""
+  b=B(); rr=lambda h:2.62+(1.62-2.62)*(h/14.6)**.85
+  for h,a in((4.4,2.0),(8.0,1.1),(11.4,2.3),(6.4,-1.2),(10.2,-.5)): q=rr(h); box(b,[(q+.10)*np.cos(a),h,(q+.10)*np.sin(a)],[.165,.80,.44],8,-a,ao=.55); b.c[-6:]=[np.tile([.66,0,1.,0],(4,1)) for _ in range(6)]
   return b.out()
 def kit3():
   """空玻璃瓶 + 捕虫网"""
@@ -305,7 +318,7 @@ def fern3():
   f=fern(1); f['c']=f['c'].copy(); f['c'][:,0]*=.70; return f
 def gateD(): return ropeGate(24,8)
 def gateL(): return ropeGate(2.7,1)
-ML={f.__name__:f() for f in(fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3,lanH)}
+ML={f.__name__:f() for f in(fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3,lanH,towerL)}
 ML.update(padA=pad(1),padB=pad(2),padC=pad(5)); hd={};bl=[];off=0
 for k,m in ML.items():
   assert len(m['p'])<65536; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)

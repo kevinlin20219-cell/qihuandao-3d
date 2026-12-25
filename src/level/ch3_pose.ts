@@ -2,15 +2,15 @@
 import * as THREE from 'three';
 import type { Actor } from '../actor';
 
-const X = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion();
-interface Legs { b: THREE.Bone; q0: THREE.Quaternion; a: number; z: number }
-const cache = new WeakMap<THREE.Object3D, Legs[]>();
 /** 坐下时整个人要降多少（米）：臀部落到座板上 */
 export const sitDrop = (a: Actor) => (a.model ? a.def.height * .42 - .20 : 0);
+const legs = new WeakMap<THREE.Object3D, { u: THREE.Object3D; l: THREE.Object3D; f: THREE.Object3D; s: number }[]>();
+/** 大腿朝身体正前方放平、小腿垂下，两膝分开一点（按身体朝向算，不会甩到一边） */
 export function sit(a: Actor) {
-  const m = a.model; if (!m) return; let L = cache.get(m);
-  if (!L) { L = []; m.traverse((o) => { const b = o as THREE.Bone; if (!b.isBone) return; const n = b.name.replace(/^mixamorig:?/, ''), s = n.startsWith('Left') ? 1 : -1; if (/^(Left|Right)UpLeg$/.test(n)) L!.push({ b, q0: b.quaternion.clone(), a: -1.45, z: s * .10 }); else if (/^(Left|Right)Leg$/.test(n)) L!.push({ b, q0: b.quaternion.clone(), a: 1.30, z: 0 }); }); cache.set(m, L); }
-  for (const l of L) { l.b.quaternion.copy(l.q0).multiply(q.setFromAxisAngle(X, l.a)); }
+  const m = a.model; if (!m) return; let L = legs.get(m);
+  if (!L) { const g: Record<string, THREE.Object3D> = {}; m.traverse((o) => { if ((o as THREE.Bone).isBone) g[o.name.replace(/^mixamorig:?/, '')] = o; }); L = (['Left', 'Right'] as const).filter((k) => g[k + 'UpLeg'] && g[k + 'Leg'] && g[k + 'Foot']).map((k) => ({ u: g[k + 'UpLeg'], l: g[k + 'Leg'], f: g[k + 'Foot'], s: k === 'Left' ? 1 : -1 })); legs.set(m, L); }
+  m.updateWorldMatrix(true, true); const sy = Math.sin(a.yaw), cy = Math.cos(a.yaw), T = new THREE.Vector3();
+  for (const q of L) { q.u.getWorldPosition(T); T.x += sy + cy * q.s * .16; T.z += cy - sy * q.s * .16; T.y -= .16; aim(q.u, q.l, T); q.l.getWorldPosition(T); T.x += sy * .22; T.z += cy * .22; T.y -= 1; aim(q.l, q.f, T); }
 }
 
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3(), E = new THREE.Vector3(), V = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
@@ -28,18 +28,18 @@ export function reach(a: Actor, side: 'Left' | 'Right', T: THREE.Vector3) {
 }
 
 // ---------- 右手提灯 ----------
-interface Grip { h: THREE.Object3D; f: THREE.Object3D; idx: THREE.Object3D; mid: THREE.Object3D; pky: THREE.Object3D; seg: { b: THREE.Object3D; q0: THREE.Quaternion; ax: THREE.Vector3; a: number }[] }
-const grips = new WeakMap<THREE.Object3D, Grip | null>();
+interface Grip { sgn: number; h: THREE.Object3D; f: THREE.Object3D; idx: THREE.Object3D; mid: THREE.Object3D; pky: THREE.Object3D; seg: { b: THREE.Object3D; q0: THREE.Quaternion; ax: THREE.Vector3; a: number }[] }
+const gripsR = new WeakMap<THREE.Object3D, Grip | null>(), gripsL = new WeakMap<THREE.Object3D, Grip | null>();
 const F = new THREE.Vector3(), K = new THREE.Vector3(), N = new THREE.Vector3(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), q3 = new THREE.Quaternion();
 /** 手指朝向 f、指节横轴 k（小指→食指）拼成的方向矩阵 */
 function basis(m: THREE.Matrix4, f: THREE.Vector3, k: THREE.Vector3) { const z = f.clone().normalize(), x = k.clone().addScaledVector(z, -k.dot(z)).normalize(), y = z.clone().cross(x); return m.makeBasis(x, y, z); }
-function gripOf(m: THREE.Object3D): Grip | null {
-  let g = grips.get(m); if (g !== undefined) return g; const B0: Record<string, THREE.Object3D> = {}; m.traverse((o) => { if ((o as THREE.Bone).isBone) B0[o.name.replace(/^mixamorig:?/, '')] = o; });
-  const R = 'RightHand', h = B0[R], idx = B0[R + 'Index1'], mid = B0[R + 'Middle1'], pky = B0[R + 'Pinky1'], f = B0.RightForeArm; if (!h || !idx || !mid || !pky || !f) { grips.set(m, null); return null; }
+function gripOf(m: THREE.Object3D, side: 'Left' | 'Right' = 'Right'): Grip | null {
+  const grips = side === 'Left' ? gripsL : gripsR; let g = grips.get(m); if (g !== undefined) return g; const B0: Record<string, THREE.Object3D> = {}; m.traverse((o) => { if ((o as THREE.Bone).isBone) B0[o.name.replace(/^mixamorig:?/, '')] = o; });
+  const R = side + 'Hand', sgn = side === 'Left' ? -1 : 1, h = B0[R], idx = B0[R + 'Index1'], mid = B0[R + 'Middle1'], pky = B0[R + 'Pinky1'], f = B0[side + 'ForeArm']; if (!h || !idx || !mid || !pky || !f) { grips.set(m, null); return null; }
   h.updateWorldMatrix(true, true); const p = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3()), fw = p(mid).sub(p(h)).normalize(), kw = p(idx).sub(p(pky)); kw.addScaledVector(fw, -kw.dot(fw)).normalize(); // 弯手指的轴：绕指节横轴，朝掌心
-  g = { h, f, idx, mid, pky, seg: [] }; const seg = g.seg;
-  for (const n of ['Index', 'Middle', 'Ring', 'Pinky']) [1, 2, 3].forEach((j) => { const b = B0[R + n + j]; if (b) seg.push({ b, q0: b.quaternion.clone(), ax: kw.clone().applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize(), a: [1.05, 1.45, .95][j - 1] }); });
-  [1, 2, 3].forEach((j) => { const b = B0[R + 'Thumb' + j]; if (b) seg.push({ b, q0: b.quaternion.clone(), ax: fw.clone().applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize(), a: [-.35, -.45, -.5][j - 1] }); });
+  g = { sgn, h, f, idx, mid, pky, seg: [] }; const seg = g.seg;
+  for (const n of ['Index', 'Middle', 'Ring', 'Pinky']) [1, 2, 3].forEach((j) => { const b = B0[R + n + j]; if (b) seg.push({ b, q0: b.quaternion.clone(), ax: kw.clone().applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize(), a: [1.05, 1.45, .95][j - 1] * sgn }); });
+  [1, 2, 3].forEach((j) => { const b = B0[R + 'Thumb' + j]; if (b) seg.push({ b, q0: b.quaternion.clone(), ax: fw.clone().applyQuaternion(b.getWorldQuaternion(new THREE.Quaternion()).invert()).normalize(), a: [-.35, -.45, -.5][j - 1] * sgn }); });
   grips.set(m, g); return g;
 }
 /** 右手提着东西：手抬到身前偏右、手背朝上、手指握住。w = 0..1 过渡；out = 握住的那一点（世界坐标）。返回 false = 没有手指骨头 */
@@ -55,3 +55,8 @@ export function carry(a: Actor, w: number, bob: number, out: THREE.Vector3) {
 }
 /** 不用手提的时候挂在腰边：胯骨右侧（世界坐标） */
 export function belt(a: Actor, out: THREE.Vector3) { const h = a.model?.getObjectByName('Hips') ?? a.model?.getObjectByName('mixamorigHips') ?? a.model?.getObjectByName('mixamorig:Hips'); if (h) h.getWorldPosition(out); else out.set(a.pos.x, a.pos.y + a.def.height * .48, a.pos.z); const r = a.def.height * .135; out.x -= Math.cos(a.yaw) * r; out.z += Math.sin(a.yaw) * r; out.y += .02; return out; }
+/** 两只手握住一根横杆：C = 握的地方（世界坐标），两手左右分开 half 米 */
+export function gripBar(a: Actor, C: THREE.Vector3, half: number) {
+  const m = a.model; if (!m) return; const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), T = new THREE.Vector3();
+  for (const side of ['Left', 'Right'] as const) { const k = side === 'Left' ? 1 : -1, g = gripOf(m, side); T.set(C.x + cy * k * half - sy * .045, C.y + .035, C.z - sy * k * half - cy * .045); reach(a, side, T); if (g) { for (const s of g.seg) s.b.quaternion.copy(s.q0).multiply(q1.setFromAxisAngle(s.ax, s.a * .8)); g.h.updateWorldMatrix(false, true); } }
+}

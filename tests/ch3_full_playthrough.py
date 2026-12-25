@@ -84,7 +84,7 @@ async def main():
             j = await E("__T.loc('jiashuo')"); await E(f"__T.walk(-19.7,{z1 + (0.05 if seg == 0 else 0.1)})"); await E("__T.key('KeyE')"); ck(f"第 {seg+1} 段走过并扣住（试了 {tries+1} 次）", await E(f"__T.P().s.segs==={seg+1}"), {"甲溯": j})
         s = await E("__T.st()"); ck("到码头，修连接扣", s["stage"] == "latch", s); await mark("兄弟俩到码头"); await E("__T.quiet()")
         await E("__T.who('jiashuo')"); await E("__T.walk(-19.4,10.6)"); await E("__T.hold('KeyE',1)"); ck("没人顶板子修不了", await E("__T.st().stage") == "latch")
-        await E("__T.who('jiaxun')"); await E("__T.walk(-20.6,10.6)"); await E("__T.key('KeyE')"); await E("__T.who('jiashuo')"); await E("__T.walk(-19.4,10.7)"); await shot("06_latch"); await E("__T.hold('KeyE',3.4)"); s = await E("__T.st()"); ck("连接扣修好，会合", s["stage"] == "seat" and s["squad"].count(",") == 5, s); await mark("会合"); await E("__T.quiet()")
+        await E("__T.who('jiaxun')"); await E("__T.walk(-20.6,10.6)"); await E("__T.key('KeyE')"); await E("__T.who('jiashuo')"); await E("__T.walk(-19.4,10.7)"); await E("__T.step(14)"); await shot("06_latch"); await E("__T.hold('KeyE',3.4)"); s = await E("__T.st()"); ck("连接扣修好，会合", s["stage"] == "seat" and s["squad"].count(",") == 5, s); await mark("会合"); await E("__T.quiet()")
         # ---- 排座位 ----
         await E("__T.route([[0,21],[12,19],[14,16]])"); await E("__T.step(5)"); ck("道歉剧情开始", await E("__T.P().s.sorry")); await shot("07_sorry"); q = await E("__T.quiet()"); ck("道歉约 30–45 秒", 30 < q < 48, q)
         await E("__T.walk(14,11.4)"); await E("__T.key('KeyE')"); ck("没做实验不排座位", not await E("__T.P().panelOpen")); await E("__T.route([[14,17.5],[10,20.3],[8.2,20.4]])"); await E("__T.key('KeyE')"); r = []

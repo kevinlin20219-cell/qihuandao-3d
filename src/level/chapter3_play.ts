@@ -115,7 +115,7 @@ export class Ch3Play {
   sw(id: CharId) { this.g.switchTo(id); this.repost(); }
   setTeam(t: 'shore' | 'lake') {
     this.lastActive[this.team] = this.g.active; this.team = t;
-    this.setSquad(t === 'lake' ? LAKE : [...SHORE, 'oudi'], t === 'lake' ? 'jiaxun' : this.lastActive.shore); this.look(t === 'lake' ? Math.PI : 0);
+    this.setSquad(t === 'lake' ? LAKE : [...SHORE, 'oudi'], t === 'lake' ? 'jiaxun' : this.lastActive.shore); this.look(t === 'lake' ? Math.PI - 0.5 : 0); if (t === 'lake' && this.cam) this.cam.pitch = Math.max(this.cam.pitch, 0.40); // 斜着看：两兄弟不叠在一起
   }
   /** 让人自己走到某处站着（不在队里的伙伴） */
   send(id: CharId, p: XZ) { const a = this.g.actors[id]; a.goal = this.W(...p); a.holding = false; }
@@ -162,11 +162,17 @@ export class Ch3Play {
     lead.move(dt, wish, !locked && inp.pressed('Space') && !this.maze.inside);
     if (moving) this.leavePosts();
     if (this.leaves.handInHand()) this.leaves.pull(dt); else g.updateFollowers(dt, false, () => false);
+    this.spread(dt);
     for (const [id, a] of Object.entries(g.actors) as [CharId, Actor][]) {
       if (a === lead) continue; a.interWant = null; const p = this.posts.get(id);
       if (!g.squad.includes(id)) { const d = a.goal ? a.goal.clone().sub(a.pos) : null; if (d) d.y = 0; if (d && d.length() > 0.3) a.move(dt, d.normalize().multiplyScalar(a.def.run * 0.8), false); else { if (a.goal) a.holding = true; a.move(dt, new THREE.Vector3(), false); } a.pose = 'idle'; }
       if (p) { a.pose = a.holding ? p.pose : 'idle'; if (a.holding) a.interWant = p.inter ?? null; if (p.look && a.holding) a.faceTo(this.W(...p.look)); }
     }
+  }
+  /** 伙伴之间留一点距离，不站进同一个地方 */
+  private spread(dt: number) {
+    const L = this.g.followers().filter((a) => !a.goal); L.unshift(this.g.leader);
+    for (let i = 1; i < L.length; i++) for (let j = 0; j < i; j++) { const a = L[i], b = L[j], p = a.pos, q = b.pos, r = 0.42 + (a.def.height + b.def.height) * 0.14; let dx = p.x - q.x, dz = p.z - q.z; const d = Math.hypot(dx, dz); if (d >= r || Math.abs(p.y - q.y) > 1) continue; if (d < 0.02) { dx = Math.cos(i * 2.4); dz = Math.sin(i * 2.4); } else { dx /= d; dz /= d; } const k = (r - d) * 34 * dt; a.vel.x += dx * k; a.vel.z += dz * k; if (j) { b.vel.x -= dx * k; b.vel.z -= dz * k; } }
   }
   private leavePosts() { const p = this.posts.get(this.g.active); if (p && this.dist(p.at) > 1.3) { this.unpost(this.g.active); this.now(this.g.active, '我先离开一下。', 1.4); } }
   private checkFalls(dt: number, part: Part) {

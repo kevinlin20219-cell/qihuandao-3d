@@ -20,7 +20,7 @@ export const LIGHTS: EnvLight[] = [
 const own = (max: number, r: number, shadow = true) => ({ max, r, shadow, kind: 'wood' as const });
 const CFG: EnvCfg = {
   id: 'ch3', map: { x0: -112, z0: -128, span: 224 }, level: -.35, models: true, water: {}, hills: { x: 2, z: -42, dense: 99 },
-  night: { dim: .16, lamp: 4.6, calm: .62, glint: .62, leaf: [.40, .50, .84], wood: [.86, .90, 1] }, lights: LIGHTS,
+  night: { dim: .16, lamp: 4.6, calm: .62, glint: .48, leaf: [.40, .50, .84], wood: [.86, .90, 1] }, lights: LIGHTS,
   look: {
     ambSky: [.155, .245, .43], ambGround: [.085, .115, .135], sun: [.50, .66, .95],
     grass: [[.026, .078, .060], [.066, .175, .112], [.150, .300, .185]], soil: [[.085, .062, .050], [.245, .185, .135], [.44, .36, .27]], gravel: [[.10, .095, .085], [.29, .28, .26], [.56, .56, .52]], rock: [[.060, .070, .086], [.215, .235, .262], [.44, .47, .50]],
@@ -30,7 +30,28 @@ const CFG: EnvCfg = {
   },
   lod: { fern3: { near: ['fern3'], max: 48, r: .9, kind: 'leaf' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
 };
+/** 本章自制道具的石头、铜、铸铁原来是纯色块：这里按颜色格加石纹、裂缝、青苔、铜锈和高光 */
+const STONE_HEAD = `
+float dh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float dn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(dh(i), dh(i + vec2(1., 0.)), f.x), mix(dh(i + vec2(0., 1.)), dh(i + vec2(1., 1.)), f.x), f.y); }
+float d3(vec3 p, vec3 w) { return dot(vec3(dn(p.yz), dn(p.zx + 5.), dn(p.xy + 11.)), w); }
+`;
+const STONE_BODY = `
+  int sid = vMapUv.x > .75 && vMapUv.y > .968 ? int(floor((vMapUv.x * 2048. - 1536.) / 32.)) + 16 * int(floor((1. - vMapUv.y) * 64.)) : -1; float metal = 0.; vec3 wNd = inverseTransformDirection(normal, viewMatrix);
+  if (sid == 11 || sid == 4 || sid == 15) { vec3 w = pow(abs(wNd), vec3(3.)); w /= w.x + w.y + w.z; float a = d3(vWP * 1.7, w), b = d3(vWP * 6.5 + 3., w), c = d3(vWP * 23., w), ck = d3(vWP * 2.6 + 9., w);
+    float crack = smoothstep(.030, .0, abs(ck - .5)) * smoothstep(.35, .6, a), pit = smoothstep(.30, .16, b) * .5; vec3 tone = mix(vec3(1.0, 1.05, 1.15), vec3(1.30, 1.21, 1.08), a); diffuseColor.rgb *= tone * (.62 + .50 * a) * (.74 + .46 * b) * (.86 + .26 * c) * (1. - .55 * crack) * (1. - .45 * pit);
+    float ms = smoothstep(.54, .74, a * .55 + b * .22 + wNd.y * .34 - clamp(vWP.y - .3, 0., 2.5) * .07 + .06); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .135, .045) * (.6 + .9 * c), ms * .80);
+    float h = a * .5 + b * .32 + c * .12 - crack * .35 - pit * .25; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); vec3 gr = sign(dt) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(abs(dt) * normal - clamp(gr, -abs(dt) * 1.4, abs(dt) * 1.4) * .10); }
+  else if (sid == 0 || sid == 1) { vec3 w = pow(abs(wNd), vec3(3.)); w /= w.x + w.y + w.z; float a = d3(vWP * vec3(1.6, .35, 1.6), w), b = d3(vWP * 5., w), c = d3(vWP * vec3(9., 1.1, 9.), w); diffuseColor.rgb *= (.78 + .30 * a) * (.88 + .20 * b) * mix(1., .80 + .30 * c, .55); }
+  else if (sid == 10 || sid == 5 || sid == 9) { vec3 w = pow(abs(wNd), vec3(3.)); w /= w.x + w.y + w.z; float a = d3(vWP * 5., w), b = d3(vWP * 19., w); metal = sid == 9 ? .35 : 1.; if (sid == 10) { diffuseColor.rgb = mix(vec3(.52, .30, .085), vec3(.80, .50, .16), a) * (.75 + .4 * b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.10, .30, .23), smoothstep(.60, .78, a * .7 + b * .3) * .75); } else if (sid == 5) { diffuseColor.rgb = mix(vec3(.030, .085, .060), vec3(.075, .165, .095), a) * (.7 + .5 * b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .085, .035), smoothstep(.62, .76, b * .5 + a * .5) * .7); metal *= smoothstep(-.6, .2, 1. - a); } }
+`;
 export class Ch3World extends EnvWorld {
+  /** 在编译之前调一次 */
+  detail() {
+    const m = (this as unknown as { woodMat: THREE.MeshLambertMaterial | null }).woodMat; if (!m) return; const old = m.onBeforeCompile.bind(m), N = 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;';
+    m.onBeforeCompile = (s, r) => { old(s, r); if (!s.fragmentShader.includes(N)) return; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + STONE_HEAD).replace(N, N + STONE_BODY).replace('#include <opaque_fragment>', `  if (metal > 0.) { vec3 V = normalize(vViewPosition), sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float sp = pow(max(dot(normal, normalize(V + sv)), 0.), 42.), fr = pow(1. - max(dot(normal, V), 0.), 3.); vec3 R = inverseTransformDirection(reflect(-V, normal), viewMatrix); vec3 q = lamps(vWP + R * .4, R); outgoingLight += (uSunC * sp * .55 + vec3(.10, .17, .30) * fr * .8 + q * q * .16) * mix(vec3(1.), diffuseColor.rgb * 2.2, .6) * metal; }
+#include <opaque_fragment>`); };
+    m.customProgramCacheKey = () => 'ch3_detail'; m.needsUpdate = true;
+  }
   constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
   /** 改一盏灯：亮度倍数 k，位置可选 */
   setLight(i: number, k: number, p?: V3) { const l = this.lights[i]; if (!l) return; l.k = k; if (p) l.p = p; }

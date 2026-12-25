@@ -87,7 +87,7 @@ export class Leaves implements Part {
     const P = this.P, s = P.s, w = P.g.active;
     if (s.stage === 'latch') {
       const b = P.dist(BOARD), h = P.dist(HATCH); if (Math.min(b, h) > 1.2) return false;
-      if (b < h) { if (w !== 'jiaxun') { P.now('jiashuo', '我力气小，推不动这块板子……', 2); P.err(); return true; } P.post('jiaxun', { at: BOARD, pose: 'push', look: [BOARD[0], BOARD[1] + 2], inter: 'brace_door' }); P.sfx('creak'); P.now('jiaxun', '我顶住了。真麻烦……你快点修，小心手。', 2.6); P.progress(); return true; }
+      if (b < h) { if (w !== 'jiaxun') { P.now('jiashuo', '我力气小，推不动这块板子……', 2); P.err(); return true; } P.post('jiaxun', { at: BOARD, pose: 'hold', look: [BOARD[0] + .5, BOARD[1] + 2], inter: 'crouch_grab_rope' }); /* 蹲下来两手按住晃动的板子 */ P.sfx('creak'); P.now('jiaxun', '我顶住了。真麻烦……你快点修，小心手。', 2.6); P.progress(); return true; }
       if (w !== 'jiashuo') { P.now('jiaxun', '洞太小，我钻不进去……这个要让甲溯来。', 2.4); P.err(); return true; }
       if (!this.boardHeld) { P.now('jiashuo', '板子一直晃，我不敢钻……哥哥帮我顶住！', 2.4); P.err(); } else P.then('jiashuo', '我钻进来了！按住 E 不要松哦。', 2, 'crawl_fix'); return true;
     }
