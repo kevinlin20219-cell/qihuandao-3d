@@ -104,7 +104,7 @@ class Face:
         # 眼白
         c.save(); s.poly(c,O); c.clip(); c.set_source_rgb(.975,.968,.962); c.paint(); g=ca.LinearGradient(ex-sd*hx_,0,ex+sd*hx_,0); g.add_color_stop_rgba(0,.86,.62,.58,.30); g.add_color_stop_rgba(.16,.9,.8,.78,.0); g.add_color_stop_rgba(.80,.8,.8,.84,.0); g.add_color_stop_rgba(1,.62,.58,.66,.42); c.set_source(g); c.paint()
         # 虹膜：内外眼白 1:1.5，不再往鼻子挤
-        r=i[2]*.01*F.get('ir',1.); x,y=ex-sd*.2*max(hx_-r,0),min(i[1]+.0012,ey+ht*.86-r*.80) if F.get('up',.9)>=.89 else ey+ht*.862-r*.80; B=hx(F['iris']); c.save(); c.translate(x,y); c.scale(r,r); g=ca.RadialGradient(0,0,0,0,0,1.035); 
+        r=i[2]*.01*F.get('ir',1.)*(1. if F.get('up',.9)>=.89 else 1.08); x,y=ex-sd*.2*max(hx_-r,0),min(i[1]+.0012,ey+ht*.86-r*.80) if F.get('up',.9)>=.89 else ey+ht+.0020-r; B=hx(F['iris']); c.save(); c.translate(x,y); c.scale(r,r); g=ca.RadialGradient(0,0,0,0,0,1.035); 
         for t,k,a in((0,.40,1),(.5,.60,1),(.82,.78,1),(.93,.34,1),(.985,.26,1),(1,.26,0)): g.add_color_stop_rgba(t,*(B*k),a)
         c.set_source(g); c.arc(0,0,1.035,0,7); c.fill(); c.arc(0,0,.90,0,7); c.clip(); g=ca.RadialGradient(0,-.95,0,0,-.80,1.05); g.add_color_stop_rgba(0,*np.clip(B*2.05+[.10,.05,.0],0,1),.95); g.add_color_stop_rgba(.55,*np.clip(B*1.35,0,1),.55); g.add_color_stop_rgba(1,*B,0); c.set_source(g); c.paint()
         rg=np.random.default_rng(3)
