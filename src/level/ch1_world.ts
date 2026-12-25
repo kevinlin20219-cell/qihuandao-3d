@@ -35,7 +35,7 @@ const CFG: EnvCfg = {
   // 下午四点：斜阳是金的，影子里留一点天空的冷色，天边和远山蒙一层金雾
   look: {
     sun: [1, .73, .34], ambSky: [.262, .365, .432], ambGround: [.195, .185, .115],
-    grass: [[.080, .118, .022], [.212, .276, .046], [.42, .455, .10]], soil: [[.148, .080, .035], [.43, .26, .118], [.70, .475, .245]], gravel: [[.25, .165, .090], [.42, .30, .175], [.60, .48, .31]], rock: [[.094, .086, .074], [.35, .31, .245], [.68, .58, .43]],
+    grass: [[.080, .118, .022], [.212, .276, .046], [.42, .455, .10]], soil: [[.148, .080, .035], [.43, .26, .118], [.70, .475, .245]], gravel: [[.325, .218, .122], [.43, .305, .178], [.575, .455, .29]], rock: [[.094, .086, .074], [.35, .31, .245], [.68, .58, .43]],
     sky: [[1.0, .70, .34], [.58, .55, .48], [.12, .27, .50]], cloud: [[.66, .49, .36], [1.0, .80, .48]], cloudAmount: 1,
     hills: [[.60, .51, .40], [.42, .42, .24], [.22, .27, .09]], haze: [.92, .69, .37],
     reflect: [[1.0, .77, .42], [.28, .42, .58]],
@@ -83,8 +83,8 @@ export class Ch1World extends EnvWorld {
       [['vec3(1.0, 1.15, .55) * uSunC * (.04 + .5 * bk) * vC.a', 'vec3(.96, 1.02, .50) * uSunC * (.02 + .50 * bk) * vC.a * vC.a * vC.a']]);
     // 石头：三档颜色（冷暗的底、暖灰的面、亮棱），朝天的面偏亮；苔藓边缘打碎，不再像盖了块毯子
     patch(this.rockMat, [], [['rk = .62 + (rk - .62) * .55; vec3 c = mix(vec3(.075, .08, .08), mix(vec3(.45, .435, .39), vec3(.40, .44, .46), vH), clamp(rk * 1.35 - .12, 0., 1.)); c *= .82 + .4 * vC.r;',
-      'float slab = step(.008, vC.a) * step(vC.a, .1), vr = mix(vC.r, .29 + .31 * vC.r, slab); float rt = clamp(.50 + (rk - .61) * mix(1.45, 1.9, slab) + (nW.y - .35) * .20 + (vr - .62) * .95, 0., 1.); vec3 rm3 = mix(vec3(.355, .322, .262), vec3(.290, .310, .302), vH); vec3 c = rt < .5 ? mix(vec3(.150, .172, .182), rm3, rt * 2.) : mix(rm3, vec3(.560, .495, .375), rt * 2. - 1.); c *= mix(vec3(.94, 1.0, 1.04), vec3(1.07, 1.0, .90), mo) * mix(vec3(1.), vec3(.92, .88, .80), slab);'],
-      ['float aoV = vC.r;', 'float aoV = .30 + .70 * vC.r;'], ['c * vec3(1.40, 1.22, .98)', 'c * vec3(.74, .73, .68)'],
+      'float slab = step(.008, vC.a) * step(vC.a, .1), vr = mix(vC.r, .29 + .31 * vC.r, slab); float rt = clamp(.50 + (rk - .61) * mix(1.45, 1.9, slab) + (nW.y - .35) * .20 + (vr - .62) * .95, 0., 1.); vec3 rm3 = mix(vec3(.355, .322, .262), vec3(.290, .310, .302), vH); vec3 c = rt < .5 ? mix(vec3(.174, .195, .204), rm3, rt * 2.) : mix(rm3, vec3(.560, .495, .375), rt * 2. - 1.); c *= mix(vec3(.94, 1.0, 1.04), vec3(1.07, 1.0, .90), mo) * mix(vec3(1.), vec3(.92, .88, .80), slab);'],
+      ['float aoV = vC.r;', 'float aoV = .36 + .64 * vC.r;'], ['c * vec3(1.40, 1.22, .98)', 'c * vec3(.74, .73, .68)'],
       ['smoothstep(.60, .74, nW.y * .80 + mo * .55 + (gr - .5) * .22 - .10)', 'smoothstep(.60, .72, nW.y * .58 + (mo - .5) * 1.05 + (gr - .5) * .55 + (rk - .61) * .60 + .26)']]);
     // 地面（崖壁的遮蔽最暗只到 .6，不再是一道黑口子）：路按 tint 图上色（中间亮、两边潮暗、落叶色块）；土、石、岩加一层细浮雕，斜阳下有手感；岩壁的层理打乱，不再是一条条重复的横纹
     patch(this.named('terrain'), [], [
@@ -94,7 +94,7 @@ export class Ch1World extends EnvWorld {
       ['.35), .85);', '.35), .46);'],
       ['float rl = .60 + (rk2 - .60) * .55 + (rk - .60) * .22;', 'float rl = .56 + (rk2 - .60) * .95 + (rk - .60) * .50;'],
       ['cr = mix(cr, cr * vec3(1.10, .98, .84), lh * st * .8);', 'cr *= mix(vec3(.80, .92, 1.02), vec3(1.16, 1.02, .82), smoothstep(.30, .70, mac * .5 + lh * .5)) * mix(1., .72, st * smoothstep(-1., -11., vP.y) * .6);'],
-      ['diffuseColor.rgb = c;', '{ float hh = mix(mix(mix(g * .35, so, wP), pe * .26, wS), rl, max(wR, st)); vec3 r1 = cross(gy3, gN), r2 = cross(gN, gx3); float dt = dot(gx3, r1); vec3 sg = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); gN = normalize(abs(dt) * gN - .055 * smoothstep(26., 6., length(vViewPosition)) * sg); } diffuseColor.rgb = c;'],
+      ['diffuseColor.rgb = c;', '{ float hh = mix(mix(mix(g * .35, so, wP), mix(so, pe, .18), wS), rl, max(wR, st)); vec3 r1 = cross(gy3, gN), r2 = cross(gN, gx3); float dt = dot(gx3, r1); vec3 sg = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); gN = normalize(abs(dt) * gN - .055 * smoothstep(26., 6., length(vViewPosition)) * sg); } diffuseColor.rgb = c;'],
     ]);
   }
   shafts: THREE.Mesh | null = null;

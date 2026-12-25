@@ -212,6 +212,21 @@ for x,z,a in((-.7,-74.2,1.05),(.9,-75.6,.8),(-1.5,-77.1,.9),(1.7,-78.4,1.0),(.2,
 bank=(slope>.62)*(np.abs(ZZ+27)<11)*(np.abs(XX)>7)*(np.abs(XX)<16)*(gorge<.02); scatter('bushA',46,bank*1.,.8,1.5,1.15,dy=-.15); scatter('fern',70,bank*1.,.9,1.5,.7); scatter('hosta',26,bank*1.,.9,1.3,.9)   # 坡两边的土壁：灌木和蕨盖住
 sh=(pdm>-.15)*ss(1.7,.5,pdm)*(dw<2)*(1-green)*(u_<-.4); scatter('fall',240,(sh+.5*(np.abs(pdm+.2)<.35)*(1-wr))*ss(-.4,.9,fr0)*(slope<.6),.50,1.05,.50,kscale=.8)   # 路肩和路边：一小堆一小堆落叶
 from scipy.spatial import cKDTree
+R3=np.random.default_rng(2612)   # 下面的微调用自己的随机数，不搅动前面已经摆好的草木
+_m=np.array([[q[0],q[2]] for t_ in('maple','elder') for q in P[t_]]); _d=cKDTree(_m).query(np.array([[q[0],q[2]] for q in P['fall']]))[0]   # 落叶：树底下留得多，路中间只剩零星几处
+P['fall']=[[*q[:4],q[4]*R3.uniform(.75,1.5),*q[5:]] for q,d in zip(P['fall'],_d) if R3.random()<(.85 if d<5.5 else .32)*(.45 if at(pdm,q[0],q[2])<-.55 else 1)]
+def alt(t_,x,z,f):   # 改掉离 (x,z) 最近的那一丛
+  k=min(range(len(P[t_])),key=lambda i:(P[t_][i][0]-x)**2+(P[t_][i][2]-z)**2); q=P[t_].pop(k); f(q)
+alt('hydr',-7.35,-50.62,lambda q:put('bushA',q[0],q[1],q[2],1.15)); alt('hydr',-20.98,-11.3,lambda q:put('hydr',-20.3,q[1]+.02,-12.3,1.12)); alt('hydr',23.44,-5.63,lambda q:put('hydr',23.9,q[1],-5.2,1.2))
+alt('caps',5.47,-48.79,lambda q:None)
+for sx in(-1,1):   # 坡两边 x=±8 的直土坎：灌木、蕨、玉簪贴着坎脚
+  z=-22.6
+  while z>-33.5:
+    x=sx*R3.uniform(7.75,8.05); y0=float(hy(sx*7.3,z)[0]); t_=('bushA','fern','bushA','hosta')[R3.integers(4)]; put(t_,x,y0-.02+(.35 if t_=='bushA' else .1),z,R3.uniform(1.0,1.35)); z-=R3.uniform(.75,1.15)
+    if t_!='bushA': put('fern',sx*8.15,float(hy(sx*8.3,z)[0])-.12,z+.4,R3.uniform(.9,1.2))
+for k in range(46): x,z=R3.uniform(17.4,20.8),R3.uniform(-10.9,-8.8); (at(pdm,x,z)>.22+.5*R3.random()) and add('grassT' if k%4==0 else 'grass',x,z,R3.uniform(.55,1.))   # 荆棘路口左边那片空地
+for x,z,a in((17.9,-10.4,.8),(20.2,-10.0,.75)): add('fern',x,z,a)
+for x,z,t_ in((18.9,-9.7,'flW'),(19.3,-10.1,'flY'),(18.5,-10.0,'flP'),(19.7,-9.5,'flW')): add(t_,x,z,1.)
 _s=np.array([[q[0],q[2],q[4]*(.50 if t_=='tstone' else .52)] for t_ in('tstone','paver0','paver1','paver2') for q in P[t_]]); _k=cKDTree(_s[:,:2])
 for t_ in('grass','grassT','clov','fall','flW','flY','flP','flB','flO','flC'):   # 踏石上不长草
   A_=np.array([[q[0],q[2]] for q in P[t_]]); d_,i_=_k.query(A_); P[t_]=[q for q,d,i in zip(P[t_],d_,i_) if d>_s[i,2]+.03]

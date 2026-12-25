@@ -92,7 +92,7 @@ def elder(seed,far=False):
   if not far:
     crotch(b,bones,600)
     for k in range(17):
-      a=k*2.4+r.uniform(-.2,.2); d=np.array([np.cos(a),0,np.sin(a)]); y=r.uniform(3.95,4.95); z=r.uniform(.42,.78); card(b,ax_(y)+d*(rad_(y)+.06)+[0,y,0],nz(d+[0,.28,0]+r.normal(0,.16,3)),nz(np.array([r.normal(0,.3),1.,r.normal(0,.3)])),z,z,BU[0],nz(d+[0,.6,0]),[r.uniform(.46,.66),.05,r.random(),1],.07)
+      g_=(0,0,0,1,1,2)[k%6]; a=(.5,2.7,4.5)[g_]+r.normal(0,.34); d=np.array([np.cos(a),0,np.sin(a)]); y=(3.75,4.75,4.25)[g_]+r.normal(0,.42); z=r.uniform(.42,.78); card(b,ax_(y)+d*(rad_(y)+.06)+[0,y,0],nz(d+[0,.28,0]+r.normal(0,.16,3)),nz(np.array([r.normal(0,.3),1.,r.normal(0,.3)])),z,z,BU[0],nz(d+[0,.6,0]),[r.uniform(.46,.66),.05,r.random(),1],.07)
   crown(b,blobs,1.35 if far else 7.0,OA,4.7 if far else 2.0,np.array([0,8.2,0])+lean,6.6,4.8,13.,r,flat=.72,bend=.2,wind=.45)
   if not far:
     for k in range(16):
@@ -213,10 +213,12 @@ def hosta(seed):
   return b.out()
 def hydrangea(seed):
   """绣球：深绿叶丛上顶着一颗颗花球"""
-  r=np.random.default_rng(seed); b=B(); crown(b,[([0,.36,0],.55),([.36,.30,.14],.42),([-.32,.28,-.2],.42),([.02,.26,-.40],.36),([-.08,.28,.38],.38)],20,BU,.55,[0,.2,0],.9,-.1,.95,r,flat=.9,bend=.2,wind=.35); v,f=ico(1); u0,v0,u1,v1=HYDR
+  r=np.random.default_rng(seed); b=B(); crown(b,[([0,.36,0],.55),([.36,.30,.14],.42),([-.32,.28,-.2],.42),([.02,.26,-.40],.36),([-.08,.28,.38],.38)],20,BU,.55,[0,.2,0],.9,-.1,.95,r,flat=.9,bend=.2,wind=.35); fib=lambda n,o=0.:(lambda y,a:np.stack([np.cos(a)*np.sqrt(1-y*y),y,np.sin(a)*np.sqrt(1-y*y)],1))(1-2*(np.arange(n)+.5)/n,np.arange(n)*2.39996+o)
+  from scipy.spatial import ConvexHull
+  v=fib(110); f=ConvexHull(v).simplices; w_=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); q_=(w_*v[f].mean(1)).sum(1)<0; f=np.where(q_[:,None],f[:,::-1],f); u0,v0,u1,v1=HYDR
   for k in range(9):
-    a=k*2.4+.4; e=.35+.55*((k*5)%9)/9; d=nz(np.array([np.cos(a)*np.cos(e),np.sin(e)+.15,np.sin(a)*np.cos(e)])); c=np.array([0,.30,0])+d*[.74,.62,.74]; s=r.uniform(.15,.20); ax=nz(np.cross(d,[.2,.3,1.])); ay=np.cross(d,ax); P=c+v*s*[1,.9,1]
-    th_=np.arccos(np.clip(v@d,-1,1)); q_=np.minimum(np.sin(th_/2)/np.sin(1.08),1)/np.maximum(np.sin(th_),1e-4); U=np.stack([(u0+u1)/2+(v@ax)*q_*(u1-u0)*.47,(v0+v1)/2+(v@ay)*q_*(v1-v0)*.47],1); b.add(P,nz(v*.8+d*.3+[0,.25,0]),U,np.stack([np.clip(.70+.36*(v@d)+.12*v[:,1],.3,1.),np.full(len(v),.30),np.full(len(v),r.random()),np.full(len(v),.7)],1),f)
+    a=k*2.4+.4; e=.35+.55*((k*5)%9)/9; d=nz(np.array([np.cos(a)*np.cos(e),np.sin(e)+.15,np.sin(a)*np.cos(e)])); c=np.array([0,.30,0])+d*[.74,.62,.74]; s=r.uniform(.15,.20); ax=nz(np.cross(d,[.2,.3,1.])); ay=np.cross(d,ax); lb=(v@fib(15,k*.9).T).max(1); lb=np.clip((lb-.86)/.13,0,1); lb=lb*lb*(3-2*lb); P=c+v*(s*(.92+.17*lb))[:,None]*[1,.92,1]   # 球面捏出一团团鼓包，凹处压暗
+    th_=np.arccos(np.clip(v@d,-1,1)); q_=np.minimum(np.sin(th_/2)/np.sin(1.08),1)/np.maximum(np.sin(th_),1e-4); U=np.stack([(u0+u1)/2+(v@ax)*q_*(u1-u0)*.47,(v0+v1)/2+(v@ay)*q_*(v1-v0)*.47],1); b.add(P,nz(v*.8+d*.3+[0,.25,0]),U,np.stack([np.clip((.70+.36*(v@d)+.12*v[:,1])*(.66+.40*lb),.25,1.),np.full(len(v),.30),np.full(len(v),r.random()),np.full(len(v),.7)],1),f)
   return b.out()
 def bloomf(seed,uv,h,s,n,rad=.2):
   """小花丛，花头朝上略偏"""
@@ -279,8 +281,9 @@ def tuft(seed,n,L,w,rad,segs):
   for k in range(n): a=a0+r.normal(0,.95); q=rad*np.sqrt(r.random()); t=r.random()*6.283; blade(b,[np.cos(t)*q,-.03,np.sin(t)*q],np.array([np.cos(a),0,np.sin(a)]),L*r.uniform(.5,1.18),w*r.uniform(.8,1.25),r.uniform(.45,1.05),segs,(0,0),.25,1,r.random())
   return b.out()
 def fall(seed):
-  r=np.random.default_rng(seed); b=B(); u0,v0,u1,v1=GOLD; hu,hv=(u1-u0)/2,(v1-v0)/2
-  for k in range(7): a=k*2.4; q=.30*np.sqrt(k/7); i,j=r.integers(2,size=2); z=r.uniform(.15,.26); card(b,[np.cos(a)*q,.018+.006*(k%3),np.sin(a)*q],nz(np.array([r.normal(0,.10),1,r.normal(0,.10)])),nz(np.array([np.cos(k*1.7),.01,np.sin(k*1.7)])),z,z,(u0+i*hu+.02,v0+j*hv+.02,u0+(i+1)*hu-.02,v0+(j+1)*hv-.02),[0,1,0],[r.uniform(.44,.68),0,r.random(),.7])
+  r=np.random.default_rng(seed); b=B()
+  for k in range(13):
+    q=.50*r.random()**.62; a=r.random()*6.283; i=r.integers(12); z=r.uniform(.105,.175); t=r.random()*6.283; card(b,[np.cos(a)*q,.016+.005*(k%4)+.02*r.random(),np.sin(a)*q],nz(np.array([r.normal(0,.20),1,r.normal(0,.20)])),nz(np.array([np.cos(t),.01,np.sin(t)])),z,z,Q(1632+32*i,1984,32,32,.0004),[0,1,0],[r.uniform(.62,.92),0,r.random()*.8,.3])
   return b.out()
 NEW={'fall':fall(5),'grass':tuft(1,11,.42,.040,.22,2),'grassT':tuft(3,9,.80,.046,.17,3),'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'bushA':skirt(bush(1,BU),21),'bushB':skirt(bush(2,FB),22),'flW':soft(flower(1,0,.30,.115,6)),'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':skirt(bush(9,[BERY,BERY,BU[0]],34),23),'hydr':skirt(hydrangea(4),24,.72),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.40,.17,6),'flC':bloomf(10,COSM,.46,.15,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
 ML={**NEW,'broad':oak(7),'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),22,5,(.70,.97)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),14,8,(.66,.95)),'arch':arch(4),'bramble':bramble(6),'tstone':paver(60,.8,12,True),**{f'paver{k}':paver(40+k,a) for k,a in enumerate((.52,.66,.82))}}

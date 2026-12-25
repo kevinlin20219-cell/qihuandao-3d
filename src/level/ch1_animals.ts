@@ -21,7 +21,7 @@ class Beast {
     this.mesh = new THREE.SkinnedMesh(geo, mat); bones.forEach((o, i) => { if (B.parent[i] < 0) this.mesh.add(o); else bones[B.parent[i]].add(o); }); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(bones)); this.mesh.scale.setScalar(size); this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .2, 0), .5); this.mesh.receiveShadow = true;
   }
   /** 远处不画；影子只在近处投 */
-  lod(cam: THREE.Vector3) { const d = this.mesh.position.distanceTo(cam); this.mesh.visible = d < 42 && d > 2.5; /* 贴到镜头上时不画 */ this.mesh.castShadow = d < 15; return d; }
+  lod(cam: THREE.Vector3) { const d = this.mesh.position.distanceTo(cam); this.mesh.visible = d < 42 && d > 3.6; /* 贴到镜头上时不画 */ this.mesh.castShadow = d < 15; return d; }
 }
 
 class Squirrel extends Beast {
@@ -87,7 +87,7 @@ class Bird extends Beast {
     }
     if (Math.random() < dt * 1.6) this.lookTo = rnd(-.9, .9); this.look = damp(this.look, this.lookTo, 18, dt); this.peck = Math.max(0, this.peck - dt * 1.7); const pk = this.peck > 0 ? Math.abs(Math.sin(this.peck * Math.PI * 2)) : 0;
     this.fly = damp(this.fly, flap, flap ? 22 : 14, dt); const f = this.fly; this.mesh.quaternion.slerp(Q1.setFromAxisAngle(UP, this.yaw), 1 - Math.exp(-16 * dt));
-    const beat = Math.sin(c * 34), glide = climb < -.6 && this.s < .92 ? .35 : 1; B.wingL.scale.setScalar(Math.max(.001, f)); B.wingR.scale.setScalar(Math.max(.001, f)); B.fold.scale.setScalar(Math.max(.001, 1 - f)); B.wingL.rotation.z = beat * .95 * glide + .22; B.wingR.rotation.z = -B.wingL.rotation.z; B.tipL.rotation.z = Math.sin(c * 34 - .9) * .55 * glide; B.tipR.rotation.z = -B.tipL.rotation.z;
+    const beat = Math.sin(c * 34), glide = climb < -.6 && this.s < .92 ? .35 : 1; B.wingL.scale.setScalar(Math.max(.001, f)); B.wingR.scale.setScalar(Math.max(.001, f)); B.fold.scale.setScalar(Math.max(.001, 1 - f)); B.wingL.rotation.z = beat * .68 * glide + .14; B.wingR.rotation.z = -B.wingL.rotation.z; B.tipL.rotation.z = Math.sin(c * 34 - .9) * .42 * glide; B.tipR.rotation.z = -B.tipL.rotation.z;
     B.body.rotation.x = pk * .82 + f * THREE.MathUtils.clamp(.42 - climb * .16, -.35, .6); B.body.position.y = H.body.y - pk * .012 + .004 * Math.sin(c * 5) * (1 - f) + f * .01 * beat; B.head.rotation.x = pk * .38 - f * .30; B.head.rotation.y = this.look * (1 - f) * (1 - pk); B.tail.rotation.x = -pk * .25 + .16 * Math.max(0, Math.sin(c * 2.1)) * Math.sin(c * 16) * (1 - f); B.legs.rotation.x = f * 1.0; B.legs.scale.setScalar(1 - f * .45);
   }
 }

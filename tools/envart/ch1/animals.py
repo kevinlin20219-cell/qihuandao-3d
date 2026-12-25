@@ -67,7 +67,7 @@ Pb=[(1,ell((0,.105,.002),(.054,.056,.078),-.42),.02),(1,ell((0,.112,.030),(.049,
 for s in(1,-1): Pb.append((8,ell((s*.047,.106,-.022),(.0135,.034,.074),-.36,s*.18),.006))
 v,n,f,W=build(Pb,(-.08,.02,-.20),(.08,.23,.12),.0050,2300); bi,bw=skin(W,.005); b0=bi[:,0]
 def paint(k):
-  back,breast,bel,face,wing,capc=[hx(q) for q in(('#7b5a38','#e8702a','#f4e2c4','#e8702a','#6a4a2e','#7b5a38'),('#7f9a4e','#f5c435','#f7dc7c','#fbf6ea','#4b7fb8','#3a78c2'),('#8b8f9a','#dd4a35','#f3e6da','#dd4a35','#3c3f4c','#26262e'))[k]]
+  back,breast,bel,face,wing,capc=[hx(q) for q in(('#7b5a38','#e8702a','#f4e2c4','#e8702a','#9c744c','#7b5a38'),('#7f9a4e','#f5c435','#f7dc7c','#fbf6ea','#4b7fb8','#3a78c2'),('#8b8f9a','#dd4a35','#f3e6da','#dd4a35','#747c90','#3a3b46'))[k]]
   fr=n[:,2]*.75-n[:,1]*.35; c=mix(np.tile(back,(len(v),1)),bel,ss(-.05,.35,-n[:,1]+.25*n[:,2])); c=mix(c,breast,(b0==1)*ss(-.05,.30,fr)*ss(-.02,.02,v[:,2])*ss(.070,.095,v[:,1])); h=b0==2
   hc=mix(np.tile(back if k!=2 else capc,(len(v),1)),face,ss(.052,.062,v[:,2]+.35*(.172-v[:,1])) if k!=1 else ss(.186,.176,v[:,1])); 
   if k==1: hc=mix(hc,capc,ss(.180,.188,v[:,1])); hc=mix(hc,hx('#22304a'),ss(.0075,.003,np.abs(v[:,1]-.172-.1*(v[:,2]-.06)))*ss(.055,.085,v[:,2]+np.abs(v[:,0]))); hc=mix(hc,hx('#22304a'),ss(.140,.132,v[:,1])*ss(.05,.075,v[:,2]))
@@ -87,8 +87,8 @@ def paint(k):
   for s in(1,-1):
     P=[];C=[];B_=[];Wg=[]; M=9
     for j in range(M+1):
-      t=j/M; x=.030+.205*t; z0=.034-.030*t**1.6+.012*np.sin(t*3.1); ch=.118*(1-.46*t**2.4)*(1+(.14 if j%2 else -.02)*(t>.12)); y=.130+.020*np.sin(t*2.8)
-      for q,(dz,dy) in enumerate(((0,-.004),(.36,.012),(1.,-.012))): P.append([s*x,y+dy,z0-ch*dz-.016*t*dz*3]); C.append(mix(np.array([wing*(1.25 if q<1 else 1.)]),wing*.62,np.array([(q==2)*.8+.2*t]))[0] if q!=1 else wing*1.18); w=np.clip((x-.095)/.045,0,1); bn=(4,5) if s>0 else (6,7); B_.append([bn[0],bn[1],0,0]); Wg.append([255-int(w*255),int(w*255),0,0])
+      t=j/M; x=.030+.205*t; z0=.034-.030*t**1.6+.012*np.sin(t*3.1); ch=.112*(1-.84*t**1.7)*(1+(.16 if j%2 else -.04)*(t>.12)); y=.130+.020*np.sin(t*2.8)
+      for q,(dz,dy) in enumerate(((0,-.004),(.36,.012),(1.,-.012))): P.append([s*x,y+dy,z0-ch*dz-.016*t*dz*3-.034*t*t]); C.append(mix(np.array([wing*(1.25 if q<1 else 1.)]),wing*.80,np.array([(q==2)*.8+.2*t]))[0] if q!=1 else wing*1.18); w=np.clip((x-.095)/.045,0,1); bn=(4,5) if s>0 else (6,7); B_.append([bn[0],bn[1],0,0]); Wg.append([255-int(w*255),int(w*255),0,0])
     I=[]
     for j in range(M):
       for q in(0,1): a=j*3+q; I+=[[a,a+3,a+1],[a+1,a+3,a+4]]

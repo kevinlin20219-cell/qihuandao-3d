@@ -91,6 +91,9 @@ for L in range(4):
 ox,oy=3*CL,3*CL+256; bloom(96,96,90,5,'#f4772a','#4a2a1c',ox,oy,w=1.02,dark=.86); disc(96,96,15,15,hexc('#f0c04a'),ox,oy)
 bloom(288,96,90,8,'#f49ac1','#f2b53a',ox,oy,w=.52,dark=.90); ox+=384; r=np.random.default_rng(61)   # 藤花：一小串黄色喇叭花
 for x,y,s in((40,52,30),(86,44,31),(64,96,34),(36,136,28),(90,142,30)): bloom(x,y,s,5,['#ffc93c','#ffb02e'][r.integers(2)],'#c8541c',ox,oy,w=.86,ph=r.random()*6,dark=.88)
+# ---- 落叶单片（草地上散落用）：1632..2016 × 1984..2016，每片 32 像素，褐、赭、黄、暗橙 ----
+ox,oy=1632,1984; r=np.random.default_rng(88); clear(1632,1984,384,32)
+for k,h in enumerate(('#a8743a','#c98f35','#7d5430','#d9a63e','#b5602a','#8c6238','#c47a2c','#9a8a3e','#6f4a2c','#d08a34','#a85a2c','#b89440')): maple(16+32*k,17,-1.57+r.uniform(-.5,.5),r.uniform(12.2,13.4),hexc(h)*r.uniform(.92,1.04))
 # 透明处填邻近颜色（只重算改过的几格，其余沿用原图）
 so_=(al>.93).astype(np.float32); f=im.copy(); a=so_.copy()[...,None]
 for s in(1,2,4,8,16,40): w=cv2.GaussianBlur(so_,(0,0),s)[...,None]+1e-5; b=cv2.GaussianBlur(im*so_[...,None],(0,0),s)/w; f=np.where(a>.5,f,b); a=np.maximum(a,(w>.02)*1.)
