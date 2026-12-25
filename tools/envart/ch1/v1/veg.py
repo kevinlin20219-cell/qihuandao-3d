@@ -37,13 +37,13 @@ def crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35):
     D=np.stack([np.cos(th)*np.sin(ph),np.cos(ph)*flat,np.sin(th)*np.sin(ph)],1)
     for d in D:
       if d[1]<-.62 and r.random()<.7: continue
-      p=bc+d*br*r.uniform(.62,.95); n=nz(nz(d)+r.normal(0,.38,3)+np.array([0,up,0])); s=size*r.uniform(.8,1.2); uv=uvs[r.integers(len(uvs))]; 
+      p=bc+d*br*r.uniform(.60,1.05); n=nz(nz(d)+r.normal(0,.38,3)+np.array([0,up,0])); s=size*r.uniform(.8,1.2); uv=uvs[r.integers(len(uvs))]; 
       if r.random()<.5: uv=(uv[2],uv[1],uv[0],uv[3])
       nf=lambda P,bc=bc,br=br:nz(.62*nz(P-bc)+.38*nz((P-cen)*[1,1.25,1])+[0,.12,0])
       rnd=r.random()
       def cf(P,bc=bc,br=br,rnd=rnd):
         dep=np.clip(np.linalg.norm((P-cen)/[R,R*.85,R],axis=1),0,1.1); hh=np.clip((P[:,1]-H0)/(H1-H0),0,1); loc=np.clip(np.linalg.norm(P-bc,axis=1)/br,0,1.2)
-        ao=np.clip(.30+.30*dep**1.5+.26*hh+.22*(loc-.5),.18,1); return np.stack([ao,np.full(len(P),wind)*(.5+.5*hh),np.full(len(P),rnd),np.full(len(P),lf)],1)
+        ao=np.clip(.30+.30*dep**1.5+.26*hh+.22*(loc-.5),.27,1); return np.stack([ao,np.full(len(P),wind)*(.5+.5*hh),np.full(len(P),rnd),np.full(len(P),lf)],1)
       card(b,p,n,[0,1,.01],s,s,uv,nf,cf,bend*s)
 BARK=CELL(3,2,.5,1); WB=CELL(3.5,2,.5,1); OA=[CELL(0,0),CELL(1,0)]; BI=[CELL(2,0)]; PN=CELL(3,0,1,1); WI=CELL(0,1,1,2); BU=[CELL(1,1)]; FE=CELL(2,1); FB=[CELL(3,1),CELL(3,1),CELL(1,1)]; LILY=CELL(2,2); LOT=CELL(1,2)
 sw=lambda k:((1536+(k%16)*32+16)/2048,(2048-16-32*(k//16))/2048)

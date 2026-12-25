@@ -280,7 +280,7 @@ for t_ in('ivy','vfl'):
   P[t_]=keep
 for t_,q in P.pop('_mv',[]): P[t_].append(q)
 for z_,sg in((-49.72,1),(-72.28,-1)):   # 桥头：几块石板压住断口，两边各一块石头
-  for k,x in enumerate((-1.04,.02,1.06)): put(f'paver{(k+(sg>0))%3}',x,1.5+.012,z_+sg*(.36+.03*(k%2)),R5.uniform(1.0,1.08),R5.normal(0,.06))
+  for k,x in enumerate((-1.04,.02,1.06)): put(f'paver{(k+(sg>0))%3}',x,1.5+.040,z_+sg*(.36+.03*(k%2)),R5.uniform(1.0,1.08),R5.normal(0,.06))
   for sx in(-1,1): put(f'rock{int(R5.integers(5))}',sx*2.15,1.36,z_+sg*.28,.46); put('grassT',sx*1.72,1.46,z_+sg*.25,.6); put('fern',sx*2.55,1.44,z_+sg*.05,.8)
 # 垂柳：把几棵离路最近、最显眼的圆树换掉，水边和空地边上多一种轮廓
 for x,z,s_ in((-15,-53,1.15),(16,-53.5,1.2),(-14,-73,1.15),(17,-72.5,1.2),(-23,9,1.15),(22,1,1.1),(13.5,22,1.05),(-30,-66,1.2),(28,-62,1.2)):
@@ -303,9 +303,9 @@ def cap(row,t,n,pr=1.):   # 石块顶沿长出短草和垂下来的藤，不再�
   for k in range(n):
     if RC.random()>pr: continue
     u=RC.uniform(-W_,W_); h,zz=top_of(t,rd,u); px=x+(tx[0]*u+oz[0]*(zz+.10))*s_; pz=z+(tx[1]*u+oz[1]*(zz+.10))*s_; py=y+h*s_-.05; v=RC.random()
-    if v<.60: put('grassT',px,py-.03,pz,RC.uniform(.5,.95))
-    elif v<.74: put('fern',px,py-.03,pz,RC.uniform(.6,1.0))
-    elif y>-6: put('ivy',px,py+.02,pz,RC.uniform(.45,1.25),yw+RC.normal(0,.2))
+    if v<.52: put('grassT',px,py-.03,pz,RC.uniform(.5,.95))
+    elif v<.62: put('fern',px,py-.03,pz,RC.uniform(.6,1.0))
+    elif y>-6: put('ivy',px,py+.02,pz,RC.uniform(.55,1.45),yw+RC.normal(0,.2))
 ROWS=[(-1.05,1.25,.55),(-3.35,1.40,.60),(-8.1,1.35,.62)]
 def foot(w,ymax):   # 从崖面往外走，走到平一点的台子或岸边，放一大两小半埋的石头；落不了脚就不放（不再有单个方块贴在崖壁上）
   x,z,q=w
@@ -322,6 +322,14 @@ def slabs(xs,z0f,dz,skip):
       on=np.sin(x*.23+ph)+.55*np.sin(x*.61-ph*1.7); s_=sz*RC.uniform(.88,1.14)
       if on<-.55: x+=1.6; continue
       y=y0+.42*np.sin(x*.13+ph)+RC.normal(0,.10); t='slab' if RC.random()<.86 else 'block'; w=None if skip(x,y) else wallpt(x,z0f(x),dz,y)   # 同一层的石板一块挨一块，顺着岩层走
+      if w is not None and t=='slab':   # 崖面拐弯的地方不嵌石板：板子的侧面会整个露出来，像一颗颗倒挂的牙
+        e_=[wallpt(x+k*1.5*s_,z0f(x+k*1.5*s_),dz,y) for k in(-1,1)]; w=None if any(a is None or float(a[2]@w[2])<.80 for a in e_) else w
+      if w is not None:   # 底下要有崖体托着：板子前沿下方悬空就往里推，还悬空就不放
+        q=w[2]; bot=y-1.42*s_; ok=False
+        for push in(0.,.25,.5):
+          fx,fz=w[0]+q[0]*s_*(.95-emb-push),w[1]+q[1]*s_*(.95-emb-push)
+          if float(hy(fx,fz)[0])>bot: ok=True; break
+        w=(w[0]-q[0]*s_*push,w[1]-q[1]*s_*push,q) if ok else None
       if w is not None:
         q=w[2]; row=[w[0]-q[0]*s_*emb,y,w[1]-q[1]*s_*emb,float(np.arctan2(q[0],q[1])+RC.normal(0,.07)),s_,RC.random()]; P.setdefault(t,[]).append(row); WL.append(row); abs(x)<46 and cap(row,t,5 if r_<2 else 3)
         if RC.random()<.62 and abs(x)<46: foot(w,y-.9*s_)   # 石板脚下的碎石
@@ -337,8 +345,12 @@ for k in range(18):   # 西边悬崖
 P['grassT']=[q for q in P['grassT'] if not(q[1]<-1.2 and at(slope,q[0],q[2])>.9 and at(gorge,q[0],q[2])>.5 and q[4]<1.5 and not any(abs(q[0]-w[0])+abs(q[2]-w[2])<3.4*w[4] and q[1]>w[1] for w in WL))]   # 贴在陡崖面上的小草团看着像污渍
 for t_ in('lupin','foxg'):   # 大石头身上、石头后面不长高花：只露半截花穗，像断在半空
   _rk=np.array([[q[0],q[2],q[4]] for k in range(5) for q in P[f'rock{k}'] if q[4]>.7 and q[1]>-1]); P[t_]=[q for q in P[t_] if not (np.hypot(_rk[:,0]-q[0],_rk[:,1]-q[2])<_rk[:,2]*1.25).any()]
+for t_ in('hydr','berry','bushA','bushB'):   # 花球、灌木也不长在大石头身上（会露出半截悬着）
+  P[t_]=[q for q in P[t_] if not (np.hypot(_rk[:,0]-q[0],_rk[:,1]-q[2])<_rk[:,2]*.85).any()]
 for t_ in('oak','oakF','pine','pineF','mapleF','maple','birch','young','elder','bushA','bushB'):   # 地形边上十几米不种树：地面收进雾里了，树不能悬着
   P[t_]=[q for q in P.get(t_,[]) if min(q[0]+112,112-q[0],q[2]+142,82-q[2])>17]
+for t_ in('grass','grassT'):   # 靠近路边的草一截一截矮下去，不是一排齐刷刷的长草悬在路面上
+  P[t_]=[[*q[:4],q[4]*float(.42+.58*ss(-.05,.75,at(pdm,q[0],q[2]))) if q[1]>-1 else q[4],*q[5:]] for q in P[t_]]
 lf=(pdm<.25)*(pdm>-1.0)*(1-wr)*(gorge<.02)*(dw<.6)*(ZZ<33)*(ZZ>-93); E.R=RC; scatter('fall',170,E.patches(24,1.1,lf>.5)**1.5*lf,.55,1.2,.30,kscale=.5)   # 路上一堆一堆的落叶
 print('崖壁石块',len(WL),{t:len(P[t]) for t in('slab','block')})
 E.R=_R
