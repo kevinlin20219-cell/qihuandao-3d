@@ -134,12 +134,12 @@ for x0,x1,z0,z1,lo in((-9,1.5,-62,-52.5,.62),(31,54,19,36,.66)): w_=np.clip(np.m
 _H0=H.copy(); _w=np.exp(-(((XX-11.42)**2+(ZZ-44.5)**2)/1.3**2)**2); H[:]=H*(1-_w)+np.minimum(H,gf_(H,14))*_w   # 右岸崖顶孤零零的一根尖锥：只在出地形的时候抹平，不影响石头怎么摆
 # 整面雕刻的峭壁（cliff.py）盖住的地方：地形压到石面下面，完全看不见的三角面删掉
 from scipy.ndimage import map_coordinates as _mc, minimum_filter as _minf, maximum_filter as _maxf
-_c=np.load(OUT+'/cliff_top.npz'); CT=np.full((N,N),-9.,np.float32); CM=np.zeros((N,N),np.float32)
+_c=np.load(OUT+'/cliff_top.npz'); CT=np.full((N,N),-9.,np.float32); CM=np.zeros((N,N),np.float32); CL_=np.zeros((N,N),np.float32)
 for n_ in('north','south','falls'):
-  x_,z_,h_=_c[n_+'_b']; t_=_c[n_+'_top']; q_=_mc(t_,[(XX-x_)/h_,(ZZ-z_)/h_],order=0,mode='constant',cval=-9); m_=_c[n_+'_m']; CT=np.maximum(CT,np.where(m_>.02,q_,-9)); CM=np.maximum(CM,m_)
-CT=np.where((CT>-.28)&((CM>.98)|(CT>H-.33)),CT,-9)      # 每一处最高的石面；-9 = 没有
-_lo=_minf(np.where(CT>-9,CT,99),size=11); _hv=np.where(_lo<90,np.minimum(H,_lo-.16),H); _gs=np.hypot(*np.gradient(gf_(H,3),C)); from scipy.ndimage import distance_transform_edt as _edt; _dwt=_edt(H>-.32)*C; _sw=(_gs>.42)&(_dwt<3.2)&(_minf(np.where(CT>.6,0,1),size=17)<1); _hv=np.where(_maxf(_sw,size=5),np.minimum(_hv,np.where(_dwt<.9,-.85,-.20)),_hv); H[:]=np.where(CM>.25,_hv,H); HV=H.copy()   # 贴着水的陡壁：地形整个让开，露出来的都是雕刻过的石头
-E.mesh(bed=(sd<-.6)&(cl<0)); _hid=(CT-HV>.10)&(CT>-9)&(CM>.9); _hid=~_maxf(~_hid,size=5)
+  x_,z_,h_=_c[n_+'_b']; t_=_c[n_+'_top']; q_=_mc(t_,[(XX-x_)/h_,(ZZ-z_)/h_],order=0,mode='constant',cval=-9); m_=_c[n_+'_m']; CT=np.maximum(CT,np.where(m_>.02,q_,-9)); CM=np.maximum(CM,m_); CL_=np.maximum(CL_,_mc(_c[n_+'_low'],[(XX-x_)/h_,(ZZ-z_)/h_],order=0,mode='constant',cval=0))
+CT=np.where((CT>-.10)&((CM>.98)|(CT>H-.33)),CT,-9)      # 每一处最高的石面；-9 = 没有
+_lo=_minf(np.where(CT>-9,CT,99),size=11); _hv=np.where(_lo<90,np.minimum(H,_lo-.16),H); _gs=np.hypot(*np.gradient(gf_(H,3),C)); from scipy.ndimage import distance_transform_edt as _edt; _dwt=_edt(H>-.32)*C; _sw=(_gs>.42)&(_dwt<3.2)&(_minf(np.where(CT>.6,0,1),size=17)<1); _hv=np.where(_maxf(_sw,size=5),np.minimum(_hv,np.where(_dwt<.9,-.31,-.20)),_hv); H[:]=np.where(CM>.25,_hv,H); HV=H.copy()   # 贴着水的陡壁：地形整个让开，露出来的都是雕刻过的石头
+E.mesh(bed=(sd<-.6)&(cl<0)); _hid=(CT-HV>.10)&(_minf(CT,size=9)>.30)&(_minf(CL_,size=5)>.5)&(CM>.9); _hid=~_maxf(~_hid,size=33)
 def _drop():
   import struct,json; d=open(OUT+'/terrain.bin','rb').read(); a,b_,c_=struct.unpack('<III',d[:12]); J=json.loads(d[12:12+a]); V=np.frombuffer(d[12+a:12+a+b_],np.float32).reshape(-1,3); I=np.frombuffer(d[12+a+b_:],np.uint16); ch=[];o=[];n0=0
   for vo,vn,io,n_ in J['chunks']:
@@ -355,7 +355,7 @@ for a in range(2600):
   P['grass' if a%4 else 'grassT'].append([x[a],float(hy(x[a],z[a])[0])-.02,z[a],RC.random()*6.28,RC.uniform(.55,1.0) if a%4 else RC.uniform(.42,.72),RC.random()])
 # 高低不一：一片高、一片矮，中间几块草稀的地方
 _nz=cv2.resize(RC.random((58,58)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)*.6+cv2.resize(RC.random((21,21)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)*.4
-G_=np.array(P['grass']); w_=at(_nz,G_[:,0],G_[:,2]); G_[:,4]*=np.clip(.62+(w_-.5)*1.9+.42,.62,1.42); P['grass']=[list(q) for q,a in zip(G_,w_) if not(a<.36 and q[5]>.55)]
+G_=np.array(P['grass']); w_=at(_nz,G_[:,0],G_[:,2]); G_[:,4]*=np.clip(.62+(w_-.5)*1.9+.42,.62,1.42); P['grass']=[list(q) for q,a in zip(G_,w_) if not(a<.24 and q[5]>.65)]
 _nf=0
 for k in range(5):
   out=[]
@@ -367,6 +367,7 @@ for k in range(5):
     out.append(q)
   P[f'rock{k}']=out
 print('按实落地的石头',_nf)
+for x,z,s_,k in((1.7,39.2,1.15,2),(.35,38.9,.95,0),(1.0,38.3,.60,4),(2.5,38.8,.55,1),(-.5,38.2,.62,3)): P[f'rock{k}'].append([x,float(hc(x,z)[0])*0+float(_mc(HV,[[(z-Z0)/C-.5],[(x-X0)/C-.5]],order=1)[0])-.22*s_,z,RC.random()*6.28,s_,RC.random()])   # 右岸那块悬挑的大石头底下垫几块
 # 登岸口左下那道陡坎：几块石头和草盖住
 for x,z,s_,k in((25.15,46.55,.62,1),(25.75,46.95,.50,3),(24.75,46.95,.44,0),(26.35,46.45,.34,4),(25.35,47.35,.36,2)): P[f'rock{k}'].append([x,float(hy(x,z)[0])-.20*s_,z,RC.random()*6.28,s_,RC.random()])
 for _ in range(26): a=RC.random()*6.28; d_=RC.uniform(.4,1.3); x,z=25.5+np.cos(a)*d_*1.2,46.9+np.sin(a)*d_*.7; P['grassT'].append([x,float(hy(x,z)[0])-.04,z,RC.random()*6.28,RC.uniform(.6,1.),RC.random()])

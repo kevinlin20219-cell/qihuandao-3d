@@ -40,7 +40,14 @@ def build(w):
   k,lab=connected_components(coo_matrix((np.ones(len(f)*2),(np.r_[f[:,0],f[:,1]],np.r_[f[:,1],f[:,2]])),shape=(len(v),)*2),directed=False); cn=np.bincount(lab[f[:,0]],minlength=k); f=f[cn[lab[f[:,0]]]>900/(h/.075)**2]
   u,ix=np.unique(f,return_inverse=True); v2,f2=v[u].astype(np.float32),ix.reshape(-1,3).astype(np.int32)
   for ag in(3,4,5,6,7,8): v2,f2=fast_simplification.simplify(v2,f2,target_count=w['tri'],agg=ag) if len(f2)>w['tri']*1.04 else (v2,f2)
-  print('  低模',len(f2),round(time.time()-t0,1),'s',flush=True); w['top']=top; return v2,f2
+  print('  低模',len(f2),round(time.time()-t0,1),'s',flush=True); top=np.full(top.shape,-9,np.float32)   # 按最后留下来的面重新算每一处的石面高度：别处据此压低、删掉地形，差一点就会漏出洞
+  for tr in v2[f2]:
+    q=(tr[:,[0,2]]-[x0,z0])/h; (ax,az),(bx,bz),(cx,cz)=q; dn=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz)
+    if abs(dn)<1e-4: continue
+    i0,j0=np.maximum(np.ceil(q.min(0)).astype(int),0); i1,j1=np.minimum(np.floor(q.max(0)).astype(int),np.array(top.shape)-1)
+    if i1<i0 or j1<j0: continue
+    I,J=np.mgrid[i0:i1+1,j0:j1+1]; l0=((bz-cz)*(I-cx)+(cx-bx)*(J-cz))/dn; l1=((cz-az)*(I-cx)+(ax-cx)*(J-cz))/dn; l2=1-l0-l1; k=(l0>=0)&(l1>=0)&(l2>=0); Y=l0*tr[0,1]+l1*tr[1,1]+l2*tr[2,1]; s_=top[i0:i1+1,j0:j1+1]; s_[k]=np.maximum(s_[k],Y[k])
+  k_=lambda y:(F[:,int((y-y0)/h)]<0); w['low']=(k_(.05)&k_(.35)&k_(.7)).astype(np.float32); w['top']=top; return v2,f2   # low：从地面起就是实心的，底下的地形才能删
 def shade(w,p,n0):
   """贴图上每个点：投到雕刻面上，取法线、遮蔽、棱边、裂缝、层色"""
   Hm,par,ex=w['keep']; L.setup(pt(Hm),pt(WM),pt(BM),N,fl(X0),fl(Z0),fl(C),pt(par),pt(ex),len(ex)); m=len(p)
@@ -101,4 +108,4 @@ if __name__=='__main__':
       if len(j)%2: j=np.r_[j,j[-1:]]   # 对齐到 4 字节（多一个索引不成面，画的时候不算）
       hd.append([w['n'],len(B),len(u),len(t)*3]); B+=p.tobytes()+n.tobytes()+q.tobytes()+cc.tobytes()+j.tobytes()
   j=json.dumps(hd).encode(); j+=b' '*(-len(j)%4); open(OUT+'/cliff.bin','wb').write(struct.pack('<I',len(j))+j+B); print('段',len(hd),'总面',sum(h[3] for h in hd)//3,'文件',len(B)//1024,'KB')
-  np.savez(OUT+'/cliff_top.npz',**{w['n']+'_top':w['top'] for w in WALLS},**{w['n']+'_b':np.array([w['b'][0],w['b'][2],w['h_']]) for w in WALLS},**{w['n']+'_m':w['mask']().astype(np.float32) for w in WALLS})
+  np.savez(OUT+'/cliff_top.npz',**{w['n']+'_top':w['top'] for w in WALLS},**{w['n']+'_low':w['low'] for w in WALLS},**{w['n']+'_b':np.array([w['b'][0],w['b'][2],w['h_']]) for w in WALLS},**{w['n']+'_m':w['mask']().astype(np.float32) for w in WALLS})
