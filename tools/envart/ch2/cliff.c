@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #define F float
-typedef struct { F mc, s0, s1, t0, t1, bev, dip, seed, out, bat, fac, fm, mo, ins; } Par;
+typedef struct { F mc, s0, s1, t0, t1, bev, dip, seed, out, bat, fac, fm, mo, ins, sup; } Par;
 static const F *Hm, *Wm, *Bm; static int HN; static F HX, HZ, HC; static Par P; static const F *Ex; static int nEx; // Ex: x,z,半径,最高到哪
 static inline unsigned hsh(int a,int b,int c,int d){ unsigned h=(unsigned)a*374761393u+(unsigned)b*668265263u+(unsigned)c*2147483647u+(unsigned)d*1274126177u; h=(h^(h>>13))*1274126177u; h^=h>>16; h*=2654435761u; return h^(h>>15); }
 static inline F rn(int a,int b,int c,int d){ return (hsh(a,b,c,d)&0xffffff)/(F)0x1000000; }
@@ -23,9 +23,12 @@ static void prep(int I,int J,Mac*M){ int s=(int)P.seed; F g=P.mc; M->x=(I+.1f+.8
   for(int l=0;l<NL;l++){ Lay*T=&M->l[l]; T->c=0; if(yb[l]>13.f){ T->cs=2; T->R=0; T->co=1; T->si=0; continue; } F th=yb[l+1]-yb[l]; F cs=(P.s0+(P.s1-P.s0)*sst(P.t0,P.t1*1.2f,th))*(.85f+.3f*rn(I+l,J,33,s)); F oa=rn(I,J*5+l,34,s)*1.57f,co=cosf(oa),si=sinf(oa); int R=(int)ceilf(g*1.55f/cs)+3,W=2*R+1; T->cs=cs; T->co=co; T->si=si; T->R=R; T->c=malloc(sizeof(Cell)*W*W); int h1=I*131+l*17,h2=J*137-l*29;
     for(int i=-R;i<=R;i++)for(int j=-R;j<=R;j++){ F ux=(i+.12f+.76f*rn(i+h1,j+h2,41,s))*cs,uz=(j+.12f+.76f*rn(i+h1,j+h2,42,s))*cs; F X=M->x+ux*co-uz*si,Z=M->z+ux*si+uz*co; F ym=(yb[l]*.45f+yb[l+1]*.55f)-(ux*co-uz*si)*M->dax-(ux*si+uz*co)*M->daz; F r=rn(i+h1,j+h2,43,s); F lim=ym-P.out-(rn(I,J,35,s)-.5f)*P.mo-(r-.5f)*.5f*th-P.bat*(6.f-ym),e_=cs*.40f; int vt=(hmap(X,Z)>lim)*2+(hmap(X+e_,Z)>lim)+(hmap(X-e_,Z)>lim)+(hmap(X,Z+e_)>lim)+(hmap(X,Z-e_)>lim),oq=vt>=3; if(oq) for(int e=0;e<nEx;e++){ const F*E=Ex+e*4; F ex=X-E[0],ez=Z-E[1]; F rr=E[2]+cs*.42f; if(ex*ex+ez*ez<rr*rr&&yb[l+1]>E[3]){oq=0;break;} }
       Cell*q=&T->c[(i+R)*W+j+R]; q->x=ux; q->z=uz; q->oc=oq; q->id=(int)(hsh(i+h1,j+h2,44,s)&0xffff); } } }
+static int cellAt(const Mac*M,int l,F X,F Z){ const Lay*T=&M->l[l]; if(!T->c) return -1; F lx=X-M->x,lz=Z-M->z,qx=lx*T->co+lz*T->si,qz=-lx*T->si+lz*T->co; int a0=(int)floorf(qx/T->cs),b0=(int)floorf(qz/T->cs),R=T->R,W=2*R+1,w=-1; F bd=1e9; for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){ int i=a0+a,j=b0+b; if(i<-R||i>R||j<-R||j>R) continue; const Cell*q=&T->c[(i+R)*W+j+R]; F dx=qx-q->x,dz=qz-q->z,d=dx*dx+dz*dz; if(d<bd){bd=d;w=(i+R)*W+j+R;} } return w; }
+static void support(Mac*M){ static const F D[9][2]={{0,0},{.36f,0},{-.36f,0},{0,.36f},{0,-.36f},{.28f,.28f},{-.28f,.28f},{.28f,-.28f},{-.28f,-.28f}};
+  for(int pass=0;pass<2;pass++) for(int k=1;k<NL;k++){ int l=pass?k:NL-k; Lay*T=&M->l[l],*U=&M->l[l-1]; if(!T->c||!U->c) continue; int W=2*T->R+1; for(int c=0;c<W*W;c++){ Cell*q=&T->c[c]; if(!q->oc) continue; F X=M->x+q->x*T->co-q->z*T->si,Z=M->z+q->x*T->si+q->z*T->co; int ok=0; for(int e=0;e<9;e++){ F x=X+D[e][0]*T->cs*1.25f,z=Z+D[e][1]*T->cs*1.25f; F yb=M->yb[l]-(x-M->x)*M->dax-(z-M->z)*M->daz; if(yb<-.75f||bil(Bm,x,z)-P.ins>yb-.12f){ ok++; continue; } int w=cellAt(M,l-1,x,z); if(w<0) continue; if(!U->c[w].oc&&!pass){ const Cell*r=&U->c[w]; F X2=M->x+r->x*U->co-r->z*U->si,Z2=M->z+r->x*U->si+r->z*U->co; int al=bil(Wm,X2,Z2)<.25f; for(int h=0;h<nEx&&al;h++){ F ex=X2-Ex[h*4],ez=Z2-Ex[h*4+1],rr=Ex[h*4+2]+U->cs*.30f; if(ex*ex+ez*ez<rr*rr&&M->yb[l]>Ex[h*4+3]) al=0; } if(al) U->c[w].oc=1; } ok+=U->c[w].oc; } if(pass&&ok<P.sup) q->oc=0; } } }
 void region(F x0,F x1,F z0,F z1){ if(MT){ for(int i=0;i<MW*MH;i++) for(int l=0;l<NL;l++) free(MT[i].l[l].c); free(MT); } MI=(int)floorf(x0/P.mc)-3; MJ=(int)floorf(z0/P.mc)-3; MW=(int)floorf(x1/P.mc)+4-MI; MH=(int)floorf(z1/P.mc)+4-MJ; MT=malloc(sizeof(Mac)*MW*MH);
   #pragma omp parallel for schedule(dynamic,2)
-  for(int k=0;k<MW*MH;k++) prep(MI+k/MH,MJ+k%MH,&MT[k]); }
+  for(int k=0;k<MW*MH;k++) { prep(MI+k/MH,MJ+k%MH,&MT[k]); support(&MT[k]); } }
 typedef struct { F d, crack, tone, warm; } Res;
 static Res eval(F x,F y,F z,int full){
   int s=(int)P.seed; Res R={9.f,0,.5f,.5f}; F wx=x+vn(x*.35f,y*.35f,z*.35f,s+11)*.16f+vn(x*.13f,y*.30f,z*.13f,s+41)*.42f, wz=z+vn(x*.35f+9,y*.35f,z*.35f,s+12)*.16f+vn(x*.13f,y*.30f,z*.13f+7,s+42)*.42f;
@@ -47,8 +50,9 @@ static Res eval(F x,F y,F z,int full){
         int q=id[a]; F r1=(q&255)/255.f,r2=((q>>8)&255)/255.f,r3=rn(q,l,51,s),r4=rn(q,l,52,s); if(da<-8) da=-cs*.5f; da+=(r1-.45f)*.22f*(cs>1.4f?1:.55f);
         da+= .17f*((yy-yb[l])/th-.5f)*(.5f+r2)*(th>1?1.f:.6f);                         // 立面往后仰一点
         F ang=r3*6.283f,ca=cosf(ang),sa=sinf(ang); F ex=qx-sx[a],ez=qz-sz[a]; F top=yb[l+1]+(ex*ca+ez*sa)*.10f*(r2-.2f)-.10f*r4*th; F e=smax(da,yy-top,bv); e=smax(e,yb[l]-.05f-yy,bv*.7f);
-        if(r4>.38f&&th>.6f){ F tilt=.55f+.6f*r1; F nx=cosf(ang*1.7f)*cosf(tilt),nz=sinf(ang*1.7f)*cosf(tilt),ny=sinf(tilt); F off=cs*(.30f+.14f*r2)*cosf(tilt)+th*.5f*ny*(.55f+.5f*r3); F c=ex*nx+ez*nz+(yy-(yb[l]+th*.5f))*ny-off; e=smax(e,c,bv*.6f); }
-        if(r2>.45f&&th>.9f){ F an=r1*6.283f+2.1f; F tilt=-.15f+.5f*r4; F nx=cosf(an)*cosf(tilt),nz=sinf(an)*cosf(tilt),ny=sinf(tilt); F c=ex*nx+ez*nz+(yy-(yb[l]+th*.5f))*ny-cs*(.33f+.12f*r3); e=smax(e,c,bv*.5f); }
+        if(r4>.14f&&th>.45f){ F tilt=.55f+.6f*r1; F nx=cosf(ang*1.7f)*cosf(tilt),nz=sinf(ang*1.7f)*cosf(tilt),ny=sinf(tilt); F off=cs*(.30f+.14f*r2)*cosf(tilt)+th*.5f*ny*(.55f+.5f*r3); F c=ex*nx+ez*nz+(yy-(yb[l]+th*.5f))*ny-off; e=smax(e,c,bv*.6f); }
+        if(r2>.22f&&th>.6f){ F an=r1*6.283f+2.1f; F tilt=-.15f+.5f*r4; F nx=cosf(an)*cosf(tilt),nz=sinf(an)*cosf(tilt),ny=sinf(tilt); F c=ex*nx+ez*nz+(yy-(yb[l]+th*.5f))*ny-cs*(.33f+.12f*r3); e=smax(e,c,bv*.5f); }
+        if(r1>.30f&&th>.55f){ F an=r2*6.283f+4.f,nx=cosf(an),nz=sinf(an); F c=smin(ex*nx+ez*nz-cs*(.12f+.20f*r3),yy-(yb[l]+th*(.42f+.34f*r4)),bv*.8f); e=smax(e,c,bv*.7f); }   // 崩掉一角，留一级小台阶
         F vt_=sst(-.02f,.10f,da-(yy-top)); if(e<d2) vface=vt_;
         if(e<d2){ d2=e; w=a; } }
       if(w<0) continue; F ck=0;

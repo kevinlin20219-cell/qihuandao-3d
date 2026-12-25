@@ -19,10 +19,10 @@ def hills():
   W,Hh=4096,512; e0,e1=np.radians(-1.2),np.radians(25.); S3=np.array([-.60,.60,-.50]); S3/=np.linalg.norm(S3); o=np.zeros((Hh,W,8),np.float32); L.pano(pt(f32(H)),N,fl(S),fl(cx),fl(4.),fl(cz),fl(e0),fl(e1),pt(f32(S3)),W,Hh,fl(170.),pt(o))
   t,n,y,sh,px,pz=o[...,0],o[...,1:4],o[...,4],o[...,5],o[...,6],o[...,7]; hit=t>0; lin=lambda *c:np.array(c,np.float32); c01=lambda A:np.clip(A,0,1)[...,None]; mix=lambda a,b,k:a*(1-k)+b*k
   smp=lambda M,s=S:cv2.remap(M,((px+S/2)/S*N).astype(np.float32),((pz+S/2)/S*N).astype(np.float32),cv2.INTER_LINEAR); n1,n2,n3=smp(noise(N,60,21,4)),smp(noise(N,200,22,3)),smp(noise(N,18,23,4))
-  dif=np.clip((n*S3).sum(-1),0,1)*(.25+.75*sh); amb=.5+.5*n[...,1]; lt=c01(ss(.06,.62,dif+(n2-.5)*.16))   # 明暗分两大块，边缘清楚一点
-  forest=mix(lin(.040,.098,.075),lin(.135,.235,.105),lt)*(.80+.45*n2)[...,None]; mead=mix(lin(.105,.185,.095),lin(.30,.40,.165),lt); rock=mix(lin(.115,.150,.225),lin(.43,.405,.385),lt)*(.82+.36*n1)[...,None]; snow=mix(lin(.33,.47,.78),lin(1.0,.95,.88),lt)
-  sl=n[...,1]; c=mix(forest,mead,c01(ss(.52,.68,n3+(sl-.8)*.8)*ss(110,60,y))); c=mix(c,rock,c01(ss(62,96,y+(n3-.5)*60+(.80-sl)*80))); snl=ss(92,122,y+(n1-.5)*46+(n3-.5)*30+(sl-.70)*70)*ss(.27,.38,sl+(n2-.5)*.18); c=mix(c,snow,c01(snl)); c=mix(c,rock*.8,c01(ss(.40,.28,sl+(n1-.5)*.22)*ss(150,110,y)*.7))
-  hz=lin(.50,.68,.78); fog=1-np.exp(-np.clip(t-230,0,None)/900.); fog=np.clip(fog+.46*ss(70,-6,y)*ss(260,440,t),0,.90); c=mix(c,hz,c01(fog)); a=hit.astype(np.float32); c=np.where(hit[...,None],c,0)
+  dif=np.clip((n*S3).sum(-1),0,1)*(.25+.75*sh); amb=.5+.5*n[...,1]; cv=smp(np.clip((H-cv2.GaussianBlur(H,(0,0),9))/9.,-1,1)); cv2_=smp(np.clip((H-cv2.GaussianBlur(H,(0,0),3))/3.,-1,1)); lt=c01(ss(.10,.70,dif*(.72+.45*cv)+(n2-.5)*.16+cv*.22+cv2_*.18))   # 明暗分两大块，边缘清楚一点
+  forest=mix(lin(.040,.098,.075),lin(.135,.235,.105),lt)*(.80+.45*n2)[...,None]; mead=mix(lin(.105,.185,.095),lin(.30,.40,.165),lt); rock=mix(lin(.115,.150,.225),lin(.43,.405,.385),lt)*(.82+.36*n1)[...,None]; snow=mix(lin(.30,.44,.78),lin(1.0,.96,.90),lt)
+  sl=n[...,1]; c=mix(forest,mead,c01(ss(.52,.68,n3+(sl-.8)*.8)*ss(110,60,y))); c=mix(c,rock,c01(ss(62,96,y+(n3-.5)*60+(.80-sl)*80))); snl=ss(84,114,y+(n1-.5)*46+(n3-.5)*30+(sl-.70)*70)*ss(.27,.38,sl+(n2-.5)*.18); c=mix(c,snow,c01(snl)); c=mix(c,rock*.8,c01(ss(.40,.28,sl+(n1-.5)*.22)*ss(150,110,y)*.7))
+  hz=lin(.42,.61,.80); fog=1-np.exp(-np.clip(t-230,0,None)/1150.); fog=np.clip(fog+.46*ss(70,-6,y)*ss(260,440,t),0,.90); c=mix(c,hz,c01(fog)); a=hit.astype(np.float32); c=np.where(hit[...,None],c,0)
   # 抗锯齿、边缘补色
   w=cv2.GaussianBlur(a,(0,0),.7); f=c.copy(); g=a.copy()
   for s in(1,2,4,8): b=cv2.GaussianBlur(c*a[...,None],(0,0),s)/np.maximum(cv2.GaussianBlur(a,(0,0),s),1e-4)[...,None]; m=(g<.5)&(cv2.GaussianBlur(a,(0,0),s)>.02); f[m]=b[m]; g[m]=1

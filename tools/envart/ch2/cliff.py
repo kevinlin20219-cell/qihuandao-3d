@@ -20,9 +20,9 @@ _wd=edt(~((np.hypot(*np.gradient(gf(H,4),C))>1.0)&(gf(H,4)>.4)&(ZZ<-44)))*C   # 
 # 每面墙：范围、网格、雕刻参数、不能占的地方（镜头和航线）、面数
 lane=[(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,2.55,-1.) for a,b in zip(RP[2:-1],RP[3:]) for t in np.linspace(0,1,7)]
 WALLS=[
- dict(n='north',b=(12.2,-1.5,24.5,36.5,9.6,39.5),h=.075,par=[7.0,1.7,3.1,.5,1.8,.08,.13,3,.15,.04,1.0,.06,.8,.62],ex=[(13.6,31.5,1.7,.6)],tri=5200,mask=lambda:box(12.6,30.5,24.8,39.2,2.6)),
- dict(n='south',b=(-8.5,-1.5,30.5,24.5,9.4,51.5),h=.075,par=[7.0,1.7,3.1,.5,1.8,.08,.13,3,.15,.04,1.0,.06,.8,.62],ex=[],tri=7600,mask=lambda:box(-8.2,24.2,30.8,51.2,2.2)),
- dict(n='falls',b=(-42.,-1.5,-66.,46.,12.5,-44.),h=.10,par=[6.5,1.6,3.2,.5,2.1,.09,.22,8,.45,.05,1.25,.06,1.6,.30],ex=[(x_,z_,1.0,6.6) for x_ in(1.1,2.6,4.1) for z_ in(-59.,-60.4,-61.8,-63.4)],tri=9500,mask=lambda:box(-41.5,45.5,-65.5,-44.4,2.5)*np.clip((3.6-_wd)/1.2,0,1)),
+ dict(n='north',b=(12.2,-1.5,24.5,36.5,9.6,39.5),h=.075,par=[6.0,1.35,2.35,.42,1.25,.075,.12,3,.12,.04,1.15,.06,.7,.40,7],ex=[(13.6,31.5,1.7,.6)],tri=5600,mask=lambda:box(12.6,30.5,24.8,39.2,2.6)),
+ dict(n='south',b=(-8.5,-1.5,30.5,24.5,9.4,51.5),h=.075,par=[6.0,1.35,2.35,.42,1.25,.075,.12,3,.12,.04,1.15,.06,.7,.40,7],ex=[(3.6,36.6,.8,.2)],tri=8200,mask=lambda:box(-8.2,24.2,30.8,51.2,2.2)),
+ dict(n='falls',b=(-42.,-1.5,-66.,46.,12.5,-44.),h=.10,par=[6.5,1.5,2.9,.5,1.75,.09,.20,8,.55,.05,1.35,.06,1.5,.55,3],ex=[(x_,z_,1.0,6.6) for x_ in(1.1,2.6,4.1) for z_ in(-59.,-60.4,-61.8,-63.4)]+[(-6.,-51.4,2.0,6.9)],tri=9500,mask=lambda:box(-41.5,45.5,-65.5,-44.4,2.5)*np.clip((3.6-_wd)/1.2,0,1)),
 ]
 BM=f32(np.where(H>-.3,gf(H,2.2),H)-ss(.9,.0,H)*1.6)
 def build(w):
@@ -56,18 +56,20 @@ def shade(w,p,n0):
   x0,y0,z0=w['b'][:3]; F=w['F']; L.region(fl(w['b'][0]),fl(w['b'][3]),fl(w['b'][2]),fl(w['b'][5])); L.useGrid(pt(F),*F.shape,fl(x0),fl(y0),fl(z0),fl(w['h_']))
   def gsa(q): q=f32(q); o=np.zeros(len(q),np.float32); L.gsamp(pt(q),len(q),pt(o)); return o
   K=np.array([[1,-1,-1],[-1,-1,1],[-1,1,-1],[1,1,1]],np.float32); ggr=lambda q,h: nz(sum(k*gsa(q+k*h)[:,None] for k in K)); six=np.concatenate([np.eye(3),-np.eye(3)]).astype(np.float32)
-  p=p.copy()
+  As=np.zeros(m,np.float32); L.ao(pt(f32(p+n0*.07)),pt(f32(n0)),m,pt(As)); p=p.copy()   # As：最后看得见的那层表面上的遮蔽
   for q in range(4): d=np.clip(sd(p,1)[:,0],-.10,.10); p=p-(n0 if q<1 else nz(.5*n0+.5*ggr(p,.06)))*d[:,None]*.85
   nf=grad(p,.012,1); nb=ggr(p,.10); o=sd(p,1); bad=(nf*n0).sum(-1)<.05; nf[bad]=n0[bad]; A=np.zeros(m,np.float32); L.ao(pt(f32(p)),pt(f32(nz(nf*.35+nb*.65))),m,pt(A))
-  ow=ss(.03,.085,np.abs(o[:,0])).astype(np.float32); A=A*(1-ow)+.30*ow; o[:,1]*=1-ow; o[:,2]=o[:,2]*(1-ow)+.5*ow; nf=nz(nf*(1-ow[:,None])+n0*ow[:,None]); nb=nz(nb*(1-ow[:,None])+n0*ow[:,None])   # 低模把小坑抹平的地方贴不到雕刻面上：当普通石面处理，不留黑块
+  ow=ss(.03,.085,np.abs(o[:,0])).astype(np.float32); A=np.minimum(A,As+.20); A=A*(1-ow)+As*ow; o[:,1]*=1-ow; o[:,2]=o[:,2]*(1-ow)+.5*ow; nf=nz(nf*(1-ow[:,None])+n0*ow[:,None]); nb=nz(nb*(1-ow[:,None])+n0*ow[:,None])   # 低模把小坑抹平的地方贴不到雕刻面上：明暗用看得见的那层表面算，不留黑块也不留亮斑
   g0=gsa(p); cur=np.mean([gsa(p+dv*.11) for dv in six],0)-g0; cur2=np.mean([sd(p+dv*.03,1)[:,0] for dv in six],0)-o[:,0]
   cur*=1-ow; cur2*=1-ow
   # 草从台面往下挂：离上沿多近（沿立面往上、往里探，第一次探到空气的高度），挂多长随噪声变
   nh=nz(nb*[1,0,1]); hb=np.full(m,9.,np.float32)
-  for u in(.46,.36,.27,.19,.12,.06): hb=np.where(gsa(p+np.array([0,u,0],np.float32)-nh*.13)>.02,u,hb)
+  for u in(1.5,1.15,.85,.62,.46,.36,.27,.19,.12,.06): hb=np.where(gsa(p+np.array([0,u,0],np.float32)-nh*.13)>.02,u,hb)
   vn2=lambda f,s: map_coordinates(np.random.default_rng(s).random((64,64)),[(p[:,0]*nh[:,2]-p[:,2]*nh[:,0])*f%64,(p[:,1]*.3*f+(p[:,0]+p[:,2])*.07)%64],order=1,mode='grid-wrap')
   ln=.03+.40*np.clip(vn2(1.1,1)*1.5-.45,0,1)*(.5+vn2(5.,2)); flat=ss(.60,.86,nb[:,1]*.75+nf[:,1]*.25); moss=np.maximum(flat,(1-ss(ln*.75,ln*1.15+.01,hb))*ss(-.1,.25,nb[:,1]+.2))
-  return p,nf,nb,A,cur,cur2,o,moss
+  col=vn2(2.6,5); drip=ss(1.5,.15,hb)*ss(.50,.74,col*.75+vn2(7.,6)*.25)*ss(.55,.2,np.abs(nb[:,1]))
+  moss=np.clip(moss*(.86+.42*vn2(3.1,7)),0,1)
+  return p,nf,nb,A,cur,cur2,o,moss,drip
 if __name__=='__main__':
   TEX=2048; pack=xatlas.Atlas(); ms=[]
   for w in WALLS:
@@ -75,7 +77,7 @@ if __name__=='__main__':
     if (e[:,0]>e2[:,0]).mean()<.5: f=f[:,::-1].copy(); fn=-fn
     vn=np.zeros_like(v); np.add.at(vn,f.reshape(-1),np.repeat(fn,3,0)); w['m']=(v,f,nz(vn).astype(np.float32),nz(fn)); w['top_f']=nz(fn)[:,1]>.80
     for sel,k in((~w['top_f'],1.),(w['top_f'],.42)): u,j=np.unique(f[sel],return_inverse=True); w.setdefault('sub',[]).append(u); pack.add_mesh((v[u]*k).astype(np.float32),j.reshape(-1,3).astype(np.uint32),w['m'][2][u])   # 朝上的面长草，看不出细节：贴图只给四成
-  t=time.time(); co=xatlas.ChartOptions(); co.max_cost=3.; co.normal_deviation_weight=2.; co.max_iterations=1; po=xatlas.PackOptions(); po.resolution=TEX; po.padding=3; po.bilinear=True; po.create_image=False
+  t=time.time(); co=xatlas.ChartOptions(); co.max_cost=3.; co.normal_deviation_weight=2.; co.max_iterations=1; po=xatlas.PackOptions(); po.resolution=TEX; po.padding=5; po.bilinear=True; po.create_image=False
   area=[(np.linalg.norm(np.cross(w['m'][0][w['m'][1][:,1]]-w['m'][0][w['m'][1][:,0]],w['m'][0][w['m'][1][:,2]]-w['m'][0][w['m'][1][:,0]]),axis=1)*np.where(w['top_f'],.18,1)).sum()/2 for w in WALLS]; po.texels_per_unit=float(np.sqrt(TEX*TEX*.60/sum(area)))
   while True:
     pack.generate(co,po); print('图集',pack.width,pack.height,'页',pack.atlas_count,'每米像素',round(po.texels_per_unit,1),'面积',[round(a) for a in area],round(time.time()-t,1),'s',flush=True)
@@ -90,11 +92,11 @@ if __name__=='__main__':
       q=U[t_]; x0,y0=np.floor(q.min(0)).astype(int)-1; x1,y1=np.ceil(q.max(0)).astype(int)+2; x0,y0=max(0,x0),max(0,y0); x1,y1=min(R,x1),min(R,y1); (ax,ay),(bx,by),(cx,cy)=q; dn=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
       if abs(dn)<1e-7 or x1<=x0 or y1<=y0: continue
       yy,xx=np.mgrid[y0:y1,x0:x1]; X=xx+.5; Y=yy+.5; l0=((by-cy)*(X-cx)+(cx-bx)*(Y-cy))/dn; l1=((cy-ay)*(X-cx)+(ax-cx)*(Y-cy))/dn; l2=1-l0-l1; e=.9/np.sqrt(abs(dn)); s_=mk[y0:y1,x0:x1]; ins=(l0>=-1e-4)&(l1>=-1e-4)&(l2>=-1e-4); k=(l0>-e)&(l1>-e)&(l2>-e)&(~s_|ins); W=np.clip(np.stack([l0,l1,l2],-1)[k],0,None); W/=W.sum(-1,keepdims=True); pos[y0:y1,x0:x1][k]=W@Pv[t_]; nn[y0:y1,x0:x1][k]=nz(W@Nv[t_]); s_|=k
-    t=time.time(); p,nf,nb,A,cur,cur2,o,moss=shade(w,pos[mk],nn[mk]); print(w['n'],'烘焙',len(p),round(time.time()-t,1),'s',flush=True)
+    t=time.time(); p,nf,nb,A,cur,cur2,o,moss,drip=shade(w,pos[mk],nn[mk]); print(w['n'],'烘焙',len(p),round(time.time()-t,1),'s',flush=True)
     crack,tone,warm=o[:,1],o[:,2],o[:,3]; r=np.random.default_rng(1)
     A=np.clip(A,0,1); ed=np.clip(cur*26,0,1)**.75*.6+np.clip(cur2*48,0,1)*.4; cav=np.clip(-cur*22,0,1)*.6+np.clip(-cur2*40,0,1)*.4; up=nf[:,1]
-    G=(1-.82*ss(.06,.80,A)); val=.60*G+.27*ed*ss(.75,.25,A)-.12*cav-.10*crack+.15*(tone-.5)+.07*np.clip(up,-.6,.8)   # 0.5 左右是干净的石面
-    im[mk,:3]=np.stack([nf[:,0]*.5+.5,nf[:,2]*.5+.5,moss],1); im[mk,3]=np.clip(val+.06,.06,1); msk|=mk
+    G=(1-.64*ss(.06,.88,A)); val=.60*G+.21*ed*ss(.75,.25,A)-.12*cav-.10*crack+.15*(tone-.5)+.07*np.clip(up,-.6,.8)-.15*drip   # 0.5 左右是干净的石面
+    im[mk,:3]=np.stack([nf[:,0]*.5+.5,nf[:,2]*.5+.5,moss],1); im[mk,3]=np.clip(val+.03,.06,1); msk|=mk
     # 顶点色：R 层的冷暖 G 草（顶面） B 离水面高度 A 大块明暗
     vo=np.zeros((len(Pv),4),np.float32); pv=f32(Pv-Nv*.10); L.sdf(pt(pv),len(pv),1,pt(vo)); w['out']=(Pv,Nv,uv,np.stack([vo[:,3],np.clip(vo[:,2],0,1),np.zeros(len(Pv)),np.zeros(len(Pv))],1),ix)
   _i=edt(~msk,return_distances=False,return_indices=True); im=im[_i[0],_i[1]]   # 空隙填最近一块自己的颜色，拼缝处不再冒白点

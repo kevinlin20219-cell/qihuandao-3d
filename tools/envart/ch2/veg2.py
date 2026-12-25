@@ -160,7 +160,7 @@ def pine2(seed,far=0,tall=1.,lean=0.):
   W=[11,8,5][far]; u0,v0,u1,v1=PN; vm=(v0+v1)/2
   for w in range(W):
     t=w/(W-1); y=1.35+(H-1.75)*(t**.90); L=2.55*(1-t)**.86*(1+.10*np.sin(w*2.6+seed))+.34; a0=w*.9+r.random()*.5; sp=(H-1.4)/W
-    rings=((1.0,.50,1.),(.62,.10,.82)) if not far else ((1.0,.10,1.),)
+    rings=((1.0,.46,1.),(.70,.04,.82)) if not far else ((1.0,.10,1.),)
     for R1,R0,sh in rings:
       if R0>.3 and L<.75: R0=.05
       m=max(4,int(round(([15,9,6][far] if R1==1. else 8)*(L/2.9)**.62+2-far)))
@@ -174,7 +174,7 @@ def pine2(seed,far=0,tall=1.,lean=0.):
           for q in(0,1): i=j*3+q; I+=[[i,i+1,i+4],[i,i+4,i+3]]
         P=np.array(P); b.add(P,nz((P-tp(y))*[1,0,1]/max(L,.4)*.9+[0,.62,0]),U,Cc,I)
   for k in range(3 if not far else 1):   # 树尖
-    a=k*2.09+.3; d=np.array([np.cos(a),0,np.sin(a)]); c=tp(H-.42); s=np.cross(d,[0,1,0]); P=[c-s*.20+d*.05,c+s*.20+d*.05,tp(H)+[0,.30,0]+s*.04,tp(H)+[0,.30,0]-s*.04]; b.add(P,nz(d*.6+[0,.8,0]),[(u0+.02,v0+.05),(u0+.02,v1-.05),(u1,vm+.01),(u1,vm-.01)],[[.7,.3,.5,1]]*2+[[1,.35,.5,1]]*2,[[0,1,2],[0,2,3]])
+    a=k*2.09+.3; d=np.array([np.cos(a),0,np.sin(a)]); c=tp(H-.42); s=np.cross(d,[0,1,0]); P=[c-s*.15+d*.04,c+s*.15+d*.04,tp(H)+[0,.42,0]+s*.008,tp(H)+[0,.42,0]-s*.008]; b.add(P,nz(d*.6+[0,.8,0]),[(u0+.02,v0+.05),(u0+.02,v1-.05),(u1,vm+.01),(u1,vm-.01)],[[.7,.3,.5,1]]*2+[[1,.35,.5,1]]*2,[[0,1,2],[0,2,3]])
   return b.out()
 def crown2(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35): crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat,bend,wind,up)
 def tree(seed,kind,far=False,uvs=None,den=None,size=None):
@@ -186,8 +186,9 @@ def tree(seed,kind,far=False,uvs=None,den=None,size=None):
   else: top,rr=(np.array([.1,3.9,-.2]),[(.5,2.9,4.4,1.25),(2.5,2.6,4.9,1.2),(4.4,3.0,4.6,1.3),(1.5,2.1,6.4,1.25),(3.6,2.0,6.7,1.2),(5.6,2.1,6.5,1.25),(.0,.5,8.1,1.35)])
   j0=r.uniform(-.25,.25); tp=curve([0,-.35,0],np.array([-top[0]*.7,1.7,-top[2]*.8]),top,4 if far else 8); rd=np.linspace(.45,.22,len(tp)); rd[0]=.66; tube(b,tp,rd,5 if far else 9,BARK,ao=np.linspace(.84,.74,len(tp)),flare=0 if far else .8,seed=seed); blobs=[]
   for k,(a,L,h,q) in enumerate(rr):
-    e=np.array([np.cos(a+j0)*L,h,np.sin(a+j0)*L])*[1,1,1]+top*[1,0,1]*.8; s=tp[-1-(k%2)*(1 if far else 2)]
-    if not far or k<4: c=curve(s,s+(e-s)*[.40,.70,.40],e,3 if far else 5); tube(b,c,np.linspace(.17,.045,len(c)),4 if far else 6,BARK,ao=np.full(len(c),.66),wind=np.linspace(0,.25,len(c)),seed=k)
+    e=np.array([np.cos(a+j0)*L,h,np.sin(a+j0)*L])+top*[1,0,1]*.8; ki=len(tp)-1 if far else max(3,len(tp)-1-(k%3)); s=tp[ki]
+    if (far and k<3) or (not far and k<6):
+      q2=s+(e-s)*[.86,.80,.86]; dv=(q2-s)*[1,0,1]; sd_=np.array([-dv[2],0,dv[0]])*r.uniform(-.16,.16); n_=3 if far else 7; tt=np.linspace(0,1,n_)[:,None]; c=s*(1-tt)**3+3*(s+dv*.10+[0,(q2-s)[1]*.42+.25,0]+sd_)*tt*(1-tt)**2+3*(s+dv*.62+[0,(q2-s)[1]*.72,0]+sd_)*tt**2*(1-tt)+q2*tt**3; c[0]-=[0,.18,0]; r0_=rd[ki]*(.72 if k<3 else .52); tube(b,c,r0_*(1-np.linspace(0,1,n_))**.8+.012,4 if far else 7,BARK,ao=np.linspace(.74,.50,n_),wind=np.linspace(0,.25,n_),seed=k)
     fl=.72 if kind=='tier' else 1.; blobs.append((e+[0,.30,0],q*(1.06 if pk else 1)*r.uniform(.94,1.06)))
     if not far:
       for _ in range(2): a2=r.random()*6.28; blobs.append((e+np.array([np.cos(a2),r.uniform(-.35,.45),np.sin(a2)])*q*.88,q*r.uniform(.40,.56)))   # 大团边上再鼓两小团，轮廓有大有小
@@ -227,7 +228,8 @@ def isle2(seed):
     R=np.maximum((1-1.0*np.clip(q,0,1.15)**.75)*wob+n_*np.clip(d*3,0,1),-.2); o=np.maximum((r-R)*.62,y-.07-.03*np.sin(th*4+ph[4]))
     for k in range(4): a=ph[k]+k*1.6; c=np.array([np.cos(a)*(.10+.12*k),-.62-.13*((k*3)%4),np.sin(a)*(.10+.12*k)]); e=(p-c)/np.array([1.,2.3,1.]); o=smin(o,(np.abs(e).sum(-1)*.62+np.linalg.norm(e,axis=-1)*.38-.17+.015*k)*.7,.05)
     return o
-  P0=sculpt(f,((-1.35,-1.45,-1.35),(1.35,.25,1.35)),.03,1500,'isle',lambda z,y:np.full(z.shape+(3,),.5),(CO[0]+500,CO[1]+182,2,2)); y=P0['p'][:,1]; P0['c'][:,0]=np.where(y>0,1,np.clip(.95+.45*y,.35,1))*np.clip(P0['c'][:,0]+.15,.5,1); P0['c'][:,1]=0; P0['c'][:,2]=0; P0['c'][:,3]=1; P0['u'][:]=0; return P0
+  P0=sculpt(f,((-1.35,-1.45,-1.35),(1.35,.25,1.35)),.03,900,'isle',lambda z,y:np.full(z.shape+(3,),.5),(CO[0]+500,CO[1]+182,2,2)); y=P0['p'][:,1]; P0['c'][:,0]=np.where(y>0,1,np.clip(.95+.45*y,.35,1))*np.clip(P0['c'][:,0]+.15,.5,1); P0['c'][:,1]=0; P0['c'][:,2]=0; P0['c'][:,3]=1; P0['u'][:]=0
+  i=P0['i']; p=P0['p'][i].reshape(-1,3); fn=np.cross(P0['p'][i[:,1]]-P0['p'][i[:,0]],P0['p'][i[:,2]]-P0['p'][i[:,0]]); fn=np.repeat(nz(fn),3,0); sm=P0['n'][i].reshape(-1,3); return dict(p=p,n=nz(.78*fn+.22*sm),u=np.zeros((len(p),2)),c=P0['c'][i].reshape(-1,4),i=np.arange(len(p)).reshape(-1,3))
 def isleV2(seed):
   r=np.random.default_rng(seed); b=B(); u0,v0,u1,v1=WI
   for k in range(34):
@@ -239,8 +241,10 @@ def small(seed):
   r=np.random.default_rng(seed); b=B(); tube(b,[[0,-.4,0],[.1,2.6,0]],[.34,.2],4,BARK,ao=[.6,.5]); cen=np.array([0,4.6,0])
   for c,q,m in(((-1.3,4.2,.2),1.7,9),((1.4,4.6,-.2),1.8,9),((.1,6.1,0),1.9,10)): crown(b,[(np.array(c),q)],m/q/q,OA,2.7,cen,3.6,2.4,8.2,r,flat=.85,bend=0)
   return b.out()
-ML={'pine':pine2(1),'pine_b':pine2(4,0,1.14,.5),'pineF':pine2(2,1),'pineF_b':pine2(6,1,1.18),'pineH':pine2(9,2),'oakH':small(3),'oak':tree(1,'wide'),'oak_b':tree(4,'tall'),'oak_c':tree(7,'lean'),'oak_d':tree(9,'tier'),'oakF':tree(2,'wide',True),'oakF_b':tree(5,'tall',True),'oakF_c':tree(8,'tier',True),
- 'cherry':tree(6,'wide',uvs=CH,den=12.5,size=1.36),'cherry_b':tree(12,'tier',uvs=CH,den=14,size=1.28),'fern':fern2(1),'dock':dock2(),'sign':sign2(),'isle':isle2(21),'isleV':isleV2(5),'vine':vine(1),'vine_b':vine(2),**AN}
+def fpost():
+  b=B(); log(b,[0,-.35,0],[.02,1.0,.01],.088,.074,7); return b.out()
+ML={'fpost':fpost(),'grass':grass(1,10,.34,.052,.20),'grass_b':grass(2,10,.38,.047,.23),'pine':pine2(1),'pine_b':pine2(4,0,1.14,.5),'pineF':pine2(2,1),'pineF_b':pine2(6,1,1.18),'pineH':pine2(9,2),'oakH':small(3),'oak':tree(1,'wide'),'oak_b':tree(4,'tall'),'oak_c':tree(7,'lean'),'oak_d':tree(9,'tier'),'oakF':tree(2,'wide',True),'oakF_b':tree(5,'tall',True),'oakF_c':tree(8,'tier',True),
+ 'cherry':tree(6,'wide',uvs=CH,den=17,size=1.06),'cherry_b':tree(12,'lean',uvs=CH,den=18,size=1.04),'fern':fern2(1),'dock':dock2(),'sign':sign2(),'isle':isle2(21),'isleV':isleV2(5),'vine':vine(1),'vine_b':vine(2),**AN}
 if __name__=='__main__':
   so_=(al>.93).astype(np.float32); f=im.copy(); a=so_[...,None].copy()
   for s in(1,2,4,8,16,40): w=cv2.GaussianBlur(so_,(0,0),s)[...,None]+1e-5; bb=cv2.GaussianBlur(im*so_[...,None],(0,0),s)/w; f=np.where(a>.5,f,bb); a=np.maximum(a,(w>.02)*1.)
@@ -259,7 +263,7 @@ if __name__=='__main__':
         i0,i1,j0,j1=int(max(0,X-m)),int(min(S,X+m)),int(max(0,Y-m)),int(min(S,Y+m))
         if i1<=i0 or j1<=j0: continue
         u=(xx[j0:j1,i0:i1]-X); w=(yy[j0:j1,i0:i1]-Y); p=u*np.cos(a)+w*np.sin(a); s=(-u*np.sin(a)+w*np.cos(a))/e; d=np.sqrt(p*p+s*s)/q; sh=np.exp(-np.clip(np.hypot(u-q*.35,w-q*.35)/q-.5,0,9)**2*3)*.20; Z=so[j0:j1,i0:i1]; Z-=sh*ss(.9,1.1,d); al_=ss(1.05,.88,d); lt=np.clip(1-d*d,0,1)**.5; Z[:]=Z*(1-al_)+al_*(br+.20*(-(u+w)/q*.5)*np.clip(d,0,1)+.10*lt-.05)
-  rk=.60+(tn(13,11,5,.66)-.5)*.58; st=tn(70,12,3,.6,.45)-.5; rk+=st*.22; pit=ss(.74,.84,tn(60,13,2)); rk-=pit*.12
+  rk=.60+(tn(13,11,5,.66)-.5)*.58; st=tn(70,12,3,.6,.45)-.5; rk+=st*.22; pit=ss(.74,.84,tn(60,13,2)); rk-=pit*.0
   for k in range(26):   # 短裂纹
     x,y=rr.random(2)*S; a=rr.random()*6.28; pts=[]
     for q in range(rr.integers(7,16)): pts.append((x,y)); a+=rr.normal(0,.42); x+=np.cos(a)*13; y+=np.sin(a)*13
@@ -268,6 +272,7 @@ if __name__=='__main__':
         m=np.zeros((S,S),np.uint8); P_=np.array([(p[0]+ddx,p[1]+ddy) for p in pts])
         if P_[:,0].max()<0 or P_[:,0].min()>S or P_[:,1].max()<0 or P_[:,1].min()>S: continue
         cv2.polylines(m,[np.round(P_*16).astype(np.int32)],False,255,2,cv2.LINE_AA,4); rk-=cv2.GaussianBlur(m,(0,0),.8).astype(np.float32)/255*.26; rk+=np.roll(cv2.GaussianBlur(m,(0,0),1.2),(2,2),(0,1)).astype(np.float32)/255*.10
+  g_=dt[...,2].astype(np.float32); g_=cv2.GaussianBlur(np.tile(g_,(3,3)),(0,0),1.1)[S:2*S,S:2*S]; g_=g_.mean()+(g_-g_.mean())*.80+(tn(90,41,3)-.5)*46; dt[...,2]=np.clip(g_,0,255)
   dt[...,1]=np.clip(so*255,0,255); dt[...,0]=np.clip(rk*255,0,255); cv2.imwrite(OUT+'/det0b.png',dt)
   hd={};bl=[];off=0
   for k,m in ML.items():

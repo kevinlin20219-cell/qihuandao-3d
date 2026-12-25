@@ -48,7 +48,7 @@ export function buildTracks(root: THREE.Group): Ch2Tracks {
     for (let i = 0; i < n; i++) { const p = a.clone().addScaledVector(d, (i + 0.5) / n), k = i % 2 ? 1 : -1;
       [0.16, -0.22].forEach((off, w) => pts[w].push(new THREE.Matrix4().compose(new THREE.Vector3(p.x + side.x * off * k, 0.022, p.y + side.y * off * k), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(k, 1, 1)))); }
   }
-  const trailMats = [basic(0x2a1a0e, 0.42, shoeBig), basic(0x2a1a0e, 0.42, shoeSmall)];
+  const trailMats = [basic(0x3a2614, 0.32, shoeBig), basic(0x3a2614, 0.32, shoeSmall)];
   pts.forEach((l, w) => { const im = new THREE.InstancedMesh(w ? footSmall : footGeo, trailMats[w], l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.renderOrder = 2; im.computeBoundingSphere(); im.name = 'ch2_trail_' + w; trail.add(im); ims.push(im); });
 
   // 三处线索
@@ -81,7 +81,7 @@ export function buildTracks(root: THREE.Group): Ch2Tracks {
     clues,
     update(dt, t, observing) {
       glow += ((observing ? 1 : 0) - glow) * Math.min(1, dt * 6);
-      for (const m of trailMats) { m.opacity = 0.42 + glow * 0.5; m.color.setHex(observing ? 0xffd27a : 0x2a1a0e); }
+      for (const m of trailMats) { m.opacity = 0.32 + glow * 0.6; m.color.setHex(observing ? 0xffd27a : 0x3a2614); }
       for (const c of clues) c.mats.forEach((m, i) => {
         const base = i === 0 ? 0 : (c.id === 'twig' ? 0.15 : c.id === 'prints' ? 0.72 : 0.58);
         const pulse = 0.75 + Math.sin(t * 3 + i) * 0.25;
