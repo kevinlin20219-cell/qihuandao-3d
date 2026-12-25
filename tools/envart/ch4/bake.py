@@ -160,6 +160,7 @@ for k in range(9): add(['bushA','bushB','fern'][k%3],10.2+k*.95+R.normal(0,.2),-
 for k in range(5): add(['bushA','monst','fern'][k%3],15.5+k*1.1,-13.4+R.normal(0,.3),R.uniform(.9,1.3))
 E.ground_rocks()
 for x,z,t,s_ in((8.5,-22.1,'monst',1.0),(9.2,-21.8,'fern',1.4),(9.9,-21.5,'bushA',.9),(10.6,-21.35,'fern',1.2),(8.9,-22.6,'bushB',1.0),(11.4,-22.9,'bushA',1.3),(12.4,-23.0,'bushA',1.2)): add(t,x,z,s_)            # 出口栈桥左边露出来的一溜空地
+for a_ in(-68,-64.5,-61,-57.5,-33,-29.5,-26): own('ivyw_b' if int(a_)%2 else 'ivyw',-5.2+np.cos(np.radians(a_))*29.05,3+np.sin(np.radians(a_))*29.05,0.,FACE(-np.cos(np.radians(a_)),-np.sin(np.radians(a_))),1.75+.25*(int(a_)%3),.5)   # 出口两边：玻璃外面贴着土坡，里面爬一片藤挡住
 for t in('grass','grass_b'):                                              # 外面远一点的草每五丛省一丛（省三角面，看不出来）
   if t in P: P[t]=[q for i,q in enumerate(P[t]) if i%5 or np.hypot(q[0]+5.2,q[2]-3)<30 or np.hypot(q[0],q[2]-44)<9]
 print({k:len(v) for k,v in P.items()})
