@@ -93,6 +93,19 @@ export class Actor {
     scene.add(this.root);
   }
 
+  /** 名牌换样式（界面标准 v1） */
+  nameTag(v2: boolean) {
+    const m = this.label.material as THREE.SpriteMaterial; if (!m.map) return; const c = m.map.image as HTMLCanvasElement, r = Math.min(2, devicePixelRatio || 1);
+    if (!v2) this.noTag = false; const u = v2 ? (parseFloat(document.body.style.getPropertyValue('--u')) || 1) * r : 1; c.width = v2 ? Math.round(84 * u) : 256; c.height = v2 ? Math.round(36 * u) : 80; drawLabel(c, this.def.name, v2);
+    m.map.dispose(); m.map.generateMipmaps = !v2; m.map.minFilter = v2 ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; m.map.needsUpdate = true; m.sizeAttenuation = !v2; m.needsUpdate = true; this.tagV2 = v2; this.label.scale.set(0.5, 0.16, 1); this.label.position.y = this.def.height + 0.32;
+  }
+  private tagV2 = false; /** 挤在一起的时候（木筏上）不显示名牌 */ noTag = false;
+  /** 名牌在屏幕上始终一样大（84×36 像素 × 界面系数），远近都认得清 */
+  tagSize(cam: THREE.PerspectiveCamera, show = true) {
+    if (!this.tagV2) return; this.noTag = !show; if (!show) return; const u = parseFloat(document.body.style.getPropertyValue('--u')) || 1, k = (2 * Math.tan((cam.fov * Math.PI) / 360)) / innerHeight, d = this.root.position.distanceTo(cam.position);
+    this.label.scale.set(84 * u * k, 36 * u * k, 1); this.label.position.y = this.def.height + 0.16 + 24 * u * k * d; (this.label.material as THREE.SpriteMaterial).opacity = 1;
+  }
+
   /** 离开章节时释放（第二章临时出场的伙伴用）：物理体、控制器、网格、材质 */
   dispose(ph: { world: RAPIER.World }) {
     try { ph.world.removeCharacterController(this.ctrl); } catch { /* */ }
@@ -596,15 +609,22 @@ export function impliedSpeed(model: THREE.Object3D, clip: THREE.AnimationClip): 
 
 function makeLabel(text: string): THREE.Sprite {
   const c = document.createElement('canvas'); c.width = 256; c.height = 80;
-  const g = c.getContext('2d')!;
-  g.fillStyle = 'rgba(246,239,220,0.92)';
-  roundRect(g, 48, 14, 160, 52, 26); g.fill();
-  g.fillStyle = '#24382b'; g.font = '600 34px -apple-system,"PingFang SC","Noto Sans SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, 128, 41);
+  drawLabel(c, text);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
   s.scale.set(0.5, 0.16, 1); s.renderOrder = 10;
   return s;
+}
+/** v2 = 界面标准 v1 的名牌：墨绿底白字、剪纸白边、寒蝉全圆体 */
+function drawLabel(c: HTMLCanvasElement, text: string, v2 = false) {
+  const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height);
+  if (v2) { // 和右上角名字同一种纸片；画布就是屏幕上的实际像素，字不糊
+    const W = c.width, H = c.height, b = H * 0.09; g.fillStyle = 'rgba(20,52,42,.45)'; roundRect(g, b, b * 1.7, W - 2 * b, H - 2 * b, H * 0.34); g.fill(); g.fillStyle = '#fffef8'; roundRect(g, b, b * 0.6, W - 2 * b, H - 2.2 * b, H * 0.34); g.fill(); g.fillStyle = '#fdefcd'; roundRect(g, b * 2.1, b * 1.7, W - 4.2 * b, H - 4.4 * b, H * 0.25); g.fill();
+    g.fillStyle = '#14342a'; g.font = `700 ${Math.round(H * 0.47)}px "QHD Round","PingFang SC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H * 0.5); return; }
+  g.fillStyle = 'rgba(246,239,220,0.92)';
+  roundRect(g, 48, 14, 160, 52, 26); g.fill();
+  g.fillStyle = '#24382b'; g.font = '600 34px -apple-system,"PingFang SC","Noto Sans SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 128, 41);
 }
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();

@@ -903,7 +903,7 @@ export class Game {
     this.squad.forEach((id, i) => {
       const a = this.actors[id];
       if (a.holding && this.stage === Stage.ThreePoints) return;
-      const off = id === this.active ? new THREE.Vector3() : fwd.clone().multiplyScalar(1.1 + i * 0.6).add(new THREE.Vector3(this.chapter === 'ch2' ? (i % 2 ? -1.15 : 1.05) : (i - 1) * 0.5, 0, 0)); // 第二章开场：左右错开，别正好挡在镜头和主角中间
+      const off = id === this.active ? new THREE.Vector3() : this.chapter === 'ch2' ? new THREE.Vector3(i % 2 ? 1.5 : -1.3, 0, i % 2 ? -0.95 : 1.3) : fwd.clone().multiplyScalar(1.1 + i * 0.6).add(new THREE.Vector3((i - 1) * 0.5, 0, 0)); // 第二章开场：三个人散开站，不互相挡住
       a.teleport(c.pos.clone().add(off), c.yaw);
     });
     this.crumbs = [];

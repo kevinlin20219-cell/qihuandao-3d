@@ -185,6 +185,117 @@ def rock(seed,sub=3,sc=(1,.72,.86),cuts=15,hard=.93):
       q.append(idx[key])
     I.append(q)
   P=np.array(P);Nn=np.array(Nn); ao=np.clip(.55+.6*P[:,1]/max(P[:,1].max(),.1),.4,1)*(.8+.2*np.clip(Nn[:,1]+.5,0,1)); return dict(p=P,n=Nn,u=np.zeros((len(P),2)),c=np.stack([ao,np.zeros(len(P)),np.full(len(P),r.random()),np.zeros(len(P))],1),i=np.array(I))
+def block(seed,sc=(1.15,.80,.70)):
+  """岩壁上的石块：一个歪一点的长方体，棱都切掉，面是平的。原点在中心，朝外的面是 +z"""
+  from scipy.spatial import HalfspaceIntersection,ConvexHull
+  r=np.random.default_rng(seed); N_=[]; D=[]
+  for a in range(3):
+    for s_ in(-1,1): n=np.zeros(3); n[a]=s_; N_.append(nz(n+r.normal(0,.13,3))); D.append(1.)
+  for a,b in((0,1),(1,2),(0,2)):
+    for s1 in(-1,1):
+      for s2 in(-1,1): n=np.zeros(3); n[a]=s1; n[b]=s2; N_.append(nz(n+r.normal(0,.10,3))); D.append(r.uniform(1.18,1.31))
+  for _ in range(6): N_.append(nz(r.choice([-1,1],3)+r.normal(0,.25,3))); D.append(r.uniform(1.15,1.40))
+  h=HalfspaceIntersection(np.c_[np.array(N_),-np.array(D)],np.zeros(3)); v=np.unique(np.round(h.intersections,4),axis=0); P=[];n_=[];I=[];C_=[]
+  done=[]
+  for n,d in zip(N_,D):
+    done.append(1); q=v[np.abs(v@n-d)<2e-3]
+    if len(q)<3: continue
+    c=q.mean(0); s1=nz(np.cross(n,[.31,.87,.2])); s2=np.cross(n,s1); q=q[np.argsort(np.arctan2((q-c)@s2,(q-c)@s1))]*sc; m=nz(n/np.array(sc)); k=len(P); P+=list(q); bev=len(done)>6; mains=[(nz(N_[e]/np.array(sc)),e) for e in range(6)]; n_+=[m if not bev else nz(.35*m+sum(((N_[e]@(y/np.array(sc))>D[e]-.02)*1.*w for w,e in mains),np.zeros(3))) for y in q]; C_+=[[np.clip((.72+.20*(y/sc[1])+.10*m[1])*(1.24 if len(done)>6 else 1),.42,1),0,0,0] for y in q[:,1]]; I+=[[k,k+a,k+a+1] for a in range(1,len(q)-1)]
+  return dict(p=np.array(P),n=np.array(n_),u=np.zeros((len(P),2)),c=np.array(C_),i=np.array(I))
+def blob(b,c,r,sw_,rx=0.,ry=0.,rz=0.,ao=1.,wind=0.,sub=1,under=.72):
+  """椭球（小动物的身体零件）：底面暗一点"""
+  v,f=ico(sub); r=np.array(r if np.ndim(r) else [r]*3,float); cx,sx,cy,sy,cz,sz=np.cos(rx),np.sin(rx),np.cos(ry),np.sin(ry),np.cos(rz),np.sin(rz); M=np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]])@np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]])@np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]])
+  p=(v*r)@M.T+c; n=nz(v/r)@M.T; col=np.stack([ao*(under+(1-under)*np.clip(n[:,1]*.5+.55,0,1)),np.full(len(p),wind),np.full(len(p),.5),np.zeros(len(p))],1); b.add(p,n,np.tile(sw(sw_),(len(p),1)),col,f)
+def leg(b,p0,p1,r0,r1,sw_,ao=.9): u,v=sw(sw_); tube(b,[p0,p1],[r0,r1],5,(u,v,u,v),ao=[ao,ao*.8])
+def deer(seed,horn=True):
+  """小鹿：臀、背、胸、颈连成一体，大头大眼睛，腿上粗下细，朝 +z，头转向一边"""
+  b=B(); F=19; u,v=sw(F); W=.12; tube(b,[[0,.66,-.40],[0,.69,-.345],[0,.71,-.22],[0,.70,-.02],[0,.72,.16],[0,.78,.28],[.01,.90,.36],[.03,1.03,.41],[.04,1.14,.43]],[.02,.115,.168,.158,.166,.140,.100,.080,.07],10,(u,v,u,v),wind=np.array([0,0,0,0,0,0,.03,.08,W]),ao=np.array([.8,.9,1,1,1,1,1,1,.95]))
+  blob(b,[0,.640,.00],[.118,.112,.285],20,sub=2); blob(b,[0,.76,.262],[.085,.12,.075],20,rx=-.5)
+  h=np.array([.06,1.235,.475]); RY=np.array([[np.cos(.35),0,-np.sin(.35)],[0,1,0],[np.sin(.35),0,np.cos(.35)]]); blob(b,h,[.108,.110,.135],F,ry=.35,wind=W,sub=2); q=lambda x,y,z:h+np.array([x,y,z])@RY
+  blob(b,q(0,-.045,.120),[.066,.058,.082],20,ry=.35,wind=W,sub=2); blob(b,q(0,-.022,.196),[.030,.022,.020],9,wind=W)
+  for s_ in(-1,1):
+    blob(b,q(s_*.086,.018,.074),[.026,.036,.030],9,ry=.35,wind=W); blob(b,q(s_*.100,.034,.092),.010,7,sub=0,wind=W); blob(b,q(s_*.150,.085,-.045),[.092,.046,.018],F,rz=s_*.45,ry=.35,wind=W); blob(b,q(s_*.150,.083,-.034),[.066,.028,.012],13,rz=s_*.45,ry=.35,wind=W)
+    if horn: u9=sw(16); [tube(b,P,R_,5,(*u9,*u9),wind=np.full(len(P),W)) for P,R_ in(([q(s_*.045,.095,-.01),q(s_*.10,.22,-.05),q(s_*.12,.34,-.02)],[.018,.014,.006]),([q(s_*.092,.20,-.045),q(s_*.17,.27,.02)],[.012,.005]))]
+    for z in(.215,-.265):
+      k=.012 if z>0 else -.05; tube(b,[[s_*.082,.72,z],[s_*.088,.54,z],[s_*.088,.33,z+k],[s_*.088,.07,z+.01]],[.082 if z<0 else .070,.062,.034,.026],7,(u,v,u,v),ao=np.array([.95,.9,.85,.8])); leg(b,[s_*.088,.085,z+.01],[s_*.088,-.03,z+.016],.030,.036,9)
+  blob(b,[0,.775,-.405],[.045,.080,.036],7,rx=-.45); r=np.random.default_rng(seed)
+  for k in range(12): a=r.uniform(.30,1.05)*(1 if k%2 else -1); z=-.27+k*.038; blob(b,[np.sin(a)*.166,.708+np.cos(a)*.164,z],[.017,.009,.019],7,rz=-a,sub=0)
+  return b.out()
+def rabbit(seed):
+  b=B(); F=12 if seed%2 else 20; blob(b,[0,.12,-.02],[.085,.10,.125],F,sub=2); blob(b,[0,.23,.10],[.062,.060,.070],F); blob(b,[0,.105,-.145],.038,7)
+  for s_ in(-1,1):
+    blob(b,[s_*.026,.345,.075],[.019,.078,.011],F,rx=-.18,rz=-s_*.12,wind=.10); blob(b,[s_*.026,.345,.083],[.010,.060,.008],13,rx=-.18,rz=-s_*.12,wind=.10,sub=0); blob(b,[s_*.052,.242,.125],.011,9,sub=0); blob(b,[s_*.062,.045,-.03],[.030,.042,.070],F); blob(b,[s_*.036,.025,.105],[.020,.028,.034],F,sub=0)
+  blob(b,[0,.222,.170],[.012,.009,.008],13,sub=0); return b.out()
+def squir(seed):
+  b=B(); F=6; blob(b,[0,.11,0],[.055,.085,.060],F,rx=-.15); blob(b,[0,.105,.022],[.036,.066,.045],1); blob(b,[0,.215,.035],[.045,.042,.052],F); u,v=sw(2); tube(b,[[0,.05,-.05],[0,.09,-.13],[0,.20,-.155],[0,.30,-.115],[0,.33,-.05]],[.022,.050,.062,.056,.018],7,(u,v,u,v),wind=np.array([0,.02,.06,.1,.12]))
+  for s_ in(-1,1): blob(b,[s_*.026,.262,.020],[.011,.022,.009],F,sub=0); blob(b,[s_*.034,.224,.066],.008,9,sub=0); blob(b,[s_*.042,.035,.03],[.020,.030,.040],F,sub=0); leg(b,[s_*.04,.145,.03],[s_*.014,.135,.080],.012,.010,F)
+  blob(b,[0,.140,.092],[.016,.018,.016],2,sub=0); blob(b,[0,.210,.088],.007,9,sub=0); return b.out()
+def frog(seed):
+  b=B(); blob(b,[0,.055,0],[.062,.045,.075],3,rx=-.25); blob(b,[0,.045,.012],[.050,.034,.062],8,rx=-.25)
+  for s_ in(-1,1): blob(b,[s_*.032,.098,.035],.020,3,sub=1); blob(b,[s_*.036,.103,.048],.012,9,sub=0); blob(b,[s_*.062,.030,-.03],[.022,.026,.048],3,ry=s_*.4); blob(b,[s_*.066,.010,.025],[.018,.008,.030],5,ry=s_*.5,sub=0); blob(b,[s_*.045,.020,.055],[.011,.022,.014],3,sub=0)
+  return b.out()
+def duck(small):
+  """鸭子：浮在水上，水线在 y=0，朝 +z"""
+  b=B(); A_,B2,Hd=(8,8,8) if small else(16,1,5); blob(b,[0,.055,0],[.115,.085,.185],A_,sub=2); blob(b,[0,.10,-.17],[.05,.03,.07],B2,rx=.6); blob(b,[0,.14,.115],[.045,.075,.045],1 if not small else 8,rx=.25); blob(b,[0,.225,.140],[.058,.054,.062],Hd); blob(b,[0,.212,.212],[.026,.012,.040],10)
+  for s_ in(-1,1): blob(b,[s_*.098,.085,-.02],[.026,.052,.125],2 if not small else 10,rx=-.10); blob(b,[s_*.046,.242,.172],.010,9,sub=0)
+  if not small: ring(b,[0,.178,.125],.045,.010,sw_=7,m=8)
+  return b.out()
+def pot():
+  """篝火上的吊锅：三脚架 + 小铁锅 + 汤勺"""
+  b=B()
+  for k in range(3): a=k*2.0944+.5; log(b,[np.cos(a)*.72,-.06,np.sin(a)*.72],[-np.cos(a)*.07,1.46,-np.sin(a)*.07],.028,.022,6)
+  ring(b,[0,1.36,0],.05,.016); rope(b,[0,1.34,0],[0,.92,0],0,.009); lathe(b,[(.03,.52),(.13,.53),(.185,.60),(.20,.70),(.180,.79),(.195,.815)],12,9); lathe(b,[(.175,.785),(0,.785)],12,10,ao=.9); a=np.linspace(0,np.pi,9); P=np.stack([np.cos(a)*.185,.80+np.sin(a)*.14,0*a],1); u,v=sw(9); tube(b,P,np.full(9,.008),4,(u,v,u,v)); log(b,[.05,.72,.05],[.17,1.02,.12],.010,.012,5); return b.out()
+def rug():
+  """野餐毯：条纹、四边流苏，上面一个藤篮和两只杯子"""
+  b=B(); r=np.random.default_rng(3)
+  for k in range(9): z=(k-4)*.17; box(b,[0,.018+.004*(k%2),z],[1.25+r.normal(0,.01),.014,.172],[0,1,0,1,15,1,0,1,0][k])
+  for s_ in(-1,1):
+    for k in range(16): box(b,[s_*.66,.016,(k-7.5)*.095],[.075,.008,.022],1)
+  lathe(b,[(.12,.03),(.16,.06),(.17,.16),(.185,.20),(.15,.205)],12,12,o=[-.28,0,-.35]); lathe(b,[(.15,.19),(0,.215)],12,0,o=[-.28,0,-.35]); a=np.linspace(0,np.pi,8); u,v=sw(16); tube(b,np.stack([-.28+np.cos(a)*.17,.19+np.sin(a)*.17,np.full(8,-.35)],1),np.full(8,.012),4,(u,v,u,v))
+  for x,z,c in((.22,.18,0),(.05,.33,15)): lathe(b,[(.034,.026),(.040,.11),(.032,.108),(0,.09)],9,c,o=[x,0,z])
+  return b.out()
+def kfish():
+  """瀑布潭边一根旧木桩，桩头停一只翠鸟"""
+  b=B(); log(b,[0,0,0],[.05,1.75,.02],.10,.085,9,seg=3); log(b,[.30,.1,.16],[.33,1.25,.14],.075,.06,8); ring(b,[.045,1.45,.02],.098,.016,m=10); o=np.array([.05,1.75,.02])
+  blob(b,o+[0,.115,0],[.058,.085,.070],22,rx=-.35,sub=2); blob(b,o+[0,.105,.030],[.046,.072,.052],10,rx=-.35); blob(b,o+[0,.215,.030],[.052,.048,.058],22); blob(b,o+[0,.200,.052],[.034,.026,.040],10); u,v=sw(9); tube(b,[o+[0,.212,.075],o+[0,.205,.185]],[.013,.003],5,(u,v,u,v))
+  for s_ in(-1,1): blob(b,o+[s_*.034,.228,.062],.009,9,sub=0); blob(b,o+[s_*.047,.208,.040],[.010,.014,.018],7,sub=0); blob(b,o+[s_*.050,.115,-.018],[.018,.070,.050],23,rx=-.30)
+  blob(b,o+[0,.035,-.075],[.022,.055,.018],23,rx=.55); return b.out()
+def leafgate():
+  """出口的双开木门（一扇）：竖拼板、上缘带弧、Z 形横档、铁铰链和门环。原点在门扇中间的地面，+x 是两扇合拢的一边"""
+  r=np.random.default_rng(29); b=B(); n=8; W=2.02
+  for k in range(n): x=(k-(n-1)/2)*W/n; h=.98+.34*((k+.5)/n)**.8; beam(b,[x,.09,r.normal(0,.004)],[x,h+r.normal(0,.008),r.normal(0,.004)],.050,W/n-.012,k=int(r.integers(4)),ao=r.uniform(.78,1.08),roll=np.pi/2)
+  for y in(.27,.86): 
+    for s_ in(-1,1): beam(b,[-W/2+.02,y,s_*.048],[W/2-.02,y,s_*.048],.045,.13,k=1,ao=1.02)
+  for s_ in(-1,1): beam(b,[-W/2+.12,.31,s_*.044],[W/2-.12,.82,s_*.044],.036,.11,k=2,ao=.96); [box(b,[x,y,s_*.076],[.030,.030,.014],9) for x in(-.85,-.3,.3,.85) for y in(.27,.86)]
+  log(b,[-W/2-.02,-.35,0],[-W/2-.02,1.18,0],.085,.075,8); lathe(b,[(.10,1.17),(.085,1.24),(0,1.27)],8,2,o=[-W/2-.02,0,0])
+  a=np.linspace(0,6.283,11); u,v=sw(9)
+  for s_ in(-1,1): tube(b,np.stack([W/2-.14+np.cos(a)*.055,.58+np.sin(a)*.055,np.full(11,s_*.066)],1),np.full(11,.010),4,(u,v,u,v))
+  return b.out()
+def endcap():
+  """木块两头的年轮"""
+  b=B()
+  for s_ in(-1,1):
+    for k,(q,cw) in enumerate(((.082,18),(.070,16),(.052,17),(.042,16),(.024,17),(.014,16))): a=np.arange(14)*6.2832/14; z=s_*(.2515+.0012*k); P=np.concatenate([[[0,0,z]],np.stack([np.cos(a)*q*1.45,np.sin(a)*q*.92,np.full(14,z)],1)]); b.add(P,[0,0,s_],np.tile(sw(cw),(15,1)),[1,0,.5,0],[[0,1+j,1+(j+1)%14] if s_>0 else [0,1+(j+1)%14,1+j] for j in range(14)])
+  return b.out()
+def samp(kind):
+  """试验槽的三块样品（三块一样大 0.30×0.18×0.50）：0 干木 1 泡水木 2 石块"""
+  r=np.random.default_rng(40+kind); b=B()
+  if kind==2:
+    m=block(26,(.150,.090,.250)); m['c'][:,2]=.45; m['c'][:,0]=np.clip(m['c'][:,0]+.12,0,1); return m
+  c1,c2=((6,12),(14,18))[kind]
+  for k in range(3): x=(k-1)*.1; box(b,[x,r.normal(0,.0015),0],[.0975,.176+r.uniform(0,.004),.494],c1 if k!=1 else (16 if kind==0 else 18),ao=[1.12,1.0][kind]*r.uniform(.94,1.06))
+  for k in range(3):   # 顶面、侧面几道长木纹
+    for q in range(3): x=(k-1)*.1+r.uniform(-.034,.034); L=r.uniform(.12,.34); box(b,[x,.0905,r.uniform(-.08,.08)],[.006,.003,L],2 if kind==0 else 9)
+  for s_ in(-1,1):
+    for q in range(4): box(b,[s_*.1505,r.uniform(-.06,.06),r.uniform(-.08,.08)],[.003,.006,r.uniform(.14,.34)],2 if kind==0 else 9)
+  for s_ in(-1,1):
+    for k,(q,cw) in enumerate(((.074,18),(.062,16),(.046,17),(.036,16),(.020,17),(.011,16))): a=np.arange(14)*6.2832/14; z=s_*(.2485+.0012*k); P=np.concatenate([[[0,0,z]],np.stack([np.cos(a)*q*1.5,np.sin(a)*q*1.05,np.full(14,z)],1)]); b.add(P,[0,0,s_],np.tile(sw(cw),(15,1)),[1. if kind==0 else .55,0,.5,0],[[0,1+j,1+(j+1)%14] if s_>0 else [0,1+(j+1)%14,1+j] for j in range(14)])
+  if kind==0:
+    for x,z in((-.06,.10),(.09,-.13)): lathe(b,[(.026,.090),(.016,.0925),(0,.093)],9,14,o=[x,0,z])   # 木节
+  else:
+    for z in(-.16,.16): box(b,[0,0,z],[.312,.190,.030],9); [box(b,[x,.097,z],[.020,.010,.020],11) for x in(-.10,.10)]
+    for x,z,q in((-.10,.02,.045),(.05,.06,.035),(.12,-.05,.030)): blob(b,[x,.088,z],[q,.010,q*.8],5,sub=0)
+  return b.out()
 def isle(seed):
   """浮空岛：顶平（石头着色器会自动长草）、底下三层岩台越收越小，挂几根石锥"""
   m=rock(seed,3,sc=(1,1,1),cuts=20,hard=.8); p=m['p']; y=p[:,1]-(p[:,1].max()+p[:,1].min())/2; y=y/np.abs(y).max(); r=np.hypot(p[:,0],p[:,2]); r=r/r.max(); th=np.arctan2(p[:,2],p[:,0]); up=y>.0; rg=np.random.default_rng(seed)
@@ -300,6 +411,7 @@ def door():
   for k in range(7): x=(k-3)*.251; beam(b,[x+r.normal(0,.003),-1.0+r.uniform(0,.03),r.normal(0,.006)],[x,1.0-r.uniform(0,.025),r.normal(0,.006)],.241,.055,k=int(r.integers(4)),ao=r.uniform(.72,.95))
   for y in(-.68,.68): beam(b,[-.84,y,.048],[.84,y,.048],.045,.17,k=1,ao=.95)
   beam(b,[-.74,-.58,.044],[.74,.58,.044],.038,.14,k=2,ao=.9)
+  beam(b,[-.89,.995,.012],[.89,.995,.012],.090,.075,k=3,ao=.88)   # 门顶压一根横木：盖住木板参差的上沿和门缝里漏出的亮边
   for y in(-.68,.68): box(b,[.46,y,.078],[.78,.055,.014],9); [box(b,[x,y,.09],[.028,.028,.012],9) for x in(.16,.42,.70)]; log(b,[.875,y-.09,.05],[.875,y+.09,.05],.024,.024,8,cap=9)
   a=np.linspace(0,6.283,13); P=np.stack([-.60+np.cos(a)*.075,-.02+np.sin(a)*.075,np.full(13,.085)],1); u,v_=sw(9); tube(b,P,np.full(13,.013),5,(u,v_,u,v_)); box(b,[-.60,.065,.07],[.05,.05,.03],9); return b.out()
 def vine(b,P,r,w=.5,every=1):
@@ -365,7 +477,11 @@ def ring(b,c,R,r,ax=1,m=14,sw_=12,sq=(1,1)):
 def dock():
   """小码头：台面贴地（高 5 厘米）、从岸边一直伸到水面上，原木桩、缠绳、一盏小灯。原点在上筏口 (-7,6)，+x 朝河"""
   r=np.random.default_rng(12); b=B(); X=np.arange(-1.15,2.2,.293)
-  for k,x in enumerate(X): beam(b,[x+r.normal(0,.008),.005+r.normal(0,.009),-1.42+r.normal(0,.05)],[x+r.normal(0,.012),.005+r.normal(0,.009),1.42+r.normal(0,.05)],.268,.07,k=int(r.integers(4)),ao=r.uniform(.86,1.05))
+  for k,x in enumerate(X):
+    e0,e1=r.uniform(-.07,.07,2); y=.005+r.normal(0,.009); new=k in(3,7,8); w=.246+r.normal(0,.008); 
+    beam(b,[x+r.normal(0,.010),y,-1.42+e0],[x+r.normal(0,.014),y,1.42+e1],w,.075,k=2 if new else int(r.integers(4)),ao=1.16 if new else r.uniform(.72,1.02)); box(b,[x,y-.028,0],[.30,.012,2.7],14,ao=.35)
+    for z in(-1.05,1.05):
+      for d in(-.06,.06): box(b,[x+d,y+.040,z+r.normal(0,.012)],[.020,.010,.020],9)
   for z in(-1.05,1.05): log(b,[-1.2,-.12,z],[2.15,-.12,z],.09,.085,7,ao=.7)
   for x,h in((.62,.60),(2.0,.76)):
     for z in(-1.36,1.36): log(b,[x,-2.2,z],[x+r.normal(0,.03),h+r.normal(0,.05),z+r.normal(0,.03)],.115,.10,9,seg=3); ring(b,[x,h-.17,z],.122,.022); ring(b,[x,h-.125,z],.12,.022); ring(b,[x,h-.215,z],.123,.022)
@@ -406,16 +522,22 @@ def mats():
   for k in range(4): ring(b,[.02,.135+k*.033,-.28],.17-.012*(k%2),.02)
   log(b,[.12,.15,.30],[-.22,.16,.52],.018,.018,6); log(b,[-.13,.165,.40],[-.27,.165,.62],.052,.052,8); return b.out()
 RS=[(1,.72,.86),(1.15,.6,.8),(.8,1.0,.78),(1,.55,1),(.9,.8,1.1)]
+ML0={'kfish':kfish(),'sampA':samp(0),'sampB':samp(1),'sampC':samp(2),'leafgate':leafgate(),'endcap':endcap(),'deer':deer(3),'fawn':deer(5,False),'rabbit':rabbit(1),'rabbit_b':rabbit(2),'squir':squir(1),'frog':frog(1),'duck':duck(False),'duckS':duck(True),'pot':pot(),'rug':rug(),'blockA':block(3),'blockB':block(8,(.85,1.05,.70)),'blockC':block(14,(1.45,.62,.75))}
 ML={'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'birch':birch(3),'birch_b':birch(8),'pine':pine(1),'pineF':pine(2,True),'willow':willow(1),'bushA':bush(1,BU),'bushB':bush(2,FB),'fern':fern(1),'reed':reed(1,2),'reed_b':reed(5,0),'reed_c':reed(9,3),'lily':lily(1),'lily_b':lily(2),
  'flW':flower(1,0,.30,.115,6),'flY':flower(2,1,.26,.10,6),'flP':flower(3,2,.36,.10,7),'flB':flower(4,3,.24,.085,7),'mush':mush(1),'grass':grass(1,12,.36,.036,.20),'grass_b':grass(2,12,.40,.032,.23),'grassT':grass(3,13,.78,.032,.17,3),
  'cherry':oak(6,OA=CH),'gate':gate(),'fence':fence(1),'fence_b':fence(2),'sign':signpost(),'lamp':lamp(),'tent':tent(),'bench':bench(),'stump':stump(3),'mlog':mosslog(4),'reef':dict(rock(9,3,sc=(1.,1.0,.8),cuts=17,hard=.96),dark=1),
  'isle':isle(21),'isleV':isleV(5),'step':step(31),'step_b':step(37),'pebb':pebb(1),'petal':petals(2),'shelf':shelf(),'dock':dock(),'crate':crate(),'trough':trough(),'mats':mats(),'door':door(),'sidebd':sidebd(),'pineH':pine(9,True,(4,5)),'light':lighthouse(),
  **{f'rock{k}{suf}':rock(k+1,sub,sc=RS[k]) for k in range(5) for suf,sub in(('',3),('_m',2),('_f',1))}}
 hd={};bl=[];off=0
+ML.update(ML0)
+_h=np.load(OUT+'/rocks_hi.npz')   # 雕刻烘焙过的石头（rocks_hi.py）：近处贴图集，远处粗模；A=.4 是着色器认的「烘焙过」记号
+for k_ in [f'block{q}' for q in 'ABCDEF']+[f'rock{q}' for q in range(5)]+['reef']+['slab'+q for q in 'ABCD']:
+  n_=len(_h[k_+'_p']); ML[k_]=dict(p=_h[k_+'_p'],n=_h[k_+'_n'],u=_h[k_+'_u'],c=np.tile([1.,0,0,.4],(n_,1)),i=_h[k_+'_i']); fp=_h[k_+'_fp']; y_=(fp[:,1]-fp[:,1].min())/np.ptp(fp[:,1]); ML[k_+'_f']=dict(p=fp,n=_h[k_+'_fn'],u=np.zeros((len(fp),2)),c=np.stack([.62+.30*y_,0*y_,0*y_,0*y_],1),i=np.arange(len(fp)).reshape(-1,3)); ML.pop(k_+'_m',None)
 ML['isle']['c'][:,3]=1  # 大块：贴图按 1/8 密度
-ML['reef']['c'][:,2]=1
+ML['reef']['c'][:,2]=1; ML['reef_f']['c'][:,2]=1
 for k in ML:
   if k.startswith('rock') or k=='isle' or k[:4]=='step': ML[k]['c'][:,2]=0
+  if k[:5]=='block' : ML[k]['c'][:,2]=.12  # 着色器认这个值：石块面上的纹理压淡
 for k,m in ML.items():
   p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
   hd[k]=[off,len(m['p']),len(m['i'])*3]; b=p+n+u+c+i; bl.append(b); off+=len(b); print(k,len(m['i']),'tris',len(m['p']),'verts',np.round(m['p'].min(0),2),np.round(m['p'].max(0),2))

@@ -114,7 +114,7 @@ export function setupIntro() {
   };
   placeCh2(); addEventListener('resize', placeCh2); requestAnimationFrame(placeCh2);
   { // 11-22 版本号：卡片右下角小字，用户一眼看出公网是不是最新
-    const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v130 · 12-25';
+    const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v131 · 12-25';
     ver.style.cssText = 'position:absolute;right:16px;bottom:10px;font-size:12px;color:rgba(36,56,43,.45);pointer-events:none';
     if (getComputedStyle(card).position === 'static') card.style.position = 'relative'; card.appendChild(ver); }
   // 进第二章不放剪纸动画（用户 11-10）：还没加载完就留在简介卡上显示进度，加载好直接进

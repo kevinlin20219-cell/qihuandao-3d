@@ -19,6 +19,7 @@ import { applyGrade } from './level/chapter1';
 import * as THREE from 'three';
 import { Physics } from './physics';
 import { Input } from './input';
+import { toolInner } from './ui2/ui2';
 import { UI } from './ui';
 import { Game, Stage } from './game';
 import { Music } from './music';
@@ -164,6 +165,7 @@ async function boot() {
     const archLight = new THREE.PointLight(tone2 ? 0xffdc9a : 0xffc070, tone2 ? 10 : 16, 14, 1.6); archLight.position.set(0, 2.4, 12.5); archLight.name = 'arch_light'; scene.add(archLight);
   }
   // 泛光：只让很亮的地方（太阳、高光、光束）发一点光；低画质或分辨率降到 0.85 以下时关掉。?bloom=0 关闭
+  let msOff = false; // 多重采样关掉后这一局不再打开，免得来回跳
   const bloomOn = () => promo && qParam !== 'low' && new URLSearchParams(location.search).get('bloom') !== '0' && prNow >= 1.0;
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -175,11 +177,16 @@ async function boot() {
   // v57（用户 11-02：对比太高，树干发红）：对比 / 饱和 / 金色亮部都收回来；?grade2=v56 看旧调色
   const soft = tone2 && new URLSearchParams(location.search).get('grade2') !== 'v56';
   if (look2) composer.addPass(new ShaderPass({ // 调色：饱和度、暖色暗部、轻微对比、暗角（在色调映射之后、sRGB 上做）
-    uniforms: { tDiffuse: { value: null }, uContrast: { value: soft ? 1.02 : tone2 && !oldLight ? 1.13 : 1.06 }, sat: { value: soft ? 0.96 : tone2 ? 1.18 : 1.22 }, warmDark: { value: soft ? new THREE.Vector3(0.015, 0.012, 0.0) : tone2 ? (oldLight ? new THREE.Vector3(0.0, 0.015, 0.01) : new THREE.Vector3(0.03, 0.012, -0.012)) : new THREE.Vector3(0.07, 0.035, -0.02) }, gold: { value: soft ? new THREE.Vector3(1.04, 1.03, 0.94) : tone2 ? new THREE.Vector3(1.1, 1.04, 0.8) : new THREE.Vector3(1.05, 1.0, 0.9) }, uSunUV: { value: new THREE.Vector2(-1, -1) }, uSunAmt: { value: 0 }, uAspect: { value: innerWidth / innerHeight } },
+    uniforms: { tDiffuse: { value: null }, uContrast: { value: soft ? 1.02 : tone2 && !oldLight ? 1.13 : 1.06 }, sat: { value: soft ? 0.96 : tone2 ? 1.18 : 1.22 }, warmDark: { value: soft ? new THREE.Vector3(0.015, 0.012, 0.0) : tone2 ? (oldLight ? new THREE.Vector3(0.0, 0.015, 0.01) : new THREE.Vector3(0.03, 0.012, -0.012)) : new THREE.Vector3(0.07, 0.035, -0.02) }, gold: { value: soft ? new THREE.Vector3(1.04, 1.03, 0.94) : tone2 ? new THREE.Vector3(1.1, 1.04, 0.8) : new THREE.Vector3(1.05, 1.0, 0.9) }, uSunUV: { value: new THREE.Vector2(-1, -1) }, uSunAmt: { value: 0 }, uAspect: { value: innerWidth / innerHeight }, uVig: { value: .78 }, uFx: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uContrast; uniform float sat; uniform vec3 warmDark; uniform vec3 gold; uniform vec2 uSunUV; uniform float uSunAmt; uniform float uAspect; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uFx, uContrast; uniform float sat; uniform vec3 warmDark; uniform vec3 gold; uniform vec2 uSunUV; uniform float uSunAmt; uniform float uAspect; varying vec2 vUv;
+      // 边缘柔化（FXAA）：叶子、栏杆的锯齿抹平；uFx=0 时不做（第一章保持原样）
+      float lm(vec2 u){ return dot(texture2D(tDiffuse, u).rgb, vec3(.299, .587, .114)); }
+      vec3 fxaa(vec2 u){ vec2 px = 1. / vec2(textureSize(tDiffuse, 0)); vec3 M = texture2D(tDiffuse, u).rgb; float m = dot(M, vec3(.299, .587, .114)), a = lm(u - px), b = lm(u + vec2(px.x, -px.y)), d = lm(u + vec2(-px.x, px.y)), e = lm(u + px); float lo = min(m, min(min(a, b), min(d, e))), hi = max(m, max(max(a, b), max(d, e))); if (hi - lo < max(.05, hi * .12)) return M;
+        vec2 dr = vec2(-((a + b) - (d + e)), (a + d) - (b + e)); float k = 1. / (min(abs(dr.x), abs(dr.y)) + max((a + b + d + e) * .03, .008)); dr = clamp(dr * k, -5., 5.) * px;
+        vec3 A = .5 * (texture2D(tDiffuse, u - dr / 6.).rgb + texture2D(tDiffuse, u + dr / 6.).rgb), B = A * .5 + .25 * (texture2D(tDiffuse, u - dr * .5).rgb + texture2D(tDiffuse, u + dr * .5).rgb); float lb = dot(B, vec3(.299, .587, .114)); return lb < lo || lb > hi ? A : B; }
       void main(){
-        vec3 c = texture2D(tDiffuse, vUv).rgb;
+        vec3 c = uFx > .5 ? fxaa(vUv) : texture2D(tDiffuse, vUv).rgb;
         float l = dot(c, vec3(0.299, 0.587, 0.114));
         c = mix(vec3(l), c, sat);                                   // 饱和
         c += warmDark * (1.0 - smoothstep(0.0, 0.6, l)); // 暗部偏暖棕
@@ -190,7 +197,7 @@ async function boot() {
         vec3 g = uSunAmt * (vec3(1.0, 0.84, 0.52) * 0.7 * exp(-r * 2.2) + vec3(1.0, 0.95, 0.78) * 0.6 * exp(-r * 7.0));
         c = 1.0 - (1.0 - c) * (1.0 - clamp(g, 0.0, 1.0));
         float v = smoothstep(0.95, 0.35, length(vUv - 0.5));
-        c *= mix(0.78, 1.0, v);                                        // 暗角
+        c *= mix(uVig, 1.0, v);                                        // 暗角
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
       }`,
   }));
@@ -520,11 +527,12 @@ async function boot() {
   sndBtn.style.cssText = 'position:fixed;left:16px;bottom:104px;z-index:25;width:44px;height:44px;border-radius:50%;border:2px solid rgba(122,90,50,.8);background:rgba(246,239,220,.92);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none';
   let muted = false; try { muted = localStorage.getItem('qhd_mute') === '1'; } catch { /* */ }
   const applyMute = () => {
-    sndBtn.textContent = muted ? '🔇' : '🔊'; sndBtn.title = muted ? '打开声音' : '关闭声音';
+    if (ui.v2) { sndBtn.className = 'tb'; sndBtn.innerHTML = toolInner(muted ? 'mute' : 'sound', '声音'); } else { sndBtn.className = ''; sndBtn.textContent = muted ? '🔇' : '🔊'; } sndBtn.title = muted ? '打开声音' : '关闭声音';
     try { localStorage.setItem('qhd_mute', muted ? '1' : '0'); localStorage.setItem('qhd_music', muted ? '0' : '1'); localStorage.setItem('qhd_voice', muted ? '0' : '1'); } catch { /* */ }
     if (music && music.enabled === muted) music.toggle();
     if (lines && lines.on === muted) lines.toggle();
   };
+  ui.onTheme = () => applyMute();
   sndBtn.onclick = (e) => { e.stopPropagation(); muted = !muted; applyMute(); ui.toast(muted ? '声音：关' : '声音：开', 1.4); (document.querySelector('canvas') as HTMLCanvasElement | null)?.focus(); };
   document.body.appendChild(sndBtn);
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && music && playing) ui.toast(music.toggle() ? '音乐：开（M 关闭）' : '音乐：关（M 打开）', 1.6); });
@@ -655,7 +663,8 @@ async function boot() {
       if (autoQ && playing && !paused && (playSince ||= now) && now - playSince > 6000) { // 开局 6 秒内（加载、预热的卡顿）不算
         const tg = fpsCap || 60; if (fps < tg * 0.75) { lowN++; highN = 0; } else if (fps > tg * 0.9) { highN++; lowN = 0; } else { lowN = 0; highN = 0; }
         const i = PR_STEPS.indexOf(prNow);
-        if (lowN >= 3 && i < PR_STEPS.length - 1) { prNow = PR_STEPS[i + 1]; renderer.setPixelRatio(prNow); composer.setPixelRatio(prNow); lowN = 0; }
+        if (lowN >= 3 && (window as any).__qhdMsaa && !msOff) { msOff = true; lowN = 0; }
+        else if (lowN >= 3 && i < PR_STEPS.length - 1) { prNow = PR_STEPS[i + 1]; renderer.setPixelRatio(prNow); composer.setPixelRatio(prNow); lowN = 0; }
         else if (highN >= 4 && i > 0) { prNow = PR_STEPS[i - 1]; renderer.setPixelRatio(prNow); composer.setPixelRatio(prNow); highN = 0; }
         (window as any).__qhd.pixelRatio = prNow;
       }
@@ -741,7 +750,7 @@ async function boot() {
       const nearCam = mid.distanceTo(camera.position);
       const block = (closest.distanceTo(mid) < 0.45 && nearCam < 3.6) || nearCam < 1.4; // v61：只在真挡住视线 / 贴着镜头时才藏（以前 0.8 m / 2.4 m 太宽，跟随时反复进出）
       a.setFade(block ? 0.22 : 1, dt);
-      a.label.visible = !block && nearCam >= 3.2;
+      a.label.visible = !block && nearCam >= 3.2 && !a.noTag;
     }
 
     fill.position.copy(camera.position).add(new THREE.Vector3(0, 1.5, 0)); fill.target.position.copy(cam.target);
@@ -793,7 +802,7 @@ async function boot() {
     deerContactShade?.update(dt);
     cinematicFoliage.update(!!game.cinematic, camera.position.distanceTo(cam.target), !game.cinematic && !ov);
     (window as any).__qhd?.cull?.tick?.(); (window as any).__qhdPreRender?.(camera); (window as any).__qhdLite = qParam === 'low' || (PR_STEPS.length > 1 && prNow === PR_STEPS[PR_STEPS.length - 1]); // 第二章按这一帧的镜头挑草木；已经降到最低档时再减草、降阴影
-    if (!(window as any).__qhdNoRender) { const b = bloomOn(); bloom.enabled = b; if (b || gradePass) composer.render(); else renderer.render(scene, camera); } // __qhdNoRender：自动测试推帧时只跑逻辑不画（云端软件渲染太慢） // v60：低画质只关泛光，保留 Output/调色（以前整个 composer 被跳过，画面偏蓝偏暗）
+    if (!(window as any).__qhdNoRender) { const b = bloomOn(); bloom.enabled = b; { const ms = (window as any).__qhdMsaa && !(window as any).__qhdMsaaOff && !msOff && qParam !== 'low' && prNow >= 1 ? (prNow > 1 ? 2 : 4) : 0, rt = composer.readBuffer; if (rt.samples !== ms) { rt.samples = ms; rt.dispose(); } } /* 第二章：草尖、栏杆的锯齿用硬件多重采样抹平；帧数不够时先关它，再降分辨率 */ if (b || gradePass) composer.render(); else renderer.render(scene, camera); } // __qhdNoRender：自动测试推帧时只跑逻辑不画（云端软件渲染太慢） // v60：低画质只关泛光，保留 Output/调色（以前整个 composer 被跳过，画面偏蓝偏暗）
     (window as any).__qhd.frameStats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     (window as any).__qhd.frameMs = performance.now() - t0;
   }
