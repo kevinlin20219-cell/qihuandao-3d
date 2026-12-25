@@ -49,7 +49,7 @@ export class Ch3Audio {
   /** 曲子首尾相接：下一遍在上一遍的余音里开始 */
   private roll() {
     const c = this.cur!, ac = this.ac!; if (c.next && ac.currentTime < c.next - 1.5) return; const at = c.next || ac.currentTime + 0.05; if (!c.next) c.next = ac.currentTime + 1e6;
-    void this.song(c.name).then((b) => { if (!b || this.cur !== c || this.dead) return; const s = ac.createBufferSource(), t0 = Math.max(at, ac.currentTime + 0.02); s.buffer = b; s.connect(c.g); s.start(t0); c.src.push(s); if (c.src.length > 3) c.src.shift(); c.next = t0 + this.idx!.music[c.name].len; });
+    void this.song(c.name).then((b) => { if (!b && !this.dead && !this.missing.includes('♪' + c.name)) this.missing.push('♪' + c.name); if (!b || this.cur !== c || this.dead) return; const s = ac.createBufferSource(), t0 = Math.max(at, ac.currentTime + 0.02); s.buffer = b; s.connect(c.g); s.start(t0); c.src.push(s); if (c.src.length > 3) c.src.shift(); c.next = t0 + this.idx!.music[c.name].len; });
     if (c.next > ac.currentTime + 1e5) return; c.next = at + this.idx!.music[c.name].len;
   }
   private loop(n: string, v: number) { let g = this.loops.get(n); const ac = this.ac!; if (!g) { if (v <= 0.001) return; const b = this.clip(n); if (!b) return; g = ac.createGain(); g.gain.value = 0; const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(g).connect(this.amb); s.start(); this.loops.set(n, g); } g.gain.setTargetAtTime(v, ac.currentTime, 0.35); }
@@ -60,7 +60,7 @@ export class Ch3Audio {
     this.voice();
     const ac = this.ac, P = this.P; if (!ac || !this.idx || !this.pcm) return;
     if ((this.poll -= dt) <= 0) { this.poll = 0.3; let mute = false, m = true; try { mute = localStorage.getItem('qhd_mute') === '1'; m = localStorage.getItem('qhd_music') !== '0'; } catch { /* */ } this.on.fx = !mute; this.on.mus = m && !mute;
-      const say = P.g.ui.busy(), T = ac.currentTime; this.mus.gain.setTargetAtTime(this.on.mus ? (say ? 0.34 : 0.72) : 0, T, say ? 0.18 : 0.6); this.amb.gain.setTargetAtTime(this.on.fx ? (say ? 0.55 : 0.85) : 0, T, 0.4); this.fx.gain.setTargetAtTime(this.on.fx ? 0.9 : 0, T, 0.1);
+      const say = P.g.ui.busy(), T = ac.currentTime; this.mus.gain.setTargetAtTime(this.on.mus ? (say ? 0.45 : 1.0) : 0, T, say ? 0.18 : 0.6); this.amb.gain.setTargetAtTime(this.on.fx ? (say ? 0.3 : 0.42) : 0, T, 0.4); this.fx.gain.setTargetAtTime(this.on.fx ? 0.9 : 0, T, 0.1);
       const p = P.local(), inn = P.maze.inside, f = Math.hypot(p.x - CAMPFIRE[0], p.z - CAMPFIRE[1]), wet = P.boat.riding || Math.abs(p.x - LEAF_X) < 6 && p.z < 16 ? 1 : p.z < 28 && p.z > 14 ? Math.max(0.15, 1 - (p.z - 15) / 14) : p.z < -40 ? 0.45 : 0.08;
       this.loop('amb_night', inn ? 0 : 0.8); this.loop('amb_lake', inn ? 0 : wet); this.loop('amb_fire', inn ? 0 : Math.max(0, 1 - f / 11) * 1.1); this.loop('amb_tower', inn ? 0.9 : 0); }
     const w = this.want(); if (this.cur?.name !== w) this.play(w); this.roll();

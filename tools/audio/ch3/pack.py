@@ -8,4 +8,4 @@ for f in sorted(glob.glob(sd+'/*.wav'))+sorted(glob.glob(vd+'/v_*.wav')):
 open(O+'/sfx.wasm','wb').write(np.concatenate(buf).astype('<i2').tobytes()); L=json.load(open(md+'/music_len.json')); M={}
 for k,n in L.items():
     subprocess.run(['ffmpeg','-v','error','-y','-i',f'{md}/{k}.wav','-c:a','libmp3lame','-b:a','80k','-ac','2','-ar','44100',f'{O}/{k}.mp3'],check=True); M[k]={'file':k+'.mp3','len':n}
-json.dump({'sfx':idx,'rate':RATE,'music':M},open(O+'/index.json','w'),ensure_ascii=False,separators=(',',':')); print(len(idx),'个音效',round(at*2/1e6,2),'MB；曲子',round(sum(os.path.getsize(f'{O}/{k}.mp3') for k in M)/1e6,2),'MB')
+json.dump({'sfx':idx,'rate':RATE,'music':M},open(O+'/index.json','w'),ensure_ascii=False,separators=(',',':')); assert len(M)==8,M.keys(); print(len(idx),'个音效',round(at*2/1e6,2),'MB；曲子',round(sum(os.path.getsize(f'{O}/{k}.mp3') for k in M)/1e6,2),'MB')
