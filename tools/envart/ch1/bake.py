@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""第一章布点 + 烘焙。先跑 ../tiles.py ../veg.py（只需一次）、terrain.py、veg1.py。这一版细做 z>-16（入口 → 林间空地），后面只是粗铺。"""
+"""第一章布点 + 烘焙。先跑 ../tiles.py ../veg.py（只需一次）、terrain.py、veg1.py。"""
 import numpy as np, os, sys
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..')); from lib_bake import *
 OUT=os.environ.get('OUT','/home/claude/w_ch1')
 # 玩法点四周留空：踏石、石门、材料、藤门脚印
 KEEP=[(-1.7,18.2,.95),(1.7,18.2,.95),(0,15.2,2.6),(-24.2,-7.2,1.1),(1.2,-16.2,.9),(0,-13.5,1.7),(0,-15.2,2.2),(-5,-46,1.6),(5,-46,1.6),(2.6,-48.6,1.2),(-6.5,-40,1.2),(0,-30,2.4),(-4.2,-81.5,1.2),(4.2,-81.5,1.2),(0,-86,3),(-1.5,-82.9,1),(-3.3,-90.1,1)]
-BIG=[(-3.73,10.6,1.),(3.9,10.81,1.),(-5.6,17.,1.02),(5.4,17.4,1.02),(-4.52,22.62,1.02),(4.72,23.2,1.02),(-4.42,5.52,.74),(4.52,5.78,.74),(-4.14,-1.79,.74),(4.33,-1.51,.74)]   # 和碰撞圆柱同一个位置
-SMALL=[(-6.95,-2.5,'oak',.72),(-15.6,-13.5,'oak',.72),(-23.3,-2.5,'oak',.78),(6.85,-13.5,'oak',.72),(15.62,-2.5,'oak',.72),(23.45,-13.5,'oak',.8),(-10.2,-2.1,'birch',1.25),(-21.54,-1.94,'birch',1.3),(-9.68,-15.4,'birch',1.3),(-19.06,-15.4,'birch',1.25),(9.43,-15.4,'birch',1.2),(18.86,-15.4,'birch',1.2),(10.63,-1.9,'birch',1.2),(21.35,-2.19,'birch',1.25),(-8.79,-13.5,'birch',.9),(8.92,-13.5,'birch',.9),(7.2,-2.5,'birch',.9),(-16.48,-13.5,'birch',.85),(16.48,-13.5,'birch',.85),(-24.06,-13.5,'birch',.85),(24.16,-13.5,'birch',.85)]
+BIG=[(-3.73,10.6,1.),(3.9,10.81,1.),(-5.6,17.,1.02),(5.4,17.4,1.02),(-4.52,22.62,1.02),(4.72,23.2,1.02),(-4.42,5.52,.74),(4.52,5.78,.74),(-4.14,-1.79,.74),(4.33,-1.51,.74),
+ (-5.2,-39.,.90),(9.0,-85.1,.86),(-9.3,-91.4,.86)]   # 和碰撞圆柱同一个位置
+SMALL=[(-6.95,-2.5,'oak',.72),(-15.6,-13.5,'oak',.72),(-23.3,-2.5,'oak',.78),(6.85,-13.5,'oak',.72),(15.62,-2.5,'oak',.72),(23.45,-13.5,'oak',.8),(-10.2,-2.1,'birch',1.25),(-21.54,-1.94,'birch',1.3),(-9.68,-15.4,'birch',1.3),(-19.06,-15.4,'birch',1.25),(9.43,-15.4,'birch',1.2),(18.86,-15.4,'birch',1.2),(10.63,-1.9,'birch',1.2),(21.35,-2.19,'birch',1.25),(-8.79,-13.5,'birch',.9),(8.92,-13.5,'birch',.9),(7.2,-2.5,'birch',.9),(-16.48,-13.5,'birch',.85),(16.48,-13.5,'birch',.85),(-24.06,-13.5,'birch',.85),(24.16,-13.5,'birch',.85),
+ (-6.5,-22.6,'birch',1.35),(-6.5,-28.,'birch',1.3),(6.5,-22.5,'birch',1.35),(6.5,-28.,'birch',1.3),(-8.,-33.7,'oak',1.1),(7.,-33.,'oak',.74),(-4.5,-24.5,'birch',.85),(4.,-21.,'birch',.85),
+ (-11.46,-40.,'oak',1.25),(-11.5,-43.3,'oak',1.2),(-12.07,-47.4,'oak',1.25),(10.96,-39.5,'oak',1.25),(11.9,-42.6,'oak',1.2),(11.3,-46.75,'oak',1.25),(7.,-44.,'birch',.85),(5.5,-87.5,'birch',.85),(9.2,-97.,'birch',1.4)]
 E=Bake(OUT,KEEP+[(x,z,1.5*s) for x,z,s in BIG],7); T,M,H,N,C,S,X0,Z0,P,R=E.T,E.M,E.H,E.N,E.C,E.S,E.X0,E.Z0,E.P,E.R; at,hy,ok,add,scatter=E.at,E.hy,E.ok,E.add,E.scatter
-dw,din,wp,wr,ws,slope,inw,glade,gorge,pdm,cq,west=[T[k] for k in('dw','din','wp','wr','ws','slope','inw','glade','gorge','pdm','cq','west')]; XX,ZZ=E.XX,E.ZZ
+dw,din,wp,wr,ws,slope,inw,glade,gorge,pdm,cq,west,sd,u_,river=[T[k] for k in('dw','din','wp','wr','ws','slope','inw','glade','gorge','pdm','cq','west','sd','u','river')]; XX,ZZ=E.XX,E.ZZ
 E.noise1=cv2.resize(gf(R.normal(0,1,(420,420)),2.2),(N,N),interpolation=cv2.INTER_CUBIC); E.noise1/=E.noise1.std()*1.6
 rk=np.load(OUT+'/rocks.npz'); path=np.maximum(ss(.34,-.04,pdm),ss(1.95,1.65,np.abs(E.XX))*((E.ZZ>9.5)&(E.ZZ<34))*.96); seg=(ZZ>-16)*1.
 def put(t,x,y,z,sz,yaw=None): P.setdefault(t,[]).append([x,y,z,R.random()*6.283 if yaw is None else yaw,sz,R.random()])
@@ -38,14 +41,18 @@ for x,z,s in((-6.88,-4.37,.95),(-12.6,-4.6,.8),(15.4,-4.35,.9),(-4.9,-4.6,.62),(
 for cx,cz,rr in((11.6,2.4,1.25),(-8.2,24.6,.95)):
   for k in range(11): a=k*.571; add('mush',cx+np.cos(a)*rr,cz+np.sin(a)*rr*.85,R.uniform(1.2,2.0))
 # ---- 森林 ----
-land=(dw>1.6)&(slope<1.05)&(gorge<.02)&(pdm>1.9)&(cq>1.1)&~((XX<-28)&(np.abs(ZZ+8)<6+.24*np.abs(XX+28))); an=[('elder',5.),('oak',5.),('broad',5.),('birch',2.8),('young',2.6),('pine',3.2)]
+rimd=u_<-1.6  # 离崖边 1.6 米以外才种大树
+put('elder',-1.6,float(hy(-1.6,-103.5)[0])-.05,-103.5,1.5,.7)   # 鹿林尽头的母树
+for x,z,s_ in((-14.2,-77.5,1.0),(14.4,-83.6,1.05),(-14.4,-96.5,1.12),(13.6,-95.,1.0),(-15.6,-34.,.95),(15.8,-31.5,1.0)): put('elder',x,float(hy(x,z)[0])-.05,z,s_)
+for x,z,s_ in((-11.6,-100.,1.05),(9.6,-101.6,1.0)): add('cherry',x,z,s_,dy=-.12)
+land=(dw>1.6)&(slope<1.05)&(gorge<.02)&rimd&(pdm>1.9)&(cq>1.1)&~((XX<-28)&(np.abs(ZZ+8)<6+.24*np.abs(XX+28))); an=[('cherry',5.5),('elder',5.),('oak',5.),('broad',5.),('birch',2.8),('young',2.6),('pine',3.2)]
 nr=ss(1.6,3.,dw)*ss(30,14,dw); fa=ss(20,30,dw)
-scatter('elder',16,land*ss(5,8,dw)*ss(26,16,dw)*(ZZ>-40)*(ZZ<60),.72,1.0,10,against=[('elder',9.5)])
-scatter('oak',95,land*nr,.85,1.4,4.6,against=an,dy=-.12); scatter('birch',34,land*nr*ss(20,9,dw),.8,1.25,2.6,against=[('elder',7.8),('oak',5.8),('broad',5.8),('birch',2.6),('young',4.),('pine',3.6)],dy=-.1); scatter('young',48,land*nr*ss(18,8,dw),.8,1.2,2.6,against=an,dy=-.1); scatter('pine',85,land*ss(5,14,dw)*ss(42,24,dw),.9,1.45,3.4,against=an,dy=-.15)
+scatter('elder',22,land*ss(5,8,dw)*ss(26,16,dw)*(ZZ<60),.72,1.0,10,against=[('elder',9.5)])
+scatter('oak',150,land*nr,.85,1.4,4.6,against=an,dy=-.12); scatter('birch',52,land*nr*ss(20,9,dw),.8,1.25,2.6,against=[('elder',7.8),('oak',5.8),('broad',5.8),('birch',2.6),('young',4.),('pine',3.6)],dy=-.1); scatter('young',80,land*nr*ss(18,8,dw),.8,1.2,2.6,against=an,dy=-.1); scatter('pine',130,land*ss(5,14,dw)*ss(42,24,dw),.9,1.45,3.4,against=an,dy=-.15)
 scatter('oakF',330,land*fa,.95,1.7,5.,against=[('oak',4),('pine',3.5)],dy=-.2); scatter('pineF',520,land*fa,.95,1.8,3.7,against=[('oakF',3.4),('oak',4),('pine',3)],dy=-.2)
 # ---- 边界上的灌木丛：正好挡在看不见的墙上 ----
-free=(1-path)*(gorge<.02)*(slope<1.2)*(cq>1.05)*(pdm>.9)
-ln=[(-10.3,32.4,-2.1,32.4),(2.4,32.4,10.3,32.4),(-10.4,15.6,-10.4,32.2),(10.4,15.6,10.4,32.2),(5.9,15.1,10.6,15.1),(-10.6,15.1,-5.9,15.1),(10.6,15.4,21.2,15.4),(-21.2,15.4,-10.6,15.4),(-21.4,-5.4,-21.4,15.2),(21.4,-5.4,21.4,15.2),(-21.4,-15.2,-21.4,-10.6),(21.4,-15.2,21.4,-10.6),(-21,-15.4,-9.2,-15.4),(7.2,-15.4,21,-15.4),(-27,-10.8,-21.4,-10.8),(-27,-5.2,-21.4,-5.2),(21.4,-10.8,25.4,-10.8),(21.4,-5.2,25.4,-5.2)]
+free=(1-path)*(gorge<.02)*(u_<-.6)*~((np.abs(XX)<3.2)&(ZZ<-49.)&(ZZ>-73.))*(slope<1.2)*(cq>1.05)*(pdm>.9)
+ln=[(-10.3,32.4,-2.1,32.4),(2.4,32.4,10.3,32.4),(-10.4,15.6,-10.4,32.2),(10.4,15.6,10.4,32.2),(5.9,15.1,10.6,15.1),(-10.6,15.1,-5.9,15.1),(10.6,15.4,21.2,15.4),(-21.2,15.4,-10.6,15.4),(-21.4,-5.4,-21.4,15.2),(21.4,-5.4,21.4,15.2),(-21.4,-15.2,-21.4,-10.6),(21.4,-15.2,21.4,-10.6),(-21,-15.4,-9.2,-15.4),(7.2,-15.4,21,-15.4),(-27,-10.8,-21.4,-10.8),(-27,-5.2,-21.4,-5.2),(21.4,-10.8,25.4,-10.8),(21.4,-5.2,25.4,-5.2),(-8.3,-37.6,-8.3,-15.6),(8.3,-37.6,8.3,-15.6),(-13.3,-49.6,-13.3,-38.2),(13.3,-49.6,13.3,-38.2),(-13,-37.7,-8.4,-37.7),(8.4,-37.7,13,-37.7),(-10.4,-91.6,-10.4,-72.6),(10.4,-91.6,10.4,-72.6),(-10,-92.4,-2.4,-92.4),(2.9,-92.4,10,-92.4)]
 for a,b,c,d in ln:
   L=np.hypot(c-a,d-b); n=int(L/.95)
   for i in range(n):
@@ -57,23 +64,24 @@ for a,b,c,d in ln:
 put('bramble',25.15,.0,-7.95,1.0,1.5708); put('bramble',26.4,.0,-8.1,1.22,-1.5708); put('bramble',26.0,.0,-5.3,.8,.6); put('bramble',26.0,.0,-10.8,.8,2.4)   # 东边死路：荆棘墙（台词「全是刺」）
 scatter('bushA',420,free*ss(.6,1.6,dw)*ss(16,5,dw),.8,1.7,1.35,dy=-.08,against=[('bushA',1.),('mlog',1.4),('stump',.9)]); scatter('bushB',120,free*ss(.5,1.4,dw)*ss(9,3,dw),.7,1.3,1.8,against=[('bushA',.9)],dy=-.08)
 # 路两边：蕨、小灌木成团（离路 1.6 米以外，不挡镜头）
-side=inw*seg*ss(.9,1.7,pdm)*(1-glade)
-fp=E.patches(34,1.05,(side>.4)&(pdm<4.5)); scatter('fern',175,side*fp**1.3,.50,1.40,.42,kscale=.8,against=[('bushA',.7)])  # 路边蕨成簇，大小混着长; scatter('fern',620,(~inw)*free*ss(30,3,dw),.85,1.45,.8,against=[('bushA',.6)])
-scatter('bushA',30,side*ss(1.8,3.,pdm),.5,.9,1.6,dy=-.06,against=[('fern',.6)]); scatter('bushB',22,side*ss(1.6,2.6,pdm)+.5*glade*inw*ss(2.2,.6,din),.55,.9,1.8,dy=-.06,against=[('bushA',.9),('fern',.6)])
+side=inw*ss(.9,1.7,pdm)*(1-glade*.7)
+fp=E.patches(64,1.05,(side>.4)&(pdm<4.5)); scatter('fern',330,side*fp**1.3,.50,1.40,.42,kscale=.8,against=[('bushA',.7)])  # 路边蕨成簇，大小混着长; scatter('fern',620,(~inw)*free*ss(30,3,dw),.85,1.45,.8,against=[('bushA',.6)])
+scatter('bushA',48,side*ss(1.8,3.,pdm),.5,.9,1.6,dy=-.06,against=[('fern',.6)]); scatter('bushB',36,side*ss(1.6,2.6,pdm)+.5*glade*inw*ss(2.2,.6,din)*(pdm>1.7),.55,.9,1.8,dy=-.06,against=[('bushA',.9),('fern',.6)])
 # ---- 花 ----
-gr=(pdm>.35)*(1-wp*.85)*(1-path)*(1-wr)*(slope<.8)*(dw<6)*seg
+gr=(pdm>.35)*(1-wp*.85)*(1-path)*(1-wr)*(slope<.8)*(dw<6)*(u_<-.5)
 fm=(gr>.5)&(glade>.3); fs=(gr>.35)&(glade<.4)&(pdm>.5)
-for t,n,c in(('flW',150,9),('flY',240,11),('flP',230,10),('flB',230,10)): scatter(t,n,E.patches(c,2.1,fm)**1.2*gr,.8,1.25,.32,kscale=.7)
-for t,n,c in(('flW',150,12),('flP',110,9),('flB',120,9)): scatter(t,n,E.patches(c,1.0,fs)**1.4*gr,.85,1.25,.22,kscale=.7)
+for t,n,c in(('flW',230,14),('flY',340,16),('flP',340,15),('flB',330,14)): scatter(t,n,E.patches(c,2.1,fm)**1.2*gr,.8,1.25,.32,kscale=.7)
+for t,n,c in(('flW',260,20),('flP',190,15),('flB',200,15)): scatter(t,n,E.patches(c,1.0,fs)**1.4*gr,.85,1.25,.22,kscale=.7)
+for sx in(-4.2,4.2):   # 苔花：两处引鹿的花丛（代替原来的小圆球）
+  for k in range(9): a=k*.698+.3; r_=.16+.34*((k*7)%9)/9; add('flW' if k%3 else 'flY',sx+np.cos(a)*r_,-81.5+np.sin(a)*r_,R.uniform(1.0,1.35))
 # ---- 草 ----
 gsc=lambda x,z:float(.74+.42*at(glade,x,z)+.28*np.clip(at(dw,x,z)/3,0,1))
 green=1-ss(.30,.52,T['litter'])  # 地上是绿的才长草，裸土上不撒
-gw=(1-path)*(1-wr)*(slope<1.3)*np.where(inw,1.,ss(15,2,dw)*.75)*green*(.62+.38*glade)*(ZZ>-24)*(ZZ<46)*(cq>1.0)
-scatter('grass',33000,gw,.75,1.3,.165,kscale=.6,sfun=gsc)
-scatter('grass',5200,(np.abs(pdm-.14)<.26)*(green>.4)*seg*(1-wr)*((inw)|(dw<1.5))*(~((np.abs(XX)<1.7)&(ZZ>9.5)&(ZZ<33))),.42,.85,.20,kscale=.6)   # 路边短草，把草地和土路的边打碎
-scatter('grass',7000,(1-path)*(gorge<.02)*(ZZ<=-24)*(dw<8)*(1-.6*wp),.8,1.3,.3,kscale=.6)
-scatter('grassT',2100,gw*(pdm>.45)*(.35*(1-glade)+1.1*ss(.2,-.1,np.abs(glade-.45)-.25)+.7*ss(.1,1.,dw)),.7,1.25,.5,kscale=.95)
-scatter('mush',85,(pdm>.75)*(1-glade)*(dw<5)*seg*(slope<.6),.8,1.4,1.4)
+gw=(1-path)*(1-wr)*(slope<1.3)*np.where(inw,1.,ss(15,2,dw)*.75)*green*(.62+.38*glade)*(ZZ<46)*(cq>1.0)*(u_<-.15)
+scatter('grass',52000,gw,.75,1.3,.165,kscale=.6,sfun=gsc)
+scatter('grass',8600,(np.abs(pdm-.14)<.26)*(green>.4)*(u_<-.3)*(ZZ>-93)*(1-wr)*((inw)|(dw<1.5))*(~((np.abs(XX)<1.7)&(ZZ>9.5)&(ZZ<33))),.42,.85,.20,kscale=.6)   # 路边短草，把草地和土路的边打碎
+scatter('grassT',3300,gw*(pdm>.45)*(.35*(1-glade)+1.1*ss(.2,-.1,np.abs(glade-.45)-.25)+.7*ss(.1,1.,dw)),.7,1.25,.5,kscale=.95)
+scatter('mush',140,(pdm>.75)*(1-glade*.8)*(dw<5)*(u_<-.5)*(slope<.6),.8,1.4,1.4)
 # ---- 悬崖对岸：崖顶一圈灌木、垂藤，坡上几丛小树 ----
 rim=(cq>1.03)*(XX<-40)*(slope<1.1); scatter('bushA',46,rim*(cq<1.20),1.1,2.2,1.5,dy=-.15); scatter('bushB',14,rim*(cq<1.3),1.1,1.7,2.,dy=-.15); scatter('young',9,rim*(cq>1.12)*(cq<1.7),.8,1.15,4.,dy=-.1); scatter('bushA',60,rim*(cq>1.2)*(cq<2.3),1.0,2.0,2.4,dy=-.15); scatter('grassT',160,rim*(cq<1.35),1.1,1.7,.8)
 for z in np.arange(-20.5,5.,1.35):
@@ -92,7 +100,7 @@ for t_,r_ in(('elder',1.30),('oak',.62),('broad',.62),('birch',.3),('young',.3),
 for t_ in('bushA','bushB'):   # 灌木往下沉一点，底边围一圈草，不再像扣在地上
   for q in P[t_]:
     q[1]-=.10*q[4]
-    if at(dw,q[0],q[2])>2.2 or q[2]<-17: continue
+    if at(dw,q[0],q[2])>2.2 or at(u_,q[0],q[2])>-.3: continue
     for k in range(int(4+3*q[4])):
       a=R.random()*6.28; d=q[4]*R.uniform(.72,.98); x,z=q[0]+np.cos(a)*d,q[2]+np.sin(a)*d
       if at(pdm,x,z)>.12: add('grassT',x,z,R.uniform(.45,.8))
@@ -102,19 +110,79 @@ for k in range(5):
     for _ in range(int(7*q[4])):
       a=R.random()*6.28; d=q[4]*R.uniform(.8,1.12); x,z=q[0]+np.cos(a)*d,q[2]+np.sin(a)*d
       if at(pdm,x,z)>.1: add('grassT' if R.random()<.8 else 'fern',x,z,R.uniform(.6,1.05))
-E.ground_rocks()
+# ---- 峡谷：河滩石头、崖壁台子上的草木、两岸垂藤 ----
+gg=(u_>0)&(np.abs(XX)<100)
+for k in range(5):
+  scatter(f'rock{k}',30,gg*(np.abs(sd+.2)<1.5),.55,1.7,1.5,dy=-.2,against=[(f'rock{j}',1.) for j in range(k)]); scatter(f'rock{k}',9,gg*(sd<-1.6)*(sd>-6)*(np.abs(XX)<55),.9,1.9,5.,dy=-.1)
+  scatter(f'rock{k}',14,gg*(slope<.8)*(H>-9.5)*(H<-1.),.5,1.2,2.2,dy=-.2)
+led=gg*(slope<.95)*(H>-10.2)*(H<.2); scatter('bushA',150,led*1.,.8,1.7,1.3,dy=-.12); scatter('bushB',30,led*1.,.8,1.3,2.,dy=-.12); scatter('fern',130,led*1.,.9,1.6,.8); scatter('grassT',420,led+.25*gg*(sd>.4)*(sd<3),.8,1.5,.5); scatter('young',16,led*(np.abs(XX)>9),.55,.8,5.,dy=-.1)
+for sg,yw0 in((1,3.1416),(-1,0.)):   # 南岸朝北、北岸朝南
+  for x in np.arange(-66,66,1.15):
+    if R.random()<.22 or (sg<0 and abs(x+21)<2.6) or abs(x)<1.7: continue
+    i=int((x-X0)/C); col=u_[:,i]; zz=np.where(col>.30)[0]
+    if not len(zz): continue
+    j=zz[-1] if sg>0 else zz[0]; z=Z0+(j+.5)*C; y=float(H[min(max(j+sg*9,0),N-1),i]); put('ivy',x+R.normal(0,.2),y-.05,z+sg*.02,R.uniform(1.1,2.9)*(.7 if abs(x)<8 else 1.),yw0+R.normal(0,.22))
+    if R.random()<.45 and abs(x)>3.2: j2=min(max(j+sg*int(R.uniform(6,16)),0),N-1); add('bushA',x,Z0+(j2+.5)*C,R.uniform(.8,1.5),dy=-.12) if at(dw,x,Z0+(j2+.5)*C)>.5 else None
+for x in(-23.6,-18.5): put('rock4',x,.15,-72.3,1.45); put('rock2',x+.3,-.4,-74.6,1.5)   # 瀑布口两边的石头
+for x,z in((-22.9,-76.2),(-21.,-77.6),(-19.2,-76.4)): add('bushA',x,z,1.6,dy=-.1)
+E.ground_rocks(wet=-99)   # 峡谷里的石头都在 y<0，不按「淹在水里」删
 # 藤门两边的两块大石头（放在 ground_rocks 之后：它们本来就埋一截，不用再下沉）；西边那块上长着一棵树（老地标）
+for k,x,z,w,top,yw in((2,-5.6,-22.5,3.5,2.55,.4),(4,6.3,-27.2,3.8,3.25,1.),(0,6.75,-35.7,3.6,3.2,2.),(2,-6.0,-32.7,3.8,3.6,1.2),(3,-5.6,-17.6,2.6,1.75,.5),  # 巨石坡
+ (1,-10.2,-39.6,5.4,4.45,1.45),(3,-10.25,-44.1,5.6,4.6,1.8),(1,-10.2,-48.7,5.4,4.55,1.7),(3,10.2,-39.6,5.4,4.35,1.3),(1,10.15,-44.1,5.6,4.3,1.6),(3,10.2,-48.6,5.6,4.8,1.9),  # 桥头两边的石墙
+ (4,-9.2,-80.3,5.4,5.5,.6),(0,-8.9,-85.4,5.5,4.8,2.4),(2,-8.4,-89.9,4.8,4.55,1.),(0,9.4,-78.9,4.6,4.5,.4),(4,9.1,-88.9,4.7,4.6,2.),(1,-6.0,-85.3,1.9,2.4,.3),(3,-6.2,-89.3,2.,2.45,1.5)):  # 鹿林
+  p_=rk[f'{k}_p']; s_=w/2/np.hypot(p_[:,0],p_[:,2]).max()*1.05; put(f'rock{k}',x,min(top-p_[:,1].max()*s_,float(hy(x,z)[0])-.03),z,s_,yw)
+for z0,sg in((-50.95,1),(-71.25,-1)):   # 断崖边上的石头：藏住地面的直边（都在看不见的墙外面）
+  for x in np.concatenate([np.arange(-13.4,-1.9,1.25),np.arange(2.1,13.6,1.25)]):
+    if R.random()<.18: continue
+    k=int(R.integers(5)); w=R.uniform(1.1,2.1); p_=rk[f'{k}_p']; s_=w/2/np.hypot(p_[:,0],p_[:,2]).max(); put(f'rock{k}',x+R.normal(0,.15),1.5+R.uniform(.18,.62)*(1 if abs(x)<6 else 1.5)-p_[:,1].max()*s_,z0-sg*R.uniform(.05,.45),s_)
 def on_rock(k,row,x,z):
   p=rk[f'{k}_p']; c,s=np.cos(row[3]),np.sin(row[3]); X_=row[0]+(p[:,0]*c+p[:,2]*s)*row[4]; Z_=row[2]+(-p[:,0]*s+p[:,2]*c)*row[4]; m=np.hypot(X_-x,Z_-z)<.6; return row[1]+float(np.percentile(p[m,1],80))*row[4]
 put('rock0',-5.75,-.30,-14.1,3.30,2.2); put('rock4',4.85,-.22,-13.9,1.72,1.1); A_,B_=P['rock0'][-1],P['rock4'][-1]
 put('ivyW',*A_[:3],A_[4],A_[3]); put('ivyE',*B_[:3],B_[4],B_[3]); put('arch',0,0,-15.3,1.,0.)
-put('rock2',-2.35,1.30,-30.1,1.25,.3); put('rock0',2.45,1.30,-29.9,1.35,1.9)   # 巨石两边的石头（碰撞本来就在）
+put('rock2',-2.80,1.32,-30.1,1.72,.3); put('rock2',2.85,1.32,-29.9,1.66,3.4)   # 巨石两边的石头（碰撞本来就在）
 put('rock2',-3.35,-.15,-15.75,1.60,.6); put('rock2',3.35,-.15,-15.75,1.50,2.9)   # 藤门两侧的石柱，在看不见的墙后面
 for sx in(-1,1):
   for x,y in((3.0,3.0),(4.0,3.15),(4.95,2.9)): put('ivy',sx*x+R.normal(0,.08),y,14.0,R.uniform(.85,1.1),3.1416+R.normal(0,.05))   # 石门背面补藤
 ty=on_rock(0,A_,-5.6,-14.5); put('elder',-5.6,ty-.10,-14.5,.44,1.); print('石头上的树 y',round(ty,2))
-ao=E.shade([('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.9,.5) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.62,.42) for q in M['pave']]+[(q[0],q[2],.42,.30) for q in M['trail']]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
+# ---- 12-25 加的植物：一部分是把现有的换成新品种（疏密不变），一部分是新撒的 ----
+R2=np.random.default_rng(1225)
+def swap(a,b,pr,cond=lambda q:True,k=1.):
+  """把 a 里的一部分换成 b（按概率 pr）"""
+  keep=[]
+  for q in P.get(a,[]):
+    if cond(q) and R2.random()<pr: P.setdefault(b,[]).append([*q[:4],q[4]*k,q[5]])
+    else: keep.append(q)
+  P[a]=keep
+dq=lambda q:float(at(dw,q[0],q[2])); pq=lambda q:float(at(pdm,q[0],q[2]))
+swap('oak','birch',.16,lambda q:True,1.08); swap('oak','maple',.17); swap('oakF','mapleF',.13)                     # 林子里点缀金枫
+swap('bushA','hydr',.15,lambda q:dq(q)<3.5 and q[1]>-1); swap('bushA','berry',.20,lambda q:dq(q)<9)
+swap('fern','hosta',.24,lambda q:dq(q)<4,1.05); swap('mush','caps',.36); swap('ivy','vfl',.42)
+for x,z,s_ in((-13.6,21.4,1.05),(14.3,-19.6,1.0),(-15.4,-54.2+4.4,1.1),(13.4,-86.6,1.05),(-12.6,-94.4,1.0)): add('maple',x,z,s_,dy=-.12)   # 几棵放在一眼看得到的地方
+nw=(gorge<.02)*(slope<1.0)*(u_<-1.)
+scatter('tfern',58,nw*(cq>1.06)*ss(1.0,1.8,dw)*ss(17,6,dw)*(pdm>2.2),.80,1.25,2.6,dy=-.05,against=[('elder',2.6),('oak',2.2),('broad',2.2),('maple',2.2),('birch',1.5),('young',1.5),('pine',2.)])
+edge=gr*ss(.7,1.5,pdm); sunny=edge*(.35+.65*glade)
+scatter('lupin',230,E.patches(20,1.5,(edge>.4)&(glade>.2))**1.3*edge,.75,1.20,.42,kscale=.9,against=[('bushA',.7),('hydr',.8),('berry',.8)])
+scatter('foxg',120,E.patches(22,1.2,(edge>.4)&(glade<.5)&(pdm>1.2))**1.3*edge*(pdm>1.1),.80,1.15,.40,kscale=.9,against=[('bushA',.6),('hydr',.8),('berry',.8)])
+scatter('goldr',210,E.patches(20,1.7,(edge>.4))**1.3*edge*(pdm>.9),.75,1.20,.42,kscale=.9,against=[('bushA',.6),('lupin',.4),('foxg',.5)])
+scatter('pamp',72,gr*(pdm>1.9)*(.25+ss(.2,2.2,dw)+(ZZ<-37)),.72,1.12,1.5,kscale=1.1,against=[('bushA',.8),('tfern',1.4),('goldr',.6),('foxg',.6)])
+for x,z,s_ in((-7.2,-49.4,1.05),(-8.6,-48.6,.9),(7.4,-49.3,1.1),(9.,-48.3,.92),(-6.4,-74.6,1.),(6.9,-74.9,1.05),(-12.2,-2.6,.85),(13.4,9.2,.95),(-13.9,9.8,.95)): add('pamp',x,z,s_)
+scatter('flO',260,E.patches(16,1.7,fm)**1.2*gr+.8*E.patches(12,1.0,fs)**1.4*gr,.80,1.20,.32,kscale=.7); scatter('flC',260,E.patches(16,1.7,fm)**1.2*gr+.8*E.patches(12,1.0,fs)**1.4*gr,.80,1.20,.32,kscale=.7)
+scatter('clov',330,(pdm>.12)*ss(1.6,.5,pdm)*(green>.35)*(1-path)*(1-wr)*(slope<.5)*(dw<2)*(u_<-.4),.65,1.15,.42,kscale=.8)
+scatter('hosta',60,side*ss(.8,1.6,pdm),.8,1.3,.8,against=[('bushA',.7),('fern',.45),('hydr',.8),('berry',.8)])
+gb=(u_>0)&(np.abs(XX)<90); scatter('reed',90,gb*(np.abs(sd-.25)<.55),.75,1.15,.55); scatter('pamp',40,gb*(slope<.8)*(H>-10.3)*(H<-.5),.8,1.2,1.6)   # 峡谷河边的芦苇和芒草
+for x,z,s in BIG:   # 古树干上的层菌：朝着路那一侧
+  if R2.random()<.72:
+    n_=2 if R2.random()<.5 else 1; a0=np.arctan2((0 if abs(x)<30 else x)-x,(z+3)-z)
+    for k in range(n_): a=a0+R2.normal(0,.55)+k*.9; y=.55+R2.random()*1.0+k*.55; rr=float(np.interp(y,[0,.45,1.1,2.2,3.6],[.98,.93,.87,.78,.70]))*s*.97; put('fung',x+np.sin(a)*rr,float(hy(x,z)[0])+y,z+np.cos(a)*rr,R2.uniform(.9,1.35),a)
+for t_,r_ in(('maple',.62),('tfern',.34),('hydr',.8),('berry',.8)):
+  for q in list(P.get(t_,[])):
+    if dq(q)>3 or q[1]<-1: continue
+    for k in range(int(4+r_*6)):
+      a=R2.random()*6.28; d=r_*q[4]*R2.uniform(.85,1.1); x,z=q[0]+np.cos(a)*d,q[2]+np.sin(a)*d
+      if at(pdm,x,z)>.12 and at(u_,x,z)<-.2: add('grassT',x,z,R2.uniform(.45,.8))
+print('植物种类与数量',{k:len(v) for k,v in P.items() if k not in('grass','grassT') and not k.startswith(('rock','paver','isle','tstone'))})
+ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5),('hosta',.5,.22),('mapleF',3.6,.5),('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.9,.5) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.62,.42) for q in M['pave']]+[(q[0],q[2],.42,.30) for q in M['trail']]+[(0,-30,1.25,.42)]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
 for x,y,z,sz in((-96,15,-17,13),(-104,44,16,11),(70,56,-120,12),(-46,60,-150,13),(96,60,-30,11)):  # 天上的浮空岛，和第二章同一批；西边悬崖正对着最大的一座
   yw=R.random()*6.28; E.far('isle',x,y,z,sz,yw); E.far('isleV',x,y,z,sz,yw)
   for k in range(int(5+sz*.7)): a=R.random()*6.28; d=sz*.72*np.sqrt(R.random()); E.far('pineF' if R.random()<.45 else 'oakF',x+np.cos(a)*d,y+sz*.09,z+np.sin(a)*d,R.uniform(.55,.95),a)
-E.maps(ao,ws,wr,wp); E.mesh(); E.write()
+E.flow(river,level=-11.,still_level=-11.); E.maps(ao,ws,wr,wp); E.mesh(bed=(sd<-.7)&(u_>0)); E.write()

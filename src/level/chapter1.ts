@@ -538,7 +538,9 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
       });
     },
   };
-  if (new URLSearchParams(location.search).get('ch1env') === 'new') void import('./ch1_world').then((m) => m.mountCh1World(scene, root, level)); // 新旧两版切换，默认旧版
+  // 新旧两版环境切换：?ch1env=new / old，默认旧版；新版加载失败会记下 old 再重开
+  { const W = window as any; let v = new URLSearchParams(location.search).get('ch1env') ?? W.__DEFAULT_MODELS?.ch1env; try { if (sessionStorage.getItem('qhd_ch1env') === 'old') v = 'old'; } catch { /* */ }
+    if (v === 'new' && W.__DEFAULT_MODELS?.env_manifest) { W.__DEFAULT_MODELS.env_manifest = 'models/ch1_env/props.json'; W.__qhdEnvWait = import('./ch1_world').then((m) => m.mountCh1World(scene, root, level, ph)); } }
   return level;
 }
 

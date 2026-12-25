@@ -124,7 +124,97 @@ def young(seed):
   """小树：白桦的骨架换成深色树皮，长在大树荫下（白树干伸进深色叶子里会像断头）"""
   global WB,BI
   k=(WB,BI); WB,BI=BARK,OA; m=birch(seed); WB,BI=k; return m
-ML={'broad':oak(7),'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),22,5,(.70,.97)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),14,8,(.66,.95)),'arch':arch(4),'bramble':bramble(6),'tstone':paver(60,.8,12,True),**{f'paver{k}':paver(40+k,a) for k,a in enumerate((.52,.66,.82))}}
+# ---------- 12-25 新增的草木（贴图在 leaf1.png，见 tiles1.py）----------
+Q=lambda x,y,w,h,m=.003:((x+m*2048)/2048,(y+m*2048)/2048,(x+w-m*2048)/2048,(y+h-m*2048)/2048)
+SPK=[Q(512+128*k,1024,128,512) for k in range(4)]; HOST=Q(1024,1024,256,256); BERY=Q(1280,1024,256,256); HYDR=Q(1024,1280,256,256,.006); CLOV=Q(1280,1280,256,256); GOLD=CELL(1,3); POPP=Q(1536,1792,192,192); COSM=Q(1728,1792,192,192); VFLW=Q(1920,1792,128,192)
+def spike(b,o,h,w,uv,yaw,lean,r,ao=(.55,1.)):
+  """一支花穗：两片十字交叉的卡片，跟着弯一点"""
+  l=np.array([np.cos(lean[1]),0,np.sin(lean[1])])*lean[0]; u0,v0,u1,v1=uv; rnd=r.random()
+  for a in(yaw,yaw+1.571):
+    s=np.array([np.cos(a),0,np.sin(a)]); P=[];U=[];Cc=[]
+    for t in(0,.5,1.): c=np.array(o)+[0,h*t,0]+l*h*t*t; P+=[c-s*w/2,c+s*w/2]; U+=[(u0,v1+(v0-v1)*t),(u1,v1+(v0-v1)*t)]; Cc+=[[ao[0]+(ao[1]-ao[0])*t,.15+.85*t*t,rnd,.7]]*2
+    b.add(P,nz(np.array([0,1.,.15])),U,Cc,[[0,1,3],[0,3,2],[2,3,5],[2,5,4]])
+def frond(b,o,a,L,w,up,uv,rnd,segs=5,droop=.62,ao=(.45,1.),wind=.7,fold=.02):
+  """一片拱起来的长叶（蕨、玉簪都用）：中脉低一点"""
+  d=np.array([np.cos(a),0,np.sin(a)]); s=np.cross(d,[0,1,0]); u0,v0,u1,v1=uv; P=[];U=[];Cc=[]
+  for j in range(segs+1):
+    t=j/segs; c=np.array(o)+d*L*t*.92+[0,up*L*.95*t*(1-droop*t),0]; vv=v1+(v0-v1)*t; P+=[c-s*w,c-[0,fold,0],c+s*w]; U+=[(u0,vv),((u0+u1)/2,vv),(u1,vv)]; Cc+=[[ao[0]+(ao[1]-ao[0])*t,.10+wind*t*t,rnd,1]]*3
+  b.add(P,nz(np.array(P)*[.7,0,.7]-np.array(o)*[.7,0,.7]+[0,.6,0]),U,Cc,sum([[[3*j,3*j+3,3*j+1],[3*j+1,3*j+3,3*j+4],[3*j+1,3*j+4,3*j+2],[3*j+2,3*j+4,3*j+5]] for j in range(segs)],[]))
+def spikes(seed,k,n,h,w,rad,leafy=5):
+  r=np.random.default_rng(seed); b=B()
+  for i in range(n): a=i*2.4+r.random(); q=rad*np.sqrt((i+.3)/n); spike(b,[np.cos(a)*q,-.03,np.sin(a)*q],h*r.uniform(.66,1.1),w*r.uniform(.9,1.15),SPK[k],r.random()*3,(r.uniform(.02,.14),a),r)
+  for i in range(leafy): a=i*6.283/leafy+r.random()*.6; card(b,[np.cos(a)*rad*.8,.10,np.sin(a)*rad*.8],nz(np.array([np.cos(a)*.6,1,np.sin(a)*.6])),[0,.1,1],.34,.34,BU[0],[0,1,0],[.62,.10,r.random(),1],.05)
+  return b.out()
+def pampas(seed):
+  """芒草：一大丛细长叶，上面挑着几支亮穗"""
+  r=np.random.default_rng(seed); b=B()
+  for k in range(26): a=r.random()*6.283; blade(b,[r.normal(0,.10),-.03,r.normal(0,.10)],np.array([np.cos(a),0,np.sin(a)]),r.uniform(.8,1.25),.026,r.uniform(.45,1.05),4,sw(3 if k%3 else 12),.35,1.05,r.random(),wind=.9)
+  for k in range(7): a=k*.9+r.random()*.5; spike(b,[np.cos(a)*.07,-.02,np.sin(a)*.07],r.uniform(1.35,1.75),.26,SPK[3],r.random()*3,(r.uniform(.12,.30),a),r,(.40,.70))
+  return b.out()
+def treefern(seed):
+  """树蕨：毛茸茸的矮树干，顶上一圈大羽叶"""
+  r=np.random.default_rng(seed); b=B(); H=2.3; l=np.array([r.uniform(-.3,.3),0,r.uniform(-.3,.3)]); q=curve([0,-.3,0],[0,H*.5,0]-l*.4,[0,H,0]+l,7); trunk(b,q,[.30,.22,.19,.18,.18,.20,.17],8,rep=2,ao=[.45,.6,.62,.6,.55,.42,.35],lobes=.05)
+  for k in range(14): t=r.uniform(.1,.95); a=r.random()*6.283; c=q[int(t*6)]; card(b,c+[np.cos(a)*.2,0,np.sin(a)*.2],nz(np.array([np.cos(a),.5,np.sin(a)])),[0,1,.01],.30,.30,BU[0],nz(np.array([np.cos(a),.8,np.sin(a)])),[.5,.03,r.random(),1],.04)
+  for ring,(n,up,L) in enumerate(((11,.62,2.1),(8,1.05,1.8),(5,1.6,1.2))):
+    for k in range(n): a=(k+ring*.4)*6.283/n+r.uniform(-.12,.12); frond(b,q[-1]+[0,-.05+.05*ring,0],a,L*r.uniform(.88,1.1),.30*L/2,up*r.uniform(.9,1.1),FE,r.random(),6,.95 if ring<2 else .6,(.42,1.),.55,.05)
+  return b.out()
+def hosta(seed):
+  r=np.random.default_rng(seed); b=B()
+  for ring,(n,up,L) in enumerate(((8,.95,.52),(6,1.7,.46),(3,2.8,.36))):
+    for k in range(n): a=(k+ring*.5)*6.283/n+r.uniform(-.15,.15); frond(b,[0,.0,0],a,L*r.uniform(.88,1.12),.155*L/.5,up,HOST,r.random(),3,.72,(.38,1.),.30,.022)
+  return b.out()
+def hydrangea(seed):
+  """绣球：深绿叶丛上顶着一颗颗花球"""
+  r=np.random.default_rng(seed); b=B(); crown(b,[([0,.36,0],.55),([.36,.30,.14],.42),([-.32,.28,-.2],.42),([.02,.26,-.40],.36),([-.08,.28,.38],.38)],20,BU,.55,[0,.2,0],.9,-.1,.95,r,flat=.9,bend=.2,wind=.35); v,f=ico(1); u0,v0,u1,v1=HYDR
+  for k in range(9):
+    a=k*2.4+.4; e=.35+.55*((k*5)%9)/9; d=nz(np.array([np.cos(a)*np.cos(e),np.sin(e)+.15,np.sin(a)*np.cos(e)])); c=np.array([0,.30,0])+d*[.74,.62,.74]; s=r.uniform(.15,.20); ax=nz(np.cross(d,[.2,.3,1.])); ay=np.cross(d,ax); P=c+v*s*[1,.9,1]
+    U=np.stack([(u0+u1)/2+(v@ax)*(u1-u0)*.47,(v0+v1)/2+(v@ay)*(v1-v0)*.47],1); b.add(P,nz(v*.8+d*.3+[0,.25,0]),U,np.stack([np.clip(.70+.36*(v@d)+.12*v[:,1],.3,1.),np.full(len(v),.30),np.full(len(v),r.random()),np.full(len(v),.7)],1),f)
+  return b.out()
+def bloomf(seed,uv,h,s,n,rad=.2):
+  """小花丛，花头朝上略偏"""
+  r=np.random.default_rng(seed); b=B()
+  for k in range(n):
+    a=r.random()*6.283; q=rad*np.sqrt(r.random()); o=np.array([np.cos(a)*q,0,np.sin(a)*q]); H=h*r.uniform(.65,1.15); d=np.array([np.cos(a),0,np.sin(a)]); blade(b,o,d,H,.013,.2,1,sw(3),.5,.9,r.random(),wind=.7,tipw=.009); tip=o+[0,H*.97,0]+d*H*.18
+    nn=nz(np.array([d[0]*.45+r.normal(0,.22),1,d[2]*.45+r.normal(0,.22)])); z=s*r.uniform(.8,1.2); card(b,tip,nn,nz(np.array([r.random()-.5,.02,r.random()-.5])),z,z,uv,nz(nn*.5+[0,.8,0]),[1,.7,r.random(),.7],-z*.16)
+    for j in range(2): blade(b,o,-d if j else np.array([-d[2],0,d[0]]),H*.55,.03,.8,2,sw(3),.45,.9,r.random(),wind=.4)
+  return b.out()
+def clover(seed):
+  r=np.random.default_rng(seed); b=B()
+  for k in range(6): a=k*2.4; q=.27*np.sqrt(k/6); z=r.uniform(.34,.46); card(b,[np.cos(a)*q,.045+.022*(k%3),np.sin(a)*q],nz(np.array([r.normal(0,.28),1,r.normal(0,.28)])),nz(np.array([np.cos(k*1.3),.01,np.sin(k*1.3)])),z,z,CLOV,[0,1,0],[.50+.08*(k%3),.05,.3*r.random(),1],-.02)
+  return b.out()
+def cap(b,o,R_,H_,top,rim,stem_h,stem_r,tilt,r,m=12):
+  """一朵伞菌：柄 + 圆顶伞盖 + 浅色菌褶"""
+  u,v=sw(1); o=np.array(o,float); c=o+[tilt[0],stem_h,tilt[1]]; tube(b,[o-[0,.03,0],(o+c)/2+[tilt[0]*.2,0,tilt[1]*.2],c],[stem_r*1.35,stem_r,stem_r*.85],6,(u,v,u,v),ao=[.55,.75,.6]); P=[];Nn=[];U=[];C_=[]; prof=[(0,.98,0),(.45,.86,.45),(.80,.52,.80),(1.,.10,1.),(.97,-.04,1.),(.55,.10,-1),(.12,.16,-1)]
+  for i,(q,h,k) in enumerate(prof):
+    for j in range(m+1): a=j*6.283/m; P.append(c+[np.cos(a)*q*R_,h*H_,np.sin(a)*q*R_]); Nn.append([np.cos(a)*(k if k>0 else .1),1-.8*max(k,0) if k>=0 else -1,np.sin(a)*(k if k>0 else .1)]); U.append(sw(top if i<4 else rim)); C_.append([[1.,.98,.88,.74,.62,.5,.4][i],.02,.5,0])
+  b.add(P,nz(np.array(Nn)+1e-6),U,C_,sum([[[i*(m+1)+j,(i+1)*(m+1)+j,i*(m+1)+j+1],[i*(m+1)+j+1,(i+1)*(m+1)+j,(i+1)*(m+1)+j+1]] for i in range(6) for j in range(m)],[]))
+def caps(seed):
+  """一簇橙褐色伞菌，高矮不齐"""
+  r=np.random.default_rng(seed); b=B()
+  for x,z,s in((0,0,1.),(.17,.05,.72),(-.13,.12,.62),(.05,-.16,.52),(-.16,-.08,.40),(.20,-.10,.34)): cap(b,[x,0,z],.135*s,.105*s,10 if s>.45 else 12,8,.27*s,.026*s,(x*.25,z*.25),r)
+  return b.out()
+def shelfungus(seed):
+  """树干上的层菌：一片片半圆架子，朝 +z 伸出；原点贴着树皮"""
+  r=np.random.default_rng(seed); b=B(); m=10
+  for k,(x,y,s) in enumerate([(0,0,1.),(.10,.17,.78),(-.10,.30,.88),(.03,.45,.58),(-.17,-.13,.55)]):
+    P=[];Nn=[];U=[];C_=[]
+    for i,(q,h,w_) in enumerate(((0,.105,2),(.40,.098,6),(.68,.078,16),(.86,.050,6),(1.,.012,12),(.90,-.030,12),(0,-.085,2))):
+      for j in range(m+1): a=np.pi*j/m; e=1+.05*np.sin(a*5+k); P.append([x+np.cos(a)*q*.20*s*e,y+h*s,-.06+np.sin(a)*q*.24*s*e]); Nn.append([np.cos(a)*q*.4,1. if i<4 else (.2 if i==4 else -1),np.sin(a)*q*.5+.15]); U.append(sw(w_)); C_.append([[.55,.80,.90,.96,.92,.5,.35][i],0,.5,0])
+    b.add(P,nz(np.array(Nn)),U,C_,sum([[[i*(m+1)+j,(i+1)*(m+1)+j,i*(m+1)+j+1],[i*(m+1)+j+1,(i+1)*(m+1)+j,(i+1)*(m+1)+j+1]] for i in range(6) for j in range(m)],[]))
+  return b.out()
+def flowervine(seed):
+  """开花的垂藤：和 ivy 同样大小，上面缀着黄色喇叭花"""
+  r=np.random.default_rng(seed); b=B()
+  for x,L,w in((-.55,1.3,.44),(-.18,2.2,.5),(.16,1.0,.4),(.48,1.75,.46)): 
+    o=[x+r.normal(0,.04),r.uniform(-.1,.08),r.uniform(0,.06)]; L*=r.uniform(.85,1.15); strand(b,o,L,w,r.uniform(-.2,.2),r,ao=.55)
+    for j in range(4): t=(j+.6)/4.4; z=.30*(1-.25*t); card(b,[o[0]+r.uniform(-.12,.12),o[1]-L*t,o[2]+.09+.03*(j%2)],nz(np.array([r.normal(0,.35),.25,1.])),[0,1,.01],z*.67,z,VFLW,nz(np.array([0,.6,1.])),[1.,.10+.7*t,r.random(),.7],-.03)
+  for k in range(7): card(b,[r.uniform(-.7,.7),r.uniform(-.25,.12),r.uniform(-.04,.08)],nz(np.array([r.normal(0,.3),.6,1.])),[0,1,.01],r.uniform(.35,.55),.45,BU[0],nz(np.array([0,.6,1.])),[.8,.08,r.random(),1],.05)
+  return b.out()
+def golden(seed,far=False):
+  """金枫：骨架同橡树，叶子换成金橙色（颜色类型 .7：不走绿叶那套染色）"""
+  m=oak(seed,far,OA=[GOLD]); m['c'][:,3]=np.where(m['c'][:,3]>.5,.7,m['c'][:,3]); return m
+NEW={'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':(lambda m:m)(bush(9,[BERY,BERY,BU[0]],34)),'hydr':hydrangea(4),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.40,.17,6),'flC':bloomf(10,COSM,.46,.15,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
+ML={**NEW,'broad':oak(7),'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),22,5,(.70,.97)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),14,8,(.66,.95)),'arch':arch(4),'bramble':bramble(6),'tstone':paver(60,.8,12,True),**{f'paver{k}':paver(40+k,a) for k,a in enumerate((.52,.66,.82))}}
 hd={};bl=[];off=0
 for k,m in ML.items():
   assert len(m['p'])<65536; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
