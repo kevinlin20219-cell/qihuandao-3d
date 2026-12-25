@@ -554,6 +554,7 @@ async function boot() {
     // 私有试玩页在 claude.ai 里打开时网址参数传不进来，只有 #标记能传：网址末尾加 #chapter-2 也进第二章
     if (params.get('chapter') === '2' || location.hash === '#chapter-2') game.enterChapter('ch2');
     if (params.get('chapter') === '3' || location.hash === '#chapter-3') game.enterChapter('ch3');
+    if (params.get('chapter') === '4' || location.hash === '#chapter-4') game.enterChapter('ch4');
     const lp = game.leader.pos; cam.target.copy(lp).add(new THREE.Vector3(0, 1.3, 0));
     playing = true;
     renderer.domElement.focus();
@@ -572,7 +573,7 @@ async function boot() {
   }
   (window as any).__qhdJump = jumpTo;
   // C1 测试用：__qhdChapter('ch2' | 'ch1') 切章；镜头跟到新位置
-  (window as any).__qhdChapter = (id: 'ch1' | 'ch2' | 'ch3') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: (game.ch2 ?? game.ch3)?.stats ?? null }; };
+  (window as any).__qhdChapter = (id: 'ch1' | 'ch2' | 'ch3' | 'ch4') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: (game.ch2 ?? game.ch3 ?? game.ch4)?.stats ?? null }; };
   // 调试：屏幕坐标（0–1）处是哪个网格、哪个材质
   (window as any).__qhdPick = (u: number, v: number) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), camera); const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent)); const h = rc.intersectObjects(scene.children, true).find((x) => (x.object as THREE.Mesh).isMesh && shown(x.object) && x.object.parent?.name !== 'sun_rays'); if (!h) return null; const m = h.object as THREE.Mesh; const mat = ([] as THREE.Material[]).concat(m.material)[0] as THREE.MeshStandardMaterial; return { mesh: m.name, parent: m.parent?.name, mat: mat.name, color: mat.color?.getHexString(), map: !!mat.map, p: h.point.toArray().map((x) => +x.toFixed(2)) }; };
 
