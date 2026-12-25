@@ -12,7 +12,7 @@ import { Ch1Animals } from './ch1_animals';
 
 const LV = -11; // 峡谷里的河面
 const CFG: EnvCfg = {
-  id: 'ch1', map: { x0: -112, z0: -142, span: 224 }, level: LV, models: true, water: { boil: { z: -40, at: [-21 * .75, -65.2] }, probes: [[3, -9.4, -61], [-32, -9.4, -73]] }, // 白沫在瀑布脚下
+  id: 'ch1', map: { x0: -112, z0: -142, span: 224 }, level: LV, models: true, water: { boil: { z: -40, at: [-21 * .75, -65.2] }, probes: [[3, -9.4, -61], [-32, -9.4, -61.5]] }, // 白沫在瀑布脚下
   lod: {
     elder: { near: ['elder', 'elder_b'], far: ['elderF'], lod: 52, max: 400, shadow: true, r: 9, kind: 'leaf' },
     young: { near: ['young'], max: 150, shadow: true, r: 5.5, kind: 'leaf' }, broad: { near: ['broad'], max: 260, shadow: true, r: 6.5, kind: 'leaf' },
@@ -210,7 +210,7 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
         const m = r.material as THREE.MeshBasicMaterial; r.onBeforeRender = () => { m.opacity = Math.min(1, m.opacity * (r.name === 'glow' ? 1.1 : 1.75)); m.color.lerp(CREAM, .18); }; r.add(edge); });
       // 整章偏暖的调色（最后一道后期）：亮部偏金、暗部偏暖棕。第二章不管这几个数，所以按章节来回换
       const gu = (Q.composer?.passes ?? []).map((p: any) => p.uniforms).find((u: any) => u?.warmDark && u?.gold), g0 = gu && { gold: gu.gold.value.clone(), dark: gu.warmDark.value.clone(), sat: gu.sat.value, con: gu.uContrast.value }; let graded = false;
-      const grade = (on: boolean) => { if (!gu || on === graded) return; graded = on; scene.getObjectByName('life')?.traverse((o: any) => { if (o.isPoints) { o.userData.sz ??= o.material.size; o.material.size = o.userData.sz * (on ? .5 : 1); } }); /* 光点离镜头近的时候比孩子的手还大：这一章缩一半 */ if (on) { gu.gold.value.set(1.12, 1.03, .80); gu.warmDark.value.set(.010, .026, .034); gu.sat.value = 1.03; gu.uContrast.value = 1.08; if (gu.uFx) gu.uFx.value = 1; W.__qhdMsaa = true; } else { gu.gold.value.copy(g0.gold); gu.warmDark.value.copy(g0.dark); gu.sat.value = g0.sat; gu.uContrast.value = g0.con; if (Q.game.chapter !== 'ch2') { if (gu.uFx) gu.uFx.value = 0; W.__qhdMsaa = false; } } }; // 边缘柔化 + 多重采样：和第二章同一套开关（第二章自己管自己的）
+      const grade = (on: boolean) => { if (!gu || on === graded) return; graded = on; scene.getObjectByName('life')?.traverse((o: any) => { if (o.isPoints) { o.userData.sz ??= o.material.size; o.material.size = o.userData.sz * (on ? .5 : 1); } }); /* 光点离镜头近的时候比孩子的手还大：这一章缩一半 */ if (on) { gu.gold.value.set(1.12, 1.03, .80); gu.warmDark.value.set(.010, .026, .034); gu.sat.value = 1.03; gu.uContrast.value = 1.08; if (gu.uFx) gu.uFx.value = 1; W.__qhdMsaa = false; } else { gu.gold.value.copy(g0.gold); gu.warmDark.value.copy(g0.dark); gu.sat.value = g0.sat; gu.uContrast.value = g0.con; if (Q.game.chapter !== 'ch2') { if (gu.uFx) gu.uFx.value = 0; W.__qhdMsaa = false; } } }; // 边缘柔化用后期那一道（FXAA）。多重采样这一章不开：内存多约 190 MB、软件渲染慢 3 倍多，画面只差几粒边缘毛点（12-26 对比过）
       let toneOff = () => {}; let seen = -1; const old = scene.onBeforeRender;
       scene.onBeforeRender = function (this: unknown, ...a: any[]) { (old as any).apply(scene, a);
         const on = Q.game.chapter === 'ch1'; w.group.visible = on; level.water.visible = on; grade(on); if (!on) { toneOff(); return; }

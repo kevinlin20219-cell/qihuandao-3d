@@ -41,7 +41,7 @@ for z in(28.95,29.8,30.7,31.6,34.2,35.3,36.6):  # 起点往后石板越来越稀
     if R.random()<(.80 if z<32 else .45): put(f'paver{int(R.integers(3))}',u*.98+R.normal(0,.08)+(max(0,z-32)*.42),float(hy(u*.98,z)[0])+(.045 if z<32 else .02),z+R.normal(0,.09),R.uniform(.72,.98),R.normal(0,.22))
 for x,y,z,yw,a,b in M['trail']:
   if abs(x)>14 and -5.6<z<-3: continue   # 这几处是旧树根，已经用灌木盖住
-  if y-float(hy(x,z)[0])>.17: rock_as(int(R.choice([1,3])),x,z,a*1.10,y,yw)     # 高一点的用半埋的石头，不用石饼
+  if y-float(hy(x,z)[0])>.105: rock_as(int(R.choice([1,3])),x,z,a*1.10,y,yw)     # 高一点的用半埋的石头，不用石饼
   else: put('tstone',x,y-.018,z,(a+b)/2*1.22,yw)
 # ---- 倒木、树桩、蘑菇圈 ----
 put('mlog',.15,float(hy(.15,32.75)[0])-.04,32.75,1.12,.10)   # 起点背后的路口横着一根倒木，正好在看不见的墙上
@@ -311,9 +311,9 @@ def foot(w,ymax):   # 从崖面往外走，走到平一点的台子或岸边，�
   x,z,q=w
   for k in range(1,26):
     px,pz=x+q[0]*k*.25,z+q[1]*k*.25; h=float(hy(px,pz)[0])
-    if h<ymax and at(slope,px,pz)<.50 and at(slope,px+q[0]*.5,pz+q[1]*.5)<.6:
+    if h<min(ymax,-8.2) and at(slope,px,pz)<.50 and at(slope,px+q[0]*.5,pz+q[1]*.5)<.6:
       a=RC.uniform(0,6.28); s0=RC.uniform(.62,1.12)
-      for s1,d in((s0,0.),(s0*RC.uniform(.45,.62),s0*1.15),(s0*RC.uniform(.28,.42),s0*1.35)): u,v_=px+np.cos(a)*d,pz+np.sin(a)*d; put(f'rock{int(RC.integers(5))}',u,float(hy(u,v_)[0])-.10*s1,v_,s1); a+=RC.uniform(1.6,2.6)
+      for s1,d in((s0,0.),(s0*RC.uniform(.45,.62),s0*1.05)): u,v_=px+np.cos(a)*d,pz+np.sin(a)*d; put(f'rock{int(RC.integers(5))}',u,float(hy(u,v_)[0])-.10*s1,v_,s1); a+=RC.uniform(1.6,2.6)
       return
 def slabs(xs,z0f,dz,skip):
   for r_,(y0,sz,emb) in enumerate(ROWS):
@@ -321,14 +321,15 @@ def slabs(xs,z0f,dz,skip):
     while x<xs[1]:
       on=np.sin(x*.23+ph)+.55*np.sin(x*.61-ph*1.7); s_=sz*RC.uniform(.88,1.14)
       if on<-.55: x+=1.6; continue
-      y=y0+.42*np.sin(x*.13+ph)+RC.normal(0,.10); t='slab' if RC.random()<.86 else 'block'; w=None if skip(x,y) else wallpt(x,z0f(x),dz,y)   # 同一层的石板一块挨一块，顺着岩层走
+      y=y0+.42*np.sin(x*.13+ph)+RC.normal(0,.10); RC.random(); t='slab'; w=None if skip(x,y) else wallpt(x,z0f(x),dz,y)   # 同一层的石板一块挨一块，顺着岩层走
       if w is not None and t=='slab':   # 崖面拐弯的地方不嵌石板：板子的侧面会整个露出来，像一颗颗倒挂的牙
         e_=[wallpt(x+k*1.5*s_,z0f(x+k*1.5*s_),dz,y) for k in(-1,1)]; w=None if any(a is None or float(a[2]@w[2])<.80 for a in e_) else w
       if w is not None:   # 底下要有崖体托着：板子前沿下方悬空就往里推，还悬空就不放
         q=w[2]; bot=y-1.42*s_; ok=False
         for push in(0.,.25,.5):
           fx,fz=w[0]+q[0]*s_*(.95-emb-push),w[1]+q[1]*s_*(.95-emb-push)
-          if float(hy(fx,fz)[0])>bot: ok=True; break
+          tx_,tz_=q[1]*1.9*s_,-q[0]*1.9*s_
+          if all(float(hy(fx+k*tx_,fz+k*tz_)[0])>bot for k in(-1,0,1)): ok=True; break
         w=(w[0]-q[0]*s_*push,w[1]-q[1]*s_*push,q) if ok else None
       if w is not None:
         q=w[2]; row=[w[0]-q[0]*s_*emb,y,w[1]-q[1]*s_*emb,float(np.arctan2(q[0],q[1])+RC.normal(0,.07)),s_,RC.random()]; P.setdefault(t,[]).append(row); WL.append(row); abs(x)<46 and cap(row,t,5 if r_<2 else 3)

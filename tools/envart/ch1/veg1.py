@@ -321,8 +321,8 @@ def bould(seed):
   def R_(d):
     x=np.concatenate([h/np.maximum(d@N_.T,.05),np.ones((len(d),1))*1.0],1); q=-np.log(np.exp(-46*x).sum(1))/46
     for c,w,dp in zip(C,(.30,.26,.24,.28,.26),(.085,.075,.07,.08,.07)): a=np.arccos(np.clip(d@c,-1,1)); q=q-dp*np.clip(1-a/w,0,1)**.6
-    s=d@m0+.045*np.sin(d[:,0]*7+wv[0])+.030*np.sin(d[:,1]*13+wv[1])+.016*np.sin((d[:,2]-d[:,0])*25+wv[2]); on=np.clip((d[:,2]+.35)*2.2,0,1); ck=np.exp(-(s/.022)**2)*on
-    s2=d@nz(np.array([-.5,-.35,.25]))-.10+.04*np.sin(d[:,1]*11+wv[3])+.02*np.sin(d[:,0]*23+wv[4]); ck2=np.exp(-(s2/.014)**2)*np.clip((d@nz(np.array([-.5,.45,.7]))-.45)*4,0,1)
+    s=d@m0+.045*np.sin(d[:,0]*7+wv[0])+.030*np.sin(d[:,1]*13+wv[1])+.016*np.sin((d[:,2]-d[:,0])*25+wv[2]); on=np.clip((d[:,2]+.35)*2.2,0,1); ck=np.exp(-(s/.034)**2)*on
+    s2=d@nz(np.array([-.5,-.35,.25]))-.10+.04*np.sin(d[:,1]*11+wv[3])+.02*np.sin(d[:,0]*23+wv[4]); ck2=np.exp(-(s2/.024)**2)*np.clip((d@nz(np.array([-.5,.45,.7]))-.45)*4,0,1)
     return q-.070*ck-.038*ck2,np.maximum(ck,ck2*.8)
   q,ck=R_(v); p=v*q[:,None]; mu=q.mean(); p,f=fs.simplify((p/mu).astype(np.float32),f.astype(np.int32),target_count=6200); p=p.astype(float); d=nz(p); _,ck=R_(d)
   t1=nz(np.cross(d,[.31,.2,.93])); t2=np.cross(d,t1); e=.012; g=lambda t_:(lambda a,b_:a[0][:,None]*nz(d+t_*e)-b_[0][:,None]*nz(d-t_*e))(R_(nz(d+t_*e)),R_(nz(d-t_*e))); n=nz(np.cross(g(t2),g(t1))); n=np.where(((n*d).sum(1)<0)[:,None],-n,n)
