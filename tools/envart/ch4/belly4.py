@@ -79,7 +79,7 @@ def bellyA():
   # ---- 下面：轮子、弹簧、横梁 ----
   for i,x in enumerate(np.arange(XL+1.2,XR,3.05)):
     c=V(x,-1.02,.40); a=np.linspace(0,2*np.pi,29); u,v=sw(STEELD); tube(b,np.stack([x+np.cos(a)*.52,-1.02+np.sin(a)*.52,np.full(29,.40)],1),np.full(29,.115),9,(u,v,u,v)); rod(b,c-V(0,0,.12),c+V(0,0,.10),.44,YEL if i%2 else ORG,22); rod(b,c+V(0,0,.10),c+V(0,0,.15),.17,RED,16); blob(b,c+V(0,0,.16),(.07,.07,.05),BRASS,1,10,6); [blob(b,c+V(np.cos(t)*.31,np.sin(t)*.31,.10),(.032,.032,.028),BRASSD,1,8,5) for t in np.arange(6)*1.047]
-    bar(b,(x,-1.02,.18),(x,-.40,.18),.12,s=VERDD); sp=np.linspace(0,1,34); X_=x+1.52; u,v=sw(STEEL); tube(b,np.stack([X_+np.cos(sp*31)*.12,-.42-.44*sp,.10+np.sin(sp*31)*.12],1),np.full(34,.024),6,(u,v,u,v)); rod(b,(X_,-.95,.12),(X_,-.89,.12),.17,BRASSD,18); rod(b,(X_,-.44,.10),(X_,-.40,.10),.19,BRASSD,18)
+    bar(b,(x,-1.02,.18),(x,-.40,.18),.12,s=VERDD); sp=np.linspace(0,1,34); X_=x+1.52; u,v=sw(STEEL); tube(b,np.stack([X_+np.cos(sp*31)*.095,-.42-.44*sp,.12+np.sin(sp*31)*.095],1),np.full(34,.024),6,(u,v,u,v)); rod(b,(X_,-.95,.12),(X_,-.89,.12),.130,BRASSD,18); rod(b,(X_,-.44,.10),(X_,-.40,.10),.19,BRASSD,18)
   bar(b,(XL,-1.04,.12),(XR,-1.04,.12),.30,.20,s=VERDD); [rod(b,(x_,-1.04,.28),(x_,-1.04,.30),.035,BRASS,8) for x_ in np.arange(XL+.3,XR,.6)]
   bake(b,k0,True,.62,.62)
   return A,b
@@ -109,8 +109,8 @@ def nich4():
   for j in range(10): f=lambda u:V(-np.cos(u*np.pi)*w,1.55+np.sin(u*np.pi)*.56,z); bar(b,f(j/10),f((j+1)/10),.09,.10,s=BRASS,up=(0,0,1),caps=False)
   for k in range(9): a=k/8*np.pi; blob(b,(-np.cos(a)*w,1.55+np.sin(a)*.56,z+.07),(.035,.035,.030),YEL,1,8,5); C=np.array(b.c[-1]); C[:,2]=1.; b.c[-1]=C
   for k in range(0): a=q=s_=0; blob(b,(np.cos(a)*q,.0,-.12+np.sin(a)*q*1.05),(s_,r.uniform(.035,.060),s_*r.uniform(.8,1.15)),MOSS if k%3 else LEAFM,.9,12,6,ao0=.75)   # 一团团挤在一起，边上不齐
-  for k in range(130): a=r.random()*6.28; q=r.random()**.75; blade(b,[np.cos(a)*q*.62,.0,-.12+np.sin(a)*q*.56],dirv(r.random()*6.28),r.uniform(.05,.17)*(1.15-.5*q),.022,r.uniform(.2,.6),2,sw(LEAFL if k%3 else LEAFM),.8,1.2,r.random(),wind=.05)
-  for k in range(5): a=k*1.3+.4; hibi(b,V(np.cos(a)*.38,.10,-.08+np.sin(a)*.40),V(0,1,.4),.10,3 if k%2 else 1,r.random())
+  for k in range(60): a=r.random()*6.28; q=r.random()**.75; blade(b,[np.cos(a)*q*.62,.0,-.60+.06*np.sin(a)*q],dirv(r.random()*6.28),r.uniform(.05,.17)*(1.15-.5*q),.022,r.uniform(.2,.6),2,sw(LEAFL if k%3 else LEAFM),.8,1.2,r.random(),wind=.05)
+  for k in range(5): a=k*1.3+.4; hibi(b,V(np.cos(a)*.44,.12,-.56+np.sin(a)*.05),V(0,1,.4),.10,3 if k%2 else 1,r.random())
   bake(b,0,False,.75,1.15); return b
 def pist4(W):
   """气锤：圆角的红铁块，铜包角，下面一圈黄黑条和木头软垫，上面铜杆带弹簧。原点在 1.2 米高的块正中"""

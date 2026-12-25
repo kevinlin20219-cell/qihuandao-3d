@@ -116,7 +116,7 @@ for q in((10.9,21.6),(3.0,22.8),(13.0,14.2),(12.2,-7.4),(4.4,-8.0),(-10.0,13.2))
 # ---- 荒了多年的痕迹：破洞下面塌下来的断梁和碎玻璃、到处的落叶 ----
 own('debris',-20.6,-5.4,float(E.hy(-20.6,-5.4)[0]),.5,1.3); own('debris',15.9,16.6,float(E.hy(15.9,16.6)[0]),1.9,1.15); own('debris',-24.4,8.0,float(E.hy(-24.4,8.)[0]),2.6,1.2)
 for x0,x1,z0,z1,y,n_ in((-16.8,-14.2,-11.5,17.5,3.0,26),(-16.6,-11.4,18.5,29.5,3.0,16),(-16.5,7.5,-23.5,-12.5,3.0,36),(9,17,-20.5,-15.5,3.0,9),(-4.6,4.6,26.4,35.6,.02,16),(14.6,23.6,-3,7.4,.025,12),(-9,9,37,47.5,.02,14)):
-  for _ in range(n_): x,z=R.uniform(x0,x1),R.uniform(z0,z1); own('litter' if R.random()<.5 else 'litter_b',x,z,y+(float(E.hy(x,z)[0]) if y<.021 and z>36 else 0),R.random()*6,R.uniform(.7,1.2))
+  for _ in range(n_): x,z=R.uniform(x0,x1),R.uniform(z0,z1); q_=('litter' if R.random()<.5 else 'litter_b',x,z,y+(float(E.hy(x,z)[0]) if y<.021 and z>36 else 0),R.random()*6,R.uniform(.7,1.2),R.random()); (own(*q_) if y!=.025 or _%2 else None)   # 种子库里少一半落叶（随机数照取，别的布点不变）
 # ---- 花圃地上：贴地的小东西（可以走过去）----
 low_=(gard&inw&(path>.25)).astype(np.float32); SL=np.load(OUT+'/slabs.npy')
 for x,z,rd in SL: q=np.hypot(XX-x,ZZ-z)<rd*.95; low_[q]=0                    # 石板上不长草
@@ -161,6 +161,9 @@ for k in range(5): add(['bushA','monst','fern'][k%3],15.5+k*1.1,-13.4+R.normal(0
 E.ground_rocks()
 for x,z,t,s_ in((8.5,-22.1,'monst',1.0),(9.2,-21.8,'fern',1.4),(9.9,-21.5,'bushA',.9),(10.6,-21.35,'fern',1.2),(8.9,-22.6,'bushB',1.0),(11.4,-22.9,'bushA',1.3),(12.4,-23.0,'bushA',1.2)): add(t,x,z,s_)            # 出口栈桥左边露出来的一溜空地
 for a_ in(-68,-64.5,-61,-57.5,-33,-29.5,-26): own('ivyw_b' if int(a_)%2 else 'ivyw',-5.2+np.cos(np.radians(a_))*29.05,3+np.sin(np.radians(a_))*29.05,0.,FACE(-np.cos(np.radians(a_)),-np.sin(np.radians(a_))),1.75+.25*(int(a_)%3),.5)   # 出口两边：玻璃外面贴着土坡，里面爬一片藤挡住
+for t in('pine','pineF'):                                                 # 机器人身后那片天空前面的几棵松树拿掉，免得黑乎乎地戳在头顶
+  if t in P: P[t]=[q for q in P[t] if not(q[2]<-24 and -14<q[0]<16+.35*(-24-q[2]) and np.hypot(q[0]+1.7,q[2]+10.3)<78)]
+lw2=low_*((XX>-9.6)&(XX<-1.2)&(ZZ>-4.6)&(ZZ<1.6))*ss(.60,.35,wp); scatter('grass',150,lw2,.45,.85,.26,kscale=.6)      # 喷嚏花前面那块草皮补几丛
 for t in('grass','grass_b'):                                              # 外面远一点的草每五丛省一丛（省三角面，看不出来）
   if t in P: P[t]=[q for i,q in enumerate(P[t]) if i%5 or np.hypot(q[0]+5.2,q[2]-3)<30 or np.hypot(q[0],q[2]-44)<9]
 print({k:len(v) for k,v in P.items()})

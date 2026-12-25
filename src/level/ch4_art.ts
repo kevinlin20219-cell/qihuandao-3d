@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { veil } from '../ui2/chapter_ui';
 import type { Ch4Play } from './chapter4_play';
-import { BED, BELLY, BUTTON, NICHE, PLANTERS, RACK, CABIN, CATCH, DIAL, DRAIN, floorY, FLOWERS, GAP, GAUGE, NURSERY, SHADE, STONE, TABLE1, TABLE2, TRAYS, UP_Y, VALVE_D, VALVE_U, WALK } from './ch4_layout';
+import { BED, BELLY, BUTTON, NICHE, PLANTERS, RACK, ROBOT, CABIN, CATCH, DIAL, DRAIN, floorY, FLOWERS, GAP, GAUGE, NURSERY, SHADE, STONE, TABLE1, TABLE2, TRAYS, UP_Y, VALVE_D, VALVE_U, WALK } from './ch4_layout';
 import { CAN, LEVER, LIB, NEST, NOOK, THIRSTY } from './ch4_side';
 import { Ch4World } from './ch4_world';
 import { Ch4Fx, SUN4 } from './ch4_fx';
@@ -121,6 +121,9 @@ export class Ch4Art {
   private blobs() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 3, 32, 32, 31); g.addColorStop(0, 'rgba(10,8,5,.96)'); g.addColorStop(.30, 'rgba(10,8,5,.88)'); g.addColorStop(.58, 'rgba(12,9,5,.40)'); g.addColorStop(.8, 'rgba(14,10,6,.10)'); g.addColorStop(1, 'rgba(18,14,8,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
     const geo = this.own(new THREE.PlaneGeometry(1, 1)); geo.rotateX(-Math.PI / 2); const m = this.foot = new THREE.InstancedMesh(geo, this.own(new THREE.MeshBasicMaterial({ map: this.own(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 9); m.frustumCulled = false; m.renderOrder = 6; m.name = 'ch4_blobs'; this.P.root.add(m); this.P.keep(m); this.res.push(m);
+    // 不动的东西脚下也压一层暗：机器人、抽屉柜、长凳、架子、花盆……贴着地，边上化开
+    const S: number[][] = [[ROBOT[0], ROBOT[1], 8.6, 6.0, UP_Y], [ROBOT[0] + 4.3, ROBOT[1] + .7, 3.6, 3.6, UP_Y], [19.5, -3.6, 9.2, 1.9, 0], [LIB[0] - .1, LIB[1], 1.7, 3.2, 0], [23.35, -1.0, 1.9, 2.8, 0], [23.2, 6.9, 1.5, 1.5, 0], [14.9, 6.9, 1.4, 1.4, 0], [14.9, -3.0, 1.5, 1.5, 0], [TABLE2[0], TABLE2[1], 3.8, 1.7, 0], [TABLE1[0], TABLE1[1], 2.9, 1.9, 0], ...TRAYS.map((t) => [t[0], t[1], 2.3, 1.3, 0]), [4.35, 27.1, 1.5, 1.5, 0], [4.4, 30.2, 1.4, 1.4, 0], [4.35, 33.4, 1.5, 1.5, 0], [-4.4, 34.8, 1.4, 1.4, 0], [-4.35, 31.6, 1.5, 1.5, 0], [-6.7, 37.4, 1.7, 1.7, 0], [6.7, 37.4, 1.7, 1.7, 0], [0, 26.35, 10.2, .9, 0], [-13.4, -23.3, 2.4, 1.4, UP_Y], [-16.1, -20.6, 2.0, 2.0, UP_Y]];
+    const o = new THREE.InstancedMesh(geo, m.material, S.length), M = new THREE.Matrix4(); S.forEach(([x, z, w, d, y], i) => { M.makeScale(w, 1, d); M.setPosition(x, y + .058, z); o.setMatrixAt(i, M); }); o.frustumCulled = false; o.renderOrder = 6; o.name = 'ch4_contact'; this.P.root.add(o); this.P.keep(o); this.res.push(o);
   }
   /** 人物吃场景的光：树和铁架子的影子落在身上（往太阳那边错开 1.1 米取影，自己的头发、背包不会在脸上投影）；轮廓勾一道天光；各区颜色跟着变 */
   private rimU = { value: 0 }; private seen = new Set<THREE.Material>(); private charT = 0;
@@ -131,8 +134,8 @@ export class Ch4Art {
         mt.customProgramCacheKey = () => k0.call(mt) + '|rim4'; mt.needsUpdate = true; this.un.push(() => { mt.onBeforeCompile = f0; mt.customProgramCacheKey = k0; mt.needsUpdate = true; }); } });
   }
   private blobTick() {
-    const m = this.foot, P = this.P; if (!m) return; const O = P.sh.world(0, 0, 0), M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { const f = floorY(x, z) + (P.robot.inside ? .03 : 0), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .82 * (1 + h * .5)); M.setPosition(x, f + .035, z); if (h > 2 || h < -.5) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
-    for (const a of Object.values(P.g.actors)) if (i < 8) put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .66); const b = P.ball?.mesh; if (b) { const od = P.g.actors.oudi, up = !!od && P.ball.mode === 'foot' && P.flower.flowers.some((f) => { const q = f.g?.position ?? null; return q && Math.hypot(od.pos.x - O.x - q.x, od.pos.z - O.z - q.z) < 1.2 && od.pos.y > .6; }); for (const c of b.children) if ((c as THREE.Mesh).geometry.type === 'SphereGeometry') c.visible = !up; if (up) { while (i < 9) { M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); } } } if (b?.visible && i < 9) { const q = b.getWorldPosition(new THREE.Vector3()).sub(O); put(q.x, q.y - .15, q.z, .62); } while (i < 9) { M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); } m.instanceMatrix.needsUpdate = true;
+    const m = this.foot, P = this.P; if (!m) return; const O = P.sh.world(0, 0, 0), M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { const f = floorY(x, z) + (P.robot.inside ? .03 : 0), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .82 * (1 + h * .5)); M.setPosition(x, f + .048, z); if (h > 2 || h < -.5) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
+    for (const a of Object.values(P.g.actors)) if (i < 8) put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .66); const b = P.ball?.mesh; if (b) { const od = P.g.actors.oudi, up = !!od && P.ball.mode === 'foot' && P.flower.flowers.some((f) => { const q = f.g?.position ?? null; return q && Math.hypot(od.pos.x - O.x - q.x, od.pos.z - O.z - q.z) < 1.2 && od.pos.y > .6; }); for (const c of b.children) if ((c as THREE.Mesh).geometry.type === 'SphereGeometry') c.visible = !up; if (up) { while (i < 9) { M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); } } } if (b?.visible && i < 9) { const q = b.getWorldPosition(new THREE.Vector3()).sub(O); put(q.x + .06, q.y - .15, q.z - .03, .86); } while (i < 9) { M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); } m.instanceMatrix.needsUpdate = true;
   }
   /** 支线的道具：六颗种子、种子图书馆、拉杆和小铁门、喷水壶、六处要浇水的花、滑藤、瞭望台（模型在 tools/envart/ch4/side4.py） */
   private sidequest(put: (name: string, to: THREE.Object3D, p?: V3, s?: number, ry?: number, kind?: 'wood' | 'leaf') => THREE.InstancedMesh | null) {
