@@ -18,7 +18,8 @@ void main() {
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return; }
-  else if (uK == 5) { c = mix(vec3(.016, .017, .026), vec3(.062, .046, .034), .3 + .6 * up) * (.55 + .7 * dirt) * (.8 + .4 * vn(q * 26.)); c = mix(c, vec3(.030, .060, .052), smoothstep(.60, .82, vn(q * 2.1 + 3.)) * .6); { float sl = 1. - abs(n.y); vec3 H = normalize(vec3(-.35, .80, .50)); c += vec3(.17, .25, .42) * smoothstep(.12, .75, sl) * smoothstep(.98, .45, sl) * (.55 + .6 * max(0., dot(normalize(vec3(n.x, .0001, n.z)), vec3(-.6, 0., .8)))); c += vec3(.30, .24, .16) * pow(max(dot(n, H), 0.), 26.) * .30; } gl_FragColor = vec4(c, 1.);
+  else if (uK == 5) { /* 远处的大铁齿轮：一圈圈车削纹、暗铜的包边、边上只有一线冷光 */ float R = length(vC.xz), an = atan(vC.z, vC.x), ln = .5 + .5 * sin(R * 74.), br = vn(vec2(R * 46., an * 2.)); c = mix(vec3(.030, .032, .042), vec3(.056, .056, .066), .35 + .65 * up) * (.86 + .20 * br) * (.94 + .10 * ln); float gv = smoothstep(.020, .008, abs(fract(R / .62) - .5) * .62); c *= 1. - gv * .55 * up; c = mix(c, vec3(.074, .048, .026) * (.8 + .3 * br), smoothstep(.30, .10, abs(fract(R / 1.24) - .5)) * .55 * up); c = mix(c, vec3(.030, .058, .052), smoothstep(.66, .90, vn(q * 1.1 + 3.)) * .35);
+    { float sl = 1. - abs(n.y); vec3 H = normalize(vec3(-.35, .80, .50)), V = normalize(vec3(0., 1., .45)); c += vec3(.075, .105, .165) * smoothstep(.10, .60, sl) * smoothstep(1.0, .55, sl) * (.5 + .5 * max(0., dot(normalize(vec3(n.x, .0001, n.z)), vec3(-.6, 0., .8)))); c += vec3(.16, .13, .10) * pow(max(dot(n, H), 0.), 14.) * (.35 + .9 * pow(.5 + .5 * sin(an * 2. + 1.2), 3.)) * up * .55; } gl_FragColor = vec4(c, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return; }
@@ -35,7 +36,7 @@ export function mazeLook(origin: THREE.Vector3, grid: string[], at: [number, num
   const uL = { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uT = { value: 0 }, res: { dispose(): void }[] = [gt], O = { value: origin }, uG = { value: gt }, uGO = { value: new THREE.Vector3(at[0], at[1], cell) }, uGN = { value: new THREE.Vector2(gw, gh) };
   return {
     mat(kind) {
-      const m = new THREE.ShaderMaterial({ uniforms: { uL, uT, uG, uGO, uGN, uO: O, uK: { value: ['floor', 'wall', 'brass', 'gate', 'base', 'far', 'pipe'].indexOf(kind) } }, vertexShader: 'varying vec3 vW, vN, vC; uniform vec3 uO; void main() { mat4 M = modelMatrix;\n#ifdef USE_INSTANCING\n  M = modelMatrix * instanceMatrix;\n#endif\n  vec4 w = M * vec4(position, 1.); vW = w.xyz - uO; vN = normalize(mat3(M) * normal); vC = vec3(1.); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FS }); res.push(m); return m;
+      const m = new THREE.ShaderMaterial({ uniforms: { uL, uT, uG, uGO, uGN, uO: O, uK: { value: ['floor', 'wall', 'brass', 'gate', 'base', 'far', 'pipe'].indexOf(kind) } }, vertexShader: 'varying vec3 vW, vN, vC; uniform vec3 uO; void main() { mat4 M = modelMatrix;\n#ifdef USE_INSTANCING\n  M = modelMatrix * instanceMatrix;\n#endif\n  vec4 w = M * vec4(position, 1.); vW = w.xyz - uO; vN = normalize(mat3(M) * normal); vC = position; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FS }); res.push(m); return m;
     },
     light(px, pz, gears, t) { uL.value[0].set(px, 1.0, pz, 1); gears.forEach((g, i) => uL.value[i + 1].set(g ? g[0] : 0, .9, g ? g[1] : 0, g ? 1 : 0)); uT.value = t; },
     /** 平放的齿轮（y 向上）：齿、轮辐、中间的孔 */
