@@ -31,7 +31,7 @@ for a,b,c,d in WALK: inw|=(X>a)&(X<b)&(Z>c)&(Z<d)
 dw=edt(~inw).astype(np.float32)*C; din=edt(inw).astype(np.float32)*C
 sh=sh+np.where(sh>-6,.42*np.sin(X*1.9+2.2*np.sin(Z*.83)+.7)*np.cos(Z*1.7+1.9*np.sin(X*.71))+.16*np.sin(X*5.3+1.4*np.sin(Z*2.9))*np.cos(Z*4.7+X*.6),0)*ss(.5,1.8,dw)      # 岸线再碎一点：一小弯一小弯的，没有一刀切的直边
 dr0,_=sdline(catmull([(a,b,0) for a,b in ROUTE]))
-sh=np.where((dw>0)&(dw<2.6)&(dr0>3.4)&(np.abs(X+20)>2.2)&~((np.abs(X-8)<7)&(Z<-60)&(np.abs(X-8)<4)),np.maximum(sh,-dw+.95*np.clip(np.sin(X*1.15+1.3*np.sin(Z*.9))*np.cos(Z*1.05+1.1*np.sin(X*.8))+.35*np.sin(X*3.1+Z*2.3),0,1.2)),sh)      # 可走区外沿：一段一段往水里多伸出去一点，岸线不再是直的
+sh=np.where((dw>0)&(dw<2.6)&(dr0>2.2)&(np.abs(X+20)>2.2)&~((np.abs(X-8)<7)&(Z<-60)&(np.abs(X-8)<4)),np.maximum(sh,-dw+.95*np.clip(np.sin(X*1.15+1.3*np.sin(Z*.9))*np.cos(Z*1.05+1.1*np.sin(X*.8))+.35*np.sin(X*3.1+Z*2.3),0,1.2)),sh)      # 可走区外沿：一段一段往水里多伸出去一点，岸线不再是直的
 sh=np.where(inw,np.maximum(sh,np.minimum(.12+din*.5,.6)),sh); land=sh>0
 sd=gf(np.where(land,edt(land)*C,-edt(~land)*C).astype(np.float32),1.0)
 # ---------- 高度 ----------

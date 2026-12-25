@@ -156,7 +156,7 @@ vec3 gN; float gAO, gCS;`)
   if (st2 > 0.) { d0.r = mix(d0.r, SIDE(tD0, 3.1).r, st2); rk = mix(rk, SIDE(tD0, 6.5).b, st2); rk2 = mix(rk2, SIDE(tD0, 15.).b, st2); mossS = SIDE(tD1, 11.).g; }
   // 高度混合：石子先从土里露出来，草从路边一簇簇盖上去
   float wR = smoothstep(.34, .66, sp.g + (rk - .62) * .55), wP = smoothstep(.32, .68, sp.r + (.45 - g) * .55 + (mac2 - .5) * .25), wS = smoothstep(.30, .70, sp.b + (pe - .42) * .45);
-  vec3 cg = grassCol(tin, mac, mac2, .40 + (g - .5) * .52) * mix(.66, 1., smoothstep(5., 34., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
+  vec3 cg = grassCol(tin, mac, mac2, .44 + (g - .5) * .52) * mix(.78, 1., smoothstep(5., 34., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
   ${this.cfg.night ? `{ float so1 = texture2D(tD1, lp / 6.3).g * .55 + texture2D(tD1, rp / 2.1).g * .45; so = mix(so1, so, .80); so = .5 + (so - .5) * 1.55; }` : ''}vec3 cs = ramp(${this.look.soil.map(v3).join(', ')}, clamp(so * 1.1 + (mac - .5) * .3 - .08, 0., 1.));${this.cfg.night ? ` { cs *= mix(vec3(.78, .80, .86), vec3(1.10, 1.05, .98), smoothstep(.36, .62, texture2D(tD1, lp / 11. + .37).g)); }` : ''}
   pe = mix(.50, pe, .62); vec3 cb = ramp(${this.look.gravel.map(v3).join(', ')}, clamp(pe * 1.05 + (mac2 - .5) * .22, 0., 1.));
   // 岩石：裂纹放大、减弱；陡壁是一层层横向岩层，深浅交替，层沿上长草
@@ -173,7 +173,7 @@ vec3 gN; float gAO, gCS;`)
   float wy = vP.y + ${this.WL} + uDrop; float wet = smoothstep(.24 + (mac2 - .5) * .30, .10, wy) * step(vP.y, 2.); c *= mix(vec3(1.), vec3(.44, .47, .48), wet); { float fl = (1. - smoothstep(.012, .040 + .03 * pe, wy - .012 * sin(uT * 1.3 + lp.x * 1.7 + lp.y))) * step(-.05, wy) * smoothstep(.18, .5, max(gSl, st)); ${this.cfg.night ? 'c *= mix(1., .60, smoothstep(.62, .22, wy) * step(vP.y, 1.5)); ' : ''}c = mix(c, vec3(.78, .86, .86)${this.cfg.night ? ' * .5' : ''}, fl * smoothstep(.40, .55, pe) * .6); }
   vec2 cuv = lp / 6. + vec2(uT * .013, uT * .021), cg1 = dFdx(cuv), cg2 = dFdy(cuv);
   if (wy < 0. && vP.y < .0) { float ca = min(textureGrad(tD1, cuv, cg1, cg2).b, textureGrad(tD1, rp / 5. - vec2(uT * .017, uT * .011), cg1, cg2).b); c = c * mix(vec3(1.05, 1.1, 1.), vec3(.35, .62, .60), smoothstep(0., -1.6, wy)); c += c * smoothstep(.40, .52, ca) * .85 * smoothstep(-2., -.1, wy); }
-  diffuseColor.rgb = c;`)
+  ${this.cfg.night ? 'c *= mix(vec3(1.), vec3(.42, .50, .56), smoothstep(8., 17., vP.y)); /* 高处的山坡压暗：不再像一片没画完的白纸 */ ' : ''}diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(gN, 0.)).xyz); vec3 nonPerturbedNormal = normal;')
         .replace('#include <lights_fragment_end>', ambient('gAO', 'gCS') + this.lit('vP'));
     };
@@ -216,7 +216,7 @@ vec3 gN; float gAO, gCS;`)
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH, vCS; varying vec3 vWP; ${this.GLA} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', `#include <map_fragment>
   bool isFl = vC.a > .9 && vMapUv.x < .25 && vMapUv.y > .75; // 花头：不透光、压一点，白花不再糊成光团
-  { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= vMapUv.x > .75 && vMapUv.y < .25 ? 1. + max(0., mip - 1.1) * .85 : 1. + mip * .28; /* 针叶细，远了更容易糊没，多补一点 */ float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5) diffuseColor.a *= smoothstep(16., 7., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
+  ${this.cfg.night ? 'if (vMapUv.x > .875 && vMapUv.y > .5 && vMapUv.y < .75) diffuseColor.rgb *= vec3(.42, .44, .50); /* 白桦树皮夜里压暗：远处不再是一根根悬着的白杆子 */ ' : ''}{ vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= vMapUv.x > .75 && vMapUv.y < .25 ? 1. + max(0., mip - 1.1) * .85 : 1. + mip * .28; /* 针叶细，远了更容易糊没，多补一点 */ float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5) diffuseColor.a *= smoothstep(16., 7., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
     if (vC.a > .5) { if (vC.a > .9) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .5, .17))) * vec3(1.05, 1.02, .90), diffuseColor.rgb, .72); diffuseColor.rgb *= vC.a > .9 ? mix(vec3(.70, .90, .76), vec3(1.02, 1.0, .74), vH) * (.90 + .20 * vC.b) : vec3(1.04, .94, 1.0) * (.94 + .12 * vC.b);
       float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.62, .60, .56) : mix(vec3(.64, .80, .78), vec3(1.26, 1.16, .88), smoothstep(-.35, .85, cy)) : mix(vec3(.80, .62, .82), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); ${this.cfg.night ? 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .5, .17))) * vec3(.92, 1.0, 1.12), diffuseColor.rgb, vC.a > .9 ? .78 : .86) * mix(vec3(.72, .78, .96), vec3(1.05, 1.08, 1.12), smoothstep(-.3, .9, cy)); ' : ''}} } // 一团一团的：顶上黄绿发亮、底下深绿`)
         .replace('#include <normal_fragment_begin>', flatN)
@@ -231,7 +231,7 @@ vec3 gN; float gAO, gCS;`)
       // 颜色在顶点算好（按草的位置取一次地面色），片元不再采样
       const NG = !!this.cfg.lights; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${NG ? GL_LAMPS + 'varying vec3 vLm;' : ''}varying vec3 vGC; varying float vGA; uniform sampler2D tTint, tNao; ${this.GRASS}`).replace('#include <project_vertex>', `#include <project_vertex>
   { vec2 lp = instanceMatrix[3].xz, uv = ${this.UV}; vec3 tin = textureLod(tTint, uv, 0.).rgb * 2.; float mac = textureLod(tD1, lp / 47., 2.).g, mac2 = textureLod(tD1, (mat2(.8, .6, -.6, .8) * lp) / 17., 2.).g; vGA = textureLod(tNao, uv, 0.).b;
-    float t = vC.a; vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.74, 1.06 + vG * .30, smoothstep(.0, .85, t)) * (.86 + .28 * vH) * mix(vec3(.92, 1., 1.02), vec3(1.36, 1.10, .66), fract(vH * 7.3)) * mix(vec3(.46, .56, .42), vec3(1.), smoothstep(.22, .86, vGA)); }${NG ? '\n  vLm = lamps(vWP + vec3(0., .15, 0.), vec3(0., 1., 0.)) * (.35 + .85 * vC.a);' : ''}`);
+    float t = vC.a; vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.52, .96 + vG * .26, smoothstep(.0, .90, t)) * (.86 + .28 * vH) * mix(vec3(.92, 1., 1.02), vec3(1.36, 1.10, .66), fract(vH * 7.3)) * mix(vec3(.46, .56, .42), vec3(1.), smoothstep(.22, .86, vGA)); }${NG ? '\n  vLm = lamps(vWP + vec3(0., .15, 0.), vec3(0., 1., 0.)) * (.35 + .85 * vC.a);' : ''}`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying vec3 vGC; varying float vGA, vCS; ${NG ? 'varying vec3 vLm; ' : ''}${GL_AMB} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', 'diffuseColor.rgb = vGC;')
         .replace('#include <normal_fragment_begin>', flatN)
@@ -460,7 +460,7 @@ void main(){ float k = vHh.y, az = atan(vP.z, vP.x) / 6.2831853; vec3 n = normal
   vec3 snow = mix(vec3(.560, .730, 1.02), vec3(.205, .315, .600), sh); snow = mix(snow, vec3(.181, .231, .328), smoothstep(.16, .24, g4 + g3 * .5) * smoothstep(.70, .52, vHh.z) * .8);
   snow = mix(snow, vec3(.330, .490, .820), (1. - sh) * smoothstep(.10, .20, texture2D(tD1, vec2(az * 40. + vP.y / 230., vP.y / 210. + .6)).g - .5 + g4 * .3) * smoothstep(1.02, .86, vHh.z) * .75); // 受光面上几道往下走的浅蓝雪脊
   vec3 far = mix(mix(vec3(.330, .480, .640), vec3(.195, .305, .480), sh), snow, sn);
-  vec3 c = k < .5 ? far : k < 1.5 ? mid : near; ${this.cfg.night ? `c = (k < .5 ? ${v3(this.look.hills[0])} : k < 1.5 ? ${v3(this.look.hills[1])} : ${v3(this.look.hills[2])}) * (.86 + .28 * smoothstep(.2, .9, dot(n, uSun) * .5 + .5)) * mix(.92, 1.06, c2) * mix(1., .58, smoothstep(.0, .6, -n.z)); /* 南边的山正对月亮，压回来 */ ` : ''}c = mix(c, ${v3(this.look.haze)}, (1. - vHh.x) * (1. - vHh.x) * (k < .5 ? .55 : k < 1.5 ? .60 : ${this.cfg.night ? '.62' : '.16'})); gl_FragColor = vec4(c, 1.);
+  vec3 c = k < .5 ? far : k < 1.5 ? mid : near; ${this.cfg.night ? `c = (k < .5 ? ${v3(this.look.hills[0])} : k < 1.5 ? ${v3(this.look.hills[1])} : ${v3(this.look.hills[2])}) * (.86 + .28 * smoothstep(.2, .9, dot(n, uSun) * .5 + .5)) * mix(.92, 1.06, c2) * mix(1., .56, smoothstep(.0, .5, max(-n.z, -n.x))); /* 南边、东边的山正对月亮，压回来 */ ` : ''}c = mix(c, ${v3(this.look.haze)}, (1. - vHh.x) * (1. - vHh.x) * (k < .5 ? .55 : k < 1.5 ? .60 : ${this.cfg.night ? '.62' : '.16'})); gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }` }));
