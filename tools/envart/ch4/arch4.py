@@ -204,10 +204,14 @@ def deck():
   return b
 def step(): b=B(); r=rg(5); [beam(b,(x,.10,-1.5),(x,.10,1.5),.29,.08,k=k+1,ao=1-.1*k) for k,x in enumerate((-.15,.15))]; [beam(b,(-.28,-.02,z),(.28,-.02,z),.09,.16,k=2,ao=.7) for z in(-1.2,1.2)]; return b
 def poly(b,c,rad,r,y,s=None,n=None,sink=.0):
-  """一块不规则石板：顶面 + 一圈斜边"""
-  n=n or int(r.integers(5,8)); a=np.sort((np.arange(n)+r.uniform(-.28,.28,n))*2*np.pi/n+r.random()*6); q=rad*r.uniform(.86,1.10,n); T=np.stack([c[0]+np.cos(a)*q,np.full(n,y),c[1]+np.sin(a)*q],1); D=np.stack([c[0]+np.cos(a)*(q+.05),np.full(n,y-.07),c[1]+np.sin(a)*(q+.05)],1); k=r.uniform(.80,1.08); w=(STN[2]-STN[0])/2; uc=((STN[0]+STN[2])/2,(STN[1]+STN[3])/2); U=np.stack([uc[0]+np.cos(a)*w*.92,uc[1]+np.sin(a)*(STN[3]-STN[1])/2*.92],1)
-  b.add(np.vstack([[[c[0],y+.004,c[1]]],T]),(0,1,0),np.vstack([[uc],U]) if s is None else np.tile(sw(s),(n+1,1)),[k,0,.5,0],[[0,1+(j+1)%n,1+j] for j in range(n)]); 
-  for j in range(n): m=(j+1)%n; quad(b,[D[m],D[j],T[j],T[m]],None,None,STONEM,.62)
+  """一块不规则石板：角磨圆了、边上一圈倒角受光，中间微微凹一点（踩出来的）"""
+  n=n or int(r.integers(5,8)); a=np.sort((np.arange(n)+r.uniform(-.28,.28,n))*2*np.pi/n+r.random()*6); q=rad*r.uniform(.86,1.10,n); K=np.stack([np.cos(a)*q,np.sin(a)*q],1); E=[]
+  for j in range(n):                                                        # 每个角切成三个点，边中间再随机推一下
+    p0,p1,p2=K[j-1],K[j],K[(j+1)%n]; t=r.uniform(.16,.26); A_,Z_=p1+(p0-p1)*t,p1+(p2-p1)*t; E+=[A_,(A_+Z_)/2*.42+p1*.58,Z_,(p1+p2)/2*r.uniform(.965,1.03)]
+  E=np.array(E); m=len(E); L=np.hypot(E[:,0],E[:,1])[:,None]; d=E/L; k=r.uniform(.84,1.08); w=(STN[2]-STN[0])/2; uc=np.array([(STN[0]+STN[2])/2,(STN[1]+STN[3])/2]); ph=r.random()*6.28; ro=np.array([[np.cos(ph),-np.sin(ph)],[np.sin(ph),np.cos(ph)]]); uv=lambda P:uc+np.clip((P/rad*.60)@ro,-.66,.66)*np.array([w,(STN[3]-STN[1])/2])
+  ring3=lambda P,h:np.stack([c[0]+P[:,0],np.full(m,h),c[1]+P[:,1]],1); bv=min(.05,rad*.13); T=E-d*bv; P0=ring3(T,y+.002); P1=ring3(E,y-.016); P2=ring3(E+d*.022,y-.075); up=np.tile([0,1.,0],(m,1)); od=np.stack([d[:,0],0*d[:,0],d[:,1]],1); U_=uv if s is None else (lambda P:np.tile(sw(s),(len(P),1)))
+  I=[[0,1+(j+1)%m,1+j] for j in range(m)]; f=lambda o0,o1:[t for j in range(m) for t in ([o0+j,o0+(j+1)%m,o1+j],[o0+(j+1)%m,o1+(j+1)%m,o1+j])]
+  b.add(np.vstack([[[c[0],y-.004,c[1]]],P0,P1,P2]),nz(np.vstack([[[0,1,0]],up,up+od*1.1,od+up*.15])),np.vstack([U_(np.zeros((1,2))),U_(T),U_(E),U_(E*1.04)]),np.vstack([np.tile([k*.95,0,.5,0],(m+1,1)),np.tile([k*1.10,0,.5,0],(m,1)),np.tile([.40,0,.5,0],(m,1))]),I+f(1,1+m)+f(1+m,1+2*m))
 from arch4_paths import PATHS4
 def floor():
   b=B(); r=rg(31)
@@ -221,7 +225,7 @@ def floor():
   for q,n,rd in((2.15,14,.42),(3.02,20,.45)):                             # 苗床四周两圈石板
     for k in range(n): a=k*2*np.pi/n+q; c=(3+np.cos(a)*q,-1+np.sin(a)*q); poly(b,c,rd,r,.022,n=5); L.append((*c,rd*.9))
   import lib_terrain as lt
-  for P,w in PATHS4+[([(0,48.5),(.4,44),(0,40),(0,36.4)],1.35),([(0,40),(2.4,39.4),(4,39)],.95),([(-5,44),(0,43),(6,44)],.9)]:
+  for P,w in PATHS4+[([(0,54.0),(.3,49),(.4,44),(0,40),(0,36.4)],1.35),([(0,40),(2.4,39.4),(4,39)],.95),([(-5,44),(0,43),(6,44)],.9)]:
     q=lt.catmull([(a,c,0) for a,c in P],.12)[:,:2]
     for it in range(int(len(q)*w*9)):                                      # 先铺大块再用小块填缝，连成一条看得清的路
       p=q[r.integers(len(q))]+r.uniform(-1,1,2)*w*.72; rd=(.46 if it<len(q)*w*3 else .30 if it<len(q)*w*6 else .19)*r.uniform(.88,1.08)

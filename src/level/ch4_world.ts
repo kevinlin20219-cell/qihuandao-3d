@@ -1,7 +1,7 @@
 // 第四章「种子温室的秘密」的环境配置（白天）。引擎在 env_world.ts（各章共用），地形、布点、房子和道具由 tools/envart/ch4/ 生成。
 // 只在这一章成立的两处小改：草木图集换成自己的一份（多了龟背竹、芭蕉、砖墙……）；「被水泡湿」只算花圃和种子库里面，外面的草地不会跟着变暗。
 import * as THREE from 'three';
-import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world1';
+import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world';
 
 type K = 'leaf' | 'wood';
 const one = (names: string, max: number, r: number, kind: K, shadow = true) => names.split(' ').map((n) => [n, { near: [n], max, r, shadow, kind }] as [string, { near: string[]; max: number; r: number; shadow: boolean; kind: K }]);
@@ -23,14 +23,17 @@ const CFG: EnvCfg = {
     grass: [[.052, .112, .020], [.155, .270, .048], [.36, .47, .105]], soil: [[.072, .046, .026], [.225, .150, .082], [.44, .31, .18]], gravel: [[.20, .165, .11], [.52, .44, .31], [.86, .77, .59]], rock: [[.094, .092, .080], [.33, .315, .26], [.64, .60, .48]],
     waterShallow: [.075, .188, .160], waterDeep: [.024, .102, .098], reflect: [[.74, .84, .74], [.26, .50, .62]],
     sky: [[.80, .84, .70], [.34, .60, .78], [.10, .31, .62]], cloud: [[.50, .60, .70], [.96, .90, .76]], cloudAmount: .82,
-    hills: [[.50, .60, .64], [.32, .44, .34], [.17, .29, .11]], haze: [.80, .86, .76],
+    haze: [.80, .86, .76],
   },
 };
 /** 各区自己的色调：西边蕨庭偏冷偏暗，种子库偏暖 */
 const ZONE = `\nvec3 zone4(vec2 p) { float in4 = 1. - smoothstep(29., 30.2, length(p - vec2(-5.2, 3.))); float w = in4 * smoothstep(-17.2, -20., p.x), s = step(13.9, p.x) * step(p.x, 24.3) * step(-4.3, p.y) * step(p.y, 8.3); float ea = in4 * smoothstep(14.1, 16.5, p.x) * (1. - s); return mix(vec3(1.), vec3(.50, .76, .84), w) * mix(vec3(1.), vec3(1.12, 1.02, .78), s) * mix(vec3(1.), vec3(1.20, 1.02, .58), ea); }`;
 /** 上了漆的铁（模型 A 通道 0.2）：漆皮斑驳处露出锈，朝上、靠下的地方长青苔 */
 const RUST = `diffuseColor.rgb *= zone4(vWP.xz);
-  if (vC.a > .1 && vC.a < .3) { float r1 = texture2D(tD1, vec2(vWP.x + vWP.z, vWP.y) * .17).g, r2 = texture2D(tD1, vec2(vWP.x - vWP.z * .7, vWP.y * 1.3) * .83).g; float ru = smoothstep(.54, .66, r1 * .55 + r2 * .45); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.27, .105, .038), vec3(.13, .055, .028), r2), ru * .72); float mo = smoothstep(.45, .61, r1 * .4 + r2 * .6 + .10 * smoothstep(1.6, 0., vWP.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.11, .165, .035), mo * (1. - ru) * .60); }`;
+  if (vC.a > .1 && vC.a < .3) { float r1 = texture2D(tD1, vec2(vWP.x + vWP.z, vWP.y) * .17).g, r2 = texture2D(tD1, vec2(vWP.x - vWP.z * .7, vWP.y * 1.3) * .83).g; float ru = smoothstep(.54, .66, r1 * .55 + r2 * .45); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.27, .105, .038), vec3(.13, .055, .028), r2), ru * .72); float mo = smoothstep(.45, .61, r1 * .4 + r2 * .6 + .10 * smoothstep(1.6, 0., vWP.y)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.11, .165, .035), mo * (1. - ru) * .60); }
+  if (vC.a > .3 && vC.a < .42) { float r3 = texture2D(tD1, vec2(vWP.x + vWP.y * .7, vWP.z - vWP.y * .5) * .46).g, r4 = texture2D(tD1, vec2(vWP.x - vWP.y * .4, vWP.z + vWP.y * .8) * 1.9).r; diffuseColor.rgb *= mix(vec3(.74, .70, .68), vec3(1.16, 1.12, 1.06), smoothstep(.30, .70, r3 * .6 + r4 * .4)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.44, .36, .25), smoothstep(.60, .74, r4 * .55 + r3 * .45) * .55); }`;
+/** 最远那圈雪山：叠一层天色，不再是一块突兀的紫蓝 */
+const FAR = (s: string) => s.replace('vec3 c = k < .5 ? far', 'far = mix(far, vec3(.60, .74, .80), .50); vec3 c = k < .5 ? far');
 /** 会积水的范围：花圃、种子库 */
 const WET = (p: string) => `(max(step(-11.15, ${p}.x) * step(${p}.x, 14.1) * step(-9.15, ${p}.y) * step(${p}.y, 24.1), step(14., ${p}.x) * step(${p}.x, 24.1) * step(-4.1, ${p}.y) * step(${p}.y, 8.1)))`;
 export class Ch4World extends EnvWorld {
@@ -45,6 +48,7 @@ export class Ch4World extends EnvWorld {
     // 镜头贴到叶子、栏杆跟前时，近的那一点化成网点让开，不会一片大叶子糊满画面
     for (const m of [this.leafMat, this.woodMat]) { patch(m, '#include <common>', '#include <common>\nuniform sampler2D tD1;' + ZONE); patch(m, '#include <map_fragment>', '{ float nd = length(vViewPosition); if (nd < 1.7 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= smoothstep(.75, 1.7, nd)) discard; }\n  #include <map_fragment>\n' + RUST); }
     patch((this.group.getObjectByName('ch4w_terrain') as THREE.Mesh | undefined)?.material as THREE.Material, 'float wy = vP.y', `float wy = (1. - ${WET('vP.xz')}) * 9. + vP.y`); patch(this.rockMat, 'float wy = vWP.y', `float wy = (1. - ${WET('vWP.xz')}) * 9. + vWP.y`);
+    { const h = this.group.getObjectByName('ch4w_hills') as THREE.Mesh | undefined, m = h?.material as THREE.ShaderMaterial | undefined; if (m) { m.fragmentShader = FAR(m.fragmentShader); m.needsUpdate = true; } }
     return ok;
   }
   /** 能整体淡出的一份材质（花台）：uF = 1 全显示，0 全没有，中间是平滑的半透明 */
