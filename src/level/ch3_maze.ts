@@ -5,7 +5,7 @@ import { GEAR, type Task } from '../ui2/ui2';
 import { LAKE, type Ch3Play } from './chapter3_play';
 import { CELL, LANDING, MAZE_AT, TOWER, WINDOW, type XZ } from './ch3_layout';
 import type { Dir, Part, Step } from './ch3_state';
-import { mazeLook, type MazeLook } from './ch3_maze_look';
+import { mazeLook, TORCH, type MazeLook } from './ch3_maze_look';
 
 const GRID = ['#############', '#...........#', '#######.###.#', '#.#...#.#.#.#', '#.###.#.#.###', '#...#.......#', '###.###.###.#', '#.........#.#', '#.###.###.###', '#.###.###...#', '#############'];
 const CC = 6, CR = 5; // 图的中心格
@@ -32,6 +32,12 @@ export class Maze implements Part {
     { const bm = L.mat('brass'), big = L.gear(0.40, 12, 0.07), mid = L.gear(0.28, 9, 0.07), hub = P.track(new THREE.CylinderGeometry(0.085, 0.12, 0.17, 14)), nut = P.track(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2)); // 墙顶上的大齿轮：修好几处就有几组转起来
       for (const [c, r, g, by] of [[2, 2, 0, 0], [2.78, 2.05, 1, 0], [8, 2.05, 0, 1], [6, 3.6, 1, 1], [10, 2, 1, 0], [4, 4.5, 0, 2], [3, 5.95, 1, 0], [9, 6, 0, 1], [5, 6, 1, 2], [3, 8.4, 0, 0], [8.05, 9, 0, 1], [7, 8.1, 1, 1], [12, 4, 0, 2], [0, 6, 0, 1], [6, 10, 1, 2]] as [number, number, 0 | 1, number][]) { const p = cellAt(c, r), m = new THREE.Mesh(g ? mid : big, bm); m.position.set(p[0], 0.46, p[1]); P.root.add(m); this.deco.push({ m, v: g ? -1.35 : 0.92 }); m.userData.by = by; { const h = new THREE.Mesh(hub, bm), k = new THREE.Mesh(nut, bm); h.position.set(p[0], 0.52, p[1]); k.position.set(p[0], 0.625, p[1]); if (g) { h.scale.set(.75, 1, .75); k.scale.setScalar(.75); } P.root.add(h, k); this.deco.push({ m: h, v: 0 }, { m: k, v: 0 }); } }
       const pm = L.mat('pipe'), pipe = P.track(new THREE.CylinderGeometry(0.055, 0.055, 1, 8)); for (const [c0, r0, c1, r1] of [[0, 0, 12, 0], [0, 0, 0, 5], [12, 0, 12, 3], [0, 10, 5, 10], [7, 10, 12, 10]]) { const a = cellAt(c0, r0), b = cellAt(c1, r1), m = new THREE.Mesh(pipe, pm); m.position.set((a[0] + b[0]) / 2, 0.52, (a[1] + b[1]) / 2 + 0.28); m.scale.y = Math.hypot(b[0] - a[0], b[1] - a[1]); m.rotation.set(r0 === r1 ? 0 : Math.PI / 2, 0, r0 === r1 ? Math.PI / 2 : 0); P.root.add(m); this.deco.push({ m, v: 0 }); } }
+    { // 墙顶的小铁火盆、过道墙根的碎石：只是摆设，不挡路
+      const em = L.ember(), bm = L.mat('brass'), bowl = P.track(new THREE.CylinderGeometry(.13, .075, .12, 10)), foot = P.track(new THREE.CylinderGeometry(.10, .13, .05, 10));
+      for (const [c, r] of TORCH) { const p = cellAt(c, r), a = new THREE.Mesh(foot, bm), b = new THREE.Mesh(bowl, bm), f = new THREE.Mesh(em.g, em.m); a.position.set(p[0], .47, p[1]); b.position.set(p[0], .55, p[1]); f.position.set(p[0], .60, p[1]); f.renderOrder = 6; P.root.add(a, b, f); this.deco.push({ m: a, v: 0 }, { m: b, v: 0 }, { m: f, v: 0 }); }
+      const h = (n: number) => { const v = Math.sin(n * 91.7) * 4375.5; return v - Math.floor(v); }, S: THREE.Matrix4[] = [], q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+      this.fc.forEach(([c, r], i) => { const p = cellAt(c, r), D = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as XZ[]).filter(([a, b]) => !open(c + a, r + b)); if (!D.length || h(i) > .62) return; const [dx, dz] = D[Math.floor(h(i + 40) * D.length)]; for (let k = 0; k < 2 + Math.floor(h(i + 7) * 3); k++) { const s = .030 + .055 * h(i * 5 + k), t = (h(i * 3 + k * 2) - .5) * CELL * .75, o = CELL / 2 - s * .8 - h(i + k * 9) * .07; S.push(new THREE.Matrix4().compose(ps.set(p[0] + dx * o + dz * t, s * .35, p[1] + dz * o + dx * t), q.setFromEuler(e.set(h(k + i) * 6, h(k * 3 + i) * 6, h(k * 7 + i) * 6)), sc.set(s, s * .7, s * 1.15))); } });
+      const im = new THREE.InstancedMesh(P.track(new THREE.IcosahedronGeometry(1, 0)), L.mat('floor'), S.length); S.forEach((m, i) => im.setMatrixAt(i, m)); im.frustumCulled = false; P.root.add(im); this.deco.push({ m: im, v: 0 }); }
     this.light(new THREE.Vector3(1e6, 0, 0));
     P.col(MAZE_AT[0], -0.5, MAZE_AT[1], 15, 1, 13); // 地面
     GRID.forEach((row, r) => { let c = 0; while (c < row.length) { if (open(c, r)) { c++; continue; } let e = c; while (e < row.length && !open(e, r)) e++; const a = cellAt(c, r), b = cellAt(e - 1, r); P.col((a[0] + b[0]) / 2, 1, a[1], (e - c) * CELL, 2, CELL); c = e; } });
