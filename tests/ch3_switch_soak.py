@@ -28,11 +28,11 @@ async def main():
                 if ch == "ch3" and i % 2: await pg.wait_for_function("!__qhd.game.ch3Play?.art||!__qhd.game.ch3Play.art.busy",polling=200) # 一轮等它加载完、一轮没加载完就走，两种都要干净
                 await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true")
             await asyncio.sleep(2.5); await E("gc&&gc()"); await asyncio.sleep(0.5)
-            log.append(await E("(()=>{gc&&gc(); const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:Math.round(performance.memory.usedJSHeapSize/1048576)}})()"))
+            log.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:Math.round(performance.memory.usedJSHeapSize/1048576)}})()"))
         ck("三章来回切 7 轮不涨", all(all(x[k] == log[1][k] for k in ("geo", "tex", "col", "act")) for x in log[1:]) and min(x["heap"] for x in log[-2:]) < min(x["heap"] for x in log[1:3]) + 15, log)
         await E("__qhdChapter('ch3')"); await pg.wait_for_function("!__qhd.game.ch3Play?.art||!__qhd.game.ch3Play.art.busy",polling=200); hp = []
         for i in range(6): # 每轮 5 分钟游戏时间：来回走、换人、开关面板
-            await E("(()=>{for(let k=0;k<10;k++){ __T.walk(-8+(k%5)*4,22,15); __T.key('Digit'+(1+k%3)); __T.P().openNotes(k%2); __T.P().closePanel(); __T.step(220,0.1); }})()"); hp.append(await E("(()=>{gc&&gc(); return Math.round(performance.memory.usedJSHeapSize/1048576)})()"))
+            await E("(()=>{for(let k=0;k<10;k++){ __T.walk(-8+(k%5)*4,22,15); __T.key('Digit'+(1+k%3)); __T.P().openNotes(k%2); __T.P().closePanel(); __T.step(220,0.1); }})()"); hp.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} return Math.round(performance.memory.usedJSHeapSize/1048576)})()"))
         ck("30 分钟内存不涨", max(hp[1:]) <= hp[0] + 8, hp); known = [x for x in errs if "isReady" in x]; print("已知问题（第二章编译途中离开，chapter2_play.ts，等主对话修）：", len(known), "次"); ck("没有别的报错", len(known) == len(errs), errs[:3]); await b.close()
     sys.exit(1 if bad else 0)
 asyncio.run(main())

@@ -22,7 +22,7 @@ export class Sneeze {
   /** 鼓到最大了：就是现在挠 */
   now(easy: boolean) { return Math.abs(this.t - this.peak(easy)) <= this.win(easy); }
   /** 上面的横条：文字、进度、谁、按哪个键、是不是现在 */
-  label(easy: boolean): [string, number, null, string, boolean] { const p = this.peak(easy), w = this.win(easy), t = this.t; return t < p * 0.4 ? ['花在鼓气：阿……', t / p, null, 'F', false] : t < p - w ? ['花在鼓气：阿————', t / p, null, 'F', false] : t <= p + w ? ['嚏！现在挠它！', 1, null, 'F', true] : ['花在歇气，等一等', 0, null, 'F', false]; }
+  label(easy: boolean): [string, number, null, string, boolean] { const p = this.peak(easy), w = this.win(easy), t = this.t; return t < p * 0.4 ? ['花在鼓气：阿……', t / p, null, 'F', false] : t < p - w ? ['花在鼓气：阿————', t / p, null, 'F', false] : t <= p + w ? ['阿嚏！快挠它！', 1, null, 'F', true] : ['花在歇气，等一等', 0, null, 'F', false]; }
   /** 打过几次喷嚏、最近一次多响（给声音看） */
   blow = 0; get force() { return this.big; }
   burst(k = 1, reset = true) { this.puff = 0; this.big = k; this.blow++; if (reset) this.t = -0.6; }

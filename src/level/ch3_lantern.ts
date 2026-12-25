@@ -5,7 +5,7 @@ import type { Ch3Play } from './chapter3_play';
 import { BALL_ROAD, FIREFLIES, KIT, OUDI, PUMP, PUMP_LID_Y, type XZ } from './ch3_layout';
 import type { Part, Step } from './ch3_state';
 
-const V = THREE.Vector3;
+const V = THREE.Vector3, OPEN: [[number, number, number], [number, number, number]] = [[1.2, 2.3, 46.8], [2.6, 1, 36]];
 export class Lantern implements Part {
   stages: Part['stages'] = ['lantern', 'meet'];
   kit: THREE.Group; flies: THREE.Group[]; lid: THREE.Mesh; private leg = 0; private kicked = false; private lidT = 0; private met = false;
@@ -26,8 +26,14 @@ export class Lantern implements Part {
     if (s.stage === 'meet') { P.ball.rest(...BALL_ROAD[0]); return; }
     P.then('tangtuan', '湖那边怎么这么黑……灯塔没有亮。', 2.8); P.then('hanhan', '先把提灯点亮再走。营火旁边有空瓶子和网。', 3); P.then('paipai', '那边一闪一闪的……是萤火虫！', 2.6);
   }
+  /** 开场机位：前面是火堆和伙伴，远处是黑着的灯塔。一走动、一转镜头就还回去 */
+  private intro: [number, number, number] | null | undefined;
+  private open() {
+    const P = this.P, c = P.cam, p = P.local(); if (this.intro === null || !c) return; if (this.intro === undefined) { P.direct(...OPEN); this.intro = [p.x, p.z, c.yaw]; return; }
+    if (P.s.kit || Math.hypot(p.x - this.intro[0], p.z - this.intro[1]) > .5 || Math.abs(c.yaw - this.intro[2]) > .12) { this.intro = null; return; } P.direct(...OPEN);
+  }
   update() {
-    const P = this.P, s = P.s, B = P.ball; if (s.stage !== 'meet') { if (P.local().z < 29.2) P.then('hanhan', '前面太黑了，先把提灯点亮再走。', 2.4, 'too_dark'); return; }
+    const P = this.P, s = P.s, B = P.ball; if (s.stage === 'lantern') this.open(); if (s.stage !== 'meet') { if (P.local().z < 29.2) P.then('hanhan', '前面太黑了，先把提灯点亮再走。', 2.4, 'too_dark'); return; }
     // 球一段一段往坡下滚，停下来等人跟上
     if (s.note && !B.busy && !this.met) { const last = this.leg >= BALL_ROAD.length - 1, p = P.local(); if (!last && Math.hypot(p.x - B.pos.x, p.z - B.pos.z) < 4.2) { this.leg++; B.roll(...BALL_ROAD[this.leg]); P.progress(); } }
     if (!this.met && s.note && P.dist(OUDI) < 4) {
@@ -70,7 +76,7 @@ export class Lantern implements Part {
   target(st: Step): XZ | null { const s = this.P.s; return st === 'kit' ? KIT : st === 'flies' ? FIREFLIES.find((_, i) => !s.flies.includes(i)) ?? null : st === 'note' ? [this.P.ball.pos.x, this.P.ball.pos.z] : st === 'follow' ? OUDI : PUMP; }
   task(st: Step): Task {
     const P = this.P, d = P.dist(PUMP);
-    return ({ kit: { title: '点亮提灯', tip: '到营火旁拿瓶子和网，按 [E]' }, flies: { title: '点亮提灯', tip: '找一闪一闪的光点，按 [E]', n: [P.s.flies.length, 3, '萤火虫'] }, note: { title: '这是谁的球？', tip: '走到足球旁边，按 [E]' }, follow: { title: '跟着球走', tip: '球往湖边滚了，快跟上！' },
+    return ({ kit: { title: '捉萤火虫，点亮提灯', tip: '去营火旁拿瓶子和网，按 [E]' }, flies: { title: '捉萤火虫，点亮提灯', tip: '找一闪一闪的光点，按 [E]', n: [P.s.flies.length, 3, '萤火虫'] }, note: { title: '这是谁的球？', tip: '走到足球旁边，按 [E]' }, follow: { title: '跟着球走', tip: '球往湖边滚了，快跟上！' },
       lid: { title: '打开水泵的盖子', tip: P.next('oudi', d > 13 ? '先走近水泵' : d < 1.8 ? '往后退两步' : '对着水泵，按 [Q] 踢球') } } as Partial<Record<Step, Task>>)[st] ?? { title: '点亮提灯' };
   }
   keys(k: [string, string][]) {

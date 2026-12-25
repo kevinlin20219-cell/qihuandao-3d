@@ -8,6 +8,6 @@ export function notesPage(s: Ch4Save, page: number, side = '') {
   if (page === 2) return top + side;
   if (!n.done) return top + `<p class="q">这个实验还没做完。</p><p>${page === 0 ? '两个水罐在花圃中间的木桌上。' : '四杯豆子在种子库里。'}</p>`;
   return top + (page === 0
-    ? note('think', '我猜', LEVEL_GUESS[n.guess ?? 0]) + note('eye', '我看到', trio(l.map((i) => [levelSvg(i), LEVEL_TRY[i]]))) + note('bulb', '我的结论', LEVEL_CONCL[1] + '，一样高就停。')
-    : note('think', '我猜', `盖着黑罩子的那杯${SPROUT_GUESS[n.guess ?? 0]}`) + note('eye', '我看到', trio(l.map((i) => [sproutSvg(i), SPROUT_TRY[i]]))) + note('bulb', '我的结论', SPROUT_CONCL[2] + '。<div class="nt2">有少数种子不一样，有的能在水里发芽。</div>'));
+    ? note('think', '我猜', LEVEL_GUESS[n.guess ?? 0]) + note('eye', '我看到', trio(l.map((i) => [levelSvg(i), LEVEL_TRY[i]]))) + note('bulb', '我的结论', LEVEL_CONCL[1] + '。一样高就停。')
+    : note('think', '我猜', `盖着黑罩子的那杯${SPROUT_GUESS[n.guess ?? 0]}`) + note('eye', '我看到', trio(l.map((i) => [sproutSvg(i), SPROUT_TRY[i]]))) + note('bulb', '我的结论', SPROUT_CONCL[2] + '。<div class="nt2">天太冷，种子也不发芽。也有几种种子，泡在水里也能发芽。</div>'));
 }

@@ -30,11 +30,11 @@ async def main():
                         if await E("(()=>{const p=__qhd.game.%sPlay,a=p&&p.art; return !a||(('loaded' in a)?a.loaded:a.ready)})()" % ch): break
                         await asyncio.sleep(0.25)
                 await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true")
-            log.append(await E("(()=>{gc&&gc(); const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:Math.round(performance.memory.usedJSHeapSize/1048576)}})()"))
+            log.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:Math.round(performance.memory.usedJSHeapSize/1048576)}})()"))
         ck("四章来回切 5 轮不涨", all(all(x[k] == log[1][k] for k in ("geo", "tex", "col", "act")) for x in log[1:]) and log[-1]["heap"] < log[1]["heap"] + 12, log)
         await E("__qhdChapter('ch4')"); hp = []
         for i in range(6): # 每轮 5 分钟游戏时间：来回走、换人、开关面板
-            await E("(()=>{for(let k=0;k<10;k++){ __T.walk(-8+(k%5)*4,40+(k%2)*4,15); __T.key('Digit'+(1+k%3)); __T.P().openNotes(k%2); __T.P().closePanel(); __T.step(220,0.1); }})()"); hp.append(await E("(()=>{gc&&gc(); return Math.round(performance.memory.usedJSHeapSize/1048576)})()"))
+            await E("(()=>{for(let k=0;k<10;k++){ __T.walk(-8+(k%5)*4,40+(k%2)*4,15); __T.key('Digit'+(1+k%3)); __T.P().openNotes(k%2); __T.P().closePanel(); __T.step(220,0.1); }})()"); hp.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} return Math.round(performance.memory.usedJSHeapSize/1048576)})()"))
         ck("30 分钟内存不涨", max(hp[1:]) <= hp[0] + 8, hp); ck("没有报错", not errs, errs[:3]); await b.close()
     sys.exit(1 if bad else 0)
 asyncio.run(main())

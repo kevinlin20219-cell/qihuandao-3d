@@ -108,7 +108,7 @@ export class UI {
   /** 口令倒数（用户 11-08：原来只是一行大字太简陋）：圆形口令牌，数字弹出，外圈每拍走一圈，
    *  下面三颗拍点；喊到「一」变金色并提示「现在按 E！」，外圈改为按键窗口倒计时。 */
   /** 新样式喊口令：谁喊、喊什么、什么时候按键，一次说清 */
-  shout(o: V2.Shout, beat: number) { V2.shout(o, beat); }
+  shout(o: V2.Shout, beat: number) { if (beat === 0 && this.current) this.lineT = Math.min(this.lineT, 0.25); V2.shout(o, beat); }
   count(text: string, beat = -1, win = 0.6, low = false) {
     let el = document.getElementById('count');
     if (!el) {
@@ -222,8 +222,8 @@ export class UI {
     this.bub = this.bub ? { x: this.bub.x + (p.x - this.bub.x) * k, y: this.bub.y + (p.y - this.bub.y) * k } : { ...p };
     const w = s.offsetWidth || 300, h = s.offsetHeight || 60, W = innerWidth, M = 14;
     const task = document.getElementById('objective'), tr = task && !task.hidden ? task.getBoundingClientRect() : null;
-    const under = tr && this.bub.x - w / 2 < tr.right + 10 && this.bub.y - h < tr.bottom + 8 ? tr.bottom + h + (this.v2 ? 38 : 18) : 0; // 别盖住左上角的任务栏
-    const cd = this.v2 ? document.querySelector('#cd.on:not(.low)') : null, cr = cd?.getBoundingClientRect(), below = cr && this.bub.x - w / 2 < cr.right && this.bub.x + w / 2 > cr.left && this.bub.y - h < cr.bottom ? cr.bottom + h + 26 : 0; // 也别盖住正在喊的口令
+    const under = tr && this.bub.x - w / 2 < tr.right + 10 && this.bub.y - h < tr.bottom + (this.v2 ? 30 : 8) ? tr.bottom + h + (this.v2 ? 52 : 18) : 0; // 别盖住左上角的任务栏
+    let below = 0; if (this.v2) for (const e of document.querySelectorAll('#hold2.on,#nowk.on,#cd.on:not(.low)')) { const cr = e.getBoundingClientRect(); if (cr.width && this.bub.x - w / 2 < cr.right + 6 && this.bub.x + w / 2 > cr.left - 6 && this.bub.y - h < cr.bottom + 24) below = Math.max(below, cr.bottom + h + 30); } // 也别盖住顶上的横条、「现在按」和正在喊的口令
     const y = Math.max(h + 70, under, below, Math.min(innerHeight - 120, this.bub.y));
     const party = document.getElementById('party'), pr = party && !party.hidden ? party.getBoundingClientRect() : null;
     const right = pr && y - h < pr.bottom + 8 ? pr.left - 10 : W - M; // 别压到右上角的角色卡

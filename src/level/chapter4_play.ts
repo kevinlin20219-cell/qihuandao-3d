@@ -114,8 +114,8 @@ export class Ch4Play {
   /** 背包：从存档算出来，全队共用 */
   bag() {
     const s = this.s, L: { icon: string; name: string; pic: string }[] = [], add = (pic: string, name: string) => L.push({ icon: '', name, pic });
-    if (!this.past('drain')) { if (s.head && s.pipe === 3) add('brush', '疏通刷'); else { if (s.head) add('head', '刷子头'); if (s.pipe === 3 || s.pipe === 1) add('pipe', '长铁管'); } }
-    if (s.felt.includes(2) && !this.past('plant')) add('seed', '活种子'); if (this.past('plant')) add('sprout', '旅行幼苗'); this.g.ui.bag(L);
+    if (!this.past('drain')) { if (s.head && s.pipe === 3) add('brush', '长刷子'); else { if (s.head) add('head', '刷子头'); if (s.pipe === 3 || s.pipe === 1) add('pipe', '长铁管'); } }
+    if (s.felt.includes(2) && !s.pot && !this.past('plant')) add('seed', '活种子'); if (this.past('plant')) add('sprout', '旅行幼苗'); this.g.ui.bag(L);
   }
 
   // ======================= 存档 =======================
@@ -190,7 +190,7 @@ export class Ch4Play {
   private swap() { if (!this.team) { this.now(this.g.active, '大家已经在一起了。', 1.6); return; } this.setTeam(this.team === 'up' ? 'down' : 'up'); this.then(null, this.team === 'up' ? '（换到上面这一队）' : '（换到下面这一队）', 1.2); }
   private tickShout(dt: number) {
     const S = this.shout; if (!S) return; S.t += dt; const last = S.words.length - 1;
-    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: 'hanhan', words: S.words, step: BEAT, win: S.win, key: 'F', tip: `喊到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); S.beat++; }
+    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: 'hanhan', words: S.words, step: BEAT, win: S.win, key: 'F', again: 'F', tip: `数到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); S.beat++; }
     if (S.t > last * BEAT + S.win) { this.g.ui.countEnd('miss'); this.shout = null; S.miss(false); }
   }
   private judge() { const S = this.shout!, d = S.t - (S.words.length - 1) * BEAT; if (S.t < 0) return; this.shout = null; if (d <= S.win && d >= -0.4) { this.g.ui.countEnd('ok'); S.ok(); } else { this.g.ui.countEnd('miss'); S.miss(d < 0); } }
@@ -248,13 +248,14 @@ export class Ch4Play {
   private showKeys() {
     const k: [string, string][] = [], g = this.g, ins = this.robot.inside;
     if (ins) { if (!this.robot.tugging) k.push(['A D', '往回爬、往前爬']); } else { k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); }
-    if (this.team) k.push(['G', this.team === 'up' ? '换到下面' : '换到上面']); this.part().keys?.(k); this.side.keys(k); g.ui.keys(hotKeys(k, this.tip, (key) => key !== 'F' || (this.shout ? this.shout.beat >= this.shout.words.length : this.side.fNow() ?? this.part().fNow?.() ?? true)));
+    if (this.shout) { k.length = 0; k.push(['F', this.shout.words[this.shout.words.length - 1]]); } else { if (this.team) k.push(['G', this.team === 'up' ? '换到下面' : '换到上面']); this.part().keys?.(k); this.side.keys(k); } g.ui.keys(hotKeys(k, this.tip, (key) => key !== 'F' || (this.shout ? this.shout.beat >= this.shout.words.length : this.side.fNow() ?? this.part().fNow?.() ?? true)));
   }
   /** 任务卡：现在做什么、谁来做、按哪个键；分成两队时下面多一条，写另一队在干什么 */
   private showTask() {
     const part = this.part(), T: Task = { ...(this.side.task() ?? part.task(part.step())) };
     if (this.team) { const o: Team = this.team === 'up' ? 'down' : 'up', ids = this.members(o), on = ids.filter((id) => this.posts.has(id)); T.side = { at: o === 'up' ? '上面' : '下面', who: ids, text: part.other?.(o) ?? (on.length ? '在岗位上等着' : '在原地等你') }; }
-    if (this.shout) T.tip = `听涵涵喊，喊到「${this.shout.words[this.shout.words.length - 1]}」按 [F]`;
+    if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`;
+    { const near: [string, string][] = []; this.side.keys(near); if (T.tip && !this.side.run && near.some((q) => q[0] === 'E')) T.tip = T.tip.replace(/[，、]?\s*按\s*\[E\][^，。]*$/, ''); } // 手边的 E 是支线的：任务卡只写去哪里，不写 E
     this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); }
   }
 
@@ -276,7 +277,7 @@ export class Ch4Play {
   finish() { if (this.s.stage === 'done') return; this.goto('done'); this.g.ui.clearLines(); this.result(); }
   private result() {
     const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch4solo;
-    this.panel('第四章完成！', finale('甲溯得到了「小小检修员」徽章！', ['jiashuo', 'jiaxun', 'beibei', 'oudi', 'tangtuan', 'hanhan', 'paipai', 'youyou'], ['jiashuo'], [['valve', '水阀'], ['sprout', '旅行幼苗'], ['robot', '机器人']], `远处的森林里，传来一阵风铃声……　用时 ${m ? `${m} 分 ` : ''}${sec} 秒`, 'badge')
+    this.panel('第四章完成！', finale('甲溯得到了「小小检修员」徽章！', ['jiashuo', 'jiaxun', 'beibei', 'oudi', 'tangtuan', 'hanhan', 'paipai', 'youyou'], ['jiashuo'], [['valve', '阀门'], ['sprout', '旅行幼苗'], ['robot', '机器人']], `远处的森林里，传来一阵风铃声……<br>用时 ${m ? `${m} 分 ` : ''}${sec} 秒`, 'badge')
       + `<div class="row" style="justify-content:center"><button data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
       notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始，种子也要重新找。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch4', FRESH4() as unknown as Record<string, unknown>); g.enterChapter('ch4'); } }) }, 'fine');

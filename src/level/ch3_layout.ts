@@ -29,16 +29,16 @@ export const PUMP: XZ = [-14, 18], PUMP_ST: XZ[] = [[-15.92, 18.05], [-12.08, 18
 /** 浮叶路：x = -20，每段 4 片 */
 export const LEAF_X = -20, LEAF_R = 0.8;
 export const LEAF_Z: number[][] = [[-8.88, -6.96, -5.04, -3.12], [2.12, 4.04, 5.96, 7.88]];
-export const CATCH: XZ[] = [[-19.2, -0.6], [-19.2, 9.9]];          // 两处止回扣
+export const CATCH: XZ[] = [[-18.75, -0.6], [-18.75, 9.9]];          // 两处止回扣
 export const PLAT: XZ[] = [[-20, -11.2], [-20, -0.5], [-20, 9.8]];  // 湿脚后回到哪里：小岛边、中间平台、码头头上
 export const BROTHERS: XZ[] = [[-20, -14], [-19, -14.8]];
 export const BOARD: XZ = [-20.6, 10.8], HATCH: XZ = [-19.4, 10.8], LATCH_Z = 11.8;
 // 小船
 export const TABLE: XZ = [8, 19], BOAT_E: XZ = [14, 11];
-export const ROUTE: XZ[] = [[14, 8.4], [18, 1], [10, -8], [0, -16], [4, -28], [8, -40.4]];
+export const ROUTE: XZ[] = [[14, 7.3], [18, 1], [10, -8], [0, -16], [4, -28], [8, -40.4]];
 export const REED: Rect = [9, 17, -22, -12];
-export const CLUMPS = [{ d: 24, u: 0.95 }, { d: 42, u: -0.95 }];   // 航线上的两丛芦苇：沿航线的距离、偏左(-) / 偏右(+)
-export const FISH = [{ d: 15, circle: false }, { d: 33, circle: false }, { d: 36.5, circle: false }, { d: 48.5, circle: true }];
+export const CLUMPS = [{ d: 23.1, u: 0.95 }, { d: 41.1, u: -0.95 }];   // 航线上的两丛芦苇：沿航线的距离、偏左(-) / 偏右(+)
+export const FISH = [{ d: 14.1, circle: false }, { d: 32.1, circle: false }, { d: 35.6, circle: false }, { d: 47.6, circle: true }];
 export type Seat = 'front' | 'back' | 'left' | 'right';
 export const SEATS: Seat[] = ['front', 'back', 'left', 'right'];
 export const CREW: CharId[] = ['tangtuan', 'hanhan', 'paipai', 'jiaxun'];
