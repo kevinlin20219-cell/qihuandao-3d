@@ -53,6 +53,9 @@ flat=inw&(sd>.25); H=np.where(inw,H*(1-ss(0,.25,sd))*(sd<.4),H)
 H=np.where(inw&(np.abs(X)>6.05)|((Z>46.25)&inw),0,H)
 rockn=np.abs(noise(3.6,21,2,.5)); steep=np.hypot(*np.gradient(gf(H,2),C))
 H=H+np.where(dw>.6,ss(.7,1.4,steep)*(rockn-.35)*.55*ss(.6,2,dw),0)        # 陡处碎岩起伏
+# 岩壁凿成一层层台阶：平一段、陡一段，台阶上能长草；层厚 1.3 米左右，边缘跟着噪声弯
+sp0=np.hypot(*np.gradient(gf(H,5),C)); tm=ss(.62,1.15,sp0)*ss(.5,1.8,dw)*ss(.15,.6,sd)*np.where(cl>.86,0,1)*np.where(near&(pd<1.5),0,1)
+off=.55*n1+.30*n2+.35*n3; q_=(H+off)/1.3; f_=q_-np.floor(q_); tm=tm*(.30+.45*ss(-.35,.45,n2)); prof=np.where(f_<.50,.22*f_/.50,.22+.78*ss(.50,1.,f_)); H=H*(1-tm)+tm*((np.floor(q_)+prof)*1.3-off)
 mk=ss(4.2,1.6,np.hypot(X-26.0,Z-47.6)); H=np.where((dw>.02)&(sd>.3),H*(1-mk)+mk*np.minimum(H,.10),H)  # 上岸处那个光秃土包压平
 H=H.astype(np.float32)
 # ---------- 分层：路 / 岩 / 滩 ----------

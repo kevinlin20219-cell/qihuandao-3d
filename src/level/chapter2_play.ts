@@ -330,7 +330,7 @@ export class Ch2Play {
     this.setSquad(t === 'west' ? WEST : EAST, who ?? this.lastActive[t]);
   }
   private placeAll(p: THREE.Vector3) {
-    this.g.squad.forEach((id, i) => this.g.actors[id]?.teleport(this.W(V(p.x + (i % 3 - 1) * 1.1, p.z + Math.floor(i / 3) * 1.1), 0.05), 0));
+    this.g.squad.forEach((id, i) => this.g.actors[id]?.teleport(this.W(V(p.x + [0, -1.25, 1.2, -.45, .95][i % 5], p.z + [0, .45, .7, 1.6, 1.9][i % 5]), 0.05), 0)); // 错开站，不排成一条线互相挡住
     this.g.crumbs = [];
   }
   private refreshLeaves() { this.g.ui.leaves([...this.g.leaves, ...this.s.leaves]); }
@@ -363,7 +363,7 @@ export class Ch2Play {
       try { if (!(await w.load()) || this.disposed) { w.dispose(); return; }
         const Q = (window as any).__qhd; this.applyWorldLook(); try { // 要按「画到后期缓冲」的版本编（直接上屏的版本用不上）；最多等 6 秒
           const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ } if (this.disposed) { w.dispose(); return; }
-        this.worldCols(); w.attachWater(); this.root.add(w.group); this.loadVeil(false); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { this.world?.cull(c); if (this.world?.lite) { const sh = ((window as any).__qhd.sun as THREE.DirectionalLight).shadow; this.fr2 = !this.fr2; sh.needsUpdate = this.fr2 || !sh.map; } }; // 隔帧更新要在这里（每帧只来一次；逻辑一帧可能走两步）；阴影图还没有时必须画，不然受光的东西全都画不出来
+        this.worldCols(); w.attachWater(); this.root.add(w.group); this.loadVeil(false); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (this.artDone && ((window as any).__qhd.sun as THREE.DirectionalLight).shadow.map) this.world?.reflectStep(Q.renderer, Q.scene, [...Object.values(this.g.actors).map((a) => a.root), this.raftMesh, this.turtle.body], !!(window as any).__qhdManual); this.world?.cull(c); if (this.world?.lite) { const sh = ((window as any).__qhd.sun as THREE.DirectionalLight).shadow; this.fr2 = !this.fr2; sh.needsUpdate = this.fr2 || !sh.map; } }; // 隔帧更新要在这里（每帧只来一次；逻辑一帧可能走两步）；阴影图还没有时必须画，不然受光的东西全都画不出来
         const ids = new Set(CH2_WALK.map((r) => 'ch2_' + r.id));
         this.root.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && (ids.has(c.name) || c.name === 'ch2_riverbed' || /^ch2_(berm|river_curb|pool_curb)_/.test(c.name))) { m.material = hide; m.castShadow = false; } }); }
       catch (e) { this.loadVeil(false); console.error('第二章新地形加载失败', e); w.dispose(); this.world = null; this.worldLook?.(); if (!this.disposed) this.buildWater(true); } }
@@ -468,7 +468,7 @@ export class Ch2Play {
       }
       if (this.world) hideMk('ch2_crate_marker'); // 12-25：木箱、木料、水槽、码头改成自制的同一套手工木头（在 ch2_world 里）
       if (this.world) { if (this.tubMesh) this.tubMesh.visible = false; this.setTubLevel(0.6);
-        const S = this.sample; for (const m of [S.dry, S.soaked, S.slab]) { m.geometry = sampleGeo; m.castShadow = false; } } // 样品换成圆角块、有木纹 / 石纹，平时搁在小木架上；不再往槽身上投黑影 // 0433：槽口 0.65，水面和样品基准都改 0.60
+        const S = this.sample; for (const m of [S.dry, S.soaked, S.slab]) { m.geometry = sampleGeo; m.castShadow = false; } [S.dry, S.soaked, S.slab].forEach((m, i) => { const c = this.world!.prop(['sampA', 'sampB', 'sampC'][i], i === 2 ? 'rock' : 'wood'); if (c) { m.add(c); m.material = hide; } }); } // 三块样品换成自制的（干木有木节年轮、泡水木发黑箍铁条、石块缺角；还是一样大）；样品换成圆角块、有木纹 / 石纹，平时搁在小木架上；不再往槽身上投黑影 // 0433：槽口 0.65，水面和样品基准都改 0.60
       A.props = [fireG, flameG].filter(Boolean).length;
       A.posts = { brace: !!braceG, lever: !!(lvBaseG && lvPoleG), practice: !!pracG, oar: !!oarG, pool: false };
       // 12-19 练习石：Codex practice_v006（石板、两块夹石、圆石）；船桨和垫石还是程序的（换槽时要重新搭）
@@ -477,6 +477,7 @@ export class Ch2Play {
         const o = put(pracG, PRACTICE.x, PRACTICE.z)!; this.root.getObjectByName('ch2_practice_ball')!.visible = false;
         this.root.traverse((c) => { if (c.name === 'ch2_practice_gray') c.visible = false; });
         this.practiceBall = o.getObjectByName('VIS_practice_ball') ?? null;
+        { const pl = this.world?.prop('blockF', 'rock'); if (pl) { pl.position.set(PRACTICE.x, 0.01, PRACTICE.z); pl.scale.set(1.52, 0.16, 0.66); this.root.add(pl); } } // 石板底下垫一层粗石座：远看有厚度，不再像一条灰线
         let stone: THREE.Material | null = null; o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && !stone) stone = m.material as THREE.Material; });
         if (stone) this.leverRig.fulc.material = stone;
         // 圆石：和两边夹石同一个网格，认不出哪块是要撬的。换一份偏暖的材质
@@ -499,7 +500,7 @@ export class Ch2Play {
         this.posts.setLeverModels(prep(lvBaseG.scene), lvPoleG.scene, { stone: pracStone, iron });
       }
       if (this.posts?.wood) { const S = this.sample, w = this.posts.wood as THREE.MeshStandardMaterial; const tint = (src: THREE.Material, r: number, g: number, b: number, rough: number) => { const m = (src as THREE.MeshStandardMaterial).clone(); m.color.setRGB(r, g, b); m.roughness = rough; this.artTexMats.push(m); return m; };
-        S.dry.material = tint(w, 1.9, 1.6, 1.15, 0.9); S.soaked.material = tint(w, 0.5, 0.42, 0.36, 0.35); if (pracStone) S.slab.material = tint(pracStone, 0.8, 0.86, 0.92, 0.85); }
+        if (!this.world) { S.dry.material = tint(w, 1.9, 1.6, 1.15, 0.9); S.soaked.material = tint(w, 0.5, 0.42, 0.36, 0.35); if (pracStone) S.slab.material = tint(pracStone, 0.8, 0.86, 0.92, 0.85); } }
       // Blender 船桨（圆头桨叶、柄端球头），原点在桨头
       if (oarG) { const L = this.leverRig; L.shaft.visible = false; L.blade.visible = false; const o = oarG.scene; o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) { m.castShadow = true; if (this.posts?.wood) m.material = this.posts.wood; } }); L.plank.add(o); L.oarArt = o; this.artObjs.push(o); this.setOar(L, Math.max(0, L.anim?.slot ?? 0), 0); }
       { const poolStone = pracStone;
@@ -517,6 +518,7 @@ export class Ch2Play {
         const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; this.slotTex.push(tx); const sm = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.9, alphaTest: 0.5 }); this.mats.push(sm);
         const sign = this.mesh(new THREE.PlaneGeometry(1.5, 0.56), sm); sign.position.set(40, 2.62, 73.9); sign.rotation.y = Math.PI; sign.castShadow = true; sign.name = 'ch2_exit_sign'; this.root.add(sign); }
     } catch (e) { console.error('第二章布景失败', e); }
+    this.artDone = true;
     (window as any).__qhd.ch2art = { world: this.world?.info ?? null, props: A.props ?? 0, posts: A.posts, turtle: !!turtleG, boathouse: !!bhG, kit: !!kitM, stones: A.stones.length, sluice: !!sluiceM, raft: !!raftM, seats: Object.keys(A.seats), floatwood: !!dryM && !!soakM };
   }
   /** 新世界里看得见的大件都要有碰撞（评审：绞盘棚、木箱、样品架、营火原来能穿过去）。和画面同时出现；正站在里面的人先挪出来，免得卡死 */
@@ -537,14 +539,16 @@ export class Ch2Play {
   // 出口的木栏门：石龟没平静之前关着（和原来那堵看不见的墙同一个位置），平静后往外打开
   private exitBars: THREE.Group[] = []; private barsOpen = 0; private barHintT = 0;
   private buildExitBars() {
-    const w = this.world; if (!w) return; for (const sd of [-1, 1]) { const p = new THREE.Group(); p.name = 'ch2_exit_bar'; p.position.set(40 + sd * 4.1, 0, 68.35); for (const k of [0, 1]) { const f = w.prop(k ? 'fence_b' : 'fence', 'wood'); if (!f) return; f.position.set(-sd * (1.02 + k * 2.05), 0, 0); f.scale.set(0.68, 1, 1); p.add(f); } this.root.add(p); this.exitBars.push(p); }
+    const w = this.world; if (!w) return; for (const sd of [-1, 1]) { const p = new THREE.Group(); p.name = 'ch2_exit_bar'; p.position.set(40 + sd * 4.1, 0, 68.35); for (const k of [0, 1]) { const f = w.prop(k ? 'leafgate' : 'fence', 'wood'); if (!f) return; f.position.set(-sd * (1.02 + k * 2.05), 0, 0); if (k) f.scale.set(-sd, 1, 1); else f.scale.set(0.68, 1, 1); p.add(f); } this.root.add(p); this.exitBars.push(p); }
     this.barsOpen = this.s.turtle ? 1 : 0;
   }
   private updateExitBars(dt: number) {
+    this.rimT -= dt; if (this.rimT <= 0) { this.rimT = 1.5; if (this.worldLook) this.rimChars(); } // 佑佑、北北的模型晚到，到了再补上
     if (!this.exitBars.length) return; this.barsOpen += ((this.s.turtle ? 1 : 0) - this.barsOpen) * Math.min(1, dt * 1.8); this.exitBars.forEach((p, i) => { p.rotation.y = (i ? 1 : -1) * this.barsOpen * 1.75; });
     this.barHintT -= dt; const l = this.local(); if (!this.s.turtle && this.s.stage === 'turtle' && this.barHintT <= 0 && Math.abs(l.x - 40) < 4.2 && l.z > 65.6) { this.barHintT = 9; this.g.ui.say('hanhan', '木栏门关着。石龟还在害怕，先帮帮它。', 2.6, undefined, true); }
   }
   private updateArt(dt = 0) {
+    this.updateFeet();
     for (const mx of this.artMixers) mx.update(dt);
     { const on = !!this.raft; if (on !== this.rowOn) { this.rowOn = on; for (const a of this.rowActs) { a.time = 0; a.paused = !on; } // 上筏：两段动画从 0 一起开始
         const tt = this.g.actors.tangtuan; if (this.ttRow && tt?.model) { this.ttRow.visible = on; tt.model.visible = !on; } } } // 只藏汤团的正式模型（Actor 自己会按遮挡开关 root）
@@ -578,16 +582,34 @@ export class Ch2Play {
     if (f) { f.color.setHex(0xc8d2c2); f.near = 32; f.far = 120; } // 远处一层偏青的薄雾，远景往后退
   }
   /** 世界 2.0 的光：太阳抬高到约 40°、颜色从橙调回暖白；收掉第一章的浮岛背景和满屏光晕。离开第二章时全部还原 */
+  /** 角色脚下一小片软影：树荫里没有太阳影子时也不像飘着 */
+  private feet: THREE.InstancedMesh | null = null; private feetM = new THREE.Matrix4();
+  private updateFeet() {
+    if (!this.world?.ready) return;
+    if (!this.feet) { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vU; void main(){ float r = dot(vU, vU); if (r > 1.) discard; gl_FragColor = vec4(.035, .040, .055, .62 * (1. - r) * (1. - r)); }' }); this.mats.push(m); this.feet = new THREE.InstancedMesh(g, m, 5); this.feet.name = 'ch2_feet_shadow'; this.feet.frustumCulled = false; this.feet.renderOrder = 6; this.root.add(this.feet); }
+    let n = 0; const O = this.g.ch2!.world(0, 0, 0); if (!this.raft) for (const a of Object.values(this.g.actors)) { if (n >= 5 || !a.grounded) continue; this.feetM.makeRotationY(a.yaw).scale(new THREE.Vector3(.72, 1, .58)).setPosition(a.pos.x - O.x, a.pos.y - O.y + .02, a.pos.z - O.z); this.feet.setMatrixAt(n++, this.feetM); }
+    this.feet.count = n; this.feet.visible = n > 0; this.feet.instanceMatrix.needsUpdate = true;
+  }
+  /** 角色补光：正面提亮一点、背光的轮廓勾一道天光。只改角色自己的材质，离开第二章时强度归零 */
+  private artDone = false; private rimU = { value: 0 }; private rimT = 0;
+  private rimChars() {
+    const seen = new Set<THREE.Material>(); for (const a of Object.values(this.g.actors)) a.root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; for (const mt of ([] as THREE.Material[]).concat(m.material)) { if (seen.has(mt) || mt.userData.qhdRim || !(mt as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue; seen.add(mt); mt.userData.qhdRim = true;
+      const f0 = mt.onBeforeCompile, k0 = mt.customProgramCacheKey.bind(mt), U = this.rimU; mt.onBeforeCompile = (s, r) => { f0.call(mt, s, r); s.uniforms.uRim = U; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRim;').replace('#include <opaque_fragment>', `{ float nv = saturate(dot(normal, normalize(vViewPosition))), up = inverseTransformDirection(normal, viewMatrix).y * .5 + .5; outgoingLight += uRim * diffuseColor.rgb * (vec3(.34, .32, .29) * nv + mix(vec3(1.05, 1.0, .92), vec3(1.30, 1.02, .60), smoothstep(.45, .9, up) * .6) * pow(1. - nv, 2.2) * (.45 + 1.15 * up) + vec3(.14, .18, .26) * smoothstep(.55, 1., up)); }\n#include <opaque_fragment>`); }; mt.customProgramCacheKey = () => k0() + '|rim'; mt.needsUpdate = true; } });
+  }
   private worldLook: (() => void) | null = null; private sunV = new THREE.Vector3(-26, 25, -15);
   private applyWorldLook() {
     const q = (window as any).__qhd; if (!q?.renderer || this.worldLook) return; const sc = q.scene as THREE.Scene, r = q.renderer as THREE.WebGLRenderer, f = sc.fog as THREE.Fog | null, un: (() => void)[] = [];
     for (const n of ['backdrop', 'sun_rays']) { const bd = sc.getObjectByName(n); if (bd) { const v = bd.visible; bd.visible = false; un.push(() => { bd.visible = v; }); } } // 第一章的浮岛背景、林间光柱都不带过来
-    const G = (window as any).__qhdSunGlow as { value: number } | undefined; if (G) { const v = G.value; G.value = Math.min(v, 0.16); un.push(() => { G.value = v; }); }
+    const G = (window as any).__qhdSunGlow as { value: number } | undefined; if (G) { const v = G.value; G.value = Math.min(v, 0.07); un.push(() => { G.value = v; }); }
     for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.0; b.strength = 0.3; un.push(() => { b.threshold = a; b.strength = c; }); } // 泛光只留给太阳反光和白沫，天空不再把画面冲白
+    for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: number & THREE.Vector3 }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; if (u.uFx) { u.uFx.value = 1 as number & THREE.Vector3; un.push(() => { u.uFx.value = 0 as number & THREE.Vector3; }); } const a = u.sat.value, b = u.uContrast.value, v = u.uVig.value, w = (u.warmDark.value as THREE.Vector3).clone(), g = (u.gold.value as THREE.Vector3).clone(); // 第一章的林间暖调不适合河谷：天更干净、暗部偏冷、亮部略暖，暗角收小
+      (u.sat as { value: number }).value = 1.03; (u.uContrast as { value: number }).value = 1.10; (u.uVig as { value: number }).value = .90; (u.warmDark.value as THREE.Vector3).set(-.010, .0, .020); (u.gold.value as THREE.Vector3).set(1.045, 1.02, .96); un.push(() => { (u.sat as { value: number }).value = a; (u.uContrast as { value: number }).value = b; (u.uVig as { value: number }).value = v; (u.warmDark.value as THREE.Vector3).copy(w); (u.gold.value as THREE.Vector3).copy(g); }); }
     const so = q.sunOff; q.sunOff = this.sunV.toArray(); un.push(() => { (window as any).__qhd.sunOff = so; });
     sc.traverse((o) => { const l = o as THREE.DirectionalLight; if (l.isDirectionalLight && l.castShadow) { const c = l.color.getHex(), i = l.intensity, nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = 0.05; l.shadow.radius = 1.8; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); /* 第一章的 3 是为路面阶梯纹调的，不动；第二章收小，水槽侧面少网点 */ l.color.setHex(0xffeacb); l.intensity = 4.1; un.push(() => { l.color.setHex(c); l.intensity = i; }); } });
     // 道具（Codex 的 PBR 模型）背光面原来几乎全黑：第二章把半球天光加亮；新地形草木自己算环境光，不受这盏灯影响
     sc.traverse((o) => { const l = o as THREE.HemisphereLight; if (l.isHemisphereLight) { const c = l.color.getHex(), gc = l.groundColor.getHex(), i = l.intensity; l.color.setHex(0xcfe4f5); l.groundColor.setHex(0x7d7a52); l.intensity = 1.25; un.push(() => { l.color.setHex(c); l.groundColor.setHex(gc); l.intensity = i; }); } });
+    (window as any).__qhdMsaa = true; un.push(() => { (window as any).__qhdMsaa = false; });
+    this.rimChars(); this.rimU.value = 1; un.push(() => { this.rimU.value = 0; });
     if (f) { f.color.setRGB(0.47, 0.64, 0.69); f.near = 32; f.far = 360; }
     const e = r.toneMappingExposure; r.toneMappingExposure = 1.12; un.push(() => { r.toneMappingExposure = e; });
     this.worldLook = () => { for (const u of un.reverse()) u(); this.worldLook = null; };
@@ -1119,7 +1141,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     }
     this.raftCam(dt);
     // 摆放木筏和五个人
-    const p = this.pathAt(R.d, R.u), dir = this.pathDir(R.d), yaw = Math.atan2(dir.x, dir.z), y = CH2_WATER_Y - 0.07 + Math.sin(t * 2.2) * 0.03; /* 12-25：再吃水 17 厘米，圆木半截在水里 */ this.world?.setRaft(p.x, p.z, dir.x, dir.z, R.paddled || R.d < RAPID_D - 0.2 ? 1 : 0.35);
+    const p = this.pathAt(R.d, R.u), dir = this.pathDir(R.d), yaw = Math.atan2(dir.x, dir.z), y = CH2_WATER_Y - 0.12 + Math.sin(t * 2.2) * 0.03; /* 12-25：再吃水 17 厘米，圆木半截在水里 */ this.world?.setRaft(p.x, p.z, dir.x, dir.z, R.paddled || R.d < RAPID_D - 0.2 ? 1 : 0.35, CH2_WATER_Y);
     this.raftMesh.position.set(p.x, y, p.z); this.raftMesh.rotation.y = yaw; this.raftMesh.rotation.z = Math.sin(t * 1.7) * 0.03;
     const seats: [CharId, number, number][] = [['youyou', 0, -1.15], ['tangtuan', -0.55, 0.15], ['hanhan', 0.55, 0.15], ['paipai', -0.45, 1.05], ['beibei', 0.45, 1.05]];
     const right = new THREE.Vector3(-dir.z, 0, dir.x);

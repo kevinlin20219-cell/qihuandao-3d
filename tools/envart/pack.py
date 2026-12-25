@@ -7,7 +7,8 @@ WHAT=sys.argv[1] if len(sys.argv)>1 else 'ch2'; OUT=os.environ.get('OUT','/home/
 D=os.path.join(SITE,'env_common' if WHAT=='common' else sys.argv[2] if len(sys.argv)>2 else 'ch2_art_c12/w2' if WHAT=='ch2' else WHAT+'_env'); os.makedirs(D,exist_ok=True)
 w=lambda n,im,q: cv2.imwrite(f'{D}/{n}.webp',im,[cv2.IMWRITE_WEBP_QUALITY,q])
 if WHAT=='common':
-  for n,q in(('det0',82),('det1',86),('leaf',88),('cloud',86)): w(n,cv2.imread(f'{OUT}/{n}.png',-1),q)
+  for n,q in(('det0',82),('det1',86),('leaf',88),('cloud',90),('rockn',90)): w(n,cv2.imread(f'{OUT}/{n}.png',-1),q)
+  from PIL import Image; Image.fromarray(cv2.cvtColor(cv2.imread(OUT+'/rockb.png',-1),cv2.COLOR_BGRA2RGBA)).save(D+'/rockb.webp',quality=74,alpha_quality=72,method=6,exact=True)
   h=cv2.imread(OUT+'/det1.png')[...,0].astype(np.float32)/255  # B 通道 = 波面高度 → 水面法线
   h=.6*h+.4*np.roll(np.rot90(np.tile(h,(3,3))[::3,::3]),(300,70),(0,1)); h=cv2.resize(h,(512,512),interpolation=cv2.INTER_AREA); h=(h-h.mean())/h.std()*.17+.5
   gx=(np.roll(h,-1,1)-np.roll(h,1,1))*7; gz=(np.roll(h,-1,0)-np.roll(h,1,0))*7
