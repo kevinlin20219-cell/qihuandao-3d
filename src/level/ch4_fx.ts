@@ -76,7 +76,7 @@ void main() { vec2 p = vW.xz - uO.xz; vec3 V = cameraPosition - vW; float D = le
   // 太阳的碎光：一小点一小点
   { vec3 N2 = normalize(vec3((vn(p * 9. + uT * .9) - .5) * .5, 1., (vn(p * 9. + 5. - uT * .8) - .5) * .5)); float sd = pow(max(dot(reflect(-V, N2), uSun), 0.), 90.) * smoothstep(.62, .80, vn(p * 5. + uT * .35)); c += vec3(1.5, 1.3, .9) * sd * 1.2; a = max(a, min(1., sd)); }
   // 岸线：贴边一道实的，外面一道慢慢推上来、断断续续
-  float wob = (vn(p * 2.1 + uT * .16) - .5) * .13, s0 = sh + wob; float ln = smoothstep(.105, .070, s0) * smoothstep(-.10, -.04, sh); { float ph = fract(uT * .11 + vn(p * .21) * .8), at = .56 - ph * .46; ln = max(ln, smoothstep(.030, .012, abs(s0 - at)) * smoothstep(.0, .25, ph) * smoothstep(1., .75, ph) * step(.42, vn(p * 1.7 + 6.)) * .75); }
+  float wob = (vn(p * 2.1 + uT * .16) - .5) * .13, s0 = sh + wob; float ob = step(sh, bd - .001), ln = smoothstep(mix(.085, .050, ob), mix(.055, .028, ob), sh + wob * mix(1., .35, ob)) * smoothstep(-.05, -.02, sh) * mix(1., .8, ob); { float ph = fract(uT * .11 + vn(p * .21) * .8), at = .56 - ph * .46; ln = max(ln, smoothstep(.030, .012, abs(s0 - at)) * smoothstep(.0, .25, ph) * smoothstep(1., .75, ph) * step(.42, vn(p * 1.7 + 6.)) * .75); }
   // 踩水
   float rp = 0.; for (int i = 9; i < ${P.length}; i++) { float r = distance(p, uP[i].xy); if (r > 1.6) continue; float ph = fract(uT * .75 + float(i) * .37); rp = max(rp, (smoothstep(.05, .0, abs(r - .24 - ph * 1.1)) + .55 * smoothstep(.04, .0, abs(r - .04 - ph * 1.1))) * (1. - ph) * step(.15, r)); rp = max(rp, smoothstep(.045, .0, abs(r - .24 - .015 * sin(uT * 5.)))); }
   float fo = clamp(max(ln * mix(1., .55, seed), rp * .85), 0., 1.) * mix(.55, 1., near); c = mix(c, vec3(.90, .97, .95), fo); a = max(a, fo * .88);
