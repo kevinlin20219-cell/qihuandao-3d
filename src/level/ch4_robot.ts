@@ -14,7 +14,7 @@ export class Robot implements Part {
   stages: Part['stages'] = ['robot', 'sing', 'done'];
   inside = false; room = new THREE.Group(); private x = 0; songT = 0; private safeX = 0; private pushes = 0; private pulling: { t: number; n: number } | null = null; private steam = 9; private warned = 0; private going = false;
   bulk: { m: THREE.Mesh; c: RAPIER.Collider | null }[] = []; pistons: { m: THREE.Mesh; i: number }[] = []; pipes: THREE.Group[][] = []; private puff: THREE.Mesh[] = [];
-  bot = new THREE.Group(); eyes: THREE.MeshStandardMaterial; lid: THREE.Group; arms: THREE.Group[] = []; jets: THREE.Mesh[] = []; btn: THREE.Mesh; private notes: THREE.Mesh[] = []; private singT = -1; awake = 0; private badge: THREE.Mesh;
+  bot = new THREE.Group(); eyes: THREE.MeshStandardMaterial; lid: THREE.Group; arms: THREE.Group[] = []; jets: THREE.Mesh[] = []; btn: THREE.Mesh; notes: THREE.Mesh[] = []; private singT = -1; awake = 0; private badge: THREE.Mesh;
   constructor(private P: Ch4Play) {
     // ---- 外面：方块机器人 ----
     const b = this.bot, [rx, rz] = ROBOT; b.name = 'ch4_robot'; b.position.set(rx, UP_Y, rz); P.root.add(b); const body = 0x7f9a9c, dark = 0x4a5a60;

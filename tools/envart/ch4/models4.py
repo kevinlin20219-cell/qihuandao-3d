@@ -174,10 +174,10 @@ def bed4():
   b=B(); X,Z_=2.75,2.25; y0=1.14
   for x in(-1,1):
     for z in(-1,1): boxc(b,(x*(X-.17),.55,z*(Z_-.17)),(.34,1.18,.34),BRK); boxc(b,(x*(X-.17),1.10,z*(Z_-.17)),(.42,.09,.42),STN); bar(b,(x*X,y0-.02,z*Z_),(x*X,y0+.46,z*Z_),.13,s=VERDD); blob(b,(x*X,y0+.52,z*Z_),(.08,.09,.08),BRASS,1,8,6)
-  for s_ in(-1,1): bar(b,(-X,y0+.42,s_*Z_),(X,y0+.42,s_*Z_),.05,s=VERDD); bar(b,(s_*X,y0+.42,-Z_),(s_*X,y0+.42,Z_),.05,s=VERDD); bar(b,(-X,y0+.02,s_*Z_),(X,y0+.02,s_*Z_),.05,s=VERDD); bar(b,(s_*X,y0+.02,-Z_),(s_*X,y0+.02,Z_),.05,s=VERDD)
   return b
 def bedT():
   b=B(); X,Z_=2.75,2.25; y0=1.14
+  for s_ in(-1,1): bar(b,(-X,y0+.42,s_*Z_),(X,y0+.42,s_*Z_),.05,s=VERDD); bar(b,(s_*X,y0+.42,-Z_),(s_*X,y0+.42,Z_),.05,s=VERDD); bar(b,(-X,y0+.02,s_*Z_),(X,y0+.02,s_*Z_),.05,s=VERDD); bar(b,(s_*X,y0+.02,-Z_),(s_*X,y0+.02,Z_),.05,s=VERDD)
   for s_ in(-1,1):
     for j in range(2): beam(b,(-X,y0+.10+j*.20,s_*(Z_-.03)),(X,y0+.10+j*.20,s_*(Z_-.03)),.07,.19,k=j+1,ao=.86+.14*j); beam(b,(s_*(X-.03),y0+.10+j*.20,-Z_),(s_*(X-.03),y0+.10+j*.20,Z_),.07,.19,k=j+2,ao=.86+.14*j)
   quad(b,[V(-X,y0,-Z_),V(X,y0,-Z_),V(X,y0,Z_),V(-X,y0,Z_)],V(0,-1,0),WOOD,ao=.45); quad(b,[V(-X,y0+.34,Z_),V(X,y0+.34,Z_),V(X,y0+.34,-Z_),V(-X,y0+.34,-Z_)],V(0,1,0),None,SOIL,.75)
@@ -350,8 +350,9 @@ def wire4():
   for z in(-2.5,2.5): rod(b,(-7.6,.62,z),(3.6,.62,z),.022,STEELD,5); rope(b,(-7.6,.62,z),(-9.0,8.6,z*1.2),0,.018); rope(b,(3.6,.62,z),(4.6,7.6,z*1.2),0,.018); rope(b,(-2.0,.62,z),(-2.2,9.8,z*1.1),0,.014); [rod(b,(x-.05,.62,z),(x+.05,.62,z),.06,BRASS,8) for x in(-7.6,-2.0,3.6)]
   return b
 def shade4():
-  """拉绳的滑轮架"""
-  b=B(); bar(b,(0,0,0),(0,2.0,0),.12,s=VERDD); bar(b,(-.05,1.95,0),(.45,1.95,0),.09,s=VERDD); a=np.linspace(0,2*np.pi,15); u,v=sw(BRASS); tube(b,np.stack([.40+np.cos(a)*.13,1.80+np.sin(a)*.13,0*a],1),np.full(15,.03),6,(u,v,u,v)); rod(b,(.40,1.80,-.05),(.40,1.80,.05),.05,BRASSD,9); rope(b,(.27,1.8,0),(.14,.72,0),0,.016); rope(b,(.53,1.8,0),(.53,3.4,0),0,.012); return b
+  """拉绳的滑轮架：铸铁圆柱、弯臂、卷草托"""
+  b=B(); lathe(b,[(.17,0),(.17,.06),(.12,.12),(.07,.22),(.055,.5),(.05,1.72),(.075,1.80),(.075,1.88),(.05,1.94),(.05,2.06),(.085,2.12),(.03,2.24),(0,2.26)],12,VERDD); pipe(b,smooth([[0,1.90,0],[.12,2.02,0],[.30,2.02,0],[.40,1.94,0]]),.032,VERDD,8); pipe(b,smooth([[.03,1.45,0],[.20,1.52,0],[.26,1.70,0],[.18,1.80,0],[.12,1.72,0]]),.018,VERD,6)
+  a=np.linspace(0,2*np.pi,17); u,v=sw(BRASS); tube(b,np.stack([.40+np.cos(a)*.13,1.80+np.sin(a)*.13,0*a],1),np.full(17,.028),6,(u,v,u,v)); [rod(b,(.40,1.80,0),(.40+np.cos(q)*.12,1.80+np.sin(q)*.12,0),.012,BRASS,5) for q in np.arange(5)*1.257]; rod(b,(.40,1.80,-.05),(.40,1.80,.05),.045,BRASSD,9); rope(b,(.27,1.8,0),(.14,.98,0),0,.016); rope(b,(.53,1.8,0),(.53,3.4,0),0,.012); return b
 def handle4(): b=B(); rope(b,(0,.42,0),(0,.05,0),0,.018); blob(b,(0,-.02,0),(.06,.13,.06),RED,1,10,8); ring(b,(0,.08,0),.05,.018,sw_=BRASS); return b
 def latch4():
   b=B(); rod(b,(-.78,0,0),(.78,0,0),.075,BRASS,10); blob(b,(-.80,0,0),(.12,.12,.12),BRASS,1,10,8); blob(b,(.80,0,0),(.12,.12,.12),BRASS,1,10,8); [boxc(b,(x,0,-.02),(.12,.26,.2),IRON,m=2.) for x in(-.35,.35)]; bar(b,(0,-.02,.02),(0,-.34,.06),.10,.07,s=RED); return b
@@ -361,12 +362,25 @@ def leaf1(seed=0):
   for k in range(46): a=k*2.4; q=.42*np.sqrt(r.random()); y=.05+.34*(1-q/.46)*r.random(); s=r.uniform(.10,.17); c=V(np.cos(a)*q,y,np.sin(a)*q); n_=nz(V(r.normal(0,.6),1,r.normal(0,.6))); e=nz(np.cross(n_,dirv(r.random()*6.28))); f=np.cross(n_,e); P=[c-e*s,c+f*s*.5-e*s*.1,c+e*s,c-f*s*.5-e*s*.1]; b.add(P,n_,np.tile(sw([10,ORG,3,18,BRICK,4][k%6]),(4,1)),[r.uniform(.6,1.),.03,.5,0],[[0,1,2],[0,2,3]])
   return b
 def doorL(m=1):
-  """正门的一扇（宽 1.5 高 2.75，轴在 x=0，往 +x 方向伸）：铁框、玻璃格、爬满藤"""
-  b=B(); W,H=1.49*m,2.74
-  for p,q in(((0,0,0),(0,H,0)),((W,0,0),(W,H,0)),((0,.06,0),(W,.06,0)),((0,.95,0),(W,.95,0)),((0,H-.06,0),(W,H-.06,0)),((0,1.8,0),(W,1.8,0)),((W/2,.95,0),(W/2,H,0))): bar(b,p,q,.11 if abs(p[1]-q[1])>1 else .09,.13,up=(0,0,1) if abs(p[1]-q[1])>1 else (0,1,0))
-  boxc(b,(W/2,.5,0),(abs(W)-.1,.84,.07),IRON,m=2.); ring_=np.linspace(0,2*np.pi,13); u,v=sw(BRASS); tube(b,np.stack([W*.86+np.cos(ring_)*.08,1.22+np.sin(ring_)*.08,np.full(13,.12)],1),np.full(13,.015),5,(u,v,u,v)); r=rg(3+m)
+  """正门的一扇（宽 1.5 高 2.75，轴在 x=0，往 +x 方向伸）：铁框、圆拱窗格、压花铁板；两根老藤沿着门框爬"""
+  b=B(); W,H=1.49*m,2.74; Z1=(0,0,1); r=rg(3+m)
+  for x in(.055*m,W-.055*m): bar(b,(x,0,0),(x,H,0),.11,.13,up=Z1)
+  for y,h in((.06,.12),(.98,.10),(H-.06,.12)): bar(b,(0,y,0),(W,y,0),.10,h)
+  boxc(b,(W/2,.52,0),(abs(W)-.2,.80,.05),IRON,m=2.)
+  for s_ in(-1,1):                                                         # 铁板上的压花：一圈边和一朵花
+    P=[(W/2+(abs(W)/2-.20)*u,.52+.30*v,s_*.035) for u,v in((-1,-1),(1,-1),(1,1),(-1,1),(-1,-1))]; [bar(b,p,q,.035,.02,up=Z1,s=VERD) for p,q in zip(P,P[1:])]; [disc(b,(W/2+np.cos(k*1.047)*.12,.52+np.sin(k*1.047)*.12,s_*.034),(0,0,s_),.062,VERD,10) for k in range(6)]; disc(b,(W/2,.52,s_*.040),(0,0,s_),.06,BRASS,12)
+    [rod(b,(x,y,s_*.06),(x,y,s_*.09),.032,BRASSD,7) for x in(.055*m,W-.055*m) for y in(.06,.5,.98,1.5,2.0,2.68)]
+  f=lambda t,R_:V(W/2-np.cos(t*np.pi)*(abs(W)/2-.11)*R_,1.95+np.sin(t*np.pi)*.68*R_,0)
+  for R_ in(1.,.55): [bar(b,f(j/10,R_),f((j+1)/10,R_),.05,.07,up=Z1,caps=False) for j in range(10)]
+  for k in range(1,6): bar(b,f(k/6,.55),f(k/6,1.),.03,.05,up=Z1,caps=False)
+  for x in(W*.34,W*.66): bar(b,(x,1.0,0),(x,1.95,0),.045,.06,up=Z1)
+  bar(b,(0,1.95,0),(W,1.95,0),.05,.06); bar(b,(0,1.46,0),(W,1.46,0),.035,.05)
+  ring_=np.linspace(0,2*np.pi,15); u,v=sw(BRASS)
+  for s_ in(-1,1): tube(b,np.stack([W*.88+np.cos(ring_)*.09,1.22+np.sin(ring_)*.09,np.full(15,s_*.11)],1),np.full(15,.017),6,(u,v,u,v))
   for s_ in(1,-1):
-    for k in range(9): y=r.uniform(.3,2.6); card(b,(W*r.random(),y,s_*.10),nz(V(0,.4,s_)),[r.normal(0,.4),1,0],r.uniform(.5,.8),r.uniform(.5,.8),(FB if k%4==0 else BU)[0],nz(V(0,.6,s_)),[.9,.1,r.random(),1],.05)
+    for P in([[.10*m,0,0],[.02*m,.8,0],[.16*m,1.6,0],[.06*m,2.3,0],[W*.35,2.66,0],[W*.75,2.60,0]],[[W*.92,.02,0],[W*.98,.5,0],[W*.80,.95,0],[W*.55,1.02,0]]):
+      Q=smooth([[x,y,s_*.10] for x,y,_ in P],6); u_,v_=sw(14); tube(b,Q,np.linspace(.030,.010,len(Q)),4,(u_,v_,u_,v_))
+      for k in range(int(len(Q)*1.05)): p=Q[int(r.integers(len(Q)))]+V(r.normal(0,.05),r.normal(0,.05),s_*r.uniform(.01,.05)); z=r.uniform(.24,.42); card(b,p,nz(V(r.normal(0,.25),.35,s_)),[r.normal(0,.6),1,0],z,z,(FB if k%5==0 else BU)[0],nz(V(0,.6,s_)),[.92,.10,r.random(),1],.03)
   return b
 def doorR(): return doorL(-1)
 def gateV(L=3.,H=2.7,seed=0):
@@ -380,7 +394,7 @@ def gateX(): return gateV(6.,2.4,2)
 def stone4():
   """笔记石：立着的圆顶石板，正面刻着六个小人手拉手一圈和一个音符"""
   b=B(); m=20; O=[(-.46,0),(-.46,.62)]+[(-.46*np.cos(a),.62+.36*np.sin(a)) for a in np.linspace(0,np.pi,m)[1:]]+[(.46,0)]; O=np.array(O); c=V(0,.45)
-  for s_ in(-1,1): P=np.vstack([[c],O]); b.add(np.stack([P[:,0],P[:,1],np.full(len(P),s_*.17)],1),(0,0,s_),np.stack([STN[0]+(STN[2]-STN[0])*(P[:,0]/1.0+.5),STN[3]-(STN[3]-STN[1])*np.clip(P[:,1],0,1)],1),np.tile([.92,0,.5,0],(len(P),1)),[[0,1+j,2+j] if s_<0 else [0,2+j,1+j] for j in range(len(O)-1)])
+  for s_ in(-1,1): P=np.vstack([[c],O]); b.add(np.stack([P[:,0],P[:,1],np.full(len(P),s_*.17)],1),(0,0,s_),np.stack([STN[0]+(STN[2]-STN[0])*(P[:,0]/1.0+.5),STN[3]-(STN[3]-STN[1])*np.clip(P[:,1],0,1)],1),np.tile([.92,0,.5,0],(len(P),1)),[[0,1+j,2+j] if s_<0 else [0,2+j,1+j] for j in range(len(O)-1)]+[[0,len(O),1] if s_<0 else [0,1,len(O)]])
   for p,q in zip(O,O[1:]): d=q-p; n_=nz(V(-d[1],d[0],0)); quad(b,[V(*p,-.17),V(*p,.17),V(*q,.17),V(*q,-.17)],n_,None,STONEL,.95)
   q=b; b=B()
   for k in range(6): a=k*np.pi/3+.52; o=V(np.cos(a)*.24,.52+np.sin(a)*.24,.176); disc(b,o+V(0,.045,0),(0,0,1),.034,VERDD,10); quad(b,[o+V(-.035,-.05,0),o+V(.035,-.05,0),o+V(.018,.02,0),o+V(-.018,.02,0)],V(0,0,1),None,VERDD)

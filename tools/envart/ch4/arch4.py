@@ -221,9 +221,9 @@ def floor():
   import lib_terrain as lt
   for P,w in PATHS4+[([(0,48.5),(.4,44),(0,40),(0,36.4)],1.35),([(0,40),(2.4,39.4),(4,39)],.95),([(-5,44),(0,43),(6,44)],.9)]:
     q=lt.catmull([(a,c,0) for a,c in P],.12)[:,:2]
-    for _ in range(int(len(q)*w*2.6)):
-      p=q[r.integers(len(q))]+r.normal(0,1,2)*w*.62; rd=r.uniform(.20,.46)
-      if near(p,L,rd*.93+.03): continue
+    for it in range(int(len(q)*w*9)):                                      # 先铺大块再用小块填缝，连成一条看得清的路
+      p=q[r.integers(len(q))]+r.uniform(-1,1,2)*w*.72; rd=(.46 if it<len(q)*w*3 else .30 if it<len(q)*w*6 else .19)*r.uniform(.88,1.08)
+      if near(p,L,rd*.90+.02): continue
       poly(b,p,rd,r,.020); L.append((p[0],p[1],rd))
   planks(b,r,14.2,24,-4,8,True,y=.022,rows=3)                             # 种子库：木地板
   return b
