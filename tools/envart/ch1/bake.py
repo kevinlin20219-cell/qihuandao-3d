@@ -14,7 +14,7 @@ rk=np.load(OUT+'/rocks.npz'); path=np.maximum(ss(.34,-.04,pdm),ss(1.95,1.65,np.a
 def put(t,x,y,z,sz,yaw=None): P.setdefault(t,[]).append([x,y,z,R.random()*6.283 if yaw is None else yaw,sz,R.random()])
 # ---- 古树、小树 ----
 for x,z,s in BIG: put('elder',x,float(hy(x,z)[0])-.02,z,s)
-for x,z,t,s in SMALL: add('young' if t=='birch' else t,x,z,s,dy=-.1)
+for x,z,t,s in SMALL: add('young' if t=='birch' else 'broad',x,z,s,dy=-.1)
 # ---- 石头：大小、顶高跟碰撞一致（中心 x,z、宽、深、顶）----
 def rock_as(k,x,z,w,top,yaw=None,sink=0.):
   p=rk[f'{k}_p']; s=w/2/np.hypot(p[:,0],p[:,2]).max()*1.10; put(f'rock{k}',x,min(top-p[:,1].max()*s,float(hy(x,z)[0])-.02)-sink,z,s,yaw)
@@ -38,10 +38,10 @@ for x,z,s in((-6.88,-4.37,.95),(-12.6,-4.6,.8),(15.4,-4.35,.9),(-4.9,-4.6,.62),(
 for cx,cz,rr in((11.6,2.4,1.25),(-8.2,24.6,.95)):
   for k in range(11): a=k*.571; add('mush',cx+np.cos(a)*rr,cz+np.sin(a)*rr*.85,R.uniform(1.2,2.0))
 # ---- 森林 ----
-land=(dw>1.6)&(slope<1.05)&(gorge<.02)&(pdm>1.9)&(cq>1.1)&~((XX<-28)&(np.abs(ZZ+8)<6+.24*np.abs(XX+28))); an=[('elder',5.),('oak',5.),('birch',2.8),('young',2.6),('pine',3.2)]
+land=(dw>1.6)&(slope<1.05)&(gorge<.02)&(pdm>1.9)&(cq>1.1)&~((XX<-28)&(np.abs(ZZ+8)<6+.24*np.abs(XX+28))); an=[('elder',5.),('oak',5.),('broad',5.),('birch',2.8),('young',2.6),('pine',3.2)]
 nr=ss(1.6,3.,dw)*ss(30,14,dw); fa=ss(20,30,dw)
 scatter('elder',16,land*ss(5,8,dw)*ss(26,16,dw)*(ZZ>-40)*(ZZ<60),.72,1.0,10,against=[('elder',9.5)])
-scatter('oak',95,land*nr,.85,1.4,4.6,against=an,dy=-.12); scatter('birch',34,land*nr*ss(20,9,dw),.8,1.25,2.6,against=[('elder',7.8),('oak',5.8),('birch',2.6),('young',4.),('pine',3.6)],dy=-.1); scatter('young',48,land*nr*ss(18,8,dw),.8,1.2,2.6,against=an,dy=-.1); scatter('pine',85,land*ss(5,14,dw)*ss(42,24,dw),.9,1.45,3.4,against=an,dy=-.15)
+scatter('oak',95,land*nr,.85,1.4,4.6,against=an,dy=-.12); scatter('birch',34,land*nr*ss(20,9,dw),.8,1.25,2.6,against=[('elder',7.8),('oak',5.8),('broad',5.8),('birch',2.6),('young',4.),('pine',3.6)],dy=-.1); scatter('young',48,land*nr*ss(18,8,dw),.8,1.2,2.6,against=an,dy=-.1); scatter('pine',85,land*ss(5,14,dw)*ss(42,24,dw),.9,1.45,3.4,against=an,dy=-.15)
 scatter('oakF',330,land*fa,.95,1.7,5.,against=[('oak',4),('pine',3.5)],dy=-.2); scatter('pineF',520,land*fa,.95,1.8,3.7,against=[('oakF',3.4),('oak',4),('pine',3)],dy=-.2)
 # ---- 边界上的灌木丛：正好挡在看不见的墙上 ----
 free=(1-path)*(gorge<.02)*(slope<1.2)*(cq>1.05)*(pdm>.9)
@@ -80,7 +80,7 @@ for z in np.arange(-20.5,5.,1.35):
   l_=np.where((cq[int((z-Z0)/C)]<1.)&(XX[0]<-40))[0]
   if len(l_): x=XX[0][l_[0]]; put('ivy',x+.25,float(hy(x-.8,z)[0])+.05,z+R.normal(0,.3),R.uniform(1.6,2.6),1.5708+R.normal(0,.2))
 # ---- 脚边长草 ----
-for t_,r_ in(('elder',1.30),('oak',.62),('birch',.3),('young',.3),('pine',.4),('stump',.62),('mlog',0.)):
+for t_,r_ in(('elder',1.30),('oak',.62),('broad',.62),('birch',.3),('young',.3),('pine',.4),('stump',.62),('mlog',0.)):
   for q in P.get(t_,[]):
     if at(dw,q[0],q[2])>12 or q[1]>2: continue
     if t_=='mlog':
@@ -113,7 +113,7 @@ put('rock2',-3.35,-.15,-15.75,1.60,.6); put('rock2',3.35,-.15,-15.75,1.50,2.9)  
 for sx in(-1,1):
   for x,y in((3.0,3.0),(4.0,3.15),(4.95,2.9)): put('ivy',sx*x+R.normal(0,.08),y,14.0,R.uniform(.85,1.1),3.1416+R.normal(0,.05))   # 石门背面补藤
 ty=on_rock(0,A_,-5.6,-14.5); put('elder',-5.6,ty-.10,-14.5,.44,1.); print('石头上的树 y',round(ty,2))
-ao=E.shade([('elder',6.0,.34),('oak',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.9,.5) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.62,.42) for q in M['pave']]+[(q[0],q[2],.42,.30) for q in M['trail']]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
+ao=E.shade([('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.9,.5) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.62,.42) for q in M['pave']]+[(q[0],q[2],.42,.30) for q in M['trail']]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
 for x,y,z,sz in((-96,15,-17,13),(-104,44,16,11),(70,56,-120,12),(-46,60,-150,13),(96,60,-30,11)):  # 天上的浮空岛，和第二章同一批；西边悬崖正对着最大的一座
   yw=R.random()*6.28; E.far('isle',x,y,z,sz,yw); E.far('isleV',x,y,z,sz,yw)
   for k in range(int(5+sz*.7)): a=R.random()*6.28; d=sz*.72*np.sqrt(R.random()); E.far('pineF' if R.random()<.45 else 'oakF',x+np.cos(a)*d,y+sz*.09,z+np.sin(a)*d,R.uniform(.55,.95),a)
