@@ -71,7 +71,7 @@ export function buildTracks(root: THREE.Group): Ch2Tracks {
       const m = basic(0x4a3522, 0.55, wet); cm.push(m);
       const sg = g(new THREE.PlaneGeometry(3.4, 1.0, 22, 1)); { const a = sg.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < a.count; i++) { const x = a.getX(i), u = (x + 1.7) / 3.4, w = (0.55 + 0.35 * Math.sin(x * 4.1) + 0.22 * Math.sin(x * 9.7 + 1)) * Math.min(1, u * 5) * (0.55 + 0.6 * u); a.setY(i, a.getY(i) * w + 0.12 * Math.sin(x * 2.2)); } } // 12-25：原来是一条直边长方形 → 弯弯的、宽窄不匀的拖拽湿印
       const streak = new THREE.Mesh(sg, m); streak.rotation.x = -Math.PI / 2; streak.position.set(1.6, 0.023, 0); streak.renderOrder = 2; grp.add(streak);
-      for (const [dx, dz, r0] of [[-0.35, 0.3, 0.16], [-0.8, -0.2, 0.11], [-1.15, 0.22, 0.13], [-1.5, -0.1, 0.08], [0.5, 0.62, 0.1], [1.1, -0.6, 0.13], [2.0, 0.66, 0.09], [2.7, -0.62, 0.11], [3.1, 0.5, 0.07]]) { const dm = basic(0x4a3522, 0.35, soft); cm.push(dm); const drop = new THREE.Mesh(g(new THREE.PlaneGeometry(r0 * 2.6, r0 * 2.6)), dm); drop.rotation.x = -Math.PI / 2; drop.scale.set(1.25, 0.8, 1); drop.position.set(dx, 0.022, dz); drop.renderOrder = 2; grp.add(drop); }
+      for (const [dx, dz, r0] of [[-0.35, 0.3, 0.16], [-0.8, -0.2, 0.11], [0.5, 0.62, 0.1], [1.1, -0.6, 0.13], [2.0, 0.66, 0.09], [2.7, -0.62, 0.11], [3.1, 0.5, 0.07]]) { const dm = basic(0x4a3522, 0.35, soft); cm.push(dm); const drop = new THREE.Mesh(g(new THREE.PlaneGeometry(r0 * 2.6, r0 * 2.6)), dm); drop.rotation.x = -Math.PI / 2; drop.scale.set(1.25, 0.8, 1); drop.position.set(dx, 0.022, dz); drop.renderOrder = 2; grp.add(drop); }
     }
     return { id: c.id, local: new THREE.Vector3(c.x, 0, c.z), radius: 2.6, line: c.line, group: grp, mats: cm, found: false };
   });

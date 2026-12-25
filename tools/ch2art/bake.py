@@ -123,7 +123,7 @@ for t_,r_ in(('oak',.62),('cherry',.6),('willow',.7),('birch',.3),('pine',.4),('
 # 樱花树下的落花
 for t_ in np.array(P['cherry']):
   for _ in range(11): a=R.random()*6.28; d=4.2*np.sqrt(R.random()); add('petal',t_[0]+np.cos(a)*d+.6,t_[2]+np.sin(a)*d+.4,R.uniform(.9,1.4),dy=.01)
-for t_,x,z,s in(('rock1',26.6,47.4,1.05),('rock3',25.4,48.5,.7),('rock0',27.2,46.4,.45),('rock4',26.0,46.6,.35)): add(t_,x,z,s,dy=-.2*s)
+for t_,x,z,s in(('rock1',26.6,47.4,1.05),('rock3',25.4,48.5,.7),('rock0',27.2,46.4,.45),('rock4',26.0,46.6,.35)): add(t_,x,z,s,dy=-.28*s)
 for x,z in((25.7,47.3),(26.4,48.7),(24.8,47.6)): add('fern',x,z,R.uniform(.9,1.2))
 for _ in range(22): a=R.random()*6.28; d=R.uniform(.5,2.3); add('grassT',26.0+np.cos(a)*d,47.4+np.sin(a)*d*.9,R.uniform(.7,1.15))
 for x,z in((24.6,48.6),(26.9,49.2)): add('bushA',x,z,.85,dy=-.08)

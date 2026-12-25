@@ -92,12 +92,13 @@ export class UI {
   }
   /** 口令倒数（用户 11-08：原来只是一行大字太简陋）：圆形口令牌，数字弹出，外圈每拍走一圈，
    *  下面三颗拍点；喊到「一」变金色并提示「现在按 E！」，外圈改为按键窗口倒计时。 */
-  count(text: string, beat = -1, win = 0.6) {
+  count(text: string, beat = -1, win = 0.6, low = false) {
     let el = document.getElementById('count');
     if (!el) {
       const st = document.createElement('style'); st.textContent = `
 #count{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;display:grid;justify-items:center;gap:10px;opacity:0;transition:opacity .25s}
 #count.on{opacity:1}
+#count.low{top:auto;bottom:74px;transform:translate(-50%,0) scale(.82);transform-origin:50% 100%;gap:7px}
 #count .disc{position:relative;width:150px;height:150px;display:grid;place-items:center}
 #count svg{position:absolute;inset:0;transform:rotate(-90deg)}
 #count .bg{fill:rgba(246,239,220,.94);stroke:#7a5a32;stroke-width:5}
@@ -129,7 +130,7 @@ export class UI {
     const num = el.querySelector('.num') as HTMLElement, ring = el.querySelector('.ring') as SVGCircleElement, hint = el.querySelector('.hint') as HTMLElement;
     const b = beat >= 0 ? beat : text.startsWith('三') ? 0 : text.startsWith('二') ? 1 : 2;
     clearTimeout(this.countHide);
-    el.classList.remove('ok', 'miss'); el.classList.toggle('go', b === 2); el.classList.add('on');
+    el.classList.remove('ok', 'miss'); el.classList.toggle('low', low); el.classList.toggle('go', b === 2); el.classList.add('on');
     num.textContent = text.replace(/[—！!]/g, ''); num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
     el.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('lit', i <= b));
     hint.innerHTML = b === 2 ? '现在按 <kbd>E</kbd>！' : '喊到「一」时按 <kbd>E</kbd>';

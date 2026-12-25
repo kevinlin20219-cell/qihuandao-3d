@@ -42,6 +42,9 @@ const SEC_START = [0, 20.5, 46]; // 三段的起点（沿路径的距离，大�
 const ROCKS = [{ d: 25, u: 1.0 }, { d: 31, u: -1.0 }, { d: 37, u: 0.9 }];
 const LOG_D = 51, RAPID_D = 48.5;
 // ---------- C8 石龟 ----------
+const RAFT_PITCH = 0.215, RAFT_DIST = 5.8; // 漂流镜头：抬高一点，过礁石时石头不挡住筏尾
+const CANOPY = [1.51, 1.42, 1.82]; // 帆布范围（离筏底的高度）：中间、两侧、上沿
+const HEAD_IN = 0.30; // 石龟害怕时缩头多少米
 const OAR_L = 2.0, OAR_PIV_Y = 0.325, OAR_TIP: [number, number] = [-0.9, 0.17]; // 练习石船桨：桨长、垫石顶上的桨轴高度、桨头（相对练习石）
 const PRACTICE = V(30.6, 55.5), TURTLE = V(39, 56), PUSH_ST = V(39, 50.9), TOUCH_ST = V(32.9, 56), LOOK_ST = V(43.8, 50.9), EXIT_Z = 72.5;
 const LANDING = V(31.5, 48.6);
@@ -277,7 +280,7 @@ export class Ch2Play {
     if (s.turtle) this.calmTurtle(true);
     if (s.stage === 'raft') s.stage = 'reunited'; // 木筏中途存的档：回码头重新上筏（检查点只在码头）
     if (s.stage !== 'tracks') this.spawnExtras();
-    if (s.stage === 'turtle' || s.stage === 'done') { this.setSquad(ALL5, 'tangtuan'); this.placeAll(LANDING); }
+    if (s.stage === 'turtle' || s.stage === 'done') { this.setSquad(ALL5, 'tangtuan'); this.placeAll(LANDING); this.yaw0 = -2.4; /* 存档、跳段直接到石龟段：镜头朝着石龟，不背对它 */ }
     else if (s.stage === 'reunited') { this.setSquad(ALL5, 'hanhan'); }
     this.refreshLeaves();
     try { const at = sessionStorage.getItem('qhd_ch2_at'); sessionStorage.removeItem('qhd_ch2_at'); if (at) { const [x, z] = JSON.parse(at); this.placeAll(V(x, z)); } } catch { /* 没有跳段位置 */ }
@@ -390,7 +393,7 @@ export class Ch2Play {
     // 木筏：模型筏心放到灰盒筏心，座位用模型自己的 MK_ch2_seat_*（0403 问的：程序侧按最终椅位节点对齐）
     if (raftM) {
       prep(raftM); const box = new THREE.Box3().setFromObject(raftM), c = box.getCenter(new THREE.Vector3());
-      raftM.position.set(-c.x, -0.32 - box.min.y, -c.z); skin(this.raftMesh, raftM); // 12-19 美术评审：原来 -0.2 圆木整个端面露在水上，浮得太高；再沉 12 cm（座位在模型里，人跟着一起下）
+      raftM.position.set(-c.x, -0.32 - box.min.y, -c.z); this.rollCanopy(raftM, box.min.y); skin(this.raftMesh, raftM); // 12-19 美术评审：原来 -0.2 圆木整个端面露在水上，浮得太高；再沉 12 cm（座位在模型里，人跟着一起下）
       // 大桨和筏身共用一张贴图，桨那块偏白发黄像塑料：桨单独复制一份材质，乘一个暖棕色
       { let oarMat: THREE.MeshStandardMaterial | null = null; raftM.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh || !/^VIS_oar_0/.test(m.parent?.name ?? '')) return;
         if (!oarMat) { oarMat = (m.material as THREE.MeshStandardMaterial).clone(); oarMat.color.setRGB(0.85, 0.72, 0.55); this.artTexMats.push(oarMat); } m.material = oarMat; }); }
@@ -428,7 +431,7 @@ export class Ch2Play {
       const mx = new THREE.AnimationMixer(o), idle = turtleG.animations.find((a) => /idle/i.test(a.name)), tumble = turtleG.animations.find((a) => /tumble/i.test(a.name));
       if (idle) mx.clipAction(idle).play();
       if (tumble) { const a = mx.clipAction(tumble); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; this.artTumble = () => { a.reset().play(); }; if (this.s.turtle) { a.play(); a.time = tumble.duration; mx.update(0); } }
-      this.artMixers.push(mx); this.turtleHead = o.getObjectByName('VIS_turtle_head_separate') ?? null;
+      this.artMixers.push(mx); this.turtleHead = o.getObjectByName('VIS_turtle_head_separate') ?? null; this.makeLids();
       // 龟壳北面还嵌着一块一样的石头（模型里连在一起，撬不掉）→ 长一丛蕨和小灌木盖住，免得孩子以为没撬出来
       for (const [n, x, y, z, s0] of [['bushA', 38.4, 1.62, 58.02, 0.52], ['fern', 38.75, 1.5, 58.1, 0.75], ['bushB', 38.0, 1.72, 57.9, 0.36]] as const) { const m = this.world?.prop(n); if (m) { m.position.set(x - T.body.position.x, y - T.body.position.y, z - T.body.position.z); m.scale.setScalar(s0); T.body.add(m); } } if (this.turtleHead) this.turtleHead.userData.q0 = this.turtleHead.quaternion.clone();
     }
@@ -649,7 +652,9 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     m.needsUpdate = true;
   }
 
+  private yaw0: number | null = null;
   update(dt: number, t: number, camYaw: number) {
+    if (this.yaw0 !== null) { const c = (window as any).__qhd?.cam; if (c) { c.yaw = this.yaw0; this.yaw0 = null; } }
     if (this.waterU) this.waterU.uT.value += dt;
     if (this.world?.ready) { const lite = !!(window as any).__qhdLite || this.world.lite; /* 降过一次就保持到离开本章，草不会忽疏忽密 */ if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
     this.updateArt(dt); this.updateExitBars(dt); this.refreshBag(); this.updateTurtleHead(dt, t);
@@ -1038,6 +1043,14 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     return RAFT_PATH[RAFT_PATH.length - 1].clone();
   }
   private pathDir(d: number) { const a = this.pathAt(d), b = this.pathAt(d + 0.5); return b.sub(a).normalize(); }
+  /** 12-25 美术：筏尾的帆布正好挡住孩子们的背影 → 把布收短成卷起来的一条（只改内存里的顶点，不动模型文件） */
+  private rollCanopy(o: THREE.Object3D, y0: number) {
+    const m = o.getObjectByName('meshes0') as THREE.Mesh | undefined; if (!m?.isMesh) return; o.updateWorldMatrix(true, true); const inv = new THREE.Matrix4(); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3());
+    const P = m.geometry.attributes.position, v = new THREE.Vector3(); inv.copy(m.matrixWorld).invert(); let n = 0;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const x = v.x - c.x, y = v.y - y0, z = v.z - c.z;
+      if (x > -0.44 && x < 0.645 && y > (Math.abs(x - 0.1) < 0.32 ? CANOPY[0] : CANOPY[1]) && y < CANOPY[2] && z > -1.305 && z < -1.1 && !(z < -1.27 && (x < -0.40 || x > 0.50))) { v.y = y0 + CANOPY[2] - (CANOPY[2] - y) * 0.26; v.applyMatrix4(inv); P.setXYZ(i, v.x, v.y, v.z); n++; } }
+    if (n) P.needsUpdate = true;
+  }
   private showRaftAtDock() { const p = this.pathAt(0); this.raftMesh.position.set(p.x, CH2_WATER_Y + 0.1, p.z); this.raftMesh.rotation.y = Math.atan2(this.pathDir(0).x, this.pathDir(0).z); this.raftMesh.visible = true; this.g.ch2!.gates.raft_board.setOpen(true); }
   private board() {
     const g = this.g, s = this.s;
@@ -1061,7 +1074,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
         if (!R.rhythm) { R.rhythm = { t: -1.2, beat: 0 }; g.ui.say('youyou', '水太急了！听我喊——喊到「用力！」一起划（F）！', 2.6, 'raft_rhythm_' + R.sec + '_' + Math.floor(t)); }
         const Rh = R.rhythm; Rh.t += dt;
         const words = ['划——', '划——', '用力！'];
-        while (Rh.beat < 3 && Rh.t >= Rh.beat * 0.9) { g.ui.count(words[Rh.beat], Rh.beat, 0.9); this.countHint(Rh.beat === 2 ? '现在按 F！' : '喊到「用力！」按 F'); Rh.beat++; }
+        while (Rh.beat < 3 && Rh.t >= Rh.beat * 0.9) { g.ui.count(words[Rh.beat], Rh.beat, 0.9, true); this.countHint(Rh.beat === 2 ? '现在按 F！' : '喊到「用力！」按 F'); Rh.beat++; }
         if (Rh.t > 1.8 + 0.9) { g.ui.countEnd('miss'); R.rhythm = null; this.stepErr++; g.ui.say('youyou', '慢了一点！没关系，再来——听到「用力！」马上按 F。', 2.6, undefined, true); }
       } else {
         const sp = R.paddled && R.d < LOG_D + 3 ? 4.2 : R.speed;
@@ -1089,14 +1102,14 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       if (mk) { const w = mk.getWorldPosition(new THREE.Vector3()); a.teleport(new THREE.Vector3(w.x, this.g.ch2!.world(0, y + 0.22, 0).y, w.z), yaw); } else a.teleport(this.W(q, y + 0.22), yaw); a.pose = id === 'youyou' ? 'hold' : 'idle'; a.interWant = id === 'youyou' ? null : 'row'; } // C12：四人划桨
   }
   /** 漂流镜头：上筏先转向下游（石龟、灯塔的方向）；之后孩子 1.5 秒没动鼠标就慢慢跟着航线转；镜头拉远一点，五个人和木筏都看得见 */
-  private rc = { on: false, t: 0, idle: 9, yaw: 0, dist: 0 };
+  private rc = { /* 漂流镜头 */ on: false, t: 0, idle: 9, yaw: 0, dist: 0 };
   private raftCam(dt: number) {
     const cam = (window as any).__qhd?.cam as { yaw: number; pitch: number; dist: number } | undefined, R = this.raft, c = this.rc; if (!cam || !R) return;
     if (!c.on) { c.on = true; c.t = 0; c.idle = 9; c.yaw = cam.yaw; c.dist = cam.dist; }
     c.t += dt; if (Math.abs(cam.yaw - c.yaw) > 0.0008) c.idle = 0; else c.idle += dt;
     const a = this.pathDir(Math.min(R.d + 5, this.pathLen() - 0.6)), want = Math.atan2(-a.x, -a.z); let d = want - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-    if (c.t < 1.4) { cam.yaw += d * Math.min(1, dt * 3.5); cam.pitch += (0.2 - cam.pitch) * Math.min(1, dt * 3); cam.dist += (5.6 - cam.dist) * Math.min(1, dt * 2.5); }
-    else if (c.idle > 1.5) { const v = 0.8 * dt; cam.yaw += Math.max(-v, Math.min(v, d)); cam.pitch += (0.2 - cam.pitch) * Math.min(1, dt * 0.8); }
+    if (c.t < 1.4) { cam.yaw += d * Math.min(1, dt * 3.5); cam.pitch += (RAFT_PITCH - cam.pitch) * Math.min(1, dt * 3); cam.dist += (RAFT_DIST - cam.dist) * Math.min(1, dt * 2.5); }
+    else if (c.idle > 1.5) { const v = 0.8 * dt; cam.yaw += Math.max(-v, Math.min(v, d)); cam.pitch += (RAFT_PITCH - cam.pitch) * Math.min(1, dt * 0.8); }
     c.yaw = cam.yaw;
   }
   private raftCamEnd() { const cam = (window as any).__qhd?.cam, c = this.rc; if (cam && c.on) cam.dist = c.dist; c.on = false; }
@@ -1173,6 +1186,30 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     }
   }
   /** 石龟的头：孩子走到 11 米内，慢慢朝他偏一点（最多约 24°），像在看他；带一点点点头。只转模型，不影响玩法 */
+  /** 眼皮：两片半球壳贴在眼球外面，害怕时垂下来一截，平静时收进眉骨里；隔几秒眨一次 */
+  private lids: { m: THREE.Mesh; c: THREE.Vector3; d: THREE.Vector3[] }[] = []; private lidA = 0;
+  private makeLids() {
+    const h = this.turtleHead as THREE.Mesh | null; this.lids = []; if (!h?.isMesh) return; this.addWorry(h); const P = h.geometry.attributes.position, M = h.geometry.morphAttributes.position ?? [], v = new THREE.Vector3();
+    const geo = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat = this.std(0xa9845c); mat.side = THREE.DoubleSide;
+    for (const [x, y, z, r] of [[0.1574, 0.6651, 0.7569, 0.1215], [-0.1783, 0.6613, 0.6623, 0.1258]]) { // 两个眼球的球心和半径（从头部网格拟合，误差 0.002）；眼皮比眼球大一点点
+      const c = new THREE.Vector3(x, y, z); let bi = 0, bd = 1e9; const f = new THREE.Vector3(-0.271, 0, 0.962).multiplyScalar(r).add(c); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const q = v.distanceToSquared(f); if (q < bd) { bd = q; bi = i; } }
+      const m = this.mesh(geo, mat); m.name = 'ch2_turtle_lid'; m.scale.setScalar(r); m.rotation.order = 'YXZ'; m.rotation.y = -0.2746; m.castShadow = false; m.position.copy(c); h.add(m); this.lids.push({ m, c, d: M.map((a) => new THREE.Vector3().fromBufferAttribute(a, bi)) }); }
+  }
+  /** 「害怕」表情：给头部加第三个变形目标——嘴角往下、嘴中间往上、眉头里高外低（模型只有转头两个，笑脸是雕死的） */
+  private addWorry(h: THREE.Mesh) {
+    const G = h.geometry, mp = G.morphAttributes.position; if (!mp || mp.length !== 2) return; const P = G.attributes.position, n = P.count, D = new Float32Array(n * 3), v = new THREE.Vector3(), g = (x: number, c: number, w: number) => Math.exp(-(((x - c) / w) ** 2));
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i); const x = v.x + 0.0105, z = v.z - 0.7096, u = Math.abs(x * 0.962 + z * 0.271), f = -x * 0.271 + z * 0.962; if (f < -0.02) continue; const y = v.y;
+      let dy = -0.085 * g(u, 0.205, 0.085) * g(y, y > 0.485 ? 0.485 : 0.455, y > 0.485 ? 0.055 : 0.11) + 0.022 * g(u, 0, 0.09) * g(y, 0.42, 0.05); // 嘴
+      dy += 0.036 * THREE.MathUtils.clamp(1.15 - (u - 0.05) / 0.085, -1, 1) * g(y, 0.825, 0.05) * THREE.MathUtils.smoothstep(u, 0.015, 0.06); // 眉
+      D[i * 3 + 1] = dy; }
+    G.morphAttributes.position = [...mp, new THREE.BufferAttribute(D, 3)]; const mn = G.morphAttributes.normal; if (mn) G.morphAttributes.normal = [...mn, new THREE.BufferAttribute(new Float32Array(n * 3), 3)];
+    h.morphTargetInfluences!.push(0); if (h.morphTargetDictionary) h.morphTargetDictionary.Worry = 2;
+  }
+  private updateLids(dt: number, t: number, scared: number) {
+    const h = this.turtleHead as THREE.Mesh | null; if (!h || !this.lids.length) return; const bl = t % 4.3, blink = bl < 0.22 ? Math.sin(bl / 0.22 * Math.PI) : 0;
+    const want = 1.25 - 1.0 * scared; this.lidA += (want - this.lidA) * Math.min(1, dt * 2.5); const a = this.lidA + (-0.6 - this.lidA) * blink, inf = h.morphTargetInfluences ?? []; if (inf.length > 2) inf[2] = scared;
+    for (const L of this.lids) { L.m.rotation.x = -a; L.m.rotation.z = -Math.sign(L.c.x) * 0.30 * scared; L.m.position.copy(L.c); L.d.forEach((d, i) => i < 2 && L.m.position.addScaledVector(d, inf[i] ?? 0)); }
+  }
   private turtleHead: THREE.Object3D | null = null; private headYaw = 0; private headOut = 0;
   private updateTurtleHead(dt: number, t: number) {
     const h = this.turtleHead; if (!h) return; const l = this.local(), dx = l.x - TURTLE.x, dz = l.z - TURTLE.z, d = Math.hypot(dx, dz);
@@ -1180,7 +1217,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     this.headYaw += (want - this.headYaw) * Math.min(1, dt * 1.6); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 0.9) * 0.025, this.headYaw, 0)); h.quaternion.copy(h.userData.q0 as THREE.Quaternion).multiply(q);
     // 害怕时头往壳里缩、低一点、轻轻发抖；平静以后慢慢伸出来
     const calm = this.s.turtle ? 1 : 0; this.headOut += (calm - this.headOut) * Math.min(1, dt * 0.9); const sc = 1 - this.headOut, p0 = (h.userData.p0 ??= h.position.clone()) as THREE.Vector3;
-    const ps = (h.userData.ps ??= h.parent!.getWorldScale(new THREE.Vector3()).x) as number; /* 模型压缩过，父级缩放很大：按米换算 */ h.position.set(p0.x + Math.sin(t * 31) * 0.004 * sc / ps, p0.y - 0.06 * sc / ps, p0.z - 0.17 * sc / ps);
+    const ps = (h.userData.ps ??= h.parent!.getWorldScale(new THREE.Vector3()).x) as number; /* 模型压缩过，父级缩放很大：按米换算 */ h.position.set(p0.x + Math.sin(t * 31) * 0.004 * sc / ps, p0.y - 0.10 * sc / ps, p0.z - HEAD_IN * sc / ps); this.updateLids(dt, t, sc);
   }
   private updateTurtle(dt: number, t: number) {
     const T = this.turtle, g = this.g;

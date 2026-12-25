@@ -139,13 +139,21 @@ cluster(2,3,60,150,(30,48),(20,28),['#8a9a4c','#9aa850'],21); r=np.random.defaul
 for L in range(3):
   for _ in range(105):
     th=r.random()*6.28; q=(205-L*22)*np.sqrt(r.random()); cc_=PK[[2,0,1][L] if r.random()<.7 else 3]; bloom(256+q*np.cos(th),256+q*np.sin(th)*.92,r.uniform(20,30),5,cc_,'#d9708c',ox,oy,ph=r.random()*6,dark=.9)
-# 蝴蝶半边翅膀 (3,3) 左上=蓝 右上=橙：身体在左边缘
-for q,(c1_,c2_,c3_) in enumerate((('#5aa9e8','#2b5f9e','#d9f1ff'),('#f3a23c','#8a4a1c','#fff0c4'))):
-  ox,oy=3*CL+q*256,3*CL; 
-  for sc_,c in((1,c2_),(.84,c1_)):
-    t=np.linspace(0,1,24); up_x=6+232*sc_*np.sin(np.pi*t)**.75*(.55+.45*t); up_y=136-118*sc_*t+0*t; P=np.concatenate([[[4,140]],np.stack([up_x[:-1]*(1-.0),136-116*sc_*np.sin(np.pi*.5*t[:-1])],1),[[60*sc_,30]],[[4,120]]]); poly(P,hexc(c),ox,oy)
-    a=np.linspace(-.25,1.5,20); rr_=150*sc_*(.75+.25*np.sin(a*3)); poly(np.concatenate([[[4,132]],np.stack([4+rr_*np.cos(a),136+rr_*np.sin(a)*.9],1)]),hexc(c)*.94,ox,oy)
-  for x_,y_,r_ in((150,62,15),(178,92,10),(96,206,12),(120,184,9)): th=np.linspace(0,6.28,14); poly(np.stack([x_+r_*np.cos(th),y_+r_*np.sin(th)],1),hexc(c3_),ox,oy)
+# 蝴蝶半边翅膀 (3,3) 左上=蓝 右上=橙：身体在左边缘。前翅朝上外展、后翅圆，深色边、浅色斑都在翅膀里面
+def spl(P,n=14):
+  P=np.array(P,float); o=[]; N_=len(P)
+  for i in range(N_):
+    a,b,c,d=P[i-1],P[i],P[(i+1)%N_],P[(i+2)%N_]
+    for t in np.linspace(0,1,n,endpoint=False): o.append(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t**3))
+  return np.array(o)
+FW=spl([(2,122),(40,62),(108,22),(176,10),(214,24),(212,62),(176,104),(120,130),(56,138),(6,140)]); HW=spl([(2,132),(60,132),(118,138),(160,162),(166,200),(134,232),(92,230),(48,200),(16,164)])
+for q,(c1_,c2_,c3_) in enumerate((('#58a8ec','#23508c','#e2f4ff'),('#f6a53a','#7c3f18','#fff0c4'))):
+  ox,oy=3*CL+q*256,3*CL
+  for W_g,cx_,cy_ in((HW,60,168),(FW,70,100)):
+    poly(W_g,hexc(c2_),ox,oy); I_=np.array([cx_,cy_])+(W_g-[cx_,cy_])*.86; poly(I_,hexc(c1_),ox,oy); poly(np.array([cx_*.6,cy_])+(W_g-[cx_*.6,cy_])*.52,hexc(c1_)*.55+hexc(c3_)*.45,ox,oy,.55)
+  for (x0_,y0_),(x1_,y1_) in(((4,128),(196,36)),((4,130),(188,78)),((6,132),(140,112)),((6,136),(150,186)),((6,138),(112,216))):
+    d_=np.array([x1_-x0_,y1_-y0_],float); n_=np.array([-d_[1],d_[0]])/np.linalg.norm(d_); poly(np.array([[x0_,y0_]+n_*1.6,[x1_,y1_]+n_*.7,[x1_,y1_]-n_*.7,[x0_,y0_]-n_*1.6]),hexc(c2_),ox,oy,.55)
+  for x_,y_,r_ in((192,34,8),(196,56,6),(178,82,5),(148,186,8),(132,212,6),(104,220,5)): th=np.linspace(0,6.28,18); poly(np.stack([x_+r_*np.cos(th),y_+r_*np.sin(th)],1),hexc(c3_),ox,oy)
 # 树皮 (3,2) 左半=棕树皮 右半=白桦
 ox,oy=3*CL,2*CL; bx=np.tile(np.linspace(0,1,256),(512,1)); nb=cv2.resize(pn(8,91,4,n=512),(256,512)); st=np.sin((bx*9+nb*.9)*6.283)*.5+.5; c1=hexc('#5c4a3a'); c2=hexc('#a08a70'); f_=np.clip(st**1.2*.5+.16*nb+.28,0,1)[...,None]; im[oy:oy+512,ox:ox+256]=c1*(1-f_)*.8+c2*f_; al[oy:oy+512,ox:ox+512]=1
 wb=np.ones((512,256,3),np.float32)*hexc('#e6ddcb')*(1+.06*cv2.resize(pn(5,92,4,n=512),(256,512)))[...,None]
@@ -162,8 +170,8 @@ al[oy:oy+512,ox:ox+512]=1
 SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a','#3a2f28','#e8a23c','#8d8a80','#c9a875','#f4b9cc','#5b3b24','#c9dde2','#9c7a50','#7a5836','#4a3220']; 
 for k,c in enumerate(SW): r_=k//16; k=k%16; im[A-32-32*r_:A-32*r_,1536+k*32:1536+(k+1)*32]=hexc(c); al[A-32-32*r_:A-32*r_,1536+k*32:1536+(k+1)*32]=1
 # 透明处填邻近颜色，避免缩小后发黑边
-f=im.copy(); a=al.copy()[...,None]
-for s in(2,4,8,16,40): w=cv2.GaussianBlur(al,(0,0),s)[...,None]+1e-5; b=cv2.GaussianBlur(im*al[...,None],(0,0),s)/w; f=np.where(a>.02,f,b); a=np.maximum(a,(w>.02)*1.)
+so_=(al>.93).astype(np.float32); f=im.copy(); a=so_.copy()[...,None] # 只信完全不透明的像素：半透明边缘是和黑底混出来的，留着就是一圈黑边
+for s in(1,2,4,8,16,40): w=cv2.GaussianBlur(so_,(0,0),s)[...,None]+1e-5; b=cv2.GaussianBlur(im*so_[...,None],(0,0),s)/w; f=np.where(a>.5,f,b); a=np.maximum(a,(w>.02)*1.)
 out=np.concatenate([np.clip(f,0,1)[...,::-1],al[...,None]],-1); cv2.imwrite(OUT+'/leaf.png',(out*255+.5).astype(np.uint8))
 prev=np.clip(f*al[...,None]+(1-al[...,None])*np.array([.55,.6,.65]),0,1); cv2.imwrite(OUT+'/leaf_prev.jpg',cv2.resize((prev[...,::-1]*255).astype(np.uint8),(1100,1100),interpolation=cv2.INTER_AREA))
 d=[cv2.imread(OUT+'/det0.png')[...,k] for k in(2,1,0)]+[cv2.imread(OUT+'/det1.png')[...,k] for k in(2,1,0)]; cv2.imwrite(OUT+'/det_prev.jpg',cv2.resize(np.vstack([np.hstack(d[:3]),np.hstack(d[3:])]),(1500,1000),interpolation=cv2.INTER_AREA))
