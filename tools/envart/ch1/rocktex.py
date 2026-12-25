@@ -26,15 +26,15 @@ def facets(n,seed,tilt,asp,up,q_=.045):   # 许多歪着的平面取最低的那
 def ridge(n,seed,tilt,asp,up,q_=.045):
   H,gap,L=facets(n,seed,tilt,asp,up,q_); q=np.random.default_rng(seed+7); t=q.normal(0,1,n)[L]; T=np.tile(L,(3,3)); e=((T!=np.roll(T,1,0))|(T!=np.roll(T,1,1))).astype(np.uint8); return H,t,cv2.distanceTransform(1-e,cv2.DIST_L2,5)[K:2*K,K:2*K]*(MX/K)
 h1,t1,d1=ridge(12,403,.42,1.30,-.06); h2,t2,d2=ridge(44,404,.34,1.2,-.04,.10); h3,t3,d3=ridge(150,405,.30,1.1,0,.3); m2=np.clip(pn(3,61,2)*2.2+.45,0,1); m3=np.clip(pn(4,62,2)*2.6-.15,0,1)
-H=blur(h1,2.4)*1.75+blur(h2,1.8)*.75*m2+blur(h3,1.2)*.34*m3   # 大面套小面；小面只出现在一部分地方，留出安静的平面
+H=blur(h1,2.0)*3.0+blur(h2,1.6)*1.35*m2+blur(h3,1.2)*.55*m3   # 大面套小面；小面只出现在一部分地方，留出安静的平面
 # 裂缝：只挑大石面交界里的一两成，有粗有细、断断续续；其余交界只是一道折线
-k1=np.clip(pn(3,55,3)*3.2-.75,0,1); w1=.014+.030*np.clip(pn(6,56,2)+.35,0,1); crk=np.clip(1-d1/w1,0,1)*k1
+k1=np.clip(pn(3,55,3)*3.2-.50,0,1); w1=.014+.030*np.clip(pn(6,56,2)+.35,0,1); crk=np.clip(1-d1/w1,0,1)*k1
 k2=np.clip(pn(5,57,2)*3.0-1.35,0,1); crk=np.maximum(crk,np.clip(1-d2/.016,0,1)*k2*.8); H-=.060*blur(crk,1.2)
 # 棱上的磕口：靠近折线、噪声挑出来的一小片往里削
 chp=np.clip(1-d1/.20,0,1)*np.clip(pn(22,58,2)*3-1.0,0,1); H-=.026*blur(chp,1.6)
 grain=pn(64,71,4,.72); med=pn(18,72,3,.6); pits=np.clip(pn(90,73,2)-.72,0,1)*1.8
 H+=.014*med+.0040*grain-.010*blur(pits,.8)
-W=np.pad(H,1,mode='wrap'); gu=(W[1:-1,2:]-W[1:-1,:-2])/2*K/MX; gv=(W[2:,1:-1]-W[:-2,1:-1])/2*K/MY; gu,gv=[.62*np.tanh(g/.62) for g in(gu,gv)]
+W=np.pad(H,1,mode='wrap'); gu=(W[1:-1,2:]-W[1:-1,:-2])/2*K/MX; gv=(W[2:,1:-1]-W[:-2,1:-1])/2*K/MY; gu,gv=[.85*np.tanh(g/.85) for g in(gu,gv)]
 cav=np.clip((blur(H,5)-H)*3.0,0,1)*.4+np.clip((blur(H,24)-H)*1.6,0,1)*.5; edge=np.clip(1-d1/.045,0,1)*(1-np.clip(k1*2,0,1))*np.clip(pn(16,59,2)*1.6+.25,0,1)
 B=.635+.030*t1+.016*t2*m2-.24*cav-.26*blur(crk,.9)+.070*blur(edge,1.2)+.060*grain*.9+.055*med-.10*blur(pits,.7)+.045*pn(3,74,3); B=np.clip(B+.63-B.mean(),.22,1)
 u8=lambda a:(np.clip(a,0,1)*255+.5).astype(np.uint8); im=np.stack([u8(B),u8(np.clip(gv*.42,-1,1)*.5+.5),u8(np.clip(gu*.42,-1,1)*.5+.5)],-1)

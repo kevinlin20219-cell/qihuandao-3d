@@ -306,7 +306,7 @@ def cap(row,t,n,pr=1.):   # 石块顶沿长出短草和垂下来的藤，不再�
     if v<.52: put('grassT',px,py-.03,pz,RC.uniform(.5,.95))
     elif v<.62: put('fern',px,py-.03,pz,RC.uniform(.6,1.0))
     elif y>-6: put('ivy',px,py+.02,pz,RC.uniform(.55,1.45),yw+RC.normal(0,.2))
-ROWS=[(-1.05,1.25,.55),(-3.35,1.40,.60),(-8.1,1.35,.62)]
+ROWS=[(-1.05,1.25,.64),(-3.35,1.40,.76),(-8.1,1.35,.80)]
 def foot(w,ymax):   # 从崖面往外走，走到平一点的台子或岸边，放一大两小半埋的石头；落不了脚就不放（不再有单个方块贴在崖壁上）
   x,z,q=w
   for k in range(1,26):
@@ -346,6 +346,7 @@ for k in range(18):   # 西边悬崖
 P['grassT']=[q for q in P['grassT'] if not(q[1]<-1.2 and at(slope,q[0],q[2])>.9 and at(gorge,q[0],q[2])>.5 and q[4]<1.5 and not any(abs(q[0]-w[0])+abs(q[2]-w[2])<3.4*w[4] and q[1]>w[1] for w in WL))]   # 贴在陡崖面上的小草团看着像污渍
 for t_ in('lupin','foxg'):   # 大石头身上、石头后面不长高花：只露半截花穗，像断在半空
   _rk=np.array([[q[0],q[2],q[4]] for k in range(5) for q in P[f'rock{k}'] if q[4]>.7 and q[1]>-1]); P[t_]=[q for q in P[t_] if not (np.hypot(_rk[:,0]-q[0],_rk[:,1]-q[2])<_rk[:,2]*1.25).any()]
+P['grassT']=[q for q in P['grassT'] if q[1]<-1 or not (np.hypot(_rk[:,0]-q[0],_rk[:,1]-q[2])<_rk[:,2]*.72).any()]   # 大石头身上的高草逆光时是一撮黑
 for t_ in('hydr','berry','bushA','bushB'):   # 花球、灌木也不长在大石头身上（会露出半截悬着）
   P[t_]=[q for q in P[t_] if not (np.hypot(_rk[:,0]-q[0],_rk[:,1]-q[2])<_rk[:,2]*.85).any()]
 for t_ in('oak','oakF','pine','pineF','mapleF','maple','birch','young','elder','bushA','bushB'):   # 地形边上十几米不种树：地面收进雾里了，树不能悬着
