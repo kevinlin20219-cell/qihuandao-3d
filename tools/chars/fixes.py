@@ -62,7 +62,7 @@ def straps(s,path,w,col,dark,sel,sides=(-1,1),mir=False,buck=(.36,),zc=.02,th=.0
             if fr[k]>.98: r[k]=fv[k]; continue
             if m.sum()>3: r[k]=np.percentile(rr[m],85)-drop
             if floor is not None:
-                t=np.linspace(.20,.07,131); d=floor.d(np.c_[np.sin(q)*t,0*t+y,zc+np.cos(q)*t]); h=np.nonzero(d<0)[0]; r[k]=np.nanmax([r[k],t[h[0]]+(.0060 if hug else .0015) if len(h) else np.nan,.08])
+                t=np.linspace(.20,.07,131); d=floor.d(np.c_[np.sin(q)*t,0*t+y,zc+np.cos(q)*t]); h=np.nonzero(d<0)[0]; r[k]=np.nanmax([r[k],t[h[0]]+(float(hug) or .0015) if len(h) else np.nan,.08])
         g=~np.isnan(r); r=np.interp(np.arange(n),np.nonzero(g)[0],r[g]); hi=np.convolve(np.pad(r,4,'edge'),np.ones(9)/9,'valid'); r=np.where(fr>.5,r,np.maximum(r,hi))+.0035*ss(A[0,1]-.075,A[0,1]-.030,A[:,1])*(1-ss(A[0,1]-.016,A[0,1]-.002,A[:,1])); r=np.convolve(np.pad(r,5,'reflect',reflect_type='odd'),np.ones(11)/11,'valid'); r=r+.0100*ss(42,54,A[:,0])*ss(96,74,A[:,0]); r[:len(sink)]-=np.array(sink); q=np.radians(A[:,0])*sg; P=np.c_[s.x0+np.sin(q)*r,A[:,1],zc+np.cos(q)*r]; N=np.c_[np.sin(q),0*q+.12,np.cos(q)]
         N[fr>.5]=N[fr>.5]+[0,.5,0]; T=cKDTree(P); ps=[]; w0=W(P); Wc=W if hug else lambda Q_,T=T,w0=w0:(lambda k:(w0[0][k],w0[1][k]))(T.query(np.asarray(Q_,float))[1])
         def rew(JI,JW,ids,v,w_,names,flip=False): # 带子底下的衣服跟带子走同一套权重，转肩膀时不会从带子边上咬出来
@@ -222,7 +222,7 @@ def bowl(s):
     for k,p in enumerate((-34,16,52,118,166,214,262,302)): lk(p,rn.uniform(.004,.018),.0105+.003*(k%2),.0085,14,.017,.0215,a0=18)
     for p,a,l in((20,8,.034),(75,10,.026)): # 头顶两根小呆毛
         b,N=H.pt(a,p,.004); d=unit(np.array([np.sin(np.radians(p))*.5,.9,np.cos(np.radians(p))*.4])); b=np.asarray(b).reshape(3); H.lock(None,None,None,.0075,.0055,n=9,P=[b,b+d*l*.5,b+d*l*.9+[.006,-.002,.006],b+d*l+[.016,-.008,.010]],N=[(0,.3,1.)]*9,root=.8,tip=.8)
-    h=H.part('321e17',tipc='5b392b',dens=.80,rough=.58,groove=.8,streak=1.); s.add(h)
+    h=H.part('2c1912',tipc='4b2e21',dens=.80,rough=.76,groove=.8,streak=1.); s.add(h)
 def scalp(s,yb,col,skin='f1a688',top=1.182,ylo=1.084,zc=.002,na=73,ny=14):
     "蘑菇头底下的一层：先垫一片皮肤补洞，再盖一圈短发，发际线由 yb(角度) 决定"
     x0=s.x0; P=s.cen; X=P[:,0]-x0; Z=P[:,2]-zc; az=np.degrees(np.arctan2(X,Z)); r=np.hypot(X,Z); a_=np.abs(az); e=np.linalg.norm((P-[x0,1.186,.002])/[.189,.167,.182],axis=1)
@@ -479,7 +479,7 @@ def beibei():
         zt=.020-np.cos(np.radians(ang))*r0*.92; top=1.122+.62*zt; r0=r0*.88; a=np.radians(ang); m_=13; t=np.linspace(0,1,m_); wv=np.sin(t*2*np.pi*wn+ph)*amp*ss(.10,.55,t); dp=np.cos(t*2*np.pi*wn+ph)*amp*.55*ss(.15,.6,t); rr=r0+(r1-r0)*ss(0,.55,t)+dp+flick*ss(.80,1,t); ca_,sa=np.cos(a),np.sin(a); X=sa*rr*1.20+ca_*wv; Z=.020-ca_*rr*.92+sa*wv*.7; Y=top+(bot-top)*t+.012*ss(.86,1,t); L_=np.c_[X,Y,Z]; N=np.c_[sa*np.ones(m_),np.full(m_,.10),-ca_*np.ones(m_)]; return H.lock(None,None,None,w,th_,n=n,P=L_,N=N,root=.86 if abs(ang)<78 else .30,tip=tip)
     # 里面一层打底，盖住缝；外面大波浪，粗细拉开
     bs=S(); bs.loft([(.712,0,-.048,.082,.026,2.0),(.76,0,-.044,.112,.040,2.2),(.82,0,-.036,.126,.050,2.2),(.92,0,-.022,.118,.054,2.2),(1.02,0,-.004,.108,.070,2.1),(1.10,0,.004,.100,.082,2.0),(1.16,0,.010,.076,.068,2.0)],cap=.02); bs.ext([(-.2,.55),(.2,.55),(.2,1.075),(-.2,1.075)],.10,.01,comb=1,k=.02,c=(0,0,.105))
-    def bsp(q): a=np.arctan2(q.P[:,0]-x0,-(q.P[:,2]-.02)); sn=noise(np.c_[a*22,q.P[:,1]*5,0*a],1.)-.5; return hx('2c1b13')*(1+.9*sn)[:,None],.65
+    def bsp(q): a=np.arctan2(q.P[:,0]-x0,-(q.P[:,2]-.02)); sn=noise(np.c_[a*22,q.P[:,1]*5,0*a],1.)-.5; return hx('21130d')*(1+.9*sn)[:,None],.76
     hw_=s.r.mix(lambda P:(lambda t:dict(Head=t,Spine2=1-t))(ss(.78,.99,P[:,1]))); fil(s,bs,(-.15,.63,-.14),(.15,1.19,.12),.006,900,bsp,hw_,name='hairin',dens=.5)
     def wave(ang,bot,r0,r1,w,th_,amp,ph,tip=1.05): return tail(ang,bot,r0,r1,w,th_,amp,ph,n=24,wn=1.25,flick=.014,tip=tip)
     for k,ang in enumerate(np.linspace(-108,108,7)): wave(ang,.655+rn.uniform(-.010,.016),.108,.136,.060,.0155,.017,1.1+k*.55)
@@ -507,12 +507,12 @@ def beibei():
     for sg in(-1,1):
         for x_a,x_b,y1,w,th_,dz_ in((.080,.1035,.944,.023,.0115,-.001),(.090,.1100,.925,.025,.0120,-.007),(.098,.1165,.900,.022,.0115,-.016)):
             Y=np.array([1.136,1.112,1.080,1.045,1.005,(1.005+y1)/2,y1]); X=np.array([x_a-.004,x_a+(x_b-x_a)*.55,x_b-.002,x_b+.001,x_b,x_b-.001,x_b-.003]); xc=np.minimum(X,.094); z0=fb(x0+sg*xc,np.maximum(Y,1.045),0)[0][:,2]-1.0*(X-xc)+dz_; z0[0]-=.012; z0[4:]-=np.array([.002,.005,.007]); HB.lock(None,None,None,w,th_,n=18,P=np.c_[sg*X,Y,z0],N=[(sg*.75,.1,.65)]*7,root=.62,blunt=.24,tip=1.15)
-    s.add(HB.part('2c1b13',W=s.r.rigid('Head'),tipc='573524',dens=.85,rough=.60,groove=.8,name='bangs'))
+    s.add(HB.part('21130d',W=s.r.rigid('Head'),tipc='3d251a',dens=.85,rough=.76,groove=.8,name='bangs'))
     ax_=np.abs(s.cen[:,0]-x0); s.kill((s.lab==SKN)&(ax_>.108)&(s.cen[:,1]>.94)&(s.cen[:,1]<1.03)&(s.cen[:,2]<.060)); tm_=(s.lab==SKN)&(s.fn[:,2]<.55)&(ax_>.094)&(s.cen[:,1]>1.006)&(s.cen[:,1]<1.07)&(s.cen[:,2]>.050)&(s.cen[:,2]<.118)
     s.paint(lambda P,N,c:(tm_[o.texel(0)[3]]*np.where(s.fn[o.texel(0)[3],2]<.35,ss(.997,1.001,P[:,1]),ss(1.007,1.011,P[:,1])),np.tile(hx('2a1a13'),(len(c),1))),rough=.65)
     # 帽子上的小白花：花瓣里的蓝斑补白，花后面印在帽子上的白影改蓝
     Q=s.cen-[x0,0,0]; oc=s.col; fw_=(Q[:,0]>.085)&(Q[:,0]<.170)&(Q[:,1]>1.115)&(Q[:,1]<1.215)&(Q[:,2]>.03)&(luma(oc)>.70)&(sat(oc)<.25); gh_=fw_&(Q[:,0]<.122)&(Q[:,1]>1.150)&(Q[:,0]*.5+Q[:,2]*.866<.1355); bl_=lambda c:c[:,2]>c[:,0]*1.45
     s.refill(lambda P,N,c,L:gh_[o.texel(0)[3]]|((P[:,0]-x0>.085)&(P[:,0]-x0<.120)&(P[:,1]>1.158)&((P[:,0]-x0)*.5+P[:,2]*.866<.1355)&(P[:,2]>.06)&~bl_(c)&(luma(c)>.5)),lambda P,N,c,L:bl_(c)&(P[:,1]>1.08)&(luma(c)>.45),h=.012); T_f=o.texel(0)[3]; pt_=fw_&~gh_
     s.paint(lambda P,N,c:((pt_[T_f]&(c[:,2]>c[:,0]*1.09)).astype(float),np.tile(hx('efecee'),(len(c),1))))
-    hp=H.part('2c1b13',W=hw_,tipc='573524',dens=.62,rough=.60,groove=.8); hp['v']=hp['v']; s.add(hp); return s
+    hp=H.part('21130d',W=hw_,tipc='3d251a',dens=.62,rough=.76,groove=.8); hp['v']=hp['v']; s.add(hp); return s
 ALL['beibei']=beibei

@@ -145,7 +145,7 @@ class Fix:
             X,Y=np.asarray(X,float),np.asarray(Y,float); u,v=(X-x0)/(x1-x0),(y1-Y)/(y1-y0); g=lambda A:samp(A.astype(np.float32)[...,None],u,v)[:,0]; n=unit(np.c_[-g(gx),g(gy),np.ones(len(X))]); p=np.c_[X,Y,g(z)]+n*np.broadcast_to(h,X.shape)[:,None]; 
             return p@RT,n@RT
         return f
-    def decal(s,draw,shape,cx,cy,size,side='F',lift=.0012,rim=.0002,rings=7,dens=1.6,rough=.85,keep=None):
+    def decal(s,draw,shape,cx,cy,size,side='F',lift=.0012,rim=.0010,rings=7,dens=1.6,rough=.85,keep=None):
         "补一枚清楚的图案：shape(角度)→半径比例；draw(画布) 以 [-1,1] 画"
         S_=512; sf,c=surf(S_,S_); c.scale(S_/2,-S_/2); c.translate(1,-1); draw(c); im=arr(sf); n=72; a=np.arange(n)/n*2*np.pi; r=np.linspace(0,1,rings+1)[1:]; R=shape(a); X=np.r_[0,(r[:,None]*R*np.cos(a)).ravel()]; Y=np.r_[0,(r[:,None]*R*np.sin(a)).ravel()]; m=size*1.3; f=getattr(s,'over',None) or s.topo((cx-m,cx+m),(cy-m,cy+m),side,1500,keep,up=.0045); h=np.r_[lift,np.repeat(np.where(np.arange(rings)==rings-1,rim,lift),n)]; p,nn=f(cx+X*size,cy+Y*size,h)
         F=[[0,1+(j+1)%n,1+j][::-1] for j in range(n)]; 

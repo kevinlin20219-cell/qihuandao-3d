@@ -82,9 +82,9 @@ def onto(s,name,W):
             for b in range(I.shape[1]): np.add.at(D,(np.arange(len(Q)),I[q[:,a],b]),A[q[:,a],b]*w[:,a])
         return s.r.top(D)
     return f
-def straps_new(s,path,w,col,dark,buck=(.36,),**k):
+def straps_new(s,path,w,col,dark,buck=(.36,),hug=.0060,**k):
     "新衣服上的背包带：直接贴着新衣身走，权重和衣服同一套，动起来不会互相咬"
-    straps(s,path,w,col,dark,np.zeros(len(s.cen),bool),buck=buck,floor=s.coat,W=onto(s,'coat',wb(s)),drop=0.,hug=True,sink=(.016,.013,.009,.005,.002),**k)
+    straps(s,path,w,col,dark,np.zeros(len(s.cen),bool),buck=buck,floor=s.coat,W=onto(s,'coat',wb(s)),drop=0.,hug=hug,sink=(.016,.013,.009,.005,.002),**k)
 def oudi2():
     s=Fix('oudi'); s.opt['spread']=5; x0=s.x0; nz=s.r.j['Neck'][2]; P=s.cen; c=s.col; X=P[:,0]-x0; ax_=lambda P:np.abs(P[:,0]-x0); grn=lambda c:(c[...,1]>c[...,0]*1.15)&(c[...,1]>c[...,2]*1.3)
     # 头发（和之前一样）：额前碎片、耳后串色、后脑翻面补齐
@@ -99,7 +99,7 @@ def oudi2():
     hk_=(s.lab!=SKN)&s.keep&(X>.030)&(P[:,1]>.86)&(P[:,1]<.965)&(P[:,2]>-.075)&(P[:,2]<.03)&(s.rr>.045)&~grn(c); r_,A_=s.comps(hk_); s.kill((r_>=0)&(A_[np.maximum(r_,0)]<1.1e-3)&(P[:,1]<.945)); s.crumbs(A=2.5e-4)
     ih_=ishair(c)&(P[:,1]>.862); s.lab[ih_&(s.lab==CLO)]=HAIR; s.cheeks(); s.snap(); s.refill(lambda P,N,c,L:ih_[s.o.texel(0)[3]]&((c[:,1]>c[:,0]*.80)|(c[:,2]>c[:,0]*.70)),lambda P,N,c,L:(L==HAIR)&ishair(c)&(P[:,1]>.86),h=.012,flat=False); s.matte(); s.smooth_skin()
     addlocks(s,[([(.026,1.128,.096),(.024,1.103,.134),(.014,1.075,.147),(.001,1.053,.148)],.0165,.0095,(.25,.25,1)),([(.034,1.126,.094),(.034,1.098,.131),(.030,1.069,.141),(.018,1.041,.143)],.0125,.0080,(.45,.2,1))],name='banglock',rough=.55)
-    g=S(); g.cone((0,.80,nz),(0,.895,nz+.004),.0340,.0355); fil(s,g,(-.07,.80,-.06),(.07,.91,.09),.004,420,lambda q:(s.f.skinm*np.array([.97,.95,.94])*np.ones((len(q.P),1)),.62),s.r.mix(lambda P:dict(Neck=.6+0*P[:,0],Spine2=.4*ss(.86,.82,P[:,1])+1e-3,Head=.6*ss(.85,.90,P[:,1]))),mat='skin',ao=.3); pk=S(); pk.ell((0,.8815,.058),(.044,.0095,.050)); fil(s,pk,(-.06,.86,-.01),(.06,.90,.12),.004,200,lambda q:(np.tile(s.f.skinm*np.array([.945,.90,.885]),(len(q.P),1)),.62),s.r.rigid('Head'),mat='skin',name='chinplug',ao=.2)
+    g=S(); g.cone((0,.80,nz),(0,.895,nz+.004),.0340,.0355); fil(s,g,(-.07,.80,-.06),(.07,.91,.09),.004,420,lambda q:(s.f.skinm*np.array([.97,.95,.94])*np.ones((len(q.P),1)),.62),s.r.mix(lambda P:dict(Neck=.6+0*P[:,0],Spine2=.4*ss(.86,.82,P[:,1])+1e-3,Head=.6*ss(.85,.90,P[:,1]))),mat='skin',ao=.3); pk=S(); pk.ell((0,.8845,.056),(.043,.0095,.048)); fil(s,pk,(-.06,.86,-.01),(.06,.90,.12),.004,200,lambda q:(np.tile(s.f.skinm*np.array([.945,.90,.885]),(len(q.P),1)),.62),s.r.rigid('Head'),mat='skin',name='chinplug',ao=.2)
     s.paint(lambda P,N,c:(((s.lab[s.o.texel(0)[3]]==SKN)&(P[:,1]>.80)&(P[:,1]<.884)&(s.rad(P)[0]<.088)&(N[:,1]<.35))*ss(.884,.866,P[:,1]),np.tile(s.f.skinm*[.965,.935,.92],(len(c),1))))
     s.refill(lambda P,N,c,L:(P[:,1]>.36)&(P[:,1]<.5335)&(ax_(P)<.2)&(L==CLO)&(grn(c)|(luma(c)>.55)),lambda P,N,c,L:(P[:,1]>.36)&(P[:,1]<.52)&(c[:,0]>c[:,2]*1.7)&(luma(c)<.45),h=.012,flat=False)
     s.refill(lambda P,N,c,L:(ax_(P)>.30)&(P[:,1]>.7)&(L==SKN)&(grn(c)|(c[:,1]>c[:,0]*.80)),lambda P,N,c,L:isskin(c)&(ax_(P)>.34)&(c[:,1]<c[:,0]*.76),h=.012,flat=False)
@@ -113,7 +113,7 @@ def oudi2():
     hoodie(s,'2f9e26',sec,slv,hd,.548,.300,cut=cut,tee=('f6f6f3',.0085),seed=4); tuck(s,.520,.56,gap=.012)
     ed=lambda y:np.interp(y,[.50,.62,.72,.80,.90],[.062,.050,.041,.036,.030]); s.over=front(s,s.coat); s.overW=onto(s,'coat',wb(s))
     for sg in(1,-1): s.ribbon([(x0+sg*(ed(y)+.0035),y) for y in(.800,.75,.68,.60,.521)],.0115,.0030,zipper('f2b13a',60),dens=1.1)
-    s.over=front(s,s.tee); s.decal(ball,circle,x0,.708,.0315,lift=.0016); s.over=None
+    s.over=front(s,s.tee); s.decal(ball,circle,x0,.708,.0315,lift=.0036); s.over=None
     s.collar(.836,.858,'fafaf6',r=.0465,h=.014,th=.0058)
     straps_new(s,[(41,.820),(40,.804),(39.5,.782),(41,.752),(44,.728),(50,.702),(61,.678),(77,.656),(95,.638),(114,.622)],.039,'8a5a34','4a3020')
     return s
@@ -136,7 +136,7 @@ def jiashuo2():
     slv=[(.050,.042,.042),(.110,.048,.047),(.160,.045,.045),(.212,.044,.044),(.264,.046,.046),(.302,.043,.043),(.3065,.0360,.0365),(.3290,.0350,.0355),(.3330,.0265,.0270)]
     hd=[(0,.0790,.6430,.0120,.0140,.0930,.6240),(18,.0810,.6490,.0160,.0170,.0960,.6270),(36,.0830,.6610,.0200,.0210,.0980,.6320),(55,.0840,.6730,.0220,.0230,.1000,.6370),(80,.0850,.6850,.0240,.0260,.1010,.6410),(110,.0900,.6950,.0210,.0290,.0990,.6400),(145,.0970,.7030,.0190,.0380,.0950,.6280),(180,.1010,.7075,.0240,.0640,.0900,.6060)]
     hoodie(s,(.930,.725,.155),sec,slv,hd,.4225,.304,pocket=[(0,.508),(.058,.508),(.094,.462),(.094,.434),(0,.434)],seed=6,sr=.043); tuck(s,.392,.45)
-    s.over=front(s,s.coat); s.overW=onto(s,'coat',wb(s)); s.decal(bear('8f4f24'),bearshape,x0,.560,.039,lift=.0018); cords(s,[(.0325,.640),(.0340,.618),(.0355,.584)],'fff6e0','b9782a',.5915); s.over=None
+    s.over=front(s,s.coat); s.overW=onto(s,'coat',wb(s)); T1=s.o.texel(0)[3]; s.paint(lambda P,N,c:(ss(.372,.390,P[:,1])*(P[:,1]<.45)*(np.abs(P[:,0]-x0)<.15)*beige[T1],c*.62)); s.decal(bear('8f4f24'),bearshape,x0,.560,.039,lift=.0036); cords(s,[(.0325,.640),(.0340,.618),(.0355,.584)],'fff6e0','b9782a',.5915); s.over=None
     straps_new(s,[(43,.645),(41.5,.633),(40.5,.618),(42,.600),(45,.580),(51,.555),(62,.531),(77,.511),(95,.494),(114,.480)],.038,'34407e','1d2450'); s.collar(.669,.694,'f7f4ee',r=.0525,h=.015,th=.0056); return s
 def youyou2():
     s=youyou(); x0=s.x0; P=s.cen; X=P[:,0]-x0; c=s.col; red=(c[:,0]>.42)&(c[:,1]<c[:,0]*.42)&(c[:,2]<c[:,0]*.42); jean=(c[:,2]>c[:,0]*1.0)&(P[:,1]<.56); bag=(P[:,2]<-.022)&~red&(np.abs(X)<.19)&(P[:,1]<.862)&~jean
@@ -148,7 +148,7 @@ def youyou2():
     hd=[(0,.0790,.8080,.0120,.0140,.0940,.7880),(18,.0810,.8145,.0160,.0170,.0970,.7920),(36,.0830,.8275,.0200,.0210,.0990,.7980),(55,.0845,.8405,.0220,.0230,.1010,.8040),(80,.0860,.8535,.0240,.0260,.1020,.8080),(110,.0910,.8645,.0210,.0290,.1000,.8070),(145,.0990,.8730,.0200,.0480,.0960,.7860),(180,.1030,.8775,.0250,.0760,.0910,.7620)]
     s.kill(bag&(P[:,1]>.836)); relight(s,lambda P_,N,c_,L:(L==CLO)&(P_[:,2]<-.024)&(np.abs(P_[:,0]-x0)<.19)&(P_[:,1]>.50)&(P_[:,1]<.86)&~((c_[:,2]>c_[:,0]*.9))&~((luma(c_)<.30)&(sat(c_)<.55)),lambda P_:np.tile(hx('a1762f'),(len(P_),1)),h=.010,lo=.5,knee=.94)
     hoodie(s,(.815,.185,.095),sec,slv,hd,.5325,.301,pocket=[(0,.632),(.062,.632),(.100,.580),(.100,.546),(0,.546)],seed=9); tuck(s,.500,.56,sel=jean)
-    s.over=front(s,s.coat); s.overW=onto(s,'coat',wb(s)); s.decal(compass(),circle,x0,.720,.0215,lift=.0018); cords(s,[(.0320,.806),(.0335,.782),(.0350,.740)],'fff1d6','8a5a34',.7485); s.over=None
+    s.over=front(s,s.coat); s.overW=onto(s,'coat',wb(s)); s.decal(compass(),circle,x0,.720,.0215,lift=.0036); cords(s,[(.0320,.806),(.0335,.782),(.0350,.740)],'fff1d6','8a5a34',.7485); s.over=None
     straps_new(s,[(42,.815),(40.5,.801),(40,.783),(41.5,.760),(44.5,.735),(50,.710),(61,.686),(77,.664),(95,.646),(114,.630)],.039,'ab7c30','5a4030'); return s
 def hprof(chin,rows):
     "帽兜剖面，高度都相对下巴写"
@@ -166,9 +166,9 @@ def jiaxun2():
     hoodie(s,'466c38',sec,slv,hd,.6255,.3545,cut=cut,tee=('f5f1ea',.0095,[(.572,.131,.091,.045),(.598,.133,.093,.046),(.606,.129,.092,.046)]),seed=5,sr=.055,slvc=('efe6d8',.168),lines=[((.088,.742),(.112,.690),.0030,'2c2326')]); tuck(s,.574,.62,gap=.010,sel=pants)
     ed=lambda y:np.interp(y,[.59,.66,.76,.86,.95,1.02],[.073,.066,.054,.044,.041,.037]); s.over=front(s,s.coat); s.overW=onto(s,'coat',wb(s))
     for sg in(1,-1): s.ribbon([(x0+sg*(ed(y)+.0035),y) for y in(.930,.86,.76,.68,.611)],.0125,.0030,zipper('e2a531',70),dens=1.1)
-    s.over=front(s,s.tee); s.overW=onto(s,'tee',wb(s)); s.decal(bear('a5632f',clover=True),bearshape,x0,.835,.031,lift=.0016); s.over=None
+    s.over=front(s,s.tee); s.overW=onto(s,'tee',wb(s)); s.decal(bear('a5632f',clover=True),bearshape,x0,.835,.031,lift=.0036); s.over=None
     s.collar(.962,.988,'f5f1ea',r=.0462,h=.015,th=.0056,W=s.r.mix(lambda P:dict(Neck=.6+0*P[:,0],Spine2=.4*ss(.99,.96,P[:,1])+1e-3)))
-    straps_new(s,[(42,.938),(40.5,.920),(40.5,.896),(42,.866),(45,.836),(51,.806),(62,.777),(77,.750),(95,.728),(114,.710)],.042,'3f3034','d2952c'); return s
+    straps_new(s,[(43,.926),(42,.913),(41.5,.894),(42,.866),(45,.836),(51,.806),(62,.777),(77,.750),(95,.728),(114,.710)],.042,'3f3034','d2952c'); return s
 def paipai2():
     s=paipai(); x0=s.x0; P=s.cen; X=P[:,0]-x0; c=s.col; pink=(c[:,0]-c[:,1]>.2)&(c[:,2]>c[:,1]*.92); hairy=(c[:,0]>c[:,1]*1.85)&(luma(c)<.36)&~pink; pants=pink&(P[:,1]<.612); bag=(P[:,2]<-.034)&~pink&(np.abs(X)<.205)&(P[:,1]>.48)&((P[:,1]<.862)|((P[:,2]<-.078)&(np.abs(X)<.088)&(P[:,1]<.91)))&~((luma(c)>.66)&(sat(c)<.25))
     undress(s,tuple(q for q in PATCH if q!='cord')+('collar','pull','bagplug'),((s.lab!=SKN)&(s.lab!=HAIR)&(P[:,1]>.5935)&(P[:,1]<1.02)&(np.abs(X)<.42)&~bag&~hairy)|((s.lab==SKN)&(P[:,1]<.936)&(np.abs(X)<.372)&(P[:,1]>.7))|(pink&(P[:,1]>.614)&(s.lab!=HAIR))|((s.lab==HAIR)&~hairy&(P[:,1]>.86)&(P[:,1]<.985)&(s.rr<.135)&(s.cen[:,2]>-.03)&(luma(c)>.36))); neckcone(s,.895,.950,.0390); s.crumbs(A=2.5e-4)
@@ -197,5 +197,5 @@ def hanhan2():
     tuck(s,.714,.775,gap=.008,sel=pants); s.over=front(s,s.coat); s.overW=onto(s,'coat',wb(s)); s.ribbon([(x0,1.006),(x0,.93),(x0,.82),(x0,.716)],.0115,.0028,zipper('a765c8',56,'eadcf4'),dens=1.2,name='zip')
     p_,n_=s.over(np.array([x0,x0]),np.array([.997,.978]),.0044); B_=S(); B_.box(p_[0]-[x0,0,0],(.0066,.0066,.0032),.0022).box(p_[1]-[x0,-.001,-.0012],(.0044,.0135,.0017),.0015); fil(s,B_,p_.min(0)-.02,p_.max(0)+.02,.0015,260,lambda q:(np.tile(hx('c9c6d2'),(len(q.P),1)),.42),s.overW,name='pull',dens=1.2,ao=.3)
     cords(s,[(.0455,1.022),(.0475,1.000),(.0495,.958)],'f2e6fa','5a5766',.968); s.over=None; s.collar(1.069,1.098,'f3f1ee',r=.0505,h=.015,th=.0056)
-    straps_new(s,[(38,1.040),(37,1.020),(37,.985),(39,.950),(43,.915),(50,.882),(62,.852),(78,.828),(95,.808),(114,.792)],.045,'3f3e4a','25242c'); return s
+    straps_new(s,[(38.5,1.016),(38,1.003),(37.5,.982),(39,.950),(43,.915),(50,.882),(62,.852),(78,.828),(95,.808),(114,.792)],.045,'3f3e4a','25242c',hug=.0088); return s
 ALL.update(oudi=oudi2,jiashuo=jiashuo2,youyou=youyou2,jiaxun=jiaxun2,paipai=paipai2,hanhan=hanhan2)
