@@ -13,14 +13,14 @@ const BASE = 'audio/ch3/', WHO: Partial<Record<CharId, string>> = { hanhan: 'hh'
 export class Ch3Audio {
   private ac: AudioContext | null = null; private master!: GainNode; private mus!: GainNode; private amb!: GainNode; private fx!: GainNode; private idx: Idx | null = null; private pcm: Int16Array | null = null;
   private bufs = new Map<string, AudioBuffer>(); private songs = new Map<string, Promise<AudioBuffer | null>>(); private cur: { name: Track; g: GainNode; next: number; src: AudioBufferSourceNode[] } | null = null;
-  private loops = new Map<string, GainNode>(); private dead = false; private wake = () => { if (this.ac?.state === 'suspended') void this.ac.resume(); }; private poll = 0; private on = { mus: true, fx: true }; private stepD = 0; private last = { x: 0, z: 0 };
+  private loops = new Map<string, GainNode>(); private dead = false; private wake = () => { if (this.ac?.state === 'suspended') void this.ac.resume(); }; private hide = () => { if (this.ac) void (document.hidden ? this.ac.suspend() : this.ac.resume()); }; // 切到别的页面就停声 private poll = 0; private on = { mus: true, fx: true }; private stepD = 0; private last = { x: 0, z: 0 };
   /** 测试用：放过的音效、曲子 */
   log: string[] = []; missing: string[] = [];
   constructor(private P: Ch3Play) {
     this.voice();
     if (new URLSearchParams(location.search).get('music') === '0') return;
     try { const ac = this.ac = new (window.AudioContext || (window as any).webkitAudioContext)(), G = (v: number, to: AudioNode) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; }; this.master = G(1, ac.destination); this.mus = G(0, this.master); this.amb = G(0, this.master); this.fx = G(0.9, this.master); } catch { this.ac = null; return; }
-    addEventListener('pointerdown', this.wake); addEventListener('keydown', this.wake); this.wake(); (window as any).__qhdOwnMusic = true; void this.load();
+    addEventListener('pointerdown', this.wake); addEventListener('keydown', this.wake); document.addEventListener('visibilitychange', this.hide); this.wake(); (window as any).__qhdOwnMusic = true; void this.load();
   }
   private async load() {
     try { const [i, b] = await Promise.all([fetch(BASE + 'index.json').then((r) => r.json()), fetch(BASE + 'sfx.wasm').then((r) => r.arrayBuffer())]); if (this.dead) return; this.idx = i as Idx; this.pcm = new Int16Array(b); this.song('night'); } catch (e) { console.warn('第三章的声音没加载到', e); }
@@ -67,5 +67,5 @@ export class Ch3Audio {
     { // 脚步：走一步响一下，草地、木板、石板不一样
       const p = P.local(), d = Math.hypot(p.x - this.last.x, p.z - this.last.z), v = d / Math.max(dt, 1e-3); this.last = { x: p.x, z: p.z }; if (P.boat.riding || d > 1.2 || v < 0.5) this.stepD = Math.min(this.stepD, 0.4); else if ((this.stepD += d) > (v > 3.4 ? 0.98 : 0.66)) { this.stepD = 0; const wood = p.z > -2.1 && p.z < 16 && p.x < 16; this.sfx(P.maze.inside ? 'step_s' : wood ? 'step_w' : 'step_g', { vol: v > 3.4 ? 0.34 : 0.22 }); } }
   }
-  dispose() { this.dead = true; removeEventListener('pointerdown', this.wake); removeEventListener('keydown', this.wake); if (this.ac) { (window as any).__qhdOwnMusic = false; void this.ac.close(); } this.ac = null; this.bufs.clear(); this.songs.clear(); this.loops.clear(); this.pcm = null; }
+  dispose() { this.dead = true; removeEventListener('pointerdown', this.wake); removeEventListener('keydown', this.wake); document.removeEventListener('visibilitychange', this.hide); if (this.ac) { (window as any).__qhdOwnMusic = false; void this.ac.close(); } this.ac = null; this.bufs.clear(); this.songs.clear(); this.loops.clear(); this.pcm = null; }
 }
