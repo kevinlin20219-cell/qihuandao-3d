@@ -11,7 +11,7 @@ import { sitDrop } from './ch3_pose';
 
 const SEAT_AT: Record<Seat, [number, number]> = { front: [0, 1.25], back: [0, -1.25], left: [-0.62, 0], right: [0.62, 0] }; // 右、前
 const SEAT_NAME: Record<Seat, string> = { front: '船头', back: '船尾', left: '左边', right: '右边' };
-const WISH: Partial<Record<CharId, string>> = { jiaxun: '想坐船头，看大鱼', tangtuan: '要划桨，坐船尾', paipai: '想坐旁边，扶着船', hanhan: '坐另一边，陪派派' };
+const WISH: Partial<Record<CharId, string>> = { jiaxun: '想坐船头', tangtuan: '想坐船尾', paipai: '想坐旁边', hanhan: '想陪派派' };
 const BEAT = 0.9, WORDS = ['3', '2', '停'];
 interface Ride { d: number; u: number; v: number; k: number; phase: 'row' | 'call' | 'push' | 'wait'; t: number; beat: number; bump: number; told: boolean }
 export class Boat implements Part {

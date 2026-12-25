@@ -383,4 +383,4 @@ body.ui2 .qpanel .seats button.has{background:#e6f3dc;box-shadow:0 0 0 3px var(-
 #hold2.gg.rest{color:var(--river3)}
 #hold2.gg.rest .bar{background:#cfe3e2;border-color:var(--river3)} #hold2.gg.rest .bar i{background:repeating-linear-gradient(115deg,var(--river) 0 9px,#6fb6c4 9px 18px)}
 .qpanel .fig.big svg{max-height:calc(226px*var(--u))}
-body.ui2.panel #hold2,body.ui2:has(.qveil) :is(.qtools,#hold2){visibility:hidden}
+body.ui2.panel :is(#hold2,#cd),body.ui2:has(.qveil) :is(.qtools,#hold2){visibility:hidden}

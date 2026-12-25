@@ -16,7 +16,7 @@ export function levelSvg(i: number, w = 250) {
 const LEVEL_SEE = ['水从细管流进大盆，一样高就停了。', '水从大盆流进细管，一样高就停了。', '一点也没流。水面本来就一样高。'];
 
 // ---------- 实验二 ----------
-export const SPROUT_TRY = ['干土', '湿土', '湿土，盖黑罩子', '泡在水底'];
+export const SPROUT_TRY = ['干土', '湿土', '湿土盖罩子', '泡在水底'];
 export const SPROUT_GUESS = ['会发芽', '不会发芽'];
 export const SPROUT_CONCL = ['水越多，发芽越快', '没有光，就不能发芽', '要有水，也要有空气。没有光也能发芽'];
 const SPROUT_SEE = ['没有发芽。它没有喝到水。', '发芽了！长出了两片小叶子。', '也发芽了！就是颜色有点黄。', '没有发芽。水底没有空气，它喘不过气。'];
