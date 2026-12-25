@@ -2,7 +2,7 @@
 // 只管外观：碰撞、坐标、流程一律不动。网址带 ?ch4art=0（或没有美术资源）时就是原来的灰盒。
 import * as THREE from 'three';
 import type { Ch4Play } from './chapter4_play';
-import { BED, BELLY, BUTTON, CABIN, CATCH, DIAL, DRAIN, FLOWERS, GAP, GAUGE, NURSERY, SHADE, STONE, TABLE1, TABLE2, TRAYS, UP_Y, VALVE_D, VALVE_U, WALK } from './ch4_layout';
+import { BED, BELLY, BUTTON, PLANTERS, CABIN, CATCH, DIAL, DRAIN, FLOWERS, GAP, GAUGE, NURSERY, SHADE, STONE, TABLE1, TABLE2, TRAYS, UP_Y, VALVE_D, VALVE_U, WALK } from './ch4_layout';
 import { Ch4World } from './ch4_world';
 import { Ch4Fx, SUN4 } from './ch4_fx';
 import { bellyLook, type BellyLook } from './ch4_belly';
@@ -15,7 +15,7 @@ export class Ch4Art {
     const a = new Ch4Art(P, base); void a.load(); return a;
   }
   ready = false; private world: Ch4World | null = null; private fx: Ch4Fx | null = null; private belly: BellyLook | null = null; private dead = false; private veil: HTMLElement | null = null; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
-  private life: THREE.Object3D | null = null; private lamps: { l: THREE.Light; k: number }[] = []; private dim = 1; private doors: THREE.Object3D[] = []; private doorK = 0; private gates: { o: THREE.Object3D; k: number; open(): boolean }[] = []; private blooms: { g: THREE.Group; face: THREE.Object3D; head: THREE.Object3D }[] = []; private bed: THREE.Object3D[] = []; private bedF = { value: 1 }; private bedP = { value: 1 }; /** 水里每个人脚下的位置（x、z），水面着色器拿来画涟漪 */ private feet = Array.from({ length: 8 }, () => new THREE.Vector3(9999, 9999, .01)); private wheels: { m: THREE.Object3D; v: number }[] = []; private boil: THREE.Mesh[] = []; private heart: THREE.Group | null = null; private face = { pupils: [] as THREE.Group[], lids: [] as THREE.Mesh[][], lash: [] as THREE.Mesh[], mouths: [] as THREE.Mesh[] }; private jets: { o: THREE.Mesh; yaw: { value: number }; arm: THREE.Object3D; sp: ReturnType<Ch4Fx['splash']> }[] = []; private beam: THREE.ShaderMaterial | null = null; private potSh: THREE.Mesh | null = null; private surge: ReturnType<Ch4Fx['surge']> | null = null; /** 环境和人物模型都到齐了（幕布揭开） */ loaded = false;
+  private life: THREE.Object3D | null = null; private lamps: { l: THREE.Light; k: number }[] = []; private dim = 1; private doors: THREE.Object3D[] = []; private doorK = 0; private gates: { o: THREE.Object3D; k: number; open(): boolean }[] = []; private blooms: { g: THREE.Group; face: THREE.Object3D; head: THREE.Object3D }[] = []; private bed: THREE.Object3D[] = []; private bedF = { value: 1 }; private bedP = { value: 1 }; /** 水里每个人脚下的位置（x、z），水面着色器拿来画涟漪 */ private feet = Array.from({ length: 8 }, () => new THREE.Vector3(9999, 9999, .01)); private wheels: { m: THREE.Object3D; v: number }[] = []; private boil: THREE.Mesh[] = []; private heart: THREE.Group | null = null; private face = { pupils: [] as THREE.Group[], lids: [] as THREE.Mesh[][], lash: [] as THREE.Mesh[], mouths: [] as THREE.Mesh[] }; private jets: { o: THREE.Mesh; yaw: { value: number }; arm: THREE.Object3D; sp: ReturnType<Ch4Fx['splash']> }[] = []; private beam: THREE.ShaderMaterial | null = null; private potSh: THREE.Mesh | null = null; private pond: THREE.ShaderMaterial | null = null; private wet: THREE.Vector3[] = []; private bedB = { value: 1 }; private bedBase: THREE.Mesh | null = null; private surge: ReturnType<Ch4Fx['surge']> | null = null; /** 环境和人物模型都到齐了（幕布揭开） */ loaded = false;
   constructor(private P: Ch4Play, private base: string) {}
 
   private cover(on: boolean) {
@@ -24,7 +24,7 @@ export class Ch4Art {
   }
   private async load() {
     const P = this.P, sh = P.sh, Q = (window as any).__qhd; this.cover(true);
-    const w = this.world = new Ch4World(this.base, { origin: sh.world(0, 0, 0), foam: [[BED[0] + .2, BED[2] + .2, .32], [BED[1] - .2, BED[2] + .2, .32], [BED[0] + .2, BED[3] - .2, .32], [BED[1] - .2, BED[3] - .2, .32], [NURSERY[0], NURSERY[1], 1.72], [DIAL[0], DIAL[1], 1.02], [VALVE_D[0], VALVE_D[1], .5], ...FLOWERS.map(([x, z]) => [x, z, .62])].map(([x, z, r]) => new THREE.Vector3(x, z, r)).concat(this.feet) });
+    this.wet = [[BED[0] + .2, BED[2] + .2, .26], [BED[1] - .2, BED[2] + .2, .26], [BED[0] + .2, BED[3] - .2, .26], [BED[1] - .2, BED[3] - .2, .26], [NURSERY[0], NURSERY[1], 1.72], [DIAL[0], DIAL[1], 1.02], [VALVE_D[0], VALVE_D[1], .5], ...FLOWERS.map(([x, z]) => [x, z, .62])].map(([x, z, r]) => new THREE.Vector3(x, z, r)).concat(this.feet); const w = this.world = new Ch4World(this.base, { origin: sh.world(0, 0, 0), foam: this.wet });
     try {
       if (!(await w.load()) || this.dead) { w.dispose(); return; }
       const fx = this.fx = new Ch4Fx(); this.belly = bellyLook(sh.world(0, 0, 0)); this.glass(w, fx); this.look();
@@ -47,7 +47,7 @@ export class Ch4Art {
       if (h.isHemisphereLight) { const g0 = h.groundColor.clone(); h.color.setHex(0xdcebe8); h.groundColor.setHex(0x74804a); h.intensity = 1.08; un.push(() => h.groundColor.copy(g0)); }
       else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 1.8; l.color.setHex(0xffdca2); l.intensity = 3.1; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); }
       this.lamps.push({ l, k: l.intensity }); un.push(() => { l.color.copy(c0); l.intensity = k0; }); });
-    if (f) { f.color.setRGB(.58, .72, .68); f.near = 12; f.far = 235; } r.toneMappingExposure = 1.17;
+    if (f) { f.color.setRGB(.50, .66, .62); f.near = 14; f.far = 235; } r.toneMappingExposure = 1.17;
   }
   /** 灰盒换成正式模型 */
   private dress(w: Ch4World, fx: Ch4Fx) {
@@ -57,7 +57,7 @@ export class Ch4Art {
     const ids = new Set([...WALK.map((r) => 'ch4_' + r.id), 'ch4_posts', 'ch4_legs', 'ch4_dome', 'ch4_ring', 'ch4_bush', 'ch4_ground', 'ch4_under_stairs', 'ch4_planter']);
     P.root.traverse((c) => { if ((ids.has(c.name) || /^ch4_edge_/.test(c.name)) && (c as THREE.Mesh).isMesh) hide(c as THREE.Mesh); }); for (const m of P.gray) if (!P.isKept(m)) hide(m);
     for (const s of sh.stairs.children) { hide(s as THREE.Mesh); put('step4', s); }
-    for (const m of sh.water) { m.material = w.waterMat!; m.receiveShadow = true; m.renderOrder = 7; }
+    { const f = (window as any).__qhd.scene.fog as THREE.Fog, pm = this.pond = fx.pond(sh.world(0, 0, 0), this.wet, PLANTERS, f ?? { color: new THREE.Color(), near: 999, far: 1000 }); for (const m of sh.water) { m.material = pm; m.receiveShadow = false; m.renderOrder = 7; } }
     // 正门两扇、拦路的藤墙
     for (const [n, x] of [['doorL', -1.5], ['doorR', 1.5]] as const) { const d = put(n, P.root, [x, 0, 36.05]); if (d) this.doors.push(d); }
     { const a = put('gateS', P.root, [14.1, 0, 2], 1, Math.PI / 2, 'leaf'), b = put('gateX', P.root, [8.05, UP_Y, -18], 1, Math.PI / 2, 'leaf'); if (a) this.gates.push({ o: a, k: 1, open: () => sh.gates.seed.open }); if (b) this.gates.push({ o: b, k: 1, open: () => sh.gates.exit.open }); }
@@ -65,7 +65,7 @@ export class Ch4Art {
     // 喷嚏花
     for (const f of [P.gate.flower, ...P.flower.flowers]) { const b = fx.bloom(f.size); b.position.y = .06 * f.size; b.children[0].castShadow = false; f.head.add(b); this.blooms.push({ g: f.g, face: b, head: f.head }); put('pot4', f.g, [0, 0, 0], 1.9 * f.size); }
     // 排水口一段
-    const cx = (BED[0] + BED[1]) / 2, cz = (BED[2] + BED[3]) / 2; put('bed4', P.root, [cx, 0, cz]); for (const [n, k] of [['bedT', 'wood'], ['bedP', 'leaf']] as const) { const o = put(n, P.root, [cx, 0, cz], 1, 0, k); if (o) { o.material = this.own(w.fader(k, k === 'leaf' ? this.bedP : this.bedF)); this.bed.push(o); } }
+    const cx = (BED[0] + BED[1]) / 2, cz = (BED[2] + BED[3]) / 2; { const o = this.bedBase = put('bed4', P.root, [cx, 0, cz]); if (o) o.material = this.own(w.fader('wood', this.bedB)); } for (const [n, k] of [['bedT', 'wood'], ['bedP', 'leaf']] as const) { const o = put(n, P.root, [cx, 0, cz], 1, 0, k); if (o) { o.material = this.own(w.fader(k, k === 'leaf' ? this.bedP : this.bedF)); this.bed.push(o); } }
     P.drain.piles.forEach((g, i) => { put('leafp4', g, [0, 0, 0], 1.35, i * 2); put('leafp4', g, [.16, .06, .1], .9, i * 2 + 2); }); put('bhead', P.drain.head); put('rack4', P.drain.rack); put('pipe4', P.drain.pipe); put('brush4', P.drain.brush); put('drain4', P.root, [DRAIN[0], 0, DRAIN[1]]); put('mark4', P.root, [CATCH[0], 0, CATCH[1]]); put('gap4', P.root, [GAP[0] + .5, UP_Y, GAP[1]]);
     // 水阀一段
     put('vstU', P.root, [VALVE_U[0], UP_Y, VALVE_U[1]]); put('wheel4', P.valves.wu); put('vstD', P.root, [VALVE_D[0], 0, VALVE_D[1]]); put('wheel4', P.valves.wd); put('dial4', P.root, [DIAL[0], 0, DIAL[1]]); put('need4', P.valves.needle); for (const i of [-1, 0, 1]) put('sock4', P.root, [DIAL[0] - Math.sin(i * 1.1) * 1.15, .24, DIAL[1] - Math.cos(i * 1.1) * 1.15]);
@@ -118,7 +118,7 @@ export class Ch4Art {
     // 肚子里暗下来，甲溯身上的光也跟着变暖变暗
     const want = inside ? .42 : 1; if (this.dim !== want) { this.dim = want; for (const x of this.lamps) x.l.intensity = x.k * want; }
     if (inside) { const sing = P.robot.songT < 4 ? 1 : 0; this.belly?.tick(t, sing); if (this.heart) { const b = Math.max(0, Math.sin(t * (sing ? 5.2 : 11))) ** 6 * .16; this.heart.scale.setScalar(.82 * (1 + b)); } for (const g of this.wheels) g.m.rotation.z += dt * g.v * (sing ? .7 : 3.4); this.boil.forEach((n, i) => { const a = (sing ? .5 : -1.0) + Math.sin(t * 7 + i) * .10; n.rotation.z = a; n.position.x = BELLY[0] + i * CABIN + 6.72 - Math.sin(a) * .06; n.position.y = 1.62 + Math.cos(a) * .06; }); return; }
-    w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, P.sh.waterY); fx.update(dt, P.seeds.light); this.surge?.set(P.gate.waveT); for (const m of P.sh.water) m.visible = P.sh.waterY > .02 && s.stage !== 'gate';
+    w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, P.sh.waterY); fx.update(dt, P.seeds.light); this.surge?.set(P.gate.waveT); for (const m of P.sh.water) m.visible = P.sh.waterY > .02 && s.stage !== 'gate'; if (this.pond) this.pond.uniforms.uDep.value = Math.max(.15, P.sh.waterY / .28);
     // 门往里推开；藤墙让开时缩下去
     this.doorK += ((P.sh.gates.door.open ? 1 : 0) - this.doorK) * Math.min(1, dt * 2.6); this.doors.forEach((d, i) => { d.rotation.y = (i ? -1 : 1) * this.doorK * 1.75; }); for (const g of this.gates) { g.k += ((g.open() ? 0 : 1) - g.k) * Math.min(1, dt * 2.2); g.o.visible = g.k > .03; g.o.scale.set(1, g.k, 1); }
     // 花脸慢慢转向镜头这一边
@@ -132,7 +132,7 @@ export class Ch4Art {
     { const q = P.seeds.plant, on = q.visible && Math.hypot(q.position.x - NURSERY[0], q.position.z - NURSERY[1]) < .5; if (this.potSh) this.potSh.visible = on; }
     if (this.beam) this.beam.uniforms.uK.value = P.seeds.light;
     // 甲溯钻进花台底下时，台面和花淡成半透明；镜头自己钻进花台里时全部让开
-    { const m = P.drain.slab, c = (window as any).__qhd.camera.position as THREE.Vector3, O = P.sh.world(0, 0, 0), cx = c.x - O.x, cz = c.z - O.z, inn = cx > BED[0] - .7 && cx < BED[1] + .7 && cz > BED[2] - .7 && cz < BED[3] + .7 && c.y < 2.9, under = m.opacity < .75; m.visible = P.drain.bush.visible = false; const k = Math.min(1, dt * 7); this.bedF.value += ((inn ? 0 : under ? .30 : 1) - this.bedF.value) * k; this.bedP.value += ((inn || under ? 0 : 1) - this.bedP.value) * k; this.bed.forEach((o, i) => { const v = (i ? this.bedP : this.bedF).value; o.visible = v > .02; ((o as THREE.Mesh).material as THREE.Material).depthWrite = v > .97; o.renderOrder = v > .97 ? 0 : 12; }); }
+    { const m = P.drain.slab, c = (window as any).__qhd.camera.position as THREE.Vector3, O = P.sh.world(0, 0, 0), cx = c.x - O.x, cz = c.z - O.z, inn = cx > BED[0] - .7 && cx < BED[1] + .7 && cz > BED[2] - .7 && cz < BED[3] + .7 && c.y < 2.9, under = m.opacity < .75; m.visible = P.drain.bush.visible = false; const k = Math.min(1, dt * 7); this.bedF.value += ((inn ? 0 : under ? .30 : 1) - this.bedF.value) * k; this.bedP.value += ((inn || under ? 0 : 1) - this.bedP.value) * k; this.bedB.value += ((inn ? 0 : 1) - this.bedB.value) * k; if (this.bedBase) { const v = this.bedB.value, q = this.bedBase; q.visible = v > .02; (q.material as THREE.Material).depthWrite = v > .97; q.renderOrder = v > .97 ? 0 : 12; } this.bed.forEach((o, i) => { const v = (i ? this.bedP : this.bedF).value; o.visible = v > .02; ((o as THREE.Mesh).material as THREE.Material).depthWrite = v > .97; o.renderOrder = v > .97 ? 0 : 12; }); }
     { const O = P.sh.world(0, 0, 0), wet = P.sh.waterY > .02; let i = 0; for (const a of Object.values(P.g.actors)) { if (i >= 8) break; const x = a.pos.x - O.x, z = a.pos.z - O.z, on = wet && a.pos.y < .5 && x > -11 && x < 24 && z > -9 && z < 24; this.feet[i++].set(on ? x : 9999, on ? z : 9999, .01); } while (i < 8) this.feet[i++].set(9999, 9999, .01); }
   }
   dispose() { this.dead = true; if (this.life) this.life.visible = true; this.cover(false); for (const f of this.un.reverse()) f(); this.un = []; this.fx?.dispose(); this.belly?.dispose(); this.world?.dispose(); this.world = this.fx = this.belly = null; for (const r of this.res) r.dispose(); this.res = []; }

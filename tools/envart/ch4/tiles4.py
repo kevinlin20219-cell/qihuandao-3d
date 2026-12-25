@@ -11,6 +11,9 @@ for q in((0,0,1,1),(1,0,1,1),(1,1,1,1),(3,1,1,1),(2,1,1,1),(0,1,1,2)): tone(*q,(
 def clear(x,y,w,h): im[y:y+h,x:x+w]=0; al[y:y+h,x:x+w]=0
 clear(2*CL,0,CL,CL); clear(CL,2*CL,2*CL,CL); clear(3*CL,3*CL+256,CL,160)
 r=np.random.default_rng(41)
+def soft(x,y,w,h,k,sg):  # 叶脉太硬：和自己的模糊版混一混（只在叶子里头混，不碰透明边）
+  g=np.s_[y:y+h,x:x+w]; A_=al[g][...,None]; B_=cv2.GaussianBlur(im[g]*A_,(0,0),sg)/np.maximum(cv2.GaussianBlur(al[g],(0,0),sg)[...,None],.05); im[g]=np.where(A_>.02,im[g]*(1-k)+np.clip(B_,0,1)*k,im[g])
+soft(2*CL,CL,CL,CL,.55,7)
 # ---- 彩叶（2,0）：玫红、紫、镶黄绿边的一团大叶子 ----
 q_=np.random.default_rng(71)
 for L in range(4):
@@ -46,6 +49,7 @@ for k in range(34):
   for sg in(-1,1): leaf(96,y,-np.pi/2+sg*(1.12-.55*t_),L_+16,13*(1-.4*t_)+3,hexc(['#5f9a3e','#78b04a','#4f8636'][k%3])*(.85+.3*t_)*(1.06 if sg<0 else .92),ox,oy,bend=sg*.45,rib=False,tip=1.2)
 poly([(92.5,512),(99.5,512),(97,16),(95,16)],hexc('#b1b968'),ox,oy)
 # ---- 四朵小花（128×128）：朱槿红、天堂鸟橙、紫蝴蝶兰、白栀子 ----
+soft(2*CL+192,2*CL,192,512,.45,6)
 ox=2*CL+384
 for k,(a,c,d,n,w) in enumerate((('#e2453a','#ffd860','#b02a2a',5,.95),('#ff9a2e','#5a48a8','#e06a1a',6,.5),('#c06ae0','#fff0a0','#8a3ab8',5,.85),('#fff8ea','#f2c84a','#e8dcc0',6,.7))):
   bloom(64,64+128*k,60,n,a,c,ox,oy,w=w,ph=k,dark=.84); [poly([(64+np.cos(q)*8,64+128*k+np.sin(q)*8),(64+np.cos(q+.12)*34,64+128*k+np.sin(q+.12)*34),(64+np.cos(q-.12)*34,64+128*k+np.sin(q-.12)*34)],hexc(d),ox,oy,.5) for q in np.arange(n)*6.283/n+k]

@@ -58,7 +58,7 @@ export class Drain implements Part {
     this.piles.forEach((g, i) => { g.visible = !past && !s.piles.includes(i); }); this.head.visible = !past && !s.head; this.head.rotation.y += dt;
     this.rack.rotation.z = s.pipe > 0 || past ? -0.12 : 0.35 + this.lift * 0.25;
     const m = this.pipe; m.visible = !past && s.pipe < 3; m.rotation.set(0, 0, 0); if (s.pipe === 0) { m.position.set(RACK[0] + 0.45, UP_Y + 0.12, RACK[1]); m.rotation.x = Math.PI / 2; } else if (s.pipe === 1) { const a = P.g.actors.tangtuan, q = P.local(a); m.position.set(q.x + Math.cos(a.yaw) * 0.35, q.y + 1.1, q.z - Math.sin(a.yaw) * 0.35); m.rotation.set(Math.PI / 2 - 0.35, a.yaw, 0, 'YXZ'); } else m.position.set((GAP[0] + CATCH[0]) / 2 + 1.3, 1.9, GAP[1]);
-    this.poke = Math.max(0, this.poke - dt); this.brush.visible = !past && this.tool && P.dist(DRAIN) < 2.6 && P.team === 'down'; this.brush.position.set(DRAIN[0], 0.35 - Math.sin((this.poke / 0.45) * Math.PI) * 0.5, DRAIN[1]);
+    this.poke = Math.max(0, this.poke - dt); this.brush.visible = !past && this.tool && P.dist(DRAIN) < 2.6 && P.team === 'down'; { const q = P.local(P.g.leader), dx = q.x - DRAIN[0], dz = q.z - DRAIN[1], d = Math.max(0.3, Math.hypot(dx, dz)), v = new THREE.Vector3(dx / d * Math.max(0.25, d - 0.22), 0.86, dz / d * Math.max(0.25, d - 0.22)).normalize(), in_ = 0.12 - Math.sin((this.poke / 0.45) * Math.PI) * 0.4; this.brush.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); this.brush.position.set(DRAIN[0], 0.1, DRAIN[1]).addScaledVector(v, in_); }
   }
   step(): Step {
     const s = this.P.s, low = !this.leavesDone || !s.head; if (this.tool && !low) return 'brush';
