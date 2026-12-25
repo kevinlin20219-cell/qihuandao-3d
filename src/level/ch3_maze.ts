@@ -1,6 +1,7 @@
 // S7：灯塔底座的小迷宫（用户 12-25 要求加难：6 个岔口、4 条死路、3 处齿轮、2 扇转门、1 扇小门）。每修好一处齿轮，转门就转到另一边，路会变，哥哥要重新看图。
 // 甲寻在窗外看图放箭头，甲溯在里面照着爬，只看得清身边一小块。
 import * as THREE from 'three';
+import { GEAR, type Task } from '../ui2/ui2';
 import { LAKE, type Ch3Play } from './chapter3_play';
 import { CELL, LANDING, MAZE_AT, TOWER, WINDOW, type XZ } from './ch3_layout';
 import type { Dir, Part, Step } from './ch3_state';
@@ -12,7 +13,8 @@ export const FORKS: { c: number; r: number; opts: Dir[] }[] = [{ c: 5, r: 7, opt
 /** 转门：a = 齿轮修好前挡住的格子，b = 修好后挡住的格子，by = 由第几处齿轮带动 */
 const TURN: { a: XZ; b: XZ; by: number }[] = [{ a: [7, 6], b: [8, 7], by: 0 }, { a: [6, 1], b: [8, 1], by: 1 }];
 const GEARS: XZ[] = [[1, 3], [11, 7], [1, 1]], DOOR: XZ = [3, 3], START: XZ = [5, 9], DEAD: XZ[] = [[1, 9], [11, 9], [9, 3], [11, 3]];
-const NAME: Record<Dir, string> = { L: '← 左', R: '右 →', U: '↑ 上', D: '↓ 下' }, ANG: Record<Dir, number> = { U: 0, L: Math.PI / 2, D: Math.PI, R: -Math.PI / 2 };
+const ARW = (d: Dir) => `<svg class="arw" viewBox="0 0 24 24" style="transform:rotate(${{ U: 0, R: 90, D: 180, L: 270 }[d]}deg)"><path d="M12 2l9 10h-5.500v10h-7V12H3z" fill="currentColor"/></svg>`;
+const NAME: Record<Dir, string> = { L: '左', R: '右', U: '上', D: '下' }, ANG: Record<Dir, number> = { U: 0, L: Math.PI / 2, D: Math.PI, R: -Math.PI / 2 };
 export const cellAt = (c: number, r: number): XZ => [MAZE_AT[0] + (c - CC) * CELL, MAZE_AT[1] + (r - CR) * CELL];
 export class Maze implements Part {
   stages: Part['stages'] = ['maze'];
@@ -47,9 +49,9 @@ export class Maze implements Part {
   map(msg = '') {
     const P = this.P, s = P.s, u = 24, jd = this.at, X = (c: number) => c * u + u / 2; if (this.inside) { this.leaveRoom(); } if (P.g.active !== 'jiaxun') P.sw('jiaxun');
     const arrow = (f: (typeof FORKS)[number], d: Dir) => { const a = { U: 0, R: 90, D: 180, L: 270 }[d]; return `<g transform="translate(${X(f.c)} ${X(f.r)}) rotate(${a})"><path d="M0 -11 L7 3 H2.5 V10 H-2.5 V3 H-7Z" fill="#2f9a4a"/></g>`; };
-    const svg = `<svg viewBox="0 0 ${13 * u} ${11 * u}" width="100%" style="max-width:420px"><rect width="${13 * u}" height="${11 * u}" rx="8" fill="#5a4630"/>${this.fc.map(([c, r]) => `<rect x="${c * u}" y="${r * u}" width="${u}" height="${u}" fill="#f0e2bf"/>`).join('')}${this.shut().map(([c, r]) => `<rect x="${c * u + 2}" y="${r * u + 2}" width="${u - 4}" height="${u - 4}" rx="3" fill="#c8552a"/><path d="M${c * u + 7} ${r * u + 7} l10 10 m0 -10 l-10 10" stroke="#fff" stroke-width="2.5"/>`).join('')}${GEARS.map(([c, r], i) => `<text x="${X(c)}" y="${X(r) + 7}" font-size="20" text-anchor="middle" fill="${s.gears[i] ? '#2f9a4a' : '#b0601a'}">${s.gears[i] ? '✓' : '⚙'}</text>`).join('')}<rect x="${DOOR[0] * u + 1}" y="${DOOR[1] * u + 3}" width="5" height="${u - 6}" fill="#3a9ad8"/><text x="${X(DOOR[0]) + 4}" y="${X(DOOR[1]) + 4}" font-size="11" text-anchor="middle" fill="#1a5a8a">门</text>${FORKS.map((f, i) => (s.arrows[i] ? arrow(f, s.arrows[i]!) : `<circle cx="${X(f.c)}" cy="${X(f.r)}" r="9" fill="#fffaf0" stroke="#7a5a32"/><text x="${X(f.c)}" y="${X(f.r) + 4}" font-size="12" text-anchor="middle">${i + 1}</text>`)).join('')}<circle cx="${X(jd[0])}" cy="${X(jd[1])}" r="5" fill="#4f9ea0" stroke="#fff" stroke-width="2"/></svg>`;
-    P.panel('窗子里的图（甲寻）', `<p>${msg || '甲溯（青色圆点）在里面看不见这张图。在岔口给他放箭头，带他去修三处齿轮 ⚙。<b>红色的是转门，过不去；每修好一处齿轮，转门就会转到另一边。</b>'}</p><div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center"><div style="flex:1 1 290px;max-width:340px">${svg}</div><div>` + FORKS.map((f, i) => `<p style="margin:5px 0">${i + 1} 号 ${f.opts.map((d) => `<button data-a="a${i}${d}" ${s.arrows[i] === d ? 'class="on"' : ''}>${NAME[d]}</button>`).join(' ')}</p>`).join('') + '</div></div><p><button data-a="in">换甲溯去爬 →</button> <button data-a="close">先不爬</button></p>',
-      { ...Object.fromEntries(FORKS.flatMap((f, i) => f.opts.map((d) => ['a' + i + d, () => { s.arrows[i] = s.arrows[i] === d ? null : d; P.sfx('tick'); P.save(); P.progress(); this.map(); }]))), in: () => { P.closePanel(); this.enter(); }, close: () => { P.closePanel(); this.rejoin(); } });
+    const svg = `<svg viewBox="0 0 ${13 * u} ${11 * u}" width="100%" style="max-width:420px"><rect width="${13 * u}" height="${11 * u}" rx="8" fill="#5a4630"/>${this.fc.map(([c, r]) => `<rect x="${c * u}" y="${r * u}" width="${u}" height="${u}" fill="#f0e2bf"/>`).join('')}${this.shut().map(([c, r]) => `<rect x="${c * u + 2}" y="${r * u + 2}" width="${u - 4}" height="${u - 4}" rx="3" fill="#c8552a"/><path d="M${c * u + 7} ${r * u + 7} l10 10 m0 -10 l-10 10" stroke="#fff" stroke-width="2.5"/>`).join('')}${GEARS.map(([c, r], i) => `<g transform="translate(${X(c) - 11} ${X(r) - 11}) scale(.92)" style="color:${s.gears[i] ? '#2f7a40' : '#b0601a'};--id:#f0e2bf">${s.gears[i] ? '<circle cx="12" cy="12" r="11" fill="#2f7a40"/><path d="M6 12.500l4 4 8-8.500" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>' : GEAR}</g>`).join('')}<rect x="${DOOR[0] * u + 1}" y="${DOOR[1] * u + 3}" width="5" height="${u - 6}" fill="#3a9ad8"/><text x="${X(DOOR[0]) + 4}" y="${X(DOOR[1]) + 4}" font-size="11" text-anchor="middle" fill="#1a5a8a">门</text>${FORKS.map((f, i) => (s.arrows[i] ? arrow(f, s.arrows[i]!) : `<circle cx="${X(f.c)}" cy="${X(f.r)}" r="9" fill="#fffaf0" stroke="#7a5a32"/><text x="${X(f.c)}" y="${X(f.r) + 4}" font-size="12" text-anchor="middle">${i + 1}</text>`)).join('')}<circle cx="${X(jd[0])}" cy="${X(jd[1])}" r="5" fill="#4f9ea0" stroke="#fff" stroke-width="2"/></svg>`;
+    P.panel('甲寻看到的图', `<p class="q">${msg || '给甲溯放箭头，带他去修齿轮'}</p><div class="two"><div class="fig">${svg}</div><div class="fk">` + FORKS.map((f, i) => `<div><b>${i + 1}</b>${f.opts.map((d) => `<button data-a="a${i}${d}" aria-label="${i + 1} 号往${NAME[d]}" class="${s.arrows[i] === d ? 'on' : ''}">${ARW(d)}${NAME[d]}</button>`).join('')}</div>`).join('') + '</div></div><p class="nt2">青色圆点是甲溯。红色的门过不去，修好一处，门就会转。</p><div class="row end"><button class="alt" data-a="close">先不爬</button><button data-a="in">换甲溯去爬</button></div>',
+      { ...Object.fromEntries(FORKS.flatMap((f, i) => f.opts.map((d) => ['a' + i + d, () => { s.arrows[i] = s.arrows[i] === d ? null : d; P.sfx('tick'); P.save(); P.progress(); this.map(); }]))), in: () => { P.closePanel(); this.enter(); }, close: () => { P.closePanel(); this.rejoin(); } }, 'water');
   }
   private enter() {
     const P = this.P; this.inside = true; P.post('jiaxun', { at: WINDOW, pose: 'hold', look: TOWER }); P.setSquad(LAKE, 'jiashuo'); P.place('jiashuo', cellAt(...this.at), 0); P.g.ui.fade(false);
@@ -62,8 +64,8 @@ export class Maze implements Part {
     const P = this.P, s = P.s; if (!this.inside) return; const j = P.g.actors.jiashuo, p = P.local(j), O = P.sh.world(0, 0, 0), q = (window as any).__qhd;
     if (q) q.camOverride = { pos: [O.x + p.x, 4.25, O.z + p.z + 2.15], look: [O.x + p.x, 0.35, O.z + p.z - 0.05] }; this.light(p, t);
     const near = (c: XZ, d = 0.85) => { const w = cellAt(...c); return Math.hypot(p.x - w[0], p.z - w[1]) < d; };
-    const g = GEARS.findIndex((c, i) => !s.gears[i] && near(c)); if (g >= 0 && P.g.input.down('KeyE')) { if (Math.floor(this.hold / 0.4) !== Math.floor((this.hold + dt) / 0.4)) P.sfx('ratchet'); this.hold += dt; if (this.hold >= 2) { P.sfx('gear'); s.gears[g] = true; P.sfx(s.gears.every(Boolean) ? 'unlock' : 'rumble'); this.hold = 0; P.save(); P.progress(); const n = s.gears.filter(Boolean).length; P.now('jiashuo', '咔哒！它转起来了！', 1.8); P.then(null, n < 3 ? '（远处「轰隆」一声，有一扇门转了过去。）' : '（小门的锁「啪」地开了。）', 2.2); P.then('jiaxun', n === 3 ? '三个都好了！小门开了，我来画回来的路（按 G 换到我这里）。' : '路变了！等我重新看图、改箭头（按 G 换到我这里）。', 3.2); } } else this.hold = 0;
-    P.bar(g >= 0 ? (this.hold > 0 ? '甲溯在修齿轮' : '按住 E 修齿轮') : null, this.hold / 2);
+    const g = this.gearNear(); if (g >= 0 && P.g.input.down('KeyE')) { if (Math.floor(this.hold / 0.4) !== Math.floor((this.hold + dt) / 0.4)) P.sfx('ratchet'); this.hold += dt; if (this.hold >= 2) { P.sfx('gear'); s.gears[g] = true; P.sfx(s.gears.every(Boolean) ? 'unlock' : 'rumble'); this.hold = 0; P.save(); P.progress(); const n = s.gears.filter(Boolean).length; P.now('jiashuo', '咔哒！它转起来了！', 1.8); P.then(null, n < 3 ? '（远处「轰隆」一声，有一扇门转了过去。）' : '（小门的锁「啪」地开了。）', 2.2); P.then('jiaxun', n === 3 ? '三个都好了！小门开了，我来画回来的路（按 G 换到我这里）。' : '路变了！等我重新看图、改箭头（按 G 换到我这里）。', 3.2); } } else this.hold = 0;
+    P.bar(g >= 0 ? (this.hold > 0 ? '甲溯在修齿轮' : '按住，修好齿轮') : null, this.hold / 2, 'jiashuo', 'E', g >= 0 && !this.hold);
     this.shut().forEach((c) => { const w = cellAt(...c); if (Math.hypot(p.x - w[0], p.z - w[1]) < 1.15) P.then('jiashuo', '这里有一扇大门挡着，推不动！', 2, 'turn_' + c.join('_')); });
     const dd = DEAD.findIndex((c) => near(c)); if (dd >= 0 && this.deadNow !== dd) { P.sfx('soft'); P.now('jiaxun', '前面不通。没事，退回来一点。', 2.2); P.err(); } this.deadNow = dd;
     if (near(DOOR, 0.7)) { if (s.gears.every(Boolean)) this.done(); else P.then('jiashuo', '这里有扇小门！可是锁着……', 2, 'door_locked_' + s.gears.filter(Boolean).length); }
@@ -75,7 +77,7 @@ export class Maze implements Part {
     const P = this.P; if (this.inside || P.dist(WINDOW) > 2.4) return this.inside; const w = P.g.active;
     if (w === 'jiaxun') { P.g.ui.clearLines(); this.map(); P.progress(); } else if (w === 'jiashuo') { P.now('jiashuo', '这个洞我钻得进去！可是里面有好多岔路……哥哥先帮我看图。', 2.8); } else { P.now(w, '窗子里能看见里面的路，弯弯绕绕的。甲寻最会看这种图。', 2.6); P.err(); } return true;
   }
-  g() { if (!this.inside) return false; this.map('改好箭头，再换甲溯接着爬。他还在原来的地方。'); return true; }
+  g() { if (!this.inside) return false; this.map('改好箭头，甲溯接着爬'); return true; }
   q() { if (this.inside) { this.P.now('jiashuo', '看到齿轮就按住 E，我会修！', 1.8); return true; } return false; }
   /** 现在该怎么走（第三级提示直接画好） */
   right(): (Dir | null)[] { const s = this.P.s, a = s.arrows, g = s.gears; return !g[0] ? ['L', 'U', a[2], a[3], a[4], a[5]] : !g[1] ? ['R', a[1], 'U', 'R', 'R', a[5]] : !g[2] ? ['R', a[1], 'U', 'U', a[4], 'L'] : ['R', a[1], 'U', 'L', a[4], a[5]]; }
@@ -87,8 +89,12 @@ export class Maze implements Part {
   }
   step(): Step { return this.inside ? 'crawl' : 'map'; }
   target(st: Step): XZ | null { return st === 'map' ? WINDOW : null; }
-  objective(st: Step) { const n = this.P.s.gears.filter(Boolean).length; return st === 'map' ? '修灯塔：到塔下的小窗看看里面的路' : n < 3 ? `修灯塔：照着箭头爬，把三处齿轮修好（${n}/3）` : '修灯塔：齿轮都转了，从小门出来'; }
-  keys(k: [string, string][]) { if (this.inside) k.push(['E', '修齿轮（按住）'], ['G', '换甲寻改箭头']); else k.push(['E', '看窗子']); }
+  task(st: Step): Task {
+    const P = this.P, k = P.s.gears.filter(Boolean).length, n: Task['n'] = [k, 3, '齿轮'];
+    return st === 'map' ? { title: '修好灯塔', tip: P.next('jiaxun', '到亮着的小窗前，按 [E] 看图'), n } : { title: '修好灯塔', tip: k === 3 ? '齿轮都转了，从小门出来' : this.gearNear() >= 0 ? '按住 [E]，修好它' : '照着绿箭头爬，找到齿轮', n, side: { at: '窗外', who: ['jiaxun'], text: '按 [G] 让他改箭头' } };
+  }
+  private gearNear() { const p = this.P.local(this.P.g.actors.jiashuo); return GEARS.findIndex((c, i) => { const w = cellAt(...c); return !this.P.s.gears[i] && Math.hypot(p.x - w[0], p.z - w[1]) < 0.85; }); }
+  keys(k: [string, string][]) { const P = this.P; if (this.inside) { if (this.gearNear() >= 0) k.push(['E', '修齿轮（按住）']); k.push(['G', '换甲寻改箭头']); } else if (P.dist(WINDOW) < 2.4) k.push(['E', P.g.active === 'jiaxun' ? '看图' : '看看小窗']); }
   safe(): XZ | null { return this.inside ? cellAt(...START) : LANDING; }
   dispose() { this.camOff(); this.L.dispose(); this.walls.dispose(); this.floor.dispose(); }
 }

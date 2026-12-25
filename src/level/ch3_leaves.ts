@@ -1,5 +1,6 @@
 // S4：分队救援。岸上压泵 → 浮叶按顺序一起一沉 → 甲寻拉着甲溯走两段、每段扣住止回扣 → 码头上兄弟俩一起修连接扣。
 import * as THREE from 'three';
+import type { Task } from '../ui2/ui2';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Actor } from '../actor';
 import { CHARS, type CharId } from '../data/characters';
@@ -72,11 +73,11 @@ export class Leaves implements Part {
     const P = this.P, s = P.s; if (s.stage === 'leaf') { this.clock += dt; if (this.pumpers().length) this.pumpT += dt; }
     if (s.stage === 'leaf') {
       const z = P.local(P.g.actors.jiaxun).z; if (z > -1.9 && P.local(P.g.actors.jiaxun).y > -0.1) this.reach = Math.max(this.reach, 1); if (z > 9.1) this.reach = 2;
-      const S = this.shift(); for (const id of this.pumpers()) P.posts.get(id)!.inter = S && S.who !== id ? null : 'pump'; P.bar(S ? `${CHARS[S.who].name}在压泵` : this.pumpers().length ? (this.pumpers().some((id) => P.g.actors[id].holding) ? '压泵的人在歇气……' : '正往水泵那里走……') : null, S?.frac ?? 0);
+      const S = this.shift(); for (const id of this.pumpers()) P.posts.get(id)!.inter = S && S.who !== id ? null : 'pump'; { const ps = this.pumpers(); P.bar(S ? `${CHARS[S.who].name}在压水` : ps.length ? (ps.some((id) => P.g.actors[id].holding) ? '歇一口气，马上接着压' : '正往水泵走') : null, S?.frac ?? 0, S?.who ?? ps[0] ?? null); }
     } else if (s.stage === 'latch') {
       const near = P.dist(HATCH) < 1, on = near && P.g.active === 'jiashuo' && P.g.input.down('KeyE');
       if (this.boardHeld && P.g.active === 'jiashuo' && P.dist(HATCH) < 1.2) P.direct([-21.15, 1.5, 14.0], [-19.75, .40, 11.15]); // 绕到前面看：扣子、甲溯的手、甲寻按着板子
-      if (on && this.boardHeld) { P.g.actors.jiashuo.faceTo(P.W(-19.38, 12.2)); if (Math.floor(this.fix / 0.42) !== Math.floor((this.fix + dt) / 0.42)) P.sfx('ratchet'); this.fix += dt; P.bar('甲溯在修连接扣', this.fix / 3); if (this.fix >= 3) this.fixed(); } else { if (this.fix > 0) this.fix = Math.max(0, this.fix - dt * 0.5); P.bar(this.fix > 0 ? '按住 E 继续修' : null, this.fix / 3); }
+      if (on && this.boardHeld) { P.g.actors.jiashuo.faceTo(P.W(-19.38, 12.2)); if (Math.floor(this.fix / 0.42) !== Math.floor((this.fix + dt) / 0.42)) P.sfx('ratchet'); this.fix += dt; P.bar('甲溯在修扣子', this.fix / 3, 'jiashuo', 'E'); if (this.fix >= 3) this.fixed(); } else { if (this.fix > 0) this.fix = Math.max(0, this.fix - dt * 0.5); P.bar(this.fix > 0 ? '按住，继续修' : null, this.fix / 3, 'jiashuo', 'E', true); }
       this.boardHeld = P.posts.has('jiaxun') && P.dist(BOARD, P.g.actors.jiaxun) < 0.9;
     }
   }
@@ -116,9 +117,17 @@ export class Leaves implements Part {
     if (!this.pumpers().length) return 'pump'; const j = P.g.actors.jiaxun; if (s.segs < 2 && P.dist(CATCH[s.segs], j) < 2.4) return 'catch'; return this.eye ? 'leaves' : 'eye';
   }
   target(st: Step): XZ | null { return st === 'pump' ? PUMP : st === 'catch' ? CATCH[Math.min(1, this.P.s.segs)] : st === 'board' ? BOARD : st === 'latch' ? HATCH : [LEAF_X, LEAF_Z[Math.min(1, this.P.s.segs)][0]]; }
-  objective(st: Step) {
-    const n = this.pumpers().length, s = this.P.s;
-    return { pump: '救甲寻和甲溯：到水泵那里压水，让叶子浮起来', eye: `救甲寻和甲溯（第 ${s.segs + 1}/2 段）：水泵 ${n}/2 人 · 叶子是按什么顺序浮的？`, leaves: `救甲寻和甲溯（第 ${s.segs + 1}/2 段）：看准时机，拉着甲溯走过去`, catch: '到平台了：把止回扣扣上，这一段就不沉了', board: '码头断了：板子晃得厉害，先想办法稳住', latch: '码头断了：扣子在板子下面，谁钻得进去？' }[st as 'pump'] ?? '';
+  task(st: Step): Task {
+    const P = this.P, s = P.s, ps = this.pumpers(), lake = P.team === 'lake', n: Task['n'] = [s.segs, 2, '叶子路'];
+    const side: Task['side'] = lake ? { at: '岸上', who: ps, text: ps.length ? '在压水' : '没有人压水' } : { at: '湖心', who: ['jiaxun', 'jiashuo'], text: '等叶子浮起来' };
+    const two: Task['list'] = [{ done: this.boardHeld || P.posts.has('jiaxun'), who: 'jiaxun', text: '甲寻顶住板子' }, { done: false, who: 'jiashuo', text: '甲溯修好扣子' }];
+    return ({ pump: { title: '让叶子浮起来', tip: lake ? '按 [G] 换到岸上' : P.next('tangtuan', '走到水泵旁，按 [E] 压水'), n, side }, eye: { title: '叶子按什么顺序浮？', tip: P.next('jiaxun', '按 [Q] 打开游戏眼'), n, side }, leaves: { title: '踩着叶子过湖', tip: P.next('jiaxun', '第一片浮起来，就一直往前走'), n, side },
+      catch: { title: '扣住叶子', tip: P.next('jiaxun', '走到黄色钩子旁，按 [E]'), n, side }, board: { title: '修好码头', list: two, tip: P.next('jiaxun', '走到晃动的板子旁，按 [E]') }, latch: { title: '修好码头', list: two, tip: P.next('jiashuo', '走到板子下的洞口，按住 [E]') } } as Partial<Record<Step, Task>>)[st] ?? { title: '踩着叶子过湖' };
   }
-  keys(k: [string, string][]) { const P = this.P; if (P.s.stage === 'leaf') { k.push(['G', P.team === 'shore' ? '换到湖心' : '换回岸上']); if (P.g.active === 'jiaxun') k.push(['Q', this.eye ? '收起游戏眼' : '游戏眼']); k.push(['E', P.team === 'shore' ? '压泵' : '扣止回扣']); } else k.push(['E', P.g.active === 'jiashuo' ? '修（按住）' : '顶住板子']); }
+  keys(k: [string, string][]) {
+    const P = this.P, s = P.s, w = P.g.active;
+    if (s.stage === 'latch') { const b = P.dist(BOARD), h = P.dist(HATCH); if (Math.min(b, h) < 1.2) k.push(['E', b < h ? (w === 'jiaxun' ? '顶住板子' : '看看板子') : w === 'jiashuo' ? '修扣子（按住）' : '看看洞口']); return; }
+    k.push(['G', P.team === 'shore' ? '换到湖心' : '换到岸上']); if (w === 'jiaxun') k.push(['Q', this.eye ? '收起游戏眼' : '游戏眼']);
+    if (P.team === 'shore' ? P.dist(PUMP) < 2.8 : s.segs < 2 && P.dist(CATCH[s.segs]) < 1.7) k.push(['E', P.team === 'lake' ? '扣住叶子' : P.posts.has(w) ? '歇一会儿' : '压水']);
+  }
 }

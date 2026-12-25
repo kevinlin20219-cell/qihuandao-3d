@@ -1,6 +1,7 @@
 // 第三章正式美术：把夜湖环境装进来，灰盒的地面、挡坎、方块道具全部变透明，会动的道具挂到原来的位置上。
 // 只管外观：碰撞、坐标、流程一律不动。网址带 ?ch3art=0（或没有美术资源）时就是原来的灰盒。
 import * as THREE from 'three';
+import { veil } from '../ui2/chapter_ui';
 import type { Ch3Play } from './chapter3_play';
 import { CAMPFIRE, PUMP, TABLE, TOWER, WALK } from './ch3_layout';
 import { Ch3World, L3, LIGHTS } from './ch3_world';
@@ -16,13 +17,13 @@ export class Ch3Art {
     const a = new Ch3Art(P, base); void a.load(); return a;
   }
   /** 正在入夜（遮罩还在）：剧情先不走 */
-  busy = true; ready = false; private job: Promise<unknown> | null = null; private world: Ch3World | null = null; private fx: Ch3Fx | null = null; private dead = false; private veil: HTMLElement | null = null; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
+  busy = true; ready = false; private job: Promise<unknown> | null = null; private world: Ch3World | null = null; private fx: Ch3Fx | null = null; private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
   private sq1 = 0; private sq2 = 0; /** 传球时下一盏要点的灯：一圈轻轻闪的光 */ private tgt: [number, number, number, number] | null = null; private windows: THREE.Object3D | null = null; private clasp: THREE.Object3D | null = null; private rim: THREE.DirectionalLight | null = null; private hist: number[] = []; private bn = 0; private life: THREE.Object3D | null = null; private hemi: THREE.HemisphereLight | null = null; private warm = new THREE.Color(); private gates: { o: THREE.Object3D; open(): boolean }[] = []; private stars: { m: THREE.Mesh; b: THREE.Mesh }[] = []; private yaw0: number[] = []; private shT = 0; private v = new THREE.Vector3(); private oars: { o: THREE.Object3D; s: number }[] = []; private rowT = 0; private rings: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; src: THREE.MeshStandardMaterial }[] = [];
   constructor(private P: Ch3Play, private base: string) {}
 
   private cover(on: boolean) {
-    if (on) { const d = document.createElement('div'); d.id = 'ch3veil'; d.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#2c4a78,#14264a 65%,#0a1430);transition:opacity .8s;font:700 22px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#ffe9b0;text-align:center'; d.innerHTML = '<div>✨<br>星光湖正在入夜……</div>'; document.body.appendChild(d); this.veil = d; setTimeout(() => this.cover(false), 45000); }
-    else if (this.veil) { const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
+    if (on) { this.veil = veil('ch3veil', '星光湖正在入夜……', 'night'); this.veilT = window.setTimeout(() => this.cover(false), 45000); }
+    else if (this.veil) { clearTimeout(this.veilT); const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
   }
   private async load() {
     const P = this.P, sh = P.sh, Q = (window as any).__qhd; this.cover(true);

@@ -94,7 +94,7 @@ class Bake:
         ci,cj=(q[0]-X0)/c5,(q[2]-Z0)/c5; a_=int(q[4]*2/c5)+3; i0,i1,j0,j1=max(0,int(ci)-a_),min(n,int(ci)+a_),max(0,int(cj)-a_),min(n,int(cj)+a_)
         v_,u_=np.mgrid[j0:j1,i0:i1]; dd=np.hypot(u_+.5-ci,v_+.5-cj)*c5; dep[j0:j1,i0:i1]=np.minimum(dep[j0:j1,i0:i1],np.clip(dd-q[4]*.78,0,None)*.42+.015)
     fl=np.stack([fx*127+128,fz*127+128,np.sqrt(dep/3)*255,ds(rap)*255],-1).clip(0,255).astype(np.uint8); open(s.OUT+'/flow.bin','wb').write(fl.tobytes())
-  def shade(s,blobs,spots=()):
+  def shade(s,blobs,spots=(),rects=()):
     """天光遮蔽 + 东西脚下的一团暗：blobs=[(类型,半径,强度)]，spots=[(x,z,半径,强度)]"""
     import ctypes
     src=r'''
@@ -112,6 +112,9 @@ void ao(const float*h,int n,float c,float*o){int D=16;for(int j=0;j<n;j++)for(in
         v,u=np.mgrid[j0:j1,i0:i1]; b=k*np.exp(-((u+.5-i)**2+(v+.5-j)**2)/(rr*rr)); blob[j0:j1,i0:i1]=1-(1-blob[j0:j1,i0:i1])*(1-b)
     for t,r,k in blobs: bl(s.P.get(t,[]),r,k)
     for x,z,r,k in spots: bl([[x,0,z,0,1,0]],r,k)
+    zz,xx=np.mgrid[0:m,0:m]; xx=s.X0+(xx+.5)*c1; zz=s.Z0+(zz+.5)*c1
+    for x,z,w,d,yw,fall,k in rects:   # 方的东西（木箱、船屋、水槽）脚边一圈暗：中心 x,z 宽 w 深 d 转角 yw，往外 fall 米淡完
+      u=np.abs((xx-x)*np.cos(yw)-(zz-z)*np.sin(yw))-w/2; v=np.abs((xx-x)*np.sin(yw)+(zz-z)*np.cos(yw))-d/2; q=np.hypot(np.maximum(u,0),np.maximum(v,0)); b=k*np.exp(-(q/fall)**2*2.2); blob=1-(1-blob)*(1-b)
     return np.clip(np.clip(ao,0,1)*(1-blob),.12,1)
   def maps(s,ao,ws,wr,wp):
     m=1024; gz_,gx_=np.gradient(gf(s.H,1.1),s.C); nl=np.sqrt(gx_**2+gz_**2+1); nx,nz=[cv2.resize((-g/nl).astype(np.float32),(m,m),interpolation=cv2.INTER_AREA) for g in(gx_,gz_)]

@@ -1,10 +1,15 @@
 import { CHARS, CharId } from './data/characters';
+import * as V2 from './ui2/ui2';
 
 const $ = (id: string) => document.getElementById(id)!;
 
 interface Line { who: CharId | null; text: string; dur: number; }
 
 export class UI {
+  /** 界面标准 v1（剪纸贴纸风）：先只在第二章打开（chapter2_play），用户同意后所有章节打开 */
+  v2 = false;
+  onTheme: (() => void) | null = null;
+  theme(on: boolean) { if (this.v2 === on) return; this.v2 = on; V2.theme(on); this.countEnd(); V2.shoutEnd(); for (const id of ['party', 'leaves', 'keys', 'objective']) $(id).innerHTML = ''; delete $('objective').dataset.h; this.onTheme?.(); }
   private queue: Line[] = [];
   private lineT = 0;
   private toastT = 0;
@@ -27,7 +32,10 @@ export class UI {
   }
 
   /** 任务：「标题：说明」拆成两行（粗体标题 + 说明），没有冒号就整句一行 */
+  /** 新样式的任务卡：标题 + 清单 / 一句做法 + 进度 */
+  task(t: V2.Task) { const el = $('objective'), h = V2.taskHtml(t); if (el.dataset.h === h && el.innerHTML) return; const nt = el.dataset.t !== t.title; el.dataset.h = h; el.dataset.t = t.title; el.innerHTML = h; if (nt) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
   objective(text: string) {
+    if (this.v2) { const k = text.search(/[：:]/); this.task(k > 0 && k < 16 ? { title: text.slice(0, k), tip: text.slice(k + 1) } : { title: text }); return; }
     const el = $('objective'), i = text.search(/[：:]/);
     const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
     const html = i > 0 && i < 16 ? `<span><b>${esc(text.slice(0, i))}</b>${esc(text.slice(i + 1))}</span>` : `<span>${esc(text)}</span>`;
@@ -36,6 +44,7 @@ export class UI {
 
   party(squad: CharId[], active: CharId) {
     const el = $('party');
+    if (this.v2) { V2.party(el, squad, active); return; }
     el.innerHTML = '';
     el.classList.toggle('compact', squad.length > 4);
     squad.forEach((id, i) => {
@@ -57,7 +66,8 @@ export class UI {
     }
   }
 
-  keys(list: [string, string][]) {
+  keys(list: [string, string, string?][]) {
+    if (this.v2) { const h = V2.keysHtml(list), e = $('keys'); if (e.dataset.h !== h || !e.innerHTML) { e.dataset.h = h; e.innerHTML = h; } V2.want(+(list.find((l) => l[2] && /^\d$/.test(l[2]))?.[2] ?? 0)); return; }
     // 左下角横排：当下要做的动作（第一项）高亮，换人 / 提示这类常驻操作调淡
     const always = new Set(['1 2 3', 'H', 'G']);
     const html = list.map(([k, t], i) => `<span class="${always.has(k) ? 'dim' : i === 0 ? 'main' : ''}"><kbd>${k}</kbd>${t}</span>`).join('');
@@ -78,8 +88,13 @@ export class UI {
 
   toast(text: string, dur = 3.5) { const t = $('toast'); t.textContent = text; t.hidden = false; this.toastT = dur; }
 
+  /** 新样式的限时条 */
+  timed(who: CharId | null, text: string | null, frac: number, sec: number) { V2.hold(who, text, frac, sec); }
+  /** 新样式的进度条（没有秒数）；now = 现在就按 key */
+  gauge(who: CharId | null, text: string | null, frac = 0, key = '', now = false) { V2.gauge(who, text, frac, key, now); }
   /** 持续机关的进度条（屏幕上方中间）；text = null 时隐藏 */
   hold(text: string | null, frac: number) {
+    if (this.v2) { V2.gauge(null, text, frac); return; }
     let el = document.getElementById('holdbar');
     if (!el) {
       el = document.createElement('div'); el.id = 'holdbar';
@@ -92,6 +107,8 @@ export class UI {
   }
   /** 口令倒数（用户 11-08：原来只是一行大字太简陋）：圆形口令牌，数字弹出，外圈每拍走一圈，
    *  下面三颗拍点；喊到「一」变金色并提示「现在按 E！」，外圈改为按键窗口倒计时。 */
+  /** 新样式喊口令：谁喊、喊什么、什么时候按键，一次说清 */
+  shout(o: V2.Shout, beat: number) { V2.shout(o, beat); }
   count(text: string, beat = -1, win = 0.6, low = false) {
     let el = document.getElementById('count');
     if (!el) {
@@ -140,6 +157,7 @@ export class UI {
   }
   /** 口令结束：ok 成功（绿色「好！」），miss 失败，空 = 直接收起 */
   countEnd(result?: 'ok' | 'miss') {
+    V2.shoutEnd(result);
     const el = document.getElementById('count'); if (!el) return;
     clearTimeout(this.countHide);
     if (!result) { el.classList.remove('on'); return; }
@@ -152,7 +170,7 @@ export class UI {
   private countHide = 0;
   private hudOn = false;
   /** 背包：右下角一排小格子 */
-  bag(items: { icon: string; name: string; img?: string }[]) {
+  bag(items: { icon: string; name: string; img?: string; pic?: string; n?: number }[]) {
     let el = document.getElementById('bag');
     if (!el) {
       el = document.createElement('div'); el.id = 'bag';
@@ -160,6 +178,7 @@ export class UI {
       document.body.appendChild(el);
     }
     el.style.display = this.hudOn && items.length ? 'flex' : 'none';
+    if (this.v2) { el.innerHTML = V2.bagHtml(items); this.bagN = items.length; return; }
     // v58：只显示真的拿到的东西（不再摆空格子），纸张小卡片
     el.innerHTML = items.slice(0, 6).map((it) => `<div class="paper" title="${it.name}" style="width:54px;height:54px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0">${it.img ? `<img src="${it.img}" alt="${it.name}" style="width:30px;height:30px;object-fit:contain">` : `<div style="font-size:20px;line-height:1">${it.icon}</div>`}<div style="font-size:${it.name.length > 4 ? 9 : 10.5}px;margin-top:2px;color:#5a4428;white-space:nowrap;letter-spacing:${it.name.length > 4 ? '-0.5px' : '0'}">${it.name}</div></div>`).join('');
     this.bagN = items.length;
@@ -186,17 +205,26 @@ export class UI {
   /** 切章时清掉还没说完、排着队的台词（不触发每句结束的回调，免得上一章的剧情接着往下走） */
   clearLines() { this.queue = []; this.current = null; this.lineT = 0; $('say').hidden = true; }
 
+  /** 对话泡按最长一行收窄，右边不留空 */
+  private fitSay() {
+    const s = $('say'); s.style.width = ''; s.style.boxSizing = 'border-box'; const cs = getComputedStyle(s), k = [...s.querySelector('span')!.children] as HTMLElement[]; // 用 offset 量：不受弹出动画缩放影响
+    const w = k.length ? Math.max(...k.map((e) => e.offsetLeft + e.offsetWidth)) - Math.min(...k.map((e) => e.offsetLeft)) : 0;
+    s.style.width = w ? Math.ceil(w + 3 + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) + 'px' : '';
+  }
   /** 对话泡：说话人在画面里就放到他头顶（限制在屏幕内、尾巴指向他），否则回到屏幕下方中间 */
   private place(dt: number) {
     const s = $('say'), l = this.current; if (!l) return;
-    const p = l.who && this.anchor ? this.anchor(l.who) : null;
-    if (!p) { this.bub = null; s.classList.remove('bubble'); s.style.left = ''; s.style.top = ''; return; }
+    const p = l.who && this.anchor && !(this.v2 && document.body.classList.contains('panel')) ? this.anchor(l.who) : null; // 面板打开时放到屏幕下方，不压面板
+    const refit = this.v2 && s.classList.contains('bubble') !== !!p && !s.hidden; // 落到下面时左边要让出头像，宽度重算
+    if (!p) { this.bub = null; s.classList.remove('bubble'); s.style.left = ''; s.style.top = ''; if (refit) this.fitSay(); return; }
+    if (refit) { s.classList.add('bubble'); this.fitSay(); }
     const k = this.bub ? Math.min(1, dt * 8) : 1;
     this.bub = this.bub ? { x: this.bub.x + (p.x - this.bub.x) * k, y: this.bub.y + (p.y - this.bub.y) * k } : { ...p };
     const w = s.offsetWidth || 300, h = s.offsetHeight || 60, W = innerWidth, M = 14;
     const task = document.getElementById('objective'), tr = task && !task.hidden ? task.getBoundingClientRect() : null;
-    const under = tr && this.bub.x - w / 2 < tr.right + 10 && this.bub.y - h < tr.bottom + 8 ? tr.bottom + h + 18 : 0; // 别盖住左上角的任务栏
-    const y = Math.max(h + 70, under, Math.min(innerHeight - 120, this.bub.y));
+    const under = tr && this.bub.x - w / 2 < tr.right + 10 && this.bub.y - h < tr.bottom + 8 ? tr.bottom + h + (this.v2 ? 38 : 18) : 0; // 别盖住左上角的任务栏
+    const cd = this.v2 ? document.querySelector('#cd.on:not(.low)') : null, cr = cd?.getBoundingClientRect(), below = cr && this.bub.x - w / 2 < cr.right && this.bub.x + w / 2 > cr.left && this.bub.y - h < cr.bottom ? cr.bottom + h + 26 : 0; // 也别盖住正在喊的口令
+    const y = Math.max(h + 70, under, below, Math.min(innerHeight - 120, this.bub.y));
     const party = document.getElementById('party'), pr = party && !party.hidden ? party.getBoundingClientRect() : null;
     const right = pr && y - h < pr.bottom + 8 ? pr.left - 10 : W - M; // 别压到右上角的角色卡
     const x = Math.max(w / 2 + M, Math.min(right - w / 2, this.bub.x));
@@ -209,9 +237,12 @@ export class UI {
     const l = this.current!;
     (s.querySelector('b') as HTMLElement).textContent = l.who ? CHARS[l.who].name : '';
     s.style.setProperty('--who', l.who ? '#' + CHARS[l.who].body.toString(16).padStart(6, '0') : '#6a8a4a');
+    if (this.v2) { let a = s.querySelector('.av'); if (!a) { a = document.createElement('i'); a.className = 'av'; s.appendChild(a); } a.innerHTML = l.who ? V2.ava(l.who) : ''; s.classList.toggle('has', !!l.who); s.classList.remove('pop'); }
+    s.style.width = '';
     this.bub = null; this.place(0);
-    (s.querySelector('span') as HTMLElement).textContent = l.text;
+    if (this.v2) (s.querySelector('span') as HTMLElement).innerHTML = V2.segs(l.text); else (s.querySelector('span') as HTMLElement).textContent = l.text;
     s.hidden = false;
+    if (this.v2) { this.fitSay(); this.place(0); s.classList.add('pop'); } // 量完再弹出来（弹的时候是缩放的，量不准）
     const vd = this.onLine?.(l.who, l.text);
     if (typeof vd === 'number' && vd > 0) this.lineT = Math.max(this.lineT, vd + 0.45);
   }

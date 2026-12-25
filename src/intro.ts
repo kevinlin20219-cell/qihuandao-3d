@@ -1,6 +1,7 @@
 // 入口简介 + 整个游戏的开场动画（用户 11-08：讲的是整个游戏故事的背景，不是第一章简介；选「程序动画做精细」）。
 // 进页面立刻显示游戏简介，「开始冒险」按钮不必等加载；点下去先放开场动画，动画放着的同时后台加载角色和森林。
 // 动画放完（或点「跳过」）如果还没加载完，就停在片名上显示进度，等加载好再进游戏。?intro=0 或自动测试时跳过动画。
+import { ava } from './ui2/ui2';
 import { readChapter } from './runtime/chapter_save';
 import { mountPaperIntro, prefetchIntroVoice, type PaperIntro } from './intro_paper.js';
 
@@ -43,18 +44,18 @@ export function setupIntro() {
   // 简介卡：标题、故事、三个人、操作说明（折叠）、开始按钮 + 加载进度
   card.querySelector('.tag')!.textContent = '3D 冒险 · 八个人的奇幻岛';
   card.querySelector('h1')!.textContent = '奇幻岛';
-  card.querySelector('p')!.innerHTML = '奇幻岛中央的大树一天比一天暗。很久以前，造岛的「点灯人」给每一扇门都留了两把锁——<b>一个人打不开的门，是留给朋友的。</b>这个夏天，八个好朋友来到岛上，要一起把八片光之叶重新点亮。第一章，汤团、涵涵和派派先出发：';
+  card.querySelector('p')!.innerHTML = '岛中央的大树，一天比一天暗。八个好朋友来到岛上，要点亮八片光之叶。<br><b>一个人打不开的门，是留给朋友的。</b>';
   const chars = document.createElement('div'); chars.className = 'intro-chars';
-  chars.innerHTML = '<div><b>汤团</b>力气最大，能推开大石头、拉动绞盘。</div><div><b>涵涵</b>会指挥大家，派伙伴守住机关、一起喊口令。</div><div><b>派派</b>观察最仔细，能发现别人看不到的痕迹。</div>';
+  chars.innerHTML = ([['tangtuan', '汤团', '力气大，推得动巨石'], ['hanhan', '涵涵', '会安排，喊口令'], ['paipai', '派派', '眼睛尖，有放大镜']] as const).map(([k, n, t]) => `<div>${ava(k)}<b>${n}</b><span>${t}</span></div>`).join('');
   card.querySelector('p')!.after(chars);
-  if (keylist) { const d = document.createElement('details'); d.innerHTML = '<summary>操作说明</summary>'; keylist.replaceWith(d); d.appendChild(keylist); }
+  if (keylist) { const d = document.createElement('details'); d.innerHTML = '<summary>怎么玩</summary>'; keylist.replaceWith(d); d.appendChild(keylist); }
   const ld = document.createElement('div'); ld.className = 'ld'; ld.textContent = '正在准备森林…';
   startBtn.disabled = false; startBtn.textContent = '开始冒险';
   const hasSave = !!readChapter('ch1');
   let fresh: HTMLButtonElement | null = null;
   if (hasSave) {
     startBtn.textContent = '继续冒险';
-    fresh = document.createElement('button'); fresh.className = 'ghost'; fresh.textContent = '从头开始（看开场动画）';
+    fresh = document.createElement('button'); fresh.className = 'ghost'; fresh.textContent = '从头开始';
     fresh.style.cssText = 'background:#e4dabd;color:#24382b';
     startBtn.after(fresh);
   }
@@ -114,27 +115,34 @@ export function setupIntro() {
   };
   placeCh2(); addEventListener('resize', placeCh2); requestAnimationFrame(placeCh2);
   { // 11-22 版本号：卡片右下角小字，用户一眼看出公网是不是最新
-    const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v130 · 12-25';
+    const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v131 · 12-25';
     ver.style.cssText = 'position:absolute;right:16px;bottom:10px;font-size:12px;color:rgba(36,56,43,.45);pointer-events:none';
     if (getComputedStyle(card).position === 'static') card.style.position = 'relative'; card.appendChild(ver); }
   // 第三章灰盒试玩入口：平时不显示；网址末尾带 #chapter-3，或构建时设 VITE_CH3=1（只给第三章的私有试玩页）才出现
   const ch3Btn = location.hash === '#chapter-3' || (import.meta as any).env?.VITE_CH3 === '1' ? document.createElement('button') : null;
   if (ch3Btn) {
-    ch3Btn.id = 'startCh3'; ch3Btn.textContent = '第三章 · 灰盒试玩 ›';
+    ch3Btn.id = 'startCh3'; ch3Btn.textContent = '第三章 ›';
     ch3Btn.style.cssText = 'position:fixed;right:18px;bottom:18px;' + ch2Base; (document.getElementById('title') as HTMLElement).appendChild(ch3Btn);
     ch3Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(3); });
   }
+  // 第四章灰盒试玩入口：同第三章，网址末尾带 #chapter-4，或构建时设 VITE_CH4=1 才出现
+  const ch4Btn = location.hash === '#chapter-4' || (import.meta as any).env?.VITE_CH4 === '1' ? document.createElement('button') : null;
+  if (ch4Btn) {
+    ch4Btn.id = 'startCh4'; ch4Btn.textContent = '第四章 ›';
+    ch4Btn.style.cssText = 'position:fixed;right:18px;bottom:18px;' + ch2Base; (document.getElementById('title') as HTMLElement).appendChild(ch4Btn);
+    ch4Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(4); });
+  }
   // 进第二章不放剪纸动画（用户 11-10）：还没加载完就留在简介卡上显示进度，加载好直接进
   let ch2Chosen = false;
-  const goCh2 = (n: 2 | 3 = 2) => {
+  const goCh2 = (n: 2 | 3 | 4 = 2) => {
     ch2Chosen = true;
     try { history.replaceState(null, '', '#chapter-' + n); } catch { location.hash = 'chapter-' + n; }
-    choice = true; animDone = true; label = n === 3 ? '正在准备第三章' : '正在准备第二章';
-    for (const x of [startBtn, fresh, ch2Btn, ch3Btn]) if (x) x.disabled = true;
-    (n === 3 && ch3Btn ? ch3Btn : ch2Btn).textContent = label + '…'; paint(); tryEnter();
+    choice = true; animDone = true; label = `正在准备第${'二三四'[n - 2]}章`;
+    for (const x of [startBtn, fresh, ch2Btn, ch3Btn, ch4Btn]) if (x) x.disabled = true;
+    ((n === 3 && ch3Btn) || (n === 4 && ch4Btn) || ch2Btn).textContent = label + '…'; paint(); tryEnter();
   };
   ch2Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(); });
-  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : location.hash === '#chapter-3' ? goCh2(3) : go(hasSave)));
+  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : location.hash === '#chapter-3' ? goCh2(3) : location.hash === '#chapter-4' ? goCh2(4) : go(hasSave)));
   fresh?.addEventListener('click', () => go(false));
 
   return {

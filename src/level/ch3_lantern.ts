@@ -1,5 +1,6 @@
 // S3：萤火灯（空瓶 + 网 → 捉 3 团萤火虫）→ 足球带路找到欧弟 → 一脚踢开水泵盖。
 import * as THREE from 'three';
+import type { Task } from '../ui2/ui2';
 import type { Ch3Play } from './chapter3_play';
 import { BALL_ROAD, FIREFLIES, KIT, OUDI, PUMP, PUMP_LID_Y, type XZ } from './ch3_layout';
 import type { Part, Step } from './ch3_state';
@@ -73,8 +74,14 @@ export class Lantern implements Part {
   }
   step(): Step { const s = this.P.s; if (s.stage === 'lantern') return s.kit ? 'flies' : 'kit'; return !s.note ? 'note' : this.met ? 'lid' : 'follow'; }
   target(st: Step): XZ | null { const s = this.P.s; return st === 'kit' ? KIT : st === 'flies' ? FIREFLIES.find((_, i) => !s.flies.includes(i)) ?? null : st === 'note' ? [this.P.ball.pos.x, this.P.ball.pos.z] : st === 'follow' ? OUDI : PUMP; }
-  objective(st: Step) {
-    return { kit: '点亮提灯：营火旁边有空瓶子和网', flies: `点亮提灯：捉萤火虫（${this.P.s.flies.length}/3）`, note: '有个球滚过来了：去看看', follow: '跟着球走：它往湖边滚下去了', lid: '救甲寻和甲溯：水泵的盖子卡在高处，想办法打开' }[st as 'kit'] ?? '';
+  task(st: Step): Task {
+    const P = this.P, d = P.dist(PUMP);
+    return ({ kit: { title: '点亮提灯', tip: '到营火旁拿瓶子和网，按 [E]' }, flies: { title: '点亮提灯', tip: '找一闪一闪的光点，按 [E]', n: [P.s.flies.length, 3, '萤火虫'] }, note: { title: '这是谁的球？', tip: '走到足球旁边，按 [E]' }, follow: { title: '跟着球走', tip: '球往湖边滚了，快跟上！' },
+      lid: { title: '打开水泵的盖子', tip: P.next('oudi', d > 13 ? '先走近水泵' : d < 1.8 ? '往后退两步' : '对着水泵，按 [Q] 踢球') } } as Partial<Record<Step, Task>>)[st] ?? { title: '点亮提灯' };
   }
-  keys(k: [string, string][]) { const P = this.P; if (P.g.active === 'oudi' && this.met) k.push(['Q', '踢球']); k.push(['E', P.s.stage === 'lantern' ? (P.s.kit ? '捉萤火虫' : '拿起来') : '看一看']); }
+  keys(k: [string, string][]) {
+    const P = this.P, s = P.s; if (P.g.active === 'oudi' && this.met) k.push(['Q', '踢球']);
+    if (s.stage === 'lantern') { if (!s.kit ? P.dist(KIT) < 1.7 : FIREFLIES.some((f, i) => !s.flies.includes(i) && P.dist(f) < 1.9)) k.push(['E', s.kit ? '捉萤火虫' : '拿瓶子和网']); }
+    else if (!s.note && P.dist([P.ball.pos.x, P.ball.pos.z]) < 1.9 && !P.ball.busy) k.push(['E', '看纸条']); else if (this.met && P.dist(PUMP) < 2.6) k.push(['E', '看看水泵']);
+  }
 }

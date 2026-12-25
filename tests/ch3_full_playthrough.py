@@ -44,14 +44,14 @@ async def main():
         base = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length})")
         await E("__qhdChapter('ch3')"); await pg.wait_for_function("!__qhd.game.ch3Play?.art||__qhd.game.ch3Play.art.ready",polling=300); await E("__T.step(3)"); s = await E("__T.st()"); ck("进入第三章", s and s["stage"] == "lantern", s); await shot("01_camp")
 
-        k = await E("__T.keys()"); ck("左下角按键提示在", "走" in k and "提示" in k and "换人" in k, k)
+        k = await E("__T.keys()"); ck("左下角按键提示在", "走" in k and "换人" in k and await E("!!document.querySelector('#ch3hud')?.textContent.includes('提示')"), k)
         # ---- 萤火灯 ----
         await E("__T.walk(-7.2,34.5)"); await E("__T.key('KeyE')"); ck("没网捉不到，只提示", await E("__T.P().s.flies.length===0"), None)
         t = await E("(()=>{const z=__T.walk(0,26,12); return __T.loc()})()"); ck("灯没亮不能去湖边", t[2] > 28, t)
         await E("__T.walk(4.4,38.6)"); await E("__T.key('KeyE')"); ck("拿到瓶和网", await E("__T.P().s.kit"))
         for i, (x, z) in enumerate([(7.6, 35.3), (-2.6, 30.5), (-7.4, 34)]): await E(f"__T.walk({x},{z})"); await E("__T.key('KeyE')")
         s = await E("__T.st()"); ck("3 团萤火虫，进入下一段", s["stage"] == "meet", s); await mark("提灯亮了"); await E("__T.quiet()")
-        k = await E("__T.keys()"); ck("过一会儿按键提示还在", "走" in k and "提示" in k, k)
+        k = await E("__T.keys()"); ck("过一会儿按键提示还在", "走" in k, k)
         # ---- 足球带路 ----
         await E("__T.walk(0.1,34.9)"); await shot("02_ball"); await E("__T.walk(1,33.8)"); await E("__T.key('KeyE')"); ck("看了纸条", await E("__T.P().s.note"))
         for _ in range(12):
@@ -89,10 +89,10 @@ async def main():
         await E("__T.route([[0,21],[12,19],[14,16]])"); await E("__T.step(5)"); ck("道歉剧情开始", await E("__T.P().s.sorry")); await shot("07_sorry"); q = await E("__T.quiet()"); ck("道歉约 30–45 秒", 30 < q < 48, q)
         await E("__T.walk(14,11.4)"); await E("__T.key('KeyE')"); ck("没做实验不排座位", not await E("__T.P().panelOpen")); await E("__T.route([[14,17.5],[10,20.3],[8.2,20.4]])"); await E("__T.key('KeyE')"); r = []
         for a in ["g0", "t0"]: r.append(await E(f"__T.click('{a}')"))
-        await shot("08_test1"); r.append(await E("__T.click('next')")); ck("只试一种不能下一步", r[-1].startswith("none"), r)
-        for a in ["t2", "next", "next", "c1", "next", "next", "c0"]: r.append(await E(f"__T.click('{a}')"))
+        await shot("08_test1"); r.append(await E("__T.click('next')")); ck("只试一种不能下一步", r[-1].startswith("disabled"), r)
+        for a in ["t2", "next", "next", "c1", "next", "c0"]: r.append(await E(f"__T.click('{a}')"))
         ck("实验一：选错再看一次，最后完成", await E("__T.P().s.balance.done") and all(x == "ok" for i, x in enumerate(r) if i != 2), r); await E("__T.quiet()")
-        await E("__T.who('tangtuan')"); await E("__T.route([[12,19],[14,17],[14,11.4]])"); await E("__T.key('KeyE')"); k = await E("__T.keys()"); ck("只有涵涵能排座位，别人只提示换人", await E("!document.getElementById('ch3panel')") and "换涵涵" in k, k); await E("__T.who('hanhan')"); await E("__T.walk(14,11.4)"); ck("换成涵涵就能排", "排座位" in await E("__T.keys()")); await E("__T.key('KeyE')"); r = []
+        await E("__T.who('tangtuan')"); await E("__T.route([[12,19],[14,17],[14,11.4]])"); await E("__T.key('KeyE')"); k = await E("__T.keys()"); ck("只有涵涵能排座位，别人只提示换人", await E("!document.getElementById('ch3panel')") and "换涵涵" in await E("document.getElementById('objective').textContent") and "排座位" not in k, k); await E("__T.who('hanhan')"); await E("__T.walk(14,11.4)"); ck("换成涵涵就能排", "排座位" in await E("__T.keys()")); await E("__T.key('KeyE')"); r = []
         for a in ["p_tangtuan", "s_left", "p_paipai", "s_right", "p_hanhan", "s_front", "p_jiaxun", "s_back", "go"]: r.append(await E(f"__T.click('{a}')"))
         ck("排歪了不能出发，只提示", await E("__T.P().s.stage") == "seat" and "翻" in await E("__T.txt()"), [r, await E("__T.txt()")]); await shot("09_seats")
         for a in ["p_jiaxun", "s_front", "p_tangtuan", "s_back", "p_paipai", "s_left", "p_hanhan", "s_right"]: await E(f"__T.click('{a}')")

@@ -1,0 +1,126 @@
+// 第一章的界面：照《界面与文字标准 v1》（剪纸贴纸风，公用代码在 src/ui2/）。
+// 任务卡永远告诉孩子「下一步谁做、按哪个键」；按键条只写现在能用的键；口令、限时、面板、结算都用公用的那一套。
+// 有配音的台词不在这里，一个字都不改；这里只有界面上的字。
+import * as THREE from 'three';
+import { addPic, closePanel, finale, fontReady, ico, openPanel, pic, tool, type Task } from '../ui2/ui2';
+import { CHARS, type CharId } from '../data/characters';
+import type { ItemId, Pad } from './chapter1';
+import type { Game } from '../game';
+
+// 物品和机关的小图（48×40，两色平涂）：背包、机关面板、结算用同一张
+const HK = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8v11c0 11 15 11 15 1v-3" stroke="#4d5a60" stroke-width="6.5"/><path d="M10 8v11c0 11 15 11 15 1v-3" stroke="#a5b1b6" stroke-width="3"/><circle cx="10" cy="5.500" r="3.600" stroke="#4d5a60" stroke-width="3"/></g>`;
+const LEAF = (x: number, y: number, r: number, c = '#5da23c') => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0C3-5 9-5 12 0 9 5 3 5 0 0z" fill="${c}" stroke="#2f6b2c" stroke-width="1.3"/>`;
+addPic({
+  hook: HK(7, 3, 1.02),
+  vine: ['#4b5f22', '#93ad4a'].map((c, i) => `<path d="M35 31c-6 5-18 6-24 1C4 26 8 12 21 10s22 9 15 17-19 5-19-3 9-9 13-5" fill="none" stroke="${c}" stroke-width="${i ? 3.4 : 6.6}" stroke-linecap="round"/>`).join('') + LEAF(34, 12, -42) + LEAF(35, 31, 12),
+  hookrope: `<ellipse cx="29" cy="14" rx="13" ry="9.500" fill="none" stroke="#7d5a24" stroke-width="7"/><ellipse cx="29" cy="14" rx="13" ry="9.500" fill="none" stroke="#d3a14f" stroke-width="4.400" stroke-dasharray="4 2.2"/><path d="M17 17c-3 1-4 3-4 5" fill="none" stroke="#7d5a24" stroke-width="5" stroke-linecap="round"/>${HK(5, 18, .74)}`,
+  winch: '<path d="M7 36V17l5-4v23zM36 36V13l5 4v19z" fill="#7a4d26"/><rect x="10" y="14" width="28" height="15" rx="5" fill="#c98f4e"/><path d="M16 14v15M21 14v15M26 14v15M31 14v15" stroke="#8a5526" stroke-width="2.200"/><path d="M41 21h4v-9" fill="none" stroke="#4d5a60" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  weight: '<path d="M24 3v9" stroke="#8a5526" stroke-width="3"/><path d="M17 13c0-4 3-6 7-6s7 2 7 6" fill="none" stroke="#4d5a60" stroke-width="3"/><path d="M9 14h30l3 21H6z" fill="#9aa5a6"/><path d="M9 14h30l.8 5.500H8.200z" fill="#bcc5c4"/><path d="M14 27h8M27 31h7" stroke="#6d797b" stroke-width="2" stroke-linecap="round"/>',
+  clip: '<rect x="6" y="3" width="9" height="34" rx="2" fill="#8a5526"/><path d="M9 6v28" stroke="#c98f4e" stroke-width="2"/><circle cx="24" cy="16" r="8" fill="none" stroke="#b97a00" stroke-width="5.500"/><circle cx="24" cy="16" r="8" fill="none" stroke="#ffc838" stroke-width="2.600"/><path d="M30 21c6 4 8 9 13 9" fill="none" stroke="#7d5a24" stroke-width="5.500" stroke-linecap="round"/><path d="M30 21c6 4 8 9 13 9" fill="none" stroke="#d3a14f" stroke-width="3" stroke-linecap="round"/>',
+  gate: '<path d="M4 37V20C4 9 13 3 24 3s20 6 20 17v17H34V21c0-5-4-8-10-8s-10 3-10 8v16z" fill="#a9b2b4"/><path d="M14 9l4 6M34 9l-4 6M4 24h10M34 24h10M24 3v10" stroke="#6d797b" stroke-width="1.700"/><path d="M14 37V21c0-5 4-8 10-8s10 3 10 8v16z" fill="#dff0c8"/><path d="M5 18c4 1 5 5 3 9M43 17c-4 1-5 4-3 8" stroke="#3c8d4c" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  bridge: '<path d="M5 34V9M43 34V9" stroke="#7a4d26" stroke-width="4" stroke-linecap="round"/><path d="M5 12c10 9 28 9 38 0" fill="none" stroke="#d3a14f" stroke-width="2.600"/><path d="M5 26c10 7 28 7 38 0" fill="none" stroke="#8a5526" stroke-width="6"/><path d="M12 28.500v-12M20 31V18.500M28 31V18.500M36 28.500v-12" stroke="#d3a14f" stroke-width="1.700"/><path d="M11 27l1 4M18 29.500l.5 4M25 30v4M32 29l-.5 4M38 26.500l-1 4" stroke="#e3b679" stroke-width="1.700"/>',
+  deer: '<path d="M16 15C9 13 7 8 8 3M12 11C8 11 5 9 4 6M32 15c7-2 9-7 8-12M36 11c4 0 7-2 8-5" fill="none" stroke="#8a5526" stroke-width="3" stroke-linecap="round"/><path d="M13 19c-4-1-7 0-8 2 2 2 5 3 9 2zM35 19c4-1 7 0 8 2-2 2-5 3-9 2z" fill="#b3702f"/><path d="M24 12c7 0 11 4 11 9 0 7-6 16-11 16S13 28 13 21c0-5 4-9 11-9z" fill="#c8813c"/><path d="M24 25c4 0 6 3 6 6s-3 6-6 6-6-3-6-6 2-6 6-6z" fill="#f3dcb4"/><circle cx="18.500" cy="21.500" r="1.900" fill="#14342a"/><circle cx="29.500" cy="21.500" r="1.900" fill="#14342a"/><path d="M21.500 30h5l-2.500 3z" fill="#14342a"/><circle cx="8" cy="3.500" r="2.300" fill="#7fb24a"/><circle cx="40" cy="3.500" r="2.300" fill="#7fb24a"/>',
+});
+const ITEM: Record<ItemId, { name: string; icon: string; pic: string }> = { iron_hook: { name: '铁钩', icon: '', pic: 'hook' }, vine_rope: { name: '藤条', icon: '', pic: 'vine' }, hook_rope: { name: '钩绳', icon: '', pic: 'hookrope' } };
+const L_ = (done: boolean, text: string, who?: CharId | null) => ({ done, text, who: who ?? undefined });
+const XZ = (p: THREE.Vector3, x: number, z: number) => Math.hypot(p.x - x, p.z - z);
+
+export class Ch1Hud {
+  private el: HTMLDivElement | null = null; private fontOn = false; private hot = ''; private panelOn = false; private panelAt = new THREE.Vector3();
+  constructor(private g: Game) { this.show(); }
+  /** 第一章打开（开始、从第二章回来） */
+  show() {
+    const g = this.g; g.ui.theme(true); void fontReady().then(() => { this.fontOn = true; if (g.chapter === 'ch1') for (const a of Object.values(g.actors)) a.nameTag(true); });
+    if (this.el) return; const d = this.el = document.createElement('div'); d.id = 'ch1hud'; d.className = 'qtools'; d.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:25;display:none;gap:10px';
+    d.innerHTML = tool('data-h="hint"', 'bulb', '提示', 'H'); d.addEventListener('mousedown', (e) => e.stopPropagation());
+    d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b?.dataset.h !== 'hint') return; e.stopPropagation(); g.hint(); b.blur(); });
+    document.body.appendChild(d);
+  }
+  /** 去第二章：收起自己的按钮，喇叭还给页面 */
+  hide() { this.closePanel(); const sb = document.getElementById('sndBtn'); if (sb && this.el?.contains(sb)) document.body.appendChild(sb); this.el?.remove(); this.el = null; }
+  item(i: ItemId) { return ITEM[i]; }
+  name(i: ItemId) { return ITEM[i].name; }
+  get panelOpen() { return this.panelOn; }
+  closePanel() { if (!this.panelOn) return; closePanel(); this.panelOn = false; (window as any).__qhdPanel = false; }
+  private panel(title: string, html: string, acts: Record<string, (el: HTMLElement) => void>, kind: 'leaf' | 'fine' = 'leaf') { if (!this.panelOn) { (window as any).__qhdPanel = true; this.g.input.releaseLock?.(); } this.panelOn = true; openPanel('ch1panel', title, html, acts, kind); }
+
+  /** 每帧：任务卡、按键条、名牌；喇叭按钮和提示按钮排在一起 */
+  tick(onBridge: boolean) {
+    const g = this.g, sb = document.getElementById('sndBtn'); if (this.el) { const on = !document.getElementById('objective')!.hidden; if ((this.el.style.display !== 'none') !== on) this.el.style.display = on ? 'flex' : 'none'; if (sb && on && sb.parentElement !== this.el) this.el.prepend(sb); }
+    this.task(); this.keys();
+    const cp = (window as any).__qhd?.camera as THREE.PerspectiveCamera | undefined, sp = g.ui.current?.who; if (this.fontOn && cp) for (const a of Object.values(g.actors)) a.tagSize(cp, a.def.id !== sp); // 谁在说话，名字已经在气泡上
+    const W = g.wind; if (onBridge && W.phase !== 'calm') { const left = W.phase === 'warn' ? W.t + 2 : W.t; g.ui.timed('paipai', '起风了，先停下', left / 3.4, Math.max(0, Math.ceil(left))); this.windOn = true; } else if (this.windOn) { this.windOn = false; g.ui.timed(null, null, 0, 0); }
+  }
+  private windOn = false;
+  /** 苔鹿低头的几秒 */
+  deer(left: number | null, low = false) { if (left === null) { if (this.deerOn) this.g.ui.timed(null, null, 0, 0); this.deerOn = false; return; } this.deerOn = true; this.g.ui.timed('paipai', low ? '低头了，快取下断木！' : '它要低头了，准备好', left / 4, Math.max(0, Math.ceil(left))); }
+  private deerOn = false;
+
+  // ---------- 左上任务卡 ----------
+  /** 下一步该谁做：不是现在这个人就先换人 */
+  private next(id: CharId, go: string) { const g = this.g; return g.active === id ? go : `按 [${g.squad.indexOf(id) + 1}] 换${CHARS[id].name}`; }
+  private nearPad(list: Pad[], r: number) { const p = this.g.leader.pos; return list.some((k) => k.pos.distanceTo(p) < r); }
+  private task() {
+    const g = this.g, L = g.level, p = g.leader.pos, S = g.stage as number, has = (i: ItemId) => g.bag.includes(i), sh = '听涵涵数，到 1 按 [E]'; let k: Task;
+    if (!g.gateOpen && S === 0) { const [a, b] = L.gate.pads; k = { title: '打开石门', list: [L_(!!a.occupant, '踩住左边的踏石', a.occupant), L_(!!b.occupant, '踩住右边的踏石', b.occupant)], tip: g.shout ? sh : a.occupant && b.occupant ? this.next('hanhan', '按 [F] 喊口令') : this.next('hanhan', '按 [F] 派人去踩') }; }
+    else if (S === 0) k = { title: '找到去吊桥的路', tip: XZ(p, 0, -11) < 7.5 ? this.next('paipai', '按 [Q] 举起放大镜') : '到处看看，哪里能走过去？' };
+    else if (S === 1) k = { title: '藤蔓后面有路', tip: p.distanceTo(L.vine.pos) < 3 ? '按 [E] 拨开藤蔓' : '走到藤蔓前面' };
+    else if (S === 2) k = { title: '推开巨石', tip: L.boulder.gone || L.boulder.progress >= .45 ? '巨石滚走了！' : this.next('tangtuan', this.nearBoulder() ? '按住 [E]，再按 [W] 推' : '走到巨石跟前') };
+    else if (S === 3) k = { title: '石板上刻着什么？', tip: this.next('tangtuan', p.distanceTo(L.winch.pos) < 3 ? '按 [Q] 看懂机关' : '走到石板旁边') };
+    else if (S === 4 && !L.ropeclipFix.fixed) {
+      const hk = has('iron_hook'), vn = has('vine_rope'), hr = has('hook_rope'), near = this.pickNear();
+      k = { title: hr ? '装上钩绳' : '做一个钩绳', list: [L_(hk || hr, '找到铁钩'), L_(vn || hr, '找到藤条'), L_(hr, '在木盒里做钩绳')], tip: hr ? (this.atClip() ? '按 [E] 装上钩绳' : '走到桥头断掉的绳扣旁') : near ? '按 [E] 捡起来' : hk && vn ? (this.atBench() ? '按 [E] 做钩绳' : '去桥头挂橙旗的木盒') : !hk ? '铁钩在悬崖边的木桩上' : '藤条在拨开的藤蔓下面' };
+    } else if (S === 4) {
+      const [w, c, r] = L.pads, busy = g.followers().filter((a) => a.goal || a.holding).length, all = !!(w.occupant && c.occupant && r.occupant);
+      k = { title: '把吊桥升起来', list: [L_(!!w.occupant, '汤团守住绞盘', 'tangtuan'), L_(!!c.occupant, '守住配重石', c.occupant), L_(!!r.occupant, '守住绳扣', r.occupant)], tip: g.shout ? sh : all ? this.next('hanhan', '都站好了！按 [F] 喊口令') : this.next('hanhan', busy >= 2 ? '你也站进空着的圈里' : this.nearPad(L.pads.filter((q) => !q.occupant && !g.followers().some((a) => a.goal && a.goal.distanceTo(q.pos) < .1)), 3.2) ? '按 [Q] 派人守这里' : '走到一个空着的机关旁') };
+    } else if (S === 5) k = { title: '走过吊桥', tip: g.wind.phase !== 'calm' ? '松开按键，抓紧绳子' : p.z < -49 ? '看到橙光，就停下来' : '从桥头走上吊桥' };
+    else if (S === 6) {
+      const D = L.deerState, lure = L.lures.find((q) => q.occupant), calm = !!D.calmPad.occupant || (g.active === 'paipai' && XZ(p, .3, -83) < 2.4);
+      k = { title: '帮苔鹿取下断木', list: [L_(!!lure || D.freed, '有人站上苔花', lure?.occupant), L_(calm || D.freed, '派派陪在它身边', 'paipai'), L_(D.freed, '取下鹿角上的断木')], tip: D.freed ? '它不疼了！' : lure && calm ? (D.low > .8 ? (XZ(p, .3, -83.2) < 2 ? '快！按 [E] 取下断木' : '快走到苔鹿面前') : '等苔鹿低下头') : this.next('hanhan', this.nearPad([...L.lures, D.calmPad].filter((q) => !q.occupant), 3.2) ? '按 [F] 派人过去' : '走到发光的圈旁边') };
+    } else k = { title: '苔鹿让开了路' };
+    this.hot = /\[(.+?)\]/.exec(k.tip ?? '')?.[1] ?? ''; g.ui.task(k);
+  }
+  private nearBoulder() { const B = this.g.level.boulder; return this.g.leader.pos.distanceTo(B.mesh.position) < B.radius + 1.3; }
+  private pickNear() { const p = this.g.leader.pos; return this.g.level.pickups.find((k) => k.visible && !k.taken && XZ(p, k.pos.x, k.pos.z) < 1.6 && Math.abs(k.pos.y - p.y) < 1.2); }
+  private atBench() { return this.g.leader.pos.distanceTo(this.g.level.workbench.pos) < 1.8; }
+  private atClip() { return this.g.leader.pos.distanceTo(this.g.level.pads[2].pos) < 2; }
+
+  // ---------- 左下按键条 ----------
+  /** 现在按 E 会做什么（和 Game.interact 的条件一致）；旁边没有能动的东西就是空 */
+  private eDo(): string {
+    const g = this.g, L = g.level, p = g.leader.pos, S = g.stage as number;
+    if (g.shout) return '动手'; if (this.pickNear()) return '捡起来';
+    if (this.atBench() && g.bag.includes('iron_hook') && g.bag.includes('vine_rope')) return '做钩绳';
+    if (S >= 4 && !L.ropeclipFix.fixed && g.bag.includes('hook_rope') && this.atClip()) return '装上钩绳';
+    if (S === 6 && !L.deerState.freed && L.deerState.low > .8 && XZ(p, .3, -83.2) < 2) return '取下断木';
+    if (S === 1 && p.distanceTo(L.vine.pos) < 3) return '拨开藤蔓'; if (S === 2 && g.active === 'tangtuan' && !L.boulder.gone && this.nearBoulder()) return '推巨石'; return '';
+  }
+  private keys() {
+    const g = this.g, L = g.level, S = g.stage as number, k: [string, string][] = [['W A S D', '走'], ['Shift', '跑'], ['空格', '跳'], ['1 2 3', '换人']];
+    if (g.active === 'paipai') k.push(['Q', g.observing ? '收起放大镜' : '放大镜']);
+    if (g.active === 'tangtuan' && L.winch.mesh.visible && S >= 3 && g.leader.pos.distanceTo(L.winch.pos) < 3) k.push(['Q', '看懂机关']);
+    if (g.active === 'hanhan' && S === 4 && L.ropeclipFix.fixed && !g.shout && this.nearPad(L.pads, 4)) k.push(['Q', '派人']);
+    const e = this.eDo(); if (e) k.push(['E', e]);
+    if (g.active === 'hanhan' && !g.shout) { if (!g.gateOpen && g.leader.pos.z > 13.5) k.push(['F', L.gate.pads.every((q) => q.occupant) ? '喊口令' : '派人']); else if (S === 4 && L.pads.every((q) => q.occupant)) k.push(['F', '喊口令']); else if (S === 6 && this.nearPad([...L.lures, L.deerState.calmPad], 3.2)) k.push(['F', '派人']); }
+    const h = this.hot, hot = g.shout ? (g.shout.beat >= 3 ? 'E' : '') : h === 'E' ? (e ? 'E' : '') : h; // 数拍的时候，喊到最后一声才亮
+    g.ui.keys(k.map(([a, n]) => [a, n, hot && (a === hot || (/^\d$/.test(hot) && /^\d/.test(a) && a.includes(hot))) ? hot : undefined]));
+  }
+
+  // ---------- 喊口令 ----------
+  shout(beat: number, win: number) { this.g.ui.shout({ who: 'hanhan', words: ['3', '2', '1'], step: 1, win, key: 'E', tip: '数到 1 再按', now: '现在按！' }, beat); }
+
+  // ---------- 汤团看懂机关 ----------
+  winch() {
+    this.panelAt.copy(this.g.leader.pos); const c = (p: string, n: string, s: string) => `<div class="pick" style="cursor:default">${pic(p)}${n}<small>${s}</small></div>`;
+    this.panel('汤团看懂了机关', `<p class="q">三处机关要同时有人守，吊桥才升得起来。</p><div class="cards">${c('winch', '绞盘', '很重，要汤团来转')}${c('weight', '配重石', '压住另一头')}${c('clip', '绳扣', '把桥扣牢')}</div><p class="seen">${ico('think')}<span>我们正好三个人，一人守一处！</span></p><div class="row end"><button data-a="ok">知道了</button></div>`, { ok: () => this.closePanel() });
+  }
+
+  // ---------- 结算 ----------
+  finish() {
+    const g = this.g, m = Math.floor(g.time / 60), s = Math.round(g.time % 60), ch2 = !!(window as any).__DEFAULT_MODELS?.ch2art;
+    const again = () => this.panel('从头再玩一次？', '<p class="q">这一章的进度会从头开始，光之叶也要重新找。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: result, yes: () => { g.clearSave(); location.reload(); } });
+    const result = () => this.panel('第一章完成！', finale('苔鹿让开了路，还回头等着你们。', g.squad, g.leaves, [['gate', '石门'], ['bridge', '吊桥'], ['deer', '苔鹿']], `亮起了 ${g.leaves.length} 片光之叶。　用时 ${m ? `${m} 分 ` : ''}${s} 秒`)
+      + `<div class="row" style="justify-content:center">${ch2 ? '<button data-a="next">去第二章</button><button class="alt" data-a="again">再玩一次</button>' : '<button data-a="again">再玩一次</button>'}</div>`, { again, next: () => { this.closePanel(); g.onNext?.(); } }, 'fine');
+    result();
+  }
+}
