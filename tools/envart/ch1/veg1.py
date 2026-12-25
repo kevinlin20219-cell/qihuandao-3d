@@ -3,7 +3,7 @@
 elder：入口和空地两侧的古树（树干位置、粗细和碰撞圆柱一致：1 倍大小时半径约 0.95 米，板根伸到 1.6 米）；elderF 远处用；paver：石板；ivy：石头上垂下来的藤"""
 import numpy as np, struct, json, os, sys, re
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('OUT','/home/claude/w_ch1')
-src=open(HERE+'/../veg.py').read(); exec(src[:src.index("RS=[(1,.72,.86)")])  # 只执行函数定义
+src=open(HERE+'/v1/veg.py').read(); exec(src[:src.index("RS=[(1,.72,.86)")])  # 只执行函数定义
 VINE=WI; bu0,bv0,bu1,bv1=BARK
 def trunk(b,pts,rad,sides,rep=4,ao=None,wind=None,lobes=0.,ph=0.,buv=BARK):
   """粗树干：树皮横向镜像重复 rep 次、竖向整根一段（不来回翻，不会压出横纹）；lobes = 树干截面起伏"""

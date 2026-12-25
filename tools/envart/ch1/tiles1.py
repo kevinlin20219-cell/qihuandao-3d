@@ -3,7 +3,7 @@
 新格子：(1,2) 四条花穗 羽扇豆/毛地黄/一枝黄花/芒草；(2,2) 四小格 玉簪叶/红果枝/绣球/三叶草；(1,3) 金枫叶团；(3,3) 下半 橙罂粟/波斯菊/藤花"""
 import numpy as np, cv2, os
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('OUT','/home/claude/w_ch1')
-src=open(HERE+'/../tiles.py').read(); g0=src.index('SH=4; F=1<<SH'); exec(src[g0:src.index('\n',g0)]); a0=src.index('A=2048; im='); exec(src[a0:src.index("cluster(0,0,230")]); b0=src.index('def bloom('); exec(src[b0:src.index('for _ in range(44):')])
+src=open(HERE+'/v1/tiles.py').read(); g0=src.index('SH=4; F=1<<SH'); exec(src[g0:src.index('\n',g0)]); a0=src.index('A=2048; im='); exec(src[a0:src.index("cluster(0,0,230")]); b0=src.index('def bloom('); exec(src[b0:src.index('for _ in range(44):')])
 base=cv2.imread(OUT+'/leaf.png',-1).astype(np.float32)/255; im[:]=base[...,2::-1]; al[:]=base[...,3]
 def warm(x,y,w,h,m):  # 只动绿的像素，白花粉花不动
   s=np.s_[y*CL:(y+h)*CL,x*CL:(x+w)*CL]; c=im[s]; g=np.clip((c[...,1]-np.maximum(c[...,0],c[...,2])*.96)*9,0,1)[...,None]; im[s]=np.clip(c*(1-g)+c*np.array(m,np.float32)*g,0,1)

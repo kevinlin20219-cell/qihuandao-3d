@@ -5,7 +5,7 @@ import numpy as np, cv2, os
 from scipy.ndimage import gaussian_filter as gf
 from scipy.spatial import cKDTree
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('OUT','/home/claude/w_ch1'); N=2048; R=np.random.default_rng(33); SH=4; F=1<<SH
-src=open(HERE+'/../tiles.py').read(); f=lambda a,b:src[src.index(a):src.index(b)]; exec(f('def pn(','SH=4;')); exec(f('def wrap_poly(','# ---------- 草')); exec(f('def stones(','sx=.56'))
+src=open(HERE+'/v1/tiles.py').read(); f=lambda a,b:src[src.index(a):src.index(b)]; exec(f('def pn(','SH=4;')); exec(f('def wrap_poly(','# ---------- 草')); exec(f('def stones(','sx=.56'))
 w=lambda a,s:gf(a,s,mode='wrap'); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); old=cv2.imread(OUT+'/det0.png').astype(np.float32)/255
 # ---- 草：把原来一根根很碎的笔触压成一簇一簇，细节还在，但先看到团块 ----
 g0=cv2.resize(old[...,2],(N,N),interpolation=cv2.INTER_CUBIC); cl=pn(14,5,3); g=.5+(w(g0,1.6)-.5)*.55+(w(g0,14)-w(g0,60))*1.1+.13*cl

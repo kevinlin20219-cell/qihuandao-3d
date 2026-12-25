@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """第一章布点 + 烘焙。先跑 ../tiles.py ../veg.py（只需一次）、terrain.py、veg1.py。"""
 import numpy as np, os, sys, json, struct
-HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..')); from lib_bake import *
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'v1')); from lib_bake import *
 OUT=os.environ.get('OUT','/home/claude/w_ch1')
 # 玩法点四周留空：踏石、石门、材料、藤门脚印
 KEEP=[(-1.7,18.2,.95),(1.7,18.2,.95),(0,15.2,2.6),(-24.2,-7.2,1.1),(1.2,-16.2,.9),(0,-13.5,1.7),(0,-15.2,2.2),(-5,-46,1.6),(5,-46,1.6),(2.6,-48.6,1.2),(-6.5,-40,1.2),(0,-30,2.4),(-4.2,-81.5,1.95),(4.2,-81.5,1.95),(0,-86,3),(-1.5,-82.9,1),(-3.3,-90.1,1)]
@@ -227,6 +227,38 @@ for sx in(-1,1):   # 坡两边 x=±8 的直土坎：灌木、蕨、玉簪贴着�
 for k in range(46): x,z=R3.uniform(17.4,20.8),R3.uniform(-10.9,-8.8); (at(pdm,x,z)>.22+.5*R3.random()) and add('grassT' if k%4==0 else 'grass',x,z,R3.uniform(.55,1.))   # 荆棘路口左边那片空地
 for x,z,a in((17.9,-10.4,.8),(20.2,-10.0,.75)): add('fern',x,z,a)
 for x,z,t_ in((18.9,-9.7,'flW'),(19.3,-10.1,'flY'),(18.5,-10.0,'flP'),(19.7,-9.5,'flW')): add(t_,x,z,1.)
+# ---- 12-25 用户「活动范围可以适当扩大一些」：灌木围成的边往外挪到新边界，新露出来的一圈补草花（和 colpack.py 的 WIDE、chapter1.ts 的 roam 一致）----
+R4=np.random.default_rng(1207); OLDW=[(-10,10,14.6,32),(-21,21,-15,15),(-27.2,-21,-10.4,-5.6),(21,25,-10.4,-5.6),(-8,8,-38,-15),(-13,13,-50,-38),(-10,10,-92,-72)]; NEWW=[(-15,15,15,36),(-27,25,-15,15),(-18,18,-50,-33),(-15,15,-88.5,-72)]
+inz=lambda x,z,W,m=0.:any(a-m<x<b+m and c-m<z<d+m for a,b,c,d in W)
+for s_ in(-1,1):   # 桥头两侧中间那块大石头挪到外边，让出 4 米多宽的口子
+  k=min(((i,t_) for t_ in('rock0','rock1','rock2','rock3','rock4') for i in range(len(P[t_]))),key=lambda q:np.hypot(P[q[1]][q[0]][0]-s_*10.2,P[q[1]][q[0]][2]+44.1)); q=P[k[1]][k[0]]; assert np.hypot(q[0]-s_*10.2,q[2]+44.1)<.3; q[0],q[2]=s_*16.6,-45.8; q[1]=float(hy(q[0],q[2])[0])-.15; q[3]+=1.9
+GATE_=[(-15.5,-7.6,-46.8,-41.2),(7.6,15.5,-46.8,-41.2)]
+for t_ in('bushA','bushB','berry','hydr','tfern'):
+  keep=[]
+  for q in P[t_]:
+    x,z=q[0],q[2]
+    if inz(x,z,GATE_) or(inz(x,z,NEWW,.1) and not inz(x,z,OLDW)):
+      if not inz(x,z,GATE_) and not inz(x,z,OLDW,1.6) and R4.random()<.22 and q[4]<1.35: keep.append(q); continue   # 里面留几丛散的
+      a,b,c,d=next((w for w in NEWW if w[0]-.1<x<w[1]+.1 and w[2]-.1<z<w[3]+.1),NEWW[2]); o=R4.uniform(.3,1.9)
+      if t_=='tfern': o+=.8
+      e=min(((abs(x-a),(a-o,z)),(abs(b-x),(b+o,z)),*(((abs(z-d),(x,d+o)),) if d==36 else ()),*(((abs(z-c),(x,c-o)),) if False else ())),key=lambda v:v[0])[1]; x,z=e
+      if inz(x,z,NEWW,.15) or gorge[int((z-Z0)/C),int((x-X0)/C)]>.02: continue
+      dy_=q[1]-float(hy(q[0],q[2])[0]); q=[x,float(hy(x,z)[0])+dy_,z,*q[3:]]
+    keep.append(q)
+  P[t_]=keep
+for s_ in(-1,1):   # 桥头往坡上多出来的那一块：后沿补一排灌木
+  for k in range(11): x=s_*R4.uniform(8.6,18.6); z=-32.6+R4.uniform(-.1,1.5); put('bushA' if k%4 else 'berry',x,float(hy(x,z)[0])-.1,z,R4.uniform(1.0,1.6))
+_R=E.R; E.R=R4; rg=np.zeros((N,N)); 
+for a,b,c,d in NEWW: rg=np.maximum(rg,((XX>a-.6)&(XX<b+.6)&(ZZ>c-.6)&(ZZ<d+.6))*1.)
+for a,b,c,d in OLDW: rg*=~((XX>a+.6)&(XX<b-.6)&(ZZ>c+.6)&(ZZ<d-.6))
+rg=rg*(slope<.6)*(gorge<.02)*(pdm>.3); pf=np.clip(.55+.5*n0_,0,None) if 'n0_' in globals() else 1.
+scatter('grass',2300,rg,.62,1.15,.20,kscale=.6); scatter('grassT',170,rg,.5,.85,.9); scatter('fern',46,rg,.7,1.15,1.3); scatter('clov',46,rg,.7,1.1,.9); scatter('hosta',14,rg,.8,1.1,1.6)
+pa=E.patches(16,1.5,rg>.5)
+for t_,n_ in(('flW',44),('flY',30),('flO',26),('flC',22),('flP',26)): scatter(t_,n_,pa*rg,.8,1.15,.42)
+scatter('lupin',14,pa*rg,.7,1.1,.6); scatter('goldr',12,pa*rg,.7,1.1,.6); E.R=_R
+for t_ in('grass','grassT','fern','hosta','clov','fall','flW','flY','flO','flC','flP','flB','bushA','bushB','berry','hydr','mush','caps','lupin','goldr','foxg','tfern','pamp','rock0','rock1','rock2','rock3','rock4'):   # 木盒：四周留空，从路上一眼能看到
+  P[t_]=[q for q in P[t_] if not(np.hypot(q[0]+4.6,q[2]+42.2)<(1.25 if t_ in('grass','clov','fall') else 1.7) or np.hypot(q[0]+3.7,q[2]+41.4)<(1.0 if t_ in('grass','clov','fall') else 1.5) or (t_ in('grassT','fern','hosta','bushA','bushB','berry','lupin','goldr','foxg') and -5.2<q[0]<-1.2 and -42.4<q[2]<-37.6))]
+wp=np.maximum(wp,.9*np.exp(-(np.hypot(XX+3.7,ZZ+41.4)/1.05)**4))   # 站人的那一圈踩成土
 _s=np.array([[q[0],q[2],q[4]*(.50 if t_=='tstone' else .52)] for t_ in('tstone','paver0','paver1','paver2') for q in P[t_]]); _k=cKDTree(_s[:,:2])
 for t_ in('grass','grassT','clov','fall','flW','flY','flP','flB','flO','flC'):   # 踏石上不长草
   A_=np.array([[q[0],q[2]] for q in P[t_]]); d_,i_=_k.query(A_); P[t_]=[q for q,d,i in zip(P[t_],d_,i_) if d>_s[i,2]+.03]
@@ -235,7 +267,7 @@ for t_ in list(P):   # 瀑布那一溜不长东西
   if not t_.startswith(('isle','elder')): P[t_]=[q for q in P[t_] if not(abs(q[0]+21)<2.7 and -73.5<q[2]<-64.5 and q[1]<1.2)]
 for x,z in((-4.2,-81.5),(4.2,-81.5)): wp=np.maximum(wp,.92*np.exp(-(np.hypot(XX-x,ZZ-z)/1.05)**4))   # 引鹿的两处苔花：地上露出一圈土，光圈看得清
 print('植物种类与数量',{k:len(v) for k,v in P.items() if k not in('grass','grassT') and not k.startswith(('rock','paver','isle','tstone'))})
-ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5),('hosta',.5,.22),('mapleF',3.6,.5),('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.9,.5) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.62,.42) for q in M['pave']]+[(q[0],q[2],.42,.30) for q in M['trail']]+[(0,-30,1.25,.42)]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
+ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5),('hosta',.5,.22),('mapleF',3.6,.5),('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.9,.5) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.62,.42) for q in M['pave']]+[(q[0],q[2],.42,.30) for q in M['trail']]+[(0,-30,1.25,.42),(-4.6,-42.2,1.15,.55)]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
 for x,y,z,sz in((-96,15,-17,13),(-104,44,16,11),(70,56,-120,12),(-46,60,-150,13),(96,60,-30,11)):  # 天上的浮空岛，和第二章同一批；西边悬崖正对着最大的一座
   yw=R.random()*6.28; E.far('isle',x,y,z,sz,yw); E.far('isleV',x,y,z,sz,yw)
   for k in range(int(5+sz*.7)): a=R.random()*6.28; d=sz*.72*np.sqrt(R.random()); E.far('pineF' if R.random()<.45 else 'oakF',x+np.cos(a)*d,y+sz*.09,z+np.sin(a)*d,R.uniform(.55,.95),a)

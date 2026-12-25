@@ -2,7 +2,7 @@
 """第一章森林峡谷地形。坐标 = 世界坐标，范围 x[-112,112] × z[-142,82]。
 可走区里的高度直接取自游戏碰撞（col.npz：far=0.25 米格 x-32..32 z-96..36，从 30 米高往下打；near=0.125 米格 x-32..32 z-20..36，从 1.7 米往下打，不含头顶树枝；near2=0.125 米格 x-16..16 z-96..-14，从 3.25 米往下打；单位毫米），所以脚一定踩在地上。"""
 import numpy as np, cv2, json, os, sys
-HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'..')); from lib_terrain import *
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'v1')); from lib_terrain import *
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as gf, grey_opening, map_coordinates, label
 OUT=os.environ.get('OUT','/home/claude/w_ch1'); os.makedirs(OUT,exist_ok=True); N=2048; X0,Z0,S=-112.,-142.,224.; C=S/N
 G=Grid(X0,Z0,S,N); X,Z,noise,sdline=G.X,G.Z,G.noise,G.sdline

@@ -2,8 +2,9 @@
 // 只管外观：玩法、坐标、存档一律不动；可走区的地面高度就是从碰撞里量出来的。默认就用它；?ch1env=old 只留给调试对比。
 // 新版不再下载旧美术（106 MB）：只下载玩法道具（props.json，11 MB）、碰撞（col.wasm，和旧版同一份三角网）和这一套新环境。
 import * as THREE from 'three';
-import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world';
+import { EnvWorld, type EnvCfg, type WorldOpts } from './ch1_envbase';
 import type { Level } from './chapter1';
+import { buildBench, Mark } from './ch1_bench';
 import type { Physics } from '../physics';
 import { manifestProgress } from '../scene_manifest';
 import { Ch1Animals } from './ch1_animals';
@@ -42,14 +43,9 @@ const CFG: EnvCfg = {
   },
 };
 export class Ch1World extends EnvWorld {
-  constructor(base: string, o: WorldOpts) { super(CFG, base, o); this.b1 = base; }
-  private b1: string;
-  /** 草木图集、地面细节图用第一章自己的（tools/envart/ch1/tiles1.py、det1.py）：和共用那两张同样大小、同样排法。
-   *  加载期间把网址直接换掉，共用的那两张就不用下载；第一章装好以后才会去装第二章，不会串 */
+  constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
   async load() {
-    const M = THREE.DefaultLoadingManager, swap: Record<string, string> = { 'env_common/leaf.webp': 'leaf1.webp', 'env_common/det0.webp': 'det01.webp' };
-    M.setURLModifier((u) => { for (const k in swap) if (u.endsWith(k)) return this.b1 + swap[k]; return u; });
-    let ok: boolean; try { ok = await super.load(); } finally { M.setURLModifier(undefined as unknown as (u: string) => string); }
+    const ok = await super.load();
     if (ok) { this.warmHills(); this.ridges(); this.paint(); } return ok;
   }
   private named<T extends THREE.Material>(n: string) { return (this.group.getObjectByName('ch1w_' + n) as THREE.Mesh | undefined)?.material as T | undefined; }
@@ -152,8 +148,9 @@ function waterfall(tex: THREE.Texture) {
 function pennants() {
   const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = []; const quad = (a: number[], b: number[], c: number[], d: number[], k: number[]) => { const n = pos.length / 3; for (const q of [a, b, c, d]) { pos.push(q[0], q[1], q[2]); uv.push(-1, 0); col.push(...k); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   const pole = (x: number, y0: number, y1: number, z: number) => { const r = .032, k = [.36, .22, .11]; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .6, b = a + Math.PI / 2; quad([x + r * Math.cos(a), y0, z + r * Math.sin(a)], [x + r * Math.cos(b), y0, z + r * Math.sin(b)], [x + r * Math.cos(b), y1, z + r * Math.sin(b)], [x + r * Math.cos(a), y1, z + r * Math.sin(a)], k); } };
-  const flag = (x: number, y: number, z: number, L: number, h: number, dir: number, ph: number) => { const n0 = pos.length / 3, N = 9; for (let i = 0; i <= N; i++) for (let j = 0; j < 3; j++) { const u = i / N, v = j / 2 - .5, w = h * (1 - .62 * u); pos.push(x + dir * L * u, y + v * w - .05 * u * L, z); uv.push(u, ph); const k = u < .14 ? [.86, .62, .22] : [.018, .235, .225]; col.push(k[0], k[1], k[2]); } for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = n0 + i * 3 + j; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } };
+  const flag = (x: number, y: number, z: number, L: number, h: number, dir: number, ph: number, hue: number[] = [.018, .235, .225]) => { const n0 = pos.length / 3, N = 9; for (let i = 0; i <= N; i++) for (let j = 0; j < 3; j++) { const u = i / N, v = j / 2 - .5, w = h * (1 - .62 * u); pos.push(x + dir * L * u, y + v * w - .05 * u * L, z); uv.push(u, ph); const k = u < .14 ? [.86, .62, .22] : hue; col.push(k[0], k[1], k[2]); } for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = n0 + i * 3 + j; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } };
   pole(-6.25, 1.4, 4.0, -47.2); flag(-6.25, 3.72, -47.2, 1.15, .46, 1, 0); pole(5.72, 3.4, 4.45, -47.25); flag(5.72, 4.18, -47.25, 1.15, .46, -1, 2.1); flag(2.6, 3.86, -49.42, 1.0, .42, 1, 4.2);
+  pole(-4.77, 3.3, 4.62, -43.15); flag(-4.77, 4.34, -43.15, 1.2, .48, 1, 3.1, [.80, .21, .022]); // 木盒是橙旗，和三处机关的青旗分得开
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   const T = { value: 0 }, m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.defines = { USE_UV: '' };
   m.onBeforeCompile = (s) => { s.uniforms.uT = T; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying float vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = 0.; if (uv.x >= 0.) { float a = uv.x * (.6 + .4 * uv.x); vF = cos(uT * 5.2 - uv.x * 7.5 + uv.y) * uv.x; transformed.z += a * .22 * sin(uT * 5.2 - uv.x * 7.5 + uv.y); transformed.y += a * .07 * sin(uT * 3.1 - uv.x * 4. + uv.y); }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vF;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1. + .38 * vF;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += diffuseColor.rgb * .22;'); };
@@ -208,8 +205,11 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
     const col = loadCollision(CH1_BASE + 'col.wasm').then((c) => { bar(30); return c; }), wat = new THREE.TextureLoader().loadAsync('models/env_common/watn.webp').then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; return t; });
     const zoo = new Ch1Animals(), zooOk = zoo.load(CH1_BASE + 'animals.wasm').then(() => true, (e) => { console.warn('小动物没加载出来，不影响玩', e); return false; });
     if (!(await w.load())) return; bar(60);
-    const C = await col; ph.trimesh(C.V, C.I); for (const [x, y, z, r, h] of C.cyl) ph.cylinder({ x, y, z }, r, h * 2); level.roam?.open(ph); bar(20);
-    const fall = waterfall(await wat), pen = pennants(); dapple(w); w.shafts = lightShafts(); w.group.add(w.shafts, fall.group, pen.o); w.group.name = 'ch1_world'; const live = await zooOk; if (live) w.group.add(zoo.group);
+    const C = await col; ph.trimesh(C.V, C.I); for (const [x, y, z, r, h] of C.cyl) ph.cylinder({ x, y, z }, r, h * 2); level.roam?.open(ph, true); bar(20);
+    const fall = waterfall(await wat), pen = pennants(); dapple(w); w.shafts = lightShafts(); w.group.add(w.shafts, fall.group, pen.o); w.group.name = 'ch1_world';
+    const bench = buildBench(), wb = level.workbench; wb.gray.forEach((o) => { o.visible = false; }); wb.group.add(bench); const mk = new Mark(w.group), mk2 = new Mark(w.group);
+    const spot = new THREE.Mesh(new THREE.RingGeometry(.55, .75, 32), new THREE.MeshBasicMaterial({ color: 0xe2b45a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); spot.rotation.x = -Math.PI / 2; spot.position.copy(wb.pos).add(new THREE.Vector3(0, .05, 0)); spot.name = 'ch1_bench_ring'; gray.add(spot);
+    const live = await zooOk; if (live) w.group.add(zoo.group);
     await wait(() => W.__qhd && W.__qhd.manifest); const Q = W.__qhd;
     try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
     bar(24);
@@ -232,7 +232,12 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
         if (scene.children.length !== seen) { sweep(scene, gray, level, w.group); level.water.visible = true; seen = scene.children.length; } // 有几样是晚一两秒才加进来的
         w.lite = !!W.__qhdLite; if ((a[2] as THREE.PerspectiveCamera).isPerspectiveCamera) w.cull(a[2]);
       } as typeof scene.onBeforeRender;
-      level.env = { tick: (dt) => { w.update(dt, SUN, LV); fall.T.value += dt; pen.T.value += dt; (w.shafts!.material as THREE.ShaderMaterial).uniforms.uT.value += dt; if (live) zoo.update(dt, Q.camera.position, Q.game.squad.map((id: string) => Q.game.actors[id]?.pos).filter(Boolean)); } };
+      // 做钩绳这一段的指路标记：缺材料 → 指材料；材料齐了 → 指木盒；做好了 → 指绳扣
+      const guide = (dt: number) => { const G = Q.game, bag = G.bag as string[], fixed = level.ropeclipFix.fixed, on = G.chapter === 'ch1' && !G.cinematic && !W.__qhdPanel, have = bag.includes('hook_rope'), both = bag.includes('iron_hook') && bag.includes('vine_rope'), need = !fixed && (G.stage >= 4 || both), cam = Q.camera.position as THREE.Vector3;
+        if (have) mk.set('hookrope', 2.6, 4.75, -49.3); else mk.set('hookrope', wb.group.position.x + .1, 3.95, wb.group.position.z + .1); mk.show = on && !fixed && (need || have);
+        const miss = need && !have ? level.pickups.find((k) => !k.taken && k.visible && !bag.includes(k.id)) : undefined; if (miss) mk2.set(miss.id === 'iron_hook' ? 'hook' : 'vine', miss.pos.x, miss.pos.y + 1.25, miss.pos.z); mk2.show = on && !!miss;
+        mk.tick(dt, cam); mk2.tick(dt, cam); const a = need && !have ? .34 + Math.sin(fall.T.value * 3) * .10 : 0, sm = spot.material as THREE.MeshBasicMaterial; sm.opacity += (a - sm.opacity) * Math.min(1, dt * 5); spot.visible = sm.opacity > .01; };
+      level.env = { tick: (dt) => { w.update(dt, SUN, LV); guide(dt); fall.T.value += dt; pen.T.value += dt; (w.shafts!.material as THREE.ShaderMaterial).uniforms.uT.value += dt; if (live) zoo.update(dt, Q.camera.position, Q.game.squad.map((id: string) => Q.game.actors[id]?.pos).filter(Boolean)); } };
       Q.ch1env = w.info; Q.ch1zoo = zoo; };
     if (Q.game.chapter === 'ch1') await mount(); else void mount();
     try { sessionStorage.removeItem(RETRY); } catch { /* */ }
