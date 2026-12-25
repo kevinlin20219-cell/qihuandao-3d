@@ -97,13 +97,15 @@ class Fix:
         "脸片边上的法线向原来的皮肤靠，看不出接缝"
         v,n,f,uv=s.f.mesh(); D=samp(s.f.D.astype(np.float32)[...,None],uv[:,0],uv[:,1])[:,0]; i=np.unique(s.o.F[(s.lab==SKN)&s.keep]); T=cKDTree(s.P[i]); d,q=T.query(v,k=4); w=1/(d+1e-4); m=unit((s.N[i][q]*w[...,None]).sum(1)); t=(ss(.012,.001,D)*(d[:,0]<.012)*.35)[:,None]; n=unit(n*(1-t)+m*t); 
         # 反过来：贴着脸片的旧皮肤顶点也向脸片靠
-        Tv=cKDTree(v); d,q=Tv.query(s.P[i],k=5); w=1/(d+.0008); m2=unit((n[q]*w[...,None]).sum(1)); t2=(ss(.017,.004,d[:,0])*.95*((s.N[i]*m2).sum(1)>.2))[:,None]; s.N[i]=unit(s.N[i]*(1-t2)+m2*t2); return v,n.astype(np.float32),f,uv
+        Tv=cKDTree(v); d,q=Tv.query(s.P[i],k=5); w=1/(d+.0008); m2=unit((n[q]*w[...,None]).sum(1)); t2=(ss(.017,.004,d[:,0])*.95*((s.N[i]*m2).sum(1)>.2))[:,None]; s.N[i]=unit(s.N[i]*(1-t2)+m2*t2)
+        # 脸片四周往里折一圈边，和旧皮肤之间不再漏缝
+        E=np.r_[f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]; key=set(map(tuple,E.tolist())); be=np.array([e for e in key if (e[1],e[0]) not in key]); b=np.unique(be); re=-np.ones(len(v),int); re[b]=np.arange(len(b))+len(v); vb=v[b]-n[b]*.0034+np.array([0,0,-.0008]); v=np.r_[v,vb.astype(np.float32)]; n=np.r_[n,n[b]]; uv=np.r_[uv,uv[b]]; f=np.r_[f,np.c_[be[:,1],be[:,0],re[be[:,0]]],np.c_[be[:,1],re[be[:,0]],re[be[:,1]]]].astype(np.int32); return v.astype(np.float32),n.astype(np.float32),f,uv.astype(np.float32)
     def kill(s,m): s.keep&=~m
     def neckfix(s,yf,yb,hood,tee=None,ylow=.085,rn=.053,mi=0,src_lo=.16,txw=.046,rib=None,ribw=.0145,lining=True,teelow=None,vee=None):
         "脖子一圈重画：脖子 / 内搭 / 帽兜里子 三块，按位置分，边界平滑。yf/yb：内搭领口前、后高度；hood(c)：帽兜颜色判断"
         hq=np.nonzero(hood(s.col)&(s.area>1e-7))[0]; s.hoodfar=cKDTree(s.cen[hq]).query(s.cen)[0] if len(hq) else np.ones(len(s.cen)); o=s.o; ok,P,N,T=o.texel(mi); im=o.im[mi,'map'].reshape(-1,3); c=im[ok]; r,d=s.rad(P); zz=np.nonzero((P[:,1]>s.chin-ylow)&(P[:,1]<s.chin+.035)&(r<.165)&s.keep[T])[0]; p,x,n,t,rr,dd=P[zz],c[zz],N[zz],T[zz],r[zz],d[zz]; out=(n[:,[0,2]]*dd).sum(1)*.6+(s.fn[t][:,[0,2]]*dd).sum(1)*.4; cs=dd[:,1]; e=yf+(yb-yf)*(.5-.5*cs)**.8; ax=np.abs(p[:,0]-s.x0); nz=s.neck(p[:,1])[1]; nh=s.lab[t]!=HAIR
         hn=hood(s.col)[t]&(s.lab[t]==CLO); nk=nh&(out>-.10)&(rr<rn)&~(hn&((out<.45)|(np.abs(n[:,1])>.5)|(rr>rn*.86))); h0=hood(x)|(~isskin(x)&(luma(x)<.55)); und=nh&(((n[:,1]<-.35)&(rr<.13)&(p[:,1]>s.chin-.008)&(p[:,1]<s.chin+.02)&(p[:,2]>nz+.02))|((n[:,1]<-.25)&~h0&(p[:,1]>s.chin-.022)&(rr<.12)&(p[:,2]>nz-.02)&(out>-.5))|((p[:,1]>s.chin-.012)&(ax<.060)&(p[:,2]>nz+.040)&(out>.0)&(s.lab[t]==SKN)&~h0)|((s.lab[t]==SKN)&(p[:,1]>s.chin+.006)&(out>-.05)&~h0&(s.hoodfar[t]>.004)))
-        fr=nh&(cs>.25)&(ax<txw)&(p[:,1]<e)&(n[:,2]>-.3)&(rr<.13)&(p[:,1]>(teelow or s.chin-ylow)); h_=hood(x); vw=(vee[1]*np.clip((p[:,1]-vee[0])/(yf-vee[0]),0,1.05)+.002) if vee else None; fr=fr&(ax<vw) if vee else fr; odd=isskin(x)|ishair(x)
+        fr=nh&~((vee is not None)&hn&(ax>(.020 if vee else 9)))&(cs>.25)&(ax<txw)&(p[:,1]<e)&(n[:,2]>-.3)&(rr<.13)&(p[:,1]>(teelow or s.chin-ylow)); h_=hood(x); vw=(vee[1]*np.clip((p[:,1]-vee[0])/(yf-vee[0]),0,1.05)+.002) if vee else None; fr=fr&(ax<vw) if vee else fr; odd=isskin(x)|ishair(x)
         K=np.full(len(p),3); K[(~h_)&(out<.10)&(rr<.10)&(p[:,1]<s.chin+.010)&nh]=2; K[(~h_)&isskin(x)&(p[:,1]<s.chin-.004)&nh]=2; K[h_&nh]=2; nearh=(s.hoodfar[t]<.007)&(s.lab[t]!=HAIR)&((p[:,2]<nz+.055)|(p[:,1]<s.chin-.010)); K[nearh&isskin(x)&(rr>rn+.014)&(p[:,1]<s.chin+.030)]=2; K[nearh&(s.lab[t]==CLO)&(~h_)&(rr>rn+.004)&(rr<.125)&(out<.25)&(p[:,1]>s.chin-.050)&(p[:,1]<s.chin+.03)&(isskin(x)|ishair(x))]=2; K[nk&(p[:,1]<e)]=1; K[fr]=1; K[nk&(p[:,1]>=e)]=0; K[und]=0
         if vee: K[nh&(K!=0)&((K!=1)|(rr>.046))&(luma(x)>.70)&(np.ptp(x,axis=1)<.16)&(p[:,2]>nz)&(ax>vw)&(p[:,1]>vee[0]-.01)&(rr<.13)]=2
         if not lining: K[K==2]=3
@@ -145,12 +147,13 @@ class Fix:
         return f
     def decal(s,draw,shape,cx,cy,size,side='F',lift=.0012,rim=.0002,rings=7,dens=1.6,rough=.85,keep=None):
         "补一枚清楚的图案：shape(角度)→半径比例；draw(画布) 以 [-1,1] 画"
-        S_=512; sf,c=surf(S_,S_); c.scale(S_/2,-S_/2); c.translate(1,-1); draw(c); im=arr(sf); n=72; a=np.arange(n)/n*2*np.pi; r=np.linspace(0,1,rings+1)[1:]; R=shape(a); X=np.r_[0,(r[:,None]*R*np.cos(a)).ravel()]; Y=np.r_[0,(r[:,None]*R*np.sin(a)).ravel()]; m=size*1.3; f=s.topo((cx-m,cx+m),(cy-m,cy+m),side,1500,keep,up=.0045); h=np.r_[lift,np.repeat(np.where(np.arange(rings)==rings-1,rim,lift),n)]; p,nn=f(cx+X*size,cy+Y*size,h)
+        S_=512; sf,c=surf(S_,S_); c.scale(S_/2,-S_/2); c.translate(1,-1); draw(c); im=arr(sf); n=72; a=np.arange(n)/n*2*np.pi; r=np.linspace(0,1,rings+1)[1:]; R=shape(a); X=np.r_[0,(r[:,None]*R*np.cos(a)).ravel()]; Y=np.r_[0,(r[:,None]*R*np.sin(a)).ravel()]; m=size*1.3; f=getattr(s,'over',None) or s.topo((cx-m,cx+m),(cy-m,cy+m),side,1500,keep,up=.0045); h=np.r_[lift,np.repeat(np.where(np.arange(rings)==rings-1,rim,lift),n)]; p,nn=f(cx+X*size,cy+Y*size,h)
         F=[[0,1+(j+1)%n,1+j][::-1] for j in range(n)]; 
         for i in range(rings-1): q=1+i*n+np.arange(n); q2=1+i*n+(np.arange(n)+1)%n; F+=np.stack([q,q+n,q2+n],-1).tolist()+np.stack([q,q2+n,q2],-1).tolist()
         F=fixw(p.astype(np.float32),np.array(F,np.int32),nn); st=np.c_[X*.5+.5,.5-Y*.5]
         i,w=s.nearW(keep)(p[:1]); i2,w2=s.nearW(keep)(p); D=np.zeros((len(p),len(s.r.names))); [np.add.at(D,(np.arange(len(p)),i2[:,b]),w2[:,b]) for b in range(4)]; D=D.mean(0,keepdims=True); one=s.r.top(D); Wd=lambda P:(np.repeat(one[0],len(P),0),np.repeat(one[1],len(P),0))
-        s.flatten(cx,cy,size*1.06,f,keep,side,one)
+        if getattr(s,'over',None): Wd=s.overW
+        else: s.flatten(cx,cy,size*1.06,f,keep,side,one)
         s.add(part('decal',(p.astype(np.float32),nn.astype(np.float32),F,st),lambda q:(samp(im,q.st[:,0],q.st[:,1])[:,:3],rough),Wd,dens=dens,ao=.35,cast=False))
     def flatten(s,cx,cy,R,f,keep,side,one):
         "图案底下的旧表面压平，权重统一，动起来也不会顶穿"
@@ -159,7 +162,7 @@ class Fix:
         vs,P,d=vs[k],P[k],d[k]; q,n=f(P[:,0],P[:,1]); k=np.abs(q[:,2]-P[:,2])<.030; vs,P,d,q=vs[k],P[k],d[k],q[k]; t=ss(R*1.35,R,d); z=np.minimum(P[:,2],q[:,2]-.0012); s.P[vs,2]=P[:,2]*(1-t)+z*t; mp=[o.names.index(s.r.names[j]) for j in one[0][0]]; a=t>.5; s.JI[vs[a]]=mp; s.JW[vs[a]]=one[1][0]
     def ribbon(s,P,w,th,paintf,side='F',n=40,lift=.0006,dens=1.,keep=None,name='ribbon',mir=False):
         "贴着衣服走的一条带子（拉链、滚边）"
-        P=cat(np.c_[np.asarray(P,float),np.zeros(len(P))],n)[:,:2]; f=s.topo((P[:,0].min()-.02,P[:,0].max()+.02),(P[:,1].min()-.02,P[:,1].max()+.02),side,1500,keep,up=.002); p,nn=f(P[:,0],P[:,1],lift); p=np.c_[[np.convolve(np.pad(p[:,i],2,'edge'),np.ones(5)/5,'valid') for i in range(3)]].T; s.add(part(name,sweep(p,np.array([[-1,-.6],[-1,.5],[-.6,1],[.6,1],[1,.5],[1,-.6]],float),w/2,th,nn),paintf,s.nearW(keep),dens=dens,ao=.5,cast=False))
+        P=cat(np.c_[np.asarray(P,float),np.zeros(len(P))],n)[:,:2]; f=getattr(s,'over',None) or s.topo((P[:,0].min()-.02,P[:,0].max()+.02),(P[:,1].min()-.02,P[:,1].max()+.02),side,1500,keep,up=.002); p,nn=f(P[:,0],P[:,1],lift); p=np.c_[[np.convolve(np.pad(p[:,i],2,'edge'),np.ones(5)/5,'valid') for i in range(3)]].T; s.add(part(name,sweep(p,np.array([[-1,-.6],[-1,.5],[-.6,1],[.6,1],[1,.5],[1,-.6]],float),w/2,th,nn),paintf,s.overW if getattr(s,'over',None) else s.nearW(keep),dens=dens,ao=.5,cast=False))
         if mir: # 右边用左边翻过来
             q=s.extra[-1]; W0=q['W']; sw=np.array([s.r.ix[n_.replace('Left','#').replace('Right','Left').replace('#','Right')] for n_ in s.r.names]); fl=lambda A:np.c_[2*s.x0-A[:,0],A[:,1:]].astype(np.float32); q['v']=fl(q['v']); q['n']=(q['n']*np.array([-1,1,1])).astype(np.float32); q['f']=q['f'][:,::-1].copy(); q['W']=lambda P_:(lambda a:(sw[a[0]],a[1]))(W0(fl(P_)))
     def refill(s,mask,src,mi=0,h=.008,flat=True,var=.06,extra=None):
@@ -215,6 +218,29 @@ class Fix:
     def two(s,box,isA,srcA,srcB,mi=0,h=.0042,sg=1.7):
         "一块地方只分两种颜色：先按原来的面分，再在三维里抹圆分界线"
         o=s.o; ok,P,N,T=o.texel(mi); im=o.im[mi,'map'].reshape(-1,3); c=im[ok]; b=np.nonzero(box(P,N,c,T))[0]; A=isA(P,N,c,T); t=np.stack([A[b],~A[b],0*b],1).astype(float); v,_=vavg(P[b],t,np.ones(len(b)),P[b],h,sg); w=ss(.40,.60,v[:,0])[:,None]; q1,q2=np.nonzero(srcA(P,N,c,T))[0],np.nonzero(srcB(P,N,c,T))[0]; a1,_=vavg(P[q1],c[q1],np.ones(len(q1)),P[b],.010,1.7); a2,_=vavg(P[q2],c[q2],np.ones(len(q2)),P[b],.010,1.7); c[b]=(a1*w+a2*(1-w))*(1+.05*(noise(P[b],300)-.5))[:,None]; im[ok]=c; n=o.im[mi,'normalMap'].reshape(-1,3); x=n[ok[b]]; n[ok[b]]=x*.3+np.array([.5,.5,1])*.7; s.pad(mi)
+    def panel(s,x,y,fit,skip=None,deg=4,col=None,lift=.0006,edge=-.0018,name='panel',nx=25,ny=25,dz=.014,shrink=.004,rough=.88,W=None):
+        "前胸一块坑坑洼洼的布：用周围好的面拟合一张平滑曲面整片换掉。返回 f(x,y,h)→(点,法线)，图案和绳子可以直接贴在上面"
+        P=s.cen; X=P[:,0]-s.x0; k=s.keep&(fit)&(s.fn[:,2]>.25)&(X>x[0]-.022)&(X<x[1]+.022)&(P[:,1]>y[0]-.022)&(P[:,1]<y[1]+.022); cx,cy=sum(x)/2,sum(y)/2; sx,sy=(x[1]-x[0])/2,(y[1]-y[0])/2; B=lambda a,b:np.stack([((a-cx)/sx)**i*((b-cy)/sy)**j for i in range(deg+1) for j in range(deg+1-i)],1); z=P[:,2]; w=np.sqrt(s.area)*k; q=np.nonzero(k)[0]; q=q[z[q]>np.median(z[q])-.05]
+        for it in range(8): c=np.linalg.lstsq(B(X[q],P[q,1])*w[q,None],z[q]*w[q],rcond=None)[0]; r=z[q]-B(X[q],P[q,1])@c; q2=q[np.abs(r)<max(.0028,.02*.6**it)]; q=q2 if len(q2)>60 else q
+        zf=lambda a,b:B(a,b)@c
+        def f(a,b,h=0.):
+            a,b=np.asarray(a,float)-s.x0,np.asarray(b,float); e=1e-4; n=unit(np.c_[-(zf(a+e,b)-zf(a-e,b))/(2*e),-(zf(a,b+e)-zf(a,b-e))/(2*e),np.ones(len(a))]); return np.c_[a+s.x0,b,zf(a,b)+lift]+n*np.broadcast_to(h,a.shape)[:,None],n
+        v_=s.P[s.o.F]; ins=((v_[:,:,0]-s.x0>x[0]+shrink)&(v_[:,:,0]-s.x0<x[1]-shrink)&(v_[:,:,1]>y[0]+shrink)&(v_[:,:,1]<y[1]-shrink)).all(1)&(X>x[0]+shrink)&(X<x[1]-shrink)&(P[:,1]>y[0]+shrink)&(P[:,1]<y[1]-shrink)&(z>zf(X,P[:,1])-dz)&(z<zf(X,P[:,1])+.02); ins&=True if skip is None else ~skip; 
+        if col is None: ok,P_,N_,T_=s.o.texel(0); m=ins[T_]|np.isin(T_,q); col=np.median(s.o.im[0,'map'].reshape(-1,3)[ok[m]],0)
+        s.kill(ins); s0=s.nearW(k,all_=True); a,b=np.linspace(-1,1,nx),np.linspace(-1,1,ny); A,Bb=np.meshgrid(a,b); d=1-np.maximum(np.abs(A),np.abs(Bb)); h=edge+(0-edge)*ss(0,.16,d); p,n=f(s.x0+cx+A.ravel()*sx,cy+Bb.ravel()*sy,h.ravel()); G=p.reshape(ny,nx,3); v,nv,F,st=_grid(G[::-1],False); 
+        if (nv*n.reshape(ny,nx,3)[::-1].reshape(-1,3)).sum(1).mean()<0: F=F[:,::-1].copy(); nv=-nv
+        c0=hx(col) if isinstance(col,str) else np.asarray(col); ok,P_,N_,T_=s.o.texel(0); cc=s.o.im[0,'map'].reshape(-1,3)[ok]; m=np.isin(T_,q)&(np.linalg.norm(cc-c0,axis=1)<.16); Pq,cq=P_[m],cc[m]; 
+        vs=np.unique(s.o.F[q]); mp=np.array([s.r.ix.get(n_,0) for n_ in s.o.names]); D_=np.zeros((len(vs),len(s.r.names))); [np.add.at(D_,(np.arange(len(vs)),mp[s.JI[vs,b_]]),s.JW[vs,b_]) for b_ in range(4)]; Q2=lambda P_:(lambda a_,b_:np.stack([1+0*a_,a_,b_,a_*a_,b_*b_],1))((P_[:,0]-s.x0-cx)/sx,(P_[:,1]-cy)/sy); D_[:,np.argsort(-D_.sum(0))[3:]]=0; D_/=np.maximum(D_.sum(1,keepdims=True),1e-6); cw=np.linalg.lstsq(Q2(s.P[vs]),D_,rcond=None)[0]; s.overW=W or (lambda P_:s.r.top(np.maximum(Q2(P_)@cw,0)))
+        def pf(Q): a_,w_=vavg(Pq,cq,np.ones(len(Pq)),Q.P,.012,2.2); return a_*(1+.05*(noise(Q.P,300)-.5))[:,None],rough
+        s.add(part(name,(v,n.reshape(ny,nx,3)[::-1].reshape(-1,3).astype(np.float32),F,st),pf,s.overW,dens=1.,ao=.25,cast=False)); print('  换一片',s.id,name,int(ins.sum()),'留用',len(q),flush=True); return f
+    def duo(s,box,isA,colA,srcB=None,mi=0,h=.0036,sg=1.5,keepl=.45,wB=True,flat=.7):
+        "box 里 isA 的那部分统一成 colA（只留一点明暗），分界线抹圆；线外紧挨着的脏边用 srcB 的颜色补"
+        o=s.o; ok,P,N,T=o.texel(mi); im=o.im[mi,'map'].reshape(-1,3); c=im[ok]; b=np.nonzero(box(P,N,c,T)&s.keep[T])[0]
+        if len(b)<50: print('  duo 空',s.id,len(b)); return
+        A=isA(P,N,c,T); t=np.stack([A[b],~A[b],0*b],1).astype(float); v,_=vavg(P[b],t,np.ones(len(b)),P[b],h,sg); w=ss(.40,.60,v[:,0])[:,None]; l=luma(c); g=A&box(P,N,c,T); L_,_=vavg(P[g],np.repeat(l[g][:,None],3,1),np.ones(g.sum()),P[b],.006,1.5); m_=np.median(l[g]); q=hx(colA)*(1+keepl*np.clip(L_[:,:1]/max(m_,.05)-1,-.5,.45)); r=c[b]
+        if srcB is not None:
+            k=np.nonzero(srcB(P,N,c,T)&~A)[0]; B_,_=vavg(P[k],c[k],np.ones(len(k)),P[b],.008,1.6); bad=(~srcB(P,N,c,T)[b])|(v[:,0]>.12); r=np.where(bad[:,None],B_,r)
+        c[b]=(q*w+r*(1-w))*(1+.04*(noise(P[b],300)-.5))[:,None]; im[ok]=c; n=o.im[mi,'normalMap'].reshape(-1,3); x=n[ok[b]]; e=(np.maximum(w,ss(.05,.2,v[:,0])[:,None])*flat); n[ok[b]]=x*(1-e)+np.array([.5,.5,1])*e; s.pad(mi)
     def iron(s,cx,cy,R,side='F',zlim=.03):
         "把一小块坑、包熨平：用周围的面补出平滑曲面"
         o=s.o; sg=-1 if side=='B' else 1; hit=(np.hypot((s.cen[:,0]-cx),s.cen[:,1]-cy)<R*1.05)&(s.fn[:,2]*sg>-.5)&(s.cen[:,2]*sg>0); zr=np.median(s.cen[hit,2]*sg); hit&=np.abs(s.cen[:,2]*sg-zr)<.03; m=R*2.2; X=(cx*sg-m,cx*sg+m); f=s.topo(X,(cy-m,cy+m),side,1500,~hit&(s.lab!=HAIR)&(np.abs(s.cen[:,2]*sg-zr)<.045)&(s.fn[:,2]*sg>.1)); vs=np.unique(o.F[hit&s.keep&(s.lab!=HAIR)]); P=s.P[vs]; d=np.hypot(P[:,0]-cx,P[:,1]-cy); q,n=f(P[:,0]*sg,P[:,1]); k=np.abs(q[:,2]-P[:,2])<zlim; t=(ss(R,R*.72,d)*k)[:,None]; s.P[vs]=P*(1-t)+q*t; s.N[vs]=unit(s.N[vs]*(1-t)+n*t); o.P=s.P
