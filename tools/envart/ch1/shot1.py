@@ -18,10 +18,11 @@ async def load(pg,url):
   await pg.add_style_tag(content="body>*:not(#view):not(script){visibility:hidden!important} #view{visibility:visible!important}")
   print("loaded %.0fs"%(time.time()-t),"errs",errs[:6])
 CAM="""c=>{const Q=__qhd,g=Q.game; if(c.pre) (new Function('g','Q',c.pre))(g,Q); const V=g.leader.pos.constructor; const a=c.at||[0,.05,21];
- Object.values(g.actors).forEach((x,i)=>x.teleport(new V(a[0]+(c.play?[0,-1.1,1.2][i]||0:40*0+(i-1)*.8),a[1]+.1,a[2]+(x===g.leader?0:c.play?1.0:.8)),(c.yaw||0)+Math.PI));
+ if(!c.stay) Object.values(g.actors).forEach((x,i)=>x.teleport(new V(a[0]+(c.line?0:c.play||c.who?[0,-1.1,1.2][i]||0:(i-1)*.8),a[1]+.1,a[2]+(x===g.leader?0:c.line?i*1.1:c.play||c.who?1.0:.8)),(c.yaw||0)+Math.PI));
  Q.cam.yaw=c.yaw||0; Q.cam.pitch=c.pitch??.24; Q.cam.dist=c.dist||3.9; Q.cam.target.copy(g.leader.pos); Q.cam.target.y+=1.3;
- Q.camOverride=c.play?undefined:{pos:c.p,look:c.l}; Object.values(g.actors).forEach(x=>{x.root.visible=!!c.play});
- window.__qhdNoRender=true; for(let i=0;i<(c.steps||24);i++)__qhdStep(); window.__qhdNoRender=false;}"""
+ Q.camOverride=c.play?undefined:{pos:c.p,look:c.l}; Object.values(g.actors).forEach(x=>{x.root.visible=!!(c.play||c.who); if(x.label)x.label.layers.set(c.who?9:0)});
+ if(c.walk) dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',key:'w'}));
+ window.__qhdNoRender=true; for(let i=0;i<(c.steps||24);i++)__qhdStep(); window.__qhdNoRender=false; if(c.walk===2) dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW',key:'w'}));}"""
 STAT="""N=>{const R=__qhd.renderer,i=R.info,gl=R.getContext(),px=new Uint8Array(4),ts=[]; let c=0,t=0; for(let k=0;k<N;k++){const s=performance.now(); __qhdStep(); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); if(k||N<2)ts.push(performance.now()-s); c=i.render.calls;t=i.render.triangles;} return {calls:c,tris:t,tex:i.memory.textures,geo:i.memory.geometries,prog:i.programs.length,ms:Math.round(Math.min(...ts))}}"""
 async def main():
   cmd=sys.argv[1]

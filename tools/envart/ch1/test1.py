@@ -37,6 +37,7 @@ s=s.replace('await walk_to(0, -40.3, tol=0.5, run=True)','await walk_to(0, -40.3
 s=s.replace('__qhd.game.shout ? __qhd.game.shout.t : -1','__qhd.game.shout ? __qhd.game.shout.t : -99').replace('if t < 0','if t < -50')   # v56 起先举旗再数数，倒数从负数开始
 s=s.replace('await asyncio.sleep(6.5)','await asyncio.sleep(26)')   # 苔鹿抬头、平静、让路加结尾镜头，共十几秒
 s=s.replace('await shot("xray")','await shot("xray"); await press("Enter", 0.4)',1)   # 看懂机关以后先关掉说明面板（开着时不能走）
+s=s.replace("!document.querySelector('#done').hidden","!document.querySelector('#done').hidden||!!document.querySelector('.qpanel.fine')")   # 结算页换成了界面标准 v1 的面板
 if not REAL:
   s=s.replace('asyncio.sleep(','SLP(').replace('time.time()','TM.time()')
   async def nos(self,**k): return b''
