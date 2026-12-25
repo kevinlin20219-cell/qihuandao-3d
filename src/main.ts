@@ -787,7 +787,8 @@ async function boot() {
     }
     for (const f of farL) f.obj.visible = game.leader.pos.z >= f.hideBelow;
     environmentBatchHandle?.update(camera, game.leader.pos.z, sun);
-    if (music) { // 按进度和位置换音乐情绪：入口/岔路/坡 = 森林；桥头到吊桥 = 紧张；苔鹿林 = 空灵；通关 = 明亮
+    if (music) { music.hold(!!(window as any).__qhdOwnMusic); // 章节自带音乐时（第三章）这一首先收声
+      // 按进度和位置换音乐情绪：入口/岔路/坡 = 森林；桥头到吊桥 = 紧张；苔鹿林 = 空灵；通关 = 明亮
       const z = game.leader.pos.z, st = game.stage;
       music.setMood(st >= Stage.Done ? 'done' : z < -66 || st >= Stage.Deer ? 'glade' : (st >= Stage.ThreePoints && z < -40) || (z < -46 && z > -66) ? 'tense' : 'forest');
       music.setDuck(ui.busy()); music.gust(game.wind.phase === 'gust');
