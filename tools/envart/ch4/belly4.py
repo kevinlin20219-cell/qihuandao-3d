@@ -80,7 +80,7 @@ def bellyA():
   for i,x in enumerate(np.arange(XL+1.2,XR,3.05)):
     c=V(x,-1.02,.40); a=np.linspace(0,2*np.pi,29); u,v=sw(STEELD); tube(b,np.stack([x+np.cos(a)*.52,-1.02+np.sin(a)*.52,np.full(29,.40)],1),np.full(29,.115),9,(u,v,u,v)); rod(b,c-V(0,0,.12),c+V(0,0,.10),.44,YEL if i%2 else ORG,22); rod(b,c+V(0,0,.10),c+V(0,0,.15),.17,RED,16); blob(b,c+V(0,0,.16),(.07,.07,.05),BRASS,1,10,6); [blob(b,c+V(np.cos(t)*.31,np.sin(t)*.31,.10),(.032,.032,.028),BRASSD,1,8,5) for t in np.arange(6)*1.047]
     bar(b,(x,-1.02,.18),(x,-.40,.18),.12,s=VERDD); sp=np.linspace(0,1,34); X_=x+1.52; u,v=sw(STEEL); tube(b,np.stack([X_+np.cos(sp*31)*.12,-.42-.44*sp,.10+np.sin(sp*31)*.12],1),np.full(34,.024),6,(u,v,u,v)); rod(b,(X_,-.94,.10),(X_,-.86,.10),.19,BRASSD,18); rod(b,(X_,-.44,.10),(X_,-.40,.10),.19,BRASSD,18)
-  bar(b,(XL,-1.02,.10),(XR,-1.02,.10),.14,.16,s=VERD)
+  bar(b,(XL,-1.04,.12),(XR,-1.04,.12),.30,.20,s=VERDD); [rod(b,(x_,-1.04,.28),(x_,-1.04,.30),.035,BRASS,8) for x_ in np.arange(XL+.3,XR,.6)]
   bake(b,k0,True,.62,.62)
   return A,b
 def bellyP():
@@ -89,7 +89,7 @@ def bellyP():
   for x in np.arange(XL,XR,.115): blade(b,[x+r.normal(0,.04),3.0,.40+r.uniform(-.5,.18)],dirv(r.random()*6.28),r.uniform(.14,.38),.035,r.uniform(.2,.7),2,sw(LEAFL if r.random()<.5 else LEAFM),.6,1.1,r.random(),wind=.25)
   for x in np.arange(XL+.3,XR,.62): z=.30+r.uniform(-.35,.15); s_=r.uniform(.42,.72); card(b,(x+r.normal(0,.1),3.0+s_*.36,z),nz(V(r.normal(0,.3),.35,1)),[r.normal(0,.3),1,0],s_,s_,[BU,OA,FB][int(r.integers(3))][0],nz(V(0,.7,1)),[.92,.15,r.random(),1],.06)
   for k,x in enumerate(np.arange(XL+.5,XR,.88)): h=r.uniform(.22,.46); z=.42+r.uniform(-.2,.12); pipe(b,[[x,3.0,z],[x+r.normal(0,.05),3.0+h,z+.05]],.009,LEAFM,4); hibi(b,V(x,3.0+h,z+.06),nz(V(r.normal(0,.4),.4,1)),r.uniform(.17,.27),k%4,r.random())
-  for x in(-5.6,-1.2,4.75,7.36,12.3,14.95,19.9,22.55,25.0,28.6):               # 垂过铁皮外沿的藤
+  for x in(-5.6,-1.2,5.9,7.36,13.5,14.95,21.1,22.55,25.0,28.6):               # 垂过铁皮外沿的藤
     for q in range(5): strand(b,(x+q*.13-.26,3.03,.68),(1,0,0),r.uniform(.45,1.25),int(r.integers(8)),r.random(),.06,1.3)
     card(b,(x,3.05,.66),nz(V(0,.5,1)),[0,1,0],.7,.5,BU[0],nz(V(0,.8,1)),[1.,.12,r.random(),1],.06)
   k0=len(b.p)
@@ -97,9 +97,10 @@ def bellyP():
     P=smooth([[x,TOP,-.66],[x+.08,TOP-.4*h,-.68],[x-.06,TOP-.9*h,-.68],[x+.05,TOP-1.35*h,-.70]],5); u,v=sw(14); tube(b,P,np.linspace(.022,.007,len(P)),4,(u,v,u,v))
     for i,p in enumerate(P): s_=.40*(1-.55*i/len(P))*r.uniform(.8,1.2); a=(-1)**i*r.uniform(.4,1.3); card(b,p+V((-1)**i*s_*.24,0,.07),nz(V((-1)**i*.3,.2,1)),[np.sin(a),np.cos(a),0],s_,s_,(OA[0] if i%2 else BU[0]),nz(V(0,.5,1)),[1.,.10,r.random(),1],.04)
     hibi(b,P[len(P)//3]+V(.10,0,.12),nz(V(.3,.2,1)),.18,int(r.integers(4)),r.random())
-  for x in np.arange(XL+.3,XR,.42):                                         # 墙脚的青苔和矮草
-    if r.random()<.45: continue
-    s_=r.uniform(.22,.40); card(b,(x,s_*.30,-.70),nz(V(0,.4,1)),[r.normal(0,.2),1,0],s_,s_*.8,OA[1],nz(V(0,.7,1)),[.9,.05,r.random(),1],.04)
+  xs=[]; x=XL+.3
+  while x<XR: xs+=list(x+np.cumsum(r.uniform(.10,.24,int(r.integers(1,5))))); x=xs[-1]+r.uniform(.6,2.2)
+  for x in xs:                                                             # 墙脚的青苔和矮草：一丛一丛，有疏有密
+    s_=r.uniform(.16,.44); card(b,(x,s_*.30,-.70),nz(V(0,.4,1)),[r.normal(0,.2),1,0],s_,s_*.8,OA[1],nz(V(0,.7,1)),[.9,.05,r.random(),1],.04)
   bake(b,k0,False,.42,1.25); return b
 def nich4():
   """躲气锤的地方：一个铜框小拱，两边挂着叶子，地上一块软软的青苔垫。原点在垫子正中的地面；里面发绿光的底板在游戏里另画"""
@@ -107,8 +108,8 @@ def nich4():
   for s in(-1,1): bar(b,(s*w,0,z),(s*w,1.55,z),.09,.10,s=BRASS,up=(0,0,1)); blob(b,(s*w,.06,z+.02),(.085,.07,.085),BRASSD,.6,10,6)
   for j in range(10): f=lambda u:V(-np.cos(u*np.pi)*w,1.55+np.sin(u*np.pi)*.56,z); bar(b,f(j/10),f((j+1)/10),.09,.10,s=BRASS,up=(0,0,1),caps=False)
   for k in range(9): a=k/8*np.pi; blob(b,(-np.cos(a)*w,1.55+np.sin(a)*.56,z+.07),(.035,.035,.030),YEL,1,8,5); C=np.array(b.c[-1]); C[:,2]=1.; b.c[-1]=C
-  for k in range(11): a=k*.571+r.normal(0,.2); q=0 if k==0 else r.uniform(.22,.44); s_=r.uniform(.15,.27) if k else .36; blob(b,(np.cos(a)*q,.0,-.12+np.sin(a)*q*1.05),(s_,r.uniform(.035,.060),s_*r.uniform(.8,1.15)),MOSS if k%3 else LEAFM,.9,12,6,ao0=.75)   # 一团团挤在一起，边上不齐
-  for k in range(70): a=r.random()*6.28; q=np.sqrt(r.random()); blade(b,[np.cos(a)*q*.46,.045,-.10+np.sin(a)*q*.50],dirv(r.random()*6.28),r.uniform(.05,.13),.022,r.uniform(.2,.6),2,sw(LEAFL if k%3 else LEAFM),.8,1.2,r.random(),wind=.05)
+  for k in range(9): a=r.random()*6.28; q=.50*np.sqrt(r.random()); s_=r.uniform(.07,.16); blob(b,(np.cos(a)*q,.0,-.12+np.sin(a)*q*1.05),(s_,r.uniform(.035,.060),s_*r.uniform(.8,1.15)),MOSS if k%3 else LEAFM,.9,12,6,ao0=.75)   # 一团团挤在一起，边上不齐
+  for k in range(130): a=r.random()*6.28; q=r.random()**.75; blade(b,[np.cos(a)*q*.62,.0,-.12+np.sin(a)*q*.56],dirv(r.random()*6.28),r.uniform(.05,.17)*(1.15-.5*q),.022,r.uniform(.2,.6),2,sw(LEAFL if k%3 else LEAFM),.8,1.2,r.random(),wind=.05)
   for k in range(5): a=k*1.3+.4; hibi(b,V(np.cos(a)*.38,.10,-.08+np.sin(a)*.40),V(0,1,.4),.10,3 if k%2 else 1,r.random())
   bake(b,0,False,.75,1.15); return b
 def pist4(W):

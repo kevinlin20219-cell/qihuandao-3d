@@ -250,7 +250,7 @@ def floor():
     for it in range(int(len(q)*w*9)):                                      # 先铺大块再用小块填缝，连成一条看得清的路
       p=q[r.integers(len(q))]+r.uniform(-1,1,2)*w*.72; rd=(.46 if it<len(q)*w*3 else .30 if it<len(q)*w*6 else .19)*r.uniform(.88,1.08)
       if near(p,L,rd*.90+.02): continue
-      poly(b,p,rd,r,.030); L.append((p[0],p[1],rd))
+      poly(b,p,rd,r,.030 if p[1]<30 else .050); L.append((p[0],p[1],rd))
   np.save(os.environ.get('OUT','/home/claude/w4')+'/slabs.npy',np.array(L[3:],float))
   planks(b,r,14.2,24,-4,8,True,y=.022,rows=3)                             # 种子库：木地板
   return b

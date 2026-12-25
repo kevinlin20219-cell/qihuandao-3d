@@ -54,8 +54,8 @@ def hang(seed,n=11,L=3.4,w=1.):
 def garl(seed,L=3.9,sag=.55):
   """挂在两根柱子之间的一条花藤：沿 x，原点在正中的挂点高度"""
   r=rg(seed); b=B(); f=lambda t:V((t-.5)*L,-sag*4*t*(1-t),0); u,v=sw(14); tube(b,[f(t) for t in np.linspace(0,1,6)],np.full(6,.022),3,(u,v,u,v))
-  for k in range(15): t=(k+.5)/15; a=r.uniform(-1,1); n_=nz(V(r.normal(0,.3),.35+.4*a,1 if k%2 else -1)); card(b,f(t)+n_*.05,n_,[r.normal(0,.4),1,0],r.uniform(.36,.56),r.uniform(.36,.56),(FB if k%4==1 else BU)[0],nz(n_+V(0,.7,0)),[.92,.12,r.random(),1],.05)
-  for k in range(6): t=(k+.6)/6.4; strand(b,f(t),(1,0,0),r.uniform(.5,1.2),int(r.integers(8)),r.random(),.05,1.3)
+  for k in range(15): t=(k+.5)/15; a=r.uniform(-1,1); n_=nz(V(r.normal(0,.3),.35+.4*a,1 if k%2 else -1)); card(b,f(t)+n_*.05,n_,[r.normal(0,.4),1,0],r.uniform(.26,.40),r.uniform(.26,.40),(FB if k%4==1 else BU)[0],nz(n_+V(0,.7,0)),[.92,.12,r.random(),1],.05)
+  for k in range(9): t=(k+.6)/9.4; strand(b,f(t),(1,0,0),r.uniform(.35,1.2),int(r.integers(8)),r.random(),.05,1.3)
   return b
 def monF(seed):
   """远处的龟背竹：六片平叶"""
@@ -221,8 +221,8 @@ def bedP():
     m=[hibis(k+40,k%3,.78),monst(k+40,8,.7,.5),bush(k+40,FB,18),fern(k+40)][k%4]; merge(b,m,r.uniform(.8,1.05),(x+r.normal(0,.1),1.42,z+r.normal(0,.1)),r.random()*6)
   for k in range(12):
     x,s_=-2.5+5.*(k//2+r.uniform(.2,.8))/6,1 if k%2 else -1; L0=r.uniform(.35,.80)
-    for q in range(6): strand(b,(x+(q-2.5)*.085+r.normal(0,.02),1.45,s_*(2.33+r.uniform(0,.05))),(1,0,0),L0*r.uniform(.5,1.1)*(1-.10*abs(q-2.5)),int(r.integers(8)),r.random(),.04,2.3)
-    card(b,(x,1.44,s_*2.22),nz(V(0,1.,s_*.5)),[1,0,0],.42,.34,BU[0],nz(V(0,1,s_*.4)),[.95,.12,r.random(),1],.05)
+    for q in range(6): strand(b,(x+(q-2.5)*.085+r.normal(0,.02),1.63,s_*(2.31+r.uniform(0,.05))),(1,0,0),(L0+.12)*r.uniform(.6,1.1)*(1-.10*abs(q-2.5)),int(r.integers(8)),r.random(),.04,2.3)
+    for e in(-1,0,1): card(b,(x+e*.17,1.62+.03*(e==0),s_*(2.26+.04*(e==0))),nz(V(e*.2,1.,s_*.8)),[1,0,e*.3],.36,.30,BU[0] if e else OA[0],nz(V(0,1,s_*.5)),[.98,.12,r.random(),1],.05)
   return b
 def rack4():
   b=B()
@@ -395,8 +395,8 @@ def cloth4():
     s_=CLOTHL if (i//2)%2 else VERD
     for j in range(nz_):
       if hole(i,j): continue
-      P=[f(X[i],Z[j+1]),f(X[i+1],Z[j+1]),f(X[i+1],Z[j]),f(X[i],Z[j])]; ao=[.80 if q%2 else 1. for q in(i,i+1,i+1,i)]; n_=nz(np.cross(P[1]-P[0],P[3]-P[0])); C=np.zeros((4,4)); C[:,0]=ao; C[:,1]=.02; C[:,2]=.5
-      b.add(P,n_,np.tile(sw(s_),(4,1)),C,[[0,1,2],[0,2,3]]); C=C.copy(); C[:,0]*=.72; b.add(P,-n_,np.tile(sw(s_),(4,1)),C,[[0,2,1],[0,3,2]])
+      P=[f(X[i],Z[j+1]),f(X[i+1],Z[j+1]),f(X[i+1],Z[j]),f(X[i],Z[j])]; ao=[1.05 if q%2 else 1.3 for q in(i,i+1,i+1,i)]; n_=nz(np.cross(P[1]-P[0],P[3]-P[0])); C=np.zeros((4,4)); C[:,0]=ao; C[:,1]=.02; C[:,2]=.5
+      b.add(P,n_,np.tile(sw(s_),(4,1)),C,[[0,1,2],[0,2,3]]); C=C.copy(); C[:,0]*=.92; b.add(P,-n_,np.tile(sw(s_),(4,1)),C,[[0,2,1],[0,3,2]])
     for g in(-1,1):                                                        # 两头的波浪边
       p,q=f(X[i],g*2.45),f(X[i+1],g*2.45); d=[.30+.12*np.sin((k/2.)*np.pi) for k in(i%2,i%2+1)]; Q=[p-V(0,d[0],0),q-V(0,d[1],0),q,p]
       for g2 in(-1,1): quad(b,Q if g2>0 else [Q[1],Q[0],Q[3],Q[2]],V(0,.1,g2),None,s_,.9 if g2==g else .68)
@@ -509,8 +509,8 @@ def botP():
   b=B(); r=rg(51); 
   for k,(x,z,m,s) in enumerate([(-.7,.1,bush(61,FB,18),.62),(.25,-.2,monst(62,8,.55,.5),.9),(-.15,.55,flower(63,1,.30,.16,7),1.3),(.55,.5,flower(64,0,.30,.17,7),1.3),(-.95,.6,fern(65),.55),(.0,-.55,hibis(66,0,.55),.9)]): merge(b,m,s,(x,5.12,z+.2),r.random()*6)
   for k in range(26): a=r.random()*2*np.pi; x,z=3.2*np.sign(np.cos(a))*abs(np.cos(a))**.35,1.9*np.sign(np.sin(a))*abs(np.sin(a))**.35; x*=.92; z*=.92; card(b,(x,3.62+r.uniform(-.05,.1),z),nz(V(x*.12,1,z*.2)),[r.normal(0,1),.1,r.normal(0,1)],r.uniform(.6,1.),r.uniform(.6,1.),(FB if k%4==0 else BU)[0],nz(V(x*.1,1,z*.2)),[.95,.08,r.random(),1],.08)
-  u0,v0,u1,v1=WI
-  for x,l,s_ in((-2.75,1.7,1),(-1.95,1.0,1),(2.65,1.3,1),(3.1,1.9,1),(-2.4,1.8,-1),(.4,1.5,-1),(2.2,2.0,-1)): o=V(x,3.62,s_*1.93); f=l/3.4; w=.42; ua=u0 if l>1.4 else (u0+u1)/2; b.add([o+V(-w,0,-.1*s_),o+V(w,0,-.1*s_),o+V(w,-l,.05*s_),o+V(-w,-l,.05*s_)],nz(V(0,.6,s_)),[(ua,v0),(ua+(u1-u0)/2,v0),(ua+(u1-u0)/2,v0+(v1-v0)*f),(ua,v0+(v1-v0)*f)],[[.95,.05,.4,1]]*2+[[.8,.35,.4,1]]*2,[[0,2,1],[0,3,2]])
+  for x,l,s_ in((-2.75,1.7,1),(-1.95,1.0,1),(2.65,1.3,1),(3.1,1.9,1),(-2.4,1.8,-1),(.4,1.5,-1),(2.2,2.0,-1)):
+    for q in range(6): strand(b,(x+(q-2.5)*.15+r.normal(0,.03),3.66,s_*(1.90+r.uniform(0,.08))),(1,0,0),l*r.uniform(.45,1.12)*(1-.07*abs(q-2.5)),int(r.integers(8)),r.random(),.06,1.9)
   for k in range(9): a=k*.7; card(b,(4.1+np.cos(a)*.8,3.05,.7+np.sin(a)*.8),nz(V(np.cos(a)*.5,1,np.sin(a)*.5)),[np.cos(a),.2,np.sin(a)],.6,.6,(FB if k%3==0 else BU)[0],nz(V(np.cos(a)*.4,1,np.sin(a)*.4)),[.9,.06,r.random(),1],.08)
   for k in range(16): x,y=r.choice([-1,1])*r.uniform(2.2,3.1),r.uniform(2.7,3.5); card(b,(x,y,1.99),nz(V(0,.4,1)),[r.normal(0,.4),1,0],r.uniform(.4,.7),r.uniform(.4,.7),(FB if k%5==0 else BU)[0],nz(V(0,.6,.8)),[.9,.08,r.random(),1],.05)
   for k in range(12): x=r.uniform(-3.3,3.3); card(b,(x,.35,2.2),nz(V(0,.6,1)),[r.normal(0,.3),1,0],.62,.62,BU[0],nz(V(0,.8,.7)),[.7,.1,r.random(),1],.06)
@@ -564,8 +564,8 @@ def dvine(seed=61):
     tube(b,P,np.linspace(.085,.022,len(P)),4,(u,v,u,v))
     for i,p in enumerate(P):
       q=i/len(P); t=T1*i/n; n0=nz(nd(a0,t)); tg=nz(P[min(i+1,len(P)-1)]-P[max(i-1,0)]); sd=np.cross(tg,n0)
-      for c in range(max(2,int(3.4*(1-.5*q)+r.random()))): s_=r.uniform(.62,1.10)*(1-.35*q); o=p+sd*np.clip(r.normal(0,w0*(1-.85*q)),-1.5,1.5)+n0*r.uniform(.02,.16); z=r.random(); nn=nz(n0+r.normal(0,.20,3)); card(b,o,nn,nz(tg+sd*r.uniform(-.9,.9)),s_,s_,BU[0] if z<.5 else OA[0] if z<.72 else OA[1] if z<.86 else FB[0],nz(n0+V(0,.35,0)),[r.uniform(.80,1.),.10,r.random(),1],.10)
-      if i<4 and r.random()<.6: strand(b,p+V(0,.1,0)+n0*.25,sd,r.uniform(.7,1.6),int(r.integers(8)),r.random(),.05,1.4)
+      for c in range(max(2,int(4.4*(1-.5*q)+r.random()))): s_=r.uniform(.40,.74)*(1-.30*q); o=p+sd*np.clip(r.normal(0,w0*(1-.85*q)),-1.5,1.5)+n0*r.uniform(.02,.16); z=r.random(); nn=nz(n0+r.normal(0,.20,3)); card(b,o,nn,nz(tg+sd*r.uniform(-.9,.9)),s_,s_,BU[0] if z<.5 else OA[0] if z<.72 else OA[1] if z<.86 else FB[0],nz(n0+V(0,.35,0)),[r.uniform(.80,1.),.10,r.random(),1],.10)
+      if i%2==0 and r.random()<.7: strand(b,p+V(0,.1,0)+n0*.25+sd*r.normal(0,.25),sd,r.uniform(.6,1.5),int(r.integers(8)),r.random(),.05,1.4)
   return b
 def wvine(seed=63):
   """圆墙里外往上爬的藤：从地上一根根长起来，藤茎不断，叶子有大有小、下密上疏；直接用第四章局部坐标"""
@@ -583,25 +583,40 @@ def wvine(seed=63):
       for c in range(max(2 if out else 1,int((6.4 if out else 4.2)*(1-.75*t)+r.random()))): s_=r.uniform(.30,.74)*(1-.35*t); o=p+tg0*np.clip(r.normal(0,(.62 if out else .42)*(1-.5*t)),-1.3,1.3)+n0*r.uniform(.03,.22)+V(0,r.uniform(-.2,.2),0); z=r.random(); card(b,o,nz(n0+r.normal(0,.28,3)),[r.normal(0,.8),1,r.normal(0,.3)],s_,s_*r.uniform(.8,1.),BU[0] if z<.42 else OA[0] if z<.62 else OA[1] if z<.80 else FB[0] if z<.92 else MON,nz(n0+V(0,.5,0)),[r.uniform(.58,.78)+.28*t,.12,r.random(),1],.07)
       if i>1 and r.random()<(.62 if out else .5): L=min(p[1]-.05,r.uniform(.6,1.5)); (strand(b,p+tg0*r.normal(0,.30)+n0*r.uniform(.12,.26),tg0*g,L,int(r.integers(8)),r.random(),.06,2.2,top=r.uniform(.62,.92)) if L>.25 else None)
   return b
+def skirt(b,r,y,L,m,a0,drop,segs,W,dark=.34,lite=.96,jit=.10):
+  """松树的一层枝裙：m 根枝子绕一圈，从树干往外、往下斜 drop，梢上微微翘"""
+  u0,v0,u1,v1=PN; vm=(v0+v1)/2; ss_=np.linspace(0,1,segs+1)
+  for k in range(m):
+    a=a0+k*6.283/m+r.normal(0,jit); d=dirv(a); l=L*r.uniform(1-1.4*jit,1+1.2*jit); sd=V(-d[2],0,d[0]); w=l*W; rnd=r.random(); P=[];U=[];C=[]; y1=y+r.uniform(-.10,.10)
+    for t in ss_:
+      for q in(-1,0,1): P.append(d*l*t+V(0,y1-drop*l*(t*1.16-.16*t*t*t)-abs(q)*w*.30*t,0)+sd*w*q*(.62+.38*min(1,t*2.2))); U.append((u0+(u1-u0)*t,[v0,vm,v1][q+1])); C.append([dark+(lite-dark)*t-(.07 if q else 0),.26*t,rnd,1])
+    I=[]; [I.extend([[g*3+q,g*3+q+1,g*3+q+4],[g*3+q,g*3+q+4,g*3+q+3]]) for g in range(segs) for q in(0,1)]; b.add(np.array(P),nz(d*.85+V(0,.62,0)),U,C,I)
+def core(b,H,y0,r0,m,ao=.30):
+  """枝裙里头的深色芯：不让人从树中间看穿过去"""
+  u,v=sw(LEAFM); tube(b,[[0,y0,0],[0,y0+.35,0],[0,(y0+H)*.55,0],[0,H-.25,0]],[r0*.5,r0,r0*.50,.03],m,(u,v,u,v),ao=np.array([ao*.7,ao,ao*1.15,ao*1.6]))
 def pine4(seed,far=False):
-  """第四章的松树：二十来层细枝，每根枝子窄窄的往下垂、梢上翘一点，长短不齐，近看是一簇簇松针"""
-  r=rg(seed); b=B(); H=9.8; u,v=sw(14); tube(b,[[0,-.4,0],[0,1.2,0],[.03,H*.55,0],[0,H*.97,0]] if not far else [[0,-.4,0],[0,H*.5,0]],[.33,.24,.13,.03] if not far else [.28,.14],7 if not far else 3,BARK,ao=[.6,.42,.25,.3] if not far else [.5,.3],flare=.4 if not far else 0); W=19 if not far else 8; u0,v0,u1,v1=PN; vm=(v0+v1)/2
-  for w in range(W):
-    t=w/(W-1); y=1.55+(H-1.75)*(t**.94); L=(2.55*(1-t)**.86+.34)*(1.06 if w%2 else .86); m=max(5,int(round((12 if not far else 6)*(1-t*.55)))); a0=w*2.4
-    for k in range(m):
-      a=a0+k*6.283/m+r.normal(0,.16); d=V(np.cos(a),0,np.sin(a)); l=L*r.uniform(.78,1.14); sd=V(-d[2],0,d[0]); wd=max(l*(.235 if not far else .50),.17); rnd=r.random(); dr=r.uniform(.34,.60)*(1-.45*t); y0=y+r.uniform(-.16,.16); ss_=(0,.5,1.) if not far else (0,1.); P=[];U=[];C=[]
-      for s_ in ss_:
-        for q in(-1,0,1): P.append(d*l*s_+V(0,y0-dr*l*s_*(1.18-.42*s_)-abs(q)*wd*.34,0)+sd*wd*q*(.55+.45*min(1,s_*2) if s_<.9 else .55)); U.append((u0+(u1-u0)*s_,[v0,vm,v1][q+1])); C.append([np.clip(.24+.52*s_+.22*t-(.10 if q else 0),.12,1),.28*s_,rnd,1])
-      I=[]; [I.extend([[j*3+q,j*3+q+1,j*3+q+4],[j*3+q,j*3+q+4,j*3+q+3]]) for j in range(len(ss_)-1) for q in(0,1)]; P=np.array(P); b.add(P,nz(P*[1,0,1]*.8+[0,.6*L+.2,0]),U,C,I)
-  for k in range(3): d=dirv(k*1.047); o=V(0,H-1.0,0); P=[o-d*.34,o+d*.34,V(0,H+.40,0)]; b.add(P,nz(np.array([-d*.8+[0,.5,0],d*.8+[0,.5,0],[0,1,0]])),[(u0+.05,v0+.03),(u0+.05,v1-.03),(u1,vm)],[[.7,.2,.5,1]]*2+[[1,.35,.5,1]],[[0,1,2]])
+  """第四章的松树：一层压一层往下斜的枝裙，树干通到尖顶。远的那种层数少，轮廓一样"""
+  r=rg(seed); b=B(); H=9.8; 
+  if far:
+    tube(b,[[0,-.4,0],[0,2.4,0]],[.26,.20],4,BARK,ao=[.5,.3]); core(b,H-.3,1.9,1.05,6); W=7
+    for w in range(W): t=w/(W-1); skirt(b,r,2.55+(H-3.2)*t,2.55*(1-t)**.85+.42,6 if t<.6 else 4,w*.9,.72,1,.56 if t<.6 else .72,.40,.98,.06)
+  else:
+    tube(b,[[0,-.4,0],[0,1.2,0],[.03,H*.55,0],[0,H-.2,0]],[.33,.24,.13,.03],7,BARK,ao=[.6,.42,.25,.3],flare=.4); core(b,H-.4,1.75,.85,7,.24); W=13
+    for w in range(W): t=w/(W-1); skirt(b,r,2.35+(H-3.0)*t**.96,2.65*(1-t)**.84+.40,max(5,int(round(11*(1-t*.55)))),w*2.4,.70-.10*t,2,.26+.10*t,.26,1.0)
+  for k in range(3): d=dirv(k*1.047); o=V(0,H-.85,0); u0,v0,u1,v1=PN; b.add([o-d*.30,o+d*.30,V(0,H+.45,0)],nz(np.array([-d*.8+[0,.5,0],d*.8+[0,.5,0],[0,1,0]])),[(u0+.05,v0+.03),(u0+.05,v1-.03),(u1,(v0+v1)/2)],[[.7,.2,.5,1]]*2+[[1,.35,.5,1]],[[0,1,2]])
   return b
 def pineh4():
-  """最远山坡上的小松树：六层，每层四片，够看出尖尖的轮廓就行"""
-  b=B(); r=rg(9); u0,v0,u1,v1=PN; W=6
-  for w in range(W):
-    t=w/(W-1); y=1.9+7.*t; L=2.5*(1-t)**.85+.5
-    for k in range(4 if w<4 else 3): a=w*.8+k*6.283/(4 if w<4 else 3); d=dirv(a); sd=V(-d[2],0,d[0]); wd=L*.62; dr=.55*L; b.add([V(0,y,0)-sd*wd*.5,V(0,y,0)+sd*wd*.5,d*L+V(0,y-dr,0)+sd*wd*.8,d*L+V(0,y-dr,0)-sd*wd*.8],nz(d+V(0,.7,0)),[(u0,v0),(u0,v1),(u1,v1),(u1,v0)],[[.45,0,.5,1]]*2+[[.9,.2,.5,1]]*2,[[0,1,2],[0,2,3]])
-  d=V(1,0,0); b.add([V(-.4,8.4,0),V(.4,8.4,0),V(0,10.2,0)],(0,.5,1),[(u0+.05,v0+.03),(u0+.05,v1-.03),(u1,(v0+v1)/2)],[[.7,.2,.5,1]]*3,[[0,1,2]]); return b
+  """最远山坡上的小松树：四层枝裙 + 深色的芯，轮廓是完整的锯齿锥"""
+  b=B(); r=rg(9); H=10.; core(b,H,1.4,1.25,4,.55)
+  for w in range(4): t=w/3; skirt(b,r,2.7+5.6*t,2.5*(1-t)**.85+.62,4,w*.8,.74,1,.80,.55,.95,.04)
+  return b
+def mush(seed):
+  """红蘑菇：圆圆的伞、奶白的圆点、鼓鼓的柄（换掉公用那个有棱角的）"""
+  r=rg(seed); b=B()
+  for k,(x,z,s) in enumerate([(0,0,1.),(.13,.07,.64),(-.09,.11,.50)]):
+    H=.15*s; o=(x,0,z); lathe(b,[(.034*s,-.03),(.030*s,.02),(.021*s,H*.7),(.024*s,H)],8,CREAM,o=o); lathe(b,[(.020*s,H-.006),(.070*s,H-.010),(.088*s,H-.002),(.090*s,H+.012*s),(.078*s,H+.036*s),(.050*s,H+.058*s),(.020*s,H+.068*s),(0,H+.070*s)],14,RED,o=o)
+    for q in range(6 if k==0 else 4): a=q*2.4+r.random()*.6; t=.25+.62*(q/6); nrm=nz(V(np.cos(a)*t,1.05-t*.8,np.sin(a)*t)); c=V(x+np.cos(a)*.083*s*np.sin(t*1.45),H+.004+.066*s*np.cos(t*1.45),z+np.sin(a)*.083*s*np.sin(t*1.45)); disc(b,c+nrm*.003,nrm,(.0145-.003*(q%3))*s,WHITE,8)
+  return b
 def straw4(seed=71):
   """散在地上的干草"""
   b=B(); r=rg(seed)
@@ -613,4 +628,4 @@ if __name__=='__main__':
   ML.update(bridge4=bridge(),deck4=deck(),floor4=floor(),step4=step())
   ML.update(monst=monst(1),monst_b=monst(2,9,1.25,.95),banan=banan(3),banan_b=banan(4,1.9,8,1.9),palm=palm(5),palm_b=palm(6,4.2,15,2.3),tfern=tfern(7),tfern_b=tfern(8,1.1,13,1.5),hang=hang(1),hang_b=hang(2,9,2.4,.8),hang_c=hang(9,13,4.2,1.25),garl=garl(3),monF=monF(3),ivyw=ivyw(3),ivyw_b=ivyw(4,1.4,2.5,22),vcol=vcol(5),hibR=hibis(21,0),hibO=hibis(22,1),hibP=hibis(23,2),lily=lily_(1),lily_b=lily_(2),crot=crot(31),crot_b=crot(32,7),boug=boug(33),boug_b=boug(34,1.1,1.8,15),pitch=pitch(35),litter=litter(36),litter_b=litter(37),debris=debris(38),dvine=dvine(),wvine=wvine(),straw4=straw4())
   for f in(potA,potB,potC,basket,citrus,bed4,bedT,bedP,rack4,pipe4,bhead,brush4,drain4,mark4,gap4,wheel4,vstU,vstD,dial4,need4,sock4,gauge4,tab1,tab2,drawer4,seed4,nurs4,cage4,cageP,nursP,bellk,pot4,cloth4,wire4,shade4,cactA,cactB,lant4,handle4,latch4,doorL,doorR,gateS,gateX,stone4,bpost4,btn4,bot4,botP,arm4,lid4,spout4,barrow4,can4,bench4,sacks4): ML[f.__name__]=f()
-  ML.update(pine=pine4(1),pineF=pine4(2,True),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py
+  ML.update(mush=mush(1),pine=pine4(1),pineF=pine4(2,True),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py
