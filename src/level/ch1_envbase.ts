@@ -61,7 +61,7 @@ LOD.fence = { near: ['fence', 'fence_b'], max: 85, shadow: true, r: 1.7, kind: '
 LOD.isle = { near: ['isle'], max: 900, r: 1.2, kind: 'rock' }; LOD.isleV = { near: ['isleV'], max: 900, r: 1.3, kind: 'leaf' }; LOD.pebb = { near: ['pebb'], max: 34, r: .6, kind: 'rock' }; LOD.petal = { near: ['petal'], max: 30, r: .9, kind: 'leaf' }; LOD.shelf = { near: ['shelf'], max: 80, shadow: true, r: 1.3, kind: 'wood' }; LOD.light = { near: ['light'], max: 900, r: 19, kind: 'wood' };
 for (const [k, r, max] of [['deer', 1, 120], ['fawn', .9, 110], ['squir', .4, 40], ['frog', .2, 32], ['pot', .9, 60], ['rug', .9, 60], ['kfish', 1, 60]] as const) LOD[k] = { near: [k], max, shadow: r > .5, r, kind: 'wood' };
 LOD.rabbit = { near: ['rabbit', 'rabbit_b'], max: 60, r: .4, shadow: true, kind: 'wood' }; LOD.flag = { near: ['step', 'step_b'], max: 60, r: .6, kind: 'rock' };
-const BK = ['A', 'B', 'C', 'D', 'E', 'F'].map((c) => 'block' + c); const SK = ['A', 'B', 'C', 'D'].map((c) => 'slab' + c); LOD.slab = { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, shadow: true, r: 3, kind: 'rock' }; LOD.block = { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, shadow: true, r: 1.7, kind: 'rock' }; // 岩壁上嵌的石块
+const BK = ['A', 'E'].map((c) => 'block' + c); const SK = ['A', 'B', 'C'].map((c) => 'slab' + c); LOD.slab = { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, shadow: true, r: 3, kind: 'rock' }; LOD.block = { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, shadow: true, r: 1.7, kind: 'rock' }; // 岩壁上嵌的石块
 for (let k = 0; k < 5; k++) LOD['rock' + k] = { near: ['rock' + k], far: [`rock${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' };
 
 /** 草地颜色：地面和草叶共用同一个公式，草根和地面才接得上。lum 0..1 */
@@ -116,6 +116,7 @@ export class EnvWorld {
     this.ready = true; return true;
   }
   private detail: THREE.Texture | null = null;
+  geo(n: string) { return this.geoMap.get(n); }
   owns(m: THREE.Material) { return this.mats.includes(m); }
   private mk<M extends THREE.Material>(m: M) { this.mats.push(m); return m; }
 
@@ -156,13 +157,13 @@ vec3 gN; float gAO, gCS;`)
   // 岩石：裂纹放大、减弱；陡壁是一层层横向岩层，深浅交替，层沿上长草
   // 陡壁：一块块有朝向的石面（法线贴图），朝上的面暖而亮、侧面中灰、背光面偏蓝紫；草只长在台阶上
   float rl = .60 + (rk2 - .60) * .55 + (rk - .60) * .22, ny0 = gN.y; vec3 rN = gN; float ly = vP.y * .77 + (mac2 - .5) * 1.6 + (mac - .5) * 1.1, li = floor(ly), lf = fract(ly), lh = mix(fract(sin(li * 91.7) * 437.5), fract(sin((li + 1.) * 91.7) * 437.5), smoothstep(.80, 1., lf));
-  if (st > 0.) { vec4 r1 = SIDE(tRk, 9.); vec2 gd = (r1.rg * 2. - 1.) * 1.9; vec3 tu = vec3(1. - sX, 0., sX); rN = normalize(gN - (tu * gd.x + vec3(0., gd.y * 1.1, 0.)) * .78 * st); rl = mix(rl, r1.b * .82 + (rk - .6) * .18 + (lh - .5) * .16, st); }
+  if (st > 0.) { vec4 r1 = SIDE(tRk, 9.); vec2 gd = (r1.rg * 2. - 1.) * 1.9; vec3 tu = vec3(1. - sX, 0., sX); rN = normalize(gN - (tu * gd.x + vec3(0., gd.y * 1.1, 0.)) * .78 * st); rl = mix(rl, mix(.63, r1.b, .66) * .82 + (rk - .6) * .24 + (lh - .5) * .34 + .05, st); }
   vec3 cr = ramp(${this.look.rock.map(v3).join(', ')}, clamp(rl * 1.12 - .06 + (mac - .5) * .18, 0., 1.)); cr = mix(cr, cr * vec3(1.08, .98, .86), lh * st * .7);
-  cr *= mix(vec3(1.), mix(vec3(.70, .76, .98), vec3(1.16, 1.06, .90), smoothstep(-.10, .62, dot(rN, uSun)) * .75 + .25 * smoothstep(.0, .7, rN.y)), st); 
+  cr *= mix(vec3(1.), mix(vec3(.80, .82, .94), vec3(1.18, 1.06, .88), smoothstep(-.10, .62, dot(rN, uSun)) * .75 + .25 * smoothstep(.0, .7, rN.y)), st); 
   ${this.cfg.earth ? `{ float ea = ${this.cfg.earth}; if (ea > 0.) { float e1 = SIDE(tD0, 2.6).g, e2 = SIDE(tD1, 1.9).r; vec3 er = mix(vec3(.175, .115, .062), vec3(.40, .250, .135), smoothstep(.25, .85, e1 * .7 + (mac - .5) * .3 + .14)); er = mix(er, vec3(.40, .36, .28), smoothstep(.62, .74, e2) * .55); er *= mix(.92, 1.10, smoothstep(.0, .55, dot(gN, uSun))); er = mix(er, cg * 1.05, smoothstep(.30, .58, mossS + (d0.r - .45) * .6 + (gN.y - .55) * .9)); cr = mix(cr, er, ea); rN = mix(rN, gN, ea); } }` : ''}
   float nyL = mix(ny0, gG.y, .18), led = smoothstep(.62, .9, nyL + (mac2 - .5) * .5) * .75 * (1. - st) + st * max(smoothstep(.52, .66, nyL + (d0.r - .45) * .34 + (mossS - .5) * .22), smoothstep(.62, .74, mossS + (d0.r - .45) * .55) * smoothstep(.34, .60, nyL) * smoothstep(.1, .9, vP.y) * .62); ${this.cfg.turf ? `led += ${this.cfg.turf} * smoothstep(.36, .56, mossS * .6 + d0.r * .5) * .9; ` : ''}cr = mix(cr, cg * mix(.85, .78, st), clamp(led, 0., 1.)); gN = normalize(mix(rN, gN, led));
   vec3 c = mix(cg, cs, wP); c = mix(c, cb, wS * (1. - wP * .35)); c = mix(c, cr, max(wR, st));
-  c *= mix(vec3(.44, .52, .40), vec3(1.), smoothstep(.22, .86, gAO)); // 东西脚下、树根：压暗偏深绿，不只减环境光
+  gAO = mix(gAO, max(gAO, .66), st); c *= mix(vec3(.44, .52, .40), vec3(1.), max(smoothstep(.22, .86, gAO), st * .82)); // 东西脚下、树根：压暗偏深绿，不只减环境光
   { float fk = footAO(vec3(lp.x, vP.y, lp.y)); c *= mix(vec3(.52, .56, .66), vec3(1.), fk) * mix(.62, 1., fk); }
   // 水边湿一圈；水下整体压暗偏青，加晃动的光纹
   float wy = vP.y + ${this.WL} + uDrop; float wet = smoothstep(.24 + (mac2 - .5) * .30, .10, wy) * step(vP.y, 2.); c *= mix(vec3(1.), vec3(.44, .47, .48), wet); { float fl = (1. - smoothstep(.012, .040 + .03 * pe, wy - .012 * sin(uT * 1.3 + lp.x * 1.7 + lp.y))) * step(-.05, wy) * smoothstep(.18, .5, max(gSl, st)); c = mix(c, vec3(.78, .86, .86), fl * smoothstep(.40, .55, pe) * .6); }
@@ -171,6 +172,7 @@ vec3 gN; float gAO, gCS;`)
   diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(gN, 0.)).xyz); vec3 nonPerturbedNormal = normal;')
         .replace('#include <lights_fragment_end>', ambient('gAO', 'gCS'));
+      { const m0 = this.cfg.map; s.fragmentShader = s.fragmentShader.replace('gl_FragColor.rgb = mix(gl_FragColor.rgb, fogC, fogFactor); }', `vec2 eb = min(vP.xz - vec2(${f1(m0.x0)}, ${f1(m0.z0)}), vec2(${f1(m0.x0 + m0.span)}, ${f1(m0.z0 + m0.span)}) - vP.xz); fogFactor = max(fogFactor, smoothstep(26., 4., min(eb.x, eb.y))); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogC, fogFactor); }`); }
     };
     for (const [vo, vn, io, n] of J.chunks) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(V.subarray(vo * 3, (vo + vn) * 3), 3)); g.setIndex(new THREE.BufferAttribute(I.subarray(io, io + n), 1)); g.computeBoundingSphere(); this.geos.push(g);
@@ -199,7 +201,7 @@ vec3 gN; float gAO, gCS;`)
     if (abs(ip.y - ${f1(wl + .02)}) < .006 && vcol.g < .06) transformed.y -= uDrop / length(instanceMatrix[1].xyz); // 睡莲：跟着水位降
     float gw = sin(dot(q, vec2(.105, .060)) - uT * .85 + sin(q.y * .09) * .9); float gu = smoothstep(.1, 1., gw) * 1.6 + .25; vG = smoothstep(.45, 1., gw); float a = vcol.g * (.05 + .10 * gu); float ph = uT * 1.7 + q.x * .6 + q.y * .45;
     transformed.x += a * (sin(ph) + .45 * sin(uT * 4.3 + position.x * 3.1 + position.y * 2.3)); transformed.z += a * .7 * (cos(ph * .83) + .45 * sin(uT * 3.7 + position.z * 3.3 + position.y * 1.7));
-    if (vcol.g > .02 && distance(ip.xz, uFoot[0].xz) < 9.) { vec3 w = (instanceMatrix * vec4(transformed, 1.)).xyz, of = vec3(0.); for (int i = 0; i < 3; i++) { vec3 d = w - uFoot[i].xyz; float l = length(d.xz) + 1e-3, k = smoothstep(.66, .20, l) * smoothstep(-.35, -.05, d.y) * smoothstep(1.7, 1.0, d.y); of.xz += d.xz / l * k * (.62 - l) * .9; of.y -= k * max(d.y, 0.) * .55; } // 伙伴走过来，脚边的花草往外让开、压低
+    if (vcol.g > .02 && distance(ip.xz, uFoot[0].xz) < 9.) { vec3 of = vec3(0.); float sq = 1.; if (position.y < 2.) for (int i = 0; i < 3; i++) { vec3 d = ip - uFoot[i].xyz; float l = length(d.xz) + 1e-3, k = smoothstep(.80, .10, l) * step(abs(d.y), .8); of.xz += d.xz / l * k * .46; sq *= 1. - .42 * k; } transformed.y *= sq; // 伙伴走过来，脚边的花草往外让开、压低
       transformed += of * mat3(instanceMatrix) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz); } }`)
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz - vec3(uO.x, 0., uO.y);');
     };
@@ -236,14 +238,18 @@ vec3 gN; float gAO, gCS;`)
     const rm = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); this.rockMat = rm; rm.customProgramCacheKey = () => this.pre + 'rock';
     rm.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.U, T); patchV(s, 0); softEdge(s);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH, vCS; varying vec3 vWP; ${GL_AMB} uniform sampler2D tD0, tD1, tRb; uniform float uDrop, uT; uniform vec3 uSun; varying vec2 vRu, vYw; ${GL_FOOT}`)
-        .replace('#include <map_fragment>', `bool bkd = vC.a > .3 && vC.a < .5; vec4 bk = texture2D(tRb, vRu); vec3 nW = inverseTransformDirection(normalize(vNormal), viewMatrix);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH, vCS; varying vec3 vWP; ${GL_AMB} uniform sampler2D tD0, tD1, tRb; uniform float uDrop, uT; uniform vec3 uSun; varying vec2 vRu, vYw; varying float vSc; uniform sampler2D tRk; ${GL_FOOT}`)
+        .replace('#include <map_fragment>', `bool bkd = vC.a > .3 && vC.a < .5, fst = vC.a > .43 && vC.a < .47; vec4 bk = texture2D(tRb, vRu); vec3 nW = inverseTransformDirection(normalize(vNormal), viewMatrix);
   if (bkd) { vec3 no = bk.rgb * 2. - 1.; nW = normalize(vec3(no.x * vYw.x - no.z * vYw.y, no.y, no.x * vYw.y + no.z * vYw.x)); } // 雕刻过的石头：法线和明暗都从烘焙图集来
+  // 大石头：烘焙的细节摊得太开，近看是一大片光面 → 再叠一层岩壁的裂缝和层理（和崖壁同一张图）
+  float big = bkd && !fst ? smoothstep(1.25, 2.4, vSc) * smoothstep(.80, .45, nW.y) : 0., rb2 = .63; if (big > 0.) { vec2 aw = pow(abs(nW.xz) + 1e-3, vec2(4.)); float sx2 = aw.x / (aw.x + aw.y); vec4 r2 = mix(texture2D(tRk, vec2(vWP.x, vWP.y * 1.25) / 5.2 + .31), texture2D(tRk, vec2(vWP.z, vWP.y * 1.25) / 5.2 + .77), sx2); vec2 g5 = r2.rg * 2. - 1.; nW = normalize(nW - (vec3(1. - sx2, 0., sx2) * g5.x + vec3(0., g5.y, 0.)) * .95 * big); rb2 = mix(.63, r2.b, big); }
   vec3 w3 = pow(abs(nW), vec3(4.)); w3 /= w3.x + w3.y + w3.z; vec3 q = vWP / (2.6 + vC.a * 26.) + vH * 7.;
   float rk = texture2D(tD0, q.zy).b * w3.x + texture2D(tD0, q.xz).b * w3.y + texture2D(tD0, q.xy).b * w3.z; float mo = texture2D(tD1, vWP.xz / 3.3).g, gr = texture2D(tD0, vWP.xz / 1.1).r, en = texture2D(tD1, vec2(vWP.x + vWP.z, vWP.y * 2.) / 1.9).g;
-  rk = .62 + (rk - .62) * .55; float bs = clamp((bk.a - .25) / .75, 0., 1.); if (bkd) rk = .16 + bs * .92 + (rk - .62) * .16; vec3 c = mix(vec3(.075, .08, .08), (bkd ? mix(vec3(.385, .352, .295), vec3(.355, .345, .315), vH) : mix(vec3(.45, .435, .39), vec3(.40, .44, .46), vH)), clamp(rk * 1.35 - .12, 0., 1.)); c *= .78 + .46 * vC.r; c = vC.b > .3 && vC.b < .6 ? c * vec3(1.40, 1.22, .98) : mix(c, c * vec3(.40, .47, .56), vC.b); // 礁石：深青灰湿石，和浅色河岸石、石龟都分得开
+  rk = .62 + (rk - .62) * .55; float bs = clamp((bk.a - .25) / .75, 0., 1.); if (bkd) rk = .16 + bs * .92 + (rk - .62) * .16 + (rb2 - .63) * .95; vec3 c = mix(vec3(.075, .08, .08), (bkd ? mix(vec3(.385, .352, .295), vec3(.355, .345, .315), vH) : mix(vec3(.45, .435, .39), vec3(.40, .44, .46), vH)), clamp(rk * 1.35 - .12, 0., 1.)); c *= .78 + .46 * vC.r; c = vC.b > .3 && vC.b < .6 ? c * vec3(1.40, 1.22, .98) : mix(c, c * vec3(.40, .47, .56), vC.b); // 礁石：深青灰湿石，和浅色河岸石、石龟都分得开
   float wy = vWP.y + ${this.WL} + uDrop; c *= mix(vec3(1.02, 1.0, 1.06), vec3(1.20, 1.07, .92), smoothstep(-.15, .65, dot(nW, uSun)));
-  c = mix(c, mix(vec3(.05, .09, .018), vec3(.27, .36, .08), gr) , smoothstep(.56, .80, nW.y * .80 + mo * .55 + (gr - .5) * .34 - .10) * smoothstep(.16, .46, wy + (en - .5) * .55 + (gr - .5) * .20) * (.92 - vC.b * .62) * (vC.a > .01 && vC.a < .1 ? smoothstep(.50, .66, texture2D(tD1, vWP.xz / .9 + vH).g * .75 + (1. - vC.r) * .42 + (gr - .5) * .35) * .85 : 1.)); // 踏石：青苔只长几块；平时泡在水里的一截颜色更深
+  c = mix(c, mix(vec3(.05, .09, .018), vec3(.27, .36, .08), gr) , smoothstep(.56, .80, nW.y * .80 + mo * .55 + (gr - .5) * .34 - .10) * smoothstep(.16, .46, wy + (en - .5) * .55 + (gr - .5) * .20) * (fst ? .85 * smoothstep(.52, .66, texture2D(tD1, vWP.xz / 1.1 + vH).g * .7 + (1. - bs) * .30 + (gr - .5) * .3) : 1.) * (.92 - vC.b * .62) * (vC.a > .01 && vC.a < .1 ? smoothstep(.50, .66, texture2D(tD1, vWP.xz / .9 + vH).g * .75 + (1. - vC.r) * .42 + (gr - .5) * .35) * .85 : 1.)); // 踏石：青苔只长几块；平时泡在水里的一截颜色更深
+  if (vC.a > .008 && vC.a < .1) { float g3 = texture2D(tD1, vWP.xz / 2.6 + vH * 5.).g, g4 = texture2D(tD0, vWP.xz / .8 + vH * 2.).b; c = mix(vec3(.205, .190, .165), mix(vec3(.340, .310, .262), vec3(.300, .305, .290), vH), smoothstep(.25, .75, texture2D(tD1, vWP.xz / 5.3 + vH * 5.).g * .62 + g3 * .26 + g4 * .12)) * (.92 + .36 * fract(vH * 7.3)) * vec3(1.07, 1., .90); c = mix(c * vec3(.62, .52, .40), c, smoothstep(.55, .97, vC.r)); } // 石板、踏脚石：暖灰，每块深浅不同，边上沾着土
+  if (fst) { c *= mix(vec3(.80, .74, .64), vec3(.88, .87, .82), vH) * (.80 + .34 * fract(vH * 7.3)) * mix(.90, 1.08, smoothstep(.3, .7, texture2D(tD1, vWP.xz / 4.1).g)); c = mix(c * vec3(.58, .48, .36), c, smoothstep(.50, .86, vC.r)); } // 铺地石：暖灰，每块深浅不同，边上沾着土
   c *= footAO(vWP);
   if (vC.a > .01 && vC.a < .1) { float tp = smoothstep(.72, .92, nW.y) * smoothstep(-.30, -.42, vWP.y); c = mix(c, vec3(.075, .215, .225), smoothstep(-.42, -.95, vWP.y) * .92 * (1. - tp)); c = mix(c, vec3(.40, .46, .36) * (.80 + .35 * mo), tp * .85); } // 踏石：水下的石面留亮，一眼看得出一块块圆石； // 越深越融进水色，不再像一块块玻璃板
   if (vWP.y < 1.5) { c *= mix(vec3(1.), vec3(.42, .46, .48), smoothstep(.22, .13, wy + (en - .5) * .10)); if (wy < 0. && !(vC.a > .01 && vC.a < .1)) { vec3 q3 = vWP / 2.3; vec3 bed = vec3(.27, .245, .19) * (.80 + .40 * (texture2D(tD1, q3.zy).r * w3.x + texture2D(tD1, q3.xz).r * w3.y + texture2D(tD1, q3.xy).r * w3.z)) * mix(vec3(1.05, 1.1, 1.), vec3(.35, .62, .60), smoothstep(0., -1.6, wy)); c = mix(c, bed, smoothstep(.0, -.34, wy)); c = mix(c, vec3(.050, .120, .112), smoothstep(-.10, -.75, wy) * .80); } // 水线：上面 15 厘米湿的，下面融进水色
@@ -251,7 +257,7 @@ vec3 gN; float gAO, gCS;`)
   ${this.cfg.water?.boil ? `c *= mix(vec3(.52, .58, .62), vec3(1.), smoothstep(4., 9., distance(vWP.xz, vec2(${f1(this.cfg.water.boil.at[0])}, ${f1(this.cfg.water.boil.at[1] - 2)}))));` : ''}
   diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_begin>', 'vec3 normal = bkd ? normalize((viewMatrix * vec4(nW, 0.)).xyz) : normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_fragment_end>', ambient('(bkd ? smoothstep(.05, .62, bs) : vC.r)'));
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRu, vYw;').replace('#include <project_vertex>', '#include <project_vertex>\nvRu = uv; vYw = normalize(instanceMatrix[0].xz);');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRu, vYw; varying float vSc;').replace('#include <project_vertex>', '#include <project_vertex>\nvRu = uv; vYw = normalize(instanceMatrix[0].xz); vSc = length(instanceMatrix[0].xyz);');
     };
     // （浮空岛这一章不放）
     const FOG = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb, fogC, fogFactor )', 'gl_FragColor.rgb, fogC, fogFactor * mix( 1., .42, smoothstep( 24., 40., vWP.y ) ) )');
@@ -336,7 +342,7 @@ vec3 refl(vec3 P, vec3 R, float lod){ vec3 a = vec3(0.); float w = 1e-4, q, m = 
   for (int i = i0; i < i1; i++) { vec2 d = lp - uP[i].xy; float al = dot(d, vd); float st = step(uP[i].z, 1.); float r = length(d - v * max(al, 0.) * mix(.45, .10, st)); float q = r / (uP[i].z * mix(.80, 1., st)); float ring = smoothstep(.55, .84, q) * (1. - smoothstep(.86, mix(1.16, 1.35, st), q)); ring *= mix(1., smoothstep(.15, .75, dot(d, vd) / max(length(d), .01)) * smoothstep(.40, .58, a2.b) * .62, st); fo = max(fo, ring * smoothstep(mix(.40, .50, st), .70, h * .8 + ring * .24) * .9); clr = max(clr, st * (1. - smoothstep(.75, 1.9, q))); } // 只在石头外圈起沫，不盖住石头本身` : fix === 'up' ? 'fo = smoothstep(.56, .72, h) * .5;' : ''}
   dep = mix(dep, .16, clr); float dk = 1. - exp(-max(dep, 0.) * 1.15); vec3 c = mix(${v3(this.look.waterShallow)}, ${v3(this.look.waterDeep)}, dk);
   ${fix === '' ? `float pd = lane; c = mix(c * 1.12, c * vec3(.62, .74, .82), (1. - smoothstep(1., 4., pd)) * ${lane ? `smoothstep(${f1(lane.from)}, ${f1(lane.from + 6)}, lp.y)` : '0.'});` : ''}
-  ${W.boil ? `c = mix(c, mix(vec3(.21, .60, .55), vec3(.014, .205, .275), dk), smoothstep(${f1(W.boil.z + 9)}, ${f1(W.boil.z)}, lp.y));` : ''}
+  ${W.boil ? `c = mix(c, mix(vec3(.205, .330, .255), vec3(.022, .108, .112), dk), smoothstep(${f1(W.boil.z + 9)}, ${f1(W.boil.z)}, lp.y));` : ''}
   if (uRaftV > 0.) { vec2 q = lp - uRaft.xy; float hl = length(max(vec2(abs(dot(q, vec2(-uRaft.w, uRaft.z))), abs(dot(q, uRaft.zw))) - vec2(.9, 1.25), 0.)); float hs = 1. - smoothstep(0., .60, hl); c = mix(c, vec3(.022, .075, .086), hs * .62); dk = max(dk, hs * .97); }
   float shore = 1.; ${fix === '' ? 'shore = smoothstep(.02, .20, dep);' : fix === 'pool' && W.pools ? `{ vec2 pq = abs(lp - vec2(${f1(W.pools[0].x)}, ${f1(W.pools[0].z)})) - vec2(${f1(W.pools[0].w / 2 - .8)}, ${f1(W.pools[0].d / 2 - .8)}) + 2.4; float pd2 = length(max(pq, 0.)) + min(max(pq.x, pq.y), 0.) - 2.4 + (texture2D(tD1, lp / 2.9).g - .5) * 1.7 + (texture2D(tD1, lp / 1.1).g - .5) * .35; shore = smoothstep(.16, -.30, pd2); fo = max(fo, smoothstep(.22, .02, abs(pd2 + .06)) * smoothstep(.40, .58, a2.b) * .5); }` : ''} // 筏底下的软影子
   c *= .85 + h * .3; gF = fo; diffuseColor.rgb = mix(c, vec3(.74, .82, .81), fo); diffuseColor.a = max(max(mix(.10, .88, 1. - exp(-max(dep, 0.) * 1.45)), (dk - .9) * 9.6 * step(.5, uRaftV + .2)), fo * .95); gS = 1.; shoreA = shore;`)
@@ -441,8 +447,8 @@ void main(){ float k = vHh.y, az = atan(vP.z, vP.x) / 6.2831853; vec3 n = normal
   // 雪峰：大面分受光 / 背光，几道岩脊从山顶散开往下、断断续续；雪线参差不齐
   float g3 = texture2D(tD1, vec2(az * 26. + vP.y / 300., vP.y / 120.)).g - .5, g4 = texture2D(tD1, vec2(az * 80. - vP.y / 160., vP.y / 60. + .3)).g - .5; float zig = g3 * 1.5 + g4 * .9;
   float sh = smoothstep(-.10, .06, -vHh.w + zig * .85), sn = smoothstep(.40, .46, vHh.z + g3 * .30 + g4 * .16);
-  vec3 snow = mix(vec3(.98, .80, .62), vec3(.40, .46, .62), sh); snow = mix(snow, vec3(.34, .36, .43), smoothstep(.16, .24, g4 + g3 * .5) * smoothstep(.70, .52, vHh.z) * .8);
-  snow = mix(snow, vec3(.62, .60, .66), (1. - sh) * smoothstep(.10, .20, texture2D(tD1, vec2(az * 40. + vP.y / 230., vP.y / 210. + .6)).g - .5 + g4 * .3) * smoothstep(1.02, .86, vHh.z) * .75); // 受光面上几道往下走的浅蓝雪脊
+  vec3 snow = mix(vec3(.70, .62, .54), vec3(.36, .42, .54), sh); snow = mix(snow, vec3(.34, .36, .43), smoothstep(.16, .24, g4 + g3 * .5) * smoothstep(.70, .52, vHh.z) * .8);
+  snow = mix(snow, vec3(.52, .52, .58), (1. - sh) * smoothstep(.10, .20, texture2D(tD1, vec2(az * 40. + vP.y / 230., vP.y / 210. + .6)).g - .5 + g4 * .3) * smoothstep(1.02, .86, vHh.z) * .75); // 受光面上几道往下走的浅蓝雪脊
   vec3 far = mix(mix(vec3(.62, .56, .54), vec3(.36, .41, .52), sh), snow, sn);
   vec3 c = k < .5 ? far : k < 1.5 ? mid : near; c = mix(c, ${v3(this.look.haze)}, (1. - vHh.x) * (1. - vHh.x) * (k < .5 ? .85 : k < 1.5 ? .85 : .95)); gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
@@ -506,15 +512,18 @@ void main(){ vU = uv; vec3 p; float t = uT + aK.y; if (aK.x < .5) { float fl = s
   /** 玩法道具（吊桥、石门、木桩……）的材质：影子边缘不再有网点，站在上面的人脚下也有暗斑 */
   softProp(m: THREE.Material) {
     if (m.userData.ch1soft) return; m.userData.ch1soft = true; const wood = /cut_wood/.test(m.name), rope = m.name === 'rope', D1 = this.detail; const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey?.bind(m), F = this.U.uFoot;
-    m.onBeforeCompile = (s, r) => { f0?.call(m, s, r); softEdge(s); s.uniforms.uFoot = F; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFP;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 fp = vec4(transformed, 1.);\n#ifdef USE_BATCHING\n fp = batchingMatrix * fp;\n#endif\n#ifdef USE_INSTANCING\n fp = instanceMatrix * fp;\n#endif\n vFP = (modelMatrix * fp).xyz; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFP;\n' + GL_FOOT).replace('#include <color_fragment>', '#include <color_fragment>\n' + (wood ? `{ float l0 = dot(diffuseColor.rgb, vec3(.33)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.215, .118, .055), smoothstep(.13, .04, l0) * .86); // 原来的裂纹是一道道纯黑锯齿，改成深一点的木色
-  vec3 nq = normalize(cross(dFdx(vFP), dFdy(vFP))); bool flat_ = abs(nq.y) > .6; vec2 gq = flat_ ? vec2(vFP.z * 1.15, vFP.x * .16) : vec2((vFP.x + vFP.z) * 1.6, vFP.y * .17); float pl = floor((vFP.z + 49.8) / .8), ph = fract(sin(pl * 12.989) * 43758.5); float g1 = texture2D(tD1w, gq + ph * 3.7).g, g2 = texture2D(tD1w, gq * vec2(4.3, 2.1) + ph).r; diffuseColor.rgb *= (.70 + .38 * smoothstep(.25, .75, g1) + .22 * (g2 - .5)) * (flat_ && abs(vFP.x) < 1.25 && vFP.z < -49. ? mix(vec3(.80, .82, .88), vec3(1.12, 1.03, .92), ph) : vec3(1.)); }\n` : rope ? 'totalEmissiveRadiance += diffuseColor.rgb * .16;\n' : '') + 'diffuseColor.rgb *= footAO(vFP);'); if (wood) { s.uniforms.tD1w = { value: D1 }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tD1w;'); } };
+    m.onBeforeCompile = (s, r) => { f0?.call(m, s, r); softEdge(s); s.uniforms.uFoot = F; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFP;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 fp = vec4(transformed, 1.);\n#ifdef USE_BATCHING\n fp = batchingMatrix * fp;\n#endif\n#ifdef USE_INSTANCING\n fp = instanceMatrix * fp;\n#endif\n vFP = (modelMatrix * fp).xyz; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFP;\n' + GL_FOOT).replace('#include <color_fragment>', '#include <color_fragment>\n' + (wood ? `{ float l0 = dot(diffuseColor.rgb, vec3(.33)); diffuseColor.rgb = vec3(.345, .232, .142) * (.86 + .28 * smoothstep(.10, .34, l0)); // 原来贴图上的裂纹是一道道像素锯齿：只留它的大明暗，木纹自己画
+  #ifdef USE_COLOR
+  diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, .6);
+  #endif
+  vec3 nq = normalize(cross(dFdx(vFP), dFdy(vFP))); bool flat_ = abs(nq.y) > .6; vec2 gq = flat_ ? vec2(vFP.z * 1.15, vFP.x * .16) : vec2((vFP.x + vFP.z) * 1.6, vFP.y * .17); float pl = floor((vFP.z + 49.8) / .8), ph = fract(sin(pl * 12.989) * 43758.5); float g1 = texture2D(tD1w, gq + ph * 3.7).g, g2 = texture2D(tD1w, gq * vec2(4.3, 2.1) + ph).r; float g3 = texture2D(tD1w, gq * vec2(2.2, .55) + ph * 1.9).g; diffuseColor.rgb *= (.78 + .28 * smoothstep(.22, .78, g1) + .20 * (g2 - .5)) * mix(.70, 1., smoothstep(.25, .36, g3)) * (flat_ && abs(vFP.x) < 1.25 && vFP.z < -49. ? mix(vec3(.80, .82, .88), vec3(1.12, 1.03, .92), ph) : vec3(1.)); }\n` : rope ? 'totalEmissiveRadiance += diffuseColor.rgb * .42;\n' : '') + 'diffuseColor.rgb *= footAO(vFP);'); if (wood) { s.uniforms.tD1w = { value: D1 }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tD1w;'); } };
     m.customProgramCacheKey = () => (k0 ? k0() : '') + '_ch1soft'; m.needsUpdate = true;
   }
   /** 会动的石头（滚下坡的巨石）：花纹、青苔都长在石头自己身上，跟着一起滚 */
   rollRock() {
     const m = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })), rm = this.rockMat!; m.customProgramCacheKey = () => this.pre + 'roll';
     m.onBeforeCompile = (s, r) => { rm.onBeforeCompile.call(rm, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP, vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal.xyz;');
-      const [a, b] = s.fragmentShader.split('bool bkd ='), k = b.indexOf('diffuseColor.rgb = c;'); s.fragmentShader = a.replace('#include <common>', '#include <common>\nvarying vec3 vOP, vON;') + 'vec3 oP = vOP + vec3(3., 40., 7.); bool bkd =' + b.slice(0, k).replace('inverseTransformDirection(normalize(vNormal), viewMatrix)', 'normalize(vON)').replace(/vWP/g, 'oP') + b.slice(k); };
+      const [a, b] = s.fragmentShader.split('bool bkd ='), k = b.indexOf('diffuseColor.rgb = c;'); s.fragmentShader = a.replace('#include <common>', '#include <common>\nvarying vec3 vOP, vON;') + 'vec3 oP = vOP + vec3(3., 40., 7.); bool bkd =' + b.slice(0, k).replace('inverseTransformDirection(normalize(vNormal), viewMatrix)', 'normalize(vON)').replace(/vWP/g, 'oP') + b.slice(k).replace('viewMatrix * vec4(nW, 0.)', 'viewMatrix * vec4(mat3(modelMatrix) * nW, 0.)'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform mat4 modelMatrix;'); };
     return m;
   }
   /** 单独拿一件自制模型来用（挂在石龟身上的苔藓、出口的木栏门……） */
