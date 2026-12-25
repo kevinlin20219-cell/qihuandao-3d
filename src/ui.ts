@@ -214,7 +214,7 @@ export class UI {
   /** 对话泡：说话人在画面里就放到他头顶（限制在屏幕内、尾巴指向他），否则回到屏幕下方中间 */
   private place(dt: number) {
     const s = $('say'), l = this.current; if (!l) return;
-    const p = l.who && this.anchor ? this.anchor(l.who) : null;
+    const p = l.who && this.anchor && !(this.v2 && document.body.classList.contains('panel')) ? this.anchor(l.who) : null; // 面板打开时放到屏幕下方，不压面板
     const refit = this.v2 && s.classList.contains('bubble') !== !!p && !s.hidden; // 落到下面时左边要让出头像，宽度重算
     if (!p) { this.bub = null; s.classList.remove('bubble'); s.style.left = ''; s.style.top = ''; if (refit) this.fitSay(); return; }
     if (refit) { s.classList.add('bubble'); this.fitSay(); }

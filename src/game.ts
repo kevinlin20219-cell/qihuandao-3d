@@ -12,24 +12,14 @@ import * as THREE from 'three';
 import { Physics } from './physics';
 import { Actor } from './actor';
 import { CHARS, CHAPTER1_SQUAD, CharId } from './data/characters';
-import { ITEMS, takePickup, type ItemId } from './level/chapter1';
+import { takePickup, type ItemId } from './level/chapter1';
 import { buildChapter1, Level, Pad, setWindSway } from './level/chapter1';
 import { UI } from './ui';
+import { Ch1Hud } from './level/ch1_hud';
 import type { Input } from './input';
 
 // 第一章样段的阶段
 export enum Stage { Crossroads = 0, OpenVines = 1, Boulder = 2, Inspect = 3, ThreePoints = 4, Bridge = 5, Deer = 6, Done = 7 }
-
-const OBJECTIVES: Record<Stage, string> = {
-  [Stage.Crossroads]: '四处走走，找一条通往吊桥的路',
-  [Stage.OpenVines]: '脚印通进了藤蔓里：拨开藤蔓',
-  [Stage.Boulder]: '一块巨石挡住了上坡路：推开它',
-  [Stage.Inspect]: '巨石下压着一块刻着齿轮的石板：看懂它',
-  [Stage.ThreePoints]: '三处机关都派人守好，再喊口令（F），听到「一」一起动手',
-  [Stage.Bridge]: '过吊桥。起风的时候停下，抓紧绳子',
-  [Stage.Deer]: '苔鹿在疼：一人站上苔花让它低头，派派陪着它，趁它低头取下鹿角上的断木（E）',
-  [Stage.Done]: '苔鹿让开了路',
-};
 
 const HINTS: Record<Stage, [CharId, string][]> = {
   [Stage.Crossroads]: [
@@ -75,14 +65,12 @@ const FRONT_BIAS: Partial<Record<CharId, number>> = { paipai: 25 * Math.PI / 180
 
 interface Save { stage: Stage; cp: string; leaves: CharId[]; time: number; falls: number; gate?: boolean; bag?: ItemId[]; got?: ItemId[]; rope?: boolean; }
 
-const ROPE_OBJECTIVE = '绳扣的钩子断了：找到铁钩和结实的藤条，到桥头木盒做一个钩绳，装到绳扣上';
 const ROPE_HINTS: [CharId, string][] = [
   ['tangtuan', '绳扣上的钩子断了……得自己做一个新的。'],
   ['paipai', '西边悬崖那里，好像有个铁钩子……藤蔓那边掉了一截藤条。'],
   ['hanhan', '西边观景台的木桩上有铁钩，北边藤蔓原来的地方有藤条。两样都拿到，到桥头木盒按 E 做钩绳，再到绳扣旁按 E 装上。'],
 ];
 
-const GATE_OBJECTIVE = '石门上有两块踏石：派一个伙伴踩另一块（F），再喊口令一起踩下去';
 const GATE_HINTS: [CharId, string][] = [
   ['tangtuan', '咦，我踩下去门只开了一条缝……一松脚又关上了。'],
   ['hanhan', '两块踏石要同时有人。站到一块上按 F，叫一个人去踩另一块。'],
@@ -125,16 +113,22 @@ export class Game {
   /** 口令倒数：t 从 0 开始，第 0/1/2 秒依次喊「三、二、一」，「一」前后 shoutWin 秒内按 E 算对 */
   shout: { t: number; beat: number; target: 'bridge' | 'gate' } | null = null;
   get gateOpen() { return this.level.gate.opening; }
-  shoutWin = 0.6; // 宽松；以后做成设置（宽松 / 标准 / 挑战）
+  /** 喊到「1」以后还能按多久；连错 3 次就放宽（界面标准 v1） */
+  get shoutWin() { return this.shoutFails >= 3 ? 1.3 : 0.9; }
+  shoutEarly = 0.25; // 早按一点点也算
   shoutFails = 0;
   private xrayT = 0;
   private boulderRoll = -1;
   private vineOpen = -1;
   onDone?: () => void;
+  /** 结算页「去第二章」 */
+  onNext?: () => void;
   // 测试与调试用
   stats = { maxFrameMs: 0 };
   /** C1：当前章节。第二章目前只有空壳（level/chapter2_shell.ts），第一章常驻不卸载 */
   chapter: ChapterId = 'ch1';
+  /** 第一章的界面（标准 v1），见 level/ch1_hud.ts */
+  hud1!: Ch1Hud;
   ch2: Ch2Shell | null = null;
   ch2Cp = 'A_entry';
   /** 第二章计时（和第一章的 time 分开） */
@@ -155,7 +149,7 @@ export class Game {
   constructor(ph: Physics, scene: THREE.Scene, ui: UI, input: Input) {
     this.ph = ph; this.scene = scene; this.ui = ui; this.input = input;
     this.level = buildChapter1(scene, ph);
-    this.ui.bag([]);
+    this.hud1 = new Ch1Hud(this); this.ui.bag([]);
     const s = this.level.checkpoints.start.pos;
     this.squad.forEach((id, i) => {
       this.actors[id] = new Actor(CHARS[id], ph, scene, s.clone().add(new THREE.Vector3((i - 1) * 1.2, 0, i === 1 ? 0 : 0.8)));
@@ -186,7 +180,7 @@ export class Game {
     this.bag = (s.bag || []).slice();
     for (const pk of this.level.pickups) if ((s.got || []).includes(pk.id)) takePickup(pk);
     if (s.rope) this.fixRopeclip(true);
-    this.ui.bag(this.bag.map((i) => ITEMS[i]));
+    this.ui.bag(this.bag.map((i) => this.hud1.item(i)));
     this.applyStage(s.stage, true);
     this.cp = s.cp in this.level.checkpoints ? s.cp : 'start';
     this.respawnAll();
@@ -201,7 +195,6 @@ export class Game {
     if (st >= Stage.Inspect && silent && !L.boulder.gone) { this.ph.world.removeRigidBody(L.boulder.body); L.boulder.mesh.visible = false; L.boulder.gone = true; L.winch.mesh.visible = true; }
     if (st >= Stage.Bridge && silent) { L.bridge.raised = 1; this.makeBridgeColliders(); this.openBridgeGates(); L.bridge.ropes.visible = true; }
     this.stage = st; this.stageT = 0; this.hintLevel = 0;
-    this.ui.objective(OBJECTIVES[st]);
     if (!silent) this.save();
   }
 
@@ -212,7 +205,7 @@ export class Game {
     this.cinematic = null; this.shout = null; this.observing = false; this.pickSlide = null; this.respawning = 0; this.ui.fade(false);
     this.ui.clearLines(); this.ui.countEnd(); this.ui.hold(null, 0); this.ui.xray(null); this.ui.warn(false); this.ui.observe(false); this.ui.crosshair(false);
     for (const a of Object.values(this.actors)) { a.goal = null; a.holding = false; }
-    this.leaveChapter();
+    this.leaveChapter(); if (id !== 'ch1') this.hud1.hide(); // 第一章自己的按钮收起来，喇叭还给页面
     if (id === 'ch4') {
       this.ch4 = buildChapter4Shell(this.scene, this.ph);
       this.chapter = 'ch4';
@@ -233,9 +226,8 @@ export class Game {
       this.save();
     } else {
       this.chapter = 'ch1';
-      this.ui.party(this.squad, this.active); this.ui.leaves(this.leaves); this.ui.bag(this.bag.map((i) => ITEMS[i])); // 回第一章：背包换回第一章的东西
+      this.hud1.show(); this.ui.party(this.squad, this.active); this.ui.leaves(this.leaves); this.ui.bag(this.bag.map((i) => this.hud1.item(i))); // 回第一章：背包换回第一章的东西
       this.respawnAll();
-      this.ui.objective(OBJECTIVES[this.stage]);
       this.save(); // 第一章的状态在第二章期间没动过，按原样写回，同时把「当前章节」改回第一章
     }
   }
@@ -272,7 +264,7 @@ export class Game {
       this.leader.teleport(S.from.clone().lerp(S.to, k), S.yaw);
       if (k >= 1) { this.pickSlide = null; this.leader.interactOnce('crouch_grab_rope'); }
     }
-    const locked = !!this.cinematic || this.respawning > 0 || !!this.pickSlide;
+    const locked = this.hud1.panelOpen || !!this.cinematic || this.respawning > 0 || !!this.pickSlide;
 
     // 切换角色
     for (let i = 0; i < this.squad.length; i++) if (inp.pressed('Digit' + (i + 1))) this.switchTo(this.squad[i]);
@@ -482,14 +474,14 @@ export class Game {
     const near = L.pickups.find((pk) => pk.visible && !pk.taken && Math.hypot(pk.pos.x - p.x, pk.pos.z - p.z) < 1.6 && Math.abs(pk.pos.y - p.y) < 1.2);
     if (near) {
       if (this.bag.length >= 6) { this.ui.say(this.active, '背包满了。', 1.6, undefined, true); return true; }
-      takePickup(near); this.bag.push(near.id); this.ui.bag(this.bag.map((i) => ITEMS[i]));
+      takePickup(near); this.bag.push(near.id); this.ui.bag(this.bag.map((i) => this.hud1.item(i)));
       if (near.id === 'iron_hook') { near.item.visible = true; this.pickHide = { g: near.item, t: 0.25 + 0.75 }; } // 手碰到再收起
       if (near.id === 'iron_hook') { // 0137 蹲拿：双手在身前 0.36 m、离地约 0.67 m，正好是木桩上铁钩的高度。先小步挪到这个距离再蹲
         const d = new THREE.Vector3(p.x - near.pos.x, 0, p.z - near.pos.z); if (d.lengthSq() < 1e-4) d.set(0, 0, 1);
         const to = near.pos.clone().add(d.normalize().multiplyScalar(0.45)); to.y = p.y; // 0.45 m：手落在桩顶铁钩上，身体不插进木桩
         this.pickSlide = { from: new THREE.Vector3(p.x, to.y, p.z), to, t: 0, yaw: Math.atan2(near.pos.x - to.x, near.pos.z - to.z) };
       } // 藤条卷放在地上，蹲拿的手够不到地面，不播
-      this.ui.toast(`拿到了：${ITEMS[near.id].name}`, 2.5);
+      this.ui.toast(`拿到${this.hud1.name(near.id)}了！`, 2.5);
       const lines: Record<string, string> = { iron_hook: '一个旧铁钩！说不定用得上。', vine_rope: '这截藤条好结实。' };
       this.ui.say(this.active, lines[near.id] || '捡到了。', 2, undefined, true);
       this.save(); return true;
@@ -498,8 +490,8 @@ export class Game {
       if (this.bag.includes('hook_rope')) { this.ui.say(this.active, '钩绳已经做好了，去绳扣那里装上吧。', 2.2, undefined, true); return true; }
       const has = (i: ItemId) => this.bag.includes(i);
       if (has('iron_hook') && has('vine_rope')) {
-        this.bag = this.bag.filter((i) => i !== 'iron_hook' && i !== 'vine_rope'); this.bag.push('hook_rope'); this.ui.bag(this.bag.map((i) => ITEMS[i]));
-        this.ui.toast('做好了：钩绳（铁钩 + 结实的藤条）', 3);
+        this.bag = this.bag.filter((i) => i !== 'iron_hook' && i !== 'vine_rope'); this.bag.push('hook_rope'); this.ui.bag(this.bag.map((i) => this.hud1.item(i)));
+        this.ui.toast('钩绳做好了！', 3);
         this.ui.say(this.active, this.active === 'tangtuan' ? '绑紧、打个死结——钩绳做好了！' : '做好了！钩绳！', 2.4, undefined, true);
         this.leader.playOnce('inspect_mechanism');
         this.save(); return true;
@@ -513,7 +505,7 @@ export class Game {
     const clip = L.pads.find((pd) => pd.id === 'ropeclip')!;
     if (!L.ropeclipFix.fixed && this.stage >= Stage.ThreePoints && p.distanceTo(clip.pos) < 2.0) {
       if (this.bag.includes('hook_rope')) {
-        this.bag = this.bag.filter((i) => i !== 'hook_rope'); this.ui.bag(this.bag.map((i) => ITEMS[i]));
+        this.bag = this.bag.filter((i) => i !== 'hook_rope'); this.ui.bag(this.bag.map((i) => this.hud1.item(i)));
         this.fixRopeclip(false); return true;
       }
       this.ui.say(this.active, '绳扣的钩子断了，得先做一个钩绳。', 2.4, undefined, true); return true;
@@ -525,9 +517,8 @@ export class Game {
     F.fixed = true;
     F.broken.visible = false; F.fixedVis.visible = true;
     if (!instant) {
-      this.ui.toast('绳扣修好了', 2.5);
+      this.ui.toast('绳扣修好了！', 2.5);
       this.ui.say(this.active, '装上了！绳扣能用了。', 2.2, undefined, true);
-      this.ui.objective(OBJECTIVES[this.stage]);
       this.save();
     }
   }
@@ -596,7 +587,7 @@ export class Game {
     const restless = calm ? 0 : 1;
     P.head.rotation.z = Math.sin(t * 7) * 0.12 * restless;
     (P.aura.material as THREE.MeshBasicMaterial).opacity = restless * (0.12 + Math.sin(t * 5) * 0.08);
-    this.ui.hold(want > 0 && D.lureT > 0 ? `苔鹿低着头 · 还有 ${D.lureT.toFixed(1)} 秒` : null, want > 0 ? D.lureT / 4 : 0);
+    this.hud1.deer(want > 0 && D.lureT > 0 ? D.lureT : null, D.low > 0.8);
     if (lured && !calm) this.ui.say('paipai', '它还是很紧张……我去它身边陪着它。', 2.6, 'deer_need_calm');
   }
   /** 0171：苔鹿模型动作状态机。want = 苔花有人（要低头），calm = 派派在身边；freed 后走 抬头→平静→让路 */
@@ -638,7 +629,7 @@ export class Game {
     if (D.low < 0.8) { this.ui.say(this.active, '太高了，够不着……得让它低下头。', 2.2, undefined, true); return true; }
     const calm = !!D.calmPad.occupant || this.active === 'paipai';
     if (!calm) { this.ui.say(this.active, '它一直甩头，靠不近……派派能让它安静下来。', 2.4, undefined, true); return true; }
-    D.freed = true; this.ui.hold(null, 0);
+    D.freed = true; this.hud1.deer(null);
     const P = L.deerParts;
     P.plank.parent?.remove(P.plank);
     if (L.deerVis) { if (L.deerVis.wood) L.deerVis.wood.visible = false; } // 先藏木，再抬头（动作在 deerModel 里接 bow_exit）
@@ -679,7 +670,6 @@ export class Game {
       this.ui.say('tangtuan', '门开了！上面刻着字……', 2.2);
       this.ui.say('paipai', '「一个人打不开的门，是留给朋友的。」', 3.4);
       this.ui.say('tangtuan', '这是什么谜语？……先进去看看。', 2.6);
-      this.ui.objective(OBJECTIVES[this.stage]);
       this.save();
     }
   }
@@ -690,12 +680,10 @@ export class Game {
     for (const pd of G.pads) { pd.occupant = null; for (const a of Object.values(this.actors)) if (a.pos.distanceTo(pd.pos) < 0.85) pd.occupant = a.def.id; }
     const n = G.pads.filter((pd) => pd.occupant).length;
     G.crack += ((n === 1 ? 0.07 : 0) - G.crack) * Math.min(1, dt * 4);
-    if (!this.gateObjSet) { this.ui.objective(GATE_OBJECTIVE); this.gateObjSet = true; }
     if (n === 1 && G.pads.some((pd) => pd.occupant === this.active)) this.ui.say(this.active, '门开了一条缝……一个人不够。', 2.6, 'gate_crack');
     if (n === 2 && !this.shout) this.ui.say('hanhan', '两块都踩住了！喊口令（F），喊到「一」一起踩下去！', 3.2, 'gate_ready');
     if (this.leader.pos.distanceTo(G.plaque) < 3.2) this.ui.say('tangtuan', '门上刻着字，看不清……得先把门打开。', 2.6, 'gate_plaque');
   }
-  private gateObjSet = false;
   /** 口令倒数（石门和吊桥共用） */
   /** v56：涵涵举旗后才开始数「三、二、一」（旗举到位、第一下挥动正好喊「三」）；没有旗时照旧马上数 */
   flagLead(): number { const h = this.actors.hanhan; this.shoutFlag = !!h && this.active === 'hanhan' && h.raiseFlag(); return this.shoutFlag ? -Actor.FLAG_LEAD : 0; }
@@ -706,8 +694,7 @@ export class Game {
     const S = this.shout; S.t += dt;
     const pads = S.target === 'gate' ? this.level.gate.pads : this.level.pads;
     if (pads.some((pd) => !pd.occupant)) { this.shout = null; this.ui.countEnd(); this.ui.say('hanhan', '有人离开了，重新站好再喊。', 2.4, undefined, true); return; }
-    const words = ['三——', '二——', '一！'];
-    while (S.beat < 3 && S.t >= S.beat) { this.ui.count(words[S.beat], S.beat, this.shoutWin); S.beat++; }
+    while (S.beat < 3 && S.t >= S.beat) { this.hud1.shout(S.beat, this.shoutWin); S.beat++; }
     if (S.t > 2 + this.shoutWin) this.shoutMiss('late');
   }
   shoutMiss(kind: 'early' | 'late') {
@@ -721,7 +708,7 @@ export class Game {
     // 口令倒数中：E 是「动手」
     if (this.shout) {
       const dtOne = this.shout.t - 2;
-      if (dtOne < -this.shoutWin) this.shoutMiss('early');
+      if (dtOne < -this.shoutEarly) this.shoutMiss('early');
       else { const tg = this.shout.target; this.shout = null; this.shoutFails = 0; this.ui.countEnd('ok'); if (tg === 'gate') this.openGate(); else this.raiseBridge(); }
       return;
     }
@@ -794,11 +781,7 @@ export class Game {
   inspectWinch(again = false) {
     this.leader.faceTo(this.level.winch.pos);
     this.leader.playOnce('inspect_mechanism'); // 独立的一次性动作，阶段马上推进也不会打断它
-    this.ui.xray(`<h3>汤团的机关透视 · 吊桥绞盘</h3>
-      石板下面有三根连杆，各连着一个机关：
-      <ol><li>左边的<b>绞盘</b>：卷起吊桥的主绳，很重，要汤团来转</li><li>右边的<b>配重石</b>：压住另一头，桥才不会滑回去</li><li>桥头的<b>绳扣</b>：把升起来的桥扣牢</li></ol>
-      三个地方要<b>同时</b>有人守着，桥才会升起来。<div class="close">几秒后自动关闭</div>`);
-    this.xrayT = 7;
+    this.hud1.winch();
     if (!again) {
       this.ui.say('tangtuan', '我懂了！三个地方要同时有人。可我们只有三个人……得好好分工。', 4, undefined, true);
       this.ui.say('hanhan', '交给我安排。', 2.2);
@@ -806,7 +789,6 @@ export class Game {
       if (!this.level.ropeclipFix.fixed) {
         this.ui.say('tangtuan', '等等……桥头绳扣上的钩子断了！得先做一个新的。', 3.4);
         if (!this.bag.includes('iron_hook') && !this.bag.includes('hook_rope')) this.ui.say('paipai', '西边悬崖那里……好像有个铁钩子在闪。', 3);
-        this.ui.objective(ROPE_OBJECTIVE);
       }
     }
   }
@@ -1048,11 +1030,11 @@ export class Game {
     for (const s of [-1, 1]) b.colliders.push(this.ph.box({ x: s * 1.2, y: 2.2, z: cz }, { x: 0.1, y: 1.4, z: len }));
   }
 
-  awardLeaf(who: CharId, why: string) {
+  awardLeaf(who: CharId, _why: string) {
     if (this.leaves.includes(who)) return;
     this.leaves.push(who);
     this.ui.leaves(this.leaves);
-    this.ui.toast(`${CHARS[who].name}亮起了一片光之叶 · ${why}`, 4);
+    this.ui.toast(`${CHARS[who].name}点亮了一片光之叶！`, 3.5);
     if (who === this.active && this.observing) { this.observing = false; this.ui.observe(false); } // 派派观察中获叶：先收起，欢呼完不再自动举镜
     this.actors[who].playOnce('cheer'); // 一次性欢呼，作用在得叶子的人身上，不会被跟随的 pose 覆盖
     this.cheerShot(who);
@@ -1083,29 +1065,6 @@ export class Game {
 
   updateKeys(onBridge: boolean) {
     if (this.chapter === 'ch2') { const k: [string, string][] = [['W A S D', '走（Shift 跑，空格跳）'], ['1 2 3', '换人']]; if (this.active === 'paipai') k.push(['Q', this.observing ? '收起放大镜' : '细节之眼']); this.ui.keys(k); return; } // 第二章灰盒：只有自己的按键，不读第一章的机关和踏石
-    const k: [string, string][] = [];
-    const p = this.leader.pos, L = this.level;
-    const G = L.gate;
-    const nearPk = L.pickups.find((pk) => pk.visible && !pk.taken && Math.hypot(pk.pos.x - p.x, pk.pos.z - p.z) < 1.6 && Math.abs(pk.pos.y - p.y) < 1.2);
-    if (nearPk) k.push(['E', `捡起${ITEMS[nearPk.id].name}`]);
-    else if (p.distanceTo(L.workbench.pos) < 1.8 && this.bag.includes('iron_hook') && this.bag.includes('vine_rope')) k.push(['E', '做钩绳']);
-    else if (!L.ropeclipFix.fixed && this.stage >= Stage.ThreePoints && this.bag.includes('hook_rope') && p.distanceTo(L.pads[2].pos) < 2.0) k.push(['E', '装上钩绳']);
-    else if (this.stage === Stage.Deer && !L.deerState.freed && Math.hypot(p.x - 0.3, p.z + 83.2) < 2.0) k.push(['E', L.deerState.low > 0.8 ? '取下断木' : '取下断木（要它先低头）']);
-    else if (this.stage === Stage.Deer && [...L.lures, L.deerState.calmPad].some((pd) => pd.pos.distanceTo(p) < 3.2)) k.push(this.active === 'hanhan' ? ['F', '派伙伴过来'] : ['2', '换涵涵来派人']);
-    else if (!G.opening && p.z > 13.5) {
-      if (this.shout) k.push(['E', '听到「一」时踩下去']);
-      else if (this.active !== 'hanhan') k.push(['2', '换涵涵来安排']);
-      else if (G.pads.every((pd) => pd.occupant)) k.push(['F', '喊口令：三、二、一']);
-      else k.push(['F', '派伙伴去踩另一块踏石']);
-    } else if (this.stage === Stage.Boulder && this.active === 'tangtuan' && !L.boulder.gone && p.distanceTo(L.boulder.mesh.position) < L.boulder.radius + 1.3) k.push(['E + W', '推巨石']);
-    else if (this.stage === Stage.OpenVines && p.distanceTo(L.vine.pos) < 3) k.push(['E', '拨开藤蔓']);
-    else if (this.active === 'paipai') k.push(['Q', this.observing ? '收起放大镜' : '细节之眼']);
-    else if (this.stage === Stage.ThreePoints && this.shout) k.push(['E', '听到「一」时动手']);
-    else if (this.stage === Stage.ThreePoints && L.pads.every((pd) => pd.occupant)) k.push(this.active === 'hanhan' ? ['F', '喊口令：三、二、一'] : ['2', '换涵涵来喊口令']);
-    else if (this.active === 'hanhan' && this.stage === Stage.ThreePoints) k.push(['Q', '号令：派伙伴来守身边的机关']);
-    else if (this.active === 'tangtuan' && L.winch.mesh.visible && p.distanceTo(L.winch.pos) < 3) k.push(['Q', '机关透视']);
-    if (onBridge && this.wind.phase !== 'calm') k.push(['松开 WASD', '停下，抓紧绳子']);
-    k.push(['1 2 3', '换人'], ['H', '提示']);
-    this.ui.keys(k);
+    this.hud1.tick(onBridge);
   }
 }

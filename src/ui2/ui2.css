@@ -1,4 +1,4 @@
-/* 界面与文字标准 v1（用户 12-25）：剪纸贴纸风。先只在第二章用（body.ui2），用户同意后所有章节一起换。
+/* 界面与文字标准 v1（用户 12-25）：剪纸贴纸风。12-25 先在第二章用（body.ui2），同一天用户同意第一章也对齐。
    规则写在项目文档《界面与文字标准》里：字号、颜色、写法都从这里的变量取，不在别处另写。 */
 @font-face{font-family:"QHD Round";font-weight:400;font-display:swap;src:url("./round-400.woff2") format("woff2")}
 @font-face{font-family:"QHD Round";font-weight:700;font-display:swap;src:url("./round-700.woff2") format("woff2")}
@@ -295,12 +295,41 @@ body.ui2 .qveil{font:700 var(--t1)/1.5 var(--f)!important;color:var(--leaf3)!imp
 .qveil .lf i{width:calc(30px*var(--u));height:calc(30px*var(--u));border-radius:0 64% 0 64%;background:var(--leaf2);animation:veil 1.2s ease-in-out infinite}
 .qveil .lf i:nth-child(2){animation-delay:.16s;background:#7fb24a}.qveil .lf i:nth-child(3){animation-delay:.32s;background:var(--sun2)}
 @keyframes veil{0%,60%,100%{transform:none}30%{transform:translateY(-14px) rotate(24deg)}}
-/* 暂停、休息页在第二章里也用同一套 */
-body.ui2 #pause .card{background:var(--sheet);color:var(--deep);border:4px solid var(--cut);border-radius:26px 22px 28px 21px/22px 27px 21px 26px;font-family:var(--f)}
-body.ui2 #pause .card h1{font:700 calc(32px*var(--u))/1.3 var(--f);letter-spacing:0}
-body.ui2 #pause .card p{font:400 var(--t3)/1.6 var(--f);color:var(--soft)}
-body.ui2 #pause .card button{font:700 var(--t3)/1.35 var(--f);background:var(--leaf2);color:#fff;border-radius:15px 13px 16px 12px;box-shadow:0 4px 0 var(--leaf3)}
-body.ui2 #pause .card .row button.ghost{background:#fff;color:var(--deep);box-shadow:0 0 0 2px #c9cfb8,0 4px 0 1px #b4bca4}
+/* 开始页、暂停页也用同一套 */
+body.ui2 .screen .card{background:var(--sheet);color:var(--deep);border:4px solid var(--cut);border-radius:26px 22px 28px 21px/22px 27px 21px 26px;font-family:var(--f)}
+body.ui2 .screen .card h1{font:700 calc(32px*var(--u))/1.3 var(--f);letter-spacing:0}
+body.ui2 .screen .card p{font:400 var(--t3)/1.6 var(--f);color:var(--soft)}
+body.ui2 .screen .card button{font:700 var(--t3)/1.35 var(--f);background:var(--leaf2);color:#fff;border-radius:15px 13px 16px 12px;box-shadow:0 4px 0 var(--leaf3)}
+body.ui2 .screen .card .row button.ghost{background:#fff;color:var(--deep);box-shadow:0 0 0 2px #c9cfb8,0 4px 0 1px #b4bca4}
+.screen .card{position:relative}
+body.ui2 .screen .card::before{content:"";position:absolute;left:calc(-22px*var(--u));top:calc(-24px*var(--u));width:calc(92px*var(--u));height:calc(73px*var(--u));background:var(--sprig) center/contain no-repeat;filter:drop-shadow(0 2px 1px rgba(8,28,22,.3))}
+body.ui2 .screen .card button{min-height:calc(50px*var(--u))}
+body.ui2 .screen .card button:hover{background:#286b38}
+body.ui2 .screen .card button:focus-visible{outline:4px solid var(--sun2);outline-offset:2px}
+body.ui2 .screen .card button:disabled{background:#d3d6c2;color:#46554b;box-shadow:none}
+body.ui2 .screen .card button.ghost{background:#fff!important;color:var(--deep)!important;box-shadow:0 0 0 2px #c9cfb8,0 4px 0 1px #b4bca4}
+body.ui2 .screen .card button.ghost:hover{background:#fff4cf!important}
+body.ui2 .screen .card .row{font-size:var(--t3)!important}
+body.ui2 .screen .card .row button{font-size:var(--t4)!important;min-height:calc(40px*var(--u));padding:calc(6px*var(--u)) calc(15px*var(--u))!important}
+body.ui2 #pause .card .row:first-of-type button{font-size:var(--t3)!important;min-height:calc(50px*var(--u));padding:calc(10px*var(--u)) calc(22px*var(--u))!important}
+body.ui2 #pause .card{width:min(calc(520px*var(--u)),100%)}
+body.ui2 #pause .card h1{padding-left:calc(44px*var(--u))}
+body.ui2:has(#pause:not([hidden])) :is(.qtools,#sndBtn,#keys,#toast){visibility:hidden}
+body.ui2 #title .card{width:min(calc(600px*var(--u)),100%)}
+body.ui2 .screen{overflow:auto}
+body.ui2 .screen .card p{text-wrap:pretty}
+@media (max-height:680px){body.ui2 #title .card{gap:calc(9px*var(--u));padding-top:calc(18px*var(--u));padding-bottom:calc(16px*var(--u))}body.ui2 #title .intro-chars .ava{width:calc(60px*var(--u));height:calc(60px*var(--u))}body.ui2 #title .intro-chars div{padding-block:calc(8px*var(--u))}}
+body.ui2 #title .card .tag{font:700 var(--t4)/1.3 var(--f);letter-spacing:.08em;color:var(--leaf2);padding-left:calc(46px*var(--u))}
+body.ui2 #title .card h1{font-size:calc(40px*var(--u))}
+body.ui2 #title .card p{color:var(--deep)}
+body.ui2 #title .intro-chars div{display:grid;justify-items:center;text-align:center;gap:.1em;background:#fff;border-radius:17px 14px 18px 13px;box-shadow:0 0 0 2px #c9cfb8;padding:calc(12px*var(--u)) calc(8px*var(--u));font:400 var(--t4)/1.4 var(--f);color:var(--soft)}
+body.ui2 #title .intro-chars .ava{width:calc(72px*var(--u));height:calc(72px*var(--u));border-width:4px}
+body.ui2 #title .intro-chars b{font:700 var(--t3)/1.3 var(--f);color:var(--deep);margin:.2em 0 0}
+body.ui2 #title .card>#start{font-size:var(--t2)}
+body.ui2 #title :is(details summary,.ld){font:400 var(--t4)/1.4 var(--f);color:var(--soft);letter-spacing:0}
+body.ui2 #title .keylist{font:400 var(--t4)/1.7 var(--f);color:var(--deep);margin-top:.5em}
+body.ui2 #qhdVer{font-size:15px!important;color:var(--soft)!important}
+body.ui2 :is(#startCh2,#startCh3,#startCh4){background:var(--sheet)!important;color:var(--deep)!important;border:4px solid var(--cut)!important;border-radius:var(--cutshape)!important;box-shadow:var(--lift)!important;font:700 var(--t3)/1.35 var(--f)!important}
 @media (prefers-reduced-motion:reduce){.qpanel *,#cd *:not(rect),#say.pop,#objective.bump,.qveil .lf i{animation-duration:.01s!important}}
 
 /* 面板打开时：背后压暗一点，和面板没关系的界面收起来，只看一件事 */

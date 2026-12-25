@@ -63,6 +63,8 @@ const PIC: Record<string, string> = {
   valve: '<circle cx="24" cy="20" r="14" fill="none" stroke="#8a5a00" stroke-width="7"/><circle cx="24" cy="20" r="14" fill="none" stroke="#ffc838" stroke-width="4"/><path d="M24 7v26M11 20h26" stroke="#8a5a00" stroke-width="5"/><path d="M24 7v26M11 20h26" stroke="#ffc838" stroke-width="2.500"/><circle cx="24" cy="20" r="4.500" fill="#cb3c18"/>',
   robot: '<path d="M10 14h28v19c0 3-2 4-4 4H14c-2 0-4-1-4-4z" fill="#8fb5a0" stroke="#3d5247" stroke-width="2"/><circle cx="18" cy="22" r="4" fill="#fffef8"/><circle cx="30" cy="22" r="4" fill="#fffef8"/><circle cx="18" cy="22" r="1.800" fill="#14342a"/><circle cx="30" cy="22" r="1.800" fill="#14342a"/><path d="M18 30c3 2.500 9 2.500 12 0" stroke="#3d5247" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M24 14V8" stroke="#3d5247" stroke-width="2.500"/><path d="M24 8c-6 0-8-3-9-6 6 0 9 2 9 6zM24 8c0-4 3-6 9-6-1 3-3 6-9 6z" fill="#6fae4a"/>',
 };
+/** 各章自己的物品小图：[名字] = 48×40 的 svg 内容 */
+export const addPic = (o: Record<string, string>) => { Object.assign(PIC, o); };
 export const pic = (n: string) => `<svg class="ico" viewBox="0 0 48 40" aria-hidden="true">${PIC[n] ?? PIC.leaf}</svg>`;
 
 // ---------- 开关与大小 ----------

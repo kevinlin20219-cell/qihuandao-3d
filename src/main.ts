@@ -4,7 +4,6 @@ import { installDeerContactShade } from './codex/deer_contact_shade';
 import { collectContactBlobs } from './contact_blobs';
 import { setupIntro } from './intro';
 import { chooseInteractionCameraOffset } from './codex/interaction_camera';
-import { chapter1Completion } from './codex/chapter1_completion';
 import { createCinematicFoliageFade } from './codex/cinematic_foliage';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -471,7 +470,7 @@ async function boot() {
     }
     if (params.get('contact') !== '0') { const cb = collectContactBlobs(scene); setTimeout(() => { try { (window as any).__qhd.contact = cb.finish((f, d, m) => game.ph.ray(f, d, m)).stats; void warmScene('contact'); } catch (e) { console.warn('contact', e); } }, 1500); }
     if (params.get('render_batches') !== '0') { const h = (renderer.extensions.has('WEBGL_multi_draw') && params.get('render_multidraw') !== '0' ? batchMultiDrawEnvironment : batchStaticEnvironment)(THREE, scene, farL); environmentBatchHandle = h; (window as any).__qhd.environmentBatches = h.stats; cinematicFoliage.refresh(); if (params.get('warm') !== '0' && h.groups?.length) void warmObjects(h.groups); }
-    void warmScene('batched').finally(() => { intro.envReady(); clearInterval(progTimer); });
+    void warmScene('batched').finally(async () => { await (window as any).__qhdEnvWait; /* 第一章新环境（含碰撞）装好才能开始；旧版没有这一项，立刻继续 */ intro.envReady(); clearInterval(progTimer); });
     if (new URLSearchParams(location.search).get('zone') !== '0') import('./scene_manifest').then(({ makeZoneCuller, farIdSet }) => { zones = makeZoneCuller(scene, farIdSet); (window as any).__qhd.zones = zones.stats; });
     if (tone2 && new URLSearchParams(location.search).get('dense') !== '0' && !/botanical/.test(envMan || '')) setTimeout(() => Promise.all([import('./atmosphere'), import('./codex/v49_art_compat')]).then(([{ densifyPlants }, { shouldSkipDensePlant }]) => { // v49：路边植被加密（等新碰撞进物理查询后再贴地）；0179：跳过新模型已铺植物的区域，避开桥头机关岗位
       const L = game.level, avoid = [...L.lures, ...L.gate.pads, ...L.pads, L.deerState.calmPad].map((p) => p.pos.clone());
@@ -522,7 +521,7 @@ async function boot() {
   if (voiceUrl && params.get('voice') !== '0' && params.get('voice') !== 'babble') VoiceLines.load(voiceUrl).then((v) => { lines = v; (window as any).__qhdLines = v; v.prefetch([{ who: 'hanhan', text: '地图上说，吊桥就在这片林子后面。' }, { who: 'tangtuan', text: '可是路分成了三条……' }, { who: 'hanhan', text: '我们接着走吧。' }]); if (playing) v.resume(); }).catch((e) => console.warn('配音无法加载', e));
   ui.onLine = (w, t) => { if (voice) return voice.speak(w, t) && 0; const d = lines?.speak(w, t) ?? 0; lines?.prefetch(ui.upcoming()); return d; };
   ui.onLineEnd = () => lines?.stop();
-  addEventListener('keydown', (e) => { if (e.code !== 'KeyV' || !playing) return; const v = lines ?? voice; if (v) ui.toast(v.toggle() ? '配音：开（V 关闭）' : '配音：关（V 打开）', 1.6); });
+  addEventListener('keydown', (e) => { if (e.code !== 'KeyV' || !playing) return; const v = lines ?? voice; if (v) ui.toast(v.toggle() ? '配音打开了' : '配音关掉了', 1.6); });
   // 声音总开关（用户 11-08）：左下角喇叭按钮，一键关掉音乐和配音；状态记在本机（qhd_mute）
   const sndBtn = document.createElement('button'); sndBtn.id = 'sndBtn';
   sndBtn.style.cssText = 'position:fixed;left:16px;bottom:104px;z-index:25;width:44px;height:44px;border-radius:50%;border:2px solid rgba(122,90,50,.8);background:rgba(246,239,220,.92);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none';
@@ -534,9 +533,9 @@ async function boot() {
     if (lines && lines.on === muted) lines.toggle();
   };
   ui.onTheme = () => applyMute();
-  sndBtn.onclick = (e) => { e.stopPropagation(); muted = !muted; applyMute(); ui.toast(muted ? '声音：关' : '声音：开', 1.4); (document.querySelector('canvas') as HTMLCanvasElement | null)?.focus(); };
+  sndBtn.onclick = (e) => { e.stopPropagation(); muted = !muted; applyMute(); ui.toast(muted ? '声音关掉了' : '声音打开了', 1.6); (document.querySelector('canvas') as HTMLCanvasElement | null)?.focus(); };
   document.body.appendChild(sndBtn);
-  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && music && playing) ui.toast(music.toggle() ? '音乐：开（M 关闭）' : '音乐：关（M 打开）', 1.6); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && music && playing) ui.toast(music.toggle() ? '音乐打开了' : '音乐关掉了', 1.6); });
   function start(resume: boolean) {
     $('title').hidden = true;
     try { muted = localStorage.getItem('qhd_mute') === '1'; } catch { /* */ } // 开场动画里也能关声音
@@ -607,7 +606,7 @@ async function boot() {
     const btns = opts.map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px';
       b.onclick = () => { fpsCap = v; try { localStorage.setItem('qhd_fpscap', String(v)); } catch { /* */ } paint(); }; row.appendChild(b); return [v, b] as const; });
     const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); }
-  $('restart').addEventListener('click', () => { game.clearSave(); location.reload(); });
+  { const b = $('restart'), t = b.textContent; let sure = 0; b.addEventListener('click', () => { if (performance.now() < sure) { game.clearSave(); location.reload(); return; } sure = performance.now() + 5000; b.textContent = '进度会清掉，再按一次确定'; setTimeout(() => { b.textContent = t; sure = 0; }, 5000); }); } // 会清掉进度的事先问一句
   $('again').addEventListener('click', () => { game.clearSave(); location.reload(); });
   addEventListener('keydown', (e) => { if (e.code === 'Escape') setPaused(!paused); });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing && !paused && !finished && lockWasOn && !(window as any).__qhdPanel) setPaused(true); /* 第二章实验面板打开时会主动放开鼠标，不算暂停 */ lockWasOn = !!document.pointerLockElement; });
@@ -616,10 +615,9 @@ async function boot() {
 
   game.onDone = () => {
     finished = true; input.releaseLock();
-    $('doneInfo').textContent = chapter1Completion(game.time, game.falls, game.leaves.length);
-    $('done').hidden = false;
-    ui.showHud(false);
+    ui.showHud(false); game.hud1.finish(); // 结算页用界面标准 v1 的面板（level/ch1_hud.ts）
   };
+  game.onNext = () => { finished = false; ui.showHud(true); (window as any).__qhdChapter('ch2'); };
 
   // 调试与自动测试接口
   (window as any).__qhd = { warm: warmStats, warmAll: warmAllStats, game, cam, ph, renderer, scene, composer, warmFront, warmSpot, camera, fill, rim, sun, get playing() { return playing; }, get paused() { return paused; }, fps: 0, frameMs: 0, squad: CHAPTER1_SQUAD, RC: THREE.Raycaster };
