@@ -104,7 +104,7 @@ def hall():
       if np.hypot(m[0]-CX,m[2]-CZ)<R0-1.5 and m[1]>7.2: pass
       pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.20,shard=r.random()<.22)
   for z,s_ in((26,-1),(36.1,1)):                                          # 两头的扇形窗
-    bar(b,(-Rv,ys,z),(Rv,ys,z),.2,.2) if s_<0 else None
+    bar(b,(-Rv,ys,z),(Rv,ys,z),.10,.10,s=TEALD) if s_<0 else None
     y0=ys if s_<0 else 3.95
     for j in range(1,8): a=j/8*np.pi; e=V(-np.cos(a)*Rv*.99,ys+np.sin(a)*Rv*.99,z); o=V(-np.cos(a)*1.7,ys+max(.75,np.sin(a)*1.7),z) if s_>0 else V(-np.cos(a)*1.0,ys+np.sin(a)*1.0,z); bar(b,o,e,.06,.07,up=(0,0,1))
     for k,Rm in((0,1.0),(1,3.1)) if s_<0 else ((1,3.3),):

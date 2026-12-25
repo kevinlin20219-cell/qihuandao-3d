@@ -39,6 +39,9 @@ export class Ch4Art {
     } catch (e) { console.error('第四章美术加载失败，先用灰盒', e); w.dispose(); this.world = null; }
     this.loaded = true; this.cover(false);
   }
+  private camL = new THREE.Vector3();
+  /** 拍倒影时先藏起来的：水、雾、光尘、水柱 */
+  private fxHide() { return (this.fx?.group.children ?? []).filter((o) => /^ch4_fx_(mist|drip|dust|mud|surge|jet|splash)/.test(o.name)); }
   private glass(w: Ch4World, fx: Ch4Fx) { for (const [n, o, b] of [['gdome', 8, .12], ['ghall', 8.2, .05], ['gwalls', 8.4, .035]] as const) { const g = w.shape(n), m = fx.glass(this.P.sh.world(0, 0, 0), b); if (!g) continue; const s = new THREE.Mesh(g, m); s.name = 'ch4_glass_' + n; s.frustumCulled = false; s.renderOrder = o; w.group.add(s); } }
   /** 上午的光：在 ch4_look.ts 的基础上再调（离开本章时先还原这里，再还原那边） */
   private look() {
@@ -50,7 +53,7 @@ export class Ch4Art {
     (window as any).__qhdMsaa = true; un.push(() => { (window as any).__qhdMsaa = false; });
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight; if (!(l as unknown as THREE.Light).isLight) return; const c0 = l.color.clone(), k0 = l.intensity;
       if (h.isHemisphereLight) { const g0 = h.groundColor.clone(); h.color.setHex(0xdcebe8); h.groundColor.setHex(0x74804a); h.intensity = 1.08; un.push(() => h.groundColor.copy(g0)); }
-      else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 1.8; l.color.setHex(0xffdca2); l.intensity = 3.1; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); }
+      else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 2.4; l.shadow.intensity = .80; l.color.setHex(0xffdca2); l.intensity = 3.1; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; l.shadow.intensity = 1; }); }
       this.lamps.push({ l, k: l.intensity }); un.push(() => { l.color.copy(c0); l.intensity = k0; }); });
     if (f) { f.color.setRGB(.56, .74, .80); f.near = 26; f.far = 250; } r.toneMappingExposure = 1.17;
   }
@@ -62,13 +65,13 @@ export class Ch4Art {
     const ids = new Set([...WALK.map((r) => 'ch4_' + r.id), 'ch4_posts', 'ch4_legs', 'ch4_dome', 'ch4_ring', 'ch4_bush', 'ch4_ground', 'ch4_under_stairs', 'ch4_planter']);
     P.root.traverse((c) => { if ((ids.has(c.name) || /^ch4_edge_/.test(c.name)) && (c as THREE.Mesh).isMesh) hide(c as THREE.Mesh); }); for (const m of P.gray) if (!P.isKept(m)) hide(m);
     for (const s of sh.stairs.children) { hide(s as THREE.Mesh); put('step4', s); }
-    { const f = (window as any).__qhd.scene.fog as THREE.Fog, pm = this.pond = fx.pond(sh.world(0, 0, 0), this.wet, PLANTERS, f ?? { color: new THREE.Color(), near: 999, far: 1000 }); this.mud = fx.mud(sh.world(0, 0, 0), PLANTERS, w.splatU); for (const m of sh.water) { m.material = pm; m.receiveShadow = false; m.renderOrder = 7; } }
+    { const f = (window as any).__qhd.scene.fog as THREE.Fog, pm = this.pond = fx.pond(sh.world(0, 0, 0), this.wet, PLANTERS, f ?? { color: new THREE.Color(), near: 999, far: 1000 }, w.refl); this.mud = fx.mud(sh.world(0, 0, 0), PLANTERS, w.splatU, w.refl); fx.halo(w.lamps); for (const m of sh.water) { m.material = pm; m.receiveShadow = false; m.renderOrder = 7; } }
     // 正门两扇、拦路的藤墙
     for (const [n, x] of [['doorL', -1.5], ['doorR', 1.5]] as const) { const d = put(n, P.root, [x, 0, 36.05]); if (d) this.doors.push(d); }
     { const a = put('gateS', P.root, [14.1, 0, 2], 1, Math.PI / 2, 'leaf'), b = put('gateX', P.root, [8.05, UP_Y, -18], 1, Math.PI / 2, 'leaf'); if (a) this.gates.push({ o: a, k: 1, open: () => sh.gates.seed.open }); if (b) this.gates.push({ o: b, k: 1, open: () => sh.gates.exit.open }); }
     put('latch4', P.gate.latch); hide(P.gate.wave); this.surge = fx.surge(); fx.group.add(this.surge.G);
     // 喷嚏花
-    for (const f of [P.gate.flower, ...P.flower.flowers, ...P.side.tri]) { const b = fx.bloom(f.size); b.position.y = .06 * f.size; b.children[0].castShadow = false; f.head.add(b); this.blooms.push({ g: f.g, face: b, head: f.head }); put('pot4', f.g, [0, 0, 0], 1.9 * f.size); }
+    for (const f of [P.gate.flower, ...P.flower.flowers, ...P.side.tri]) { const b = fx.bloom(f.size), nb = this.blooms.length; b.position.y = .06 * f.size; b.rotation.set([0, .06, -.05][nb % 3], [0, .16, -.20, .10][nb % 4], [0, -.10, .09, .05, -.06][nb % 5]); b.scale.set([1, .93, 1.04][nb % 3], [1, 1.05, .95][nb % 3], 1); b.children[0].castShadow = false; f.head.add(b); this.blooms.push({ g: f.g, face: b, head: f.head }); put('pot4', f.g, [0, 0, 0], 1.9 * f.size); }
     // 排水口一段
     const cx = (BED[0] + BED[1]) / 2, cz = (BED[2] + BED[3]) / 2; { const o = this.bedBase = put('bed4', P.root, [cx, 0, cz]); if (o) o.material = this.own(w.fader('wood', this.bedB)); } for (const [n, k] of [['bedT', 'wood'], ['bedP', 'leaf']] as const) { const o = put(n, P.root, [cx, 0, cz], 1, 0, k); if (o) { o.material = this.own(w.fader(k, k === 'leaf' ? this.bedP : this.bedF)); this.bed.push(o); } }
     P.drain.piles.forEach((g, i) => { for (const o of [put('leafp4', g, [0, 0, 0], 1.35, i * 2), put('leafp4', g, [.16, .04, .1], .9, i * 2 + 2)]) if (o) o.scale.y *= .30; /* 落叶平铺着，不竖起来 */ }); put('bhead', P.drain.head); { const o = put('rack4', P.drain.rack); if (o) o.material = this.own(w.fader('wood', this.rackF)); } for (const [n, g] of [['pipe4', P.drain.pipe], ['brush4', P.drain.brush]] as const) { const o = put(n, g); if (o) o.material = this.own(w.fader('wood', this.rackF)); } put('drain4', P.root, [DRAIN[0], 0, DRAIN[1]]); put('mark4', P.root, [CATCH[0], 0, CATCH[1]]); put('gap4', P.root, [GAP[0] + .5, UP_Y, GAP[1]]);
@@ -177,10 +180,11 @@ export class Ch4Art {
     // 肚子里暗下来，甲溯身上的光也跟着变暖变暗
     const want = inside ? .92 : 1; if (this.dim !== want) { this.dim = want; for (const x of this.lamps) x.l.intensity = x.k * want; }
     for (const q of P.sh.stairs.children) { const o = q.children[0] as THREE.Object3D | undefined; if (!o) continue; const i = P.sh.stairs.children.indexOf(q), k = q.position.y < 0 && q.rotation.z !== 0 && i > 0 ? 1 : i === 0 && q.rotation.z !== 0 ? 1 : 0; o.position.y = k * (.17 + (i % 3) * .05); o.rotation.z = k ? -q.rotation.z + (i % 2 ? .10 : -.07) : 0; o.rotation.y = k ? (i % 3 - 1) * .16 : 0; }
-    this.blobTick(); if (inside) { const sing = P.robot.songT < 4 ? 1 : 0; this.belly?.tick(t, sing); if (this.heart) { const b = Math.max(0, Math.sin(t * (sing ? 5.2 : 11))) ** 6 * .16; this.heart.scale.setScalar(.82 * (1 + b)); } for (const g of this.wheels) g.m.rotation.z += dt * g.v * (sing ? .7 : 3.4); return; }
+    if (!inside && !w.refl.has.value) { const Q = (window as any).__qhd, hid: THREE.Object3D[] = [...this.P.sh.water, ...Object.values(this.P.g.actors).map((a) => a.root), ...this.fxHide()]; w.capture(Q.renderer, Q.scene, hid, this.P.sh.world(1.5, 1.1, 7.5)); }
+    this.blobTick(); if (!inside) w.pickLamps(this.camL.copy((window as any).__qhd.camera.position).sub(this.P.root.position)); if (inside) { const sing = P.robot.songT < 4 ? 1 : 0; this.belly?.tick(t, sing); if (this.heart) { const b = Math.max(0, Math.sin(t * (sing ? 5.2 : 11))) ** 6 * .16; this.heart.scale.setScalar(.82 * (1 + b)); } for (const g of this.wheels) g.m.rotation.z += dt * g.v * (sing ? .7 : 3.4); return; }
     w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, P.sh.waterY); fx.update(dt, P.seeds.light); this.surge?.set(P.gate.waveT); for (const m of P.sh.water) m.visible = P.sh.waterY > .02 && s.stage !== 'gate'; if (this.pond) this.pond.uniforms.uDep.value = Math.max(.15, P.sh.waterY / .28); if (this.mud) { this.mud.k.value += ((P.sh.waterY < .06 ? 1 : 0) - this.mud.k.value) * Math.min(1, dt * .8); this.mud.o.visible = this.mud.k.value > .02; }
     // 门往里推开；藤墙让开时缩下去
-    this.doorK += ((P.sh.gates.door.open ? 1 : 0) - this.doorK) * Math.min(1, dt * 2.6); this.doors.forEach((d, i) => { d.rotation.y = (i ? -1 : 1) * this.doorK * 1.75; }); for (const g of this.gates) { g.k += ((g.open() ? 0 : 1) - g.k) * Math.min(1, dt * 2.2); g.o.visible = g.k > .03; g.o.scale.set(1, g.k, 1); }
+    this.doorK += ((P.sh.gates.door.open ? 1 : 0) - this.doorK) * Math.min(1, dt * 2.6); this.doors.forEach((d, i) => { d.rotation.y = (i ? -1 : 1) * this.doorK * 1.75; }); for (const g of this.gates) { g.k += ((g.open() ? 0 : 1) - g.k) * Math.min(1, dt * 2.2); g.o.visible = g.k > .14; g.o.scale.set(1, g.k, 1); }
     // 花脸慢慢转向镜头这一边
     { const c = (window as any).__qhd.camera as THREE.Camera, O = P.sh.world(0, 0, 0); for (const b of this.blooms) { const a = Math.atan2(c.position.x - O.x - b.g.position.x, c.position.z - O.z - b.g.position.z); let d = a - b.face.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); b.face.rotation.y += d * Math.min(1, dt * 1.6); const hy = b.head.scale.y, k = 1 + Math.max(0, hy - 1) * .30; b.face.scale.set(k, hy > 1 ? (1 + (hy - 1) * .30) / hy : 1, k); /* 憋气时整朵花跟着胀大 */ } }
     for (const o of P.robot.jets) o.visible = false; // 灰盒的圆水珠不要了：水柱和落点水花都是画出来的

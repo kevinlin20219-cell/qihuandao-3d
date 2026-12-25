@@ -102,11 +102,11 @@ export class EnvWorld {
   async load() {
     const b = this.base, cm = b.replace(/models\/.*$/, 'models/env_common/'), get = (u: string, k = 2): Promise<Response> => fetch(u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; }).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => get(u, k - 1)); }), buf = (n: string, d = b) => get(d + n + '.wasm').then((r) => r.arrayBuffer()); // 网络抖动时自动重试两次
     const L = new THREE.TextureLoader(), lt = (u: string, k = 2): Promise<THREE.Texture> => L.loadAsync(u).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => lt(u, k - 1)); }), tx = (n: string, srgb: boolean, rep: boolean, an = 4, d = b) => lt(d + n + '.webp').then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; this.tex.push(t); return t; });
-    const wet = !!this.cfg.water; const [terr, models, own, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud, rockn, rockb] = await Promise.all([buf('terrain'), buf('models', cm), this.cfg.models ? buf('models') : null, buf('place'), wet ? buf('flow') : new ArrayBuffer(4), get(b + 'extra.json').then((r) => r.json()) as Promise<{ up?: number[][] }>,
-      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det0', false, true, 6, cm), tx('det1', false, true, 4, cm), tx('leaf', true, false, 2, cm), tx('watn', false, true, 4, cm), tx('cloud', false, true, 1, cm), tx('rockn', false, true, 4, cm), tx('rockb', false, false, 4, cm)]);
+    const wet = !!this.cfg.water; const [terr, models, own, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud, rockn, rockb, hills] = await Promise.all([buf('terrain'), buf('models', cm), this.cfg.models ? buf('models') : null, buf('place'), wet ? buf('flow') : new ArrayBuffer(4), get(b + 'extra.json').then((r) => r.json()) as Promise<{ up?: number[][] }>,
+      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det4', false, true, 6), tx('det1', false, true, 4, cm), tx('leaf', true, false, 2, cm), tx('watn', false, true, 4, cm), tx('cloud4', false, true, 1), tx('rockn', false, true, 4, cm), tx('rockb', false, false, 4, cm), tx('hills4', true, false, 2)]);
     if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; }
     const flow = new THREE.DataTexture(new Uint8Array(flowB), wet ? 512 : 1, wet ? 512 : 1, THREE.RGBAFormat); flow.magFilter = flow.minFilter = THREE.LinearFilter; flow.needsUpdate = true; this.tex.push(flow);
-    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb } };
+    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tHill: { value: hills } }; hills.wrapS = THREE.RepeatWrapping;
     this.terrain(terr, T); this.readModels(models); if (own) this.readModels(own); this.vegetation(place, leaf, T); this.critters(leaf, this.cherries); if (wet) this.water(T, ex.up ?? []); this.skyAndHills(T, leaf);
     this.ready = true; return true;
   }
@@ -395,13 +395,14 @@ vec3 refl(vec3 P, vec3 R, float lod){ vec3 a = vec3(0.); float w = 1e-4, q, m = 
   private skyAndHills(T: U, leafT: THREE.Texture) {
     const g = new THREE.SphereGeometry(1, 32, 20, 0, Math.PI * 2, 0, Math.PI * .62); this.geos.push(g);
     const m = this.mk(new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...T, ...this.U } as Record<string, THREE.IUniform>, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.); gl_Position.z = gl_Position.w; }',
-      fragmentShader: `varying vec3 vD; uniform sampler2D tCloud, tD1; uniform float uT; uniform vec3 uSun, uSunC;
+      fragmentShader: `varying vec3 vD; uniform sampler2D tCloud, tD1, tHill; uniform float uT; uniform vec3 uSun, uSunC;
 void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(${v3(this.look.sky[0])}, ${v3(this.look.sky[1])}, smoothstep(0., .17, y)); c = mix(c, ${v3(this.look.sky[2])}, smoothstep(.10, .55, y));
   float sd = max(dot(d, uSun), 0.); c += uSunC * (pow(sd, 1200.) * 5. + pow(sd, 60.) * .20 + pow(sd, 8.) * .05);
   // 高空薄云 + 一圈手绘积云（贴图：R 受光，G 厚度），慢慢往下风漂
   vec2 p = d.xz / (y + .22); float ci = texture2D(tD1, p * .10 + uT * .0004).g * .6 + texture2D(tD1, p * vec2(.31, .16) + .4).g * .4; c = mix(c, vec3(.86, .92, .96), smoothstep(.52, .80, ci) * smoothstep(.12, .4, y) * .42);
   float az = atan(d.z, d.x) / 6.2831853, el = asin(clamp(d.y, -1., 1.)) / 1.0472; vec2 gx = dFdx(d.xz), gy = dFdy(d.xz); vec4 cl = textureGrad(tCloud, vec2(az + uT * .00012, 1. - el), gx * .16, gy * .16) * step(0., el);
-  float lt = cl.r; vec3 cc = mix(${v3(this.look.cloud[0])}, ${v3(this.look.cloud[1])}, smoothstep(.36, .93, lt)); cc += uSunC * pow(sd, 6.) * .10; cc = mix(cc, ${v3([this.look.sky[0][0], this.look.sky[0][1] - .02, this.look.sky[0][2]])}, .50 * smoothstep(.16, .0, y)); c = mix(c, cc, cl.g * ${f1(.96 * this.look.cloudAmount)});
+  float lt = cl.r; vec3 cc = mix(${v3(this.look.cloud[0])}, ${v3(this.look.cloud[1])}, smoothstep(.34, .84, lt)); cc += uSunC * pow(sd, 6.) * .10; cc = mix(cc, ${v3([this.look.sky[0][0], this.look.sky[0][1] - .02, this.look.sky[0][2]])}, .50 * smoothstep(.16, .0, y)); c = mix(c, cc, cl.g * ${f1(.96 * this.look.cloudAmount)});
+  { float eh = asin(clamp(d.y, -1., 1.)) * 57.2958; vec4 hi = textureGrad(tHill, vec2(az, (25. - eh) / 26.2), gx * .16, gy * .36); float hz = .16 + .48 * smoothstep(7., -.5, eh); c = mix(c, mix(hi.rgb, ${v3(this.look.haze)}, hz), hi.a * step(eh, 24.9)); } // 离线画好的一圈远山（tools/envart/ch4/far4.py）
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -410,7 +411,7 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(${v3(t
     // 远山：三层，越远越淡越蓝；顶上带雪白和林线，顶点色画
     const hc = this.cfg.hills ?? { x: 0, z: 0, dense: 99 }, pos: number[] = [], hh: number[] = [], idx: number[] = [], wood: number[][] = []; const rnd = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const vn = (x: number, k: number, per: number) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return rnd(((i % per) + per) % per, k) * (1 - u) + rnd((((i + 1) % per) + per) % per, k) * u; };
-    [[330, 106, 40, 5], [235, 62, 34, 9], [168, 30, 30, 13]].forEach(([R, H, seg0, per], k) => {
+    [[330, 106, 40, 5], [235, 62, 34, 9], [168, 30, 30, 13]].forEach(([R, H, seg0, per], k) => { if (k < 2) return; // 外面两层改用画好的全景
       const seg = seg0 * 5, rows = 7, base = pos.length / 3;
       const hAt = (t: number) => { const rid = 1 - Math.abs(vn(t * per, k, per) * 2 - 1), r2 = 1 - Math.abs(vn(t * per * 3, k + 29, per * 3) * 2 - 1); return k ? H * (.32 + .55 * rid * vn(t * per * 2, k + 7, per * 2) + .30 * vn(t * per * 4, k + 11, per * 4) + .12 * vn(t * per * 11, k + 17, per * 11)) : H * (.20 + .80 * Math.pow(rid, 1.7) * (.45 + .55 * vn(t * per * 2, 7, per * 2)) + .24 * r2 * r2 + .10 * vn(t * per * 9, 17, per * 9)); }; // 最远一层是尖的雪峰
       for (let i = 0; i <= seg; i++) { const t = i / seg, h = hAt(t), sl = (hAt(t + .010) - hAt(t - .010)) / H * 4; // sl：山脊往右是上坡还是下坡，用来分受光面和背光面

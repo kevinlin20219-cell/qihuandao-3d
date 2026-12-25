@@ -11,7 +11,11 @@ def quad(b,P,n=None,cell=None,s=CREAM,ao=1.,rnd=.5,a=0.,wind=0.):
 def bar(b,p0,p1,w,h=None,s=CREAM,ao=1.,up=(0,1,0),caps=True,cell=None):
   """方杆 p0→p1；w = 横向宽，h = 沿 up 方向的高"""
   p0,p1=V(*p0),V(*p1); h=h or w; d=p1-p0; L=np.linalg.norm(d); d=d/L; up=V(*up); up=V(1,0,0) if abs(d@up)>.97 else up; r=nz(np.cross(d,up)); u=np.cross(r,d); r=r*w/2; u=u*h/2; A=[p0-r-u,p0+r-u,p0+r+u,p0-r+u]; Z=[q+p1-p0 for q in A]
-  for i in range(4): j=(i+1)%4; quad(b,[A[i],Z[i],Z[j],A[j]],nz((A[i]+A[j])/2-p0),cell,s,ao)
+  if cell is WOOD:                                                        # 木料：木纹顺着杆子走，一根用一块板子的花纹
+    q=int(abs(p0[0]*7.3+p0[2]*5.1+p0[1]*3.7)*10)%4; w_=(WOOD[2]-WOOD[0])/4; h_=(WOOD[3]-WOOD[1])*min(.94,L/1.7+.05); cell=(WOOD[0]+w_*(q+.10),WOOD[1]+.004,WOOD[0]+w_*(q+.90),WOOD[1]+.004+h_)
+    for i in range(4): j=(i+1)%4; quad(b,[A[j],A[i],Z[i],Z[j]],nz((A[i]+A[j])/2-p0),cell,s,ao*(1. if i!=0 else .75))
+  else:
+   for i in range(4): j=(i+1)%4; quad(b,[A[i],Z[i],Z[j],A[j]],nz((A[i]+A[j])/2-p0),cell,s,ao)
   if caps: quad(b,A,-d,None,s,ao); quad(b,Z,d,None,s,ao)
 def boxc(b,c,s,cell,ao=1.,ry=0.,faces='xXzZY',m=1.):
   """贴图方块：每面按米数平铺（砖墙 m=1 米一张、石砖任意），长的面自动切成一段段"""

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """第四章布点 + 烘焙。先跑 ch4/tiles4.py、terrain.py、models4.py；读 $OUT/terrain.npz，写 place.bin、terrain.bin、nao/splat/tint.png、flow.bin。工具在 ../lib_bake.py"""
-import numpy as np, os, sys
+import json, numpy as np, os, sys
 sys.path[:0]=[os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'),os.path.dirname(os.path.abspath(__file__))]; from lib_bake import *; from plan4 import PLANTERS,POTS
 OUT=os.environ.get('OUT','/home/claude/w4')
 FLW=[(4,39),(-7,-5),(-2,-6)]
@@ -73,7 +73,8 @@ for z in np.arange(19,30,2.1): own('hang_b',-10.93,z,2.9,1.57,R.uniform(.4,.7)) 
 for x in np.arange(15,24,1.5):
   for u in(-1,1): own('hang_b',x+R.normal(0,.3),2+u*R.uniform(1.6,5.4),3.9,R.random()*6,R.uniform(.28,.46))
 for x,z in((-2.9,28.6),(2.9,31.0),(-2.9,33.4)): own('basket',x,z,6.9,R.random()*6,1.25)
-for x,z,y,s in((-2.3,29.6,8.0,1.4),(2.3,32.6,8.0,1.4),(17,2,4.62,1.05),(21,2,4.62,1.05),(15.0,-18.0,8.2,1.5)): own('lant4',x,z,y,.4,s)
+LS={}
+for x,z,y,s in((-2.3,29.6,8.0,1.4),(2.3,32.6,8.0,1.4),(17,2,4.62,1.05),(21,2,4.62,1.05),(15.0,-18.0,8.2,1.5)): own('lant4',x,z,y,.4,s); LS[(round(x,1),round(z,1))]=s
 for x,z,y in((-3.0,13.0,8.4),(9.5,6.,8.4),(-6.4,8.,8.8)): own('basket',x,z,y,R.random()*6,1.4)
 # 贴墙的藤：花圃四面墙里外都有，留出门和水阀
 def ivy(x0,z0,x1,z1,nx,nz,step=1.7,p=.68,s=(.55,1.2),y=0.):
@@ -172,6 +173,8 @@ def drop(pre,fn):                                                         # 事�
 drop('bushA',lambda x,y,z:29.5<x<34.5 and -24.5<z<-19.5)                  # 出口小路正中的灌木
 drop('fern',lambda x,y,z:2.9<y<3.4 and -17.1<x<-13.8 and -12<z<18)        # 西栈桥木板上的蕨
 drop('boug',lambda x,y,z:22.3<x<24.3 and 1.0<z<3.8 and y<2.2)             # 从种子架背板里穿出来的粉花
+drop('hib',lambda x,y,z:16.5<x<22 and -18<z<-13)                        # 出口灯柱前面那几朵比灯还大的花
+drop('hang',lambda x,y,z:y>4.4 and (x*37.17+z*17.31)%1<.30)               # 头顶的垂藤稀三成，给天空留地方
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
 n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)
@@ -181,4 +184,7 @@ ao=E.shade([('oak',4.5,.34),('crot',.7,.45),('crot_b',.6,.45),('debris',1.1,.45)
 rim=np.ones((1024,1024),np.float32); 
 b=lambda A:cv2.resize(A.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
 ao=ao*(1-.45*b(np.clip(1-np.abs(dw-.0)/.7,0,1)*(rD<29)*(~inw)))*(1-.38*b(gf(up.astype(np.float32),6)))*(1-.50*b(np.clip(1-din/1.1,0,1)*gard*inw)); ao=np.clip(np.clip(ao,0,1)**1.22,.12,1)
-E.maps(ao,ws,T['wr'],wp); E.mesh(max_error=.014); E.write(); cv2.imwrite(OUT+'/leaf4.webp',cv2.imread(OUT+'/leaf4.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88]); open(OUT+'/extra.json','w').write('{}')
+sk=np.zeros(XX.shape,np.float32)
+for x,z,rd in SL: q=np.hypot(XX-x,ZZ-z)-rd*.90; sk=np.maximum(sk,np.where(q<0,1.,np.exp(-(q/.16)**2)))   # 石板四周压一圈暗：是埋在土里的，不是贴上去的
+ao=np.clip(ao*(1-.46*cv2.resize(sk,ao.shape[::-1],interpolation=cv2.INTER_AREA)),.10,1)
+E.maps(ao,ws,T['wr'],wp); E.mesh(max_error=.014); E.write(); cv2.imwrite(OUT+'/leaf4.webp',cv2.imread(OUT+'/leaf4.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88]); open(OUT+'/extra.json','w').write(json.dumps(dict(lamps=[[round(float(x),2),round(float(y-1.06*s_),2),round(float(z),2),round(float(s_),2)] for x,y,z,s_ in [(q[0],q[1],q[2],LS.get((round(float(q[0]),1),round(float(q[2]),1)),1.4)) for q in P.get('lant4',[])]])))
