@@ -57,6 +57,8 @@ export interface Level {
   /** 入口双锁石门：两块踏石同时有人、喊口令后打开 */
   gate: { left: THREE.Object3D; right: THREE.Object3D; gray: THREE.Object3D[]; padVis: THREE.Object3D[]; text: THREE.Object3D | null; textExtra: THREE.Object3D[]; model: THREE.Object3D | null; collider: RAPIER.Collider | null; pads: Pad[]; open: number; opening: boolean; crack: number; plaque: THREE.Vector3 };
   water: THREE.Mesh;
+  /** 新环境（?ch1env=new，见 ch1_world.ts）：每步推进风和光 */
+  env?: { tick(dt: number): void };
   update(dt: number, t: number): void;
 }
 
@@ -493,6 +495,7 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
     deerState: { group: deer, low: 0, lureT: 0, cool: 0, side: 0, freed: false, leave: 0, calmPad },
     water,
     update(dt: number, t: number) {
+      this.env?.tick(dt);
       // 吊桥：raised 0 = 垂在对岸崖壁，1 = 铺平
       const r = this.bridge.raised, B = this.bridge;
       // 0147 新吊桥：驱动模型里的 28 个 ANIM_plank 组（轴心 = 铺平时板心）；垂下挂点 z 用 endZ+0.6（旧灰盒是 endZ−0.6）
@@ -535,6 +538,7 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
       });
     },
   };
+  if (new URLSearchParams(location.search).get('ch1env') === 'new') void import('./ch1_world').then((m) => m.mountCh1World(scene, root, level)); // 新旧两版切换，默认旧版
   return level;
 }
 
