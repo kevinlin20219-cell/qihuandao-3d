@@ -249,7 +249,7 @@ async function boot() {
   }
   // C12：第二章的佑佑、北北是进章节时才创建的，留一个入口给 Ch2Play 在创建后再套模型
   const loadChar = (id: string, v: string) => {
-    if (!game.actors[id]) return;
+    const who = game.actors[id]; if (!who) return;
     { {
       import('./assets').then(async ({ loadGLB }) => {
         const m = await loadGLB(v);
@@ -262,6 +262,7 @@ async function boot() {
         } catch (e) { console.error('动作修正加载失败', id, e); }
         return { m, loadGLB };
       }).then(({ m, loadGLB }) => {
+        if (game.actors[id] !== who) return; // 下载途中离开又回到章节：这是给上一批角色的，不套（否则同一个人套两次，贴图越积越多）
         game.actors[id].useModel(m.scene, m.animations);
         // ?anim_<id>=<另一个人物id>：本人模型没有动作时，借用同一套骨架的人物的动作片段（例如涵涵借汤团的）
         const link = () => {
@@ -561,6 +562,7 @@ async function boot() {
     // C1：?chapter=2 直接进第二章空壳（灰盒，只能走一走）；正式入口以后放在第一章通关页
     // 私有试玩页在 claude.ai 里打开时网址参数传不进来，只有 #标记能传：网址末尾加 #chapter-2 也进第二章
     if (params.get('chapter') === '2' || location.hash === '#chapter-2') game.enterChapter('ch2');
+    if (params.get('chapter') === '3' || location.hash === '#chapter-3') game.enterChapter('ch3');
     const lp = game.leader.pos; cam.target.copy(lp).add(new THREE.Vector3(0, 1.3, 0));
     playing = true;
     renderer.domElement.focus();
@@ -579,7 +581,7 @@ async function boot() {
   }
   (window as any).__qhdJump = jumpTo;
   // C1 测试用：__qhdChapter('ch2' | 'ch1') 切章；镜头跟到新位置
-  (window as any).__qhdChapter = (id: 'ch1' | 'ch2') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: game.ch2?.stats ?? null }; };
+  (window as any).__qhdChapter = (id: 'ch1' | 'ch2' | 'ch3') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: (game.ch2 ?? game.ch3)?.stats ?? null }; };
   // 调试：屏幕坐标（0–1）处是哪个网格、哪个材质
   (window as any).__qhdPick = (u: number, v: number) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), camera); const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent)); const h = rc.intersectObjects(scene.children, true).find((x) => (x.object as THREE.Mesh).isMesh && shown(x.object) && x.object.parent?.name !== 'sun_rays'); if (!h) return null; const m = h.object as THREE.Mesh; const mat = ([] as THREE.Material[]).concat(m.material)[0] as THREE.MeshStandardMaterial; return { mesh: m.name, parent: m.parent?.name, mat: mat.name, color: mat.color?.getHexString(), map: !!mat.map, p: h.point.toArray().map((x) => +x.toFixed(2)) }; };
 
@@ -794,7 +796,8 @@ async function boot() {
     }
     for (const f of farL) f.obj.visible = game.leader.pos.z >= f.hideBelow;
     environmentBatchHandle?.update(camera, game.leader.pos.z, sun);
-    if (music) { // 按进度和位置换音乐情绪：入口/岔路/坡 = 森林；桥头到吊桥 = 紧张；苔鹿林 = 空灵；通关 = 明亮
+    if (music) { music.hold(!!(window as any).__qhdOwnMusic); // 章节自带音乐时（第三章）这一首先收声
+      // 按进度和位置换音乐情绪：入口/岔路/坡 = 森林；桥头到吊桥 = 紧张；苔鹿林 = 空灵；通关 = 明亮
       const z = game.leader.pos.z, st = game.stage;
       music.setMood(st >= Stage.Done ? 'done' : z < -66 || st >= Stage.Deer ? 'glade' : (st >= Stage.ThreePoints && z < -40) || (z < -46 && z > -66) ? 'tense' : 'forest');
       music.setDuck(ui.busy()); music.gust(game.wind.phase === 'gust');

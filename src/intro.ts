@@ -117,17 +117,24 @@ export function setupIntro() {
     const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v131 · 12-25';
     ver.style.cssText = 'position:absolute;right:16px;bottom:10px;font-size:12px;color:rgba(36,56,43,.45);pointer-events:none';
     if (getComputedStyle(card).position === 'static') card.style.position = 'relative'; card.appendChild(ver); }
+  // 第三章灰盒试玩入口：平时不显示；网址末尾带 #chapter-3，或构建时设 VITE_CH3=1（只给第三章的私有试玩页）才出现
+  const ch3Btn = location.hash === '#chapter-3' || (import.meta as any).env?.VITE_CH3 === '1' ? document.createElement('button') : null;
+  if (ch3Btn) {
+    ch3Btn.id = 'startCh3'; ch3Btn.textContent = '第三章 · 灰盒试玩 ›';
+    ch3Btn.style.cssText = 'position:fixed;right:18px;bottom:18px;' + ch2Base; (document.getElementById('title') as HTMLElement).appendChild(ch3Btn);
+    ch3Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(3); });
+  }
   // 进第二章不放剪纸动画（用户 11-10）：还没加载完就留在简介卡上显示进度，加载好直接进
   let ch2Chosen = false;
-  const goCh2 = () => {
+  const goCh2 = (n: 2 | 3 = 2) => {
     ch2Chosen = true;
-    try { history.replaceState(null, '', '#chapter-2'); } catch { location.hash = 'chapter-2'; }
-    choice = true; animDone = true; label = '正在准备第二章';
-    for (const x of [startBtn, fresh, ch2Btn]) if (x) x.disabled = true;
-    ch2Btn.textContent = '正在准备第二章…'; paint(); tryEnter();
+    try { history.replaceState(null, '', '#chapter-' + n); } catch { location.hash = 'chapter-' + n; }
+    choice = true; animDone = true; label = n === 3 ? '正在准备第三章' : '正在准备第二章';
+    for (const x of [startBtn, fresh, ch2Btn, ch3Btn]) if (x) x.disabled = true;
+    (n === 3 && ch3Btn ? ch3Btn : ch2Btn).textContent = label + '…'; paint(); tryEnter();
   };
   ch2Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(); });
-  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : go(hasSave)));
+  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : location.hash === '#chapter-3' ? goCh2(3) : go(hasSave)));
   fresh?.addEventListener('click', () => go(false));
 
   return {

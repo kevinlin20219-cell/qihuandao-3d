@@ -111,7 +111,7 @@ export class Actor {
     try { ph.world.removeCharacterController(this.ctrl); } catch { /* */ }
     try { ph.world.removeRigidBody(this.body); } catch { /* */ }
     this.root.removeFromParent();
-    this.root.traverse((o: any) => { if (o.isMesh || o.isSprite) { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { m?.map?.dispose?.(); m?.dispose?.(); } } });
+    this.root.traverse((o: any) => { if (o.isMesh || o.isSprite) { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) m?.[k]?.dispose?.(); m?.dispose?.(); } o.skeleton?.dispose?.(); } }); // envMap 是全场共用的，不能动
   }
 
   get pos(): THREE.Vector3 { const t = this.body.translation(); return new THREE.Vector3(t.x, t.y - this.def.height / 2, t.z); }
