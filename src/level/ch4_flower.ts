@@ -23,7 +23,7 @@ export class Flower implements Part {
     P.shot([1.5, 2.6, 2.5], [2.2, 3.4, 3], [-6, 2.6, -9], 5.4);
     P.play([[1.9, () => { this.flowers[0].burst(); P.now(null, '（阿————嚏！！）', 1.4); P.fly('oudi', LAND, 1.8, 2.6, () => { P.s.up.push('oudi'); P.save(); P.now('oudi', '哇——！再来一次！', 1.8); }); }],
       [5.6, () => {
-        this.going = false; P.progress(); P.setTeam('down', 'beibei'); P.talk([['tangtuan', '欧弟！你怎么上来的？！', 1.8], ['oudi', '一个人站花上，一个人挠它！就飞上来啦！', 2.8], ['jiaxun', '别闹。', 1.4], ['hanhan', '……等一下。欧弟，你再说一遍。', 2.6], ['oudi', '等花鼓到最大，挠它的花心。喷嚏最响，飞得最高！', 3.2], ['hanhan', '好，我们听欧弟的。', 2.2], ['beibei', '北北和甲溯，一个站上去，一个来挠。', 2.4]]);
+        this.going = false; P.progress(); P.setTeam('down', 'beibei'); P.talk([['tangtuan', '欧弟！你怎么上来的？！', 1.8], ['oudi', '一个人站花上，一个人挠它！就飞上来啦！', 2.8], ['jiaxun', '别闹。', 1.4], ['hanhan', '……等一下。欧弟，你再说一遍。', 2.6], ['oudi', '等花鼓到最大，挠它的花心。喷嚏最响，飞得最高！', 3.2], ['hanhan', '好，我们听欧弟的。', 2.2], ['beibei', '甲溯，我们一个站上去，一个来挠。', 2.4]]);
       }]]);
   }
   private near(a = this.P.g.leader, r = 3) { const d = FLOWERS.map((f) => this.P.dist(f, a)), k = d[0] <= d[1] ? 0 : 1; return d[k] < r ? k : -1; }

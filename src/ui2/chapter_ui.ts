@@ -22,9 +22,14 @@ export function dropTools(d: HTMLElement) { const sb = d.querySelector('#sndBtn'
 
 export const jumpHtml = (chapter: string, names: string[]) => `<p>会盖掉${chapter}现在的进度。</p><p>点了以后页面会刷新，再点「${chapter}」进来。</p><div class="jp">${names.map((n, i) => (i < 9 ? option('j' + i, i + 1, n) : `<button class="opt" data-a="j${i}">${n}</button>`)).join('')}</div><div class="row end"><button data-a="close" class="alt">取消</button></div>`;
 /** 笔记里的一小节 */
-export const note = (icon: string, title: string, body: string) => `<div class="nt"><b>${ico(icon)}${title}</b>${body}</div>`;
+export const phrases = (t: string) => t.replace(/[^，。！？：]+[，。！？：]*/g, '<i class="ph">$&</i>');
+export const note = (icon: string, title: string, body: string) => `<div class="nt"><b>${ico(icon)}${title}</b>${body.includes('<') ? body : phrases(body)}</div>`;
 export const tabs = (names: string[], page: number) => `<div class="row" style="margin:0 0 14px">${names.map((n, i) => `<button data-a="p${i}" class="${page === i ? 'on' : 'alt'}">${n}</button>`).join('')}</div>`;
 export const seen = (t: string) => `<p class="seen">${ico('eye')}<span>${t}</span></p>`;
+/** 小字换行只在标点后面断 */
+/** 画实验图用的：水（上亮下深）、纸筒一样有厚边的容器壁。class="nf" 的块不加纸片影子（光、雾） */
+export const DEFS = '<defs><linearGradient id="wtr" x2="0" y2="1"><stop stop-color="#b5e6f4"/><stop offset=".1" stop-color="#7cc3e0"/><stop offset="1" stop-color="#3b86b2"/></linearGradient><linearGradient id="sol" x2="0" y2="1"><stop stop-color="#94694a"/><stop offset="1" stop-color="#5f4029"/></linearGradient><linearGradient id="gls" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#e6f3f5" stop-opacity=".5"/><stop offset="1" stop-color="#c3dde2" stop-opacity=".75"/></linearGradient><linearGradient id="bem" x2="1" y2="0"><stop stop-color="#fff1b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd873" stop-opacity=".38"/></linearGradient></defs>';
+export const vessel = (d: string) => `<path d="${d}" fill="none" stroke="#5b7680" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path class="nf" d="${d}" fill="none" stroke="#c4d6db" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round" transform="translate(-1 -1)"/>`;
 export const trio = (l: [string, string][]) => `<div class="trio" style="--n:${l.length}">${l.map(([svg, n]) => `<div>${svg}${n}</div>`).join('')}</div>`;
 
 /** 四步实验：猜一猜 → 试一试 → 比一比 → 说结论。选错只是「再看一眼」 */
@@ -38,7 +43,7 @@ export function quiz(P: QuizHost, D: Quiz) {
     if (now !== null) { if (!N.tried.includes(now)) N.tried.push(now); P.sfx?.('try'); D.onTry?.(now); P.progress(); }
     const ok = N.tried.length >= D.min && D.enough(N.tried);
     P.panel(`${D.name} · 2/4 试一试`, (now === null ? `<p class="q">${D.lead}</p>` : `<div class="fig big">${D.svg(now)}</div>${seen(D.see[now])}`)
-      + `<div class="cards tx" style="--n:${D.tries.length > 3 ? 2 : D.tries.length}">${D.tries.map((t, i) => `<button data-a="t${i}" class="${i === now ? 'on' : ''}"><kbd class="kn">${i + 1}</kbd>${N.tried.includes(i) ? `<span class="tk1">${ico('check')}</span>` : ''}${t}</button>`).join('')}</div>`
+      + `<div class="cards tx" style="--n:${D.tries.length > 3 ? 2 : D.tries.length}">${D.tries.map((t, i) => `<button data-a="t${i}" class="${i === now ? 'on' : N.tried.includes(i) ? 'tried' : ''}"><kbd class="kn">${i + 1}</kbd>${N.tried.includes(i) ? '<span class="tk1">试过了</span>' : ''}${t}</button>`).join('')}</div>`
       + `<div class="row end"><button data-a="next" ${ok ? '' : 'disabled'}>${ok ? '放在一起比一比' : D.more}</button></div>`, { ...Object.fromEntries(D.tries.map((_, i) => ['t' + i, () => tryIt(i)])), next: compare }, k);
   };
   const compare = () => P.panel(`${D.name} · 3/4 比一比`, `<p class="q">${D.compare}</p>${D.foot ? seen(D.foot) : ''}${trio(N.tried.slice().sort().map((i) => [D.svg(i), D.tries[i]]))}<div class="row end"><button data-a="next">我知道为什么了</button></div>`, { next: concl }, k);
@@ -60,11 +65,14 @@ export class Tags {
     if (this.n++ % 12 === 0) this.ui = [...document.querySelectorAll('#objective,#party,#leaves,#keys,.qtools,#bag,#hold2.on,#cd.on,#say')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0);
     const lead = (window as any).__qhd?.game?.active, all = this.list(), u = parseFloat(document.body.style.getPropertyValue('--u')) || 1, W = 82 * u, H = 32 * u, put: number[][] = [], q = all.map((a) => ({ a, d: a.root.position.distanceTo(cam.position) })).sort((x, y) => x.d - y.d);
     for (const [a, e] of this.el) if (!all.includes(a)) { e.remove(); this.el.delete(a); }
+    // 每个人的头在屏幕上的位置和大小（包括自己正在操作的人）
+    const heads = q.map(({ a, d }) => { a.headTop(this.v); this.v.y -= a.def.height * 0.14; this.v.project(cam); const px = (0.3 * innerHeight) / (2 * Math.tan((cam.fov * Math.PI) / 360) * Math.max(0.6, d)); return { a, d, x: (this.v.x + 1) / 2 * innerWidth, y: (1 - this.v.y) / 2 * innerHeight, r: px, on: this.v.z < 1 && a.root.visible }; });
     for (const { a, d } of q) {
       a.noTag = true; let e = this.el.get(a); if (!e) { e = document.createElement('div'); e.className = 'nmt'; e.textContent = a.def.name; this.box.appendChild(e); this.el.set(a, e); }
       let ok = show && a.root.visible && a.def.id !== speaker && a.def.id !== lead && d > 3.2 && d < 17, x = 0, y = 0;
-      if (ok) { this.v.copy(a.root.position); this.v.y += a.def.height + 0.16; this.v.project(cam); x = (this.v.x + 1) / 2 * innerWidth; y = (1 - this.v.y) / 2 * innerHeight - H / 2 - 4; ok = this.v.z < 1 && x > W / 2 && x < innerWidth - W / 2 && y > H / 2 && y < innerHeight - H; }
+      if (ok) { a.headTop(this.v); this.v.y += 0.16; this.v.project(cam); x = (this.v.x + 1) / 2 * innerWidth; y = (1 - this.v.y) / 2 * innerHeight - H / 2 - 4; ok = this.v.z < 1 && x > W / 2 && x < innerWidth - W / 2 && y > H / 2 && y < innerHeight - H; }
       if (ok) ok = !put.some((p) => Math.abs(p[0] - x) < W * 0.94 && Math.abs(p[1] - y) < H * 0.9) && !this.ui.some((r) => x + W / 2 > r.left && x - W / 2 < r.right && y + H / 2 > r.top && y - H / 2 < r.bottom);
+      if (ok) { const me = heads.find((o) => o.a === a)!; ok = !heads.some((o) => o.a !== a && o.on && ((o.d < d && Math.abs(o.x - me.x) < o.r * 0.9 && me.y > o.y - o.r) || (Math.abs(o.x - x) < o.r + W * 0.42 && Math.abs(o.y - y) < o.r + H * 0.4 && Math.abs(o.x - me.x) > 6))); }
       if (ok) { put.push([x, y]); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`; } if (e.classList.contains('on') !== ok) e.classList.toggle('on', ok);
     }
   }

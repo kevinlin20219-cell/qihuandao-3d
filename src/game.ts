@@ -674,6 +674,7 @@ export class Game {
       this.save();
     }
   }
+  private gateHeld = 0;
   /** 石门：踏石占用、只一个人踩时开一条缝 */
   updateGate(dt: number) {
     const G = this.level.gate;
@@ -682,7 +683,8 @@ export class Game {
     const n = G.pads.filter((pd) => pd.occupant).length;
     G.crack += ((n === 1 ? 0.07 : 0) - G.crack) * Math.min(1, dt * 4);
     if (n === 1 && G.pads.some((pd) => pd.occupant === this.active)) this.ui.say(this.active, '门开了一条缝……一个人不够。', 2.6, 'gate_crack');
-    if (n === 2 && !this.shout) this.ui.say('hanhan', '两块都踩住了！喊口令（F），喊到「一」一起踩下去！', 3.2, 'gate_ready');
+    this.gateHeld = n === 2 ? this.gateHeld + dt : 0; // 踩稳半秒才说，跟着跑的伙伴从踏石上路过不算
+    if (n === 2 && this.gateHeld > 0.5 && !this.shout) this.ui.say('hanhan', '两块都踩住了！喊口令（F），喊到「一」一起踩下去！', 3.2, 'gate_ready');
     if (this.leader.pos.distanceTo(G.plaque) < 3.2) this.ui.say('tangtuan', '门上刻着字，看不清……得先把门打开。', 2.6, 'gate_plaque');
   }
   /** 口令倒数（石门和吊桥共用） */

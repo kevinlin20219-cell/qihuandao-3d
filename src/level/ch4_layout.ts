@@ -9,7 +9,7 @@ export type XZ = [number, number];
 export const UP_Y = 3;
 
 export const WALK: { id: string; xz: Rect; y: number; color: number }[] = [
-  { id: 'A_yard', xz: [-10, 10, 36, 48], y: 0, color: 0x9a9a70 },
+  { id: 'A_yard', xz: [-10, 10, 36, 52.7], y: 0, color: 0x9a9a70 },
   { id: 'hall', xz: [-5, 5, 26, 36], y: 0, color: 0xb0a484 },
   { id: 'landing', xz: [-17, -11, 18, 30], y: UP_Y, color: 0xb98a5a },
   { id: 'west_bridge', xz: [-17, -14, -12, 18], y: UP_Y, color: 0xb98a5a },

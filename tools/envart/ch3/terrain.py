@@ -29,6 +29,9 @@ for x,z,r in isl: i_=np.maximum(i_,r-np.hypot(X-x,(Z-z)*1.12)+.32*r*n1+.2*n2)
 sh=np.maximum.reduce([main,c_,e_,i_]).astype(np.float32); inw=np.zeros((N,N),bool)
 for a,b,c,d in WALK: inw|=(X>a)&(X<b)&(Z>c)&(Z<d)
 dw=edt(~inw).astype(np.float32)*C; din=edt(inw).astype(np.float32)*C
+sh=sh+np.where(sh>-6,.42*np.sin(X*1.9+2.2*np.sin(Z*.83)+.7)*np.cos(Z*1.7+1.9*np.sin(X*.71))+.16*np.sin(X*5.3+1.4*np.sin(Z*2.9))*np.cos(Z*4.7+X*.6),0)*ss(.5,1.8,dw)      # 岸线再碎一点：一小弯一小弯的，没有一刀切的直边
+dr0,_=sdline(catmull([(a,b,0) for a,b in ROUTE]))
+sh=np.where((dw>0)&(dw<2.6)&(dr0>2.2)&(np.abs(X+20)>2.2)&~((np.abs(X-8)<7)&(Z<-60)&(np.abs(X-8)<4)),np.maximum(sh,-dw+.95*np.clip(np.sin(X*1.15+1.3*np.sin(Z*.9))*np.cos(Z*1.05+1.1*np.sin(X*.8))+.35*np.sin(X*3.1+Z*2.3),0,1.2)),sh)      # 可走区外沿：一段一段往水里多伸出去一点，岸线不再是直的
 sh=np.where(inw,np.maximum(sh,np.minimum(.12+din*.5,.6)),sh); land=sh>0
 sd=gf(np.where(land,edt(land)*C,-edt(~land)*C).astype(np.float32),1.0)
 # ---------- 高度 ----------
@@ -39,14 +42,18 @@ on=main>-1.5                                                             # 大�
 bw=2.6+2.2*np.clip(n3+.4*n1,-.7,1.2); berm=(1.2+.5*n1+.4*n3)*ss(.1,bw,dw)
 hill=ss(3,26,dw)*(3.6+2.4*n3+.7*n1)+ss(16,60,dw)*(9+7*n4+2.0*n3)
 cliff=ss(.25,.55,n3)*ss(30,44,dw)                                         # 湖边只有几段是崖，其余是缓坡
-val=ss(.3,9,sd)*cliff+ss(.6,30,sd)*(1-cliff)*(1-ss(6,2,dw))+ss(.3,9,sd)*(1-cliff)*ss(6,2,dw)
+sdn=sd+(3.4*noise(9.5,41,2)+1.5*noise(4.2,43,2))*ss(.5,4,sd)                # 崖面前凸后凹，不是一整片平滑的幕布
+val=ss(.6,8,sdn)*cliff+ss(.6,30,sd)*(1-cliff)*(1-ss(6,2,dw))+ss(.3,9,sd)*(1-cliff)*ss(6,2,dw)
 opn=1-.75*ss(20,6,np.abs(X-8))*ss(-88,-104,Z)                            # 正北压低：温室和天际露出来
 H=np.where((sd>0)&on,H+val*(berm*ss(-2,3,Z-14)*0+berm+hill)*opn*ss(0,.6,sd),H)
+_st=np.hypot(*np.gradient(gf(H,3),C)); _k=cliff*ss(26,36,dw)*ss(.9,1.6,_st)*(sd>0)*on; _k=gf(_k.astype(np.float32),2.); _t=(H+1.1*n3+.55*n1)/4.3; _f=_t-np.floor(_t); _T=4.3*(np.floor(_t)+ss(.30,.86,_f))-1.1*n3-.55*n1   # 崖面分层：一级一级的石台，不是一面滑坡
+H=np.where(sd>0,H*(1-_k*.85)+np.maximum(_T,-.2)*_k*.85,H)
 eh=(ss(22.4,26.5,X)*ss(-40,-46,Z)*(2.3+.8*n1)+ss(-5.8,-9,X)*ss(-57,-61,Z)*(1.0+.4*n1))*ss(.2,2.2,sd)       # 灯塔岛东侧岩台
 ch=(ss(.2,2.2,np.maximum(-25-X,-18.2-Z))*(.7+.4*n1))*ss(.2,1.2,sd)*(np.abs(Z+14)<8)*(X<-12)*(X>-30)
 ih=np.where(i_>0,1-np.exp(-(np.clip(i_,0,None)/2.2)**1.4),0)*(1.5+.9*n1+.6*n3)
-H=np.where((sd>0)&~on,H+np.maximum.reduce([eh,ch,ih]),H)
+H=np.where((sd>0)&~on,H+np.maximum.reduce([eh,ch,ih*np.where(i_>=np.maximum(c_,e_),.42,1)]),H)         # 小岛本身压低，露出来的主要是石头
 gk=ss(9,3,np.hypot(X-8,Z+112)); H=H*(1-gk)+gk*np.where(sd>0,3.0,H)        # 温室脚下一块平台
+rg_=ss(-117.8,-122.5,Z)*ss(46,34,np.abs(X-8)); H=np.where(rg_>0,np.maximum(H,H+(np.maximum(H,6.5+2.2*n1+1.5*n3)-H)*rg_),H)                    # 温室后面一道坡：挡住地图尽头那条白边
 H=np.where(inw,H*(1-ss(0,.25,sd))*(sd<.4),H)
 rockn=np.abs(noise(3.6,21,2,.5)); steep=np.hypot(*np.gradient(gf(H,2),C)); H=H+np.where(dw>.6,ss(.7,1.4,steep)*(rockn-.35)*.55*ss(.6,2,dw),0)
 H=H.astype(np.float32)
