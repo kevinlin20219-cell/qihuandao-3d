@@ -165,7 +165,7 @@ export class Actor {
   /** 按水平速度在 idle / walk / run 之间交叉淡化；播放速度跟着移动速度走，减少滑步 */
   private syncAnim(dt: number, speed: number) {
     const A = this.anim!;
-    const runAt = (A.refWalk + A.refRun) / 2 * (this.def.walk / A.refWalk); // 按本人速度换算阈值
+    const runAt = Math.min((A.refWalk + A.refRun) / 2 * (this.def.walk / A.refWalk), (this.def.walk + this.def.run) / 2); // 按本人速度换算阈值。12-25：佑佑、北北的走路片段很慢（0.56 / 0.64 m/s），原式算出 4.89 / 4.68，比她们的跑速还高，永远不跑 → 不超过走速和跑速的正中间
     const want: 'idle' | 'walk' | 'run' = !this.grounded && speed < 0.2 ? A.cur : speed < 0.25 ? 'idle' : speed < runAt ? 'walk' : 'run';
     const k = Math.min(1, dt / 0.2); // 约 0.2 秒淡入淡出
     const O = this.obs;
@@ -237,7 +237,7 @@ export class Actor {
     }
     A.cur = want;
     // 跑步：用户 2026-10-27 定为全速时 1.5 倍播放（跑速不变）；没跑满时按比例放慢
-    const ws = THREE.MathUtils.clamp(speed / A.refWalk, 0.5, 1.6), RP = RUN_PLAYBACK_BY[this.def.id] ?? RUN_PLAYBACK, rs = THREE.MathUtils.clamp(RP * speed / this.def.run, 0.6, RP);
+    const ws = THREE.MathUtils.clamp(speed / A.refWalk, 0.5, Math.max(1.6, A.actions.walk.getClip().duration / 0.72)), /* 12-25：佑佑、北北走一步的片段长 2.33 秒，1.6 倍封顶时脚一直滑 → 封顶放到一个循环 0.72 秒，和另外三人步频一样 */ RP = RUN_PLAYBACK_BY[this.def.id] ?? RUN_PLAYBACK, rs = THREE.MathUtils.clamp(RP * speed / this.def.run, 0.6, RP);
     A.actions.walk.setEffectiveTimeScale(ws);
     A.actions.run.setEffectiveTimeScale(rs);
     if (O) for (const n of ['walk', 'run'] as const) O.masked[n].setEffectiveTimeScale(A.actions[n].getEffectiveTimeScale());

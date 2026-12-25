@@ -44,6 +44,7 @@ const LOG_D = 51, RAPID_D = 48.5;
 // ---------- C8 石龟 ----------
 const RAFT_PITCH = 0.215, RAFT_DIST = 5.8; // 漂流镜头：抬高一点，过礁石时石头不挡住筏尾
 const CANOPY = [1.51, 1.42, 1.82]; // 帆布范围（离筏底的高度）：中间、两侧、上沿
+const OAR_SLIDE = 0.08, OAR_TILT = 0.10; // 汤团的桨：往外滑几米、柄端压低多少弧度
 const HEAD_IN = 0.30; // 石龟害怕时缩头多少米
 const OAR_L = 2.0, OAR_PIV_Y = 0.325, OAR_TIP: [number, number] = [-0.9, 0.17]; // 练习石船桨：桨长、垫石顶上的桨轴高度、桨头（相对练习石）
 const PRACTICE = V(30.6, 55.5), TURTLE = V(39, 56), PUSH_ST = V(39, 50.9), TOUCH_ST = V(32.9, 56), LOOK_ST = V(43.8, 50.9), EXIT_Z = 72.5;
@@ -400,10 +401,11 @@ export class Ch2Play {
       for (const id of ALL5) { const mk = raftM.getObjectByName('MK_ch2_seat_' + id); if (mk) A.seats[id] = mk; }
       // 0407 木筏 v022 的划桨动画 + 汤团坐划 v009：整个汤团划桨模型挂在 MK_ch2_seat_tangtuan 下（模型里已含相对座位的变换，不再加别的偏移），两段动画都从 t=0 同时播、同速循环
       const mx = new THREE.AnimationMixer(raftM), clips: THREE.AnimationAction[] = [];
-      const rowClip = raftG!.animations.find((a) => a.name === 'ANIM_raft_row'); if (rowClip) clips.push(mx.clipAction(rowClip));
+      let rowClip = raftG!.animations.find((a) => a.name === 'ANIM_raft_row'), ttClip: THREE.AnimationClip | undefined;
       if (ttG && A.seats.tangtuan) { const tt = prep(ttG.scene); tt.visible = false; A.seats.tangtuan.add(tt); this.ttRow = tt;
-        const c2 = ttG.animations.find((a) => a.name === 'ANIM_tangtuan_raft_row'); if (c2) { const m2 = new THREE.AnimationMixer(tt); clips.push(m2.clipAction(c2)); this.artMixers.push(m2); } }
-      for (const a of clips) { a.play(); a.paused = true; } this.artMixers.push(mx); this.rowActs = clips;
+        ttClip = ttG.animations.find((a) => a.name === 'ANIM_tangtuan_raft_row'); if (rowClip && ttClip) [rowClip, ttClip] = this.lowerOar(raftM, rowClip, tt, ttClip);
+        const c2 = ttClip; if (c2) { const m2 = new THREE.AnimationMixer(tt); clips.push(m2.clipAction(c2)); this.artMixers.push(m2); } }
+      if (rowClip) clips.push(mx.clipAction(rowClip)); for (const a of clips) { a.play(); a.paused = true; } this.artMixers.push(mx); this.rowActs = clips;
     }
     this.art = A; // 先让第一批（稳石升降、木筏座位）生效，再等第二批
     // ---- C12 第二批：大树 3 棵、远景 3 层、河岸岩石和倒木、实验小件（都只看不碰，放在可走区外或河边水里）----
@@ -1043,6 +1045,30 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     return RAFT_PATH[RAFT_PATH.length - 1].clone();
   }
   private pathDir(d: number) { const a = this.pathAt(d), b = this.pathAt(d + 0.5); return b.sub(a).normalize(); }
+  /** 12-25：汤团那支桨的柄端和嘴一样高，两只手套挡在嘴前，远看像胡子。加载时把两段划桨动画重算一遍：
+   *  桨身沿自己的方向往外滑 8 厘米、绕桨架转 0.1 弧度 → 柄端低 12 厘米、桨叶入水深度不变；两只手跟着桨柄走（两节手臂反算），头抬起一点 */
+  private lowerOar(raftM: THREE.Object3D, rc: THREE.AnimationClip, tt: THREE.Object3D, tc: THREE.AnimationClip): [THREE.AnimationClip, THREE.AnimationClip] {
+    const pv = raftM.getObjectByName('PIVOT_oar_01'), B = (n: string) => tt.getObjectByName(n), arms = ['Left', 'Right'].map((s) => [B(s + 'Arm'), B(s + 'ForeArm'), B(s + 'Hand')]), head = B('Head'); if (!pv || !head || arms.some((a) => a.some((b) => !b))) return [rc, tc];
+    const V = THREE.Vector3, Q = THREE.Quaternion, wp = (o: THREE.Object3D) => o.getWorldPosition(new V()), wq = (o: THREE.Object3D) => o.getWorldQuaternion(new Q()), root = this.raftMesh;
+    // 桨身方向（桨架坐标）：离桨架最远的两端连线；柄端在筏内侧、较高
+    root.updateWorldMatrix(true, true); let hi = new V(0, -1e9, 0), lo = new V(0, 1e9, 0); const v = new V(), shaft: THREE.Object3D[] = pv.children.filter((c) => !/collar/.test(c.name));
+    for (const c of shaft) c.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (v.y > hi.y) hi = v.clone(); if (v.y < lo.y) lo = v.clone(); } });
+    const outL = lo.clone().sub(hi).normalize().applyQuaternion(wq(pv).invert()), ps = pv.getWorldScale(new V()).x; for (const c of shaft) c.position.addScaledVector(outL, OAR_SLIDE / ps);
+    const m1 = new THREE.AnimationMixer(raftM), m2 = new THREE.AnimationMixer(tt), a1 = m1.clipAction(rc), a2 = m2.clipAction(tc); a1.play(); a2.play(); const N = 32, T: number[] = [], out = new Map<string, number[]>(), put = (n: string, q: { toArray(): number[] }) => { let l = out.get(n); if (!l) out.set(n, l = []); l.push(...q.toArray()); };
+    const rx = new V(1, 0, 0).applyQuaternion(wq(root));
+    for (let k = 0; k <= N; k++) { const t = tc.duration * k / N; T.push(t); a1.time = Math.min(t, rc.duration); a2.time = t; m1.update(0); m2.update(0); root.updateWorldMatrix(true, true);
+      const c = wp(pv), qp = wq(pv), ax0 = outL.clone().applyQuaternion(qp), n = new V().crossVectors(ax0, new V(0, 1, 0)).normalize(), D = new Q().setFromAxisAngle(n, OAR_TILT); if (ax0.clone().applyQuaternion(D).y < ax0.y) D.invert(); // 桨叶这头抬、柄端压低
+      put('PIVOT_oar_01.quaternion', wq(pv.parent!).invert().multiply(D.clone().multiply(qp))); const sl = ax0.clone().applyQuaternion(D).multiplyScalar(OAR_SLIDE);
+      for (const [A, F, H] of arms as THREE.Object3D[][]) { const p0 = wp(A), p1 = wp(F), p2 = wp(H), to = p2.clone().sub(c).applyQuaternion(D).add(c).add(sl), l1 = p0.distanceTo(p1), l2 = p1.distanceTo(p2), dv = to.clone().sub(p0), d = dv.length(), st = Math.max(1, d / ((l1 + l2) * 0.985)), u = dv.clone().divideScalar(d);
+        const L1 = l1 * st, L2 = l2 * st, pole = p1.clone().sub(p0).applyQuaternion(new Q().setFromUnitVectors(p2.clone().sub(p0).normalize(), u)); pole.y -= 0.08; pole.addScaledVector(u, -pole.dot(u)).normalize();
+        const ca = THREE.MathUtils.clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1), e = p0.clone().addScaledVector(u, L1 * ca).addScaledVector(pole, L1 * Math.sqrt(1 - ca * ca));
+        const qa = new Q().setFromUnitVectors(p1.clone().sub(p0).normalize(), e.clone().sub(p0).normalize()).multiply(wq(A)), qf = new Q().setFromUnitVectors(p2.clone().sub(p1).normalize(), to.clone().sub(e).normalize()).multiply(wq(F)), qh = D.clone().multiply(wq(H));
+        put(A.name + '.quaternion', wq(A.parent!).invert().multiply(qa)); put(F.name + '.quaternion', qa.clone().invert().multiply(qf)); put(H.name + '.quaternion', qf.clone().invert().multiply(qh)); put(F.name + '.position', F.position.clone().multiplyScalar(st)); put(H.name + '.position', H.position.clone().multiplyScalar(st)); }
+      put('Head.quaternion', wq(head.parent!).invert().multiply(new Q().setFromAxisAngle(rx, 0.14).multiply(wq(head)))); }
+    m1.stopAllAction(); m2.stopAllAction(); m1.uncacheRoot(raftM); m2.uncacheRoot(tt);
+    const bake = (cl: THREE.AnimationClip, mine: (k: string) => boolean) => { const keys = [...out.keys()].filter(mine), tr = cl.tracks.filter((x) => !keys.includes(x.name)); for (const k of keys) tr.push(k.endsWith('.position') ? new THREE.VectorKeyframeTrack(k, T, out.get(k)!) : new THREE.QuaternionKeyframeTrack(k, T, out.get(k)!)); return new THREE.AnimationClip(cl.name, cl.duration, tr); };
+    return [bake(rc, (k) => k.startsWith('PIVOT')), bake(tc, (k) => !k.startsWith('PIVOT'))];
+  }
   /** 12-25 美术：筏尾的帆布正好挡住孩子们的背影 → 把布收短成卷起来的一条（只改内存里的顶点，不动模型文件） */
   private rollCanopy(o: THREE.Object3D, y0: number) {
     const m = o.getObjectByName('meshes0') as THREE.Mesh | undefined; if (!m?.isMesh) return; o.updateWorldMatrix(true, true); const inv = new THREE.Matrix4(); const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3());

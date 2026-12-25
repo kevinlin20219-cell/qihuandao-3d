@@ -840,7 +840,7 @@ export class Game {
     if (!last || last.distanceTo(lp) > 0.35) { this.crumbs.push(lp.clone()); if (this.crumbs.length > 80) this.crumbs.shift(); }
     this.followers().forEach((a, i) => {
       const ap = a.pos;
-      let target: THREE.Vector3 | null = null, stopDist = 0.5;
+      let target: THREE.Vector3 | null = null, stopDist = 0.5, pace = 0; // pace：第二章岸上跟队时的速度（0 = 用原来的规则）
       if (a.goal) { target = a.goal; stopDist = 0.25; }
       else {
         // 沿面包屑，取离领队约 1.6 × (i+1) 米的点
@@ -851,6 +851,7 @@ export class Game {
         // 第二章岸上：两个伙伴一左一右错开跟，不排成一条线挡住主角（离河近、在踏石上时照旧排队走，免得被挤进水里）
         if (this.chapter === 'ch2' && this.ch2 && Math.abs(lp.x - this.ch2.world(0, 0, 0).x) > 8.5) {
           const sd = i % 2 ? 1 : -1, y = lead.yaw, fx = Math.sin(y), fz = Math.cos(y), side = new THREE.Vector3(lp.x - fx * (1.05 + i * 0.45) + fz * sd * 1.0, lp.y, lp.z - fz * (1.05 + i * 0.45) - fx * sd * 1.0);
+          const ls = Math.hypot(lead.vel.x, lead.vel.z); if (ls > 0.5) { const q = ap.distanceTo(lp) < 5 ? Math.hypot(ap.x - side.x, ap.z - side.z) : 5; pace = Math.min(ls * (1 + (q - 1) * 0.14), Math.max(a.def.run, ls * 1.1)); } /* 12-25：队长走就跟着走、跑就一起跑，不再落后 4 米才追 */
           if (ap.distanceTo(lp) < 5) { target = side; stopDist = 0.35; if (Math.hypot(ap.x - side.x, ap.z - side.z) < 0.8 && Math.hypot(lead.vel.x, lead.vel.z) < 0.1) target = null; }
         }
       }
@@ -858,7 +859,7 @@ export class Game {
       if (target) {
         const d = target.clone().sub(ap); d.y = 0;
         const dist = d.length();
-        if (dist > stopDist) { d.normalize(); wish.copy(d).multiplyScalar(dist > 4 ? a.def.run : a.def.walk); }
+        if (dist > stopDist) { d.normalize(); wish.copy(d).multiplyScalar(pace > 0 ? pace : dist > 4 ? a.def.run : a.def.walk); }
         else if (a.goal) { a.holding = true; }
       }
       // 掉队太远：瞬移到身后
