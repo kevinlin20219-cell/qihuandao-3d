@@ -21,9 +21,9 @@ for t,x,z in POTS: own(t,x,z,0,{'barrow4':1.1,'sacks4':-np.pi/2}.get(t,R.random(
 own('can4',-7.6,39.1,0,2.2); own('can4',4.0,28.3,0,1.); own('can4',1.0,7.0-.0,0,.5); own('spout4',-9.75,43.5,0,np.pi/2)
 # ---- 前院：两边修剪过的绿篱（正好是看不见的墙）、花门、外面的树 ----
 def hedge(x0,z0,x1,z1):
-  L=np.hypot(x1-x0,z1-z0); n=int(L/.74); d=np.array([x1-x0,z1-z0])/L
+  L=np.hypot(x1-x0,z1-z0); n=int(L/.62); d=np.array([x1-x0,z1-z0])/L
   for i in range(n+1):
-    for o,y,s in((-.32,.0,1.36),(.32,.0,1.36),(0,.54,1.26)): x,z=x0+d[0]*L*i/n-d[1]*o,z0+d[1]*L*i/n+d[0]*o; own('bushB' if R.random()<.18 else 'bushA',x+R.normal(0,.04),z+R.normal(0,.04),y,R.random()*6,s*R.uniform(.92,1.08))
+    for o,y,s in((-.32,.0,1.36),(.32,.0,1.36),(0,.54,1.26)): x,z=x0+d[0]*L*i/n-d[1]*o,z0+d[1]*L*i/n+d[0]*o; q_=('bushB' if R.random()<.18 else 'bushA',x+R.normal(0,.04),z+R.normal(0,.04),y,R.random()*6,s*R.uniform(.92,1.08)); (own(*q_) if (i+(o>0)*2+(y>0)*3)%6 else None)   # 每六丛省一丛，丛子大一点补上
 hedge(-10.75,36.9,-10.75,53.3); hedge(10.75,36.9,10.75,53.3); hedge(-10.6,53.45,-3.1,53.45); hedge(3.1,53.45,10.6,53.45); own('gate',0,53.5,0,0,1.)
 for x in(-3.6,3.6): own('lamp',x,46.6,0,3.14 if x<0 else 0)
 for x0,x1 in((-9.8,-5.9),(5.9,9.8)):
@@ -140,7 +140,7 @@ for x,z,rd in S_:
 # ---- 外面：草坪、花、树林 ----
 lawn=((rD>30.2)&(ws<.3)).astype(np.float32); near=np.maximum(ss(46,20,np.minimum(np.minimum(np.hypot(XX,ZZ-44),np.hypot(XX-28,ZZ-2)*1.2),np.hypot(XX-24,ZZ+20)*1.1)),.8*ss(26,8,np.hypot((XX-44)*.8,ZZ+29))); hx=((np.abs(np.abs(XX)-10.75)<.8)&(ZZ>36)&(ZZ<54.1))|((np.abs(ZZ-53.5)<.8)&(np.abs(XX)<11.2))
 lawn[hx]=0; lawn[(XX>7)&(XX<18.9)&(ZZ>-21.5)&(ZZ<-14.5)]=0; bay=(XX>-10)&(XX<10)&(ZZ<36.8)&(ZZ>30); lawn[bay]=0
-scatter('grass',11000,lawn*near*(1-.7*wp),.8,1.4,.2,kscale=.6); scatter('grassT',900,lawn*near*(ss(.5,-.3,-dw+din*.0+.6)+.12)*(~inw),.7,1.2,.6)
+scatter('grass',12000,lawn*near*(1-.7*wp),.8,1.4,.2,kscale=.6); scatter('grassT',900,lawn*near*(ss(.5,-.3,-dw+din*.0+.6)+.12)*(~inw),.7,1.2,.6)
 fm=(lawn>.5)&(near>.35)
 for t,m_ in(('flW',240),('flY',170),('flP',200),('flB',170)): scatter(t,m_,E.patches(12,2.2,fm)*lawn,.8,1.35,.28)
 for (x0,x1,z0,z1) in((30.4,31.6,-4.6,8.6),): scatter('bushA',14,((XX>x0)&(XX<x1)&(ZZ>z0)&(ZZ<z1))*1.,1.,1.4,.9); scatter('bushB',6,((XX>x0)&(XX<x1)&(ZZ>z0)&(ZZ<z1))*1.,.9,1.2,1.4)
