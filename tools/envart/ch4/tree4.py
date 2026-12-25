@@ -40,4 +40,4 @@ def tree(seed,kind,far=False,uvs=None,den=None,size=None):
     fl=.72 if kind=='tier' else 1.; blobs.append((e+[0,.30,0],q*(1.06 if pk else 1)*r.uniform(.94,1.06)))
     if not far:
       for _ in range(2): a2=r.random()*6.28; blobs.append((e+np.array([np.cos(a2),r.uniform(-.35,.45),np.sin(a2)])*q*.88,q*r.uniform(.40,.56)))   # 大团边上再鼓两小团，轮廓有大有小
-  hs=[q[0][1] for q in blobs]; cen=np.array([top[0]*.8,np.mean(hs)-.2,top[2]*.8]); crown(b,blobs,den or (2.9 if far else 10.5),uvs,size or (2.7 if far else 1.62),cen,4.3 if kind!='tall' else 3.4,min(hs)-1.2,max(hs)+1.3,r,flat=.70 if kind=='tier' else .82,wind=.6); return b.out()
+  hs=[q[0][1] for q in blobs]; cen=np.array([top[0]*.8,np.mean(hs)-.2,top[2]*.8]); crown(b,blobs,den or (2.9 if far else 10.5),uvs,size or (2.7 if far else 1.18 if pk else 1.62),cen,4.3 if kind!='tall' else 3.4,min(hs)-1.2,max(hs)+1.3,r,flat=.70 if kind=='tier' else .82,wind=.6); return b.out()

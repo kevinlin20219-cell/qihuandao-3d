@@ -174,6 +174,9 @@ drop('bushA',lambda x,y,z:29.5<x<34.5 and -24.5<z<-19.5)                  # 出�
 drop('fern',lambda x,y,z:2.9<y<3.4 and -17.1<x<-13.8 and -12<z<18)        # 西栈桥木板上的蕨
 drop('boug',lambda x,y,z:22.3<x<24.3 and 1.0<z<3.8 and y<2.2)             # 从种子架背板里穿出来的粉花
 drop('hib',lambda x,y,z:16.5<x<22 and -18<z<-13)                        # 出口灯柱前面那几朵比灯还大的花
+drop('cherry',lambda x,y,z:z<-22 and -26<x<18)                            # 机器人背后的粉花树：下半截被挡住，像一头飘着的粉色大象
+_pd=lambda x,z:float(dp[int(np.clip((z-Z0)/C,0,N-1)),int(np.clip((x-X0)/C,0,N-1))])
+for _t in('bush','hib','fern','crot','reed'): drop(_t,lambda x,y,z:x>17 and z<-14 and _pd(x,z)<2.4)   # 出口小路上和路边不长灌木
 drop('hang',lambda x,y,z:y>4.4 and (x*37.17+z*17.31)%1<.30)               # 头顶的垂藤稀三成，给天空留地方
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----

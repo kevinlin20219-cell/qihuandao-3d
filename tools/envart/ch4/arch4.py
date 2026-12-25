@@ -10,6 +10,7 @@ def pane(g,P,r,n=None,brk=.07,ao=1.,shard=False):
   """一块玻璃：偶尔缺一块，或者只剩边上几片碎的"""
   P=[V(*p) for p in P]
   if r.random()<brk:
+    return                                                               # 缺了的就干净地空着：碎玻璃片远看像模型缺面
     if r.random()<.45 and not shard: return
     c=sum(P)/4
     for i in range(4):
@@ -61,7 +62,7 @@ def dome():
       if j>=6 and not main: continue
       b1=a1 if j<6 else A[k+2]; P=[dp(a0,LV[j]),dp(b1,LV[j]),dp(b1,LV[j+1]),dp(a0,LV[j+1])]; m=sum(P)/4
       if inH(m,.98) or (ex and j==0): continue
-      pane(g,P,r,nd((a0+b1)/2,(LV[j]+LV[j+1])/2),.98 if inH(m,1.32) else .15,shard=inH(m,1.32))
+      pane(g,P,r,nd((a0+b1)/2,(LV[j]+LV[j+1])/2),.0,shard=False)
   # 顶上的小亭子
   yt=Y0+HH*np.sin(.9025*np.pi/2); rt=R0*np.cos(.9025*np.pi/2)
   for k in range(12):
@@ -236,30 +237,46 @@ def poly(b,c,rad,r,y,s=None,n=None,sink=.0):
   I=[[0,1+(j+1)%m,1+j] for j in range(m)]; f=lambda o0,o1:[t for j in range(m) for t in ([o0+j,o0+(j+1)%m,o1+j],[o0+(j+1)%m,o1+(j+1)%m,o1+j])]
   b.add(np.vstack([[[c[0],y+.012*min(1,rad/.4),c[1]]],P0,P1,P2]),nz(np.vstack([[[0,1,0]],up+od*.20,up+od*1.25,od+up*.15])),np.vstack([U_(np.zeros((1,2))),U_(T),U_(E),U_(E*1.04)]),np.vstack([np.tile([k*.95,0,id_,0],(m+1,1)),np.tile([k*1.04,0,id_,0],(m,1)),np.tile([.26,0,id_,0],(m,1))]),I+f(1,1+m)+(f(1+m,1+2*m) if rad>.42 or y>.04 else []))
 from arch4_paths import PATHS4
+def tile(b,P,n,cell,s,ao,c=(0.,31.),R=2.42,m=4):
+  """贴着圆形拼花的方砖：伸进圆里的部分沿着圆边切掉"""
+  P=[V(*p) for p in P]; U=[(cell[0],cell[3]),(cell[2],cell[3]),(cell[2],cell[1]),(cell[0],cell[1])] if cell is not None else [sw(s)]*4; bl=lambda Q,u,v:(np.array(Q[0])*(1-u)+np.array(Q[1])*u)*(1-v)+(np.array(Q[3])*(1-u)+np.array(Q[2])*u)*v; A=[];T=[]
+  for i in range(m+1):
+    for j in range(m+1):
+      p=bl(P,i/m,j/m); d=V(p[0]-c[0],0,p[2]-c[1]); q=np.hypot(d[0],d[2]); p=p+d/q*(R-q) if q<R else p; A.append(p); T.append(bl(U,i/m,j/m))
+  I=[]
+  for i in range(m):
+    for j in range(m):
+      a=i*(m+1)+j; f=[a,a+m+1,a+m+2,a+1]
+      if np.linalg.norm(np.cross(A[f[2]]-A[f[0]],A[f[3]]-A[f[1]]))<1e-4: continue
+      I+=[[f[0],f[1],f[2]],[f[0],f[2],f[3]]] if np.cross(P[1]-P[0],P[3]-P[0])[1]>0 else [[f[0],f[2],f[1]],[f[0],f[3],f[2]]]
+  if I: b.add(np.array(A),n,T,[ao,0,.5,0],I)
 def medal(b,x,z,y):
   """门厅正中的马赛克：一圈圈小石片，当中一棵两片叶的小苗（种子温室的徽记）"""
   Q=lambda p,*a:quad(b,p if np.cross(p[1]-p[0],p[3]-p[0])[1]>0 else p[::-1],*a)
   r=rg(808); P=lambda q,a,h=0.:V(x+np.cos(a)*q,y+h,z+np.sin(a)*q)
-  disc(b,(x,y-.012,z),(0,1,0),2.08,STONEM,40,.42)
+  disc(b,(x,y-.012,z),(0,1,0),2.08,STONEM,40,.42); disc(b,(x,y+.010,z),(0,1,0),2.42,SOIL,40,.7) if False else None
+  for k in range(40): a0,a1=k*2*np.pi/40,(k+1)*2*np.pi/40; Q([P(2.0,a0,.011),P(2.42,a0,.011),P(2.42,a1,.011),P(2.0,a1,.011)],V(0,1,0),None,SOIL,.75,.5,.45)
   for q0,q1,n,C in((1.86,2.04,44,(STONEL,STONEM)),(1.62,1.84,36,(TEALD,VERDD)),(1.46,1.60,34,(CREAM,CLOTHL)),(1.24,1.44,28,(TERRA,TERRAL,BRICK)),(1.12,1.22,30,(CREAM,CLOTHL))):
     for k in range(n):
       a0,a1=(k+.045)*2*np.pi/n,(k+.955)*2*np.pi/n; h=r.normal(0,.0015); Q([P(q0,a0,h),P(q1,a0,h),P(q1,a1,h),P(q0,a1,h)],V(0,1,0),None,C[int(r.integers(len(C)))],r.uniform(.80,1.02),r.random(),.45)
   for q0,q1,n in((.88,1.10,24),(.66,.86,19),(.44,.64,14),(.22,.42,9),(.0,.20,5)):
     for k in range(n): a0,a1=(k+.05)*2*np.pi/n+q0,(k+.95)*2*np.pi/n+q0; Q([P(q0,a0),P(q1,a0),P(q1,a1),P(q0,a1)],V(0,1,0),None,(CLOTHL,CREAM,STONEL)[int(r.integers(3))],r.uniform(.84,1.),r.random(),.45)
+  for k in range(30):                                                     # 最外面一圈整石边，把方砖的碎角压住
+    a0,a1=(k+.045)*2*np.pi/30,(k+.955)*2*np.pi/30; Q([P(2.05,a0,.019),P(2.39,a0,.019),P(2.39,a1,.019),P(2.05,a1,.019)],V(0,1,0),STN,CREAM,r.uniform(.86,1.04),r.random(),.0)
   for s_ in(-1,1):                                                        # 两片叶子，朝着进门的方向立着
     for k in range(9):
       t0,t1=(k+.04)/9,(k+.96)/9; c=lambda t:V(x+s_*(.04+.78*t),y+.004,z+.12-.62*t+.30*t*t); w=lambda t:.27*np.sin(np.pi*min(1,t*.93+.05))**.8
       p,q=c(t0),c(t1); d=nz(q-p); n_=V(-d[2],0,d[0])
       for e in(-1,1): Q([p+n_*.012*e,p+n_*w(t0)*e,q+n_*w(t1)*e,q+n_*.012*e],V(0,1,0),None,LEAFL if e*s_>0 else LEAFM,r.uniform(.84,1.02),r.random(),.45)
-  for k in range(7): z0=z+.14+k*.115; Q([V(x-.05,y+.004,z0+.108),V(x+.05,y+.004,z0+.108),V(x+.05,y+.004,z0),V(x-.05,y+.004,z0)],V(0,1,0),None,MOSS if k%2 else LEAFM,r.uniform(.84,1.),r.random(),.45)
+  for k in range(9): z0=z+.10+k*.112; Q([V(x-.05,y+.004,z0+.108),V(x+.05,y+.004,z0+.108),V(x+.05,y+.004,z0),V(x-.05,y+.004,z0)],V(0,1,0),None,MOSS if k%2 else LEAFM,r.uniform(.84,1.),r.random(),.45)
 def floor():
   b=B(); r=rg(31)
   for i in range(16):                                                     # 门厅：石砖和陶砖一块隔一块
     for j in range(16):
       x,z=-4.69+i*.625,26.32+j*.62
       r.random()
-      if np.hypot(x-.0,z-31.0)<1.78: continue
-      s=.292; y=.016+r.normal(0,.004); t=r.normal(0,.006,2); P=[V(x-s,y-t[0]+t[1],z+s),V(x+s,y+t[0]+t[1],z+s),V(x+s,y+t[0]-t[1],z-s),V(x-s,y-t[0]-t[1],z-s)]; k=r.uniform(.82,1.05); rr=int(r.integers(4)); quad(b,P[rr:]+P[:rr],V(0,1,0),STN if (i+j)%2 else None,[TERRA,TERRAL,BRICK][int(r.integers(3))],k*(1 if (i+j)%2 else .92))
+      if np.hypot(x-.0,z-31.0)<2.0: continue
+      s=.292; y=.016+r.normal(0,.004); t=r.normal(0,.006,2); P=[V(x-s,y-t[0]+t[1],z+s),V(x+s,y+t[0]+t[1],z+s),V(x+s,y+t[0]-t[1],z-s),V(x-s,y-t[0]-t[1],z-s)]; k=r.uniform(.82,1.05); rr=int(r.integers(4)); args=(V(0,1,0),STN if (i+j)%2 else None,[TERRA,TERRAL,BRICK][int(r.integers(3))],k*(1 if (i+j)%2 else .92)); tile(b,P[rr:]+P[:rr],*args) if np.hypot(x,z-31.0)<2.85 else quad(b,P[rr:]+P[:rr],*args)
   medal(b,0,31.0,.016)
   def near(p,L,d): return any((np.hypot(p[0]-a,p[1]-c)<d+q) for a,c,q in L)
   L=[(3,-1,1.75),(6.25,14.75,0),(2,8,.0)]
