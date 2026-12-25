@@ -20,7 +20,7 @@ async def load(pg,url):
   await pg.add_style_tag(content="body>*:not(#view):not(script){visibility:hidden!important} #view{visibility:visible!important}") if os.environ.get("NOUI","1")=="1" else None
   print("loaded %.1fs"%(time.time()-t), "errs", errs[:5])
 async def cam(pg,c):
-  await pg.evaluate("""c=>{const g=__qhd.game,p=g.ch3Play,W=(x,y,z)=>g.ch3.world(x,y,z); if(c.pre) (new Function('g','p','W',c.pre))(g,p,W); const a=W(...c.p),l=W(...c.l); __qhd.camOverride={pos:[a.x,a.y,a.z],look:[l.x,l.y,l.z]}; window.__qhdNoRender=true; for(let i=0;i<(c.n_steps||2);i++) __qhdStep(); }""",c)
+  await pg.evaluate("""c=>{const g=__qhd.game,p=g.ch3Play,W=(x,y,z)=>g.ch3.world(x,y,z); if(c.pre) (new Function('g','p','W',c.pre))(g,p,W); const a=W(...c.p),l=W(...c.l); __qhd.camOverride={pos:[a.x,a.y,a.z],look:[l.x,l.y,l.z]}; window.__qhdNoRender=true; for(let i=0;i<(c.n_steps||2);i++) __qhdStep(); window.__qhdNoRender=false; __qhdStep(); }""",c)
 async def main():
   cmd=sys.argv[1]
   if cmd=="start":

@@ -134,7 +134,7 @@ export class Ch3Play {
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
     for (const p of this.parts) p.anim(dt, t); this.ball.update(dt); this.art?.update(dt, t);
-    { const p = this.local(), y = g.leader.yaw, h = g.leader.def.height; const hi = this.art?.ready ? 1 : 0; /* 正式美术：光源抬高、放远一点，不把脸和旁边的人照得发白 */ this.night.lantern.position.set(p.x + Math.sin(y) * (0.5 + hi * 0.35), p.y + h * (0.75 - hi * 0.15) + hi * 0.95, p.z + Math.cos(y) * (0.5 + hi * 0.35)); if (hi) this.night.lantern.intensity *= 0.72; this.lampMesh.position.set(p.x + Math.cos(y) * 0.32, p.y + h * 0.42, p.z - Math.sin(y) * 0.32); }
+    { const p = this.local(), y = g.leader.yaw, h = g.leader.def.height; const hi = this.art?.ready ? 1 : 0; /* 正式美术：光源抬高、放远一点，不把脸和旁边的人照得发白 */ this.night.lantern.position.set(p.x + Math.sin(y) * (0.5 + hi * 0.6), p.y + h * (0.75 - hi * 0.15) + hi * 1.35, p.z + Math.cos(y) * (0.5 + hi * 0.6)); if (hi) this.night.lantern.intensity *= 0.78; this.lampMesh.position.set(p.x + Math.cos(y) * 0.32, p.y + h * 0.42, p.z - Math.sin(y) * 0.32); }
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.4, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.tickHints(dt); this.showKeys();
     { const o = this.part().objective(this.part().step()); if (o !== this.lastObj) { g.ui.objective(o); this.lastObj = o; } }

@@ -10,7 +10,7 @@ const V = THREE.Vector3, SW_Y = 2.1, NUM = ['1 号灯', '2 号灯', '3 号灯'];
 interface Relay { phase: 'count' | 'leg'; t: number; beat: number; k: number; pressed: boolean; first: number }
 export class Tower implements Part {
   stages: Part['stages'] = ['lamps', 'spirit', 'done'];
-  relay: Relay | null = null; lamps: { bulb: THREE.Mesh; bowl: THREE.Mesh; beam: THREE.Mesh; on: number }[]; boards: THREE.Mesh[]; spirit: THREE.Group; private sT = -1; bench: { bowl: THREE.Mesh; flat: THREE.Mesh }; private lost = 0;
+  relay: Relay | null = null; lamps: { bulb: THREE.Mesh; bowl: THREE.Mesh; beam: THREE.Mesh; on: number }[]; benchLamp: THREE.Mesh; boards: THREE.Mesh[]; spirit: THREE.Group; private sT = -1; bench: { bowl: THREE.Mesh; flat: THREE.Mesh }; private lost = 0;
   /** 三盏灯从开球到全亮用了几秒（测试看 5 秒内） */
   took = 0;
   constructor(private P: Ch3Play) {
@@ -21,7 +21,7 @@ export class Tower implements Part {
       return { bulb, bowl, beam, on: 0 };
     });
     // 实验台：一盏小灯、三块木牌
-    P.box(BENCH[0] + 1.6, 0.4, BENCH[1], 5, 0.8, 0.9, 0x8a6a48); P.col(BENCH[0] + 1.6, 0.5, BENCH[1], 5, 1, 0.9); P.mesh(new THREE.SphereGeometry(0.12, 10, 8), P.glow(0xffe6a0), BENCH[0] - 0.4, 1.05, BENCH[1]); this.boards = [0.9, 2.3, 3.7].map((d) => P.box(BENCH[0] - 0.4 + d, 1.05, BENCH[1], 0.06, 0.5, 0.5, 0x7a6a4a, 0xffd060));
+    P.box(BENCH[0] + 1.6, 0.4, BENCH[1], 5, 0.8, 0.9, 0x8a6a48); P.col(BENCH[0] + 1.6, 0.5, BENCH[1], 5, 1, 0.9); this.benchLamp = P.mesh(new THREE.SphereGeometry(0.12, 10, 8), P.glow(0xffe6a0), BENCH[0] - 0.4, 1.05, BENCH[1]); this.boards = [0.9, 2.3, 3.7].map((d) => P.box(BENCH[0] - 0.4 + d, 1.05, BENCH[1], 0.06, 0.5, 0.5, 0x7a6a4a, 0xffd060));
     this.bench = { flat: P.box(BENCH[0] - 0.7, 1.05, BENCH[1], 0.04, 0.5, 0.5, 0xcfe6ee, 0x4a6a78), bowl: P.mesh(new THREE.SphereGeometry(0.3, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), P.track(new THREE.MeshStandardMaterial({ color: 0xcfe6ee, side: THREE.DoubleSide, emissive: 0x4a6a78 })), BENCH[0] - 0.5, 1.05, BENCH[1]) }; this.bench.bowl.rotation.z = Math.PI / 2; this.show(-1);
     // 湖灵：一只大水母
     const g = this.spirit = new THREE.Group(); g.name = 'ch3_spirit'; P.root.add(g); P.mesh(new THREE.SphereGeometry(1.5, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), P.track(new THREE.MeshStandardMaterial({ color: 0xb8a8ff, emissive: 0x8a78ff, emissiveIntensity: 0.9, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })), 0, 0, 0, g); const tm = P.std(0xcfc4ff, 0x9a88ff, 0.8); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; P.mesh(new THREE.CylinderGeometry(0.05, 0.02, 2.4, 5), tm, Math.cos(a) * 1.0, -1.1, Math.sin(a) * 1.0, g); }

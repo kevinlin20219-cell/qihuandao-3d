@@ -2,7 +2,7 @@
 // 只管外观：碰撞、坐标、流程一律不动。网址带 ?ch3art=0（或没有美术资源）时就是原来的灰盒。
 import * as THREE from 'three';
 import type { Ch3Play } from './chapter3_play';
-import { CAMPFIRE, TABLE, WALK } from './ch3_layout';
+import { CAMPFIRE, PUMP, TABLE, WALK } from './ch3_layout';
 import { Ch3World, L3, LIGHTS } from './ch3_world';
 import { Ch3Fx } from './ch3_fx';
 import { sit } from './ch3_pose';
@@ -60,9 +60,12 @@ export class Ch3Art {
     P.leaves.leaves.forEach((L, i) => {
       L.m.material = H; put(['padA', 'padB', 'padC', 'padB', 'padA', 'padC', 'padB', 'padC'][i], L.m, [0, .055, 0], 1, i * 2.1); const g = new THREE.RingGeometry(.70, .84, 40), m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); g.rotateX(-Math.PI / 2); this.res.push(g, m);
       const o = new THREE.Mesh(g, m); o.position.y = .13; o.renderOrder = 6; L.m.add(o); this.rings.push({ m: o, mat: m, src: L.mat }); });
+    P.tower.benchLamp.material = H; put('lan3', P.tower.benchLamp, [0, .165, 0], .95);
     // 三块星星木牌：木牌 + 照亮时才发光的星
     { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .075 : .17; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ShapeGeometry(s); this.res.push(g);
       for (const b of P.tower.boards) { b.material = hide(); put('board3', b, [0, -.28, 0]); const m = new THREE.MeshBasicMaterial({ color: 0x6a5a34 }); this.res.push(m); const o = new THREE.Mesh(g, m); o.position.set(-.035, .02, 0); o.rotation.y = -Math.PI / 2; b.add(o); this.stars.push({ m: o, b }); } }
+    // 实验桌的铜盆、水泵下的木桶：盛着水
+    { const m = new THREE.MeshStandardMaterial({ color: 0x1d5468, roughness: .18, metalness: .1, emissive: 0x0a2a3a, emissiveIntensity: .6 }); this.res.push(m); for (const [x, y, z, r] of [[TABLE[0], .934, TABLE[1], .555], [PUMP[0], .279, PUMP[1] + 1.02, .235]]) { const g = new THREE.CircleGeometry(r, 24); g.rotateX(-Math.PI / 2); this.res.push(g); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.receiveShadow = true; P.root.add(o); } }
     // 拦路绳：点亮提灯前、码头修好前
     { const d = put('gateD', P.root, [0, 0, 28]), l = put('gateL', P.root, [-20, .04, 11.98]); if (d) this.gates.push({ o: d, open: () => sh.gates.dark.open }); if (l) this.gates.push({ o: l, open: () => sh.gates.latch.open }); }
     // 湖灵、大鱼、星光路、光束
