@@ -242,7 +242,7 @@ async function boot() {
   }
   // C12：第二章的佑佑、北北是进章节时才创建的，留一个入口给 Ch2Play 在创建后再套模型
   const loadChar = (id: string, v: string) => {
-    if (!game.actors[id]) return;
+    const who = game.actors[id]; if (!who) return;
     { {
       import('./assets').then(async ({ loadGLB }) => {
         const m = await loadGLB(v);
@@ -255,6 +255,7 @@ async function boot() {
         } catch (e) { console.error('动作修正加载失败', id, e); }
         return { m, loadGLB };
       }).then(({ m, loadGLB }) => {
+        if (game.actors[id] !== who) return; // 下载途中离开又回到章节：这是给上一批角色的，不套（否则同一个人套两次，贴图越积越多）
         game.actors[id].useModel(m.scene, m.animations);
         // ?anim_<id>=<另一个人物id>：本人模型没有动作时，借用同一套骨架的人物的动作片段（例如涵涵借汤团的）
         const link = () => {
