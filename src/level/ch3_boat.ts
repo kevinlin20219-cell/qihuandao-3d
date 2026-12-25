@@ -32,7 +32,7 @@ export class Boat implements Part {
   /** 航线上距起点 d 米、偏右 u 米处 */
   at(d: number, u = 0) { d = Math.max(0, Math.min(this.len - 1e-3, d)); let i = 0; while (i < this.seg.length - 1 && d > this.seg[i]) { d -= this.seg[i]; i++; } const a = ROUTE[i], b = ROUTE[i + 1], k = d / this.seg[i], x = (b[0] - a[0]) / this.seg[i], z = (b[1] - a[1]) / this.seg[i]; return new THREE.Vector3(a[0] + (b[0] - a[0]) * k - z * u, 0, a[1] + (b[1] - a[1]) * k + x * u); }
   dir(d: number) { const a = this.at(d - 1.4), b = this.at(d + 1.4); return b.sub(a).normalize(); }
-  private dock() { this.boat.position.set(ROUTE[0][0], WATER_Y + 0.1, ROUTE[0][1]); this.boat.rotation.set(0, 0, 0); }
+  private dock() { this.boat.position.set(14, WATER_Y + 0.1, 8.55); this.boat.rotation.set(0, Math.PI / 2, 0, 'YXZ'); }
   restore() {
     const P = this.P, st = P.s.stage; if (st === 'seat') { const ids: CharId[] = ['hanhan', 'tangtuan', 'paipai', 'oudi', ...LAKE]; ids.forEach((id, i) => P.place(id, [9 + (i % 3) * 1.2, 21 + Math.floor(i / 3) * 1.2])); P.place('youyou', [17.5, 18.5], Math.PI); P.place('beibei', [18.6, 18.8], Math.PI); P.setSquad([...SHORE, 'oudi', ...LAKE], 'hanhan'); }
     if (['maze', 'lamps', 'spirit', 'done'].includes(st)) this.beach();
@@ -40,7 +40,7 @@ export class Boat implements Part {
   begin() { const P = this.P; P.look(0); P.setSquad([...SHORE, 'oudi', ...LAKE], 'hanhan'); P.send('youyou', [17.5, 18.5]); P.send('beibei', [18.6, 18.8]); P.then('youyou', '我们把营火看好了，也来帮忙！', 2.4); P.then('hanhan', '灯塔在湖对面，东边码头有一条小船。', 2.6); }
   // ---------- 道歉（用户定：约 40 秒，派派只红眼眶、不哭，涵涵当场道歉） ----------
   private sorry() {
-    const P = this.P; P.s.sorry = true; P.save(); P.progress(); this.rollTo = 0.3;
+    const P = this.P; P.s.sorry = true; P.save(); P.progress(); this.rollTo = 0.2;
     const L: [CharId | null, string, number][] = [['hanhan', '船只有四个座位，要分两趟。汤团坐左边，派派坐右边，快点快点！', 4.9], ['paipai', '船……船歪了，我怕……', 3.7], ['hanhan', '派派，你太慢了！', 2.9], [null, '（派派低下头，眼眶红了。大家都不说话了。）', 4.9], ['tangtuan', '涵涵……', 2.4], ['hanhan', '……对不起，派派。是我太急了。', 4.4], ['hanhan', '不是你慢，是我没排好。', 3.7], ['paipai', '……嗯。我刚才是真的有点怕。', 3.9], ['jiaxun', '那边桌上有个小船模型。先试试怎么坐才不歪？', 4.4], ['hanhan', '好。这一次，我先问大家想坐哪里。', 4.8]];
     P.g.ui.clearLines(); for (const [w, t, d] of L) P.then(w, t, d);
   }
@@ -105,7 +105,7 @@ export class Boat implements Part {
   e() {
     const P = this.P, s = P.s; if (s.stage !== 'seat') return false;
     if (P.dist(TABLE) < 2.1) { if (!s.sorry) { P.now(P.g.active, '一个小船模型。先去码头看看真的船吧。', 2); return true; } if (s.balance.done) { P.now('hanhan', '试过了：左右差不多重，船就稳。去码头排座位！', 2.4); return true; } P.g.ui.clearLines(); balanceTest(P, () => { this.rollTo = 0; P.now('tangtuan', '原来是我太重，坐到边上就歪了。不怪派派！', 2.8); P.then('hanhan', '嗯，是我排错了。大家说说，想坐哪里？', 2.6); }); return true; }
-    if (P.dist(BOAT_E) < 2.4) { if (!s.sorry) this.sorry(); else if (!s.balance.done) { P.now('hanhan', '先去试试桌上的小船模型，想明白了再上船。', 2.4); P.err(); } else { P.g.ui.clearLines(); this.seatPanel(); } return true; }
+    if (P.dist(BOAT_E) < 2.4) { if (!s.sorry) this.sorry(); else if (!s.balance.done) { P.now('hanhan', '先去试试桌上的小船模型，想明白了再上船。', 2.4); P.err(); } else if (P.g.active !== 'hanhan') { P.now(P.g.active, '排座位的事，要涵涵来安排。', 2.2); P.err(); } else { P.g.ui.clearLines(); this.seatPanel(); } return true; }
     return false;
   }
   f() {
@@ -113,23 +113,25 @@ export class Boat implements Part {
     if (R.t < BEAT * 2 - 0.35) { P.g.ui.countEnd('miss'); this.phase('row'); P.err(); P.now('hanhan', '早了一点！等我喊到「停」。', 2); return true; }
     P.g.ui.countEnd('ok'); this.phase('wait'); P.sfx('ok'); P.sfx('whale', { vol: 0.9 }); P.now('paipai', ['它从我们下面游过去了……好漂亮。', '嘘……', '过去了，真的过去了！', '它在围着我们转……它是不是想跟我们玩？'][R.k], 2.6); return true;
   }
+  private fp = new THREE.Vector3(1e3, 0, 0); private fy = 0;
   anim(dt: number, t: number) {
     this.roll += (this.rollTo - this.roll) * Math.min(1, dt * 3); const R = this.riding; if (!R && ['lantern', 'meet', 'leaf', 'latch', 'seat'].includes(this.P.s.stage)) { this.dock(); this.boat.position.y += Math.sin(t * 1.6) * 0.02; this.boat.rotation.z = this.roll + Math.sin(t * 1.2) * 0.02; }
     const k = Math.min(R ? R.k : 0, FISH.length - 1), F = FISH[k], c = this.at(F.d + (F.circle ? 2.4 : 0.6)), f = this.dir(F.d), r = new THREE.Vector3(-f.z, 0, f.x), p = new THREE.Vector3(); let yaw: number;
-    if (R && R.phase === 'wait' && !F.circle) { const u = Math.min(1, R.t / 2.6), s = (k % 2 ? -1 : 1) * (u * 18 - 9); p.copy(c).addScaledVector(r, s); yaw = Math.atan2(r.x, r.z) + (k % 2 ? Math.PI : 0); }
+    if (R && R.phase === 'wait' && !F.circle) { const u = Math.min(1, R.t / 2.6), s = (k % 2 ? 1 : -1) * (4.6 - u * 14.5); p.copy(c).addScaledVector(r, s); yaw = Math.atan2(r.x, r.z) + (k % 2 ? Math.PI : 0); }
+    else if (R && R.phase !== 'wait') { /* 等口令的时候：大鱼从旁边慢慢游近，头朝着船 */ const sd = k % 2 ? 1 : -1; p.copy(c).addScaledVector(r, sd * 4.6).addScaledVector(f, Math.sin(t * 0.8) * 0.45); yaw = Math.atan2(-sd * r.x, -sd * r.z) + Math.sin(t * 0.9) * 0.16; }
     else { const a = t * 0.9, rad = R && R.phase === 'wait' ? 3.4 : 5.5, q = R && R.phase === 'wait' ? c : c.addScaledVector(r, 6); p.set(q.x + Math.sin(a) * rad, 0, q.z + Math.cos(a) * rad); yaw = a + Math.PI / 2; }
-    this.fish.position.set(p.x, WATER_Y - 0.9 + Math.sin(t * 1.1) * 0.15, p.z); this.fish.rotation.y = yaw; this.ring.visible = !!R && R.k < FISH.length && R.d > F.d - 9; if (this.ring.visible) { const q = this.at(F.d + 0.8); this.ring.position.set(q.x, WATER_Y + 0.005, q.z); this.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.06); this.ring.scale.z = 0.35; /* 压扁：不从舱底板上冒出来 */ }
+    { const o = this.fp, e = o.distanceTo(p) > 14 ? 1 : Math.min(1, dt * 4); o.lerp(p, e); let q = yaw - this.fy; q = Math.atan2(Math.sin(q), Math.cos(q)); this.fy += q * Math.min(1, dt * 5); this.fish.position.set(o.x, WATER_Y - 0.9 + Math.sin(t * 1.1) * 0.15, o.z); this.fish.rotation.y = this.fy; } /* 换位置时平滑游过去 */ this.ring.visible = !!R && R.k < FISH.length && R.d > F.d - 9; if (this.ring.visible) { const q = this.at(F.d + 0.8); this.ring.position.set(q.x, WATER_Y + 0.005, q.z); this.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.06); this.ring.scale.z = 0.35; /* 压扁：不从舱底板上冒出来 */ }
   }
   step(): Step { const P = this.P, s = P.s; if (this.riding) return this.riding.phase === 'call' ? 'stop' : 'row'; return !s.sorry ? 'dock' : !s.balance.done ? 'balance' : 'seat'; }
   target(st: Step): XZ | null { return st === 'dock' || st === 'seat' ? BOAT_E : st === 'balance' ? TABLE : null; }
   task(st: Step): Task {
     const P = this.P, R = this.riding, n: Task['n'] = [R?.k ?? 0, FISH.length, '大鱼'], sat = SEATS.filter((k) => P.s.seats[k]).length;
-    return ({ dock: { title: '去湖对面的灯塔', tip: '到码头看看小船' }, balance: { title: '怎样坐，船才稳？', tip: '到木桌旁按 [E]，试试小船模型' }, seat: { title: '排好座位再出发', tip: '到小船旁边，按 [E]', n: [sat, 4, '坐好了'] },
+    return ({ dock: { title: '去湖对面的灯塔', tip: '到码头看看小船' }, balance: { title: '怎样坐，船才稳？', tip: '到木桌旁按 [E]，试试小船模型' }, seat: { title: '排好座位再出发', tip: P.next('hanhan', '到小船旁边，按 [E]'), n: [sat, 4, '坐好了'] },
       row: { title: '划船过湖', tip: R?.phase === 'wait' ? '大鱼正在过去，等一等' : '按住 [W] 往前划，[A] [D] 躲开芦苇', n }, stop: { title: '大鱼来了！', tip: '数到「停」，就按 [F]', n } } as Partial<Record<Step, Task>>)[st] ?? { title: '划船过湖' };
   }
   keys(k: [string, string][]) {
     const P = this.P, R = this.riding; if (R) { if (R.phase === 'call') k.push(['F', '停桨']); else if (R.phase === 'row') k.push(['W', '划船（按住）'], ['A D', '左右躲']); return; }
-    if (P.dist(TABLE) < 2.1) k.push(['E', P.s.sorry && !P.s.balance.done ? '做实验' : '看小船模型']); else if (P.dist(BOAT_E) < 2.4) k.push(['E', P.s.balance.done ? '排座位' : '看看小船']);
+    if (P.dist(TABLE) < 2.1) k.push(['E', P.s.sorry && !P.s.balance.done ? '做实验' : '看小船模型']); else if (P.dist(BOAT_E) < 2.4 && (!P.s.balance.done || P.g.active === 'hanhan')) k.push(['E', P.s.balance.done ? '排座位' : '看看小船']); /* 排座位只有涵涵能做；换别人站在这里，任务卡会提示换涵涵 */
   }
   safe(): XZ | null { return [10, 20]; }
 }

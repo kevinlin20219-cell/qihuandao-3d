@@ -89,7 +89,7 @@ own=lambda t,x,z,y=0.,yaw=0.,s=1.: P.setdefault(t,[]).append([x,y,z,yaw,s,.5])
 own('pierR',-20,12.5); own('pierB',14,13); own('plat',-20,-.5); own('fireW',3,41); own('pumpB',-14,18); own('table3',8,19); own('bench3',15.6,-47); own('stone3',11,-65.9,yaw=-.35)
 for x,z,r_,y in((10.1,-66.2,.62,-.34),(11.9,-66.1,.70,-.36),(11.1,-66.65,.8,-.42),(11.75,-65.45,.36,-.20),(10.3,-65.5,.30,-.18)): add(f'rock{int(r_*10)%5}',x,z,r_,dy=0); P[f'rock{int(r_*10)%5}'][-1][1]=y
 for x,z in LAMPS3: own('lamp3',x,z)
-own('hook',-19.2,-.6); own('hook',-19.2,9.9); own('glass',8,-112,3.0); own('tower3',8,-56)
+own('hook',-18.75,-.6); own('hook',-18.75,9.9); own('glass',8,-112,3.0); own('tower3',8,-56)
 for k,(x,z) in enumerate(SL): own('slamp',x,z,yaw=k*.7)
 own('flag3',-4.5,25); own('wreck3',-8.5,-22,y=-.35,yaw=-.80)
 print({k:len(v) for k,v in P.items()})

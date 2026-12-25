@@ -4,7 +4,7 @@ import type { Ch3Play } from './chapter3_play';
 
 const R = 0.17;
 export class Ball {
-  mesh: THREE.Group; mode: 'hidden' | 'rest' | 'fly' | 'roll' | 'foot' = 'hidden';
+  mesh: THREE.Group; private halo: THREE.Mesh; mode: 'hidden' | 'rest' | 'fly' | 'roll' | 'foot' = 'hidden';
   private from = new THREE.Vector3(); private to = new THREE.Vector3(); private t = 0; private dur = 1; private arc = 1; private hit: (() => void) | null = null;
   constructor(private P: Ch3Play) {
     const g = new THREE.Group(), b = P.track(new THREE.IcosahedronGeometry(R, 3)), d = P.track(new THREE.CircleGeometry(R * 0.4, 5));
@@ -13,7 +13,7 @@ export class Ball {
     for (const [x, y, z] of spots) { const v = new THREE.Vector3(x, y, z).normalize();
       const m = new THREE.Mesh(d, dm); m.position.copy(v).multiplyScalar(R * 0.985 + 0.004); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v); g.add(m);
     }
-    g.name = 'ch3_ball'; g.visible = false; this.mesh = g; P.root.add(g);
+    g.name = 'ch3_ball'; g.visible = false; this.mesh = g; P.root.add(g); this.halo = P.mesh(new THREE.RingGeometry(0.34, 0.42, 36), P.glow(0xffd36a, 0.7), 0, 0, 0); this.halo.rotation.x = -Math.PI / 2; this.halo.visible = false; this.halo.name = 'ch3_ball_ring';
   }
   get pos() { return this.mesh.position; }
   rest(x: number, z: number, y = 0) { this.mode = 'rest'; this.mesh.visible = true; this.pos.set(x, y + R, z); }
@@ -28,6 +28,7 @@ export class Ball {
   foot() { this.mode = 'foot'; this.mesh.visible = true; }
   get busy() { return this.mode === 'fly' || this.mode === 'roll'; }
   update(dt: number) {
+    { const P = this.P, st = P.s.stage, on = this.mode === 'rest' && this.mesh.visible && st === 'meet'; this.halo.visible = on; if (on) { const k = 1 + Math.sin(P.s.time * 3.2) * 0.12; this.halo.position.set(this.pos.x, 0.06, this.pos.z); this.halo.scale.set(k, k, 1); } const big = P.tower?.relay ? 1.75 : 1; this.mesh.scale.setScalar(this.mesh.scale.x + (big - this.mesh.scale.x) * Math.min(1, dt * 6)); }
     if (this.mode === 'fly' || this.mode === 'roll') {
       this.t += dt; const u = Math.min(1, this.t / this.dur);
       this.pos.lerpVectors(this.from, this.to, this.mode === 'roll' ? 1 - (1 - u) * (1 - u) : u); if (this.mode === 'fly') this.pos.y += Math.sin(u * Math.PI) * this.arc;

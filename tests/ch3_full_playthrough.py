@@ -18,6 +18,7 @@ window.__T = {
   click(a){ const b=document.querySelector(`#ch3panel button[data-a="${a}"]`); if(!b) return 'none:'+a; if(b.disabled) return 'disabled:'+a; b.click(); this.step(1); return 'ok'; },
   txt(){ const p=document.getElementById('ch3panel'); return p?p.innerText.replace(/\s+/g,' '):'' },
   quiet(max=80){ let t=0; while(this.g().ui.busy()&&t<max){ this.step(1); t+=.1 } return +t.toFixed(1) },
+  keys(){ this.step(1,1/30); return document.getElementById('keys').innerText.replace(/\s+/g,' ') },
   st(){ const P=this.P(); if(!P) return null; const s=P.s; return {stage:s.stage, step:P.part().step(), active:this.g().active, squad:this.g().squad.join(), at:this.loc(), segs:s.segs, fails:s.fails, relaxed:s.relaxed, gears:s.gears, leaves:s.leaves.join(), time:+s.time.toFixed(1), hint:P.lastHint, say:document.getElementById('say').hidden?'':document.getElementById('say').innerText.replace(/\s+/g,' '), obj:document.getElementById('objective').innerText.replace(/\s+/g,' ')} },
 };"""
 async def main():
@@ -43,14 +44,16 @@ async def main():
         base = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length})")
         await E("__qhdChapter('ch3')"); await pg.wait_for_function("!__qhd.game.ch3Play?.art||__qhd.game.ch3Play.art.ready",polling=300); await E("__T.step(3)"); s = await E("__T.st()"); ck("进入第三章", s and s["stage"] == "lantern", s); await shot("01_camp")
 
+        k = await E("__T.keys()"); ck("左下角按键提示在", "走" in k and "换人" in k and await E("!!document.querySelector('#ch3hud')?.textContent.includes('提示')"), k)
         # ---- 萤火灯 ----
         await E("__T.walk(-7.2,34.5)"); await E("__T.key('KeyE')"); ck("没网捉不到，只提示", await E("__T.P().s.flies.length===0"), None)
         t = await E("(()=>{const z=__T.walk(0,26,12); return __T.loc()})()"); ck("灯没亮不能去湖边", t[2] > 28, t)
         await E("__T.walk(4.4,38.6)"); await E("__T.key('KeyE')"); ck("拿到瓶和网", await E("__T.P().s.kit"))
         for i, (x, z) in enumerate([(7.6, 35.3), (-2.6, 30.5), (-7.4, 34)]): await E(f"__T.walk({x},{z})"); await E("__T.key('KeyE')")
         s = await E("__T.st()"); ck("3 团萤火虫，进入下一段", s["stage"] == "meet", s); await mark("提灯亮了"); await E("__T.quiet()")
+        k = await E("__T.keys()"); ck("过一会儿按键提示还在", "走" in k, k)
         # ---- 足球带路 ----
-        await E("__T.walk(1,33.8)"); await shot("02_ball"); await E("__T.key('KeyE')"); ck("看了纸条", await E("__T.P().s.note"))
+        await E("__T.walk(0.1,34.9)"); await shot("02_ball"); await E("__T.walk(1,33.8)"); await E("__T.key('KeyE')"); ck("看了纸条", await E("__T.P().s.note"))
         for _ in range(12):
             await E("(()=>{const p=__T.P().ball.pos; __T.walk(p.x-0.6,p.z+0.5,8,0.9); __T.step(10)})()")
             if await E("__T.g().squad.includes('oudi')"): break
@@ -81,7 +84,7 @@ async def main():
             j = await E("__T.loc('jiashuo')"); await E(f"__T.walk(-19.7,{z1 + (0.05 if seg == 0 else 0.1)})"); await E("__T.key('KeyE')"); ck(f"第 {seg+1} 段走过并扣住（试了 {tries+1} 次）", await E(f"__T.P().s.segs==={seg+1}"), {"甲溯": j})
         s = await E("__T.st()"); ck("到码头，修连接扣", s["stage"] == "latch", s); await mark("兄弟俩到码头"); await E("__T.quiet()")
         await E("__T.who('jiashuo')"); await E("__T.walk(-19.4,10.6)"); await E("__T.hold('KeyE',1)"); ck("没人顶板子修不了", await E("__T.st().stage") == "latch")
-        await E("__T.who('jiaxun')"); await E("__T.walk(-20.6,10.6)"); await E("__T.key('KeyE')"); await E("__T.who('jiashuo')"); await E("__T.walk(-19.4,10.7)"); await shot("06_latch"); await E("__T.hold('KeyE',3.4)"); s = await E("__T.st()"); ck("连接扣修好，会合", s["stage"] == "seat" and s["squad"].count(",") == 5, s); await mark("会合"); await E("__T.quiet()")
+        await E("__T.who('jiaxun')"); await E("__T.walk(-20.6,10.6)"); await E("__T.key('KeyE')"); await E("__T.who('jiashuo')"); await E("__T.walk(-19.4,10.7)"); await E("__T.step(14)"); await E("dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'})); __T.step(12)"); await shot("06_latch"); await E("dispatchEvent(new KeyboardEvent('keyup',{code:'KeyE'})); __T.step(2)"); await E("__T.hold('KeyE',3.4)"); s = await E("__T.st()"); ck("连接扣修好，会合", s["stage"] == "seat" and s["squad"].count(",") == 5, s); await mark("会合"); await E("__T.quiet()")
         # ---- 排座位 ----
         await E("__T.route([[0,21],[12,19],[14,16]])"); await E("__T.step(5)"); ck("道歉剧情开始", await E("__T.P().s.sorry")); await shot("07_sorry"); q = await E("__T.quiet()"); ck("道歉约 30–45 秒", 30 < q < 48, q)
         await E("__T.walk(14,11.4)"); await E("__T.key('KeyE')"); ck("没做实验不排座位", not await E("__T.P().panelOpen")); await E("__T.route([[14,17.5],[10,20.3],[8.2,20.4]])"); await E("__T.key('KeyE')"); r = []
@@ -89,7 +92,7 @@ async def main():
         await shot("08_test1"); r.append(await E("__T.click('next')")); ck("只试一种不能下一步", r[-1].startswith("disabled"), r)
         for a in ["t2", "next", "next", "c0", "next", "c1"]: r.append(await E(f"__T.click('{a}')"))
         ck("实验一：选错再看一次，最后完成", await E("__T.P().s.balance.done") and all(x == "ok" for i, x in enumerate(r) if i != 2), r); await E("__T.quiet()")
-        await E("__T.route([[12,19],[14,17],[14,11.4]])"); await E("__T.key('KeyE')"); r = []
+        await E("__T.who('tangtuan')"); await E("__T.route([[12,19],[14,17],[14,11.4]])"); await E("__T.key('KeyE')"); k = await E("__T.keys()"); ck("只有涵涵能排座位，别人只提示换人", await E("!document.getElementById('ch3panel')") and "换涵涵" in await E("document.getElementById('objective').textContent") and "排座位" not in k, k); await E("__T.who('hanhan')"); await E("__T.walk(14,11.4)"); ck("换成涵涵就能排", "排座位" in await E("__T.keys()")); await E("__T.key('KeyE')"); r = []
         for a in ["p_tangtuan", "s_left", "p_paipai", "s_right", "p_hanhan", "s_front", "p_jiaxun", "s_back", "go"]: r.append(await E(f"__T.click('{a}')"))
         ck("排歪了不能出发，只提示", await E("__T.P().s.stage") == "seat" and "翻" in await E("__T.txt()"), [r, await E("__T.txt()")]); await shot("09_seats")
         for a in ["p_jiaxun", "s_front", "p_tangtuan", "s_back", "p_paipai", "s_left", "p_hanhan", "s_right"]: await E(f"__T.click('{a}')")
@@ -123,7 +126,7 @@ async def main():
         await E("__T.key('KeyF')"); await E("__T.click('o2')"); ck("先点错灯只提示", "太远" in await E("__T.txt()")); await E("__T.click('o0')"); await E("__T.quiet()"); await E("__T.step(60)")
         relay = lambda how: E("""(how=>{ const W=__T.P().tower; __T.who('hanhan'); let n=0; while(!W.relay&&n++<40){ __T.key('KeyF'); __T.step(3); } let t=0, k=-1; while(W.relay&&t<20){ const R=W.relay; if(R.phase==='leg'&&R.k!==k&&!R.pressed){ const D=__T.P().s.lampFails>=3?1.7:1.2; if(how==='early'&&R.t>0.2){__T.key('KeyF');k=R.k;} else if(how==='ok'&&R.t>D-0.25){__T.key('KeyF');k=R.k;} } __T.step(1,1/30); t+=1/30; } return {t:+t.toFixed(1),took:+W.took.toFixed(2),fails:__T.P().s.lampFails,stage:__T.P().s.stage}; })('%s')""" % how)
         r1 = await relay("early"); await E("__T.step(25)"); r2 = await relay("none"); await E("__T.step(25)"); ck("传球早按、不按：重来，不惩罚", r1["fails"] == 1 and r2["fails"] == 2 and r2["stage"] == "lamps", [r1, r2])
-        if SHOTS: await E("(()=>{const W=__T.P().tower; let n=0; __T.who('hanhan'); while(!W.relay&&n++<40){__T.key('KeyF');__T.step(3)} while(W.relay&&W.relay.phase!=='leg') __T.step(1,1/30); __T.step(20,1/30)})()"); await shot("14_relay"); await E("(()=>{const W=__T.P().tower; while(W.relay) __T.step(1); __T.step(25)})()")
+        if SHOTS: await E("(()=>{const W=__T.P().tower; let n=0; __T.who('hanhan'); while(!W.relay&&n++<40){__T.key('KeyF');__T.step(3)} while(W.relay&&W.relay.phase!=='leg') __T.step(1,1/30); __T.step(12,1/30)})()"); await shot("14_relay"); await E("(()=>{const W=__T.P().tower; while(W.relay) __T.step(1); __T.step(25)})()")
         r3 = await relay("ok"); ck("三盏灯 5 秒内点亮", r3["stage"] == "spirit" and 0 < r3["took"] < (8 if r3["fails"] >= 3 else 5), r3); await mark("灯塔亮了"); await E("__T.step(35)"); await shot("15_spirit"); await E("__T.quiet()"); await E("__T.step(60)"); s = await E("__T.st()"); ck("八片叶子（本章三片）、星光路通", s["leaves"] == "jiaxun,jiashuo,oudi" and s["step"] == "exit", s)
         await E("__T.who('tangtuan')"); await E("__T.route([[13,-52],[13,-60],[10.4,-64.7]])"); await E("__T.key('KeyE')"); ck("笔记石", await E("__T.P().s.stone")); await shot("16_road"); await E("__T.route([[7.5,-65.2],[7.5,-74.5]])"); s = await E("__T.st()"); ck("整章通关", s["stage"] == "done" and "完成" in await E("__T.txt()"), s); await mark("通关"); await shot("17_done")
         await E("__T.click('notes')"); a = await E("__T.txt()"); await shot("18_note1"); await E("__T.click('p1')"); c = await E("__T.txt()"); ck("两页笔记都有结论", "最重的坐中间" in a and "收成一束" in c, [a, c]); await E("__T.click('close')")
