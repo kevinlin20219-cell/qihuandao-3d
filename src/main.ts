@@ -40,7 +40,7 @@ async function boot() {
   // 提前编译着色器的途中切章：three 自己的写法会去问已经释放的材质，报错而且永远等不完。换成「已经没了就算好了」（12-26，切章测试查出来）
   renderer.compileAsync = (sc: THREE.Object3D, cam: THREE.Camera, target: THREE.Scene | null = null) => {
     const left = renderer.compile(sc, cam, target) as unknown as Set<THREE.Material>;
-    return new Promise((ok) => { const check = () => { left.forEach((m) => { const pr = (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; if (!pr || pr.isReady()) left.delete(m); }); if (left.size) setTimeout(check, 10); else ok(sc); }; if (renderer.extensions.get('KHR_parallel_shader_compile') !== null) check(); else setTimeout(check, 10); });
+    return new Promise((ok) => { const check = () => { left.forEach((m) => { const pr = (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; if (!pr || pr.isReady()) left.delete(m); }); if (left.size) setTimeout(check, 10); else ok(sc); }; if (renderer.extensions.has('KHR_parallel_shader_compile')) check(); else setTimeout(check, 10); });
   };
   // ?quality=high|mid|low 固定画质；默认 auto（自动测试 / 无头浏览器时不自动调，保证截图一致）
   let qParam = new URLSearchParams(location.search).get('quality') || 'auto';
