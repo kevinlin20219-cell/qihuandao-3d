@@ -1,12 +1,14 @@
 // S8：实验二（灯怎样照得更远）→ 给三盏灯装反光碗 → 想好先点哪盏 → 涵涵喊口令，欧弟开球，三人接力传球点灯 → 湖灵回湖底、星光路。
 import * as THREE from 'three';
-import type { CharId } from '../data/characters';
+import type { Task } from '../ui2/ui2';
+import { CHARS, type CharId } from '../data/characters';
 import type { Ch3Play } from './chapter3_play';
 import { BENCH, EXIT_Z, KICK_ST, LAMPS, LAMP_ST, LAMP_WHO, LANDING, SPIRIT, STONE, type XZ } from './ch3_layout';
 import type { Part, Step } from './ch3_state';
 import { BACKS, beamTest } from './ch3_tests';
 
-const V = THREE.Vector3, SW_Y = 2.1, NUM = ['1 号灯', '2 号灯', '3 号灯'];
+const V = THREE.Vector3, SW_Y = 2.1;
+const BACK_ART = ['', '<path d="M34 12v56" stroke="#8fdbe6" stroke-width="8" stroke-linecap="round"/><path d="M34 12v56" stroke="#5f8c98" stroke-width="2" stroke-linecap="round"/>', '<path d="M56 8Q18 40 56 72" fill="none" stroke="#8f9a9c" stroke-width="11" stroke-linecap="round"/><path d="M57 12Q24 40 57 68" fill="none" stroke="#dff3f7" stroke-width="4" stroke-linecap="round"/>']; // 灯后面：什么都没有 / 平镜子 / 弯的反光碗
 interface Relay { phase: 'count' | 'leg'; t: number; beat: number; k: number; pressed: boolean; first: number }
 export class Tower implements Part {
   stages: Part['stages'] = ['lamps', 'spirit', 'done'];
@@ -34,29 +36,31 @@ export class Tower implements Part {
   private ready() { const P = this.P; return ([...LAMP_WHO.map((id, i) => [id, LAMP_ST[i]]), ['oudi', KICK_ST]] as [CharId, XZ][]).every(([id, p]) => P.dist(p, P.g.actors[id]) < 0.8); }
   // ---------- 面板 ----------
   private backsPanel(msg = '') {
-    const P = this.P; P.panel('给三盏灯装什么？', `<p>${msg || '湖灵离得很远，要让它看得见。'}</p>` + BACKS.map((t, i) => `<p><button data-a="b${i}">${t}</button></p>`).join(''), Object.fromEntries(BACKS.map((_, i) => ['b' + i, () => {
-      if (i !== 2) { P.err(); this.backsPanel(i === 0 ? '光还是散开的，湖灵没有反应。换一样试试？' : '亮了一点，可是还照不到湖灵那里。想想刚才最远的木牌是怎么亮的。'); return; }
+    const P = this.P; P.panel('给三盏灯装什么？', `<p class="q">${msg || '湖灵离得很远，要让它看得见'}</p><div class="cards">${BACKS.map((t, i) => `<button data-a="b${i}"><kbd class="kn">${i + 1}</kbd><svg viewBox="0 0 120 80">${BACK_ART[i]}<circle cx="66" cy="40" r="13" fill="#ffd873" stroke="#b97a00" stroke-width="2.500"/></svg>${t}</button>`).join('')}</div>`, Object.fromEntries(BACKS.map((_, i) => ['b' + i, () => {
+      if (i !== 2) { P.err(); this.backsPanel(i === 0 ? '光还是散开的。换一样试试？' : '亮了一点，还是照不到湖灵那里'); return; }
       P.s.backs = true; P.sfx('metal'); P.save(); P.progress(); P.closePanel(); P.now('tangtuan', '装好了！三盏灯都有反光碗了。', 2.2); P.then('oudi', '开关那么高，用球砸！我开球，大家接力传。', 2.8); P.then('hanhan', '先点哪一盏呢？想好了，我来喊口令（按 F）。', 2.8);
-    }])));
+    }])), 'water');
   }
   private orderPanel(msg = '') {
-    const P = this.P; P.panel('先点哪一盏？', `<p>${msg || '湖灵在西边撞岸。要用灯光一步一步，把它引回湖中心。第一盏点哪个？'}</p>` + ['1 号灯（最西边，离湖灵最近）', '2 号灯（西南角）', '3 号灯（南边，靠近湖中心）'].map((t, i) => `<p><button data-a="o${i}">${t}</button></p>`).join(''), Object.fromEntries([0, 1, 2].map((i) => ['o' + i, () => {
-      if (i !== 0) { P.err(); this.orderPanel('这盏离它太远了，它看不见，还在原地打转。它现在离哪一盏最近？'); return; }
+    const P = this.P, X = (x: number) => 150 + (x + 4) * 11, Y = (z: number) => 34 + (z + 58) * 7.2;
+    const map = `<svg viewBox="0 0 340 160"><rect width="340" height="160" rx="12" fill="#2b5f8c"/><path d="M${X(-1)} 160V${Y(-46)}q10-60 70-62h120V160z" fill="#7fb06a"/><circle cx="${X(8)}" cy="${Y(-54)}" r="17" fill="#fffaf0" stroke="#cb3c18" stroke-width="5"/>${[0, 1, 2].map((i) => { const x = X(LAMPS[i][0]), y = Y(LAMPS[i][1]); return `<circle cx="${x}" cy="${y}" r="14" fill="#ffd873" stroke="#8a5a00" stroke-width="3"/><text x="${x}" y="${y + 6}" font-size="17" font-weight="700" text-anchor="middle" fill="#3c2700">${i + 1}</text>`; }).join('')}<g transform="translate(${X(-12.500)} ${Y(-55)})"><path d="M-17 2a17 17 0 0 1 34 0z" fill="#b8f0ff"/><path d="M-11 3v12M-4 3v16M4 3v13M11 3v15" stroke="#b8f0ff" stroke-width="3.500" stroke-linecap="round"/><circle cx="-5" cy="-5" r="2.200" fill="#14342a"/><circle cx="5" cy="-5" r="2.200" fill="#14342a"/><text y="37" font-size="15" text-anchor="middle" fill="#fff">湖灵</text></g><text x="${X(8)}" y="${Y(-54) + 36}" font-size="15" text-anchor="middle" fill="#14342a">灯塔</text></svg>`;
+    P.panel('先点哪一盏？', `<p class="q">${msg || '要把湖灵一步一步引到灯塔来'}</p><div class="fig big">${map}</div><div class="cards tx">${[0, 1, 2].map((i) => `<button data-a="o${i}"><kbd class="kn">${i + 1}</kbd>${i + 1} 号灯</button>`).join('')}</div>`, Object.fromEntries([0, 1, 2].map((i) => ['o' + i, () => {
+      if (i !== 0) { P.err(); this.orderPanel('这盏太远了，它看不见。哪盏离它最近？'); return; }
       P.s.order = true; P.save(); P.progress(); P.closePanel(); this.guard(); P.now('hanhan', '汤团守 1 号，佑佑守 2 号，北北守 3 号。欧弟开球！', 3); P.then('hanhan', '等大家站好，再按 F，我来喊。', 2.2);
-    }])));
+    }])), 'water');
   }
   // ---------- 接力传球 ----------
   private get legT() { return this.P.s.lampFails >= 3 ? 1.7 : 1.2; }
-  private get win() { return this.P.s.lampFails >= 3 ? 1.0 : 0.6; }
+  private get win() { return this.P.s.lampFails >= 3 ? 1.1 : 0.8; }
   private startLeg(k: number) { const R = this.relay!, P = this.P; R.phase = 'leg'; R.k = k; R.t = 0; R.pressed = false; P.ball.kick(new V(LAMPS[k][0], SW_Y, LAMPS[k][1] + 0.35), this.legT, k === 0 ? 1.4 : 1.1, null); if (k > 0) P.then(LAMP_WHO[k - 1], k === 1 ? '佑佑，接着！' : '北北，给你！', 0.9); }
   update(dt: number) {
     const P = this.P, s = P.s, R = this.relay; if (this.lost > 0) { this.lost -= dt; if (this.lost <= 0) P.ball.foot(); }
     if (s.stage === 'spirit') { if (P.local().z < EXIT_Z) P.finish(); return; } if (!R) return; R.t += dt;
     if (R.phase === 'count') {
-      while (R.beat < 3 && R.t >= R.beat * 0.8) { P.g.ui.count(['三——', '二——', '开球！'][R.beat], R.beat, 0.8, true); P.sfx(R.beat < 2 ? 'beep' : 'go', { vol: 0.6 }); P.shout('hanhan', ['三', '二', '开球'][R.beat]); const h = document.querySelector('#count .hint') as HTMLElement | null; if (h) h.textContent = '球每飞到一盏灯，就按一次 F'; R.beat++; }
+      while (R.beat < 3 && R.t >= R.beat * 0.8) { P.g.ui.shout({ who: 'hanhan', words: ['3', '2', '开球'], step: 0.8, win: 0.8, to: 'oudi', tip: '看好球往哪里飞', now: '球飞到灯边，按 [F]' }, R.beat); P.sfx(R.beat < 2 ? 'beep' : 'go', { vol: 0.6 }); P.shout('hanhan', ['三', '二', '开球'][R.beat]); R.beat++; }
       if (R.t > 1.9) { P.g.ui.countEnd(); R.first = 0; this.startLeg(0); } return;
     }
-    R.first += dt; const D = this.legT, W = this.win; P.bar(R.t < D ? `球飞向 ${NUM[R.k]}……到了按 F` : `${NUM[R.k]}：现在按 F！`, R.t < D ? R.t / D : 1 - (R.t - D) / W);
+    R.first += dt; const D = this.legT, W = this.win; P.bar(R.t < D ? `球飞向${CHARS[LAMP_WHO[R.k]].name}` : '现在按！', R.t < D ? R.t / D : 1 - (R.t - D) / W, LAMP_WHO[R.k], 'F', R.t >= D);
     if (R.t >= D && R.pressed) this.hit(); else if (R.t > D + W) this.miss('慢了一点，球掉下来了。没关系，再来一次（按 F）。');
   }
   private hit() { const R = this.relay!, P = this.P; this.lamps[R.k].on = 1; P.sfx('lamp', { n: R.k + 1, at: LAMPS[R.k] }); if (R.k < 2) { this.startLeg(R.k + 1); return; } this.took = R.first; this.relay = null; P.bar(null, 0); this.win3(); }
@@ -76,7 +80,7 @@ export class Tower implements Part {
   }
   f() {
     const P = this.P, s = P.s, R = this.relay; if (s.stage !== 'lamps') return false;
-    if (R) { if (R.phase === 'count') return true; if (R.pressed) return true; if (R.t < this.legT - this.win) this.miss('早了一点。等球飞到灯那里再按。再来一次（按 F）。'); else R.pressed = true; return true; }
+    if (R) { if (R.phase === 'count') return true; if (R.pressed) return true; if (R.t < this.legT - 0.6) this.miss('早了一点。等球飞到灯那里再按。再来一次（按 F）。'); else R.pressed = true; return true; }
     if (!s.backs) { P.now('hanhan', s.beam.done ? '先给三盏灯装上反光碗。' : '光照不远，先想办法让灯照得更远。', 2.2); P.err(); return true; }
     if (P.g.active !== 'hanhan') { P.now(P.g.active, '大家一起做的事，要涵涵来喊（按 2 换涵涵）。', 2.2); P.err(); return true; }
     if (!s.order) { P.g.ui.clearLines(); this.orderPanel(); return true; }
@@ -92,7 +96,17 @@ export class Tower implements Part {
   }
   step(): Step { const s = this.P.s; if (s.stage === 'done') return 'done'; if (s.stage === 'spirit') return this.sT < 90 ? 'watch' : 'exit'; return !s.beam.done ? 'beam' : !s.backs ? 'backs' : !s.order ? 'order' : 'relay'; }
   target(st: Step): XZ | null { return st === 'beam' ? BENCH : st === 'backs' ? LAMPS[2] : st === 'exit' ? STONE : st === 'order' || st === 'relay' ? LAMPS[0] : null; }
-  objective(st: Step) { return { beam: '帮湖灵找到路：台子上有办法让灯照得更远', backs: '帮湖灵找到路：给灯台装上能照远的东西', order: '帮湖灵找到路：先点哪一盏？让涵涵来喊口令', relay: '接力传球点灯：涵涵喊口令，球飞到一盏灯就按一次 F', watch: '湖灵看见灯光了……', exit: '星光路通了：从岛的北边走过去', done: '第三章完成！' }[st as 'beam'] ?? ''; }
-  keys(k: [string, string][]) { const s = this.P.s; if (this.relay) k.push(['F', '球到灯边就按']); else if (s.stage === 'lamps' && s.backs) k.push(['F', '涵涵喊口令']); k.push(['E', '看一看']); }
+  /** 球已经飞到灯边：就是现在按 */
+  get fNow() { const R = this.relay; return !!R && R.phase !== 'count' && R.t >= this.legT; }
+  task(st: Step): Task {
+    const P = this.P, R = this.relay, n: Task['n'] = [this.lamps.filter((l) => l.on).length, 3, '灯'];
+    return ({ beam: { title: '让灯照得更远', tip: '到台子旁边按 [E]，做实验' }, backs: { title: '让灯照得更远', tip: '走到一盏灯旁边，按 [E]' }, order: { title: '点亮三盏灯', tip: P.next('hanhan', '按 [F]，想想先点哪一盏') },
+      relay: { title: '传球点灯', tip: R ? '球飞到灯边，就按 [F]' : !this.ready() ? '等大家站好' : P.next('hanhan', '按 [F] 喊口令'), n }, watch: { title: '湖灵看见灯光了', tip: '看湖面' }, exit: { title: '星光路亮了', tip: '绕过灯塔，沿着亮亮的路走' }, done: { title: '第三章完成！' } } as Partial<Record<Step, Task>>)[st] ?? { title: '点亮灯塔' };
+  }
+  keys(k: [string, string][]) {
+    const P = this.P, s = P.s; if (this.relay) { k.push(['F', '传球']); return; }
+    if (s.stage === 'lamps') { if (s.backs && P.g.active === 'hanhan') k.push(['F', s.order ? '喊口令' : '先点哪一盏']); if (P.dist([BENCH[0] + 0.4, BENCH[1] + 0.4]) < 2.4) k.push(['E', s.beam.done ? '看看台子' : '做实验']); else if (LAMPS.some((l) => P.dist(l) < 2.2)) k.push(['E', s.beam.done && !s.backs ? '装到灯上' : '看看灯']); }
+    else if (P.dist(STONE) < 1.8) k.push(['E', '看石头上的字']);
+  }
   safe(): XZ | null { return this.P.s.stage === 'lamps' ? LANDING : [8, -62]; }
 }

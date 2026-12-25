@@ -20,7 +20,9 @@ import { Flower } from './ch4_flower';
 import { Robot } from './ch4_robot';
 import { HINTS } from './ch4_hints';
 import { notesPage } from './ch4_notes';
-import { buildHud, jumpList } from './ch4_hud';
+import { jumpList } from './ch4_hud';
+import { closePanel, finale, openPanel, type Task } from '../ui2/ui2';
+import { buildTools, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 import { Follow } from './ch4_follow';
 
 const NEW: CharId[] = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'];
@@ -45,7 +47,7 @@ export class Ch4Play {
   shout: Shout | null = null;
   private script: { t: number; steps: [number, () => void][] } | null = null;
   private extras: Actor[] = []; private geos = new Set<THREE.BufferGeometry>(); private mats = new Set<THREE.Material>(); private cols = new Set<RAPIER.Collider>();
-  private hud: HTMLElement; private chip: HTMLElement; private chipText = ''; private panelEl: HTMLDivElement | null = null; private beacon: THREE.Mesh; private beaconT = 0; private unlook: () => void;
+  private hud: HTMLElement; private tip = ''; private tags: Tags; private panelEl: HTMLDivElement | null = null; private beacon: THREE.Mesh; private beaconT = 0; private unlook: () => void;
   private stepNow: Step = 'door'; private tier = 0; private idle = 0; private errs = 0; private lastObj = ''; private yaw0: number | null = 0;
   lastHint: { step: Step; tier: number } | null = null;
 
@@ -57,7 +59,7 @@ export class Ch4Play {
     for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 44)); g.actors[id] = a; this.extras.push(a); (g as unknown as { loadCharModel?: (id: string) => void }).loadCharModel?.(id); } // 地址里没有模型就保持灰盒小人
     this.gate = new Gate(this); this.drain = new Drain(this); this.valves = new Valves(this); this.seeds = new Seeds(this); this.flower = new Flower(this); this.robot = new Robot(this);
     this.parts = [this.gate, this.drain, this.valves, this.seeds, this.flower, this.robot];
-    const H = buildHud(this); this.hud = H.hud; this.chip = H.chip;
+    g.ui.theme(true); this.hud = buildTools('ch4hud', { notes: () => this.openNotes(), hint: () => this.hint(), jump: () => this.openJump() }); this.tags = new Tags(() => Object.values(g.actors));
     this.restore(); this.art = Ch4Art.start(this);
   }
 
@@ -82,8 +84,12 @@ export class Ch4Play {
   /** 接着说；key 不为空时只说一次 */
   then(who: CharId | null, text: string, dur = 2.6, key?: string) { this.g.ui.say(who, text, dur, key && 'ch4_' + key); }
   talk(lines: [CharId | null, string, number][]) { for (const [w, t, d] of lines) this.then(w, t, d); }
-  /** 进度条：放在屏幕最上面，不和对话泡叠在一起 */
-  bar(text: string | null, frac = 0) { this.g.ui.hold(text, Math.max(0, Math.min(1, frac))); const el = document.getElementById('holdbar'); if (el && el.style.top !== '14px') el.style.top = '14px'; }
+  /** 进度条：谁在做、做什么、做了多少；key = 要按的键，now = 就是现在按 */
+  bar(text: string | null, frac = 0, who: CharId | null = null, key = '', now = false) { this.g.ui.gauge(who, text, Math.max(0, Math.min(1, frac)), key, now); }
+  /** 任务卡用：这件事该 id 来做。在另一队就先换队，不是现在这个人就先换人，就是他就说怎么做 */
+  next(id: CharId, go: string) { const i = this.g.squad.indexOf(id); return this.g.active === id ? go : i < 0 ? `按 [G] 换到${this.team === 'up' ? '下面' : '上面'}` : `按 [${i + 1}] 换${CHARS[id].name}`; }
+  /** 这件事要那一队来做，谁都行 */
+  on(t: Team, go: string) { return this.team && this.team !== t ? `按 [G] 换到${t === 'up' ? '上面' : '下面'}` : go; }
   err() { this.errs++; }
   progress() { this.tier = 0; this.idle = 0; this.errs = 0; }
   look(yaw: number) { this.yaw0 = yaw; }
@@ -101,9 +107,9 @@ export class Ch4Play {
   call(words: string[], win: number, ok: () => void, miss: (early: boolean) => void) { this.g.ui.clearLines(); this.shout = { t: -0.4, beat: 0, words, win, ok, miss }; }
   /** 背包：从存档算出来，全队共用 */
   bag() {
-    const s = this.s, L: { icon: string; name: string }[] = [], early = !this.past('drain');
-    if (early) { if (s.head && s.pipe === 3) L.push({ icon: '🧹', name: '疏通刷' }); else { if (s.head) L.push({ icon: '🪥', name: '刷头' }); if (s.pipe === 3 || s.pipe === 1) L.push({ icon: '📏', name: '长铁管' }); } }
-    if (s.felt.includes(2) && !this.past('plant')) L.push({ icon: '🌰', name: '活种子' }); if (this.past('plant')) L.push({ icon: '🌱', name: '旅行幼苗' }); this.g.ui.bag(L);
+    const s = this.s, L: { icon: string; name: string; pic: string }[] = [], add = (pic: string, name: string) => L.push({ icon: '', name, pic });
+    if (!this.past('drain')) { if (s.head && s.pipe === 3) add('brush', '疏通刷'); else { if (s.head) add('head', '刷子头'); if (s.pipe === 3 || s.pipe === 1) add('pipe', '长铁管'); } }
+    if (s.felt.includes(2) && !this.past('plant')) add('seed', '活种子'); if (this.past('plant')) add('sprout', '旅行幼苗'); this.g.ui.bag(L);
   }
 
   // ======================= 存档 =======================
@@ -170,17 +176,16 @@ export class Ch4Play {
     if (this.part() === part) part.update(dt, t);
     for (const p of this.parts) p.anim(dt, t); this.ball.update(dt); this.art?.update(dt, t);
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.4, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
-    this.tickHints(dt); this.showKeys(); this.showOther();
-    { const o = this.part().objective(this.part().step()); if (o !== this.lastObj) { g.ui.objective(o); this.lastObj = o; } }
+    this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.robot.inside && !this.panelOpen);
   }
   /** G：上下换队 */
-  private swap() { if (!this.team) { this.now(this.g.active, '大家已经在一起了。', 1.6); return; } this.setTeam(this.team === 'up' ? 'down' : 'up'); this.then(null, this.team === 'up' ? '（换到上面栈桥这一队）' : '（换到下面花圃这一队）', 1.2); }
+  private swap() { if (!this.team) { this.now(this.g.active, '大家已经在一起了。', 1.6); return; } this.setTeam(this.team === 'up' ? 'down' : 'up'); this.then(null, this.team === 'up' ? '（换到上面这一队）' : '（换到下面这一队）', 1.2); }
   private tickShout(dt: number) {
     const S = this.shout; if (!S) return; S.t += dt; const last = S.words.length - 1;
-    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.count(S.words[S.beat], S.beat, S.win, true); const h = document.querySelector('#count .hint') as HTMLElement | null; if (h) h.textContent = S.beat === last ? '现在按 F！' : `喊到「${S.words[last]}」按 F`; S.beat++; }
+    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: 'hanhan', words: S.words, step: BEAT, win: S.win, key: 'F', tip: `喊到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); S.beat++; }
     if (S.t > last * BEAT + S.win) { this.g.ui.countEnd('miss'); this.shout = null; S.miss(false); }
   }
-  private judge() { const S = this.shout!, d = S.t - (S.words.length - 1) * BEAT; if (S.t < 0) return; this.shout = null; if (Math.abs(d) <= S.win) { this.g.ui.countEnd('ok'); S.ok(); } else { this.g.ui.countEnd('miss'); S.miss(d < 0); } }
+  private judge() { const S = this.shout!, d = S.t - (S.words.length - 1) * BEAT; if (S.t < 0) return; this.shout = null; if (d <= S.win && d >= -0.4) { this.g.ui.countEnd('ok'); S.ok(); } else { this.g.ui.countEnd('miss'); S.miss(d < 0); } }
   private tickScript(dt: number) { const S = this.script; if (!S) return; S.t += dt; while (S.steps.length && S.t >= S.steps[0][0]) S.steps.shift()![1](); if (!S.steps.length && this.script === S) this.script = null; }
   private tickFlights(dt: number) {
     for (const [id, f] of [...this.flights]) {
@@ -215,7 +220,7 @@ export class Ch4Play {
   /** 四周都有挡墙，正常掉不下去；万一穿出去，放回同一层的安全点 */
   private checkFalls() { for (const [id, a] of Object.entries(this.g.actors) as [CharId, Actor][]) if (a.pos.y < -2 && !this.flights.has(id)) { const up = this.team ? this.members('up').includes(id) : true, st = this.s.stage; this.place(id, this.robot.inside && id === 'jiashuo' ? this.robot.safe() : st === 'gate' || st === 'flood' ? SPAWN : OUT.includes(id) ? (this.team ? [26, 2] : [3, -14.4]) : up ? (this.team ? [-15.5, 4] : LAND) : [1, 10]); } }
   private plainQ() {
-    const T: Partial<Record<CharId, string>> = { tangtuan: '我力气大，有重活叫我！', hanhan: '要一起动手的时候，按 F 让我喊口令。', beibei: '我摸摸看……这里没有特别的动静。', oudi: '这里没有要踢的东西。看见够不着的开关，就叫我！', jiaxun: '让我想想路线……现在还用不上。', jiashuo: '哪里要钻？我最会钻了！' };
+    const T: Partial<Record<CharId, string>> = { tangtuan: '我力气大，有重活叫我！', hanhan: '要一起动手的时候，按 F 我来喊口令。', beibei: '我摸摸看……这里没有特别的动静。', oudi: '这里没有要踢的东西。看见够不着的开关，就叫我！', jiaxun: '让我想想路线……现在还用不上。', jiashuo: '哪里要钻？我最会钻了！' };
     this.now(this.g.active, T[this.g.active] ?? '我看看……', 2);
   }
 
@@ -234,45 +239,45 @@ export class Ch4Play {
   }
   private showKeys() {
     const k: [string, string][] = [], g = this.g, ins = this.robot.inside;
-    k.push([ins ? 'A D' : 'W A S D', ins ? '往前爬 / 往回爬' : '走（Shift 跑，空格跳）']); if (!ins) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']);
-    if (this.team) k.push(['G', this.team === 'up' ? '换到下面' : '换到上面']); this.part().keys?.(k); k.push(['H', '提示']); g.ui.keys(k);
+    if (ins) k.push(['A D', '往回爬、往前爬']); else { k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); }
+    if (this.team) k.push(['G', this.team === 'up' ? '换到下面' : '换到上面']); this.part().keys?.(k); g.ui.keys(hotKeys(k, this.tip, (key) => key !== 'F' || (this.shout ? this.shout.beat >= this.shout.words.length : this.part().fNow?.() ?? true)));
   }
-  /** 屏幕角落：另一队在干什么，不让孩子忘了另一边还有人 */
-  private showOther() {
-    let x = ''; if (this.team) { const o: Team = this.team === 'up' ? 'down' : 'up', on = this.members(o).filter((id) => this.posts.has(id)), txt = this.part().other?.(o) ?? (on.length ? on.map((id) => CHARS[id].name).join('、') + '在岗位上等着' : '在原地等你'); x = `${o === 'up' ? '⬆ 上面栈桥' : '⬇ 下面花圃'}：${this.members(o).map((id) => CHARS[id].name).join('、')}<br><b>${txt}</b>`; }
-    if (x !== this.chipText) { this.chipText = x; this.chip.innerHTML = x; this.chip.hidden = !x; }
+  /** 任务卡：现在做什么、谁来做、按哪个键；分成两队时下面多一条，写另一队在干什么 */
+  private showTask() {
+    const part = this.part(), T: Task = { ...part.task(part.step()) };
+    if (this.team) { const o: Team = this.team === 'up' ? 'down' : 'up', ids = this.members(o), on = ids.filter((id) => this.posts.has(id)); T.side = { at: o === 'up' ? '上面' : '下面', who: ids, text: part.other?.(o) ?? (on.length ? '在岗位上等着' : '在原地等你') }; }
+    if (this.shout) T.tip = `听涵涵喊，喊到「${this.shout.words[this.shout.words.length - 1]}」按 [F]`;
+    this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); }
   }
 
   // ======================= 面板 =======================
-  panel(title: string, html: string, acts: Record<string, () => void>) {
-    let el = this.panelEl;
-    if (!el) {
-      el = document.createElement('div'); el.id = 'ch4panel'; el.addEventListener('mousedown', (e) => e.stopPropagation()); document.body.appendChild(el); this.panelEl = el;
-      (window as any).__qhdPanel = true; this.g.input.releaseLock?.();
-    }
-    el.innerHTML = `<h3>${title}</h3>${html}`;
-    el.onclick = (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.disabled) return; e.stopPropagation(); acts[b.dataset.a || '']?.(); };
+  panel(title: string, html: string, acts: Record<string, () => void>, kind: 'leaf' | 'water' | 'fine' = 'leaf') {
+    if (!this.panelEl) { (window as any).__qhdPanel = true; this.g.input.releaseLock?.(); }
+    this.panelEl = openPanel('ch4panel', title, html, acts, kind) as HTMLDivElement;
   }
-  closePanel() { this.panelEl?.remove(); this.panelEl = null; (window as any).__qhdPanel = false; }
+  closePanel() { closePanel(); this.panelEl = null; (window as any).__qhdPanel = false; }
   get panelOpen() { return !!this.panelEl; }
-  openNotes(page = 0) { this.panel('📒 实验笔记', notesPage(this.s, page) + '<p><button data-a="close">合上笔记</button></p>', { p0: () => this.openNotes(0), p1: () => this.openNotes(1), close: () => this.closePanel() }); }
+  openNotes(page = 0, back: () => void = () => this.closePanel()) { this.panel('实验笔记', notesPage(this.s, page) + '<div class="row end"><button data-a="close">合上笔记</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), close: back }); }
   /** 试玩用：写一份那一段的存档，刷新后从开始画面进第四章就落在那里（会覆盖第四章进度） */
   jumps() { return jumpList(); }
   openJump() {
     const L = this.jumps(), acts: Record<string, () => void> = { close: () => this.closePanel() };
     L.forEach(([, sv], i) => { acts['j' + i] = () => { writeChapter('ch4', sv as unknown as Record<string, unknown>); this.g.noSave = true; try { history.replaceState(null, '', '#chapter-4'); } catch { /* */ } location.reload(); }; });
-    this.panel('⏩ 跳到某一段（试玩用）', '<p>会覆盖第四章现在的进度。点了以后页面会刷新，再点「第四章」进来。</p>' + L.map(([n], i) => `<p><button data-a="j${i}">${n}</button></p>`).join('') + '<p><button data-a="close">取消</button></p>', acts);
+    this.panel('跳到某一段（试玩用）', jumpHtml('第四章', L.map(([n]) => n)), acts);
   }
-  finish() {
-    if (this.s.stage === 'done') return; this.goto('done'); const m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60);
-    this.panel('第四章 · 种子温室的秘密 完成！', `<p>用时 ${m} 分 ${sec} 秒。甲溯得到了「<b>小小检修员</b>」徽章，北北抱着一盆<b>旅行幼苗</b>。</p><p>园丁机器人说，大树要的不只是叶子，还要「歌声」「水」和「一颗新的种子」。远处的森林里，传来一阵风铃声……（第五章还没做）</p><p><button data-a="notes">看实验笔记</button> ${document.documentElement.dataset.ch4solo ? '' : '<button data-a="ch1">回到第一章</button>'} <button data-a="again">再玩一次第四章</button></p>`, {
-      notes: () => this.openNotes(), ch1: () => { this.closePanel(); this.g.enterChapter('ch1'); }, again: () => { this.closePanel(); const g = this.g; g.enterChapter('ch1'); writeChapter('ch4', FRESH4() as unknown as Record<string, unknown>); g.enterChapter('ch4'); } });
+  finish() { if (this.s.stage === 'done') return; this.goto('done'); this.g.ui.clearLines(); this.result(); }
+  private result() {
+    const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch4solo;
+    this.panel('第四章完成！', finale('甲溯得到了「小小检修员」徽章！', ['jiashuo', 'jiaxun', 'beibei', 'oudi', 'tangtuan', 'hanhan', 'paipai', 'youyou'], ['jiashuo'], [['valve', '水阀'], ['sprout', '旅行幼苗'], ['robot', '机器人']], `远处的森林里，传来一阵风铃声……　用时 ${m ? `${m} 分 ` : ''}${sec} 秒`, 'badge')
+      + `<div class="row" style="justify-content:center"><button data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
+      notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
+      again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始，种子也要重新找。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch4', FRESH4() as unknown as Record<string, unknown>); g.enterChapter('ch4'); } }) }, 'fine');
   }
 
   // ======================= 释放 =======================
   dispose() {
-    this.closePanel(); this.hud.remove(); this.chip.remove(); { const b = document.getElementById('bag'); if (b) b.style.bottom = ''; } this.art?.dispose(); this.art = null; for (const p of this.parts) p.dispose?.();
-    this.unlook(); const g = this.g; g.ui.hold(null, 0); { const el = document.getElementById('holdbar'); if (el) el.style.top = '78px'; } g.ui.countEnd(); g.ui.bag([]); g.cinematic = null;
+    this.closePanel(); this.tags.off(); dropTools(this.hud); this.art?.dispose(); this.art = null; for (const p of this.parts) p.dispose?.();
+    this.unlook(); const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); g.ui.theme(false); g.cinematic = null;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉
       a.root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; m.skeleton?.dispose(); for (const mt of ([] as THREE.Material[]).concat(m.material)) for (const v of Object.values(mt)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); }); a.dispose(g.ph); delete g.actors[a.def.id]; } this.extras = []; this.posts.clear(); this.pins.clear(); this.flights.clear();

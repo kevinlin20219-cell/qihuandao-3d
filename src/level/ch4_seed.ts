@@ -1,11 +1,12 @@
 // W6：活种子和旅行幼苗。北北摸出还活着的种子 → 实验二（发芽要什么）→ 选花盆、拨催芽钟罩 → 上面拉开遮光帘，黄黄的小芽变绿。
 import * as THREE from 'three';
+import type { Task } from '../ui2/ui2';
 import type { Ch4Play } from './chapter4_play';
 import { ALIVE, NURSERY, SHADE, TABLE2, TRAYS, UP_Y, type XZ } from './ch4_layout';
 import type { Part, Step, Team } from './ch4_state';
 import { sproutTest } from './ch4_tests';
 
-const POTS = ['干裂的土', '湿润松软的土', '积着水的土'];
+const POTS = ['干裂的土', '湿润松软的土', '泡着水的土'];
 export class Seeds implements Part {
   stages: Part['stages'] = ['seed', 'plant'];
   private ring: THREE.Mesh; private ringT = 9; seed: THREE.Mesh; bell: THREE.Mesh; private bellT = -1; plant = new THREE.Group(); private leaf: THREE.MeshStandardMaterial; beam: THREE.Mesh; cloth: THREE.Mesh; private green = 0; light = 0; private carry = 0; cups: THREE.Mesh[] = [];
@@ -27,26 +28,26 @@ export class Seeds implements Part {
   restore() { const P = this.P; if (P.past('plant')) { this.green = this.light = 1; this.carry = 9; } if (P.s.stage === 'plant' && P.s.bell) this.bellT = 9; }
   private potPanel(msg = '') {
     const P = this.P, ART = ['#c9a878', '#7a5636', '#7a5636'];
-    P.panel('把种子种在哪个花盆里？', `<p>${msg || '三个花盆的土不一样。想想刚才哪一杯发芽了。'}</p><div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">${POTS.map((t, i) => `<div style="text-align:center"><svg viewBox="0 0 120 90" width="130"><path d="M20 20 L30 84 H90 L100 20Z" fill="#c0683a"/><rect x="18" y="14" width="84" height="12" rx="4" fill="#a85528"/><ellipse cx="60" cy="24" rx="36" ry="8" fill="${ART[i]}"/>${i === 0 ? '<path d="M36 24 l10 -3 l8 6 l12 -5 l10 4" stroke="#7a5a30" stroke-width="2" fill="none"/>' : i === 2 ? '<ellipse cx="60" cy="23" rx="35" ry="7" fill="#6fb6d6" opacity=".85"/>' : ''}</svg><br><button data-a="p${i}">${t}</button></div>`).join('')}</div>`, Object.fromEntries(POTS.map((_, i) => ['p' + i, () => {
-      if (i !== 1) { P.err(); this.potPanel(i === 0 ? '这盆土干得裂开了。这跟刚才哪一杯一样？' : '这盆积着水，种子要泡在水底了。这跟刚才哪一杯一样？'); return; }
-      P.s.pot = true; P.save(); P.progress(); P.closePanel(); P.now('beibei', '湿湿的、软软的。小种子，住这里吧。', 2.4); P.then('jiashuo', '罩上催芽钟罩，拨一圈就过三天！', 2.4);
+    P.panel('种在哪个花盆里？', `<p class="q">${msg || '想想刚才哪一杯发芽了'}</p><div class="cards">${POTS.map((t, i) => `<button data-a="p${i}"><kbd class="kn">${i + 1}</kbd><svg viewBox="0 0 120 90"><path d="M20 20 L30 84 H90 L100 20Z" fill="#c0683a"/><rect x="18" y="14" width="84" height="12" rx="4" fill="#a85528"/><ellipse cx="60" cy="24" rx="36" ry="8" fill="${ART[i]}"/>${i === 0 ? '<path d="M36 24 l10 -3 l8 6 l12 -5 l10 4" stroke="#7a5a30" stroke-width="2.500" fill="none"/>' : i === 2 ? '<ellipse cx="60" cy="23" rx="35" ry="7" fill="#6fb6d6"/><path d="M42 22h14M62 25h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' : ''}</svg>${t}</button>`).join('')}</div>`, Object.fromEntries(POTS.map((_, i) => ['p' + i, () => {
+      if (i !== 1) { P.err(); this.potPanel(i === 0 ? '土干得裂开了，像刚才哪一杯？' : '积着水，像刚才哪一杯？'); return; }
+      P.s.pot = true; P.save(); P.progress(); P.closePanel(); P.now('beibei', '湿湿的、软软的。小种子，住这里吧。', 2.4); P.then('jiashuo', '罩上玻璃罩，拨一圈就过三天！', 2.4);
     }])));
   }
   update(dt: number) { if (this.bellT >= 0 && this.bellT < 5) this.bellT += dt; }
   e() {
     const P = this.P, s = P.s, w = P.g.active;
     if (s.stage === 'seed') {
-      const k = TRAYS.findIndex((p) => P.dist(p) < 1.7); if (k >= 0 && !s.felt.includes(ALIVE)) { P.now(w, w === 'beibei' ? '我把手放上去摸摸看（按 Q）。' : '看不出来哪颗还活着……北北的手最灵，让她摸摸看。', 2.4); if (w !== 'beibei') P.err(); return true; }
-      if (P.dist(TABLE2) < 2.2) { if (!s.felt.includes(ALIVE)) { P.now(w, '桌上有四杯豆子和一个玻璃罩。先找找还活着的种子。', 2.4); return true; } P.g.ui.clearLines(); sproutTest(P, () => {}, () => { P.goto('plant'); P.now('jiashuo', '那机器人一直浇水，种子都喘不过气了！', 2.8); P.then('beibei', '水不是越多越好……我们给它找个合适的花盆，去中间的苗床。', 3); }); return true; }
+      const k = TRAYS.findIndex((p) => P.dist(p) < 1.7); if (k >= 0 && !s.felt.includes(ALIVE)) { P.now(w, w === 'beibei' ? '按 Q，我把手放上去摸摸看。' : '看不出来……北北的手最灵，让她摸摸看。', 2.4); if (w !== 'beibei') P.err(); return true; }
+      if (P.dist(TABLE2) < 2.2) { if (!s.felt.includes(ALIVE)) { P.now(w, '桌上有四杯豆子。先找找活着的种子。', 2.4); return true; } P.g.ui.clearLines(); sproutTest(P, () => {}, () => { P.goto('plant'); P.now('jiashuo', '那机器人一直浇水，种子都喘不过气了！', 2.8); P.then('beibei', '水不是越多越好……去苗床，给它找个花盆。', 3); }); return true; }
       return false;
     }
     if (P.team === 'down' && P.dist(NURSERY) < 3) {
       if (!s.pot) { P.g.ui.clearLines(); this.potPanel(); return true; }
-      if (!s.bell) { s.bell = true; this.bellT = 0; P.save(); P.progress(); P.now(null, '（咔啦咔啦……玻璃罩里，三天过去了）', 2.2); P.then('beibei', '发芽了！……可是，怎么黄黄的？', 2.6); P.then('hanhan', '头顶上有块布挡着太阳。拉绳在我们上面这边。', 2.8); return true; }
-      P.now(w, '小芽黄黄的，没什么力气。头顶那块布挡住了阳光。', 2.4); return true;
+      if (!s.bell) { s.bell = true; this.bellT = 0; P.save(); P.progress(); P.now(null, '（咔啦咔啦……玻璃罩里，三天过去了）', 2.2); P.then('beibei', '发芽了！……可是，怎么黄黄的？', 2.6); P.then('hanhan', '头顶有块布挡着太阳。拉绳在我们上面。', 2.8); return true; }
+      P.now(w, '小芽黄黄的……头顶那块布挡住了太阳。', 2.4); return true;
     }
     if (P.team === 'up' && P.dist(SHADE) < 1.8) {
-      if (!s.bell) { P.now(w, '一根拉绳，连着下面苗床顶上的遮光布。现在还用不上。', 2.4); return true; }
+      if (!s.bell) { P.now(w, '一根拉绳，连着头顶的布。现在还用不上。', 2.4); return true; }
       P.goto('flower'); P.bag(); P.now(w, '拉开啦！', 1.4); P.shot([-2.5, 3.4, 5], [0.4, 2.2, 2.4], [NURSERY[0], 0.9, NURSERY[1]], 4.2); P.then('beibei', '太阳照下来了……叶子变绿了！', 2.4); P.then('beibei', '发芽不一定要光，可是长叶子要光。', 2.8); P.then('youyou', '（隔着玻璃）标签上说，旅行树喜欢跟着朋友走！', 2.8); P.then('beibei', '那我抱着它，带它一起走。', 2.2); P.then('jiaxun', '你们怎么上来？楼梯断了……', 2.2); P.then('oudi', '那边！那边有好大的喷嚏花！', 2.2); return true;
     }
     return false;
@@ -68,7 +69,13 @@ export class Seeds implements Part {
   }
   step(): Step { const s = this.P.s; if (s.stage === 'seed') return s.felt.includes(ALIVE) ? 'sprout' : 'touch'; return !s.pot ? 'pot' : !s.bell ? 'bell' : 'shade'; }
   target(st: Step): XZ | null { return st === 'touch' ? TRAYS[1] : st === 'sprout' ? TABLE2 : st === 'shade' ? SHADE : NURSERY; }
-  objective(st: Step) { return { touch: '种子库：北北摸一摸，哪一盘里还有活着的种子', sprout: '种子发芽要什么：到桌子旁试试四杯豆子', pot: '种下旅行树：到中间的苗床选一个花盆', bell: '种下旅行树：拨一下催芽钟罩', shade: '小芽发黄了：它现在缺什么？' }[st as 'pot'] ?? ''; }
-  keys(k: [string, string][]) { const P = this.P; if (P.s.stage === 'seed' && P.g.active === 'beibei') k.push(['Q', '摸一摸']); k.push(['E', P.team === 'up' ? '拉绳子' : '看一看']); }
-  other(t: Team) { const s = this.P.s; return t === 'up' && s.stage === 'plant' && s.bell ? '旁边有根遮光帘的拉绳' : null; }
+  task(st: Step): Task {
+    const P = this.P, s = P.s; return ({ touch: { title: '找到活着的种子', tip: P.next('beibei', '走到种子盘旁，按 [Q] 摸一摸'), n: [s.felt.length, 3, '种子盘'] }, sprout: { title: '种子发芽要什么？', tip: P.on('down', '到桌子旁按 [E]，做实验') }, pot: { title: '种下旅行树', tip: P.on('down', '到中间的圆苗床，按 [E]') }, bell: { title: '种下旅行树', tip: P.on('down', '在苗床旁按 [E]，拨玻璃罩') }, shade: { title: '小芽怎么黄了？', tip: P.on('up', '走到红拉绳旁，按 [E]') } } as Partial<Record<Step, Task>>)[st] ?? { title: '种下旅行树' };
+  }
+  keys(k: [string, string][]) {
+    const P = this.P, s = P.s, w = P.g.active;
+    if (s.stage === 'seed') { const n = TRAYS.some((p) => P.dist(p) < 1.7); if (n && w === 'beibei') k.push(['Q', '摸一摸']); else if (n && !s.felt.includes(ALIVE)) k.push(['E', '看看种子']); else if (P.dist(TABLE2) < 2.2) k.push(['E', s.felt.includes(ALIVE) ? '做实验' : '看看桌子']); return; }
+    if (P.team === 'down' && P.dist(NURSERY) < 3) k.push(['E', !s.pot ? '选花盆' : !s.bell ? '拨玻璃罩' : '看看小芽']); else if (P.team === 'up' && P.dist(SHADE) < 1.8) k.push(['E', s.bell ? '拉绳子' : '看看拉绳']);
+  }
+  other(t: Team) { const s = this.P.s; return t === 'up' && s.stage === 'plant' && s.bell ? '旁边有根红拉绳' : null; }
 }

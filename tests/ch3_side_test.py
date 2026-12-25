@@ -43,7 +43,7 @@ async def main():
         for x, z, pts in ((20.0, -61.8, [[12,-47],[14,-56],[19.2,-60.9]]), (-4.2, -62.0, [[12,-64],[4,-63],[-3,-61.6]])): await E(f"__T.route({json.dumps(pts)})"); await E("__T.key('KeyE')"); await E("__T.step(3)"); ck(f"灯塔岛的小路灯 {x}", True if len((await E(S))["lamps"]) >= (5 if x > 0 else 6) else False, [await E(S), await E("__T.loc()")]); await E("__T.quiet()")
         await E("(()=>{const a=__T.P().side.shardAt(2).at; __T.walk(a.x,a.z,15,.3)})()"); await E("__T.step(5)"); s = await E(S); ck("六盏全亮，捡到碎片 3", 2 in s["shards"], [s, await E("__T.loc()")]); await E("__T.quiet()")
         await E("__qhdChapter('ch1')"); await E("__T.step(3)"); await E("__qhdChapter('ch3')"); await ready(); await E("__T.step(3)"); s2 = await E(S); ck("离开再进来，支线进度还在", s2["lamps"] == s["lamps"] and s2["shards"] == s["shards"], s2)
-        html = await E("__T.P().side.html()"); ck("笔记里写着沉船要等第五章", "第五章" in html, None)
+        html = await E("__T.P().side.html()"); ck("笔记里写着沉船以后再来", "新曲子再来" in html, None)
         au = await E("(()=>{const a=__T.P().audio; return {on:!!a.ac, idx:!!a.idx, missing:a.missing, log:[...new Set(a.log)], own:!!window.__qhdOwnMusic}})()"); ck("声音：没有缺的音效", au["idx"] and not au["missing"], au)
         ck("没有报错", not R["errors"], R["errors"]); json.dump(R, open(f"{OUT}/side.json", "w"), ensure_ascii=False, indent=1); n = sum(1 for c in R["checks"] if c[1]); print(f"通过 {n} / {len(R['checks'])}"); await b.close()
 asyncio.run(main())

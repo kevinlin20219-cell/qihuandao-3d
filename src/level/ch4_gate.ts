@@ -1,5 +1,6 @@
 // W3：温室门口。足球滚到小喷嚏花上被喷上天 → 看准时机挠花，让球砸开高处的门闩 → 走上楼梯，水冲断楼梯，分成上下两队。
 import * as THREE from 'three';
+import type { Task } from '../ui2/ui2';
 import type { Ch4Play } from './chapter4_play';
 import { DOOR, DOWN, DROP, FLOWER0, LATCH, OUT, STAIRS, UP, WATER, type XZ } from './ch4_layout';
 import type { Part, Step } from './ch4_state';
@@ -22,14 +23,14 @@ export class Gate implements Part {
   private demo() {
     const P = this.P, F = FLOWER0, top = this.flower.top; this.going = true; P.ball.foot(); P.now('oudi', '哎呀，我的球！', 1.6);
     P.play([[0.1, () => P.ball.kick(new THREE.Vector3(F[0], top, F[1]), 0.9, 0.5)], [1.4, () => { this.flower.burst(); P.now(null, '（阿——嚏！）', 1.6); P.ball.kick(new THREE.Vector3(1.4, 3.5, 37), 0.9, 1.2, () => P.ball.kick(new THREE.Vector3(F[0], top, F[1]), 1, 1)); }],
-      [3.6, () => { P.s.demo = true; this.going = false; P.save(); P.progress(); P.ball.rest(F[0], top - 0.1, F[1]); P.now('oudi', '哇！它打喷嚏了！球飞得好高！', 2.4); P.then('tangtuan', '就差一点点，就砸到门闩了。', 2.2); P.then('beibei', '它的花心一碰就痒……鼓到最大的时候挠它，喷嚏才最响。', 3.2); }]]);
+      [3.6, () => { P.s.demo = true; this.going = false; P.save(); P.progress(); P.ball.rest(F[0], top - 0.1, F[1]); P.now('oudi', '哇！它打喷嚏了！球飞得好高！', 2.4); P.then('tangtuan', '就差一点点，就砸到门闩了。', 2.2); P.then('beibei', '它的花心一碰就痒……鼓到最大再挠它，喷嚏才最响。', 3.2); }]]);
   }
   private flood() {
     const P = this.P; this.going = true; P.now(null, '（轰——！里面的水一下子冲了出来！）', 2.4); P.shot([3.6, 2.6, 33.8], [2.4, 3.4, 33], [-7.5, 1.6, 28], 3.4); this.waveT = 0;
     P.play([[1.3, () => { P.sh.breakStairs(); P.then('hanhan', '楼梯断了！大家抓紧！', 1.8); }], [2.4, () => P.g.ui.fade(true)], [3.2, () => {
       UP.forEach((id, i) => P.place(id, [-13.6 - (i % 2) * 1.2, 20 + i * 1.2], 0)); DOWN.forEach((id, i) => P.place(id, [DROP[0] + (i - 1) * 1.3, DROP[1] + (i % 2) * 0.9], Math.PI)); OUT.forEach((id, i) => P.place(id, [26, 1 + i * 2], -Math.PI / 2));
       this.waveT = -1; this.wave.visible = false; this.going = false; P.sh.setWater(WATER[0], true); P.goto('drain'); P.team = 'down'; P.setSquad(P.members('down'), 'beibei'); P.look(0); P.ball.foot(); P.g.ui.fade(false); P.g.ui.clearLines();
-      P.talk([['jiashuo', '哥哥——！', 1.6], ['jiaxun', '你站着别动！……算了，你别怕，我看得见你。', 3], ['beibei', '我们没事，水只到小腿。墙上有出水口，不会再涨了。', 3], ['hanhan', '你们在下面，我们在上面。按 G 就能换到另一队。', 3], ['youyou', '（玻璃外面）我和派派绕到外面去找别的门！', 2.6], ['tangtuan', '水排不出去，先看看排水口怎么了。', 2.6]]);
+      P.talk([['jiashuo', '哥哥——！', 1.6], ['jiaxun', '你站着别动！……算了，你别怕，我看得见你。', 3], ['beibei', '我们没事，水只到小腿。墙上有出水口，不会再涨了。', 3], ['hanhan', '你们在下面，我们在上面。按 G 就能换队。', 3], ['youyou', '（玻璃外面）我和派派绕到外面去找别的门！', 2.6], ['tangtuan', '水排不出去，先看看排水口怎么了。', 2.6]]);
     }]]);
   }
   update(dt: number) {
@@ -51,6 +52,7 @@ export class Gate implements Part {
   }
   step(): Step { const s = this.P.s; return s.stage === 'flood' ? 'hall' : s.demo ? 'sneeze' : 'door'; }
   target(st: Step): XZ | null { return st === 'hall' ? [-6, 28] : FLOWER0; }
-  objective(st: Step) { return { door: '旧温室：门闩太高了，看看门口有什么能用的', sneeze: '旧温室：等花鼓到最大时挠它，让球砸开门闩', hall: '旧温室：穿过门厅，上楼梯看看' }[st as 'door'] ?? ''; }
-  keys(k: [string, string][]) { if (this.P.s.stage === 'gate' && this.P.s.demo) k.push(['F', '挠花']); }
+  fNow() { return this.flower.now(this.easy); }
+  task(st: Step): Task { const P = this.P; return st === 'hall' ? { title: '进温室看看', tip: '走进大门，上左边的楼梯' } : { title: '打开温室的门', tip: st === 'door' ? '门闩太高了，去看看粉色大花' : P.dist(FLOWER0) < 2.8 ? '花鼓到最大，按 [F] 挠它' : '走到粉色大花旁边' }; }
+  keys(k: [string, string][]) { const P = this.P; if (P.s.stage !== 'gate') return; if (P.s.demo && P.dist(FLOWER0) < 2.8) k.push(['F', '挠花']); else if (P.dist(DOOR) < 2.4) k.push(['E', '看看门闩']); }
 }

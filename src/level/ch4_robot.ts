@@ -1,6 +1,8 @@
 // W8：园丁机器人检修（用户定：中等难度，3 个舱）→ 一起唱歌叫醒它 → 甲溯得「小小检修员」徽章。
 // 四个人同时撑着：北北哼歌（机器人慢下来）、汤团顶盖、甲寻看图、甲溯在里面。歌声响时往前爬，北北换气时躲进绿格；每个舱尾有三根水管，要按 G 问甲寻拔哪根。
 import * as THREE from 'three';
+import type { Task } from '../ui2/ui2';
+import { seen } from '../ui2/chapter_ui';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { CharId } from '../data/characters';
 import type { Ch4Play } from './chapter4_play';
@@ -55,18 +57,18 @@ export class Robot implements Part {
     if (first) P.talk([['jiaxun', '……', 1.2], ['jiaxun', '你行的。', 1.8], ['hanhan', '北北，准备好了吗？', 1.6], ['beibei', '嗯。我会一直哼。', 1.8], ['hanhan', '汤团？', 1], ['tangtuan', '顶住了！', 1.2], ['hanhan', '甲溯，慢慢来。我们都在外面。', 2.4]]);
     P.play([[first ? 11.4 : 0.3, () => P.g.ui.fade(true)], [first ? 12 : 0.9, () => {
       this.going = false; this.inside = true; this.room.visible = true; this.safeX = X0(this.cab) + 0.2; this.songT = 0; this.pulling = null; this.pushes = 0; P.setSquad(['jiashuo'], 'jiashuo'); P.g.actors.jiashuo.teleport(P.sh.world(this.safeX, 0.05, BELLY[1]), Math.PI / 2); P.g.ui.fade(false);
-      P.now('jiashuo', this.cab ? '我回来了！接着往前。' : '里面好黑……有好多会动的东西。', 2.2); P.then('paipai', '北北的歌一停，那些红的就会动得飞快。快躲进绿格子！', 3.2, 'belly1');
+      P.now('jiashuo', this.cab ? '我回来了！接着往前。' : '里面好黑……有好多会动的东西。', 2.2); P.then('paipai', '歌一停，红的就会动得飞快。快躲进绿格子！', 3.2, 'belly1');
     }]]);
   }
   private leave() { const P = this.P; this.inside = false; this.room.visible = false; this.pulling = null; P.bar(null, 0); { const q = (window as any).__qhd; if (q) delete q.camOverride; } P.g.actors.jiashuo.teleport(P.W(HATCH[0], HATCH[1] + 0.9), Math.PI); }
   /** 甲寻的检修图：第 1 舱直接标着；第 2 舱的图是从背后画的，左右相反；第 3 舱标记泡花了，要顺着管子找 */
   private map() {
     const P = this.P, c = Math.min(2, this.cab), tag = (x: number, y: number, t: string, on = false) => `<rect x="${x - 16}" y="${y - 16}" width="32" height="32" rx="6" fill="${on ? '#ffd9c8' : '#fffaf0'}" stroke="${on ? '#d8402a' : '#7a5a32'}" stroke-width="${on ? 4 : 2}"/><text x="${x}" y="${y + 6}" font-size="17" text-anchor="middle" fill="#24382b">${t}</text>`;
-    const art = c === 0 ? `<svg viewBox="0 0 300 130" width="100%" style="max-width:380px">${[0, 1, 2].map((i) => `<path d="M${70 + i * 80} 10 V120" stroke="#6fb6d6" stroke-width="12"/>${tag(70 + i * 80, 64, SHAPE[i], i === 1)}`).join('')}<text x="150" y="26" font-size="14" text-anchor="middle" fill="#d8402a">✗ 卡住了</text></svg>`
-      : c === 1 ? `<svg viewBox="0 0 300 150" width="100%" style="max-width:380px"><text x="150" y="146" font-size="13" text-anchor="middle" fill="#8a3a12">（这一页是从机器人<tspan font-weight="700">背后</tspan>画的）</text>${[0, 1, 2].map((i) => `<path d="M${70 + i * 80} 10 V122" stroke="#6fb6d6" stroke-width="12"/>${tag(70 + i * 80, 66, i === 0 ? '✗' : '', i === 0)}`).join('')}<text x="24" y="70" font-size="14" fill="#24382b">左</text><text x="266" y="70" font-size="14" fill="#24382b">右</text></svg>`
-        : `<svg viewBox="0 0 300 190" width="100%" style="max-width:400px"><g fill="none" stroke-width="9" stroke-linecap="round"><path d="M70 40 C70 90 240 70 240 140" stroke="#6fb6d6"/><path d="M150 40 C150 80 60 90 60 140" stroke="#eef4f0"/><path d="M150 40 C150 80 60 90 60 140" stroke="#88c0a0"/><path d="M230 40 C230 100 150 90 150 140" stroke="#d8b070"/></g>${[0, 1, 2].map((i) => tag(70 + i * 80, 26, SHAPE[i])).join('')}<g font-size="14" text-anchor="middle" fill="#24382b"><text x="60" y="164">花洒</text><text x="150" y="164">排气口</text><text x="240" y="164" font-weight="700">水枪</text></g><circle cx="240" cy="176" r="0"/></svg>`;
-    const say = ['图上标着呢：打叉的那一根，形状是三角形。', '坏的是最左边那根——等等。这一页是从背后画的，要站在你那边想……', '这一页被水泡花了，看不清标记。乱喷的是水枪，顺着管子找，哪一根通到水枪？'][c];
-    P.panel(`甲寻的检修图 · 第 ${c + 1} 舱`, `<p>甲寻：「${say}」</p><div style="text-align:center">${art}</div><p>${c === 1 ? '里面的水管标签都锈掉了，只能看是左边、中间还是右边。' : '水管上的标签有形状，甲溯在里面看得见。'}</p><p><button data-a="in">换回甲溯</button></p>`, { in: () => P.closePanel() });
+    const art = c === 0 ? `<svg viewBox="0 0 300 130" width="100%" style="max-width:380px">${[0, 1, 2].map((i) => `<path d="M${70 + i * 80} 10 V120" stroke="#6fb6d6" stroke-width="12"/>${tag(70 + i * 80, 64, SHAPE[i], i === 1)}`).join('')}<path d="M138 14l24 24M162 14l-24 24" stroke="#cb3c18" stroke-width="6" stroke-linecap="round"/></svg>`
+      : c === 1 ? `<svg viewBox="0 0 300 150" width="100%" style="max-width:380px"><text x="150" y="146" font-size="15" text-anchor="middle" fill="#8a3a12">从机器人<tspan font-weight="700">背后</tspan>画的</text>${[0, 1, 2].map((i) => `<path d="M${70 + i * 80} 10 V122" stroke="#6fb6d6" stroke-width="12"/>${tag(70 + i * 80, 66, '', i === 0)}${i === 0 ? '<path d="M61 57l18 18M79 57l-18 18" stroke="#cb3c18" stroke-width="5" stroke-linecap="round"/>' : ''}`).join('')}<text x="24" y="70" font-size="17" font-weight="700" fill="#14342a">左</text><text x="266" y="70" font-size="17" font-weight="700" fill="#14342a">右</text></svg>`
+        : `<svg viewBox="0 0 300 190" width="100%" style="max-width:400px"><g fill="none" stroke-width="9" stroke-linecap="round"><path d="M70 40 C70 90 240 70 240 140" stroke="#6fb6d6"/><path d="M150 40 C150 80 60 90 60 140" stroke="#eef4f0"/><path d="M150 40 C150 80 60 90 60 140" stroke="#88c0a0"/><path d="M230 40 C230 100 150 90 150 140" stroke="#d8b070"/></g>${[0, 1, 2].map((i) => tag(70 + i * 80, 26, SHAPE[i])).join('')}<g font-size="16" text-anchor="middle" fill="#14342a"><text x="60" y="164">花洒</text><text x="150" y="164">排气口</text><text x="240" y="164" font-weight="700">水枪</text></g><circle cx="240" cy="176" r="0"/></svg>`;
+    const say = ['打叉的那一根坏了，看看它是什么形状', '这一页是从背后画的，左右要反过来想', '标记泡花了。顺着管子找：哪一根通到水枪？'][c];
+    P.panel(`检修图 · ${c + 1}/3 第 ${c + 1} 个舱`, `<p class="q">${say}</p><div class="fig big">${art}</div>${seen(c === 1 ? '里面的标签锈掉了，只能看左边、中间还是右边。' : '水管上有形状标签，甲溯在里面看得见。')}<div class="row end"><button data-a="in">换回甲溯</button></div>`, { in: () => P.closePanel() });
   }
   // ---------- 每帧 ----------
   update(dt: number, _t: number) {
@@ -75,7 +77,7 @@ export class Robot implements Part {
     if (P.panelOpen) return; const u = p.x - X0(Math.min(2, Math.max(0, Math.floor((p.x - BELLY[0]) / CABIN)))), k = Math.min(2, Math.floor((p.x - BELLY[0]) / CABIN)), H = this.hum;
     if (this.pulling) { this.pull(dt); return; }
     this.songT += dt; if (this.songT >= H + BREATH) { this.songT = 0; this.warned = 0; } const left = H - this.songT, sing = left > 0;
-    P.bar(sing ? (left < 1.1 ? '快换气了！找绿格子躲好' : '♪ 北北在哼歌：可以往前爬') : '北北在换气：待在绿格子里别动', sing ? left / H : (this.songT - H) / BREATH);
+    P.bar(sing ? (left < 1.1 ? '快换气了，躲进绿格子！' : '北北在哼歌，往前爬') : '北北在换气，别动', sing ? left / H : (this.songT - H) / BREATH, 'beibei'); document.getElementById('hold2')?.classList.toggle('rest', !sing || left < 1.1);
     if (sing && left < 1.1 && !this.warned) { this.warned = 1; P.then('paipai', '她要换气了！', 1, s.cabins ? 'w2' : undefined); }
     const danger = DANGER.some(([x0, x1]) => u > x0 && u < x1); if (!danger) { const n = NICHE.find((c) => Math.abs(u - c) < 0.55); this.safeX = X0(k) + (n ?? (u < 1 ? 0.2 : Math.min(u, 6.6))); }
     if (!sing && this.songT > H + 0.22 && danger) { this.pushes++; s.rfails++; P.err(); this.steam = 0; this.puffAt(p.x); a.teleport(P.sh.world(this.safeX, 0.05, BELLY[1]), Math.PI / 2); P.now('jiashuo', this.pushes === 3 ? '哎哟，又被推回来了。' : ['哎哟，被推回来了。', '好险，再来！'][this.pushes % 2], 1.6); if (this.pushes === 3) P.then('beibei', '我吸一大口气，哼久一点！', 2); }
@@ -83,10 +85,10 @@ export class Robot implements Part {
   private puffAt(x: number) { this.steam = 0; this.puff.forEach((o, i) => o.position.set(x + Math.cos(i * 2.1) * 0.2, 0.8 + (i % 3) * 0.3, BELLY[1] + 0.2)); }
   /** 最后一根：跟着节拍拔三下 */
   private pull(dt: number) {
-    const P = this.P, L = this.pulling!; L.t += dt; const c = L.t % BEAT, near = Math.min(c, BEAT - c); P.bar(near < 0.32 ? `第 ${L.n + 1} 下：拔！按 E` : `第 ${L.n + 1} 下：跟着歌声，准备……`, c / BEAT);
+    const P = this.P, L = this.pulling!; L.t += dt; const c = L.t % BEAT, near = Math.min(c, BEAT - c), on = near < 0.4 && L.t > 0.4; P.bar(on ? '现在拔！' : '跟着歌声，准备……', on ? 1 : c / BEAT, 'beibei', 'E', on);
   }
   private tug() {
-    const P = this.P, L = this.pulling!, c = L.t % BEAT, near = Math.min(c, BEAT - c), ok = near < (P.s.rfails >= 6 ? 0.5 : 0.32) && L.t > 0.4; if (!ok) { P.err(); P.now('jiashuo', '没拔动……要跟着歌声一起用力。', 1.4); L.t = 0.35; return; }
+    const P = this.P, L = this.pulling!, c = L.t % BEAT, near = Math.min(c, BEAT - c), ok = near < (P.s.rfails >= 6 ? 0.5 : 0.4) && L.t > 0.4; if (!ok) { P.err(); P.now('jiashuo', '没拔动……要跟着歌声一起用力。', 1.4); L.t = 0.35; return; }
     L.n++; L.t = 0.33; P.progress(); if (L.n === 1) { P.now('jiashuo', '一——！', 0.9); P.then('tangtuan', '我的手好酸……', 1.2); } else if (L.n === 2) { P.now('jiashuo', '二——！', 0.9); P.then('hanhan', '汤团，我来帮你一起顶！', 1.4); P.send('hanhan', [LID[0] + 0.9, LID[1] + 0.3]); } else this.out();
   }
   private out() {
@@ -95,8 +97,8 @@ export class Robot implements Part {
   }
   /** 笔记石：什么时候走过去都能看 */
   peek() {
-    const P = this.P, s = P.s; if (this.inside || P.dist(STONE) > 1.8) return false; s.stone = true; P.save(); P.progress(); P.now('hanhan', '笔记石上写着：「这台机器是我们一起造的。它只听大家一起唱的歌。」', 5);
-    if (s.stage === 'sing' && !s.sung) P.then('beibei', '一起唱……大家跟着我哼，好不好？（按 F）', 2.8); return true;
+    const P = this.P, s = P.s; if (this.inside || P.dist(STONE) > 1.8) return false; s.stone = true; P.save(); P.progress(); P.now('hanhan', '石头上写着：「它只听大家一起唱的歌。」', 5);
+    if (s.stage === 'sing' && !s.sung) P.then('beibei', '一起唱……按 F，大家跟着我哼，好不好？', 2.8); return true;
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (this.going) return true;
@@ -110,22 +112,22 @@ export class Robot implements Part {
     }
     if (!s.red) { if (P.local().z < SPRAY_Z + 1.6) { P.now(w, '水枪喷得好凶，过不去！先让它停下来。', 2.2); P.err(); return true; } return false; }
     const near = [HUM, LID, HATCH, WINDOW].map((p) => P.dist(p)), m = Math.min(...near); if (m > 1.9) return false; const i = near.indexOf(m);
-    if (w === 'jiashuo' && P.dist(HATCH) < 2) { if (this.ready()) this.enter(); else { P.now('jiashuo', '我钻得进去！可是盖子一直往下掉，里面还在转……', 2.6); P.then('hanhan', '等大家都站好再进去：谁哼歌，谁顶盖，谁看图？', 2.8); P.err(); } return true; }
+    if (w === 'jiashuo' && P.dist(HATCH) < 2) { if (this.ready()) this.enter(); else { P.now('jiashuo', '我钻得进去！可是盖子一直往下掉……', 2.6); P.then('hanhan', '等大家都站好再进去。', 2.8); P.err(); } return true; }
     const want: CharId = i === 0 ? 'beibei' : i === 3 ? 'jiaxun' : 'tangtuan';
-    if (w !== want) { P.now(w, i === 0 ? '机器人好像在听……谁会哼歌？' : i === 3 ? '小窗里全是管子，弯弯绕绕的。甲寻最会看这种图。' : '检修口的盖子好重，一松手就掉下来。', 2.4); P.err(); return true; }
-    const p = POST.find((x) => x[0] === w)!; P.post(w, { at: p[1], pose: p[2], look: [p[1][0], p[1][1] - 2] }); P.progress(); P.now(w, w === 'beibei' ? '我来哼歌……♪ 它慢下来了。' : w === 'tangtuan' ? '盖子我顶住！快一点，好重……' : '图在我这里。我看得见里面的管子。', 2.4); if (this.ready()) P.then('hanhan', '都站好了！检修口那么小，只有甲溯钻得进去。', 2.8); return true;
+    if (w !== want) { P.now(w, i === 0 ? '机器人好像在听……谁会哼歌？' : i === 3 ? '里面全是管子。甲寻最会看这种图。' : '盖子好重，一松手就掉下来。', 2.4); P.err(); return true; }
+    const p = POST.find((x) => x[0] === w)!; P.post(w, { at: p[1], pose: p[2], look: [p[1][0], p[1][1] - 2] }); P.progress(); P.now(w, w === 'beibei' ? '我来哼歌……♪ 它慢下来了。' : w === 'tangtuan' ? '盖子我顶住！快一点，好重……' : '图在我这里。我看得见里面的管子。', 2.4); if (this.ready()) P.then('hanhan', '都站好了！洞那么小，只有甲溯钻得进去。', 2.8); return true;
   }
   q() {
     const P = this.P, s = P.s; if (this.inside) { P.now('jiashuo', '歌声响的时候往前爬，停了就躲好！', 1.8); return true; }
-    if (s.stage === 'robot' && !s.red && P.g.active === 'oudi') { if (P.ball.busy) return true; P.ball.foot(); P.g.leader.faceTo(P.W(BUTTON[0], BUTTON[2])); P.now('oudi', '看见那个红按钮了吗？看我的！', 1.6); P.ball.kick(new THREE.Vector3(BUTTON[0], BUTTON[1], BUTTON[2] + 0.4), 1.1, 0.8, () => { P.ball.kick(new THREE.Vector3(LAND[0], UP_Y + 0.17, LAND[1]), 1, 1, () => P.ball.foot()); if (s.red) return; s.red = true; P.sh.gates.spray.setOpen(true); P.save(); P.progress(); P.talk([['oudi', '水枪停啦！', 1.6], ['paipai', '你们看，它肚子上有一扇小盖子。', 2.4], ['youyou', '我们在外面捡到一本旧手册！上面写着「检修口」。', 2.8], ['youyou', '里面有根水管卡住了，它才一直浇水。图给甲寻看！', 2.8], ['beibei', '它在抖……我哼歌的时候，它好像会慢下来。', 2.8]]); }); return true; }
+    if (s.stage === 'robot' && !s.red && P.g.active === 'oudi') { if (P.ball.busy) return true; P.ball.foot(); P.g.leader.faceTo(P.W(BUTTON[0], BUTTON[2])); P.now('oudi', '看见那个红按钮了吗？看我的！', 1.6); P.ball.kick(new THREE.Vector3(BUTTON[0], BUTTON[1], BUTTON[2] + 0.4), 1.1, 0.8, () => { P.ball.kick(new THREE.Vector3(LAND[0], UP_Y + 0.17, LAND[1]), 1, 1, () => P.ball.foot()); if (s.red) return; s.red = true; P.sh.gates.spray.setOpen(true); P.save(); P.progress(); P.talk([['oudi', '水枪停啦！', 1.6], ['paipai', '你们看，它肚子上有一扇小盖子。', 2.4], ['youyou', '我们在外面捡到一本旧手册！', 2.8], ['youyou', '里面有根水管卡住了，它才一直浇水。图给甲寻看！', 2.8], ['beibei', '它在抖……我哼歌的时候，它好像会慢下来。', 2.8]]); }); return true; }
     return false;
   }
   g() { if (!this.inside) return false; if (this.pulling) { this.P.now('jiaxun', '就是这根，用力！', 1.2); return true; } this.map(); this.P.progress(); return true; }
   f() {
-    const P = this.P, s = P.s; if (s.stage !== 'sing' || s.sung || this.going) return false; if (!s.stone) { P.now(P.g.active, '怎么叫它都不醒……旁边那块石头上好像写着什么。', 2.4); P.err(); return true; }
+    const P = this.P, s = P.s; if (s.stage !== 'sing' || s.sung || this.going) return false; if (!s.stone) { P.now(P.g.active, '怎么叫都不醒……旁边的石头上好像有字。', 2.4); P.err(); return true; }
     this.going = true; this.singT = 0; SIX.concat(['paipai', 'youyou']).forEach((id) => P.g.actors[id].playOnce?.('cheer')); P.g.ui.clearLines(); P.now(null, '（八个人一起哼起歌来……♪）', 3.4); P.shot([4, 5.2, -11], [1.5, 6, -12.5], [-5, 5.6, -19.5], 6.4);
-    P.play([[3.6, () => { this.awake = 0.01; P.now(null, '（机器人慢慢睁开了眼睛）', 2.4); }], [6.4, () => { this.going = false; this.singT = -1; s.sung = true; P.sh.gates.exit.setOpen(true); P.save(); P.progress(); P.g.ui.toast('甲溯得到徽章：小小检修员', 5);
-      P.talk([[null, '机器人：「谢谢……你们。我好久、好久没有听见歌声了。」', 4], [null, '（它弯下腰，把一枚亮亮的徽章别在甲溯胸前：「小小检修员」）', 3.6], ['jiaxun', '他一个人修好的。我弟弟。', 2.6], ['jiashuo', '……哥哥！', 1.6], [null, '机器人：「大树要的，不只是叶子。还要歌声、水，和一颗新的种子。」', 4.4], ['beibei', '新的种子……就是它吗？', 2.2], ['paipai', '咦，光之叶在一闪一闪的……附近好像藏着什么东西。', 3], ['hanhan', '听，东边有风铃的声音。我们走吧！', 2.6]]); }]]); return true;
+    P.play([[3.6, () => { this.awake = 0.01; P.now(null, '（机器人慢慢睁开了眼睛）', 2.4); }], [6.4, () => { this.going = false; this.singT = -1; s.sung = true; P.sh.gates.exit.setOpen(true); P.save(); P.progress(); P.g.ui.toast('甲溯得到了「小小检修员」徽章！', 5);
+      P.talk([[null, '机器人：「谢谢……你们。我好久、好久没有听见歌声了。」', 4], [null, '（它弯下腰，把一枚亮亮的徽章别在甲溯胸前：「小小检修员」）', 3.6], ['jiaxun', '他一个人修好的。我弟弟。', 2.6], ['jiashuo', '……哥哥！', 1.6], [null, '机器人：「大树要的，不只是叶子。还要歌声、水，和一颗新的种子。」', 4.4], ['beibei', '新的种子……就是它吗？', 2.2], ['paipai', '咦，光之叶在一闪一闪的……附近好像藏着什么东西。', 3], ['hanhan', '听，那边有风铃的声音。我们走吧！', 2.6]]); }]]); return true;
   }
   help(st: Step) { if (st === 'pipe') { const g = this.pipes[this.cab]?.[RIGHT[this.cab]]; g?.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.emissive) { m.emissive.setHex(0xffb020); m.emissiveIntensity = 1; } }); } }
   anim(dt: number, t: number) {
@@ -146,7 +148,15 @@ export class Robot implements Part {
     if (this.inside) return this.pulling ? 'pull' : this.x - X0(this.cab) > NICHE[1] + 0.3 ? 'pipe' : 'crawl'; return !s.red ? 'button' : this.ready() ? 'enter' : 'posts';
   }
   target(st: Step): XZ | null { const P = this.P; return st === 'button' ? [BUTTON[0], BUTTON[2]] : st === 'posts' ? (POST.find(([id]) => !P.manned(id))?.[1] ?? LID) : st === 'enter' ? HATCH : st === 'stone' ? STONE : st === 'exit' ? [EXIT_X, -18] : null; }
-  objective(st: Step) { const P = this.P, n = POST.filter(([id]) => P.manned(id)).length, c = Math.min(3, this.cab + 1); return { button: '园丁机器人：先让乱喷的水枪停下来', posts: `园丁机器人：哼歌、顶盖、看图，各要一个人（${n}/3）`, enter: '园丁机器人：都站好了，谁钻得进检修口？', crawl: `机器人肚子里（第 ${c}/3 舱）：歌声响时往前爬，停了就躲进绿格子`, pipe: `机器人肚子里（第 ${c}/3 舱）：该拔哪一根？按 G 问甲寻`, pull: '机器人肚子里：跟着歌声的拍子，拔三下', stone: '机器人不动了：看看旁边的笔记石', sing: '机器人不动了：大家一起唱歌叫醒它', watch: '机器人：它好像听见了……', exit: '东边传来风铃声：沿着出口小路走过去', done: '第四章：完成！' }[st as 'enter'] ?? ''; }
-  keys(k: [string, string][]) { const P = this.P, s = P.s; if (this.inside) { k.push(['E', this.pulling ? '跟着拍子拔' : '拔水管'], ['G', '问甲寻（看图）']); return; } if (s.stage === 'robot') { if (!s.red && P.g.active === 'oudi') k.push(['Q', '踢球']); k.push(['E', '站到岗位 / 钻进去']); } else if (s.stage === 'sing') { k.push(['E', '看石头']); if (s.stone && !s.sung) k.push(['F', '一起唱歌']); } }
+  task(st: Step): Task {
+    const P = this.P, m = (id: CharId) => P.manned(id), L: Task['list'] = [{ done: m('beibei'), who: 'beibei', text: '北北哼歌' }, { done: m('tangtuan'), who: 'tangtuan', text: '汤团顶住盖子' }, { done: m('jiaxun'), who: 'jiaxun', text: '甲寻看图' }], n: Task['n'] = [this.cab, 3, '水管'], miss = POST.find(([id]) => !m(id))?.[0], fix = '帮机器人修水管', go: Partial<Record<CharId, string>> = { beibei: '走到紫色耳朵旁，按 [E]', tangtuan: '走到黄色盖子旁，按 [E]', jiaxun: '走到亮着的小窗旁，按 [E]' };
+    return ({ button: { title: '让水枪停下来', tip: P.next('oudi', '按 [Q]，踢高处的红按钮') }, posts: { title: fix, list: L, tip: miss ? P.next(miss, go[miss]!) : '' }, enter: { title: fix, list: L, tip: P.next('jiashuo', '走到黄色盖子旁，按 [E] 钻进去') }, crawl: { title: '在机器人肚子里', tip: '有歌声就按 [D] 爬，停了躲进绿格子', n }, pipe: { title: '该拔哪一根？', tip: '按 [G] 问甲寻，再按 [E] 拔', n },
+      pull: { title: '跟着歌声拔', tip: '横条变红，就按 [E]', n: [this.pulling?.n ?? 0, 3, '拔'] }, stone: { title: '机器人不动了', tip: '看看旁边的石头，按 [E]' }, sing: { title: '叫醒机器人', tip: '按 [F]，大家一起唱' }, watch: { title: '叫醒机器人', tip: '看它的眼睛' }, exit: { title: '听，风铃声！', tip: '沿着小路，一直走到头' }, done: { title: '第四章完成！' } } as Partial<Record<Step, Task>>)[st] ?? { title: fix };
+  }
+  keys(k: [string, string][]) {
+    const P = this.P, s = P.s, w = P.g.active; if (this.inside) { const u = this.x - X0(this.cab); if (this.pulling) k.push(['E', '拔']); else { if (PIPE_X.some((x) => Math.abs(u - x) <= 0.5)) k.push(['E', '拔这一根']); k.push(['G', '问甲寻']); } return; }
+    if (s.stage === 'robot') { if (!s.red) { if (w === 'oudi') k.push(['Q', '踢球']); return; } if (P.posts.has(w)) return; const d = [HUM, LID, HATCH, WINDOW].map((p) => P.dist(p)), m = Math.min(...d), i = d.indexOf(m); if (w === 'jiashuo' && d[2] < 2) k.push(['E', '钻进去']); else if (m <= 1.9) k.push(['E', i === 0 ? (w === 'beibei' ? '哼歌' : '看看耳朵') : i === 3 ? (w === 'jiaxun' ? '看图' : '看看小窗') : w === 'tangtuan' ? '顶住盖子' : '看看盖子']); }
+    else if (s.stage === 'sing') { if (P.dist(STONE) < 1.8) k.push(['E', '看石头']); if (s.stone && !s.sung) k.push(['F', '一起唱']); }
+  }
   dispose() { const q = (window as any).__qhd; if (q) delete q.camOverride; }
 }

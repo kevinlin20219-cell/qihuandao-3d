@@ -8,10 +8,12 @@ const AVA = import.meta.glob('./ava/*.webp', { eager: true, query: '?url', impor
 const esc = (t: string) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
 const hex = (id: CharId) => '#' + CHARS[id].body.toString(16).padStart(6, '0');
 
+/** 头像图片的地址（画在 SVG 里用） */
+export const avaUrl = (id: CharId) => AVA[`./ava/${id}.webp`] ?? '';
 export const ava = (id: CharId, tag = 'span') => { const u = AVA[`./ava/${id}.webp`]; return `<${tag} class="ava" role="img" aria-label="${CHARS[id].name}" style="--who:${hex(id)}${u ? `;background-image:url(${u})` : ''}"></${tag}>`; };
 /** 文字里写 [E] 就画成键帽，*派派* 就加粗 */
 /** 对话按标点切成小段，换行只在标点后面，不把词拆开 */
-export const segs = (t: string) => t.split(/(?<=[，。！？；：、]|——|……)(?![，。！？；：、」』）])/).map((x) => `<i>${esc(x)}</i>`).join('');
+export const segs = (t: string) => t.split(/(?<=[，。！？；：、]|——|……)(?![，。！？；：、」』）])/).map((x) => `<i>${rich(x).replace(/按(住?) ?([A-Z]|\d)(?![\w.])/g, '按$1<kbd>$2</kbd>')}</i>`).join(''); // 台词里的「按 E」画成键帽，原文一个字不动（配音按原文对应）
 export const rich = (t: string) => esc(t).replace(/\[([^\]]{1,8})\]/g, '<kbd>$1</kbd>').replace(/\*([^*]+)\*/g, '<b>$1</b>');
 
 // ---------- 图标（24×24，两色平涂） ----------
@@ -26,6 +28,7 @@ const I: Record<string, string> = {
   eye: '<path d="M1.8 12C4.5 7.3 8 5 12 5s7.5 2.3 10.2 7C19.5 16.7 16 19 12 19S4.5 16.7 1.8 12z" fill="currentColor"/><circle cx="12" cy="12" r="4.1" fill="var(--id,#fffef8)"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/>',
   think: '<path d="M12 3c5.2 0 9 3 9 7s-3.8 7-9 7c-.8 0-1.6-.1-2.3-.2L5.5 20c-.5.3-1-.1-.9-.6l.6-4C3.8 14 3 12.1 3 10c0-4 3.8-7 9-7z" fill="currentColor"/><circle cx="8" cy="10" r="1.4" fill="var(--id,#fffef8)"/><circle cx="12" cy="10" r="1.4" fill="var(--id,#fffef8)"/><circle cx="16" cy="10" r="1.4" fill="var(--id,#fffef8)"/>',
   star: '<path d="M12 2.500l2.8 6 6.5.8-4.8 4.5 1.3 6.500L12 17.100l-5.8 3.2 1.3-6.500L2.7 9.300l6.5-.8z" fill="currentColor"/>',
+  gear: '<path d="M10.200 2h3.600l.6 2.900 1.900.8 2.500-1.600 2.500 2.500-1.600 2.500.8 1.900 2.900.6v3.600l-2.900.6-.8 1.900 1.600 2.500-2.500 2.500-2.500-1.600-1.900.8-.6 2.900h-3.600l-.6-2.900-1.900-.8-2.500 1.600-2.500-2.500 1.600-2.500-.8-1.900L1 14.200v-3.600l2.900-.6.8-1.900-1.600-2.500 2.500-2.500 2.500 1.600 1.900-.8z" fill="currentColor"/><circle cx="12" cy="12.200" r="3.600" fill="var(--id,#fffef8)"/>',
   drop: '<path d="M12 2.500c3.8 4.6 6.5 8 6.5 11.600a6.5 6.5 0 0 1-13 0C5.5 10.5 8.2 7.1 12 2.500z" fill="currentColor"/><path d="M8.8 14.500a3.3 3.3 0 0 0 2.6 3" stroke="var(--id,#fffef8)" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
 };
 export const ico = (n: string) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${I[n] ?? ''}</svg>`;
@@ -43,6 +46,22 @@ const PIC: Record<string, string> = {
   stones: '<path d="M2 33c5 0 5 3 10 3s5-3 10-3 5 3 10 3 5-3 10-3" fill="none" stroke="#2f9fc0" stroke-width="2.4" stroke-linecap="round"/><path d="M3 29c0-6 4-9 8-9s8 3 8 9z" fill="#8f9a9c"/><path d="M17 24c0-6 4-10 9-10s9 4 9 10z" fill="#a9b2b4"/><path d="M31 18c0-5 3-8 7-8s7 3 7 8z" fill="#8f9a9c"/>',
   turtle: '<path d="M8 28C8 16 15 9 24 9s16 7 16 19z" fill="#7a6a45"/><path d="M12 20c3-7 7-9 12-9s9 2 12 9c-4-3-7-2-9 0-3-3-6-2-8 0-2-2-5-2-7 0z" fill="#5f9a3a"/><path d="M37 21c1-5 9-5 9 1 0 4-3 6-8 6z" fill="#a08a5c"/><circle cx="42" cy="21" r="1.3" fill="#14342a"/><path d="M11 28h7v6c0 1-7 1-7 0zM30 28h7v6c0 1-7 1-7 0z" fill="#a08a5c"/>',
   leaf: '<path d="M8 36C5 16 17 5 41 5c0 22-12 33-33 31z" fill="#3c8d4c"/>',
+  // 第三章
+  lily: '<path d="M2 33c5 0 5 3 10 3s5-3 10-3 5 3 10 3 5-3 10-3" fill="none" stroke="#2f9fc0" stroke-width="2.4" stroke-linecap="round"/><path d="M4 27c0-5 6-8 13-8s13 3 13 8c0 2-6 4-13 4S4 29 4 27z" fill="#3c8d4c"/><path d="M17 27l12-5-8-3z" fill="#fdefcd"/><path d="M22 17c0-4 5-7 11-7s11 3 11 7c0 2-5 4-11 4s-11-2-11-4z" fill="#6fae4a"/><path d="M33 17l10-4-6-3z" fill="#fdefcd"/>',
+  boat: '<path d="M4 21h40c-2 8-7 12-12 12H16C10 33 6 29 4 21z" fill="#c98f4e"/><path d="M4 21h40l-1 4H5z" fill="#e3b679"/><circle cx="16" cy="13" r="5" fill="#f0cd93"/><circle cx="31" cy="13" r="5" fill="#f0cd93"/><path d="M10 21c0-4 3-5 6-5s6 1 6 5zM25 21c0-4 3-5 6-5s6 1 6 5z" fill="#2f7a40"/><path d="M3 35c4 0 4 2.500 8 2.500S15 35 19 35s4 2.500 8 2.500 4-2.500 8-2.500 4 2.500 8 2.500" fill="none" stroke="#2f9fc0" stroke-width="2.2" stroke-linecap="round"/>',
+  tower: '<path d="M18 16h12l3 21H15z" fill="#fffaf0" stroke="#8f8660" stroke-width="1.5"/><path d="M17.300 22h13.400l.9 6H16.400z" fill="#e8512b"/><path d="M18 9h12v7H18z" fill="#ffd873" stroke="#8a5a00" stroke-width="1.5"/><path d="M24 2l8 7H16z" fill="#cb3c18"/><path d="M14 11L3 7v9zM34 11l11-4v9z" fill="#ffc838" opacity=".85"/>',
+  slamp: '<path d="M24 3l12 9H12z" fill="#7c8a8c"/><path d="M15 13h18v12H15z" fill="#ffd873" stroke="#5f6c70" stroke-width="2"/><path d="M24 13v12" stroke="#5f6c70" stroke-width="2"/><path d="M19 26h10v6h6v5H13v-5h6z" fill="#8f9a9c"/>',
+  gem: '<path d="M14 6h20l9 11-19 20L5 17z" fill="#5cc3d6"/><path d="M14 6l4 11 6 20L5 17z" fill="#8fdbe6"/><path d="M34 6l-4 11-6 20 19-20z" fill="#2f9fc0"/><path d="M14 6h20l-4 11H18z" fill="#c8f0f4"/>',
+  wreck: '<path d="M5 20l34 6c-3 7-9 9-15 8L11 32C7 29 5 25 5 20z" fill="#7a5d42"/><path d="M20 22L25 4l12 9-13 4" fill="#e9dfc4" stroke="#7a5d42" stroke-width="2" stroke-linejoin="round"/><path d="M3 35c4 0 4 2.500 8 2.500S15 35 19 35s4 2.500 8 2.500 4-2.500 8-2.500 4 2.500 8 2.500" fill="none" stroke="#2f9fc0" stroke-width="2.2" stroke-linecap="round"/>',
+  star: '<path d="M24 3l5.600 12 13 1.600-9.600 9 2.600 13L24 32l-11.600 6.600 2.600-13-9.600-9 13-1.600z" fill="#ffc838" stroke="#b97a00" stroke-width="2" stroke-linejoin="round"/>',
+  // 第四章
+  brush: '<path d="M6 35L30 13" stroke="#5f6c70" stroke-width="6" stroke-linecap="round"/><path d="M6 35L30 13" stroke="#b8bfc0" stroke-width="3" stroke-linecap="round"/><path d="M27 10l9 9 7-9-7-7z" fill="#ffc838" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><path d="M34 2l3-1M39 5l4-2M43 10l4-1" stroke="#8a5a00" stroke-width="2.500" stroke-linecap="round"/>',
+  head: '<path d="M10 20h28v10H10z" fill="#ffc838" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><path d="M13 20V8M19 20V6M25 20V6M31 20V6M36 20V8" stroke="#8a5526" stroke-width="3.500" stroke-linecap="round"/><path d="M20 30h8v6h-8z" fill="#8f9a9c"/>',
+  pipe: '<path d="M6 33L42 7" stroke="#5f6c70" stroke-width="9" stroke-linecap="round"/><path d="M6 33L42 7" stroke="#b8bfc0" stroke-width="5.500" stroke-linecap="round"/><path d="M13 26l22-16" stroke="#eef3f3" stroke-width="1.800" stroke-linecap="round"/>',
+  seed: '<path d="M24 4c11 5 14 14 12 22-2 7-7 10-12 10s-10-3-12-10C10 18 13 9 24 4z" fill="#a0672f"/><path d="M19 14c-3 4-4 9-3 13" stroke="#d9a562" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  sprout: '<path d="M13 25h22l-3 12H16z" fill="#c8693a"/><path d="M11 21h26v6H11z" fill="#dd8148"/><path d="M24 21V11" stroke="#2f7a40" stroke-width="3" stroke-linecap="round"/><path d="M24 13C14 13 11 8 10 3c8-1 14 2 14 10zM24 11c0-6 4-9 12-9 0 7-5 10-12 9z" fill="#6fae4a"/>',
+  valve: '<circle cx="24" cy="20" r="14" fill="none" stroke="#8a5a00" stroke-width="7"/><circle cx="24" cy="20" r="14" fill="none" stroke="#ffc838" stroke-width="4"/><path d="M24 7v26M11 20h26" stroke="#8a5a00" stroke-width="5"/><path d="M24 7v26M11 20h26" stroke="#ffc838" stroke-width="2.500"/><circle cx="24" cy="20" r="4.500" fill="#cb3c18"/>',
+  robot: '<path d="M10 14h28v19c0 3-2 4-4 4H14c-2 0-4-1-4-4z" fill="#8fb5a0" stroke="#3d5247" stroke-width="2"/><circle cx="18" cy="22" r="4" fill="#fffef8"/><circle cx="30" cy="22" r="4" fill="#fffef8"/><circle cx="18" cy="22" r="1.800" fill="#14342a"/><circle cx="30" cy="22" r="1.800" fill="#14342a"/><path d="M18 30c3 2.500 9 2.500 12 0" stroke="#3d5247" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M24 14V8" stroke="#3d5247" stroke-width="2.500"/><path d="M24 8c-6 0-8-3-9-6 6 0 9 2 9 6zM24 8c0-4 3-6 9-6-1 3-3 6-9 6z" fill="#6fae4a"/>',
 };
 export const pic = (n: string) => `<svg class="ico" viewBox="0 0 48 40" aria-hidden="true">${PIC[n] ?? PIC.leaf}</svg>`;
 
@@ -58,12 +77,13 @@ export function theme(on: boolean) {
 export const fontReady = () => Promise.race([Promise.all([document.fonts.load('700 20px "QHD Round"', '三二一'), document.fonts.load('400 20px "QHD Round"', '三二一')]).then(() => true, () => false), new Promise<boolean>((r) => setTimeout(() => r(false), 4000))]);
 
 // ---------- 左上任务卡 ----------
-export interface Task { title: string; tip?: string; list?: { done: boolean; who?: CharId; text: string }[]; n?: [number, number, string] }
+export interface Task { title: string; tip?: string; list?: { done: boolean; who?: CharId; text: string }[]; n?: [number, number, string]; /** 另一小队在干什么：那边是谁、在做什么 */ side?: { at: string; who: CharId[]; text: string } }
 export function taskHtml(t: Task) {
   return `<div class="tk">${ico('leaf')}${esc(t.title)}</div>`
     + (t.list ? `<div class="ls">${t.list.map((l) => `<div class="${l.done ? 'ok' : ''}">${l.who ? ava(l.who) : ''}<span>${rich(l.text)}</span><i class="bx">${l.done ? ico('check') : ''}</i></div>`).join('')}</div>` : '')
     + (t.tip ? `<div class="tp">${rich(t.tip)}</div>` : '')
-    + (t.n ? `<div class="pg">${esc(t.n[2])}${Array.from({ length: t.n[1] }, (_, i) => `<i class="${i < t.n![0] ? 'on' : ''}"></i>`).join('')}${t.n[0]}/${t.n[1]}</div>` : '');
+    + (t.n ? `<div class="pg">${esc(t.n[2])}${Array.from({ length: t.n[1] }, (_, i) => `<i class="${i < t.n![0] ? 'on' : ''}"></i>`).join('')}${t.n[0]}/${t.n[1]}</div>` : '')
+    + (t.side ? `<div class="sd2"><span>${esc(t.side.at)}</span>${t.side.who.map((id) => ava(id)).join('')}<em>${rich(t.side.text)}</em></div>` : '');
 }
 export function party(el: HTMLElement, squad: CharId[], active: CharId) {
   el.innerHTML = squad.map((id, i) => `<div class="pm${id === active ? ' on' : ''}"><span class="nm">${CHARS[id].name}${id === active ? `<small>${DO[id] ?? CHARS[id].skill}</small>` : ''}</span>${ava(id)}<span class="kn">${i + 1}</span></div>`).join('');
@@ -92,7 +112,13 @@ export function hold(who: CharId | null, text: string | null, frac: number, sec:
   el.classList.toggle('on', !!text); if (!text) return;
   const a = el.querySelector('.a') as HTMLElement, k = who ?? ''; if (a.dataset.k !== k) { a.dataset.k = k; a.innerHTML = who ? ava(who) : ''; }
   const set = (q: string, v: string) => { const e = el!.querySelector(q) as HTMLElement; if (e.textContent !== v) e.textContent = v; };
-  set('.t', text); set('.s', String(sec)); (el.querySelector('.bar i') as HTMLElement).style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%'; el.classList.toggle('last', sec <= 3);
+  set('.t', text); if (sec >= 0) { el.classList.remove('gg', 'now'); (el.querySelector('.s') as HTMLElement).dataset.h = ''; set('.s', String(sec)); } (el.querySelector('.bar i') as HTMLElement).style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%'; el.classList.toggle('last', sec >= 0 && sec <= 3);
+}
+
+/** 进度条：抬东西、压泵、哼歌……没有秒数。key 画在右边；now = 就是现在按（整条变红） */
+export function gauge(who: CharId | null, text: string | null, frac: number, key = '', now = false) {
+  hold(who, text, frac, -1); const el = document.getElementById('hold2'); if (!el || !text) return; el.classList.add('gg'); el.classList.remove('rest'); el.classList.toggle('now', now);
+  const s = el.querySelector('.s') as HTMLElement, h = key ? `<kbd>${key}</kbd>` : ''; if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; }
 }
 
 // ---------- 喊口令 ----------
@@ -174,9 +200,12 @@ export function openPanel(id: string, title: string, html: string, acts: PanelAc
 export function closePanel() { removeEventListener('keydown', panelKey, true); cur?.remove(); cur = null; document.body.classList.remove('panel'); }
 export const option = (a: string, no: number, text: string) => `<button class="opt" data-a="${a}"><kbd>${no}</kbd>${text}</button>`;
 /** 结算页：全队头像（拿到光之叶的亮起来）+ 做成的三件事 */
-export function finale(say: string, squad: CharId[], lit: CharId[], done: [string, string][], small: string) {
+export function finale(say: string, squad: CharId[], lit: CharId[], done: [string, string][], small: string, mark: 'leaf' | 'badge' = 'leaf') {
   const col = ['#ffc838', '#2f7a40', '#e8512b', '#7fb24a'];
   return `<div class="fin"><div class="rain">${Array.from({ length: 16 }, (_, i) => `<i style="left:${i % 2 ? 86 + ((i * 7) % 11) : (i * 7) % 11}%;background:${col[i % 4]};--x:${((i * 53) % 24) - 12}px;--r:${(i % 2 ? -1 : 1) * (160 + i * 20)}deg;animation-delay:${(0.4 + i * 0.16).toFixed(2)}s"></i>`).join('')}</div>`
-    + `<p class="q">${say}</p><div class="five">${squad.map((id, i) => `<div style="--i:${i}" class="${lit.includes(id) ? 'lit' : ''}">${lit.includes(id) ? '<i class="lf"></i>' : ''}${ava(id)}${CHARS[id].name}</div>`).join('')}</div>`
+    + `<p class="q">${say}</p><div class="five${squad.length > 5 ? ' n' + squad.length : ''}">${squad.map((id, i) => `<div style="--i:${i}" class="${lit.includes(id) ? 'lit' : ''}">${lit.includes(id) ? (mark === 'badge' ? `<i class="lf bg">${ico('gear')}</i>` : '<i class="lf"></i>') : ''}${ava(id)}${CHARS[id].name}</div>`).join('')}</div>`
     + `<div class="bdg">${done.map(([p, n], i) => `<div style="--i:${i};--a:${[-3, 2, -2][i % 3]}deg">${pic(p)}${n}</div>`).join('')}</div><p class="sm">${small}</p></div>`;
 }
+
+/** 齿轮的图形（24×24），画地图时用 */
+export const GEAR = I.gear;

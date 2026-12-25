@@ -1,6 +1,7 @@
 // 第四章正式美术：把温室环境装进来，灰盒的地面、墙、方块道具全部变透明，会动的道具挂到原来的位置上。
 // 只管外观：碰撞、坐标、流程一律不动。网址带 ?ch4art=0（或没有美术资源）时就是原来的灰盒。
 import * as THREE from 'three';
+import { veil } from '../ui2/chapter_ui';
 import type { Ch4Play } from './chapter4_play';
 import { BED, BELLY, BUTTON, PLANTERS, CABIN, CATCH, DIAL, DRAIN, FLOWERS, GAP, GAUGE, NURSERY, SHADE, STONE, TABLE1, TABLE2, TRAYS, UP_Y, VALVE_D, VALVE_U, WALK } from './ch4_layout';
 import { Ch4World } from './ch4_world';
@@ -14,13 +15,13 @@ export class Ch4Art {
     const q = new URLSearchParams(location.search), base = q.get('ch4art') ?? (window as any).__DEFAULT_MODELS?.ch4art; if (!base || base === '0' || q.has('gray')) return null;
     const a = new Ch4Art(P, base); void a.load(); return a;
   }
-  ready = false; private world: Ch4World | null = null; private fx: Ch4Fx | null = null; private belly: BellyLook | null = null; private dead = false; private veil: HTMLElement | null = null; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
+  ready = false; private world: Ch4World | null = null; private fx: Ch4Fx | null = null; private belly: BellyLook | null = null; private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
   private life: THREE.Object3D | null = null; private lamps: { l: THREE.Light; k: number }[] = []; private dim = 1; private doors: THREE.Object3D[] = []; private doorK = 0; private gates: { o: THREE.Object3D; k: number; open(): boolean }[] = []; private blooms: { g: THREE.Group; face: THREE.Object3D; head: THREE.Object3D }[] = []; private bed: THREE.Object3D[] = []; private bedF = { value: 1 }; private bedP = { value: 1 }; /** 水里每个人脚下的位置（x、z），水面着色器拿来画涟漪 */ private feet = Array.from({ length: 8 }, () => new THREE.Vector3(9999, 9999, .01)); private wheels: { m: THREE.Object3D; v: number }[] = []; private boil: THREE.Mesh[] = []; private heart: THREE.Group | null = null; private face = { pupils: [] as THREE.Group[], lids: [] as THREE.Mesh[][], lash: [] as THREE.Mesh[], mouths: [] as THREE.Mesh[] }; private jets: { o: THREE.Mesh; yaw: { value: number }; arm: THREE.Object3D; sp: ReturnType<Ch4Fx['splash']> }[] = []; private beam: THREE.ShaderMaterial | null = null; private job: Promise<unknown> | null = null; private potSh: THREE.Mesh | null = null; private pond: THREE.ShaderMaterial | null = null; private wet: THREE.Vector3[] = []; private bedB = { value: 1 }; private bedBase: THREE.Mesh | null = null; private mud: ReturnType<Ch4Fx['mud']> | null = null; private surge: ReturnType<Ch4Fx['surge']> | null = null; /** 环境和人物模型都到齐了（幕布揭开） */ loaded = false;
   constructor(private P: Ch4Play, private base: string) {}
 
   private cover(on: boolean) {
-    if (on) { const d = document.createElement('div'); d.id = 'ch4veil'; d.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 36%,#fff3c4,#cfe6b8 48%,#7fae86);transition:opacity .8s;font:700 22px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#2f5a3a;text-align:center'; d.innerHTML = '<div>🌱<br>温室里的植物正在长……</div>'; document.body.appendChild(d); this.veil = d; setTimeout(() => this.cover(false), 45000); }
-    else if (this.veil) { const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
+    if (on) { this.veil = veil('ch4veil', '温室里的植物正在长……', 'house'); this.veilT = window.setTimeout(() => this.cover(false), 45000); }
+    else if (this.veil) { clearTimeout(this.veilT); const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
   }
   private async load() {
     const P = this.P, sh = P.sh, Q = (window as any).__qhd; this.cover(true);

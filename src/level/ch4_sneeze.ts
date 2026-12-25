@@ -19,7 +19,10 @@ export class Sneeze {
   win(easy: boolean) { return easy ? 1 : 0.6; }
   tick(dt: number, easy: boolean) { this.t += dt; const P = this.peak(easy), w = this.win(easy); if (this.t - dt <= P + w && this.t > P + w) this.burst(0.35, false); if (this.t > P + w + 1.1) this.t = 0; }
   judge(easy: boolean): 'early' | 'ok' | 'late' { const d = this.t - this.peak(easy), w = this.win(easy); return d < -w ? 'early' : d > w ? 'late' : 'ok'; }
-  label(easy: boolean): [string, number] { const p = this.peak(easy), w = this.win(easy), t = this.t; return t < p * 0.4 ? ['阿……', t / p] : t < p - w ? ['阿————', t / p] : t <= p + w ? ['嚏！现在按 F 挠它', 1] : ['（花在歇气，等它再鼓起来）', 0]; }
+  /** 鼓到最大了：就是现在挠 */
+  now(easy: boolean) { return Math.abs(this.t - this.peak(easy)) <= this.win(easy); }
+  /** 上面的横条：文字、进度、谁、按哪个键、是不是现在 */
+  label(easy: boolean): [string, number, null, string, boolean] { const p = this.peak(easy), w = this.win(easy), t = this.t; return t < p * 0.4 ? ['花在鼓气：阿……', t / p, null, 'F', false] : t < p - w ? ['花在鼓气：阿————', t / p, null, 'F', false] : t <= p + w ? ['嚏！现在挠它！', 1, null, 'F', true] : ['花在歇气，等一等', 0, null, 'F', false]; }
   burst(k = 1, reset = true) { this.puff = 0; this.big = k; if (reset) this.t = -0.6; }
   anim(dt: number, easy = false) {
     const p = this.peak(easy), w = this.win(easy), t = this.t, bump = (x: number) => Math.max(0, Math.sin(Math.min(1, Math.max(0, x)) * Math.PI)); let k = t < p * 0.4 ? 0.35 * bump(t / (p * 0.4)) : t < p - w ? 0.12 + 0.5 * bump((t - p * 0.4) / (p * 0.6 - w)) : t <= p + w ? 1 : 0; this.puff += dt;

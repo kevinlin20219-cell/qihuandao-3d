@@ -1,6 +1,7 @@
 // 第四章：存档结构、玩法分段的接口。各段（门口 / 排水 / 水阀 / 种子 / 喷嚏花 / 机器人）各写一个文件，都实现 Part，由 chapter4_play.ts 按阶段调用。
 import type { CharId } from '../data/characters';
 import type { XZ } from './ch4_layout';
+import type { Task } from '../ui2/ui2';
 
 export type Ch4Stage = 'gate' | 'flood' | 'drain' | 'level' | 'valves' | 'seed' | 'plant' | 'flower' | 'robot' | 'sing' | 'done';
 export const ORDER: Ch4Stage[] = ['gate', 'flood', 'drain', 'level', 'valves', 'seed', 'plant', 'flower', 'robot', 'sing', 'done'];
@@ -32,7 +33,9 @@ export interface Part {
   /** 只在自己的阶段调 */
   update(dt: number, t: number): void;
   e?(): boolean; q?(): boolean; f?(): boolean; g?(): boolean;
-  step(): Step; target(st: Step): XZ | null; objective(st: Step): string;
+  step(): Step; target(st: Step): XZ | null; task(st: Step): Task;
+  /** 现在按 F 就有用（按键条上的 F 亮起来） */
+  fNow?(): boolean;
   keys?(k: [string, string][]): void;
   /** 屏幕角落：另一队现在在干什么 */
   other?(t: Team): string | null;

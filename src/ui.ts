@@ -90,8 +90,11 @@ export class UI {
 
   /** 新样式的限时条 */
   timed(who: CharId | null, text: string | null, frac: number, sec: number) { V2.hold(who, text, frac, sec); }
+  /** 新样式的进度条（没有秒数）；now = 现在就按 key */
+  gauge(who: CharId | null, text: string | null, frac = 0, key = '', now = false) { V2.gauge(who, text, frac, key, now); }
   /** 持续机关的进度条（屏幕上方中间）；text = null 时隐藏 */
   hold(text: string | null, frac: number) {
+    if (this.v2) { V2.gauge(null, text, frac); return; }
     let el = document.getElementById('holdbar');
     if (!el) {
       el = document.createElement('div'); el.id = 'holdbar';

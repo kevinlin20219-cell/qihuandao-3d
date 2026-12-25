@@ -2,6 +2,7 @@
 import type * as THREE from 'three';
 import type { CharId } from '../data/characters';
 import type { Actor } from '../actor';
+import type { Task } from '../ui2/ui2';
 import type { Seat, XZ } from './ch3_layout';
 import { FRESH_SIDE, type SideSave } from './ch3_side';
 
@@ -34,7 +35,7 @@ export interface Part {
   /** 接管移动（划船）：返回 true 就不走平常的走路 */
   drive?(dt: number, t: number, locked: boolean): boolean;
   e?(): boolean; q?(): boolean; f?(): boolean; g?(): boolean;
-  step(): Step; target(st: Step): XZ | null; objective(st: Step): string;
+  step(): Step; target(st: Step): XZ | null; task(st: Step): Task;
   keys?(k: [string, string][]): void;
   /** 掉进水里后回到哪里（局部坐标）；不管就返回 null */
   safe?(a: Actor): XZ | null;

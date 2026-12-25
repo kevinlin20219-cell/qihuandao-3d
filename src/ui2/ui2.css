@@ -308,3 +308,79 @@ body.ui2 #qdim{position:fixed;inset:0;z-index:22;background:rgba(9,32,26,.42);op
 body.ui2.panel #qdim{opacity:1}
 body.ui2.panel :is(#party,#leaves,#keys,#objective,.qtools,#sndBtn,#bag){visibility:hidden}
 body.ui2.panel #say{z-index:61;bottom:calc(16px*var(--u))}
+
+/* ---------- 第三、四章用到的（12-25） ---------- */
+/* 进度条：没有秒数；轮到按键时整条变红，右边亮出键帽 */
+#hold2.gg{width:max-content;min-width:calc(330px*var(--u));max-width:92vw}
+#hold2.gg .s{min-width:0}
+#hold2.gg .s:empty{display:none}
+#hold2.gg .bar i{background:var(--leaf2);transition:none}
+#hold2.gg .bar{background:#dfe6cc;border-color:var(--leaf3)}
+#hold2 .s kbd{font-size:calc(28px*var(--u));color:var(--soft);border-width:2px;border-bottom-width:calc(7px*var(--u))}
+#hold2.gg.now{color:var(--go3)}
+#hold2.gg.now .bar{background:#f7d9cc;border-color:var(--go3)} #hold2.gg.now .bar i{background:var(--go)}
+#hold2.gg.now .s kbd{background:var(--go);color:#fff;border-color:var(--go3);animation:cdkey .3s ease-in-out infinite alternate}
+/* 任务卡下面一条：另一小队在干什么 */
+#objective .sd2{display:flex;align-items:center;gap:.35em;margin-top:.55em;padding-top:.45em;border-top:2.5px dashed #d8c796;font-size:var(--t4);color:var(--soft)}
+#objective .sd2 span{font-weight:700;color:var(--river3);margin-right:.15em}
+#objective .sd2 .ava{width:1.75em;height:1.75em;border-width:2px;margin-left:-.45em}
+#objective .sd2 span+.ava{margin-left:0}
+#objective .sd2 em{font-style:normal;margin-left:.2em;max-width:13em}
+/* 实验面板：大图 + 一排选项；并排比一比 */
+.qpanel .fig.big svg{max-width:calc(400px*var(--u));margin:0 auto}
+.qpanel .cards.tx{grid-template-columns:repeat(var(--n,3),1fr)}
+body.ui2 .qpanel .cards.tx button{align-content:center;min-height:calc(64px*var(--u));padding:calc(8px*var(--u)) calc(10px*var(--u)) calc(8px*var(--u)) calc(40px*var(--u))}
+body.ui2 .qpanel .cards.tx button.on{background:#ffe9a4;color:var(--deep);box-shadow:0 0 0 3px var(--sun3),0 4px 0 1px #b4bca4}
+.qpanel .cards.tx .tk1{position:absolute;right:calc(-6px*var(--u));top:calc(-8px*var(--u));width:1.6em;height:1.6em;border-radius:50%;background:var(--leaf2);color:#fff;border:3px solid var(--cut);display:grid;place-items:center;box-sizing:border-box}
+.qpanel .trio{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:calc(10px*var(--u));margin:0 0 calc(16px*var(--u))}
+.qpanel .trio>div{background:#fff;border-radius:15px 12px 16px 13px;padding:calc(8px*var(--u));font:400 var(--t4)/1.35 var(--f);text-align:center;color:var(--deep)}
+.qpanel .trio svg{display:block;width:100%;height:auto;margin-bottom:.3em}
+.qpanel .trio svg text{display:none}
+/* 排座位、放箭头 */
+.qpanel .crew{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(10px*var(--u));margin:0 0 calc(12px*var(--u))}
+body.ui2 .qpanel .crew button{position:relative;display:grid;justify-items:center;align-content:start;gap:.15em;padding:calc(9px*var(--u)) calc(6px*var(--u));background:#fff;color:var(--deep);box-shadow:0 0 0 2px #c9cfb8,0 4px 0 1px #b4bca4;text-align:center}
+body.ui2 .qpanel .crew button:hover{background:#fff4cf}
+body.ui2 .qpanel .crew button.on{background:var(--sun2);box-shadow:0 0 0 3px var(--sun3),0 4px 0 1px #b4bca4}
+.qpanel .crew .ava{width:calc(52px*var(--u));height:calc(52px*var(--u))}
+.qpanel .crew small{font:400 var(--t4)/1.3 var(--f);color:var(--soft)}
+body.ui2 .qpanel .crew button.on small{color:#5d3e00}
+.qpanel .crew .no{width:calc(52px*var(--u));height:calc(52px*var(--u));border-radius:50%;border:3px dashed #aab694;box-sizing:border-box}
+.qpanel .two{display:flex;gap:calc(16px*var(--u));align-items:center;margin:0 0 calc(12px*var(--u))}
+.qpanel .two>.fig{flex:1 1 56%;margin:0}
+.qpanel .fk{display:grid;gap:calc(6px*var(--u))}
+.qpanel .fk>div{display:flex;align-items:center;gap:calc(6px*var(--u));font-weight:700}
+.qpanel .fk>div>b{width:1.6em;height:1.6em;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-size:var(--t4);flex:none}
+body.ui2 .qpanel .fk button{min-height:calc(36px*var(--u));padding:calc(3px*var(--u)) calc(11px*var(--u));background:#fff;color:var(--deep);box-shadow:0 0 0 2px #c9cfb8,0 3px 0 1px #b4bca4}
+body.ui2 .qpanel .fk button.on{background:var(--leaf2);color:#fff;box-shadow:0 0 0 2px var(--leaf3)}
+/* 笔记里的收集页 */
+.qpanel .col{display:flex;gap:calc(12px*var(--u));align-items:center;margin:0 0 calc(12px*var(--u))}
+.qpanel .col>svg{width:calc(48px*var(--u));height:calc(40px*var(--u));flex:none}
+.qpanel .col b{font-weight:700;color:var(--leaf3)}
+.qpanel .col .pp2{display:inline-flex;gap:.3em;margin-left:.5em;vertical-align:-.1em}
+.qpanel .col .pp2 i{width:1em;height:1em;border-radius:50%;background:#fff;border:2px solid #9db3a4;box-sizing:border-box}
+.qpanel .col .pp2 i.on{background:var(--sun2);border-color:var(--sun3)}
+.qpanel .col div div{font-size:var(--t4);color:var(--soft)}
+.qpanel .jp{display:grid;grid-template-columns:1fr 1fr;gap:0 calc(12px*var(--u))}
+.qpanel .five.n6{gap:calc(10px*var(--u))}.qpanel .five.n6 .ava{width:calc(80px*var(--u));height:calc(80px*var(--u))}
+.qpanel .five.n8{gap:calc(9px*var(--u))}.qpanel .five.n8 .ava{width:calc(61px*var(--u));height:calc(61px*var(--u));border-width:4px}
+.qpanel .five .lf.bg{border-radius:50%;background:var(--river);color:#fff;display:grid;place-items:center;transform:none;box-shadow:0 2px 0 var(--river3)}
+.qpanel .five .lf.bg .ico{font-size:calc(19px*var(--u));--id:var(--river)}
+/* 进章的幕：各章自己的底色，字和跳动的叶子一样 */
+.qveil.night{background:radial-gradient(circle at 50% 40%,#2c4a78,#14264a 65%,#0a1430)!important;color:#ffe9b0!important}
+.qveil.house{background:radial-gradient(circle at 50% 36%,#fff3c4,#cfe6b8 48%,#7fae86)!important;color:#1b5433!important}
+body.ui2 .qpanel .crew .ava,body.ui2 .qpanel .seats .ava{border-width:3px}
+.qpanel .seats{flex:1 1 44%;display:grid;grid-template-columns:1fr 1fr;gap:calc(9px*var(--u))}
+body.ui2 .qpanel .seats button{display:grid;justify-items:center;gap:.1em;padding:calc(6px*var(--u));background:#fff;color:var(--deep);box-shadow:0 0 0 2px #c9cfb8,0 4px 0 1px #b4bca4}
+body.ui2 .qpanel .seats button:hover{background:#fff4cf}
+body.ui2 .qpanel .seats button.has{background:#e6f3dc;box-shadow:0 0 0 3px var(--leaf2),0 4px 0 1px var(--leaf3)}
+.qpanel .seats .ava,.qpanel .seats .no{width:calc(46px*var(--u));height:calc(46px*var(--u))}
+.qpanel .seats .no{border-radius:50%;border:3px dashed #aab694;box-sizing:border-box}
+.qpanel .seats small{font:700 var(--t4)/1.3 var(--f)}
+.qpanel .arw{width:1em;height:1em;flex:none}
+.qpanel .nt2{font-size:var(--t4);color:var(--soft)}
+.qpanel .fig.ask svg{max-width:calc(300px*var(--u));margin:0 auto}
+/* 要停下来的时候（北北换气）：条变成青色斜纹，和「往前爬」的绿色分开 */
+#hold2.gg.rest{color:var(--river3)}
+#hold2.gg.rest .bar{background:#cfe3e2;border-color:var(--river3)} #hold2.gg.rest .bar i{background:repeating-linear-gradient(115deg,var(--river) 0 9px,#6fb6c4 9px 18px)}
+.qpanel .fig.big svg{max-height:calc(226px*var(--u))}
+body.ui2.panel #hold2,body.ui2:has(.qveil) :is(.qtools,#hold2){visibility:hidden}

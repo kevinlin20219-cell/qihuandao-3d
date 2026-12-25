@@ -1,5 +1,7 @@
 // W5：实验一（水往哪边流）→ 上下排水阀。第一轮只练「一起转」；第二轮要先选水往哪里去：水位尺只有上面看得见，转盘只有下面够得着。
 import * as THREE from 'three';
+import type { Task } from '../ui2/ui2';
+import { seen } from '../ui2/chapter_ui';
 import type { CharId } from '../data/characters';
 import type { Ch4Play } from './chapter4_play';
 import { DIAL, GAUGE, PONDS, TABLE1, UP_Y, VALVE_D, VALVE_D_ST, VALVE_U, VALVE_U_ST, WATER, type XZ } from './ch4_layout';
@@ -28,13 +30,13 @@ export class Valves implements Part {
   update(dt: number) { if (this.back > 0) { this.back -= dt; if (this.back <= 0) this.P.sh.setWater(WATER[2]); } }
   private ready() { const P = this.P; return P.manned('tangtuan') && LOW.every((id) => P.manned(id)); }
   private gaugePanel() {
-    const P = this.P, u = 150, X = [60, 170, 290], W = [16, 46, 96]; this.seen = true; P.progress();
-    P.panel('水位尺', `<p>${P.g.active === 'jiaxun' ? '甲寻：「绿线是温室里的水面。三个地方的水面，看高低就行。」' : '三个地方现在的水面有多高。绿线是温室里的水面。'}</p><div style="text-align:center"><svg viewBox="0 0 380 200" width="100%" style="max-width:480px">${PONDS.map((n, i) => { const h = LEVELS[i] * u; return `<rect x="${X[i] - W[i] / 2}" y="${170 - h}" width="${W[i]}" height="${h}" fill="#6fb6d6"/><path d="M${X[i] - W[i] / 2} ${i === 0 ? 14 : 60} V170 H${X[i] + W[i] / 2} V${i === 0 ? 14 : 60}" fill="none" stroke="#4a5a60" stroke-width="3"/><text x="${X[i]}" y="190" font-size="14" text-anchor="middle" fill="#24382b">${n}</text>`; }).join('')}<path d="M10 ${170 - HERE * u} H370" stroke="#3a9a4a" stroke-width="3" stroke-dasharray="8 5"/><text x="12" y="${164 - HERE * u}" font-size="12" fill="#2a7a3a">温室的水面</text></svg></div><p>${P.s.round ? '转盘在下面，要下面的人去转。' : ''}</p><p><button data-a="close">知道了</button></p>`, { close: () => P.closePanel() });
+    const P = this.P, u = 150, X = [70, 190, 310], W = [18, 50, 100]; this.seen = true; P.progress();
+    P.panel('水位尺', `<p class="q">哪个地方的水面最低？</p><div class="fig"><svg viewBox="0 0 380 204">${PONDS.map((n, i) => { const h = LEVELS[i] * u; return `<rect x="${X[i] - W[i] / 2}" y="${170 - h}" width="${W[i]}" height="${h}" fill="#6fb6d6"/><path d="M${X[i] - W[i] / 2} ${170 - h}h${W[i]}" stroke="#1f8699" stroke-width="4"/><path d="M${X[i] - W[i] / 2} ${i === 0 ? 14 : 60} V170 H${X[i] + W[i] / 2} V${i === 0 ? 14 : 60}" fill="none" stroke="#4a5a60" stroke-width="3"/><text x="${X[i]}" y="194" font-size="16" font-weight="700" text-anchor="middle" fill="#14342a">${n}</text>`; }).join('')}<path d="M10 ${170 - HERE * u} H370" stroke="#2f7a40" stroke-width="4" stroke-dasharray="9 6"/></svg></div>${seen('绿线是温室里的水面。只看高低，不看水多水少。')}<div class="row end"><button data-a="close">知道了</button></div>`, { close: () => P.closePanel() });
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active;
     if (s.stage === 'level') {
-      if (P.dist(TABLE1) < 2.2) { P.g.ui.clearLines(); levelTest(P, (i) => this.fill([0.66, 0.42, 0.45][i], [0.3, 0.46, 0.45][i]), () => { this.fill(0.4, 0.4); P.goto('valves'); P.now('jiaxun', '我懂了！外面那个水池的水面和我们一样高，所以不流。', 3); P.then('hanhan', '要让水去水面更低的地方。上面和下面各有一个大阀门，得一起转才行。', 3.4); P.then('hanhan', '汤团转上面的，北北和欧弟转下面的。站好了我来喊口令（按 F）。', 3.4); }); return true; }
+      if (P.dist(TABLE1) < 2.2) { P.g.ui.clearLines(); levelTest(P, (i) => this.fill([0.66, 0.42, 0.45][i], [0.3, 0.46, 0.45][i]), () => { this.fill(0.4, 0.4); P.goto('valves'); P.now('jiaxun', '我懂了！外面的水面和我们一样高，所以不流。', 3); P.then('hanhan', '水要去水面更低的地方。上面下面各有一个阀门，要一起转。', 3.4); P.then('hanhan', '汤团转上面的，北北和欧弟转下面的。站好了我来喊口令。', 3.4); }); return true; }
       if (P.dist(VALVE_U) < 2 || P.dist(VALVE_D) < 2.2) { P.now(w, '先弄明白水为什么不流，再来转阀门。', 2.2); P.err(); return true; } return false;
     }
     const du = P.dist(VALVE_U), dg = P.dist(GAUGE), dd = P.dist(VALVE_D), dl = P.dist(DIAL), m = Math.min(du, dg, dd, dl); if (m > 2.3) return false;
@@ -46,21 +48,21 @@ export class Valves implements Part {
       if (P.posts.has(other)) P.now(w, '我们两个加起来，正好和汤团一样重！', 2.2); else P.now(w, w === 'beibei' ? '我一个人转不动。欧弟，你也来！' : '嘿——转不动！北北，一起来！', 2.2); return true;
     }
     if (!s.round) { P.now(w, '一个三向转盘，锈住了，转不动。', 2); return true; }
-    s.pond = (s.pond + 1) % 3; P.save(); P.now(w, `现在指着：${PONDS[s.pond]}。${this.seen ? '' : '水往哪里去才对呢？从这里看不见它们的水面……'}`, 2.4); return true;
+    s.pond = (s.pond + 1) % 3; P.save(); P.now(w, `转盘指着${PONDS[s.pond]}。${this.seen ? '' : '从这里看不见那边的水面……'}`, 2.4); return true;
   }
   f() {
     const P = this.P, s = P.s; if (s.stage !== 'valves') return false;
-    if (P.g.active !== 'hanhan') { P.now(P.g.active, P.team === 'up' ? '一起动手的口令，得涵涵来喊（按 2 换涵涵）。' : '一起动手的口令，得上面的涵涵来喊（按 G 换到上面）。', 2.4); P.err(); return true; }
+    if (P.g.active !== 'hanhan') { P.now(P.g.active, P.team === 'up' ? '口令要涵涵来喊，换她吧。' : '口令要涵涵来喊，她在上面，按 G 换过去。', 2.4); P.err(); return true; }
     if (!this.ready()) { P.now('hanhan', P.manned('tangtuan') ? '下面还没站好：北北和欧弟都要抓住阀门。' : '汤团还没抓住上面的阀门。', 2.4); P.err(); return true; }
     if (P.s.round && !this.seen && !s.vfails) P.then('hanhan', '转盘现在指着' + PONDS[s.pond] + '，试试看！', 1.4);
-    P.call(['三——', '二——', '转！'], this.easy ? 1 : 0.6, () => this.turned(), (early) => { s.vfails++; P.save(); P.err(); P.now('hanhan', s.vfails === 3 ? '我喊慢一点，大家听清楚。再来！' : early ? '早了一点，阀门弹回来了。再来一次！' : '慢了一点，阀门弹回来了。再来一次！', 2.4); }); return true;
+    P.call(['3', '2', '转'], this.easy ? 1.1 : 0.8, () => this.turned(), (early) => { s.vfails++; P.save(); P.err(); P.now('hanhan', s.vfails === 3 ? '我喊慢一点，大家听清楚。再来！' : early ? '早了一点，阀门弹回来了。再来一次！' : '慢了一点，阀门弹回来了。再来一次！', 2.4); }); return true;
   }
   private turned() {
     const P = this.P, s = P.s; this.spin = 1.2; P.progress();
-    if (!s.round) { s.round = 1; s.vfails = 0; P.save(); P.sh.setWater(WATER[2]); P.now('hanhan', '转动了！水退下去一半！', 2.2); P.then('beibei', '水里露出来一个转盘，有三根管子，能选水往哪里流。', 3); P.then('jiaxun', '上面这边有水位尺，看得见三个地方的水面。', 2.8); P.then('hanhan', '甲寻看尺子，下面的人转转盘。选好了我再喊。', 2.8); return; }
-    if (s.pond === 2) { P.sh.setWater(WATER[3]); P.goto('seed'); P.sh.gates.seed.setOpen(true); P.clearPosts(); P.now('tangtuan', '哗——！水全流走了！', 2.2); P.then('jiaxun', '水窖里水那么多，水面却最低。看水面高低就对了！', 3); P.then('oudi', '那边的门开了！里面全是小抽屉！', 2.4); return; }
+    if (!s.round) { s.round = 1; s.vfails = 0; P.save(); P.sh.setWater(WATER[2]); P.now('hanhan', '转动了！水退下去一半！', 2.2); P.then('beibei', '水里露出一个转盘，能选水往哪里流。', 3); P.then('jiaxun', '上面有水位尺，看得见三个地方的水面。', 2.8); P.then('hanhan', '甲寻看尺子，下面的人转转盘。选好了我再喊。', 2.8); return; }
+    if (s.pond === 2) { P.sh.setWater(WATER[3]); P.goto('seed'); P.sh.gates.seed.setOpen(true); P.clearPosts(); P.now('tangtuan', '哗——！水全流走了！', 2.2); P.then('jiaxun', '水窖里水很多，水面却最低。看高低就对了！', 3); P.then('oudi', '那边的门开了！里面全是小抽屉！', 2.4); return; }
     s.vfails++; P.save(); P.err();
-    if (s.pond === 0) { P.sh.setWater(WATER[2] + 0.07); this.back = 2.6; P.now('jiashuo', '呀！水反而流进来了！', 1.8); P.then('jiaxun', '高水塔里水很少，可是它的水面比我们高。再看看水位尺。', 3); } else { P.now('beibei', '一动也不动……', 1.8); P.then('jiaxun', '门前水池的水面和我们一样高，所以不流。再看看水位尺。', 3); }
+    if (s.pond === 0) { P.sh.setWater(WATER[2] + 0.07); this.back = 2.6; P.now('jiashuo', '呀！水反而流进来了！', 1.8); P.then('jiaxun', '高水塔水很少，可是水面比我们高。再看看水位尺。', 3); } else { P.now('beibei', '一动也不动……', 1.8); P.then('jiaxun', '门前水池和我们一样高，所以不流。再看看水位尺。', 3); }
   }
   anim(dt: number) {
     this.spin = Math.max(0, this.spin - dt); if (this.spin > 0) { this.wu.rotation.order = 'YXZ'; this.wu.rotation.z += dt * 2.6; this.wd.rotation.z -= dt * 2.6; }
@@ -68,7 +70,15 @@ export class Valves implements Part {
   }
   step(): Step { const P = this.P, s = P.s; if (s.stage === 'level') return 'level'; if (s.round && !this.seen) return 'gauge'; if (s.round && s.pond !== 2) return 'dial'; return this.ready() ? 'call' : 'man'; }
   target(st: Step): XZ | null { return st === 'level' ? TABLE1 : st === 'gauge' ? GAUGE : st === 'dial' ? DIAL : st === 'man' ? (this.P.manned('tangtuan') ? VALVE_D : VALVE_U) : null; }
-  objective(st: Step) { const n = ['tangtuan', ...LOW].filter((id) => this.P.manned(id as CharId)).length; return { level: '水为什么停了：到木桌旁试试两个水罐', man: `一起转阀门：上面汤团，下面北北和欧弟（${n}/3 人站好）`, call: '一起转阀门：涵涵喊口令，喊到「转」按 F', gauge: '水往哪里流：上面的水位尺看得见三个地方的水面', dial: `水往哪里流：下面的转盘现在指着「${PONDS[this.P.s.pond]}」` }[st as 'man'] ?? ''; }
-  keys(k: [string, string][]) { const P = this.P; k.push(['E', P.s.stage === 'level' ? '看一看' : P.team === 'up' ? '抓阀门 / 看水位尺' : '抓阀门 / 转转盘']); if (P.s.stage === 'valves' && P.g.active === 'hanhan') k.push(['F', '喊口令']); }
-  other(t: Team) { const P = this.P; if (P.s.stage !== 'valves') return null; if (t === 'up') return P.manned('tangtuan') ? '汤团抓着上面的阀门' : '上面的阀门还没人抓'; const n = LOW.filter((id) => P.manned(id)).length; return `下面的阀门 ${n}/2 人${P.s.round ? '，转盘指着' + PONDS[P.s.pond] : ''}`; }
+  task(st: Step): Task {
+    const P = this.P, m = (id: CharId) => P.manned(id), L: Task['list'] = [{ done: m('tangtuan'), who: 'tangtuan', text: '汤团抓住上面的阀门' }, { done: m('beibei'), who: 'beibei', text: '北北抓住下面的阀门' }, { done: m('oudi'), who: 'oudi', text: '欧弟抓住下面的阀门' }], go = '走到黄色大轮子旁，按 [E]';
+    return ({ level: { title: '水为什么不流了？', tip: P.on('down', '走到木桌旁按 [E]，做实验') }, man: { title: '一起转阀门', list: L, tip: !m('tangtuan') ? P.next('tangtuan', go) : P.team === 'down' && LOW.includes(P.g.active) && !m(P.g.active) ? go : P.next(m('beibei') ? 'oudi' : 'beibei', go) }, call: { title: '一起转阀门', list: L, tip: P.next('hanhan', '都好了！按 [F] 喊口令') },
+      gauge: { title: '水往哪里流？', tip: P.next('jiaxun', '走到墙上的水位尺旁，按 [E]') }, dial: { title: '水往哪里流？', tip: P.on('down', '到转盘旁按 [E]，选水面最低的') } } as Partial<Record<Step, Task>>)[st] ?? { title: '一起转阀门' };
+  }
+  keys(k: [string, string][]) {
+    const P = this.P, s = P.s, w = P.g.active; if (s.stage === 'level') { if (P.dist(TABLE1) < 2.2) k.push(['E', '做实验']); else if (P.dist(VALVE_U) < 2 || P.dist(VALVE_D) < 2.2) k.push(['E', '看看阀门']); return; }
+    const du = P.dist(VALVE_U), dg = P.dist(GAUGE), dd = P.dist(VALVE_D), dl = P.dist(DIAL), m = Math.min(du, dg, dd, dl);
+    if (m <= 2.3 && !P.posts.has(w)) k.push(['E', m === du ? (w === 'tangtuan' ? '抓住阀门' : '看看阀门') : m === dg ? '看水位尺' : m === dd ? (LOW.includes(w) ? '抓住阀门' : '看看阀门') : s.round ? '转转盘' : '看看转盘']); if (w === 'hanhan') k.push(['F', '喊口令']);
+  }
+  other(t: Team) { const P = this.P; if (P.s.stage !== 'valves') return null; if (t === 'up') return P.manned('tangtuan') ? '汤团抓着阀门' : '阀门还没人抓'; const n = LOW.filter((id) => P.manned(id)).length; return P.s.round ? `转盘指着${PONDS[P.s.pond]}` : n === 2 ? '两个人都抓住阀门了' : n ? '还差一个人抓阀门' : '阀门那里还没有人'; }
 }

@@ -1,6 +1,7 @@
 // W7：喷嚏花弹射。欧弟被花意外弹上去 → 大家第一次认真听他的怪主意 → 一个站花上、一个挠，把人弹上去 → 剩下最后一个人没人帮他挠：换到上面，让欧弟一脚把球踢到花上。
 // 用户定：这是会合的唯一办法；失败 3 次自动放宽，保证过得去。
 import * as THREE from 'three';
+import type { Task } from '../ui2/ui2';
 import { CHARS, type CharId } from '../data/characters';
 import type { Ch4Play } from './chapter4_play';
 import { FLOWERS, LAND, OUT, UP_Y, type XZ } from './ch4_layout';
@@ -39,7 +40,7 @@ export class Flower implements Part {
     if (!last) P.setSquad(this.left.filter((x) => x !== id), this.left.find((x) => x !== id)!); this.going = true;
     P.fly(id, this.spot(), 1.8, 2.6, () => {
       this.going = false; P.s.up.push(id); P.s.ffails = 0; P.save(); P.progress(); if (last) { this.together(id); return; }
-      P.now(id, id === 'jiashuo' ? '哇啊——！我飞起来啦！' : '……呼。原来飞起来是这样的。', 2); if (id === 'jiashuo') P.then('jiaxun', '接住你了。下次先跟我说一声！', 2.2); const r = this.left[0]; P.then(r, r === 'jiashuo' ? '那……我呢？没有人帮我挠了。' : '下面只剩我一个人了……没有人帮我挠。', 2.8); P.then('hanhan', '别急，我们一起想办法。上面有谁够得着那朵花？', 2.8);
+      P.now(id, id === 'jiashuo' ? '哇啊——！我飞起来啦！' : '……呼。原来飞起来是这样的。', 2); if (id === 'jiashuo') P.then('jiaxun', '接住你了。下次先跟我说一声！', 2.2); const r = this.left[0]; P.then(r, r === 'jiashuo' ? '那……我呢？没有人帮我挠了。' : '下面只剩我一个人了……没有人帮我挠。', 2.8); P.then('hanhan', '别急，一起想办法。上面谁够得着花？', 2.8);
     });
   }
   private together(id: CharId) {
@@ -48,13 +49,13 @@ export class Flower implements Part {
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (this.going || !s.up.length || P.team !== 'down') return false; const k = this.near(); if (k < 0) return false;
-    if (this.rider) { if (this.rider.id === w) { P.pins.delete(w); this.stepDown(w); P.now(w, '我先下来。', 1.2); } else P.now(w, `${CHARS[this.rider.id].name}站好了。等花鼓到最大，按 F 挠它！`, 2.2); return true; }
-    this.rider = { id: w, k }; P.pins.set(w, { p: P.W(FLOWERS[k][0], FLOWERS[k][1], this.flowers[k].top), yaw: Math.PI }); P.progress(); P.now(w, '我站好了！软软的……', 1.6); if (this.left.length > 1) { const o = this.left.find((x) => x !== w)!; P.then('oudi', `换${CHARS[o].name}（按 ${P.g.squad.indexOf(o) + 1}），等花鼓到最大按 F 挠它！`, 2.8); } return true;
+    if (this.rider) { if (this.rider.id === w) { P.pins.delete(w); this.stepDown(w); P.now(w, '我先下来。', 1.2); } else P.now(w, `${CHARS[this.rider.id].name}站好了。花鼓到最大，就按 F 挠它！`, 2.2); return true; }
+    this.rider = { id: w, k }; P.pins.set(w, { p: P.W(FLOWERS[k][0], FLOWERS[k][1], this.flowers[k].top), yaw: Math.PI }); P.progress(); P.now(w, '我站好了！软软的……', 1.6); if (this.left.length > 1) { const o = this.left.find((x) => x !== w)!; P.then('oudi', `换${CHARS[o].name}来，等花鼓到最大再挠它！`, 2.8); } return true;
   }
   f() {
     const P = this.P, w = P.g.active; if (this.going || !P.s.up.length) return false; const R = this.rider;
-    if (P.team === 'up') { P.now(w, w === 'oudi' ? '在上面挠不到……但是我的球踢得到（按 Q）！' : '在上面够不着花。', 2.2); P.err(); return true; }
-    if (!R) { P.now(w, '先要有人站到花上（按 E）。', 1.8); return true; } if (R.id === w) { P.now(w, this.left.length > 1 ? '我站在花上，自己挠不到花心。换个人来挠！' : '我自己挠不到花心……谁能帮帮我？', 2.4); P.err(); return true; }
+    if (P.team === 'up') { P.now(w, w === 'oudi' ? '在上面挠不到……按 Q，我的球踢得到！' : '在上面够不着花。', 2.2); P.err(); return true; }
+    if (!R) { P.now(w, '先按 E，让一个人站到花上。', 1.8); return true; } if (R.id === w) { P.now(w, this.left.length > 1 ? '我站在花上，自己挠不到花心。换个人来挠！' : '我自己挠不到花心……谁能帮帮我？', 2.4); P.err(); return true; }
     if (P.dist(FLOWERS[R.k]) > 3) { P.now(w, '走到花旁边，才挠得到它。', 1.8); return true; }
     const r = this.flowers[R.k].judge(this.easy); if (r === 'ok') { this.launch(R.k); return true; }
     P.s.ffails++; P.save(); P.err(); this.flowers[R.k].burst(0.3); P.now(R.id, P.s.ffails === 3 ? '哎哟。……它鼓得慢一点了，再来！' : r === 'early' ? '哎哟，只颠了一下。早了一点！' : '哎哟，只颠了一下。晚了一点！', 2); return true;
@@ -65,13 +66,17 @@ export class Flower implements Part {
     P.now('oudi', this.rider ? '看我的——接球！' : '看我的！', 1.4); P.ball.kick(new THREE.Vector3(f[0], this.flowers[k].top, f[1] - (this.rider ? 0.4 : 0)), 1, 1.6, () => {
       this.going = false; const R = this.rider; const home = () => P.ball.kick(new THREE.Vector3(LAND[0] + 1.6, UP_Y + 0.17, LAND[1] + 0.6), 1, 2, () => P.ball.foot());
       if (R && last) { home(); this.launch(k); return; } this.flowers[k].burst(0.5); home();
-      if (R) { P.now(R.id, '哎哟！……还是让下面的人来挠吧，看得更准。', 2.4); return; } P.now('oudi', '花打喷嚏了！可是花上没有人。', 2.2); if (last) P.then(this.left[0], '等等，我先站上去！（按 G 换到下面，走到花旁按 E）', 2.8); P.err();
+      if (R) { P.now(R.id, '哎哟！……还是让下面的人来挠吧，看得更准。', 2.4); return; } P.now('oudi', '花打喷嚏了！可是花上没有人。', 2.2); if (last) P.then(this.left[0], '等等，按 G 换到我这里，我先站上去！', 2.8); P.err();
     }); return true;
   }
   anim(dt: number) { this.flowers.forEach((f) => f.anim(dt, this.easy)); }
   step(): Step { const P = this.P, s = P.s; return !s.up.length ? 'idea' : !this.rider ? 'ride' : this.left.length > 1 ? 'tickle' : 'last'; }
   target(): XZ | null { return FLOWERS[this.rider?.k ?? 0]; }
-  objective(st: Step) { const n = this.P.s.up.length; return { idea: '会合：楼梯断了，去看看那边的大喷嚏花', ride: `会合（${n}/3 人上来了）：一个人站到花上`, tickle: `会合（${n}/3 人上来了）：另一个人等花鼓到最大时挠它`, last: `会合（${n}/3 人上来了）：最后一个人，谁来帮他挠花？` }[st as 'idea'] ?? ''; }
-  keys(k: [string, string][]) { const P = this.P; if (!P.s.up.length) return; if (P.team === 'down') { k.push(['E', this.rider?.id === P.g.active ? '下来' : '站到花上']); if (this.rider && this.rider.id !== P.g.active) k.push(['F', '挠花']); } else if (P.g.active === 'oudi') k.push(['Q', '踢球']); }
-  other(t: Team) { const P = this.P; if (!P.s.up.length) return null; if (t === 'down') return this.rider ? `${CHARS[this.rider.id].name}站在花上等着` : this.left.length === 1 ? '只剩一个人，没人帮忙挠花' : null; return P.s.up.includes('oudi') ? '欧弟抱着球，看着下面' : null; }
+  fNow() { return !!this.rider && this.flowers[this.rider.k].now(this.easy); }
+  task(st: Step): Task {
+    const P = this.P, R = this.rider, n: Task['n'] = [P.s.up.length, 3, '上来了'], o = R && this.left.find((x) => x !== R.id), title = '到上面会合';
+    return ({ idea: { title, tip: P.on('down', '楼梯断了，去看看大粉花') }, ride: { title, tip: P.on('down', '走到大粉花旁，按 [E] 站上去'), n }, tickle: { title, tip: P.on('down', o && P.g.active === R!.id ? P.next(o, '') : R && P.dist(FLOWERS[R.k]) > 3 ? '走到花旁边' : '花鼓到最大，按 [F] 挠它'), n }, last: { title, tip: P.next('oudi', '对着那朵花，按 [Q] 踢球'), n } } as Partial<Record<Step, Task>>)[st] ?? { title };
+  }
+  keys(k: [string, string][]) { const P = this.P, w = P.g.active, R = this.rider; if (!P.s.up.length) return; if (P.team === 'down') { if (R?.id === w) k.push(['E', '下来']); else if (R && P.dist(FLOWERS[R.k]) < 3) k.push(['F', '挠花']); else if (!R && this.near() >= 0) k.push(['E', '站到花上']); } else if (w === 'oudi') k.push(['Q', '踢球']); }
+  other(t: Team) { const P = this.P; if (!P.s.up.length) return null; if (t === 'down') return this.rider ? `${CHARS[this.rider.id].name}站在花上等着` : this.left.length === 1 ? '只剩一个人，没人挠花' : null; return P.s.up.includes('oudi') ? '欧弟抱着球，看着下面' : null; }
 }
