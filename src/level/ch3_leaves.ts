@@ -75,7 +75,8 @@ export class Leaves implements Part {
       const S = this.shift(); for (const id of this.pumpers()) P.posts.get(id)!.inter = S && S.who !== id ? null : 'pump'; P.bar(S ? `${CHARS[S.who].name}在压泵` : this.pumpers().length ? (this.pumpers().some((id) => P.g.actors[id].holding) ? '压泵的人在歇气……' : '正往水泵那里走……') : null, S?.frac ?? 0);
     } else if (s.stage === 'latch') {
       const near = P.dist(HATCH) < 1, on = near && P.g.active === 'jiashuo' && P.g.input.down('KeyE');
-      if (on && this.boardHeld) { P.leadInter = 'crouch_grab_rope'; if (Math.floor(this.fix / 0.42) !== Math.floor((this.fix + dt) / 0.42)) P.sfx('ratchet'); this.fix += dt; P.bar('甲溯在修连接扣', this.fix / 3); if (this.fix >= 3) this.fixed(); } else { if (this.fix > 0) this.fix = Math.max(0, this.fix - dt * 0.5); P.bar(this.fix > 0 ? '按住 E 继续修' : null, this.fix / 3); }
+      if (this.boardHeld && P.g.active === 'jiashuo' && P.dist(HATCH) < 1.2) P.direct([-21.15, 1.5, 14.0], [-19.75, .40, 11.15]); // 绕到前面看：扣子、甲溯的手、甲寻按着板子
+      if (on && this.boardHeld) { P.g.actors.jiashuo.faceTo(P.W(-19.38, 12.2)); if (Math.floor(this.fix / 0.42) !== Math.floor((this.fix + dt) / 0.42)) P.sfx('ratchet'); this.fix += dt; P.bar('甲溯在修连接扣', this.fix / 3); if (this.fix >= 3) this.fixed(); } else { if (this.fix > 0) this.fix = Math.max(0, this.fix - dt * 0.5); P.bar(this.fix > 0 ? '按住 E 继续修' : null, this.fix / 3); }
       this.boardHeld = P.posts.has('jiaxun') && P.dist(BOARD, P.g.actors.jiaxun) < 0.9;
     }
   }
@@ -87,7 +88,7 @@ export class Leaves implements Part {
     const P = this.P, s = P.s, w = P.g.active;
     if (s.stage === 'latch') {
       const b = P.dist(BOARD), h = P.dist(HATCH); if (Math.min(b, h) > 1.2) return false;
-      if (b < h) { if (w !== 'jiaxun') { P.now('jiashuo', '我力气小，推不动这块板子……', 2); P.err(); return true; } P.post('jiaxun', { at: BOARD, pose: 'hold', look: [BOARD[0] + .5, BOARD[1] + 2], inter: 'crouch_grab_rope' }); /* 蹲下来两手按住晃动的板子 */ P.sfx('creak'); P.now('jiaxun', '我顶住了。真麻烦……你快点修，小心手。', 2.6); P.progress(); return true; }
+      if (b < h) { if (w !== 'jiaxun') { P.now('jiashuo', '我力气小，推不动这块板子……', 2); P.err(); return true; } P.post('jiaxun', { at: BOARD, pose: 'hold', look: [BOARD[0] + .3, BOARD[1] + 2], inter: 'brace_plank' }); /* 蹲下来两手按住晃动的板子 */ P.sfx('creak'); P.now('jiaxun', '我顶住了。真麻烦……你快点修，小心手。', 2.6); P.progress(); return true; }
       if (w !== 'jiashuo') { P.now('jiaxun', '洞太小，我钻不进去……这个要让甲溯来。', 2.4); P.err(); return true; }
       if (!this.boardHeld) { P.now('jiashuo', '板子一直晃，我不敢钻……哥哥帮我顶住！', 2.4); P.err(); } else P.then('jiashuo', '我钻进来了！按住 E 不要松哦。', 2, 'crawl_fix'); return true;
     }

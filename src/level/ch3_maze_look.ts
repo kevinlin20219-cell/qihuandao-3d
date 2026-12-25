@@ -1,7 +1,7 @@
 // 灯塔底座迷宫的样子：砂岩石板地、砖墙、墙顶上的黄铜大齿轮和铜管。全部在着色器里画，光只有甲溯身边一圈 + 修好的齿轮四周（看得多远和灰盒时一样，难度不变）。
 import * as THREE from 'three';
 
-export interface MazeLook { mat(kind: 'floor' | 'wall' | 'brass' | 'gate' | 'base' | 'far'): THREE.ShaderMaterial; light(px: number, pz: number, gears: ([number, number] | null)[], t: number): void; gear(r: number, teeth: number, h: number): THREE.BufferGeometry; dispose(): void }
+export interface MazeLook { mat(kind: 'floor' | 'wall' | 'brass' | 'gate' | 'base' | 'far' | 'pipe'): THREE.ShaderMaterial; light(px: number, pz: number, gears: ([number, number] | null)[], t: number): void; gear(r: number, teeth: number, h: number): THREE.BufferGeometry; dispose(): void }
 const FS = `varying vec3 vW, vN, vC; uniform vec4 uL[4]; uniform float uT; uniform int uK; uniform sampler2D uG; uniform vec3 uGO; uniform vec2 uGN;
 float openAt(vec2 c) { return texture2D(uG, (c + .5) / uGN).r; }
 /** 离最近的「过道 / 墙」交界多远（米）；want = 要找的是过道(1)还是墙(0) */
@@ -18,14 +18,14 @@ void main() {
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return; }
-  else if (uK == 5) { c = mix(vec3(.018, .016, .020), vec3(.058, .045, .034), .3 + .6 * up) * (.7 + .5 * dirt); gl_FragColor = vec4(c, 1.);
+  else if (uK == 5) { c = mix(vec3(.016, .017, .026), vec3(.062, .046, .034), .3 + .6 * up) * (.55 + .7 * dirt) * (.8 + .4 * vn(q * 26.)); c = mix(c, vec3(.030, .060, .052), smoothstep(.60, .82, vn(q * 2.1 + 3.)) * .6); { float sl = 1. - abs(n.y); vec3 H = normalize(vec3(-.35, .80, .50)); c += vec3(.17, .25, .42) * smoothstep(.12, .75, sl) * smoothstep(.98, .45, sl) * (.55 + .6 * max(0., dot(normalize(vec3(n.x, .0001, n.z)), vec3(-.6, 0., .8)))); c += vec3(.30, .24, .16) * pow(max(dot(n, H), 0.), 26.) * .30; } gl_FragColor = vec4(c, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return; }
-  else if (uK == 2) { c = mix(vec3(.36, .205, .070), vec3(.66, .42, .15), .30 + .5 * up) * (.66 + .5 * vn(q * 9.)) * (.86 + .2 * vn(q * 34.)); c = mix(c, vec3(.12, .30, .24), smoothstep(.62, .84, vn(q * 4.3 + 7.)) * .45); spec = 1.; }
+  else if (uK == 2 || uK == 6) { c = mix(vec3(.36, .205, .070), vec3(.66, .42, .15), .30 + .5 * up) * (.66 + .5 * vn(q * 9.)) * (.86 + .2 * vn(q * 34.)); c = mix(c, vec3(.12, .30, .24), smoothstep(.62, .84, vn(q * 4.3 + 7.)) * .45); spec = uK == 6 ? .35 : 1.; if (uK == 6) c *= .50; }
   else { vec2 p = up > .5 ? q : vec2(abs(n.x) > .5 ? vW.z : vW.x, vW.y); float pl = abs(fract(p.x * 3.6) - .5); c = vec3(.62, .17, .08) * (.75 + .4 * h2(vec2(floor(p.x * 3.6), 1.))) * (.8 + .4 * dirt); c *= smoothstep(.49, .44, pl); vec2 f = abs(fract((p - .0) / vec2(1.1, .8)) - .5); if (up < .5 && abs(f.y - .30) < .055) c = vec3(.17, .17, .19) * (.8 + .5 * dirt); if (up > .5) { vec2 z = fract(q / 1.1 + .5) - .5; float x = min(abs(z.x - z.y), abs(z.x + z.y)); c = mix(vec3(1.0, .78, .42), c, smoothstep(.045, .065, x)); } }
   float vis = 0.; vec3 lit = vec3(0.);
-  for (int i = 0; i < 4; i++) { if (uL[i].w <= 0.) continue; vec3 d = vec3(uL[i].x - vW.x, uL[i].y - vW.y, uL[i].z - vW.z); float r = length(d.xz) + (i > 0 ? .8 : 0.); float v = 1. - smoothstep(1.5, 3.3, r); float nl = max(dot(n, normalize(d)), 0.); vis = max(vis, v); lit += (i == 0 ? vec3(1.12, .86, .56) : vec3(1.00, .58, .25)) * v * (.30 + .85 * nl); if (spec > 0.) { vec3 H = normalize(normalize(d) + vec3(0., .89, .45)); lit += v * (pow(max(dot(n, H), 0.), 60.) * vec3(2.3, 1.75, 1.0) + pow(max(dot(n, H), 0.), 9.) * vec3(.55, .38, .18)); } }
+  for (int i = 0; i < 4; i++) { if (uL[i].w <= 0.) continue; vec3 d = vec3(uL[i].x - vW.x, uL[i].y - vW.y, uL[i].z - vW.z); float r = length(d.xz) + (i > 0 ? .8 : 0.); float v = 1. - smoothstep(1.5, 3.3, r); float nl = max(dot(n, normalize(d)), 0.); vis = max(vis, v); lit += (i == 0 ? vec3(1.12, .86, .56) : vec3(1.00, .58, .25)) * v * (.30 + .85 * nl); if (spec > 0.) { vec3 H = normalize(normalize(d) + vec3(0., .89, .45)); lit += v * spec * (pow(max(dot(n, H), 0.), 60.) * vec3(2.3, 1.75, 1.0) + pow(max(dot(n, H), 0.), 9.) * vec3(.55, .38, .18)); } }
   float pd = length(vW.xz - uL[0].xz); float dim = uK == 0 ? mix(.150, .040, smoothstep(2.8, 5.0, pd)) : uK == 3 ? .34 : uK == 2 ? .30 : .20; vec3 cold = mix(vec3(.62, .74, 1.), vec3(1.), vis); gl_FragColor = vec4(c * (lit * (.93 + .07 * sin(uT * 6.)) + dim * (1. - vis) * cold * 1.5), 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -35,7 +35,7 @@ export function mazeLook(origin: THREE.Vector3, grid: string[], at: [number, num
   const uL = { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uT = { value: 0 }, res: { dispose(): void }[] = [gt], O = { value: origin }, uG = { value: gt }, uGO = { value: new THREE.Vector3(at[0], at[1], cell) }, uGN = { value: new THREE.Vector2(gw, gh) };
   return {
     mat(kind) {
-      const m = new THREE.ShaderMaterial({ uniforms: { uL, uT, uG, uGO, uGN, uO: O, uK: { value: ['floor', 'wall', 'brass', 'gate', 'base', 'far'].indexOf(kind) } }, vertexShader: 'varying vec3 vW, vN, vC; uniform vec3 uO; void main() { mat4 M = modelMatrix;\n#ifdef USE_INSTANCING\n  M = modelMatrix * instanceMatrix;\n#endif\n  vec4 w = M * vec4(position, 1.); vW = w.xyz - uO; vN = normalize(mat3(M) * normal); vC = vec3(1.); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FS }); res.push(m); return m;
+      const m = new THREE.ShaderMaterial({ uniforms: { uL, uT, uG, uGO, uGN, uO: O, uK: { value: ['floor', 'wall', 'brass', 'gate', 'base', 'far', 'pipe'].indexOf(kind) } }, vertexShader: 'varying vec3 vW, vN, vC; uniform vec3 uO; void main() { mat4 M = modelMatrix;\n#ifdef USE_INSTANCING\n  M = modelMatrix * instanceMatrix;\n#endif\n  vec4 w = M * vec4(position, 1.); vW = w.xyz - uO; vN = normalize(mat3(M) * normal); vC = vec3(1.); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FS }); res.push(m); return m;
     },
     light(px, pz, gears, t) { uL.value[0].set(px, 1.0, pz, 1); gears.forEach((g, i) => uL.value[i + 1].set(g ? g[0] : 0, .9, g ? g[1] : 0, g ? 1 : 0)); uT.value = t; },
     /** 平放的齿轮（y 向上）：齿、轮辐、中间的孔 */

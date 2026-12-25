@@ -173,12 +173,12 @@ def stone3():
   zf=lambda y,w=.12: float(np.max((g['p']*[.80,.80,.80]+[0,.02,0])[(abs(g['p'][:,0]*.8)<w)&(abs(g['p'][:,1]*.8+.02-y)<.12)][:,2]))+.012
   for k in range(7): a=k*.898; r_=.17; y=.78+np.sin(a)*r_; disc(b,[np.cos(a)*r_,y,zf(y)],.024,8,(0,0,1),8,glow=1.)
   q_=rr_(52)
-  for k in range(26):                                                       # 一道道凿痕、底下几颗小石头
+  for k in range(16):                                                       # 一道道凿痕、底下几颗小石头
     x=q_.uniform(-.42,.42); y=q_.uniform(.18,1.45); 
     if abs(x)<.27 and .42<y<1.08: continue
     try: z=zf(y,.5) if abs(x)<.2 else float(np.max((g['p']*.80+[0,.02,0])[(abs(g['p'][:,0]*.8-x)<.13)&(abs(g['p'][:,1]*.8+.02-y)<.13)][:,2]))
     except ValueError: continue
-    box(b,[x,y,z-.006],[q_.uniform(.012,.02),q_.uniform(.07,.16),.02],9,ao=.8)
+    box(b,[x,y,z-.006],[q_.uniform(.010,.016),q_.uniform(.05,.12),.012],2,ao=.55)
   disc(b,[0,.78,zf(.78)],.08,8,(0,0,1),12,glow=1.); box(b,[0,.48,zf(.48)],[.03,.20,.02],8); b.c[-1]=np.tile([1,0,1.,0],(len(b.c[-1]),1)); return b.out()
 def glass():
   """对岸的旧温室：玻璃穹顶、铁骨架，里面一点绿光（第四章）"""
@@ -230,6 +230,11 @@ def towerL():
   b=B(); rr=lambda h:2.62+(1.62-2.62)*(h/14.6)**.85
   for h,a in((4.4,2.0),(8.0,1.1),(11.4,2.3),(6.4,-1.2),(10.2,-.5)): q=rr(h); box(b,[(q+.10)*np.cos(a),h,(q+.10)*np.sin(a)],[.165,.80,.44],8,-a,ao=.55); b.c[-6:]=[np.tile([.66,0,1.,0],(4,1)) for _ in range(6)]
   return b.out()
+def clasp():
+  """松开的连接扣：两块铁片、一只张开的铁环、一根掉出来的红插销（原点在板面）"""
+  b=B(); 
+  for s_ in(-1,1): box(b,[s_*.17,.015,0],[.17,.03,.20],9); box(b,[s_*.22,.035,.06],[.03,.02,.03],10); box(b,[s_*.22,.035,-.06],[.03,.02,.03],10)
+  ring(b,[-.10,.075,0],.062,.017,sw_=10); ring(b,[.12,.055,.02],.058,.017,sw_=10); log(b,[.02,.03,.20],[.17,.045,.13],.017,.017,7,cap=0); ring(b,[.02,.035,.205],.030,.009,sw_=0); return b.out()
 def kit3():
   """空玻璃瓶 + 捕虫网"""
   b=B(); o=(-.26,0,0); lathe(b,[(.0,.0),(.15,.01),(.17,.06),(.17,.26),(.12,.33),(.12,.38),(.135,.39)],14,15,o=o); lathe(b,[(.125,.37),(.125,.42),(0,.43)],12,6,o=o); ring(b,[-.26,.30,0],.155,.012); 
@@ -318,7 +323,7 @@ def fern3():
   f=fern(1); f['c']=f['c'].copy(); f['c'][:,0]*=.70; return f
 def gateD(): return ropeGate(24,8)
 def gateL(): return ropeGate(2.7,1)
-ML={f.__name__:f() for f in(fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3,lanH,towerL)}
+ML={f.__name__:f() for f in(fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3,lanH,towerL,clasp)}
 ML.update(padA=pad(1),padB=pad(2),padC=pad(5)); hd={};bl=[];off=0
 for k,m in ML.items():
   assert len(m['p'])<65536; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)

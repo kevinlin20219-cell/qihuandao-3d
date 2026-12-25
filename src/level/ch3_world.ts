@@ -20,7 +20,7 @@ export const LIGHTS: EnvLight[] = [
 const own = (max: number, r: number, shadow = true) => ({ max, r, shadow, kind: 'wood' as const });
 const CFG: EnvCfg = {
   id: 'ch3', map: { x0: -112, z0: -128, span: 224 }, level: -.35, models: true, water: {}, hills: { x: 2, z: -42, dense: 99 },
-  night: { dim: .16, lamp: 4.6, calm: .62, glint: .48, leaf: [.40, .50, .84], wood: [.86, .90, 1] }, lights: LIGHTS,
+  night: { dim: .16, lamp: 4.6, calm: .62, glint: .33, leaf: [.40, .50, .84], wood: [.86, .90, 1] }, lights: LIGHTS,
   look: {
     ambSky: [.155, .245, .43], ambGround: [.085, .115, .135], sun: [.50, .66, .95],
     grass: [[.026, .078, .060], [.066, .175, .112], [.150, .300, .185]], soil: [[.085, .062, .050], [.245, .185, .135], [.44, .36, .27]], gravel: [[.10, .095, .085], [.29, .28, .26], [.56, .56, .52]], rock: [[.060, .070, .086], [.215, .235, .262], [.44, .47, .50]],

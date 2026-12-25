@@ -64,7 +64,7 @@ export class Tower implements Part {
   private hit() { const R = this.relay!, P = this.P; this.lamps[R.k].on = 1; P.sfx('lamp', { n: R.k + 1, at: LAMPS[R.k] }); if (R.k < 2) { this.startLeg(R.k + 1); return; } this.took = R.first; this.relay = null; P.bar(null, 0); this.win3(); }
   private miss(line: string) { const P = this.P; this.relay = null; P.sfx('soft'); P.bar(null, 0); this.lamps.forEach((l) => { l.on = 0; }); P.s.lampFails++; P.save(); P.err(); P.ball.kick(new V(KICK_ST[0] + 2, 0.17, KICK_ST[1] + 3), 0.6, 0.5, null); this.lost = 1.4; P.now('hanhan', P.s.lampFails === 3 ? '我们传慢一点，看清楚了再按。再来一次（按 F）！' : line, 2.8); }
   private win3() {
-    const P = this.P; for (const id of [...P.posts.keys()]) P.unpost(id); P.goto('spirit'); this.sT = 0; this.frame([-8, -44], 6.2, 0.30); P.sfx('spirit'); P.ball.kick(new V(KICK_ST[0], 0.17, KICK_ST[1] + 1), 0.7, 0.8, () => P.ball.foot());
+    const P = this.P; for (const id of [...P.posts.keys()]) P.unpost(id); P.goto('spirit'); this.sT = 0; /* 镜头见 anim：站在岛上看灯光把湖灵送回湖心 */ P.sfx('spirit'); P.ball.kick(new V(KICK_ST[0], 0.17, KICK_ST[1] + 1), 0.7, 0.8, () => P.ball.foot());
     P.now('beibei', '三盏都亮了！', 1.8); P.giveLeaf('oudi'); P.then('jiaxun', '八片叶子……全都亮了！', 2.4); P.then('paipai', '它看见了。它跟着灯光回家了。', 2.8); P.then('hanhan', '湖面上……出现了一条路！', 2.4);
     const l = P.g.leader.pos; P.g.cinematic = { t: 0, dur: 7, from: l.clone().add(new V(3, 3.2, 3)), to: P.W(5, -40, 5.5), look: P.W(-8, -40, -0.2) };
   }
@@ -83,11 +83,11 @@ export class Tower implements Part {
     if (P.g.active !== 'hanhan') { P.now(P.g.active, '大家一起做的事，要涵涵来喊（按 2 换涵涵）。', 2.2); P.err(); return true; }
     if (!s.order) { P.g.ui.clearLines(); this.orderPanel(); return true; }
     if (!this.ready()) { this.guard(); P.now('hanhan', '等一等，还有人没站好。', 1.6); return true; }
-    if (this.lost > 0) return true; P.g.ui.clearLines(); P.progress(); this.relay = { phase: 'count', t: -0.3, beat: 0, k: 0, pressed: false, first: 0 }; this.frame([(LAMPS[0][0] + LAMPS[1][0] + LAMPS[2][0]) / 3, (LAMPS[0][1] + LAMPS[1][1] + LAMPS[2][1]) / 3], 5.6, 0.36); return true;
+    if (this.lost > 0) return true; P.g.ui.clearLines(); P.progress(); this.relay = { phase: 'count', t: -0.3, beat: 0, k: 0, pressed: false, first: 0 }; return true;
   }
   anim(dt: number, t: number) {
     const s = this.P.s; this.lamps.forEach((l) => { l.bowl.visible = s.backs; l.beam.visible = l.on > 0; const m = l.bulb.material as THREE.MeshStandardMaterial; m.emissiveIntensity = l.on ? 1.6 : ['lamps'].includes(s.stage) ? 0.5 : 0.05; (l.beam.material as THREE.MeshBasicMaterial).opacity = 0.14 + Math.sin(t * 2) * 0.03; });
-    const g = this.spirit, bob = Math.sin(t * 1.2) * 0.18; if (this.sT >= 0 && this.sT < 90) { this.sT += dt; if (this.sT > 9) { this.sT = 99; this.openRoad(); this.frame([8, -100], 5.4, 0.30); this.P.progress(); } }
+    const P0 = this.P, g = this.spirit, bob = Math.sin(t * 1.2) * 0.18; if (this.relay) P0.direct([10.3, 6.9, -45.7], [-1.9, 0.4, -48.5]); if (this.sT >= 0 && this.sT < 8.6) P0.direct([g.position.x - 7.6, 2.7, g.position.z - 4.9], [g.position.x + 1.4, 1.5, g.position.z - 0.1]); /* 从湖面上看：湖灵在前，灯、灯塔在后 */ if (this.sT >= 0 && this.sT < 90) { this.sT += dt; if (this.sT > 9) { this.sT = 99; this.openRoad(); this.frame([8, -100], 5.4, 0.30); this.P.progress(); } }
     if (this.sT < 0) g.position.set(-11.5 + Math.sin(t * 0.8) * 2.6, 0.5 + bob, -55 + Math.sin(t * 0.37) * 2); // 看不见路，一下一下撞向岸边
     else { const u = Math.min(1, this.sT / 8) * (SPIRIT.length - 1), i = Math.min(SPIRIT.length - 2, Math.floor(u)), f = u - i; g.position.set(SPIRIT[i][0] + (SPIRIT[i + 1][0] - SPIRIT[i][0]) * f, 0.5 + bob - Math.max(0, u - 2) * 3.4, SPIRIT[i][1] + (SPIRIT[i + 1][1] - SPIRIT[i][1]) * f); }
     g.scale.set(1 + Math.sin(t * 2.4) * 0.05, 1 - Math.sin(t * 2.4) * 0.06, 1 + Math.sin(t * 2.4) * 0.05); g.visible = this.sT < 90;

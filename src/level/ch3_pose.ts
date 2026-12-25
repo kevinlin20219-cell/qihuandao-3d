@@ -10,7 +10,7 @@ export function sit(a: Actor) {
   const m = a.model; if (!m) return; let L = legs.get(m);
   if (!L) { const g: Record<string, THREE.Object3D> = {}; m.traverse((o) => { if ((o as THREE.Bone).isBone) g[o.name.replace(/^mixamorig:?/, '')] = o; }); L = (['Left', 'Right'] as const).filter((k) => g[k + 'UpLeg'] && g[k + 'Leg'] && g[k + 'Foot']).map((k) => ({ u: g[k + 'UpLeg'], l: g[k + 'Leg'], f: g[k + 'Foot'], s: k === 'Left' ? 1 : -1 })); legs.set(m, L); }
   m.updateWorldMatrix(true, true); const sy = Math.sin(a.yaw), cy = Math.cos(a.yaw), T = new THREE.Vector3();
-  for (const q of L) { q.u.getWorldPosition(T); T.x += sy + cy * q.s * .16; T.z += cy - sy * q.s * .16; T.y -= .16; aim(q.u, q.l, T); q.l.getWorldPosition(T); T.x += sy * .22; T.z += cy * .22; T.y -= 1; aim(q.l, q.f, T); }
+  for (const q of L) { q.u.getWorldPosition(T); T.x += sy + cy * q.s * .42; T.z += cy - sy * q.s * .42; T.y -= .10; aim(q.u, q.l, T); q.l.getWorldPosition(T); T.x += sy * .22; T.z += cy * .22; T.y -= 1; aim(q.l, q.f, T); }
 }
 
 const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3(), E = new THREE.Vector3(), V = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
@@ -59,4 +59,13 @@ export function belt(a: Actor, out: THREE.Vector3) { const h = a.model?.getObjec
 export function gripBar(a: Actor, C: THREE.Vector3, half: number) {
   const m = a.model; if (!m) return; const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), T = new THREE.Vector3();
   for (const side of ['Left', 'Right'] as const) { const k = side === 'Left' ? 1 : -1, g = gripOf(m, side); T.set(C.x + cy * k * half - sy * .045, C.y + .035, C.z - sy * k * half - cy * .045); reach(a, side, T); if (g) { for (const s of g.seg) s.b.quaternion.copy(s.q0).multiply(q1.setFromAxisAngle(s.ax, s.a * .8)); g.h.updateWorldMatrix(false, true); } }
+}
+/** 蹲下：胯往下放 drop 米，两脚留在原地、膝盖向前弯，上身前倾 lean 弧度（在动画之后调） */
+const squats = new WeakMap<THREE.Object3D, Record<string, THREE.Object3D>>();
+export function squat(a: Actor, drop: number, lean: number, fwd = -.35) {
+  const m = a.model; if (!m) return; let g = squats.get(m); if (!g) { g = {}; const G = g; m.traverse((o) => { if ((o as THREE.Bone).isBone) G[o.name.replace(/^mixamorig:?/, '')] = o; }); squats.set(m, g); }
+  const hip = g.Hips; if (!hip || !g.LeftUpLeg || !g.LeftFoot) return; m.updateWorldMatrix(true, true); const sy = Math.sin(a.yaw), cy = Math.cos(a.yaw), W = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+  const feet = (['Left', 'Right'] as const).map((k) => { const f = W(g![k + 'Foot']); const s = k === 'Left' ? 1 : -1; f.set(a.pos.x + cy * s * .13 + sy * (k === 'Left' ? .10 : -.12), f.y, a.pos.z - sy * s * .13 + cy * (k === 'Left' ? .10 : -.12)); return f; }), H = W(hip); H.y -= drop; H.x += sy * drop * fwd; H.z += cy * drop * fwd; hip.parent!.worldToLocal(H); hip.position.copy(H); hip.updateWorldMatrix(false, true);
+  (['Left', 'Right'] as const).forEach((k, i) => { const u = g![k + 'UpLeg'], l = g![k + 'Leg'], f = g![k + 'Foot'], S = W(u), l1 = W(l).distanceTo(S), l2 = W(f).distanceTo(W(l)), T = feet[i], dir = T.clone().sub(S), d = Math.min(dir.length(), (l1 + l2) * .985); dir.normalize(); const al = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - al * al)), s = k === 'Left' ? 1 : -1, pole = new THREE.Vector3(sy + cy * s * .35, .15, cy - sy * s * .35); pole.addScaledVector(dir, -pole.dot(dir)).normalize(); const fq = f.getWorldQuaternion(new THREE.Quaternion()); aim(u, l, S.clone().addScaledVector(dir, al).addScaledVector(pole, h)); aim(l, f, S.clone().addScaledVector(dir, d)); f.parent!.getWorldQuaternion(q1).invert(); f.quaternion.copy(q1.multiply(fq)); f.updateWorldMatrix(false, true); });
+  const sp = g.Spine; if (sp) { q1.setFromAxisAngle(V.set(cy, 0, -sy), lean); sp.getWorldQuaternion(q2).premultiply(q1); sp.parent!.getWorldQuaternion(q1).invert(); sp.quaternion.copy(q1.multiply(q2)); sp.updateWorldMatrix(false, true); } const nk = g.Neck; if (nk) { q1.setFromAxisAngle(V.set(cy, 0, -sy), -lean * .45); nk.getWorldQuaternion(q2).premultiply(q1); nk.parent!.getWorldQuaternion(q1).invert(); nk.quaternion.copy(q1.multiply(q2)); nk.updateWorldMatrix(false, true); }
 }
