@@ -15,11 +15,14 @@ disc=lambda x,y,rx,ry,c,ox,oy,n=16:poly(np.stack([x+rx*np.cos(np.linspace(0,6.28
 stem=lambda x,y0,y1,w,c,ox,oy:poly([(x-w,y0),(x+w,y0),(x+w*.5,y1),(x-w*.5,y1)],hexc(c),ox,oy)
 # ---- 花穗：每条 128×512，根在下 ----
 ox,oy=CL,2*CL; r=np.random.default_rng(31)
-stem(64,508,20,4,'#6d8a3c',ox,oy)   # 羽扇豆：一圈圈小花，下面深紫、上面淡
-for k in range(26):
-  t=k/25; y=405-t*375; hw=46*(1-t)**.6+6
-  for x_ in sorted(np.linspace(-1,1,6 if t<.75 else 4),key=lambda v:-abs(v)):
-    c=hexc('#6a4fc0')*(1-t)+hexc('#c9a6f2')*t; c=c*(r.uniform(.86,1.14)-.16*abs(x_)); x=64+x_*hw; s=15*(1-.55*t); disc(x,y+3*abs(x_),s*.72,s,c,ox,oy,10); disc(x+1,y-s*.45,s*.45,s*.42,np.clip(c*1.32+.05,0,1),ox,oy,8)
+stem(64,508,14,3.4,'#6d8a3c',ox,oy)   # 羽扇豆：一轮一轮的豆形小花，轮与轮之间露出花梗，越往上越小越淡
+def pea(x,y,a,l,w,c):  # 一朵豆形花：下面一片深的旗瓣，上面一片亮的翼瓣
+  leaf(x,y,a,l,w,np.clip(c*.80,0,1),ox,oy,bend=.5 if np.cos(a)>0 else -.5,rib=False,tip=1.1); leaf(x,y-w*.10,a-(.32 if np.cos(a)>0 else -.32),l*.80,w*.66,np.clip(c*1.18+.03,0,1),ox,oy,bend=0,rib=False,tip=1.2)
+for k in range(15):
+  t=k/14; y=398-368*t**.92; hw=1-t*.66; c0_=hexc('#5b45b8')*(1-t)+hexc('#c3a2f0')*t
+  for a in([np.pi-.34,-.34+.0,np.pi-.02,.02,np.pi+.62,-.62] if t<.86 else [np.pi+.7,-.7,-1.57]): c=c0_*r.uniform(.84,1.18); pea(64+np.cos(a)*4,y+r.normal(0,2.5),a+r.normal(0,.10),r.uniform(42,54)*hw,r.uniform(17,21)*(1-.35*t),c)
+  if t<.8:
+    for x_ in(-11,10): pea(64+x_*hw,y+7,-1.2 if x_>0 else -1.94,26*hw+4,15*(1-.3*t),c0_*r.uniform(1.0,1.25))
 for a in(-2.5,-.65,-2.0,-1.1): leaf(64,486,a,52,20,hexc('#7da445'),ox,oy,bend=.3)
 ox=CL+128; stem(64,508,16,4,'#76913f',ox,oy)   # 毛地黄：垂下来的钟形花，一侧密
 for k in range(17):
@@ -29,10 +32,13 @@ for k in range(17):
     poly([p-q*w*.45,p+q*w*.45,p+d*L*.75+q*w*.85,p+d*L+q*w*1.05,p+d*L-q*w*1.05,p+d*L*.75-q*w*.85],c,ox,oy); e=p+d*L*.96; disc(e[0],e[1],w*.80,w*.40,c*.66,ox,oy,10)
 for a in(-2.7,-.45,-2.2,-.9): leaf(64,492,a,58,24,hexc('#86a94a'),ox,oy,bend=.3)
 ox=CL+256; stem(60,508,60,3.5,'#8a8f3c',ox,oy)   # 一枝黄花：斜枝上一串串金黄小花
-for k in range(20):
-  t=k/19; y=330-t*305; L=52*(1-t)**.75+10
-  for sg in(-1,1):
-    for j in range(9): f=(j+1)/9; x=62+sg*L*f; yy=y-26*f**.7*np.sin(f*1.9)+r.normal(0,2.5); s=r.uniform(5.5,8.5)*(1-.25*f); c=hexc(['#f3b51d','#ffcf3d','#e79a12'][r.integers(3)])*r.uniform(.9,1.1); disc(x+r.normal(0,2),yy,s,s*.92,c,ox,oy,8)
+for k in range(13):   # 斜枝一根根往外拱、梢头下垂，枝与枝之间透空
+  t=k/12; y=356-t*318; L=(56*(1-t)**.62+7); sg_=(-1,1) if k%2 else (1,-1)
+  for sg in sg_:
+    y1=y+r.uniform(-7,7)
+    for j in range(13):
+      f=(j+1)/13; x=61+sg*L*f; yy=y1-40*np.sin(f*2.0)*(1-.35*t)+16*f*f; s_=r.uniform(3.8,6.2)*(1.05-.30*f); c=hexc(['#e8a417','#ffcf3d','#f6b922','#d98d10'][r.integers(4)])*r.uniform(.9,1.12); disc(x+r.normal(0,1.6),yy-r.uniform(0,5),s_,s_*.95,c,ox,oy,8)
+      if j%2==0: disc(x,yy+2.5,2.2,2.2,hexc('#8c9238'),ox,oy,6)
 for k in range(9): t=k/8; y=486-t*170; sg=1 if k%2 else -1; leaf(60,y,-np.pi/2+sg*1.05,50*(1-.35*t),11,hexc('#87a03f'),ox,oy,bend=-sg*.4)
 ox=CL+384; stem(62,510,120,2.6,'#b79a5a',ox,oy)   # 芒草的穗：细毛往上再往两边散，逆光时发亮
 for k in range(230):

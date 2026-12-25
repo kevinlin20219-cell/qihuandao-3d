@@ -102,7 +102,7 @@ def hy(x,z): fx,fz=(x-X0)/C-.5,(z-Z0)/C-.5; i,j=int(fx),int(fz); a,b=fx-i,fz-j; 
 g=.25; gx=np.arange(-30,30,g); gz=np.arange(-98,36,g); GX,GZ=np.meshgrid(gx,gz); ij=(np.clip(((GZ-Z0)/C).astype(int),0,N-1),np.clip(((GX-X0)/C).astype(int),0,N-1)); inw=T['inw'][ij]>.5; pdm=T['pdm'][ij]; cost=np.where(inw,1.,60.)+np.where(T['slope'][ij]>.9,60,0)+np.where(T['gorge'][ij]>.02,1e4,0); solidm=np.zeros(GX.shape,bool)
 for k in range(5):
   for x,y,z,yw,s,_ in PL[f'rock{k}']: solidm|=(np.hypot(GX-x,GZ-z)<.98*s)&(y+.8*s>hy(np.clip(x,-100,100),z)+.12) if abs(x)<32 and -100<z<38 else False
-for k,r in(('elder',1.35),('broad',.6),('young',.35),('oak',.6),('maple',.6),('tfern',.4),('mlog',1.),('stump',.6),('bramble',1.5),('bushA',.62),('bushB',.62),('berry',.62),('hydr',.62)):
+for k,r in(('elder',1.35),('broad',.6),('young',.35),('oak',.6),('maple',.6),('tfern',.4),('mlog',1.),('stump',.6),('bramble',1.5),('caps',.45),('mush',.35),('bushA',.62),('bushB',.62),('berry',.62),('hydr',.62)):
   for x,y,z,yw,s,_ in PL[k]: solidm|=np.hypot(GX-x,GZ-z)<r*s
 for x,z,r in((-1.7,18.2,1.),(1.7,18.2,1.),(0,-30,1.8),(-6.5,-40,1.2),(-5,-46,.9),(5,-46,.9),(-3.3,14.,1.6),(3.3,14.,1.6)): solidm|=np.hypot(GX-x,GZ-z)<r
 cost=np.where(solidm,3e3,cost); rk=np.load(OUT+'/rocks.npz')

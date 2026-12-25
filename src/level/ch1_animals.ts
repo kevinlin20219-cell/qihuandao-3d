@@ -21,7 +21,7 @@ class Beast {
     this.mesh = new THREE.SkinnedMesh(geo, mat); bones.forEach((o, i) => { if (B.parent[i] < 0) this.mesh.add(o); else bones[B.parent[i]].add(o); }); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(bones)); this.mesh.scale.setScalar(size); this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .2, 0), .5); this.mesh.receiveShadow = true;
   }
   /** 远处不画；影子只在近处投 */
-  lod(cam: THREE.Vector3) { const d = this.mesh.position.distanceTo(cam); this.mesh.visible = d < 42; this.mesh.castShadow = d < 15; return d; }
+  lod(cam: THREE.Vector3) { const d = this.mesh.position.distanceTo(cam); this.mesh.visible = d < 42 && d > 1.7; /* 贴到镜头上时不画 */ this.mesh.castShadow = d < 15; return d; }
 }
 
 class Squirrel extends Beast {
@@ -40,7 +40,7 @@ class Squirrel extends Beast {
       wantSit = 1; if (near < 3.4) { if (this.node === 0) this.toTree(); else if (this.d.tree && Math.hypot(who.x - this.d.tree[0], who.z - this.d.tree[1]) > 2.6 || near < 1.6) this.go(0, true); }
       else if (this.t < 0) { let n = this.node; for (let k = 0; k < 8 && (n === this.node || this.at(n).distanceTo(who) < 4.2); k++) n = Math.floor(Math.random() * this.d.n); if (n !== this.node) this.go(n, false); else this.t = 2; }
     } else if (this.st === 'run') {
-      if (near < 2.6 && this.speed < 4) this.speed = 4.6; const L = this.len.at(-1)!; this.s += this.speed * dt * (this.s > L - .5 ? .6 : 1); this.along(this.path, this.len, Math.min(this.s, L), T1); T2.subVectors(T1, p); if (T2.lengthSq() > 1e-7) this.yaw = turn(this.yaw, Math.atan2(T2.x, T2.z), 14, dt); p.copy(T1); gallop = 1;
+      if (near < 2.6 && this.speed < 4) this.speed = 4.6; const L = this.len.at(-1)!; this.s += this.speed * dt * (this.s > L - .5 ? .6 : 1); this.along(this.path, this.len, Math.min(this.s, L), T1); T2.subVectors(T1, p); if (T2.lengthSq() > 1e-7) this.yaw = turn(this.yaw, Math.atan2(T2.x, T2.z), 14, dt); { const ex = T1.x - who.x, ez = T1.z - who.z, e = Math.hypot(ex, ez); if (e < .95) { const k = .95 / Math.max(e, .05); T1.x = who.x + ex * k; T1.z = who.z + ez * k; } } /* 从人身边绕过去 */ p.copy(T1); gallop = 1;
       if (this.s >= L) { this.node = this.next; if (this.node === 0 && near < 5) this.toTree(); else { this.st = 'sit'; this.t = rnd(3.5, 9); this.nib = Math.random() < .65 ? rnd(2, 5) : 0; } }
     } else { // 树上：贴着树干，头朝上；up / down 沿树干走，cling 停着
       const C = this.climb, top = C.length - 1.01; if (this.st === 'up') { this.s = Math.min(top, this.s + dt * 11); gallop = 1; if (this.s >= top) { this.st = 'cling'; this.t = rnd(3, 6); } } else if (this.st === 'down') { this.s -= dt * 6; gallop = 1; if (this.s <= 0) { this.st = 'sit'; this.node = 0; this.t = rnd(1.5, 3); p.copy(this.at(0)); this.yaw = Math.atan2(this.out.x, this.out.z); } } else if (this.t < 0 && near > 6.5) this.st = 'down';
