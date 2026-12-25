@@ -124,17 +124,24 @@ export function setupIntro() {
     ch3Btn.style.cssText = 'position:fixed;right:18px;bottom:18px;' + ch2Base; (document.getElementById('title') as HTMLElement).appendChild(ch3Btn);
     ch3Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(3); });
   }
+  // 第四章灰盒试玩入口：同第三章，网址末尾带 #chapter-4，或构建时设 VITE_CH4=1 才出现
+  const ch4Btn = location.hash === '#chapter-4' || (import.meta as any).env?.VITE_CH4 === '1' ? document.createElement('button') : null;
+  if (ch4Btn) {
+    ch4Btn.id = 'startCh4'; ch4Btn.textContent = '第四章 · 灰盒试玩 ›';
+    ch4Btn.style.cssText = 'position:fixed;right:18px;bottom:18px;' + ch2Base; (document.getElementById('title') as HTMLElement).appendChild(ch4Btn);
+    ch4Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(4); });
+  }
   // 进第二章不放剪纸动画（用户 11-10）：还没加载完就留在简介卡上显示进度，加载好直接进
   let ch2Chosen = false;
-  const goCh2 = (n: 2 | 3 = 2) => {
+  const goCh2 = (n: 2 | 3 | 4 = 2) => {
     ch2Chosen = true;
     try { history.replaceState(null, '', '#chapter-' + n); } catch { location.hash = 'chapter-' + n; }
-    choice = true; animDone = true; label = n === 3 ? '正在准备第三章' : '正在准备第二章';
-    for (const x of [startBtn, fresh, ch2Btn, ch3Btn]) if (x) x.disabled = true;
-    (n === 3 && ch3Btn ? ch3Btn : ch2Btn).textContent = label + '…'; paint(); tryEnter();
+    choice = true; animDone = true; label = `正在准备第${'二三四'[n - 2]}章`;
+    for (const x of [startBtn, fresh, ch2Btn, ch3Btn, ch4Btn]) if (x) x.disabled = true;
+    ((n === 3 && ch3Btn) || (n === 4 && ch4Btn) || ch2Btn).textContent = label + '…'; paint(); tryEnter();
   };
   ch2Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(); });
-  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : location.hash === '#chapter-3' ? goCh2(3) : go(hasSave)));
+  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : location.hash === '#chapter-3' ? goCh2(3) : location.hash === '#chapter-4' ? goCh2(4) : go(hasSave)));
   fresh?.addEventListener('click', () => go(false));
 
   return {

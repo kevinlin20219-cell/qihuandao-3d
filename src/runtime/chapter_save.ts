@@ -3,7 +3,8 @@
 // 这样「重新开始」清掉新档后，旧档不会又被迁回来）。任何解析或校验失败都当作没有存档（返回 null），不抛错。
 export const SAVE_V2 = 'qhd3d_save_v2';
 export const LEGACY_CH1 = 'qhd3d_ch1_slice_v1';
-export type ChapterId = 'ch1' | 'ch2' | 'ch3';
+export type ChapterId = 'ch1' | 'ch2' | 'ch3' | 'ch4';
+const LATER: string[] = ['ch2', 'ch3', 'ch4']; // 第一章以外的章节：存档内容由各章自己校验
 export interface SaveFile { v: 2; current: ChapterId; chapters: Partial<Record<ChapterId, Record<string, unknown>>>; migrated: boolean; updated: number }
 
 const store = (): Storage | null => { try { return localStorage; } catch { return null; } };
@@ -21,8 +22,8 @@ export function readFile(): SaveFile | null {
   const f = parse(s.getItem(SAVE_V2));
   if (isObj(f) && f.v === 2 && isObj(f.chapters)) {
     const chapters: SaveFile['chapters'] = {};
-    for (const [k, v] of Object.entries(f.chapters)) if ((k === 'ch1' && validCh1(v)) || ((k === 'ch2' || k === 'ch3') && isObj(v))) chapters[k as ChapterId] = v as Record<string, unknown>;
-    return { v: 2, current: f.current === 'ch2' || f.current === 'ch3' ? f.current : 'ch1', chapters, migrated: true, updated: Number(f.updated) || 0 };
+    for (const [k, v] of Object.entries(f.chapters)) if ((k === 'ch1' && validCh1(v)) || (LATER.includes(k) && isObj(v))) chapters[k as ChapterId] = v as Record<string, unknown>;
+    return { v: 2, current: LATER.includes(f.current as string) ? (f.current as ChapterId) : 'ch1', chapters, migrated: true, updated: Number(f.updated) || 0 };
   }
   // 新档不存在或损坏：试着迁移旧的第一章存档（不删除旧键）
   const old = parse(s.getItem(LEGACY_CH1));
