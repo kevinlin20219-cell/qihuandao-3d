@@ -5,7 +5,7 @@ from head import hx, mixc, arr, surf, samp
 PPM=4000; SZ=1024; WM=SZ/PPM
 # 单位：x 厘米、y 米。eye=(中心x, 中心y, 半宽cm, 上高mm, 下高mm)，iris=(中心x, y, 半径cm)；左右眼分开写
 FACE=dict(
- tangtuan=dict(y0=1.146,eL=(5.15,1.2825,2.50,20.,18.5),eR=(-5.25,1.2825,2.55,20.,18.5),iL=(4.55,1.2800,1.78),iR=(-4.55,1.2800,1.78),bL=[(2.5,1.3275),(5.6,1.3325),(8.7,1.3165)],bR=[(-2.6,1.3275),(-5.8,1.3325),(-8.8,1.3165)],bw=7.,bc='3d2b20',nos=(1.2,1.2400),mouth='smile',m=[(-5.0,1.2265),(-2.6,1.2165),(0,1.2140),(2.6,1.2160),(4.9,1.2260)],lash=0,iris='6a3d1e'),
+ tangtuan=dict(y0=1.146,ylo=-.0035,eL=(5.15,1.2825,2.50,20.,18.5),eR=(-5.25,1.2825,2.55,20.,18.5),iL=(4.55,1.2800,1.78),iR=(-4.55,1.2800,1.78),bL=[(2.5,1.3275),(5.6,1.3325),(8.7,1.3165)],bR=[(-2.6,1.3275),(-5.8,1.3325),(-8.8,1.3165)],bw=7.,bc='3d2b20',nos=(1.2,1.2400),mouth='smile',m=[(-5.0,1.2265),(-2.6,1.2165),(0,1.2140),(2.6,1.2160),(4.9,1.2260)],lash=0,iris='6a3d1e'),
  hanhan=dict(y0=1.120,eL=(5.8,1.2450,2.80,25.,23.5),eR=(-5.4,1.2450,2.80,25.,23.5),iL=(5.25,1.2430,1.98),iR=(-4.85,1.2430,1.98),bL=[(3.1,1.2890),(5.6,1.2985),(9.1,1.2840)],bR=[(-2.9,1.2890),(-5.4,1.2985),(-8.9,1.2840)],bw=5.0,bc='44281a',nos=(.9,1.2020),mouth='smile',m=[(-3.6,1.1870),(-1.9,1.1812),(.1,1.1795),(2.1,1.1812),(3.9,1.1870)],lash=3,iris='6b3b1c'),
  jiaxun=dict(y0=1.018,eL=(5.9,1.1260,2.75,20.5,20.),eR=(-6.0,1.1260,2.80,20.5,20.),iL=(5.15,1.1235,1.88),iR=(-5.25,1.1235,1.88),nos=(.9,1.0850),mouth='grin',mx=(-4.2,4.2),my=(1.0705,1.0655,1.0530),lash=1,iris='5c3018',bang=1.158),
  paipai=dict(y0=.950,eL=(6.0,1.0820,2.90,24.5,24.),eR=(-6.0,1.0820,2.90,24.5,24.),iL=(5.3,1.0795,2.12),iR=(-5.35,1.0795,2.12),bL=[(2.7,1.1405),(5.4,1.1475),(8.7,1.1340)],bR=[(-2.7,1.1405),(-5.4,1.1475),(-8.7,1.1340)],bw=4.8,bc='53301f',nos=(.85,1.0430),mouth='smile',m=[(-3.6,1.0245),(-1.9,1.0205),(0,1.0192),(1.9,1.0205),(3.6,1.0250)],lash=3,iris='70431f'),
@@ -39,7 +39,7 @@ class Face:
         if q not in s._e: s._e[q]=s._ell(e,k,add)
         return s._e[q]
     def _ell(s,e,k,add):
-        x=(s.X-e[0]*.01)/(e[2]*.01*k+add); y=s.Y-e[1]; y=np.where(y>0,y/(e[3]*.001*k+add),-y/(e[4]*.001*k+add)); return np.sqrt(np.abs(x)**2.15+np.abs(y)**2.15)
+        x=(s.X-e[0]*.01)/(e[2]*.01*k+add); y=s.Y-e[1]; y=np.where(y>0,y/(e[3]*.001*s.c.get('up',.90)*k+add),-y/(e[4]*.001*k+add)); return np.sqrt(np.abs(x)**2.15+np.abs(y)**2.15)
     def surface(s):
         o,c=s.o,s.c; f=o.fcol(); lum=luma(f); cen=o.P[o.F].mean(1); ex,ey=cen[:,0],cen[:,1]; nz=np.cross(o.P[o.F[:,1]]-o.P[o.F[:,0]],o.P[o.F[:,2]]-o.P[o.F[:,0]])[:,2]
         def near(e,k): return ((ex-e[0]*.01)/(e[2]*.01*k))**2+((ey-e[1])/(np.maximum(e[3],e[4])*.001*k))**2<1
@@ -49,16 +49,16 @@ class Face:
         # 多项式曲面稳健拟合，剔掉飘在前面的头发
         xn,yn=(s.X-s.cx)/.11,(s.Y-(s.y0+.12))/.11; B=np.stack([xn**i*yn**j for i in range(7) for j in range(7-i)],-1); m=ok&(isskin(C))&(N[...,2]>.35); q=m.copy(); sub=np.zeros_like(m); sub[::6,::6]=1
         for it in range(8): u=q&sub; w,*_=np.linalg.lstsq(np.vstack([B[u],np.eye(B.shape[-1])*.35]),np.r_[Z0[u],np.zeros(B.shape[-1])],rcond=None); r=Z0-B@w; q=m&(r<max(.0035,.012-.002*it))&(r>-.010)
-        poly=B@w; nose=(np.abs(s.X-s.cx)<.024)&(np.abs(s.Y-c['nos'][1]-.006)<.026); eye=(s.ell(c['eL'],1.12)<1)|(s.ell(c['eR'],1.12)<1); good=ok&((np.abs(r)<.0055)|((nose|eye)&(np.abs(r)<.026))); mo=s.mouthmask(.004); good&=~mo; en=np.minimum(s.ell(c['eL'],1.),s.ell(c['eR'],1.)); good&=~((en>.98)&(en<1.50)&(s.Y>min(c['eL'][1],c['eR'][1])-.012))
+        poly=B@w; nose=(np.abs(s.X-s.cx)<.024)&(np.abs(s.Y-c['nos'][1]-.006)<.026); eye=(s.ell(c['eL'],1.12)<1)|(s.ell(c['eR'],1.12)<1); good=ok&((np.abs(r)<.0055)|((nose|eye)&(np.abs(r)<.026))); mo=s.mouthmask(.004); mbt=c['my'][2] if 'my' in c else c['m'][2][1]; good|=ok&isskin(C)&(s.Y<mbt-.004)&(np.abs(r)<.06)&(N[...,2]>.05); good&=~mo; en=np.minimum(s.ell(c['eL'],1.),s.ell(c['eR'],1.)); good&=~((en>.98)&(en<1.50)&(s.Y>min(c['eL'][1],c['eR'][1])-.012))
         R=fill(r.astype(np.float32),good,(8,20,60)); R1=cv2.GaussianBlur(R,(0,0),5.); R2=GB(R,17.); nw=GB(nose,9.); R=R1*nw+R2*(1-nw); e=np.clip(1.25-np.minimum(s.ell(c['eL'],1.),s.ell(c['eR'],1.)),0,.5)*2; e=cv2.GaussianBlur(e.astype(np.float32),(0,0),6); R=R*(1-e)+R2*e; mm=GB(mo,14); R=R*(1-mm)+GB(R,20)*mm
-        s.Zpoly=poly; s.Zs=(poly+R).astype(np.float32); s.ok=ok
+        by=max([q[1] for k in('bL','bR') if k in c for q in c[k]]+[c['eL'][1]+c['eL'][3]*.001+.010]); fw=ss(by-.004,by+.010,s.Y).astype(np.float32); R3=GB(fill(r.astype(np.float32),good&(np.abs(r)<.0045),(30,60,140)),34.); R=R*(1-fw)+R3*fw; mb_=(c['my'][2] if 'my' in c else c['m'][2][1])-.005; lw=ss(mb_+.002,mb_-.006,s.Y).astype(np.float32); okc=ok&isskin(C)&(N[...,2]>.05); R4=cv2.GaussianBlur(fill(r.astype(np.float32),okc,(8,20,60)),(0,0),6.); lw*=cv2.GaussianBlur(cv2.dilate(okc.astype(np.uint8),np.ones((9,9))).astype(np.float32),(0,0),6.); R=R*(1-lw)+R4*lw; s.Zpoly=poly; s.Zs=(poly+R).astype(np.float32); s.ok=ok
         if c['mouth'] in('open','grin'): d=cv2.GaussianBlur(s.mouthmask(-.0008).astype(np.float32),(0,0),4.5); s.Zs-=d*(.0045 if c['mouth']=='open' else .0022)
         # 面片范围
-        g=isskin(C)&ok&(N[...,2]>np.where(s.Y<(c['my'][2] if 'my' in c else c['m'][2][1]),.10,.26))&((np.abs(r)<.011)|(s.Y<(c['my'][2] if 'my' in c else c['m'][2][1])-.001)); g|=(s.ell(c['eL'],1.32)<1)|(s.ell(c['eR'],1.32)<1)|mo|nose|(s.mouthmask(.009)); g=g.astype(np.uint8); K=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(n,n)); g=cv2.morphologyEx(g,cv2.MORPH_CLOSE,K(61)); g=cv2.morphologyEx(g,cv2.MORPH_OPEN,K(41)); n_,lab=cv2.connectedComponents(g); g=(lab==lab[int(s.px(0,c['nos'][1])[1]),SZ//2]); inv=(~g).astype(np.uint8); n_,lab=cv2.connectedComponents(inv); g|=(lab!=lab[0,0])&(lab!=lab[0,-1])&(lab!=lab[-1,0])&(lab!=lab[-1,SZ//2])&(inv>0); g=cv2.morphologyEx(g.astype(np.uint8),cv2.MORPH_CLOSE,K(91))>0; g&=~(s.Y>c.get('bang',9)-.004)
-        near_=cv2.dilate((ok&(np.abs(r)<.014)).astype(np.uint8),K(15))>0; g&=near_|(s.Y>c['nos'][1]-.004)|(s.ell(c['eL'],1.32)<1)|(s.ell(c['eR'],1.32)<1)|mo|nose
+        g=isskin(C)&ok&(N[...,2]>np.where(s.Y<(c['my'][2] if 'my' in c else c['m'][2][1]),.10,.26))&((np.abs(r)<.011)|(s.Y<(c['my'][2] if 'my' in c else c['m'][2][1])-.001)); g|=(s.ell(c['eL'],1.46)<1)|(s.ell(c['eR'],1.46)<1)|mo|nose|(s.mouthmask(.009)); g=g.astype(np.uint8); K=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(n,n)); g=cv2.morphologyEx(g,cv2.MORPH_CLOSE,K(61)); g=cv2.morphologyEx(g,cv2.MORPH_OPEN,K(41)); n_,lab=cv2.connectedComponents(g); g=(lab==lab[int(s.px(0,c['nos'][1])[1]),SZ//2]); inv=(~g).astype(np.uint8); n_,lab=cv2.connectedComponents(inv); g|=(lab!=lab[0,0])&(lab!=lab[0,-1])&(lab!=lab[-1,0])&(lab!=lab[-1,SZ//2])&(inv>0); g=cv2.morphologyEx(g.astype(np.uint8),cv2.MORPH_CLOSE,K(91))>0; g&=~(s.Y>c.get('bang',9)-.004)
+        near_=cv2.dilate((ok&((np.abs(r)<.014)|((s.Y<mbt-.004)&okc))).astype(np.uint8),K(15))>0; g&=near_|(s.Y>c['nos'][1]-.004)|(s.ell(c['eL'],1.32)<1)|(s.ell(c['eR'],1.32)<1)|mo|nose
         if c.get('bang'): # 刘海底下补一段额头
             w_=np.where(g[int(s.px(0,c['bang']-.012)[1])])[0]; up=(s.Y>c['bang']-.013)&(s.Y<c['bang']+.016)&(s.X>s.x0+(w_.min()+16)/PPM)&(s.X<s.x0+(w_.max()-16)/PPM); g|=up; g=cv2.morphologyEx(g.astype(np.uint8),cv2.MORPH_CLOSE,K(41))>0
-        nn=np.gradient(cv2.GaussianBlur(s.Zs,(0,0),6),1/PPM); slope=np.hypot(*nn); g&=(slope<2.2)|nose|((slope<4.5)&(s.Y<(c['my'][2] if 'my' in c else c['m'][2][1]))); g&=s.Y>c['y0']+.003; g=cv2.GaussianBlur(g.astype(np.float32),(0,0),9)>.5; n_,lab=cv2.connectedComponents(g.astype(np.uint8)); s.M=lab==lab[int(s.px(0,c['nos'][1])[1]),SZ//2]; s.D=cv2.distanceTransform(s.M.astype(np.uint8),cv2.DIST_L2,5)/PPM
+        nn=np.gradient(cv2.GaussianBlur(s.Zs,(0,0),6),1/PPM); slope=np.hypot(*nn); g&=(slope<2.2)|nose|((s.ell(c['eL'],1.42)<1)|(s.ell(c['eR'],1.42)<1))|((slope<4.5)&(s.Y<(c['my'][2] if 'my' in c else c['m'][2][1]))); g&=s.Y>c['y0']+c.get('ylo',-.003); g=cv2.GaussianBlur(g.astype(np.float32),(0,0),9)>.5; n_,lab=cv2.connectedComponents(g.astype(np.uint8)); s.M=lab==lab[int(s.px(0,c['nos'][1])[1]),SZ//2]; s.D=cv2.distanceTransform(s.M.astype(np.uint8),cv2.DIST_L2,5)/PPM
         # 边缘往里沉一点，藏到原来的皮肤下面
         s.Zp=s.Zs+.0004-.0016*ss(.0035,.0,s.D)
     def mpoly(s,grow=0.):
@@ -76,16 +76,16 @@ class Face:
         good=isskin(C)&s.ok&~feat; b0,w=mblur(C,good,30.); base=fill(C,good,(40,90,200,400)); dv=np.abs(C-base).max(-1); good&=dv<.075; good=cv2.erode(good.astype(np.uint8),np.ones((5,5)))>0
         sk=fill(C,good,(22,60,140,400)); sk=np.where(good[...,None],mblur(C,good,16.)[0],sk).astype(np.float32); sk=cv2.GaussianBlur(sk,(0,0),6); s.skin=sk.copy(); s.skinm=np.median(C[good],0)
         # 边缘 4 毫米和原来的颜色接上（原来脏的地方不接）
-        ed=ss(.005,.001,s.D)*(np.abs(C-sk).max(-1)<.07)*s.ok; ed=cv2.GaussianBlur(ed.astype(np.float32),(0,0),2)[...,None]; im=sk*(1-ed)+C*ed; rough=np.full((SZ,SZ),.60,np.float32)
+        ed=ss(.005,.001,s.D)*(np.abs(C-sk).max(-1)<.07)*s.ok; ed=cv2.GaussianBlur(ed.astype(np.float32),(0,0),2)[...,None]; im=sk.copy(); rough=np.full((SZ,SZ),.60,np.float32)
         # 额头上缘一点头发的影子
         x,y=s.px(s.cx,c['nos'][1]); g=np.clip(im,0,1)
-        K=4 if False else 1; sf,cx=surf(SZ,SZ); cx.scale(PPM,-PPM); cx.translate(-s.x0,-s.y1); s.draw(cx); a=arr(sf); im=g*(1-a[...,3:])+a[...,:3]*a[...,3:]; s.img=np.clip(im,0,1)
-        for e in('eL','eR'): v=s.ell(c[e],1.); rough=np.where(v<.99,.14,rough)
-        if c['mouth']!='smile': rough=np.where(s.mouthmask(-.0005),.34,rough)
+        K=4 if False else 1; sf,cx=surf(SZ,SZ); cx.scale(PPM,-PPM); cx.translate(-s.x0,-s.y1); s.draw(cx); a=arr(sf); im=g*(1-a[...,3:])+a[...,:3]*a[...,3:]; s.img=np.clip(im,0,1); s.plain=1-cv2.dilate((a[...,3]>.02).astype(np.uint8),np.ones((9,9)))
+        for e in('eL','eR'): v=s.ell(c[e],1.); rough=np.where(v<.99,.55,rough)
+        if c['mouth']!='smile': rough=np.where(s.mouthmask(-.0005),.66,rough)
         s.rough=cv2.GaussianBlur(rough,(0,0),1.5)
         # 眼皮用的颜色条：放在贴图左下、右下角的空地
         for k,x0 in((0,8),(1,SZ-72)):
-            e=c['eR' if k==0 else 'eL']; px,py=(int(v) for v in s.px(e[0]*.01,e[1]+e[3]*.001+.004)); col=sk[np.clip(py,0,SZ-1),px]*[.985,.955,.945]; t=np.linspace(0,1,120)[:,None,None]; st=np.tile(col[None,None],(120,64,1))*(1-.10*t); st=np.where(t>.93,np.array([.20,.11,.09]),st); st=np.where((t>.905)&(t<=.93),st*.75,st); s.img[SZ-128:SZ-8,x0:x0+64]=st; s.rough[SZ-128:SZ-8,x0:x0+64]=.6
+            e=c['eR' if k==0 else 'eL']; px,py=(int(v) for v in s.px(e[0]*.01,e[1]+e[3]*.001*s.c.get('up',.90)+.005)); v_=s.ell(e,1.); rg=(v_>1.30)&(v_<1.62)&(s.plain>0)&(s.Y>e[1]-.004)&(s.D>.002); col=(np.median(s.img[rg],0) if rg.sum()>200 else sk[np.clip(py,0,SZ-1),px])*[1.,.985,.985]; t=np.linspace(0,1,120)[:,None,None]; st=np.tile(col[None,None],(120,64,1))*(1-.10*t); st=np.where(t>.93,np.array([.20,.11,.09]),st); st=np.where((t>.905)&(t<=.93),st*.75,st); s.img[SZ-128:SZ-8,x0:x0+64]=st; s.rough[SZ-128:SZ-8,x0:x0+64]=.6
     # ---------- 画 ----------
     def draw(s,c):
         F=s.c; c.set_line_cap(ca.LINE_CAP_ROUND); c.set_line_join(ca.LINE_JOIN_ROUND)
@@ -96,15 +96,15 @@ class Face:
     @staticmethod
     def poly(c,P): c.new_path(); c.move_to(*P[0]); [c.line_to(*p) for p in P[1:]]; c.close_path()
     def outline(s,e,sd,k=1.,n=72):
-        t=np.linspace(0,2*np.pi,n,endpoint=False); p=2/2.15; x=np.sign(np.cos(t))*np.abs(np.cos(t))**p*e[2]*.01; y=np.sign(np.sin(t))*np.abs(np.sin(t))**p; y=np.where(y>0,y*e[3],y*e[4])*.001; return np.c_[sd*x*k+e[0]*.01,y*k+e[1]]
+        t=np.linspace(0,2*np.pi,n,endpoint=False); p=2/2.15; x=np.sign(np.cos(t))*np.abs(np.cos(t))**p*e[2]*.01; y=np.sign(np.sin(t))*np.abs(np.sin(t))**p; y=np.where(y>0,y*e[3]*s.c.get('up',.90),y*e[4])*.001; return np.c_[sd*x*k+e[0]*.01,y*k+e[1]]
     def eye(s,c,sd,e,i):
-        F=s.c; O=s.outline(e,sd); n=len(O); ex,ey=e[0]*.01,e[1]; hx_=e[2]*.01; ht=e[3]*.001
+        F=s.c; O=s.outline(e,sd); n=len(O); ex,ey=e[0]*.01,e[1]; hx_=e[2]*.01; ht=e[3]*.001*s.c.get('up',.90)
         # 眼窝淡影
         c.save(); c.translate(ex,ey+ht*.35); c.scale(hx_*1.30,ht*1.42); g=ca.RadialGradient(0,0,.55,0,0,1); g.add_color_stop_rgba(0,.70,.34,.26,.42); g.add_color_stop_rgba(1,.80,.45,.36,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
         # 眼白
         c.save(); s.poly(c,O); c.clip(); c.set_source_rgb(.975,.968,.962); c.paint(); g=ca.LinearGradient(ex-sd*hx_,0,ex+sd*hx_,0); g.add_color_stop_rgba(0,.86,.62,.58,.30); g.add_color_stop_rgba(.16,.9,.8,.78,.0); g.add_color_stop_rgba(.80,.8,.8,.84,.0); g.add_color_stop_rgba(1,.62,.58,.66,.42); c.set_source(g); c.paint()
         # 虹膜：内外眼白 1:1.5，不再往鼻子挤
-        r=i[2]*.01; x,y=ex-sd*.2*max(hx_-r,0),i[1]; B=hx(F['iris']); c.save(); c.translate(x,y); c.scale(r,r); g=ca.RadialGradient(0,0,0,0,0,1.035); 
+        r=i[2]*.01*F.get('ir',1.); x,y=ex-sd*.2*max(hx_-r,0),min(i[1]+.0012,ey+ht*.86-r*.80); B=hx(F['iris']); c.save(); c.translate(x,y); c.scale(r,r); g=ca.RadialGradient(0,0,0,0,0,1.035); 
         for t,k,a in((0,.40,1),(.5,.60,1),(.82,.78,1),(.93,.34,1),(.985,.26,1),(1,.26,0)): g.add_color_stop_rgba(t,*(B*k),a)
         c.set_source(g); c.arc(0,0,1.035,0,7); c.fill(); c.arc(0,0,.90,0,7); c.clip(); g=ca.RadialGradient(0,-.95,0,0,-.80,1.05); g.add_color_stop_rgba(0,*np.clip(B*2.05+[.10,.05,.0],0,1),.95); g.add_color_stop_rgba(.55,*np.clip(B*1.35,0,1),.55); g.add_color_stop_rgba(1,*B,0); c.set_source(g); c.paint()
         rg=np.random.default_rng(3)
@@ -159,7 +159,7 @@ class Face:
     def lids(s):
         out=[]
         for k,(sd,e) in enumerate(((-1,s.c['eR']),(1,s.c['eL']))):
-            nu,nv=15,9; t=np.linspace(-1,1,nu); X=e[0]*.01+t*(e[2]*.01+.0030); p=2.15; f=np.clip(1-np.abs(t/1.012)**p,0,1)**(1/p); top=e[1]+(e[3]*.001+.0048)*f; bot=e[1]-(e[4]*.001+.0006)*f*.96; q=np.linspace(0,1,nv)[:,None]; YC=top+(bot-top)*q; XX=np.broadcast_to(X,YC.shape); YO=np.broadcast_to(top,YC.shape)
+            nu,nv=17,9; t=np.linspace(-1,1,nu); X=e[0]*.01+t*(e[2]*.01+.0030+(.0060 if s.c['lash']==3 else 0)*(t*sd>0)*np.abs(t)**2); p=2.15; f=np.clip(1-np.abs(t/1.012)**p,0,1)**(1/p); top=e[1]+(e[3]*.001*s.c.get('up',.90)+.0048)*f; bot=e[1]-(e[4]*.001+.0006)*f*.96; q=np.linspace(0,1,nv)[:,None]; YC=top+(bot-top)*q; XX=np.broadcast_to(X,YC.shape); YO=np.broadcast_to(top,YC.shape)
             P=lambda Y_,h:np.c_[XX.ravel(),Y_.ravel(),s.at(XX.ravel(),Y_.ravel())+h]; cl=P(YC,.0011); op=P(YO,-.0010); n=s.nrm(XX.ravel(),YC.ravel()); i=np.arange(nv-1)[:,None]*nu+np.arange(nu-1)[None]; f=np.concatenate([np.stack([i,i+nu,i+nu+1],-1).reshape(-1,3),np.stack([i,i+nu+1,i+1],-1).reshape(-1,3)]).astype(np.int32); f=fixw(cl.astype(np.float32),f,n); x0=8 if k==0 else SZ-72; uv=np.c_[(x0+4+56*(np.tile(t,nv)*.5+.5))/SZ,(SZ-126+116*np.repeat(q.ravel(),nu))/SZ]; out.append((op.astype(np.float32),n.astype(np.float32),f,uv.astype(np.float32),cl.astype(np.float32)))
         v=np.vstack([a[0] for a in out]); m=np.vstack([a[4] for a in out]); return v,np.vstack([a[1] for a in out]),np.vstack([out[0][2],out[1][2]+len(out[0][0])]),np.vstack([a[3] for a in out]),m
     def drop(s):
@@ -168,4 +168,4 @@ class Face:
         for b in('bL','bR'):
             if b in s.c: Q_=np.array(s.c[b])*[.01,1]; q=cat(np.c_[Q_,Q_[:,:1]*0],24)[:,:2]; X_,Y_=s.px(q[:,0],q[:,1]); cv2.polylines(bm,[np.c_[X_,Y_].round().astype(np.int32)],False,1,int(s.c['bw']*.001*4.2*PPM))
         br=np.where(inb,bm[iv,iu],0)[F].all(1); mo=np.where(inb,s.mouthmask(.005)[iv,iu],0)[F].all(1)
-        skin=~s.hair; k=ins&skin&(d.max(1)<.006)&(d.min(1)>-.012); k|=ins&ie&(d.max(1)<.013)&(d.min(1)>-.012); k|=ins&br&(d.max(1)<.0055)&(d.min(1)>-.012); k|=mo&(d.max(1)<.006)&(d.min(1)>-.05); return k
+        skin=~s.hair; k=ins&skin&(d.max(1)<.006)&(d.min(1)>-.012); cn=P[F].mean(1); cu,cv_=s.px(cn[:,0],cn[:,1]); cu,cv_=np.clip(cu.astype(int),0,SZ-1),np.clip(cv_.astype(int),0,SZ-1); cd=s.D[cv_,cu]; cz=cn[:,2]-s.Zs[cv_,cu]; k|=(cd>.0028)&skin&(cz<.0085)&(cz>-.012)&(D[F].min(1)>.0024); k|=(cd>.004)&(cz<.0008)&(cz>-.012)&(d.max(1)<.0025)&(D[F].min(1)>.0024); k|=ins&ie&(d.max(1)<.013)&(d.min(1)>-.012); k|=ins&br&(d.max(1)<.0055)&(d.min(1)>-.012); k|=mo&(d.max(1)<.006)&(d.min(1)>-.05); k&=~((cn[:,1]<s.c['y0']+.011)&skin&(np.abs(cz)<.012)); return k

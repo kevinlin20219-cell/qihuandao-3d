@@ -10,35 +10,42 @@ def shade(P,N,c,m,col,mean=None):
     l=luma(c); q=np.median(l[m]) if m.any() else .5; return m.astype(float),np.clip(hx(col)*(l/max(q,.05))[:,None]**.85,0,1)
 def fil(s,g,lo,hi,h,tri,paint,W=None,name='fill',dens=.6,**k):
     v,n,f=g.mesh(lo,hi,h,tri=tri); s.add(part(name,((v+[s.x0,0,0]).astype(np.float32),n,f),paint,W or s.r.body(),dens=dens,**k))
+def split(s,xl,xr,y0,y1,inner,outer,wi=.045,wo=.016,zmin=0.,mi=0):
+    "衣襟：xl/xr(y) 是左右两条门襟线，线内是内搭色，线外一窄条是外套色"
+    x0=s.x0; o=s.o; ok,P,N,T=o.texel(mi); im=o.im[mi,'map'].reshape(-1,3); q=np.nonzero((P[:,2]>zmin)&(P[:,1]>y0)&(P[:,1]<y1)&(np.abs(P[:,0]-x0)<.12)&s.keep[T]&(s.lab[T]!=SKN)&(N[:,2]>-.55))[0]; p,c=P[q],im[ok[q]]; a,b=p[:,0]-xl(p[:,1]),xr(p[:,1])-p[:,0]; d=np.minimum(a,b) # >0 在里面
+    si=inner(c)&(d>.004); so=outer(c)&(d<-.002)&(d>-.05); I,_=vavg(p[si],c[si],np.ones(si.sum()),p,.012,1.8); O,_=vavg(p[so],c[so],np.ones(so.sum()),p,.012,1.8); w=ss(-.0007,.0007,d)[:,None]; I=I*(1-.16*ss(.010,.0,d))[:,None]; y=I*w+O*(1-w); m=((d>0)&~((d>.012)&inner(c)))|((d<=0)&(d>-wo)&~outer(c)); c=np.where(m[:,None],y,c); im[ok[q]]=c; s.pad(mi)
+line=lambda z,x0=0.:(lambda y:np.interp(y,[p[1] for p in z[::-1]],[p[0] for p in z[::-1]])+x0)
 def tangtuan():
-    s=Fix('tangtuan'); o=s.o; x0_=s.x0; P_=s.cen; s.lab[(luma(s.col)<.45)&(P_[:,1]>1.15)&(P_[:,1]<1.235)&(P_[:,2]>.0)&(np.abs(P_[:,0]-x0_)<.128)&(s.rad(P_)[0]>.05)&(s.col[:,0]>s.col[:,1])]=SKN; s.snap(); s.kill(o.prim>=2); s.cheeks(); s.matte(cloth=.84); s.smooth_skin(); K=['5d6a39','3b4626','93855a','5b422e']; x0=s.x0
-    g=S(); g.loft([(.742,0,.030,.150,.085,2.4),(.80,0,.030,.152,.088,2.4),(.90,0,.028,.153,.086,2.4),(1.0,0,.022,.150,.078,2.4),(1.075,0,.012,.120,.060,2.2)],cap=.02); fil(s,g,(-.17,.73,-.07),(.17,1.09,.13),.006,700,lambda q:(tone(q,camo(q.P,K)),.86))
-    pou=lambda P:(P[:,2]>.160)&(np.abs(P[:,0]-x0)<.115)&(P[:,1]>.795)&(P[:,1]<.938)
-    s.paint(lambda P,N,c:shade(P,N,c,pou(P)&(P[:,2]>.172)&(P[:,1]>.866)&(P[:,1]<.932),'a8702f'))
-    s.paint(lambda P,N,c:shade(P,N,c,pou(P)&(P[:,1]<=.868),'7d7143'))
-    s.paint(lambda P,N,c:(((np.abs(P[:,0]-x0)<.155)&(P[:,1]>.80)&(P[:,1]<1.045)&(P[:,2]>.055)&~pou(P)).astype(float),np.clip(c*[1.16,1.10,1.02]+.015,0,1)))
-    for x,d,sh in((-.0745,compass(),circle),(.000,star,starshape),(.076,knot,circle)): s.decal(d,sh,x0+x,.904,.0185,lift=.0014)
+    s=Fix('tangtuan'); o=s.o; x0=s.x0; P,c=s.cen,s.col; s.kill(o.prim>=2); s.lab[(luma(c)<.45)&(P[:,1]>1.15)&(P[:,1]<1.235)&(P[:,2]>.0)&(np.abs(P[:,0]-x0)<.128)&(s.rr>.05)&(c[:,0]>c[:,1])]=SKN
+    grn=lambda c:(c[...,1]>c[...,0]*.90)&(luma(c)<.66); s.lab[(P[:,1]<1.19)&grn(c)&(P[:,1]>1.04)]=CLO; s.browkill(); s.crumbs(); s.armfix(.188,.985,1.13,-.0565,.09); s.armfix(.163,.985,1.13,-.047,.07); arm_=np.array([('Arm' in k) or ('Hand' in k) for k in o.names]); wv=(s.JW*arm_[s.JI]).sum(1)[o.F]; s.kill((np.ptp(wv,axis=1)>.45)&(P[:,2]<-.018)&(P[:,1]>.97)&(P[:,1]<1.14)&(np.abs(P[:,0]-x0)>.14)&(np.abs(P[:,0]-x0)<.27)); s.snap(); s.neckfix(1.114,1.140,grn,None,ylow=.09,rn=.0765); s.collar(1.119,1.142,'6a6b46',h=.015,th=.0056); near_=cKDTree(s.cen[grn(s.col)&(s.cen[:,1]<1.24)&(s.cen[:,1]>1.05)]); s.refill(lambda P,N,c,L:isskin(c)&(P[:,1]>s.chin-.02)&(P[:,1]<s.chin+.055)&(P[:,2]<.055)&(s.rad(P)[0]>.071)&(near_.query(P)[0]<.016)&(np.abs(P[:,0]-x0)<.13),lambda P,N,c,L:grn(c)&(P[:,1]<1.22)&(P[:,1]>1.08),h=.012,flat=False); s.refill(lambda P,N,c,L:isskin(c)&(L!=HAIR)&(P[:,1]<s.chin-.004)&(P[:,1]>s.chin-.11)&(s.rad(P)[0]>.0785)&(np.abs(P[:,0]-x0)<.2)&(N[:,1]>-.4),lambda P,N,c,L:grn(c)&(P[:,1]<1.17)&(P[:,1]>1.02),h=.012,flat=False); s.matte(cloth=.84); s.smooth_skin(); K=['5d6a39','3b4626','93855a','5b422e']
+    g=S(); g.loft([(.742,0,.030,.150,.085,2.4),(.80,0,.030,.152,.088,2.4),(.90,0,.028,.153,.086,2.4),(1.0,0,.022,.150,.078,2.4),(1.075,0,.012,.120,.060,2.2)],cap=.02); pk=S(); pk.ell((0,s.chin+.0045,.104),(.038,.0085,.032)); fil(s,pk,(-.06,1.12,.06),(.06,1.17,.16),.005,120,lambda q:(np.tile(s.f.skinm*.93,(len(q.P),1)),.62),s.r.mix(lambda P:dict(Head=1+0*P[:,0])),mat='skin',ao=.2); fil(s,g,(-.17,.73,-.07),(.17,1.09,.13),.006,700,lambda q:(tone(q,camo(q.P,K)),.86))
+    # 背包里面填实，不再露空
+    b=S(); b.box((0,.93,-.125),(.150,.185,.070),.05).box((0,.80,-.120),(.135,.060,.062),.04,k=.03); fil(s,b,(-.18,.70,-.22),(.18,1.14,-.03),.008,420,plain('3c3f25',.88),s.r.rigid('Spine2'),name='packin',dens=.35)
+    s.kill((P[:,2]<-.03)&(P[:,2]>-.24)&(P[:,1]>.66)&(P[:,1]<.738)&(np.abs(P[:,0]-x0)<.2)&(s.fn[:,1]>-.2)&(np.abs(s.fn[:,2])<.35)&(s.area<2e-5)&(c[:,1]<.2))
+    pou=lambda P:(P[:,2]>.158)&(np.abs(P[:,0]-x0)<.115)&(P[:,1]>.795)&(P[:,1]<.938); flap=lambda P:ss(.0014,-.0014,np.maximum(np.abs(np.minimum.reduce([np.abs(P[:,0]-x0-q) for q in(-.0745,0.,.076)]))-.0365,-(P[:,1]-.8585-.006*np.cos(np.clip(np.minimum.reduce([np.abs(P[:,0]-x0-q) for q in(-.0745,0.,.076)])/.0365,0,1)*1.57*-1)+.006)))
+    s.paint(lambda P,N,c:((pou(P)*flap(P)),shade(P,N,c,pou(P),'a8702f')[1]))
+    s.paint(lambda P,N,c:(ss(.157,.152,P[:,2])*ss(.04,.07,P[:,2])*ss(.160,.150,np.abs(P[:,0]-x0))*ss(.795,.803,P[:,1])*ss(1.050,1.036,P[:,1])*(luma(c)>.18),np.clip(c*[1.17,1.10,1.02]+.018,0,1)))
+    kn=s.r.j['LeftLeg']; pad=lambda P:np.maximum(np.abs(np.abs(P[:,0]-x0)-.133)-.047,np.abs(P[:,1]-.407)-.062)
+    s.paint(lambda P,N,c:(ss(.001,-.002,pad(P))*ss(.112,.118,P[:,2])*(luma(c)>.2),shade(P,N,c,(pad(P)<-.01)&(P[:,2]>.12),'a07a3c')[1]))
+    for x,d,sh in((-.0745,compass(),circle),(.000,star,starshape),(.076,knot,circle)): s.decal(d,sh,x0+x,.900,.0180,lift=.0014)
     return s
 def hanhan():
-    s=base('hanhan'); c=s.col; m=(s.lab!=SKN)&(s.cen[:,1]>1.0)&(sat(c)<.12)&(luma(c)>.45)&~((np.abs(s.cen[:,0]-s.x0)<.09)&(s.cen[:,2]>-.02)&(s.cen[:,1]<1.15)); s.lab[m]=HAIR; s.eyekill(1.45); s.snap(); s.matte(cloth=.88,hair=.66); s.neckfix(1.068,1.10,lambda c:(c[:,2]>c[:,1]*1.5)&(c[:,0]>.45),'f3f1ee',ylow=.07); s.smooth_skin()
-    s.regroup(['34333f','a452cf'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.68)&(P[:,1]<1.16)&(P[:,2]<-.045),h=.003); return s
+    s=Fix('hanhan'); c=s.col; m=(s.lab!=SKN)&(s.cen[:,1]>1.0)&(sat(c)<.12)&(luma(c)>.45)&~((np.abs(s.cen[:,0]-s.x0)<.09)&(s.cen[:,2]>-.02)&(s.cen[:,1]<1.15)); s.lab[m]=HAIR; s.eyekill(1.62,.024); s.kill((np.abs(s.cen[:,0]-.0915)<.007)&(s.cen[:,1]>1.250)&(s.cen[:,1]<1.283)&(s.cen[:,2]>.099)&(s.lab==HAIR)); s.crumbs(); s.snap(); s.matte(cloth=.88,hair=.66); s.neckfix(1.068,1.10,lambda c:(c[:,2]>c[:,1]*1.5)&(c[:,0]>.45),'f3f1ee',ylow=.07,vee=(1.010,.040)); s.collar(1.071,1.103,'f3f1ee'); s.smooth_skin()
+    tail=lambda P,N,c,L:(P[:,1]>.80)&(P[:,2]<.02)&(np.abs(P[:,0]-s.x0)>.0)&(L!=SKN)&(luma(c)>.36)&(sat(c)<.30)&(P[:,1]>1.0); s.refill(tail,lambda P,N,c,L:(L==HAIR)&ishair(c)&(luma(c)<.3),h=.02,flat=False)
+    s.regroup(['34333f','a452cf'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.68)&(P[:,1]<1.16)&(P[:,2]<-.045),h=.0034); return s
 def jiaxun():
-    s=base('jiaxun'); x0=s.x0; o=s.o; s.matte(); s.smooth_skin()
-    s.cheeks(); zl=[(-.044,.945),(-.045,.86),(-.055,.76),(-.066,.66),(-.071,.612)]; zr=[(.042,.945),(.045,.86),(.053,.76),(.066,.66),(.073,.612)]; e=lambda y,z:np.interp(y,[p[1] for p in z[::-1]],[p[0] for p in z[::-1]])
-    white=lambda c:(luma(c)>.62)&(sat(c)<.24)
-    tee=lambda P:(P[:,2]>.0)&(P[:,0]>e(P[:,1],zl)+.004)&(P[:,0]<e(P[:,1],zr)-.004)&(P[:,1]>.612)&(P[:,1]<.988)
-    s.refill(lambda P,N,c,L:tee(P)&(~white(c)),lambda P,N,c,L:white(c)&(P[:,1]<.99)&(P[:,1]>.6)&(P[:,2]>0),h=.012)
-    grn=lambda c:(c[:,1]>c[:,0]*1.12)&(c[:,1]>c[:,2]*1.12)
-    s.regroup(['3d6b35','e0a030','3a2a2c','f1e8dc'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.60)&(P[:,1]<1.02)&(np.abs(P[:,0]-x0)<.21),h=.0026)
-    s.regroup(['3b3438','e0a030'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.16)&(P[:,1]<.60),h=.0026)
-    for z in(zl,zr): s.ribbon([(x+x0*0,y) for x,y in z],.0115,.0028,zipper('e2a531',70),dens=1.1)
-    s.neckfix(.974,1.0,grn,'f3ebe0',ylow=.075); s.decal(bear('a5632f',clover=True),bearshape,x0-.002,.835,.031,lift=.0013,keep=tee(s.cen)&(s.fn[:,2]>.2)); return s
+    s=Fix('jiaxun'); x0=s.x0; o=s.o; s.cheeks(); s.crumbs(); s.snap(); s.matte(); s.smooth_skin(); zl=[(-.044,.955),(-.045,.86),(-.055,.76),(-.066,.66),(-.071,.612)]; zr=[(.042,.955),(.045,.86),(.053,.76),(.066,.66),(.073,.612)]; XL,XR=line(zl),line(zr)
+    white=lambda c:(luma(c)>.62)&(sat(c)<.24); grn=lambda c:(c[:,1]>c[:,0]*1.12)&(c[:,1]>c[:,2]*1.12); tee=lambda P:(P[:,2]>.0)&(P[:,0]>XL(P[:,1])+.004)&(P[:,0]<XR(P[:,1])-.004)&(P[:,1]>.612)&(P[:,1]<.975)
+    s.regroup(['3d6b35','e0a030','3a2a2c','f1e8dc'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.60)&(P[:,1]<1.02)&(np.abs(P[:,0]-x0)<.21),h=.0028); s.regroup(['3b3438','e0a030'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.16)&(P[:,1]<.60),h=.0030)
+    s.refill(lambda P,N,c,L:tee(P)&(~white(c)),lambda P,N,c,L:white(c)&(P[:,1]<.99)&(P[:,1]>.6)&(P[:,2]>0),h=.012); split(s,XL,XR,.612,.955,white,grn); s.neckfix(.976,1.0,grn,'f5f1ea',ylow=.066,txw=.043,ribw=.010,vee=(-9,.0425)); s.refill(lambda P,N,c,L:white(c)&(np.abs(P[:,0]-x0)>.0465)&(P[:,2]>0)&(P[:,1]>.945)&(P[:,1]<1.01)&(np.abs(P[:,0]-x0)<.14),lambda P,N,c,L:grn(c)&(P[:,1]>.93),h=.012,flat=False); s.paint(lambda P,N,c:((tee(P)|((P[:,2]>.0)&(P[:,1]>.90)&(P[:,1]<.985)&(np.abs(P[:,0]-x0)<.05)))*white(c)*.75,np.tile(hx('f5f1ea'),(len(c),1))*np.clip(luma(c)/np.median(luma(c[tee(P)&white(c)])),.86,1.03)[:,None])); s.collar(.979,1.003,'f5f1ea',h=.010,th=.0042)
+    for z in(zl,zr): s.ribbon(z,.0125,.0030,zipper('e2a531',70),dens=1.1)
+    s.refill(lambda P,N,c,L:(np.abs(P[:,0]-x0)>.165)&(np.abs(P[:,0]-x0)<.392)&(P[:,1]>.82)&~white(c)&~grn(c)&(luma(c)>.55),lambda P,N,c,L:(np.abs(P[:,0]-x0)>.16)&(np.abs(P[:,0]-x0)<.40)&(P[:,1]>.8)&white(c),h=.016,flat=False,var=.03); s.decal(bear('a5632f',clover=True),bearshape,x0-.002,.835,.031,lift=.0013,keep=tee(s.cen)&(s.fn[:,2]>.2)); return s
 def paipai():
-    s=base('paipai'); x0=s.x0; s.matte(); s.smooth_skin(); s.opt['dropCharm']=True
-    pink=lambda c:(c[:,0]>.6)&(c[:,0]-c[:,1]>.2)&(c[:,2]>c[:,1]*.92)
-    s.regroup(['ee8ca0','a27a52','f3eee6'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.60)&(P[:,1]<.975)&(np.abs(P[:,0]-x0)<.33),h=.0026)
+    s=Fix('paipai'); x0=s.x0; P,c=s.cen,s.col; s.kill((P[:,0]-x0<-.140)&(P[:,1]>.49)&(P[:,1]<.725)&~((c[:,0]>c[:,2]*1.35)&(luma(c)<.62))); s.eyekill(1.5,.02); s.crumbs(); s.lab[(s.lab==HAIR)&(np.abs(P[:,0]-x0)>.128)&(P[:,1]>1.10)&(P[:,1]<1.30)&(luma(c)>.30)]=CLO; s.snap(); s.refill(lambda P,N,c,L:(np.abs(P[:,0]-x0)>.128)&(P[:,1]>1.10)&(P[:,1]<1.30)&(L==CLO)&(luma(c)<.47),lambda P,N,c,L:(P[:,1]>1.10)&(P[:,1]<1.30)&(L==CLO)&(luma(c)>.5),h=.02,flat=False); s.matte(); s.smooth_skin(); s.opt['dropCharm']=True
+    pink=lambda c:(c[:,0]>.6)&(c[:,0]-c[:,1]>.2)&(c[:,2]>c[:,1]*.92); white=lambda c:(luma(c)>.70)&(sat(c)<.20); zl=[(-.037,.925),(-.041,.86),(-.045,.78),(-.052,.70),(-.064,.625)]; zr=[(.032,.925),(.037,.86),(.041,.78),(.050,.70),(.066,.625)]; XL,XR=line(zl),line(zr)
+    s.regroup(['ee8ca0','a27a52','4a4642','f3eee6'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.60)&(P[:,1]<.975)&(np.abs(P[:,0]-x0)<.33),h=.0028); split(s,XL,XR,.615,.930,white,pink); s.neckfix(.914,.945,pink,'f6f1e8',ylow=.050,lining=False,txw=.030,ribw=.009); s.collar(.918,.949,'f6f1e8')
     s.paint(lambda P,N,c:((pink(c)&(P[:,1]<.612)&(P[:,1]>.12)).astype(float)*.9,np.clip(c*[.93,.80,.86],0,1)))
-    # 挂件：自己设计的小蘑菇，贴着背包侧面
+    for z in(zl,zr): s.ribbon(z,.0095,.0026,zipper('f5c4cd',62,'fff8f2'),dens=1.)
     g=S(); C=np.array([-.158,.600,-.118]); cp=S(); cp.ell(C+[0,.018,0],(.036,.030,.034),k=0); cp.plane((0,-1,0),-(C[1]+.010),comb=2,k=.008); bd=S(); bd.ell(C+[0,-.012,0],(.0235,.028,.0225)); W=s.r.rigid('Spine2')
     def cap(q): p=q.P-C-[s.x0,0,0]; r=np.tile(hx('f26d7e'),(len(p),1)); dots=[(-.034,.026,.006),(-.012,.046,.006),(-.018,.030,.030),(-.018,.030,-.022),(.012,.044,-.004),(.024,.028,.018),(.022,.030,-.020),(.004,.030,.032)]; d=np.min([np.linalg.norm(p-np.array(a),axis=1)/w for a,w in zip(dots,(.0085,.0075,.0075,.0075,.008,.007,.007,.0075))],0); r=mixc(r,hx('fff6ea'),ss(1.05,.95,d)); return mixc(r,hx('ffe3cf'),ss(.0125,.0105,p[:,1])),.62
     def bod(q):
@@ -49,37 +56,50 @@ def paipai():
     r=[(C[0]+.002,C[1]+.046,C[2]),(C[0]+.010,C[1]+.066,C[2]+.002),(C[0]+.026,C[1]+.084,C[2]+.004)]; Q=cat(np.array(r),8)+[s.x0,0,0]; s.add(part('cord',sweep(Q,ring(6),.0024,.0024,(0,0,1)),plain('b98a4a',.5),W,dens=.5)); return s
 def youyou():
     s=Fix('youyou'); x0=s.x0; c=s.col; P=s.cen; r=s.rr; red=lambda c:(c[...,0]>.42)&(c[...,1]<c[...,0]*.42)&(c[...,2]<c[...,0]*.42)
-    tan=(~red(c))&(c[:,0]>c[:,1])&(c[:,1]>c[:,2])&(P[:,1]>.848)&(r>.082)&(c[:,0]<.74)&~isskin(c); s.lab[tan]=HAIR
-    st=(P[:,1]>.848)&(P[:,1]<.905)&(r>.095)&~red(c)&(s.lab!=HAIR)&(np.abs(P[:,0]-x0)>.09); s.lab[st]=HAIR; s.kill((s.lab==CLO)&(P[:,1]>.871)&(P[:,2]<.03)&(np.abs(P[:,0]-x0)<.11)); s.kill((s.lab!=SKN)&(P[:,1]>.846)&(P[:,1]<.890)&(P[:,2]<.022)&(r<.096)&((s.lab!=HAIR)|(r<.075))); s.snap(); s.refill(lambda P,N,c,L:(L==HAIR)&(P[:,1]<.93)&(P[:,1]>.80)&(np.abs(P[:,0]-x0)>.085)&(luma(c)>.27),lambda P,N,c,L:(L==HAIR)&(P[:,1]>.90)&(luma(c)<.27)&(luma(c)>.12),h=.02,flat=False); s.matte(); s.neckfix(.820,.85,red,'f7f4ee',ylow=.07); s.smooth_skin()
-    R=lambda P,N,c,L:red(c)&(P[:,1]>.7)
-    s.refill(lambda P,N,c,L:(P[:,2]>0)&~red(c)&((np.hypot(P[:,0]-x0,P[:,1]-.768)<.029)|(np.hypot(np.abs(P[:,0]-x0)-.054,(P[:,1]-.768))<.020)),R,h=.010)
-    s.refill(lambda P,N,c,L:(P[:,2]<0)&~red(c)&(np.hypot(np.abs(P[:,0]-x0)-.031,P[:,1]-.806)<.014),R,h=.010)
-    s.refill(lambda P,N,c,L:(L==CLO)&(P[:,1]>.835)&~red(c)&(s.rad(P)[0]<.125)&((P[:,2]<.06)|(s.rad(P)[0]>.05))&((s.rad(P)[1]*N[:,[0,2]]).sum(1)<.25),R,h=.012)
-    nz=s.r.j['Neck'][2]; g=S(); g.cone((0,.79,nz+.004),(0,.905,nz+.010),.037,.036); fil(s,g,(-.06,.79,-.05),(.06,.91,.09),.004,260,lambda q:(np.tile(s.f.skinm,(len(q.P),1)),.62),s.r.mix(lambda P:dict(Neck=.6+0*P[:,0],Spine2=.4*ss(.86,.82,P[:,1])+1e-3,Head=.6*ss(.85,.90,P[:,1]))),mat='skin',ao=.3)
-    h=S(); h.loft([(.800,0,-.030,.080,.060),(.835,0,-.034,.088,.070),(.874,0,-.036,.093,.076)],cap=.010); h.loft([(.815,0,-.022,.066,.052),(.850,0,-.030,.080,.062),(.90,0,-.034,.086,.069)],comb=1,k=.006,cap=.02); fil(s,h,(-.1,.79,-.12),(.1,.885,.05),.004,420,lambda q:(tone(q,hx('c9301f')),.88),s.r.rigid('Spine2'))
-    k=S(); k.ell((0,.905,-.040),(.078,.040,.058)); fil(s,k,(-.09,.86,-.11),(.09,.95,.03),.005,240,lambda q:(hx('3a2318')*(.9+.25*noise(q.P*[1,.3,1],300))[:,None],.6),s.r.rigid('Head'),name='nape')
-    s.regroup(['d8321f','a37a2a','4e3626'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.66)&(P[:,1]<.86)&(P[:,2]>-.02)&(np.abs(P[:,0]-x0)>.040)&(np.abs(P[:,0]-x0)<.15),h=.0028)
-    s.decal(compass(),circle,x0,.752,.0215,lift=.0016,keep=red(s.col)|((s.cen[:,1]>.735)&(np.hypot(s.cen[:,0]-x0,s.cen[:,1]-.768)<.026))); return s
+    st=(P[:,1]>.848)&(P[:,1]<.905)&(r>.095)&~red(c)&(np.abs(P[:,0]-x0)>.09); tan=(~red(c))&(c[:,0]>c[:,1])&(c[:,1]>c[:,2])&(P[:,1]>.848)&(r>.082)&(c[:,0]<.74)&~isskin(c); s.lab[st|tan]=HAIR
+    # 帽兜里面、后颈的碎片全拆，换成一整片里衬 + 往下延的后脑头发
+    s.kill((s.lab!=SKN)&(P[:,2]<.040)&(P[:,1]>.812)&(P[:,1]<.893)&(r<.098)&((s.out<.15)|(r<.075)|(P[:,1]>.868))&((s.lab!=HAIR)|(r<.080))); s.kill((s.lab!=SKN)&(s.lab!=HAIR)&(P[:,1]>.874)&(P[:,2]<.06)); s.crumbs(); s.snap(); s.refill(lambda P,N,c,L:(L==HAIR)&(P[:,1]<.93)&(P[:,1]>.80)&(np.abs(P[:,0]-x0)>.085)&(luma(c)>.27),lambda P,N,c,L:(L==HAIR)&(P[:,1]>.90)&(luma(c)<.27)&(luma(c)>.12),h=.02,flat=False); s.matte(); s.neckfix(.820,.85,red,'f7f4ee',ylow=.07,rn=.050); s.collar(.826,.850,'f7f4ee',h=.016,th=.0056); s.refill(lambda P,N,c,L:(P[:,2]>.02)&(P[:,1]>.775)&(P[:,1]<.826)&(np.abs(P[:,0]-x0)<.058)&(s.rad(P)[0]>.050)&~red(c),lambda P,N,c,L:red(c)&(P[:,2]>.0)&(c[:,0]>.6),h=.012,flat=False); s.smooth_skin()
+    R=lambda P,N,c,L:red(c)&(P[:,1]>.7)&(c[:,0]>.75)
+    s.refill(lambda P,N,c,L:(P[:,2]>0)&((np.hypot(P[:,0]-x0,P[:,1]-.768)<.031)|(np.hypot(np.abs(P[:,0]-x0)-.054,(P[:,1]-.768))<.021)),R,h=.012); s.refill(lambda P,N,c,L:(P[:,2]<0)&(np.hypot(np.abs(P[:,0]-x0)-.031,P[:,1]-.806)<.021),R,h=.012)
+    s.hidden(-.085,.090,.57,.785,red); must=lambda c:(c[:,0]>c[:,1]*1.15)&(c[:,1]>c[:,2]*1.7)&(c[:,1]>.30); s.refill(lambda P,N,c,L:(P[:,2]<-.06)&(P[:,1]>.55)&(P[:,1]<.80)&(np.abs(P[:,0]-x0)<.13)&red(c)&(P[:,1]<.775),lambda P,N,c,L:must(c)&(P[:,2]<-.05),h=.012)
+    nz=s.r.j['Neck'][2]; g=S(); g.cone((0,.79,nz+.002),(0,.915,nz+.004),.036,.036); fil(s,g,(-.06,.79,-.05),(.06,.92,.09),.004,260,lambda q:(np.tile(s.f.skinm,(len(q.P),1)),.62),s.r.mix(lambda P:dict(Neck=.6+0*P[:,0],Spine2=.4*ss(.86,.82,P[:,1])+1e-3,Head=.6*ss(.85,.90,P[:,1]))),mat='skin',ao=.3)
+    h=S(); h.loft([(.790,0,-.030,.092,.074),(.835,0,-.034,.103,.086),(.866,0,-.036,.107,.092)],cap=.012); h.loft([(.812,0,-.020,.064,.052),(.850,0,-.026,.084,.070),(.90,0,-.030,.100,.086)],comb=1,k=.008,cap=.02); h.plane((0,.35,1),(.35*.85+.045)/np.hypot(.35,1),comb=2,k=.01); fil(s,h,(-.12,.78,-.14),(.12,.875,.08),.0045,520,lambda q:(tone(q,hx('d2331f')),.88),s.r.rigid('Spine2'),ao=.8)
+    k=S(); k.ell((0,.900,-.036),(.086,.052,.064)).ell((0,.872,-.050),(.060,.030,.040),k=.03); 
+    def nap(q): a=np.arctan2(q.P[:,0]-x0,-(q.P[:,2]+.0)); st_=noise(np.c_[a*16,q.P[:,1]*6,0*a],1.)-.5; return s.hairm*(.80+.30*st_)[:,None],.62
+    fil(s,k,(-.1,.82,-.13),(.1,.96,.04),.005,300,nap,s.r.rigid('Head'),name='nape',ao=.6)
+    for sg in(-1,1):
+        s.iron(x0+sg*.054,.768,.024); s.iron(x0+sg*.029,.796,.023,'B')
+        s.refill(lambda P,N,c,L:(P[:,2]>.03)&(P[:,1]>.712)&(P[:,1]<.826)&(np.abs(P[:,0]-x0-sg*np.interp(P[:,1],[.72,.80],[.030,.037]))<.012)&~red(c),R,h=.012)
+        Lp=[(a-.0024+x0*0,b) for a,b in ((sg*.0305,.812),(sg*.0305,.775),(sg*.0310,.745),(sg*.0300,.712))]; s.ribbon(Lp,.0080,.0046,lambda q:(lambda t:(mixc(np.tile(hx('fff1d6'),(len(t),1))*(1-.08*(np.sin(q.P[:,1]*2400+q.P[:,0]*1800)>0))[:,None],hx('8a5a34'),ss(.7285,.7270,q.P[:,1])),.8))(q.P),dens=1.2,name='cord',lift=.0004)
+    s.regroup(['d8321f','a37a2a','4e3626'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.66)&(P[:,1]<.86)&(P[:,2]>-.02)&(np.abs(P[:,0]-x0)>.040)&(np.abs(P[:,0]-x0)<.15),h=.0030)
+    s.decal(compass(),circle,x0-.001,.752,.0205,lift=.0016,keep=red(s.col)|((s.cen[:,1]>.735)&(np.hypot(s.cen[:,0]-x0,s.cen[:,1]-.768)<.026))); return s
 def oudi():
-    s=Fix('oudi'); x0=s.x0; P=s.cen; c=s.col; grn=lambda c:(c[...,1]>c[...,0]*1.15)&(c[...,1]>c[...,2]*1.3)
-    head=(s.lab!=SKN)&(~ishair(c))&(P[:,1]>.879); e=np.minimum(s.f.ell(s.c['eL'],2.0),s.f.ell(s.c['eR'],2.0)); u,v=s.f.px(P[:,0],P[:,1]); iu,iv=np.clip(u.astype(int),0,SZ-1),np.clip(v.astype(int),0,SZ-1); ey=(u>0)&(u<SZ)&(v>0)&(v<SZ)&(e[iv,iu]<1)&(np.abs(P[:,2]-s.f.Zs[iv,iu])<.03)&~isskin(c)&(s.f.D[iv,iu]>.001); s.kill(ey); head&=~ey; s.kill((P[:,1]>.866)&(P[:,1]<.95)&(P[:,0]-x0>.05)&(P[:,0]-x0<.15)&(P[:,2]>-.05)&(P[:,2]<.06)&(s.lab!=SKN)&(~ishair(c)|(c[:,1]>c[:,0]*.85))); s.kill(head&((sat(c)>.22)|(luma(c)>.5)|(c[:,2]>c[:,0]*.98)|(c[:,1]>c[:,0]*1.02)))
-    box=lambda sg,a=0.:((P[:,0]-x0)*sg>.045-a)&((P[:,0]-x0)*sg<.275+a)&(P[:,1]>.755-a)&(P[:,1]<.90)&(s.lab!=HAIR)&(s.lab!=SKN); bad=s.far(box(-1,.05),box(1),.0045)&(P[:,2]>-.055); leaf=((P[:,0]-x0)>.066)&((P[:,0]-x0)<.158)&(P[:,1]>.798)&(P[:,1]<.90)&(s.lab!=HAIR)&(s.lab!=SKN)&(P[:,2]>-.05); s.mirror(box(-1)&grn(c)&(P[:,2]>-.056)&(P[:,1]>.785)&((P[:,0]-x0)>-.165),bad|leaf)
-    s.cheeks(); s.snap(); s.matte(); s.smooth_skin(); zl=[(-.038,.815),(-.042,.76),(-.047,.68),(-.056,.60),(-.068,.535)]; zr=[(.034,.815),(.036,.76),(.040,.68),(.052,.60),(.070,.535)]; f=lambda y,z:np.interp(y,[p[1] for p in z[::-1]],[p[0] for p in z[::-1]])
-    tee=lambda P:(P[:,2]>0)&(P[:,0]>f(P[:,1],zl)+.004)&(P[:,0]<f(P[:,1],zr)-.004)&(P[:,1]>.533)&(P[:,1]<.808); wh=lambda c:(luma(c)>.78)&(sat(c)<.12)
-    s.refill(lambda P,N,c,L:tee(P)&~wh(c),lambda P,N,c,L:wh(c)&(P[:,2]>0)&(P[:,1]>.5)&(P[:,1]<.83),h=.014)
-    coat=lambda P,c:(P[:,1]>.53)&(P[:,1]<.885)&(P[:,2]>-.05)&(np.abs(P[:,0]-x0)<.34)
+    s=Fix('oudi'); x0=s.x0; P=s.cen; c=s.col; grn=lambda c:(c[...,1]>c[...,0]*1.15)&(c[...,1]>c[...,2]*1.3); X=P[:,0]-x0
+    s.eyekill(2.0,.03); s.kill((P[:,1]>.866)&(P[:,1]<.95)&(X>.05)&(X<.15)&(P[:,2]>-.06)&(P[:,2]<.06)&(s.lab!=SKN)&(~ishair(c)|(c[:,1]>c[:,0]*.80)|(c[:,2]>c[:,0]*.55))); s.kill((s.lab!=SKN)&(~ishair(c))&(P[:,1]>.879)&((sat(c)>.22)|(luma(c)>.5)|(c[:,2]>c[:,0]*.98)|(c[:,1]>c[:,0]*1.02)))
+    # 上身整个右半边用左半边翻过来：碎叶、尖刺一次清掉
+    up=(P[:,1]>.522)&(P[:,1]<.905)&(s.lab!=SKN)&(s.lab!=HAIR)&(np.abs(X)<.345)&~((c[:,0]>c[:,1]*1.25)&(P[:,1]<.56)&(P[:,2]>-.045)&(luma(c)<.5)); L0=np.interp(P[:,1],[.535,.60,.68,.76,.825],[.068,.056,.047,.042,.038])+.004; hd=(P[:,1]>.832)&(s.rr<.125); L0=np.where(hd,.03,L0); coat=up&((P[:,2]>-.045)|hd); s.mirror(coat&(X<-L0+.006),coat&(X>=L0)); s.crumbs(A=2.5e-4)
+    s.cheeks(); s.snap(); s.matte(); s.smooth_skin(); zl=[(-.038,.825),(-.042,.76),(-.047,.68),(-.056,.60),(-.068,.535)]; zr=[(-a,b) for a,b in zl]; XL,XR=line(zl,x0),line(zr,x0); wh=lambda c:(luma(c)>.78)&(sat(c)<.12); tee=lambda P:(P[:,2]>0)&(P[:,0]>XL(P[:,1])+.004)&(P[:,0]<XR(P[:,1])-.004)&(P[:,1]>.533)&(P[:,1]<.822)
+    s.refill(lambda P,N,c,L:tee(P)&~wh(c),lambda P,N,c,L:wh(c)&(P[:,2]>0)&(P[:,1]>.5)&(P[:,1]<.83),h=.014); coat=lambda P,c:(P[:,1]>.53)&(P[:,1]<.885)&(P[:,2]>-.05)&(np.abs(P[:,0]-x0)<.34)
     s.refill(lambda P,N,c,L:(L==CLO)&coat(P,c)&~tee(P)&~grn(c)&(((c[:,0]>.55)&(c[:,2]<.45)&(c[:,1]>.33))|(luma(c)>.62)),lambda P,N,c,L:grn(c)&(P[:,1]>.53),h=.010)
-    s.refill(lambda P,N,c,L:(L!=SKN)&(P[:,1]<.88)&(P[:,1]>.838)&(s.rad(P)[0]<.14)&~grn(c)&((s.rad(P)[1]*N[:,[0,2]]).sum(1)<.3),lambda P,N,c,L:grn(c)&(P[:,1]>.80),h=.012)
-    s.regroup(['34a025','6a4228','4a4348','fafaf6'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.53)&(P[:,1]<.885)&(P[:,2]>-.03),h=.0026)
-    for z in(zl,zr): s.ribbon([(x+x0,y) for x,y in z],.0105,.0028,zipper('f2b13a',60),dens=1.1)
-    s.neckfix(.836,.862,grn,'fafaf6',ylow=.055,rib='3a9c30'); s.decal(ball,circle,x0-.002,.715,.0315,lift=.0014,keep=tee(s.cen)&(s.fn[:,2]>.2)); return s
+    s.regroup(['34a025','6a4228','4a4348','fafaf6'],lambda P,N,c,L:(L==CLO)&(P[:,1]>.53)&(P[:,1]<.885)&(P[:,2]>-.03),h=.0030); split(s,XL,XR,.533,.825,wh,grn); s.neckfix(.838,.862,grn,'fafaf6',ylow=.052,rib='35a428',txw=.036,ribw=.012); s.refill(lambda P,N,c,L:(L!=SKN)&~grn(c)&(((P[:,2]<.035)&(P[:,1]>.52)&(P[:,1]<.90)&(luma(c)>.60))|((P[:,1]>.846)&(P[:,1]<.905)&(P[:,2]<.045)&(L==CLO)&(s.rad(P)[0]>.056))),lambda P,N,c,L:grn(c)&(P[:,1]>.6),h=.012,flat=False); s.collar(.842,.866,'35a428')
+    for m_ in(False,True): s.ribbon([(x+x0,y) for x,y in zl],.0115,.0030,zipper('f2b13a',60),dens=1.1,mir=m_)
+    s.decal(ball,circle,x0,.715,.0315,lift=.0014,keep=tee(s.cen)&(s.fn[:,2]>.2)); return s
 def jiashuo():
-    s=Fix('jiashuo'); x0=s.x0; P=s.cen; c=s.col; s.cheeks(); s.snap(); s.matte(); s.smooth_skin(); yel=lambda c:(c[:,0]>.72)&(c[:,1]>.5)&(c[:,2]<.45); navy=lambda c:(c[:,2]>c[:,0]*1.15)&(luma(c)<.35); s.neckfix(.664,.69,yel,'f7f4ee',ylow=.05,rn=.060)
-    s.refill(lambda P,N,c,L:(L!=SKN)&(P[:,1]>.655)&(P[:,1]<.735)&(s.rad(P)[0]<.125)&~yel(c)&~((np.abs(P[:,0]-x0)>.05)&(P[:,2]>.03)&navy(c))&~((luma(c)>.8)&(sat(c)<.15)&(np.abs(P[:,0]-x0)<.045)&(P[:,2]>0)),lambda P,N,c,L:yel(c)&(P[:,1]>.6),h=.012)
-    s.regroup(['f0c02a','232a55'],lambda P,N,c,L:(P[:,1]>.40)&(P[:,1]<.70)&(P[:,2]>-.02)&(np.abs(P[:,0]-x0)<.16)&(yel(c)|navy(c)),h=.003)
-    s.refill(lambda P,N,c,L:(P[:,0]-x0>.10)&(P[:,2]<.035)&(P[:,2]>-.18)&(P[:,1]>.40)&(P[:,1]<.60)&~navy(c)&(N[:,0]>-.2)&(P[:,0]-x0<.185),lambda P,N,c,L:navy(c)&(P[:,2]<0),h=.012)
+    s=Fix('jiashuo'); x0=s.x0; P=s.cen; c=s.col; X=P[:,0]-x0; s.cheeks(); s.crumbs(); s.snap(); s.matte(); s.smooth_skin(); yel=lambda c:(c[:,0]>.72)&(c[:,1]>.5)&(c[:,2]<.45); navy=lambda c:(c[:,2]>c[:,0]*1.15)&(luma(c)<.35)
+    s.regroup(['f0c02a','232a55'],lambda P,N,c,L:(L!=SKN)&(P[:,1]>.40)&(P[:,1]<.70)&(P[:,2]>-.02)&(np.abs(P[:,0]-x0)<.16)&(yel(c)|navy(c)|((np.abs(P[:,0]-x0)>.055)&(np.abs(P[:,0]-x0)<.135)&(P[:,1]>.50)&(P[:,1]<.68))),h=.0046)
+    s.neckfix(.664,.69,yel,'f7f4ee',ylow=.05,rn=.060,txw=.040); s.collar(.670,.694,'f7f4ee',h=.016,th=.0056); s.refill(lambda P,N,c,L:(P[:,2]>.02)&(P[:,1]>.625)&(P[:,1]<.672)&(np.abs(P[:,0]-x0)<.062)&(s.rad(P)[0]>.052)&~yel(c)&~navy(c),lambda P,N,c,L:yel(c)&(P[:,2]>.0)&(P[:,1]>.6),h=.012,flat=False)
+    side=lambda P:(P[:,0]-x0>.10)&(P[:,2]<.035)&(P[:,2]>-.18)&(P[:,1]>.40)&(P[:,1]<.60)&(P[:,0]-x0<.185); s.kill((X>.10)&(P[:,2]<.05)&(P[:,2]>-.12)&(P[:,1]>.44)&(P[:,1]<.60)&(yel(c)|(luma(c)>.6)|((c[:,0]>c[:,2]*1.3)&(luma(c)<.6)))&(s.fn[:,0]<-.3)&(X>.12))
+    s.refill(lambda P,N,c,L:(side(P)&~navy(c)&(N[:,0]>-.4))|((P[:,0]-x0>.150)&(P[:,0]-x0<.23)&(P[:,2]<.02)&(P[:,1]>.38)&(P[:,1]<.565)&~navy(c)),lambda P,N,c,L:navy(c)&(P[:,2]<0),h=.012)
     s.refill(lambda P,N,c,L:(P[:,2]>0)&(np.hypot((P[:,0]-x0),(P[:,1]-.578))<.046)&~yel(c),lambda P,N,c,L:yel(c)&(P[:,2]>0),h=.012); s.decal(bear('8f4f24'),bearshape,x0,.578,.040,lift=.0018)
-    return s
+    sk_=(P[:,1]>.085)&(P[:,1]<.165); s.regroup(['f4f2ee','efc13c'],lambda P,N,c,L:(P[:,1]>.10)&(P[:,1]<.165)&(luma(c)>.35)&~isskin(c),h=.002) if False else None
+    s.refill(lambda P,N,c,L:(P[:,1]>.10)&(P[:,1]<.17)&(c[:,2]>c[:,0]*1.12),lambda P,N,c,L:(P[:,1]>.10)&(P[:,1]<.17)&(luma(c)>.8)&(sat(c)<.15),h=.008)
+    # 背包侧面的小熊挂件：重做成立体的
+    C=np.array([.176,.490,-.048]); b=S(); b.ell(C,(.017,.030,.034)).ell(C+[0,.026,.024],(.010,.0125,.0125),k=.004).ell(C+[0,.026,-.024],(.010,.0125,.0125),k=.004).ell(C+[.012,-.010,0],(.010,.013,.016),k=.004)
+    def bp(q):
+        p=q.P-C-[x0,0,0]; r=np.tile(hx('f2b93a'),(len(p),1)); u,v,f=p[:,2],p[:,1],p[:,0]>0; r=mixc(r,hx('fff3e0'),f*ss(.0165,.0150,np.hypot(u,(v+.010)*1.2))); 
+        for a in(-.013,.013): r=mixc(r,hx('2a1a14'),f*ss(.0040,.0032,np.hypot(u-a,v-.006)))
+        r=mixc(r,hx('2a1a14'),f*ss(.0052,.0044,np.hypot(u,(v+.003)*1.4))); return r,.7
+    v,n,f=b.mesh(C-.05,C+.05,.0032,tri=520); s.add(part('charm',((v+[x0,0,0]).astype(np.float32),n,f),bp,s.r.rigid('Spine2'),dens=1.,mat='plain')); return s
 ALL=dict(tangtuan=tangtuan,hanhan=hanhan,jiaxun=jiaxun,paipai=paipai,youyou=youyou,oudi=oudi,jiashuo=jiashuo)
 from cloth import Body
 from head import Hair
@@ -88,12 +108,12 @@ def grid_mesh(P,close=True,flipn=False):
     a,b=P.shape[:2]; v=P.reshape(-1,3); j=np.arange(b if close else b-1); i=np.arange(a-1)[:,None]*b; q=i+j[None]; r=i+((j+1)%b)[None]; f=np.concatenate([np.stack([q,r,r+b],-1).reshape(-1,3),np.stack([q,r+b,q+b],-1).reshape(-1,3)]).astype(np.int32); f=f[:,::-1].copy() if flipn else f; n=normals(v,f); st=np.c_[np.repeat(np.linspace(0,1,a),b),np.tile(np.arange(b)/(b if close else b-1),a)]; return v.astype(np.float32),n.astype(np.float32),f,st
 def beibei():
     s=Fix('beibei'); o=s.o; x0=s.x0; P,c=s.cen,s.col; x,y,z=P[:,0]-x0,P[:,1],P[:,2]; BL='7f9fee'; 
-    piano=(x>.066)&(x<.158)&(y>.538)&(y<.672)&(z>.118); bunny=(x>.128)&(x<.235)&(y>.530)&(y<.715)&(z>.055)&(z<.17)&(luma(c)>.45)
-    sk=isskin(c); beret=(y>1.0)&(c[:,2]>c[:,0]*1.1); head=(y>.925); legs=(y<.60)&sk&(np.abs(x)<.13); shoes=y<.215; hands=(np.abs(x)>.300)&(y>.78)&sk; hair=(s.lab==HAIR)|(ishair(c)&(y>.58))
-    keephair=hair&(((y>.985)&((z>.050)|(y>1.10+.62*(z-.0))))|((z>.075)&(y>.86)&(np.abs(x)<.125))|((y>.925)&(z>.03)&(np.abs(x)<.125)))
+    piano=(x>.080)&(x<.162)&(y>.538)&(y<.664)&(z>.118); bunny=(x>.140)&(x<.235)&(y>.530)&(y<.715)&(z>.055)&(z<.17)&((luma(c)>.45)|((luma(c)<.30)&(y>.612)&(y<.650)))
+    sk=isskin(c); beret=(y>1.0)&(c[:,2]>c[:,0]*1.1); head=(y>.925); legs=(y<.437)&sk&(np.abs(x)<.13); shoes=y<.215; hands=(np.abs(x)>.300)&(y>.78)&sk; hair=(s.lab==HAIR)|(ishair(c)&(y>.58))
+    rim=1.10+.62*z; beret&=(y>rim-.016); keephair=hair&(((y>.985)&(z>.062))|((z>.075)&(y>.86)&(np.abs(x)<.125))|((y>.925)&(z>.03)&(np.abs(x)<.125)))
     # 兔子头上多出来的第三片耳朵
     s.keep&=(piano|bunny|(head&~hair&(s.lab!=CLO))|beret|((y>1.06)&~hair)|legs|shoes|hands|keephair); s.kill((s.lab==CLO)&(y>.86)&(y<1.02)&~keephair&~sk)
-    s.snap(); s.matte(cloth=.88)
+    s.kill(sk&(y>.86)&(np.abs(x)<.13)&((y<.911)|((y<.927)&(s.rr<.057)&(np.abs(s.fn[:,1])<.65)))); s.kill((np.abs(x)<.14)&(y>.84)&(y<.935)&(z>.05)&~sk); inr=(c[:,2]>c[:,0]*1.02)&(y>1.04)&(y<1.108+.62*z)&(s.fn[:,1]>.15)&(np.hypot(x,z)<.147)&(z>-.02); s.lab[inr]=HAIR; s.snap(); s.refill(lambda P,N,c,L:(L==HAIR)&(P[:,1]>1.02)&~ishair(c),lambda P,N,c,L:(L==HAIR)&(P[:,1]>1.02)&ishair(c),h=.012,flat=False); s.matte(cloth=.88)
     for m in(1,): 
         if (m,'map') in o.im: pass
     s.smooth_skin(); b=Body(s.r); W=s.r.body(); add=lambda name,g,lo,hi,h,tri,pf,Wt=None,**k:s.add(part(name,(lambda q:((q[0]+[x0,0,0]).astype(np.float32),q[1],q[2]))(g.mesh(lo,hi,h,tri=tri)),(lambda f:(lambda q:(setattr(q,'P',q.P-[x0,0,0]),f(q))[1]))(pf),Wt or W,**k))
@@ -133,9 +153,9 @@ def beibei():
     # 裙子：一整圈，24 道褶，里外两层
     N_=144; th=np.arange(N_)/N_*2*np.pi; R=[]; Y0,Y1=.668,.438; K=22
     for t in np.r_[np.linspace(0,1,16),1.012]:
-        w=np.clip(t,0,1); rx=.092+.104*w**.80; rz=.076+.082*w**.80; a_=.055*ss(.05,.8,w); pl=1+a_*(np.cos(K*th)+.25*np.cos(2*K*th+1.)); R.append(np.c_[np.sin(th)*rx*pl,np.full(N_,Y0+(Y1-Y0)*t)+.006*w*np.cos(K*th),.055+np.cos(th)*rz*pl])
+        w=np.clip(t,0,1); rx=.092+.082*w**.80; rz=.076+.082*w**.80; a_=.055*ss(.05,.8,w); pl=1+a_*(np.cos(K*th)+.25*np.cos(2*K*th+1.)); R.append(np.c_[np.sin(th)*rx*pl,np.full(N_,Y0+(Y1-Y0)*t)+.006*w*np.cos(K*th),.055+np.cos(th)*rz*pl])
     IN=[]; 
-    for t in(1.0,.8,.5,.2): w=t; rx=.092+.104*w**.80-.006; rz=.076+.082*w**.80-.006; pl=1+.055*ss(.05,.8,w)*np.cos(K*th); IN.append(np.c_[np.sin(th)*rx*pl,np.full(N_,Y0+(Y1-Y0)*t),.055+np.cos(th)*rz*pl])
+    for t in(1.0,.8,.5,.2): w=t; rx=.092+.082*w**.80-.006; rz=.076+.082*w**.80-.006; pl=1+.055*ss(.05,.8,w)*np.cos(K*th); IN.append(np.c_[np.sin(th)*rx*pl,np.full(N_,Y0+(Y1-Y0)*t),.055+np.cos(th)*rz*pl])
     v,nv,f,st=grid_mesh(np.array(R+IN),True); mid=np.array([0,.55,.055]); 
     if np.einsum('ij,ij->i',nv[N_*8:N_*9],v[N_*8:N_*9]-mid).mean()<0: f=f[:,::-1].copy(); nv=-nv
     rows_=len(R)
@@ -145,20 +165,34 @@ def beibei():
         X,Yy=P[:,0]-x0,P[:,1]; t=np.clip((Y0-Yy)/(Y0-Y1),0,1); fr=ss(-.09,.10,P[:,2]-.055); l=.86*t**.75*(.62+.38*fr); sx=ss(-.085,.085,X); return dict(Hips=1-l,LeftUpLeg=l*sx,RightUpLeg=l*(1-sx))
     s.add(part('skirt',((v+[x0,0,0]).astype(np.float32),nv,f,st),skp,s.r.mix(skw),dens=.85,ao=.7))
     bl=S(); bl.loft([(.50,0,.060,.098,.074,2.3),(.58,0,.058,.098,.078,2.3),(.645,0,.056,.090,.072,2.3)],cap=.02); bl.loft([(.462,.062,.062,.046,.050),(.50,.060,.062,.052,.056),(.56,.056,.060,.052,.060)],cap=.01,k=.015,m=1); add('bloom',bl,(-.13,.45,-.04),(.13,.66,.15),.006,420,plain('f4f6fd',.9),dens=.5)
-    lg=S(); lg.loft([(.36,.066,.064,.036,.038),(.44,.065,.065,.041,.043),(.50,.064,.064,.045,.048)],cap=.004); q=lg.mesh((.0,.35,-.0),(.13,.51,.13),.005,tri=260); 
+    # 大腿：照着旧小腿的截面往上长，盖住旧腿参差的上沿
+    rl=np.random.default_rng(5)
+    for sg in(-1,1):
+        f_=np.nonzero(sk&(y>.375)&(y<.455)&(x*sg>.004)&(x*sg<.125))[0]; b_=rl.dirichlet([1,1,1],(len(f_),160)); q=np.einsum('fsk,fkc->fsc',b_,o.P[o.F[f_]]).reshape(-1,3)-[x0,0,0]; q=q[(q[:,1]>.398)&(q[:,1]<.432)]; cx,cz=(np.percentile(q[:,0],2)+np.percentile(q[:,0],98))/2,(np.percentile(q[:,2],2)+np.percentile(q[:,2],98))/2; n_=36; th_=np.arange(n_)/n_*2*np.pi; an=np.arctan2(q[:,0]-cx,q[:,2]-cz); rr_=np.hypot(q[:,0]-cx,q[:,2]-cz)
+        def rad_(yy): m_=np.abs(q[:,1]-yy)<.007; r_=np.array([np.percentile(rr_[m_&(np.abs((an-t+np.pi)%(2*np.pi)-np.pi)<.22)],85) if (m_&(np.abs((an-t+np.pi)%(2*np.pi)-np.pi)<.22)).sum()>4 else np.nan for t in th_]); r_=np.where(np.isnan(r_),np.nanmedian(r_),r_); return np.convolve(np.r_[r_[-3:],r_,r_[:3]],np.ones(7)/7,'valid')
+        r1,r2=rad_(.405),rad_(.425); rows=[]
+        for yy,rv in((.402,r1-.004),(.406,r1+.0002),(.412,r1*.65+r2*.35+.0011),(.425,r2+.0014),(.440,r2+.0020),(.470,r2*1.035),(.520,r2*1.08)): rows.append(np.c_[cx+np.sin(th_)*rv,np.full(n_,yy),cz+np.cos(th_)*rv])
+        v,nv,f,st=grid_mesh(np.array(rows),True)
+        if ((v-[cx,.45,cz])*nv*[1,0,1]).sum()<0: f=f[:,::-1].copy(); nv=-nv
+        nv=nv.copy(); nv[:n_*3]=np.tile(nv[n_*4:n_*5],(3,1)); Wn=s.nearW(sk&(y>.33)&(y<.45)&(x*sg>0)&(np.abs(x)<.13),all_=True); s.add(part('thigh',((v+[x0,0,0]).astype(np.float32),nv,f,st),lambda q:(np.tile(np.array([.957,.671,.549]),(len(q.P),1)),.62),lambda P,W=Wn:W(np.c_[P[:,0],np.minimum(P[:,1],.432),P[:,2]]),mat='skin',ao=0.,cast=False,dens=.6))
     # 口风琴背带：从右肩斜挎到左腰
     ps=[(-.052,.872,.035),(-.040,.855,.085),(-.015,.80,.133),(.030,.735,.145),(.075,.690,.140),(.108,.668,.140)]; bk=[(-.052,.872,.035),(-.045,.86,-.005),(-.01,.80,-.036),(.05,.72,-.036),(.098,.68,.01),(.118,.664,.09),(.118,.662,.135)]
     outer=S(); outer.o=list(full.o)
     for q_ in(ps,bk): Q_,N2=drape(outer,q_,.0045,22); s.add(part('strap',(lambda m:((m[0]+[x0,0,0]).astype(np.float32),*m[1:]))(sweep(Q_,np.array([[-1,-.5],[-1,.3],[-.8,.5],[.8,.5],[1,.3],[1,-.5]],float),.0085,.0045,N2)),plain('4a6fc4',.75),W,dens=.6))
     # 头发：帽子下面垂下来的大波浪
     H=Hair(s.f and type('h',(),dict(hw=.115,H=.29,chin=.925,cz=.045,rig=s.r,x0=x0,face0=None))(),seed=7); rn=np.random.default_rng(11)
-    def tail(ang,top,bot,r0,r1,w,th_,amp,ph,layer,n=22):
-        zt=.020-np.cos(np.radians(ang))*r0*.92; top=1.105+.62*zt; r0=r0*.90
-        a=np.radians(ang); t=np.linspace(0,1,9); wv=np.sin(t*2*np.pi*1.35+ph)*amp*ss(.12,.6,t); rr=r0+(r1-r0)*ss(0,.55,t)-.018*ss(.72,1,t); ca_,sa=np.cos(a),np.sin(a); X=sa*rr*1.22+ca_*wv; Z=.020-ca_*rr*.92+sa*wv*.7+layer; Y=top+(bot-top)*t; L_=np.c_[X,Y,Z]; N=np.c_[np.sin(a)*np.ones(9),np.full(9,.10),-np.cos(a)*np.ones(9)]; m=H.lock(None,None,None,w,th_,n=n,P=L_,N=N,root=.80,tip=.62); return m
-    for k,ang in enumerate(np.linspace(-112,112,11)): tail(ang,1.045-.02*abs(ang)/110,.655+.018*abs(ang)/110+rn.uniform(-.012,.012),.098,.128,.044,.020,.013,k*1.9,0.)
-    for k,ang in enumerate(np.linspace(-98,98,10)): tail(ang,1.05,.625+rn.uniform(-.008,.020),.106,.150,.036,.019,.017,k*2.3+1,-.004)
-    for k,ang in enumerate((-124,-108,108,124)): tail(ang,1.02,.735+rn.uniform(-.02,.02),.104,.128,.026,.015,.016,k*2.1,.004)
-    for sg in(-1,1): # 胸前各一缕
-        H.lock(None,None,None,.024,.014,n=20,P=[(sg*.108,1.03,.058),(sg*.116,.95,.066),(sg*.112,.885,.088),(sg*.096,.83,.112),(sg*.104,.775,.122),(sg*.090,.725,.128)],N=[(sg*.8,0,.5)]*20,root=.8,tip=.6)
-    hw_=s.r.mix(lambda P:(lambda t:dict(Head=t,Spine2=1-t))(ss(.78,.99,P[:,1]))); hp=H.part('2c1b13',W=hw_,tipc='573524',dens=.62,rough=.60,groove=.8); hp['v']=hp['v']; s.add(hp); return s
+    def tail(ang,bot,r0,r1,w,th_,amp,ph,n=26,wn=1.55,flick=.022):
+        zt=.020-np.cos(np.radians(ang))*r0*.92; top=1.110+.62*zt; r0=r0*.88; a=np.radians(ang); m_=13; t=np.linspace(0,1,m_); wv=np.sin(t*2*np.pi*wn+ph)*amp*ss(.10,.55,t); dp=np.cos(t*2*np.pi*wn+ph)*amp*.55*ss(.15,.6,t); rr=r0+(r1-r0)*ss(0,.55,t)+dp+flick*ss(.80,1,t); ca_,sa=np.cos(a),np.sin(a); X=sa*rr*1.20+ca_*wv; Z=.020-ca_*rr*.92+sa*wv*.7; Y=top+(bot-top)*t+.012*ss(.86,1,t); L_=np.c_[X,Y,Z]; N=np.c_[sa*np.ones(m_),np.full(m_,.10),-ca_*np.ones(m_)]; return H.lock(None,None,None,w,th_,n=n,P=L_,N=N,root=.85,tip=.55)
+    # 里面一层打底，盖住缝；外面大波浪，粗细拉开
+    bs=S(); bs.loft([(.72,0,-.050,.108,.052,2.2),(.82,0,-.046,.122,.066,2.2),(.92,0,-.030,.116,.074,2.2),(1.02,0,-.010,.108,.092,2.1),(1.10,0,.004,.104,.098,2.0),(1.16,0,.010,.080,.078,2.0)],cap=.02); bs.ext([(-.2,.60),(.2,.60),(.2,1.075),(-.2,1.075)],.10,.01,comb=1,k=.02,c=(0,0,.105)); 
+    def bsp(q): a=np.arctan2(q.P[:,0]-x0,-(q.P[:,2]-.02)); sn=noise(np.c_[a*22,q.P[:,1]*5,0*a],1.)-.5; return hx('241610')*(1+.8*sn)[:,None],.65
+    hw_=s.r.mix(lambda P:(lambda t:dict(Head=t,Spine2=1-t))(ss(.78,.99,P[:,1]))); fil(s,bs,(-.14,.69,-.13),(.14,1.19,.12),.006,900,bsp,hw_,name='hairin',dens=.5)
+    for k,ang in enumerate(np.linspace(-104,104,8)): tail(ang,.640+rn.uniform(-.008,.018),.106,.140,.040 if k%2 else .032,.021,.024,k*1.7)
+    for k,ang in enumerate(np.linspace(-84,84,7)): tail(ang,.612+rn.uniform(-.004,.022),.112,.162,.043 if k%2==0 else .030,.022,.026,k*2.1+1)
+    for k,ang in enumerate((-122,122)): tail(ang,.700,.106,.140,.026,.016,.022,k*2.1)
+    # 贝雷帽滚边：遮住破口
+    t=np.linspace(0,2*np.pi,49); s.beret=True
+    for P_ in([(-.112,1.10,.070),(-.119,1.03,.080),(-.126,.965,.096),(-.120,.915,.096),(-.108,.86,.112),(-.112,.80,.124),(-.098,.745,.130),(-.103,.70,.128)],[(.108,1.10,.076),(.112,1.03,.086),(.106,.965,.102),(.096,.915,.103),(.092,.86,.116),(.101,.80,.126),(.092,.745,.132),(.098,.705,.128)]): # 胸前各一缕，接住原来的鬓发
+        H.lock(None,None,None,.026,.017,n=26,P=P_,N=[(np.sign(P_[0][0])*.5,0,.85)]*26,root=.45,tip=.6)
+    hp=H.part('2c1b13',W=hw_,tipc='573524',dens=.62,rough=.60,groove=.8); hp['v']=hp['v']; s.add(hp); return s
 ALL['beibei']=beibei
