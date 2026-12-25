@@ -17,6 +17,7 @@ export class Ch3Audio {
   /** 测试用：放过的音效、曲子 */
   log: string[] = []; missing: string[] = [];
   constructor(private P: Ch3Play) {
+    this.voice();
     if (new URLSearchParams(location.search).get('music') === '0') return;
     try { const ac = this.ac = new (window.AudioContext || (window as any).webkitAudioContext)(), G = (v: number, to: AudioNode) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; }; this.master = G(1, ac.destination); this.mus = G(0, this.master); this.amb = G(0, this.master); this.fx = G(0.9, this.master); } catch { this.ac = null; return; }
     addEventListener('pointerdown', this.wake); addEventListener('keydown', this.wake); this.wake(); (window as any).__qhdOwnMusic = true; void this.load();
@@ -52,9 +53,11 @@ export class Ch3Audio {
     if (c.next > ac.currentTime + 1e5) return; c.next = at + this.idx!.music[c.name].len;
   }
   private loop(n: string, v: number) { let g = this.loops.get(n); const ac = this.ac!; if (!g) { if (v <= 0.001) return; const b = this.clip(n); if (!b) return; g = ac.createGain(); g.gain.value = 0; const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(g).connect(this.amb); s.start(); this.loops.set(n, g); } g.gain.setTargetAtTime(v, ac.currentTime, 0.35); }
+  /** 接上第三章的配音；一进章节就接，总配音本还没下载完就过一会儿再试 */
   private voiced = false;
+  private voice() { const v = this.voiced ? null : (window as any).__qhdLines as { add(u: string): Promise<void> } | undefined; if (v) { this.voiced = true; v.add(VOICE).catch((e: unknown) => console.warn('第三章配音没加载到', e)); } }
   update(dt: number, _t: number) {
-    if (!this.voiced) { const v = (window as any).__qhdLines as { add(u: string): Promise<void> } | undefined; if (v) { this.voiced = true; v.add(VOICE).catch((e: unknown) => console.warn('第三章配音没加载到', e)); } }
+    this.voice();
     const ac = this.ac, P = this.P; if (!ac || !this.idx || !this.pcm) return;
     if ((this.poll -= dt) <= 0) { this.poll = 0.3; let mute = false, m = true; try { mute = localStorage.getItem('qhd_mute') === '1'; m = localStorage.getItem('qhd_music') !== '0'; } catch { /* */ } this.on.fx = !mute; this.on.mus = m && !mute;
       const say = P.g.ui.busy(), T = ac.currentTime; this.mus.gain.setTargetAtTime(this.on.mus ? (say ? 0.34 : 0.72) : 0, T, say ? 0.18 : 0.6); this.amb.gain.setTargetAtTime(this.on.fx ? (say ? 0.55 : 0.85) : 0, T, 0.4); this.fx.gain.setTargetAtTime(this.on.fx ? 0.9 : 0, T, 0.1);
