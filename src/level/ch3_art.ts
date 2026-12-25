@@ -14,8 +14,9 @@ export class Ch3Art {
     const q = new URLSearchParams(location.search), base = q.get('ch3art') ?? (window as any).__DEFAULT_MODELS?.ch3art; if (!base || base === '0' || q.has('gray')) return null;
     const a = new Ch3Art(P, base); void a.load(); return a;
   }
-  ready = false; private world: Ch3World | null = null; private fx: Ch3Fx | null = null; private dead = false; private veil: HTMLElement | null = null; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
-  private life: THREE.Object3D | null = null; private hemi: THREE.HemisphereLight | null = null; private warm = new THREE.Color(); private gates: { o: THREE.Object3D; open(): boolean }[] = []; private stars: { m: THREE.Mesh; b: THREE.Mesh }[] = []; private yaw0: number[] = []; private v = new THREE.Vector3(); private oars: { o: THREE.Object3D; s: number }[] = []; private rowT = 0; private rings: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; src: THREE.MeshStandardMaterial }[] = [];
+  /** 正在入夜（遮罩还在）：剧情先不走 */
+  busy = true; ready = false; private world: Ch3World | null = null; private fx: Ch3Fx | null = null; private dead = false; private veil: HTMLElement | null = null; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
+  private life: THREE.Object3D | null = null; private hemi: THREE.HemisphereLight | null = null; private warm = new THREE.Color(); private gates: { o: THREE.Object3D; open(): boolean }[] = []; private stars: { m: THREE.Mesh; b: THREE.Mesh }[] = []; private yaw0: number[] = []; private shT = 0; private v = new THREE.Vector3(); private oars: { o: THREE.Object3D; s: number }[] = []; private rowT = 0; private rings: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; src: THREE.MeshStandardMaterial }[] = [];
   constructor(private P: Ch3Play, private base: string) {}
 
   private cover(on: boolean) {
@@ -31,10 +32,12 @@ export class Ch3Art {
       try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
       if (this.dead) { w.dispose(); fx.dispose(); return; }
       w.attachWater(); P.root.add(w.group, fx.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (w.group.visible) w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; });
-      this.dress(w, fx); this.ready = true;
+      this.dress(w, fx); await this.people(); if (this.dead) return; this.ready = true;
     } catch (e) { console.error('第三章美术加载失败，先用灰盒', e); w.dispose(); this.world = null; }
-    this.cover(false);
+    this.cover(false); this.busy = false;
   }
+  /** 等八位伙伴的模型都套好（最多 12 秒），遮罩拉开时不会先看见灰盒小人 */
+  private async people() { const D = (window as any).__DEFAULT_MODELS as Record<string, string> | undefined, A = this.P.g.actors, t0 = performance.now(); while (!this.dead && performance.now() - t0 < 12000 && Object.entries(A).some(([id, a]) => D?.[id] && !a.model)) await new Promise((ok) => setTimeout(ok, 120)); }
   /** 夜晚的光：在 ch3_look.ts 的基础上再调（离开本章时先还原这里，再还原那边） */
   private look() {
     const q = (window as any).__qhd, sc = q.scene as THREE.Scene, r = q.renderer as THREE.WebGLRenderer, f = sc.fog as THREE.Fog | null, un = this.un;
@@ -80,6 +83,8 @@ export class Ch3Art {
     { const b = P.boat.boat; b.updateMatrix(); this.v.set(0, 1.27, -2.40).applyMatrix4(b.matrix); w.setLight(L3.boat, 1, [this.v.x, this.v.y, this.v.z]); } // 光晕绑在灯芯上，船歪了也跟着
     P.tower.lamps.forEach((l) => { (l.bowl.material as THREE.MeshStandardMaterial).emissiveIntensity = l.on ? 1.1 : .22; }); P.tower.lamps.forEach((l, i) => w.setLight(L3.lamp[i], l.on ? 1.15 : s.stage === 'lamps' ? .16 : .05)); w.setLight(L3.top, s.stage === 'spirit' || s.stage === 'done' ? 1.1 : ['lamps'].includes(s.stage) ? .55 : .22); w.setLight(L3.glass, .8 + Math.sin(t * .8) * .2);
     { const g = P.tower.spirit; w.setLight(L3.spirit, g.visible ? 1 : 0, [g.position.x, g.position.y + .3, g.position.z]); const c = P.cam?.target, O = P.sh.world(0, 0, 0); if (c && g.visible) g.rotation.y = Math.atan2(c.x - O.x - g.position.x, c.z - O.z - g.position.z); }
+    // 离领队 24 米以外的伙伴不投影子（反正在影子范围外），省一遍绘制
+    if ((this.shT -= dt) <= 0) { this.shT = .5; const L = P.g.leader.pos; for (const a of Object.values(P.g.actors)) if (a.model) { const on = a === P.g.leader || a.pos.distanceTo(L) < 24; if (a.model.userData.ch3sh !== on) { a.model.userData.ch3sh = on; a.model.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.userData.cs0 ??= m.castShadow; m.castShadow = on && (m.userData.cs0 as boolean); } }); } } }
     // 湖灵过湖时，三盏灯的光束一路跟着照它
     { const g = P.tower.spirit, on = s.stage === 'spirit' && g.visible; let near = 0; P.tower.lamps.forEach((l, i) => { const b = l.beam, e = Math.min(1, dt * 3); let y = this.yaw0[i], x = .15, k = 1; if (on) { const dx = g.position.x - b.position.x, dz = g.position.z - b.position.z, d = Math.hypot(dx, dz); y = Math.atan2(dx, dz); x = Math.atan2(b.position.y - g.position.y - .75, d); k = Math.max(.6, Math.min(1.7, d / 9.5)); if (d < 20) near = 1; } let q = y - b.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); b.rotation.y += q * e; b.rotation.x += (x - b.rotation.x) * e; b.scale.z += (k - b.scale.z) * e; }); fx.hit.value += (near - fx.hit.value) * Math.min(1, dt * 2); }
     // 灯晕跟着灯走
@@ -91,6 +96,6 @@ export class Ch3Art {
     for (const x of this.rings) { x.m.visible = x.src.emissiveIntensity > .6; if (x.m.visible) x.mat.color.copy(x.src.emissive).multiplyScalar(1.5 + Math.sin(t * 5) * .3); }
     if (this.hemi) { const p = P.local(); w.warmAt(p.x, p.z, this.warm); this.hemi.color.setHex(0x9db9ea); this.hemi.color.r += this.warm.r * .55; this.hemi.color.g += this.warm.g * .55; this.hemi.color.b += this.warm.b * .55; } // 人物走近灯，身上也暖起来
   }
-  dispose() { this.dead = true; if (this.life) this.life.visible = true; this.cover(false); for (const f of this.un.reverse()) f(); this.un = []; this.fx?.dispose(); this.world?.dispose(); this.world = this.fx = null; for (const r of this.res) r.dispose(); this.res = []; }
+  dispose() { this.dead = true; for (const a of Object.values(this.P.g.actors)) a.model?.traverse((o) => { if (o.userData.cs0 !== undefined) { (o as THREE.Mesh).castShadow = o.userData.cs0 as boolean; delete o.userData.cs0; } delete o.userData.ch3sh; }); if (this.life) this.life.visible = true; this.cover(false); for (const f of this.un.reverse()) f(); this.un = []; this.fx?.dispose(); this.world?.dispose(); this.world = this.fx = null; for (const r of this.res) r.dispose(); this.res = []; }
 }
 

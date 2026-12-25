@@ -117,6 +117,7 @@ export class Ch3Play {
 
   // ======================= 主循环 =======================
   update(dt: number, t: number, camYaw: number) {
+    if (this.art?.busy) { for (const a of Object.values(this.g.actors)) a.sync(dt, t); return; }
     if (this.yaw0 !== null && this.cam) { this.cam.yaw = this.yaw0; this.yaw0 = null; }
     const g = this.g, inp = g.input, part = this.part(), panel = !!this.panelEl, locked = panel || this.fallT > 0; this.s.time += dt;
     if (!panel) {
