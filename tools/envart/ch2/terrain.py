@@ -25,10 +25,10 @@ land=sh>0; sd=np.where(land,edt(land)*C,-edt(~land)*C).astype(np.float32); sd=gf
 # ---------- 高度 ----------
 rap=ss(24,31,Z)*(1-ss(27,31,X))*(1-ss(46,50,Z))*ss(-8,-3,X)              # 急流峡谷段
 bank=-.35*(1-ss(0,.95,sd)); h=np.where(sd>0,bank,-.35-1.75*(1-np.exp(-(np.clip(-sd,0,None)/(2.6+3.0*ss(22,26,X)*ss(54,50,X)*ss(41,43.5,Z)*(Z<50)))**1.3))-.12*np.clip(-sd,0,1)*(n2+1)*.5)
-val=ss(.2,7,sd)*(1-rap)+ss(.1,1.7,sd)*rap                                 # 河谷：离水越近越低；峡谷段一出水就起崖
+val=ss(.2,7,sd)*(1-rap)+ss(.1,3.3,sd)*rap                                 # 河谷：离水越近越低；峡谷段一出水就起崖
 bw=2.6+2.2*np.clip(n3+.4*n1,-.7,1.2); berm=(1.3+.5*n1+.4*n3)*ss(.1,bw,dw)
 hill=ss(3,26,dw)*(3.4+2.4*n3+.7*n1)+ss(18,70,dw)*(8+7*n4+2.0*n3)
-hc=rap*ss(.2,2.4,sd)*(2.3+1.3*n1+.8*n3)*ss(0,3,dw)
+hc=rap*ss(.3,3.8,sd)*(2.3+1.3*n1+.8*n3)*ss(0,3,dw)
 out=1-ss(48,66,X)*ss(4,24,sd)*0
 H=h+val*(berm+hill)*ss(0,.6,sd)+hc
 # 东边湖口：山放低，露出天际
@@ -56,6 +56,9 @@ H=H+np.where(dw>.6,ss(.7,1.4,steep)*(rockn-.35)*.55*ss(.6,2,dw),0)        # 陡�
 # 岩壁凿成一层层台阶：平一段、陡一段，台阶上能长草；层厚 1.3 米左右，边缘跟着噪声弯
 sp0=np.hypot(*np.gradient(gf(H,5),C)); tm=ss(.62,1.15,sp0)*ss(.5,1.8,dw)*ss(.15,.6,sd)*np.where(cl>.86,0,1)*np.where(near&(pd<1.5),0,1)
 off=.55*n1+.30*n2+.35*n3; q_=(H+off)/1.3; f_=q_-np.floor(q_); tm=tm*(.30+.45*ss(-.35,.45,n2)); prof=np.where(f_<.50,.22*f_/.50,.22+.78*ss(.50,1.,f_)); H=H*(1-tm)+tm*((np.floor(q_)+prof)*1.3-off)
+# 峡谷两岸再凿一遍：一层 1.5 米，台面占六成、立面陡，三四级台阶一直下到水边；石块坐在台面上，不再贴在光坡上
+qc=(H+.42*n1+.22*n2+.55*n3)/1.5; fc=qc-np.floor(qc); pc=np.where(fc<.60,.13*fc/.60,.13+.87*ss(.60,.94,fc)); tc=.94*ss(.12,.45,rap)*ss(.10,.55,sd)*ss(.30,.62,np.hypot(*np.gradient(gf(H,7),C)))
+H=H*(1-tc)+tc*((np.floor(qc)+pc)*1.5-(.42*n1+.22*n2+.55*n3))
 mk=ss(4.2,1.6,np.hypot(X-26.0,Z-47.6)); H=np.where((dw>.02)&(sd>.3),H*(1-mk)+mk*np.minimum(H,.10),H)  # 上岸处那个光秃土包压平
 H=H.astype(np.float32)
 # ---------- 分层：路 / 岩 / 滩 ----------

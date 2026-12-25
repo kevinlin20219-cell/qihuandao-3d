@@ -53,7 +53,7 @@ async def main():
         await pg.goto(URL); await pg.wait_for_selector("#start:not([disabled])", timeout=600000)
         await pg.evaluate("localStorage.removeItem('qhd3d_save_v2')")
         await pg.click("#start"); await pg.evaluate("window.__qhdManual=true")
-        for _ in range(600):
+        for _ in range(20):
             if await pg.evaluate("!!(window.__qhd && __qhd.manifest && __qhd.manifest.some(r=>r.id==='wind'||r.id==='legacy_instances'))"): break
             await asyncio.sleep(1)
         await asyncio.sleep(4)

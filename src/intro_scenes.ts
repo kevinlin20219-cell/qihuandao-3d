@@ -216,7 +216,7 @@ export const SVG = `<svg class="stage" viewBox="0 0 1600 900" preserveAspectRati
   <path d="M-100 600 Q800 560 1700 600 L1700 900 L-100 900Z" fill="url(#gSand)"/>
   <path d="M-100 604 Q800 566 1700 604" stroke="#fff" stroke-width="6" opacity=".6" class="wave"/>
   ${[[150, 150, '#6f7a4e', '#7a4a2a'], [310, 150, '#9b5fc0', '#7a3f22'], [470, 132, '#e7a1b4', '#5a3a22'], [610, 122, '#f0b44a', '#3a2a1a'], [740, 120, '#5a9fd0', '#2a2a2a'], [870, 126, '#7ac0a0', '#1a1a1a'], [1010, 135, '#d06a4a', '#2a1a10'], [1150, 108, '#f2d64a', '#4a3020']].map(([x, h, b, hr]) => kid(x as number + 80, 640, h as number, b as string, hr as string)).join('')}
-  ${['汤团', '涵涵', '派派', '佑佑', '欧弟', '北北', '甲寻', '甲朔'].map((n, i) => `<text x="${[258, 418, 575, 712, 842, 974, 1118, 1248][i]}" y="676" text-anchor="middle" font-size="24" font-weight="600" fill="#5a4020" font-family="sans-serif">${n}</text>`).join('')}
+  ${['汤团', '涵涵', '派派', '佑佑', '欧弟', '北北', '甲寻', '甲溯'].map((n, i) => `<text x="${[258, 418, 575, 712, 842, 974, 1118, 1248][i]}" y="676" text-anchor="middle" font-size="24" font-weight="600" fill="#5a4020" font-family="sans-serif">${n}</text>`).join('')}
 </g></g>
 <!-- 8 八片光之叶重新点亮 -->
 <g class="sc sc-goal"><g class="mv" style="--cam:camUp;--t:12s">

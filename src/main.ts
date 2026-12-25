@@ -19,6 +19,7 @@ import { applyGrade } from './level/chapter1';
 import * as THREE from 'three';
 import { Physics } from './physics';
 import { Input } from './input';
+import { toolInner } from './ui2/ui2';
 import { UI } from './ui';
 import { Game, Stage } from './game';
 import { Music } from './music';
@@ -526,11 +527,12 @@ async function boot() {
   sndBtn.style.cssText = 'position:fixed;left:16px;bottom:104px;z-index:25;width:44px;height:44px;border-radius:50%;border:2px solid rgba(122,90,50,.8);background:rgba(246,239,220,.92);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none';
   let muted = false; try { muted = localStorage.getItem('qhd_mute') === '1'; } catch { /* */ }
   const applyMute = () => {
-    sndBtn.textContent = muted ? '🔇' : '🔊'; sndBtn.title = muted ? '打开声音' : '关闭声音';
+    if (ui.v2) { sndBtn.className = 'tb'; sndBtn.innerHTML = toolInner(muted ? 'mute' : 'sound', '声音'); } else { sndBtn.className = ''; sndBtn.textContent = muted ? '🔇' : '🔊'; } sndBtn.title = muted ? '打开声音' : '关闭声音';
     try { localStorage.setItem('qhd_mute', muted ? '1' : '0'); localStorage.setItem('qhd_music', muted ? '0' : '1'); localStorage.setItem('qhd_voice', muted ? '0' : '1'); } catch { /* */ }
     if (music && music.enabled === muted) music.toggle();
     if (lines && lines.on === muted) lines.toggle();
   };
+  ui.onTheme = () => applyMute();
   sndBtn.onclick = (e) => { e.stopPropagation(); muted = !muted; applyMute(); ui.toast(muted ? '声音：关' : '声音：开', 1.4); (document.querySelector('canvas') as HTMLCanvasElement | null)?.focus(); };
   document.body.appendChild(sndBtn);
   addEventListener('keydown', (e) => { if (e.code === 'KeyM' && music && playing) ui.toast(music.toggle() ? '音乐：开（M 关闭）' : '音乐：关（M 打开）', 1.6); });
@@ -748,7 +750,7 @@ async function boot() {
       const nearCam = mid.distanceTo(camera.position);
       const block = (closest.distanceTo(mid) < 0.45 && nearCam < 3.6) || nearCam < 1.4; // v61：只在真挡住视线 / 贴着镜头时才藏（以前 0.8 m / 2.4 m 太宽，跟随时反复进出）
       a.setFade(block ? 0.22 : 1, dt);
-      a.label.visible = !block && nearCam >= 3.2;
+      a.label.visible = !block && nearCam >= 3.2 && !a.noTag;
     }
 
     fill.position.copy(camera.position).add(new THREE.Vector3(0, 1.5, 0)); fill.target.position.copy(cam.target);

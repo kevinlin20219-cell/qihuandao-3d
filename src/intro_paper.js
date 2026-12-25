@@ -141,7 +141,7 @@ const KIDS = {
   oudi: { name: '欧弟', h: 120, hair: '#1e1a18', hairStyle: 'spiky', top: '#5aa7dc', top2: '#9fd2f2', pants: '#2f5a8a', shoe: '#f2c84a', overall: true },
   beibei: { name: '北北', h: 126, hair: '#1a1410', hairStyle: 'bob', top: '#79c7a6', top2: '#b8e8d2', pants: '#79c7a6', shoe: '#e8e0d0', dress: true },
   jiaxun: { name: '甲寻', h: 135, hair: '#2a1a10', hairStyle: 'bowl', top: '#e0644a', top2: '#f59a7a', pants: '#3a3a3a', shoe: '#f2f2f2' },
-  jiashuo: { name: '甲朔', h: 108, hair: '#3a2416', hairStyle: 'tuft', top: '#f6d64a', top2: '#fff0a0', pants: '#5a8ad0', shoe: '#e05a3a', raincoat: true },
+  jiashuo: { name: '甲溯', h: 108, hair: '#3a2416', hairStyle: 'tuft', top: '#f6d64a', top2: '#fff0a0', pants: '#5a8ad0', shoe: '#e05a3a', raincoat: true },
 };
 function kid(g, k, x, ground, scale, t, opt = {}) {
   const s = (k.h / 150) * scale, headR = 30 * scale * (1 + (150 - k.h) / 400), bodyH = 78 * s, legH = 44 * s;

@@ -41,7 +41,7 @@ def make(nm,seed,kind,sc):
     return (d,tn,cr) if full else d
   # 高模（网格上的距离场）
   R_=sc*1.32+.12; ax=[np.linspace(-R_[k],R_[k],G,dtype=np.float32) for k in range(3)]; P=np.stack(np.meshgrid(*ax,indexing='ij'),-1); F=np.concatenate([sdf(P[i:i+20],False) for i in range(0,G,20)]).astype(np.float32); sp=[a[1]-a[0] for a in ax]
-  G2=72 if kind!='w' else 84; ax2=[np.linspace(-R_[k],R_[k],G2,dtype=np.float32) for k in range(3)]; P2=np.stack(np.meshgrid(*ax2,indexing='ij'),-1); F2=sdf(P2,None)+(vnoise(P2,1.15,seed+5)*.10+np.abs(vnoise(P2,1.9,seed+6))*.09 if kind=='w' else 0); v,f,_,_=marching_cubes(F2,0.,spacing=[a[1]-a[0] for a in ax2]); v=v-R_   # 低模从没有细节的形体来：面平、棱直 
+  G2=72 if kind!='w' else 84; ax2=[np.linspace(-R_[k],R_[k],G2,dtype=np.float32) for k in range(3)]; P2=np.stack(np.meshgrid(*ax2,indexing='ij'),-1); F2=sdf(P2,None)+(vnoise(P2,1.15,seed+5)*.10+np.abs(vnoise(P2,1.9,seed+6))*.09 if kind=='w' else 0); F2=gaussian_filter(F2,1.0)-.012; v,f,_,_=marching_cubes(F2,0.,spacing=[a[1]-a[0] for a in ax2]); v=v-R_   # 低模从没有细节的形体来：面平、棱直 
   # 减面
   tgt={'b':210,'r':330,'w':520}[kind]; v2,f2=v.astype(np.float32),f.astype(np.int32)
   for ag in(4,6,8,9): v2,f2=fast_simplification.simplify(v2,f2,target_count=tgt,agg=ag) if len(f2)>tgt*1.05 else (v2,f2)
@@ -71,7 +71,7 @@ def make(nm,seed,kind,sc):
   cur=np.mean([samp(F,p+dv*.045) for dv in np.concatenate([np.eye(3),-np.eye(3)])],0); cur-=np.median(cur)   # >0 = 棱边
   ed=np.clip(cur*42,0,1)**.8; cav=np.clip(-cur*40,0,1); br=vnoise(p*[1,2.6,1],3.2,seed+11)*.5+vnoise(p,9.,seed+12)*.25
   y=(p[:,1]-p[:,1].min())/np.ptp(p[:,1]); A=.56*(1-.60*np.clip(ao*1.2-.08,0,1))+.30*ed-.14*cav-.13*np.clip(cr,0,1)+.075*tn+.040*br+(.10*(y-.5))
-  im=np.zeros((S,S,4),np.float32); im[msk,:3]=n1*.5+.5; im[msk,3]=.25+.75*np.clip(A,0,1); w=msk.astype(np.float32)
+  im=np.zeros((S,S,4),np.float32); im[msk,:3]=n1*.5+.5; bad=(n1*n0).sum(-1)<.15; n1[bad]=n0[bad]; im[msk,:3]=n1*.5+.5; im[msk,3]=.25+.75*np.clip(np.where(bad,.52,A),.15,1); w=msk.astype(np.float32)
   for s in(1,2,4,8,24): b=cv2.GaussianBlur(w,(0,0),s)[...,None]+1e-6; im=np.where(msk[...,None],im,np.where((b>.02)&(im.sum(-1,keepdims=True)==0),cv2.GaussianBlur(im*w[...,None],(0,0),s)/b,im))
   im[...,3][im[...,3]==0]=.6
   v3,f3=v2,f2

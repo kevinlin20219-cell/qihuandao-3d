@@ -167,7 +167,7 @@ for k in range(4):
   im[oy:oy+512,ox+k*128:ox+k*128+128]=np.clip(b0*sh_[...,None],0,1)
 al[oy:oy+512,ox:ox+512]=1
 # 色块：(3,3) 最底下一排
-SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a','#3a2f28','#e8a23c','#8d8a80','#c9a875','#f4b9cc','#5b3b24','#c9dde2','#9c7a50','#7a5836','#4a3220','#a8652e','#f0dec0','#c98550','#2f8fd0','#1f6fae']; 
+SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a','#3a2f28','#e8a23c','#8d8a80','#c9a875','#f4b9cc','#5b3b24','#c9dde2','#9c7a50','#7a5836','#4a3220','#a9764a','#ead9bb','#c98550','#2f8fd0','#1f6fae']; 
 for k,c in enumerate(SW): r_=k//16; k=k%16; im[A-32-32*r_:A-32*r_,1536+k*32:1536+(k+1)*32]=hexc(c); al[A-32-32*r_:A-32*r_,1536+k*32:1536+(k+1)*32]=1
 # 透明处填邻近颜色，避免缩小后发黑边
 so_=(al>.93).astype(np.float32); f=im.copy(); a=so_.copy()[...,None] # 只信完全不透明的像素：半透明边缘是和黑底混出来的，留着就是一圈黑边
@@ -202,25 +202,5 @@ pm=lm_*al_; li=wp_(cv2.GaussianBlur(pm,(0,0),1.3))/np.maximum(wp_(cv2.GaussianBl
 li,al_=li[:,PD:PD+W_],np.clip(al_[:,PD:PD+W_],0,1); print('云覆盖',(al_[170:]>.5).mean())
 cl=np.stack([u8(li),u8(al_),u8(al_)],-1); cv2.imwrite(OUT+'/cloud.png',cl[...,::-1]); cv2.imwrite(OUT+'/cloud_prev.jpg',(np.clip((al_*(.35+.65*li)+(1-al_)*.25),0,1)*255).astype(np.uint8))
 
-# ================= 岩壁块面：1024²，一格 9 米（横 × 竖）。RG=法线（横、竖）B=明暗（块与块深浅不同、缝里暗、上沿亮）=================
-K=1024; yy,xx=np.mgrid[0:K,0:K].astype(np.float32)/K; r=np.random.default_rng(91); wu,wv=pn(5,92,3,n=K)*.016,pn(4,94,3,n=K)*.022; U,V=(xx+wu)%1,(yy+wv)%1
-# 凿开的石面：每块是一个平面、大小不一，每块直接写自己的朝向（块与块之间没有描边）；再加少量断断续续的长裂缝。立体感主要靠嵌进去的石块模型
-def cells(n_,sd,wt,asp,slo):
-  q=np.random.default_rng(sd); P=[]
-  while len(P)<n_:
-    c=q.random(2)
-    if all(np.hypot((c[0]-a+.5)%1-.5,(c[1]-b+.5)%1-.5)>.52/np.sqrt(n_) for a,b in P): P.append(tuple(c))
-  best=np.full((K,K),9e9,np.float32); o=np.zeros((K,K,3),np.float32)
-  for a,b in P:
-    du=(U-a+.5)%1-.5; dv=(V-b+.5)%1-.5; th=q.normal(0,.35); x=du*np.cos(th)+dv*np.sin(th); y=dv*np.cos(th)-du*np.sin(th); as_=asp*q.uniform(.75,1.35); d=(x/as_)**2+(y*as_)**2-q.uniform(0,wt)/n_; c=d<best; best=np.where(c,d,best); o[c]=(q.normal(0,slo),q.normal(-.25*slo,.9*slo),q.uniform(-1,1))
-  return o
-A=cells(26,5,.55,1.25,.34)*[1,1,.12]+cells(120,6,.5,1.15,.20)*[1,1,.07]+cells(520,7,.5,1.1,.09)*[1,1,.03]; crk=np.zeros((K,K),np.float32); q=np.random.default_rng(33)
-for k in range(5):
-  x,y=q.random()*K,q.random()*K; pts=[(x,y)]
-  for _ in range(int(q.integers(4,8))): x+=q.normal(0,38)+(22 if k%2 else -22); y+=q.uniform(35,80); pts.append((x,y))
-  for ox_ in(-K,0,K):
-    for oy_ in(-K,0): L=np.zeros((K,K),np.float32); cv2.polylines(L,[np.array([(a+ox_,b+oy_) for a,b in pts],np.int32)],False,1.,int(q.integers(4,7)),cv2.LINE_AA); crk=np.maximum(crk,L)
-crk*=np.clip(pn(7,66,2,n=K)*2.2+.9,0,1); wr=lambda a,s_:cv2.GaussianBlur(np.tile(a,(3,3)),(0,0),s_)[K-4:2*K+4,K-4:2*K+4]
-c2,g2=wr(crk.astype(np.float32),2.2),wr(pn(22,97,3,n=K).astype(np.float32),1.5); gv,gu=[g[4:-4,4:-4]*K for g in np.gradient(-c2*.010+g2*.0016)]
-A=np.stack([wr(A[...,k].astype(np.float32),1.6)[4:-4,4:-4] for k in range(3)],-1); gu,gv=gu+A[...,0],gv+A[...,1]; B_=np.clip(.58+A[...,2]-.30*c2[4:-4,4:-4]+.06*pn(40,98,2,n=K),0,1)
-cv2.imwrite(OUT+'/rockn.png',np.stack([u8(B_),u8(np.clip(gv*.42,-1,1)*.5+.5),u8(np.clip(gu*.42,-1,1)*.5+.5)],-1))
+# ================= 岩壁贴图 rockn.png 在 wall.py 里做 =================
+import runpy; runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)),'wall.py'))
