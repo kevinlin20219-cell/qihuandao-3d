@@ -411,7 +411,7 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(${v3(t
     // 远山：三层，越远越淡越蓝；顶上带雪白和林线，顶点色画
     const hc = this.cfg.hills ?? { x: 0, z: 0, dense: 99 }, pos: number[] = [], hh: number[] = [], idx: number[] = [], wood: number[][] = []; const rnd = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const vn = (x: number, k: number, per: number) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return rnd(((i % per) + per) % per, k) * (1 - u) + rnd((((i + 1) % per) + per) % per, k) * u; };
-    [[330, 106, 40, 5], [235, 62, 34, 9], [168, 30, 30, 13]].forEach(([R, H, seg0, per], k) => { if (k < 2) return; // 外面两层改用画好的全景
+    [[330, 106, 40, 5], [235, 62, 34, 9], [168, 17, 30, 13]].forEach(([R, H, seg0, per], k) => { if (k < 2) return; // 外面两层改用画好的全景
       const seg = seg0 * 5, rows = 7, base = pos.length / 3;
       const hAt = (t: number) => { const rid = 1 - Math.abs(vn(t * per, k, per) * 2 - 1), r2 = 1 - Math.abs(vn(t * per * 3, k + 29, per * 3) * 2 - 1); return k ? H * (.32 + .55 * rid * vn(t * per * 2, k + 7, per * 2) + .30 * vn(t * per * 4, k + 11, per * 4) + .12 * vn(t * per * 11, k + 17, per * 11)) : H * (.20 + .80 * Math.pow(rid, 1.7) * (.45 + .55 * vn(t * per * 2, 7, per * 2)) + .24 * r2 * r2 + .10 * vn(t * per * 9, 17, per * 9)); }; // 最远一层是尖的雪峰
       for (let i = 0; i <= seg; i++) { const t = i / seg, h = hAt(t), sl = (hAt(t + .010) - hAt(t - .010)) / H * 4; // sl：山脊往右是上坡还是下坡，用来分受光面和背光面

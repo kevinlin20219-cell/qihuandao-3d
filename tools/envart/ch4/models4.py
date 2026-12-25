@@ -129,9 +129,9 @@ def boug(seed,W=1.5,H=2.4,n=22):
   for k in range(max(3,n//6)):
     x0=r.normal(0,.22*W); x1=x0+r.choice([-1,1])*r.uniform(.25,.7)*W*.6; P=smooth([[x0*.4,-.05 if k%2 else H*.2,.05],[x0,H*.55,.10],[(x0+x1)/2,H*r.uniform(.86,1.),.22],[x1,H*r.uniform(.45,.75),.32],[x1*1.12,H*r.uniform(.12,.4),.30]],4); tube(b,P,np.linspace(.028,.008,len(P)),4,(u,v,u,v),ao=np.full(len(P),.75))
     for i,p in enumerate(P[3:]):
-      t=i/(len(P)-4); m=2 if t>.3 else 1
+      t=i/(len(P)-4); m=3 if t>.3 else 1
       for c in range(m):
-        pk=(i+c+k)%3!=0 and t>.18; s_=r.uniform(.30,.52) if pk else r.uniform(.34,.55); n_=nz(V(r.normal(0,.4),.30+r.normal(0,.3),1)); card(b,p+V(r.normal(0,.10),r.normal(0,.09),r.uniform(.02,.12)),n_,[r.normal(0,.9),1,0],s_,s_,CELL(2,3) if pk else BU[0],nz(V(p[0]*.3,.6,1)),[.74+.26*(p[1]/H),.14,r.random(),.7 if pk else 1],.06)
+        pk=(i+c+k)%3!=0 and t>.18; s_=r.uniform(.24,.38) if pk else r.uniform(.30,.46); n_=nz(V(r.normal(0,.4),.30+r.normal(0,.3),1)); card(b,p+V(r.normal(0,.10),r.normal(0,.09),r.uniform(.02,.12)),n_,[r.normal(0,.9),1,0],s_,s_,CELL(2,3) if pk else BU[0],nz(V(p[0]*.3,.6,1)),[.74+.26*(p[1]/H),.14,r.random(),.7 if pk else 1],.06)
   return b
 def cactus(b,o,h,r0,ribs=10,s=60,fl=True,seed=0):
   """一根有棱的仙人柱：棱用正反面深浅做出来"""
@@ -390,8 +390,8 @@ def pot4(): b=B(); lathe(b,[(.115,0),(.12,.01),(.16,.17),(.185,.175),(.185,.235)
 def cloth4():
   """遮光帘：一块旧的条纹帆布，铜环挂在两根钢丝上，中间微微兜着，两头垂着波浪边，破了两个口子"""
   b=B(); r=rg(9); nx,nz_=32,14; X=np.linspace(-2.5,2.5,nx+1); Z=np.linspace(-2.45,2.45,nz_+1)
-  f=lambda x,z:V(x,-.34*(1-(z/2.45)**2)+.085*np.cos(x*np.pi/.3125*.5)*(.35+.65*abs(z)/2.45),z)
-  hole=lambda i,j:(i in(9,10) and j in(3,4)) or (i in(22,23) and j==9) or (i==23 and j==10)
+  f=lambda x,z:V(x,-.34*(1-(z/2.45)**2)+.030*np.cos(x*np.pi/.625*.5)*(.35+.65*abs(z)/2.45),z)
+  hole=lambda i,j:False
   for i in range(nx):
     s_=CLOTHL if (i//4)%2 else TEALL
     for j in range(nz_):
@@ -607,6 +607,9 @@ def pine4(seed,far=False):
     for w in range(W): t=w/(W-1); skirt(b,r,2.25+(H-2.75)*t**.97,2.65*(1-t)**.84+.42,max(6,int(round(10*(1-t*.4)))),w*2.4,.74-.08*t,2 if t<.75 else 1,.36+.14*t,.36,1.0)
   for k in range(3): d=dirv(k*1.047); o=V(0,H-.85,0); u0,v0,u1,v1=PN; b.add([o-d*.30,o+d*.30,V(0,H+.45,0)],nz(np.array([-d*.8+[0,.5,0],d*.8+[0,.5,0],[0,1,0]])),[(u0+.05,v0+.03),(u0+.05,v1-.03),(u1,(v0+v1)/2)],[[.7,.2,.5,1]]*2+[[1,.35,.5,1]],[[0,1,2]])
   return b
+def cutbox(b,X,Y,Z):
+  """去掉一个方盒子里的面（出口石拱正中不要有粗藤横过去）"""
+  m=b.out(); c=m['p'][m['i']].mean(1); k=(c[:,0]>X[0])&(c[:,0]<X[1])&(c[:,1]>Y[0])&(c[:,1]<Y[1])&(c[:,2]>Z[0])&(c[:,2]<Z[1]); m['i']=m['i'][~k]; return m
 def pebb4():
   """半埋在土里的小石子：扁圆、有深有浅，不再是一堆掰开的馒头"""
   b=B(); r=rg(77)
@@ -647,6 +650,6 @@ if __name__=='__main__':
   ML={}
   for n in('dome','hall','walls'): ML[n+'4'],ML['g'+n]=globals()[n]()
   ML.update(bridge4=bridge(),deck4=deck(),floor4=floor(),step4=step())
-  ML.update(monst=monst(1),monst_b=monst(2,9,1.25,.95),banan=banan(3),banan_b=banan(4,1.9,8,1.9),palm=palm(5),palm_b=palm(6,4.2,15,2.3),tfern=tfern(7),tfern_b=tfern(8,1.1,13,1.5),hang=hang(1),hang_b=hang(2,9,2.4,.8),hang_c=hang(9,13,4.2,1.25),garl=garl(3),monF=monF(3),ivyw=ivyw(3),ivyw_b=ivyw(4,1.4,2.5,22),vcol=vcol(5),hibR=hibis(21,0),hibO=hibis(22,1),hibP=hibis(23,2),pebb=pebb4(),lily=lily_(1),lily_b=lily_(2),crot=crot(31),crot_b=crot(32,7),boug=boug(33),boug_b=boug(34,1.1,1.8,15),pitch=pitch(35),litter=litter(36),litter_b=litter(37),debris=debris(38),dvine=dvine(),wvine=wvine(),straw4=straw4())
+  ML.update(monst=monst(1),monst_b=monst(2,9,1.25,.95),banan=banan(3),banan_b=banan(4,1.9,8,1.9),palm=palm(5),palm_b=palm(6,4.2,15,2.3),tfern=tfern(7),tfern_b=tfern(8,1.1,13,1.5),hang=hang(1),hang_b=hang(2,9,2.4,.8),hang_c=hang(9,13,4.2,1.25),garl=garl(3),monF=monF(3),ivyw=ivyw(3),ivyw_b=ivyw(4,1.4,2.5,22),vcol=vcol(5),hibR=hibis(21,0),hibO=hibis(22,1),hibP=hibis(23,2),pebb=pebb4(),lily=lily_(1),lily_b=lily_(2),crot=crot(31),crot_b=crot(32,7),boug=boug(33),boug_b=boug(34,1.1,1.8,15),pitch=pitch(35),litter=litter(36),litter_b=litter(37),debris=debris(38),dvine=cutbox(dvine(),(12.6,18.6),(6.2,9.4),(-21.2,-15.0)),wvine=wvine(),straw4=straw4())
   for f in(potA,potB,potC,basket,citrus,bed4,bedT,bedP,rack4,pipe4,bhead,brush4,drain4,mark4,gap4,wheel4,vstU,vstD,dial4,need4,sock4,gauge4,tab1,tab2,drawer4,seed4,nurs4,cage4,cageP,nursP,bellk,pot4,cloth4,wire4,shade4,cactA,cactB,lant4,handle4,latch4,doorL,doorR,gateS,gateX,stone4,bpost4,btn4,bot4,botP,arm4,lid4,spout4,barrow4,can4,bench4,sacks4): ML[f.__name__]=f()
   import tree4 as T4; ML.update(cherry=T4.tree(11,'tier',uvs=CH,den=9.0),oak=T4.tree(1,'wide'),oak_b=T4.tree(2,'lean'),oakF=T4.tree(3,'wide',True)); ML.update(flW=flower4(1,0,.30,.125,6),flY=flower4(2,1,.26,.11,6),flP=flower4(3,2,.36,.11,6),flB=flower4(4,3,.24,.095,7),grass=grass4(1,9,.36,.040,.20),grass_b=grass4(2,9,.40,.037,.23),mush=mush(1),pine=T4.pine2(1),pineF=T4.pine2(2,1),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py

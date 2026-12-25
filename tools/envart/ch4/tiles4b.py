@@ -57,10 +57,10 @@ def wn(sx,sy,seed,o=3):
   for k in range(o): m=q.random((max(3,int(512/sy*2**k))+2,max(3,int(128/sx*2**k))+2)).astype(np.float32); a+=g*cv2.resize(m,(128,512),interpolation=cv2.INTER_CUBIC); s+=g; g*=.5
   return a/s
 for k in range(4):
-  base=hexc(['#9d7852','#ab855a','#8c6b4a','#b69264'][k]); kn=[(r.uniform(30,98),r.uniform(60,450),r.uniform(7,12)) for _ in range([1,2,1,1][k])]; wx=xx_+16*(wn(90,260,k+1,2)-.5)
+  base=hexc(['#9a7450','#b38c60','#86664a','#a98056'][k]); kn=[(r.uniform(30,98),r.uniform(60,450),r.uniform(7,12)) for _ in range([1,2,1,1][k])]; wx=xx_+16*(wn(90,260,k+1,2)-.5)
   for x,y,q in kn: d2=((xx_-x)/2.0)**2+((yy_-y)/5.2)**2; wx=wx+(xx_-x)*1.5*np.exp(-d2/(q*q*.8))   # 木纹绕着节疤走
-  ph=wx/13.+.8*wn(60,300,k+9,2); g1=np.abs(((ph%1)+1)%1-.5)*2; ln=ss(.78,.97,g1)*(.35+.65*wn(40,120,k+20,2)); g2=np.abs(((ph*2.7+.3)%1)-.5)*2; tone=.90+.22*(wn(50,200,k+30,3)-.5)*2*.6
-  c=base*np.ones((512,128,3),np.float32)*tone[...,None]; c*=(1-.30*ln-.08*ss(.8,1,g2))[...,None]
+  ph=wx/27.+.9*wn(70,300,k+9,2); g1=np.abs(((ph%1)+1)%1-.5)*2; ln=ss(.84,.98,g1)*(.15+.75*wn(50,170,k+20,2)); g2=np.abs(((ph*2.7+.3)%1)-.5)*2; tone=.90+.22*(wn(50,200,k+30,3)-.5)*2*.6
+  c=base*np.ones((512,128,3),np.float32)*tone[...,None]; c*=(1-.30*ln-.03*ss(.8,1,g2))[...,None]
   for x,y,q in kn: d=np.hypot((xx_-x),(yy_-y)*.72)/q; c*=(1-.42*ss(1.15,.55,d)+.10*ss(.25,.0,np.abs(d-1.35)))[...,None]
   e=np.minimum(xx_,127-xx_)+2.5*(wn(20,26,k+40,2)-.5)*2; c=c*(1+.24*(ss(9,5,e)*ss(1.5,4.,e)))[...,None]; c*=(1-.55*ss(3.2,.6,e))[...,None]; c*=(1-.16*ss(40,0,np.minimum(yy_,511-yy_)))[...,None]
   im[oy:oy+512,ox+k*128:ox+k*128+128]=np.clip(c,0,1)
