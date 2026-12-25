@@ -162,12 +162,12 @@ def walls():
       boxc(b,(cx,.21,cz+s_*(d/2-.11)),(w,.54,.22),BRK); boxc(b,(cx+s_*(w/2-.11),.21,cz),(.22,.54,d-.44),BRK); boxc(b,(cx,.51,cz+s_*(d/2-.11)),(w+.08,.09,.32),STN,m=.8); boxc(b,(cx+s_*(w/2-.11),.51,cz),(.32,.09,d-.5),STN,m=.8)
     quad(b,[V(x0+.2,.44,z1-.2),V(x1-.2,.44,z1-.2),V(x1-.2,.44,z0+.2),V(x0+.2,.44,z0+.2)],V(0,1,0),None,SOIL,.8)
   # 种子库：细铁的人字棚架（没有玻璃，藤爬在上面）
-  for x in np.arange(14.1,24.2,2): 
+  for x in np.linspace(14.1,24.1,4): 
     for s_ in(-1,1): bar(b,(x,2.75,2+s_*6.1),(x,4.7,2),.10,.14,s=VERDD)
     blob(b,(x,4.86,2),(.09,.12,.09),BRASS,1,8,6)
   bar(b,(14.1,4.7,2),(24.1,4.7,2),.12,.16,s=VERDD)
   for s_ in(-1,1):
-    for u in(.33,.66): bar(b,(14.1,2.75+1.95*u,2+s_*6.1*(1-u)),(24.1,2.75+1.95*u,2+s_*6.1*(1-u)),.05,s=VERDD)
+    for u in(.5,): bar(b,(14.1,2.75+1.95*u,2+s_*6.1*(1-u)),(24.1,2.75+1.95*u,2+s_*6.1*(1-u)),.05,s=VERDD)
   return b,g
 RAILS=[(-11,18,-11,26.5),(-11,29.5,-11,30),(-14,18,-11,18),(-14,-12,-14,18),(-14,-12,8,-12),(8,-15,8,-12),(8,-21,12.2,-21),(8,-15,17.4,-15)]
 IRONR=[(-17,30,-17,-24),(-11,30,-17,30),(-17,-24,8,-24),(8,-24,8,-21)]
@@ -221,7 +221,7 @@ def deck():
   for q in(q0,q1): boxc(b,q+V(0,4.45,0),(.72,3.7,.72),STN,ry=ry,m=.72); boxc(b,q+V(0,3.12,0),(.92,.34,.92),STN,ry=ry); boxc(b,q+V(0,6.35,0),(.94,.2,.94),STN,ry=ry); None
   e_=nz(q1-q0); mid=(q0+q1)/2; Rr=np.linalg.norm(q1-q0)/2; g_=lambda u,k:mid+e_*(-np.cos(u*np.pi)*(Rr+k))+V(0,6.44+np.sin(u*np.pi)*(1.72+k),0); nr=nz(np.cross(e_,V(0,1,0))); NA=13
   for j in range(NA):
-    u,w=j/NA,(j+1)/NA; k_=[1.,.90,1.06][j%3]; o0=.30 if j!=NA//2 else .42; T=.30
+    u,w=j/NA,(j+1)/NA; k_=[1.,.90,1.06][j%3]; o0=.30 if j!=NA//2 else .42; T=.30+[0,.022,.011][j%3]   # 相邻两块错开一点：正面重叠的那条楔形不会互相打架冒出点线
     A_=[g_(u,-.24),g_(w,-.24),g_(w,o0),g_(u,o0)]
     for s_ in(-1,1): P=[p+nr*T*s_ for p in A_]; P=P if (np.cross(P[1]-P[0],P[3]-P[0])@nr)*s_>0 else P[::-1]; quad(b,P,nr*s_,STN,ao=k_)
     for p0,p1,n_ in((A_[3],A_[2],nz((A_[3]+A_[2])/2-mid-V(0,6.0,0))),(A_[0],A_[1],-nz((A_[0]+A_[1])/2-mid-V(0,6.0,0)))): P=[p0+nr*T,p1+nr*T,p1-nr*T,p0-nr*T]; P=P if np.cross(P[1]-P[0],P[3]-P[0])@n_>0 else P[::-1]; quad(b,P,n_,STN,ao=k_*(.62 if n_[1]<0 else 1.))
@@ -231,7 +231,7 @@ def poly(b,c,rad,r,y,s=None,n=None,sink=.0):
   """一块不规则石板：角磨圆了、边上一圈倒角受光，中间微微凹一点（踩出来的）"""
   id_=r.random(); n=n or int(r.integers(5,8)); a=np.sort((np.arange(n)+r.uniform(-.28,.28,n))*2*np.pi/n+r.random()*6); q=rad*r.uniform(.86,1.10,n); K=np.stack([np.cos(a)*q,np.sin(a)*q],1); E=[]
   for j in range(n):                                                        # 每个角切成三个点，边中间再随机推一下
-    p0,p1,p2=K[j-1],K[j],K[(j+1)%n]; t=r.uniform(.16,.26); A_,Z_=p1+(p0-p1)*t,p1+(p2-p1)*t; E+=[A_,(A_+Z_)/2*.42+p1*.58,Z_,(p1+p2)/2*r.uniform(.965,1.03)]
+    p0,p1,p2=K[j-1],K[j],K[(j+1)%n]; t=r.uniform(.24,.38); A_,Z_=p1+(p0-p1)*t,p1+(p2-p1)*t; E+=[A_,(A_+Z_)/2*.42+p1*.58,Z_,(p1+p2)/2*r.uniform(.965,1.03)]
   E=np.array(E); m=len(E); L=np.hypot(E[:,0],E[:,1])[:,None]; d=E/L; k=r.uniform(.84,1.08); w=(STN[2]-STN[0])/2; uc=np.array([(STN[0]+STN[2])/2,(STN[1]+STN[3])/2]); ph=r.random()*6.28; ro=np.array([[np.cos(ph),-np.sin(ph)],[np.sin(ph),np.cos(ph)]]); uv=lambda P:uc+np.clip((P/rad*.60)@ro,-.66,.66)*np.array([w,(STN[3]-STN[1])/2])
   ring3=lambda P,h:np.stack([c[0]+P[:,0],np.full(m,h),c[1]+P[:,1]],1); bv=min(.05,rad*.13); T=E-d*bv; P0=ring3(T,y+.002); P1=ring3(E,y-.016); P2=ring3(E+d*.022,y-.075); up=np.tile([0,1.,0],(m,1)); od=np.stack([d[:,0],0*d[:,0],d[:,1]],1); U_=uv if s is None else (lambda P:np.tile(sw(s),(len(P),1)))
   I=[[0,1+(j+1)%m,1+j] for j in range(m)]; f=lambda o0,o1:[t for j in range(m) for t in ([o0+j,o0+(j+1)%m,o1+j],[o0+(j+1)%m,o1+(j+1)%m,o1+j])]

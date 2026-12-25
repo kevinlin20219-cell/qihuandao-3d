@@ -123,7 +123,7 @@ low_=(gard&inw&(path>.25)).astype(np.float32); SL=np.load(OUT+'/slabs.npy')
 for x,z,rd in SL: q=np.hypot(XX-x,ZZ-z)<rd*.95; low_[q]=0                    # 石板上不长草
 
 for x0,x1,z0,z1 in PLANTERS: low_[(XX>x0-.1)&(XX<x1+.1)&(ZZ>z0-.1)&(ZZ<z1+.1)]=0
-scatter('fern',44,low_*1.,.35,.62,1.5); scatter('monst',22,low_*ss(3.5,.5,din),.34,.5,1.8); tufts=E.patches(26,1.25,(low_>.5)&(path>.75))**1.4; scatter('grass',1500,low_*np.where(din<1.6,.55,0)+tufts,.7,1.2,.2,kscale=.7); lw_=low_*ss(.42,.20,wp)*(din>.8); scatter('grass',1150,lw_*(.60+E.patches(30,1.6,lw_>.4)),.42,.85,.26,kscale=.6); scatter('flW',26,lw_*1.,.55,.8,.5,dy=-.07); scatter('flY',18,lw_*1.,.55,.8,.5,dy=-.07); scatter('grassT',130,low_*ss(2.2,.5,din)+.8*tufts,.5,.85,.6)
+scatter('fern',44,low_*1.,.35,.62,1.5); scatter('monst',22,low_*ss(3.5,.5,din),.34,.5,1.8); tufts=E.patches(26,1.25,(low_>.5)&(path>.75))**1.4; scatter('grass',1500,low_*np.where(din<1.6,.55,0)+tufts,.7,1.2,.2,kscale=.7); lw_=low_*ss(.42,.20,wp)*(din>.8); scatter('grass',2300,lw_*(.60+E.patches(30,1.6,lw_>.4)),.42,.85,.26,kscale=.6); scatter('flW',26,lw_*1.,.55,.8,.5,dy=-.07); scatter('flY',18,lw_*1.,.55,.8,.5,dy=-.07); scatter('grassT',130,low_*ss(2.2,.5,din)+.8*tufts,.5,.85,.6)
 for t,m_ in(('flW',34),('flP',30),('flY',26),('flB',30)): scatter(t,m_,E.patches(9,1.5,low_>.5)*low_,.8,1.25,.32,kscale=.8,dy=-.08)
 scatter('reed',34,(gard&inw&(path>.5))*ss(1.1,.4,din)*(low_>0),.55,.85,.55,dy=.28); scatter('fern',40,low_*ss(4,.6,din),.5,.8,.9); scatter('mush',22,low_*ss(3.2,1.2,din),.9,1.5,1.4); scatter('pebb',60,low_*1.,.6,1.1,1.2)
 for x,z in((-5.0,10.8),(-7.6,13.4),(10.4,6.2),(-6.6,4.4),(6.6,5.6),(-8.2,1.0)): own('lily',x,z,.30,R.random()*6,R.uniform(.85,1.15))
@@ -131,13 +131,13 @@ for x,z in((-5.0,10.8),(-7.6,13.4),(10.4,6.2),(-6.6,4.4),(6.6,5.6),(-8.2,1.0)): 
 S_=np.load(OUT+'/slabs.npy'); 
 for x,z,rd in S_:
   if not at(gard,x,z) or rd<.22: continue
-  if R.random()<.30: continue                                            # 有几块干干净净，不要每块都一样
+  if R.random()<.10: continue                                            # 有几块干干净净，不要每块都一样
   a0_=R.random()*6.283
-  for q in range(int(1+rd*7)):
+  for q in range(int(2+rd*13)):
     a=a0_+R.normal(0,.85); k=rd*R.uniform(1.04,1.22)+.03; X_,Z_=x+np.cos(a)*k,z+np.sin(a)*k
     if np.any(np.hypot(S_[:,0]-X_,S_[:,1]-Z_)<S_[:,2]*.92) or at(din,X_,Z_)<.15: continue
     if R.random()<.72: add('grass',X_,Z_,R.uniform(.28,.62))
-    elif R.random()<.5: add('pebb',X_,Z_,R.uniform(.35,.6))
+    elif R.random()<.5: add('pebb',X_,Z_,R.uniform(.30,.5))
 # ---- 外面：草坪、花、树林 ----
 lawn=((rD>30.2)&(ws<.3)).astype(np.float32); near=np.maximum(ss(46,20,np.minimum(np.minimum(np.hypot(XX,ZZ-44),np.hypot(XX-28,ZZ-2)*1.2),np.hypot(XX-24,ZZ+20)*1.1)),.8*ss(26,8,np.hypot((XX-44)*.8,ZZ+29))); hx=((np.abs(np.abs(XX)-10.75)<.8)&(ZZ>36)&(ZZ<54.1))|((np.abs(ZZ-53.5)<.8)&(np.abs(XX)<11.2))
 lawn[hx]=0; lawn[(XX>7)&(XX<18.9)&(ZZ>-21.5)&(ZZ<-14.5)]=0; bay=(XX>-10)&(XX<10)&(ZZ<36.8)&(ZZ>30); lawn[bay]=0
@@ -166,7 +166,7 @@ for t in('pine','pineF'):                                                 # 机�
   if t in P: P[t]=[q for q in P[t] if not(q[2]<-24 and -14<q[0]<16+.35*(-24-q[2]) and np.hypot(q[0]+1.7,q[2]+10.3)<78)]
 lw2=low_*((XX>-9.6)&(XX<-1.2)&(ZZ>-4.6)&(ZZ<1.6))*ss(.60,.35,wp); scatter('grass',150,lw2,.45,.85,.26,kscale=.6)      # 喷嚏花前面那块草皮补几丛
 for t in('grass','grass_b'):                                              # 外面远一点的草隔一丛省一丛（省三角面，看不出来）
-  if t in P: P[t]=[q for i,q in enumerate(P[t]) if i%2 or np.hypot(q[0]+5.2,q[2]-3)<30 or np.hypot(q[0],q[2]-44)<9]
+  if t in P: P[t]=[q for i,q in enumerate(P[t]) if i%2 or np.hypot(q[0]+5.2,q[2]-3)<30 or np.hypot(q[0],q[2]-44)<9 or (abs(q[0])<26 and 38<q[2]<74)]
 def drop(pre,fn):                                                         # 事后拿掉长错地方的几棵（不动前面的随机数，别的都不挪）
   for t in P:
     if t.startswith(pre): P[t]=[q for q in P[t] if not fn(*q[:3])]
@@ -177,6 +177,10 @@ drop('hib',lambda x,y,z:16.5<x<22 and -18<z<-13)                        # 出口
 drop('cherry',lambda x,y,z:z<-22 and -26<x<18)                            # 机器人背后的粉花树：下半截被挡住，像一头飘着的粉色大象
 _pd=lambda x,z:float(dp[int(np.clip((z-Z0)/C,0,N-1)),int(np.clip((x-X0)/C,0,N-1))])
 for _t in('bush','hib','fern','crot','reed'): drop(_t,lambda x,y,z:x>17 and z<-14 and _pd(x,z)<2.4)   # 出口小路上和路边不长灌木
+_pt=lambda x,z:float(path[int(np.clip((z-Z0)/C,0,N-1)),int(np.clip((x-X0)/C,0,N-1))]); _ws=lambda x,z:float(wp[int(np.clip((z-Z0)/C,0,N-1)),int(np.clip((x-X0)/C,0,N-1))])
+for _t in('flP','flB','flY','flW','reed'): drop(_t,lambda x,y,z:-11<x<14 and -9<z<24 and (_ws(x,z)>.42 or _pt(x,z)<.35))   # 花圃里人走的泥地上不长高花，免得花茎戳穿背包
+drop('boug',lambda x,y,z:22.3<x<24.4 and -3.4<z<-.8)                      # 种子库墙角那丛没有根的粉花
+for _t in('vcol','ivyw','fern','tfern','monst'): drop(_t,lambda x,y,z:abs(x)<3.6 and 19.5<z<25.9)   # 门厅玻璃墙后面正中让开一块，看得见里面
 drop('hang',lambda x,y,z:y>4.4 and (x*37.17+z*17.31)%1<.30)               # 头顶的垂藤稀三成，给天空留地方
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
@@ -188,6 +192,6 @@ rim=np.ones((1024,1024),np.float32);
 b=lambda A:cv2.resize(A.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
 ao=ao*(1-.45*b(np.clip(1-np.abs(dw-.0)/.7,0,1)*(rD<29)*(~inw)))*(1-.38*b(gf(up.astype(np.float32),6)))*(1-.50*b(np.clip(1-din/1.1,0,1)*gard*inw)); ao=np.clip(np.clip(ao,0,1)**1.22,.12,1)
 sk=np.zeros(XX.shape,np.float32)
-for x,z,rd in SL: q=np.hypot(XX-x,ZZ-z)-rd*.90; sk=np.maximum(sk,np.where(q<0,1.,np.exp(-(q/.16)**2)))   # 石板四周压一圈暗：是埋在土里的，不是贴上去的
-ao=np.clip(ao*(1-.46*cv2.resize(sk,ao.shape[::-1],interpolation=cv2.INTER_AREA)),.10,1)
+for x,z,rd in SL: q=np.hypot(XX-x,ZZ-z)-rd*.90; sk=np.maximum(sk,np.where(q<0,1.,np.exp(-(q/.24)**2)))   # 石板四周压一圈暗：是埋在土里的，不是贴上去的
+ao=np.clip(ao*(1-.58*cv2.resize(sk,ao.shape[::-1],interpolation=cv2.INTER_AREA)),.10,1)
 E.maps(ao,ws,T['wr'],wp); E.mesh(max_error=.014); E.write(); cv2.imwrite(OUT+'/leaf4.webp',cv2.imread(OUT+'/leaf4.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88]); open(OUT+'/extra.json','w').write(json.dumps(dict(lamps=[[round(float(x),2),round(float(y-1.06*s_),2),round(float(z),2),round(float(s_),2)] for x,y,z,s_ in [(q[0],q[1],q[2],LS.get((round(float(q[0]),1),round(float(q[2]),1)),1.4)) for q in P.get('lant4',[])]])))
