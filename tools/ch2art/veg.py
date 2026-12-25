@@ -268,7 +268,7 @@ def beam(b,p0,p1,w,h,ao=1.,cell=None,k=0,roll=0.):
   for n,a_,q in((s,t,w),(-s,t,w),(t,s,h),(-t,s,h)):
     o=n*(w if n is s or np.allclose(abs(n@s),1) else h)/2; e=a_*(h if abs(n@s)>.9 else w)/2; P=[p0+o-e,p0+o+e,p1+o+e,p1+o-e]; b.add(P,n,[(ua,v0),(ub,v0),(ub,vb),(ua,vb)],[ao,0,.5,0],[[0,1,2],[0,2,3]])
   for p,n in((p0,-d),(p1,d)): P=[p+s*i*w/2+t*j*h/2 for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]; b.add(P,n,[(ua,v0),(ub,v0),(ub,v0+.02),(ua,v0+.02)],[ao*.9,0,.5,0],[[0,1,2],[0,2,3]])
-def log(b,p0,p1,r0,r1,m=8,ao=1.,cap=11,bow=0.,seg=2):
+def log(b,p0,p1,r0,r1,m=8,ao=1.,cap=12,bow=0.,seg=2):
   p0,p1=np.array(p0,float),np.array(p1,float); t=np.linspace(0,1,seg+1)[:,None]; P=p0+(p1-p0)*t+np.array([0,1,0])*bow*4*t*(1-t); tube(b,P,np.linspace(r0,r1,seg+1),m,BARK,ao=np.full(seg+1,ao)); d=nz(p1-p0); u,v=sw(cap)
   for p,n,r in((p0,-d,r0),(p1,d,r1)):
     s=nz(np.cross(n,[.3,.1,1.])); q=np.cross(n,s); a=np.arange(m)*6.2832/m; R=p+(np.cos(a)[:,None]*s+np.sin(a)[:,None]*q)*r; b.add(np.concatenate([[p+n*.004],R]),n,np.tile([u,v],(m+1,1)),np.concatenate([[[1,0,.5,0]],np.tile([.72*ao,0,.5,0],(m,1))]),[[0,1+j,1+(j+1)%m] for j in range(m)])

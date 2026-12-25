@@ -180,7 +180,14 @@ for it in range(2500):
 ps=gf(ps,1.); vz,vx=-np.gradient(ps,axis=1),np.gradient(ps,axis=0); sp=np.hypot(vx,vz)+1e-6
 al=(vx*tg[:,0].reshape(n,n)+vz*tg[:,1].reshape(n,n)).sum(); vx,vz=(vx,vz) if al>0 else(-vx,-vz)
 spd=np.clip(sp/np.percentile(sp[wat],97),.12,1); fx,fz=vx/sp*spd,vz/sp*spd
-dep=ds(np.clip(np.where(pd<1,-.12,-.35)-H,0,3)); shore=ds(np.clip(-np.where(pd<1.5,pd,sd),0,2)); rp=ds(rap)
+dep=ds(np.clip(np.where(pd<1,-.12,-.35)-H,0,3)); # 水里的石头四周也算「浅」：着色器就会在石头边上画一圈细水沫
+for k_ in P:
+  if k_[:4]!='rock' and k_!='reef': continue
+  for q in P[k_]:
+    if q[4]<.38 or at(sd,q[0],q[2])>.5 or q[1]+q[4]<-.40: continue
+    ci,cj=(q[0]-X0)/c5,(q[2]-Z0)/c5; a_=int(q[4]*2/c5)+3; i0,i1,j0,j1=max(0,int(ci)-a_),min(n,int(ci)+a_),max(0,int(cj)-a_),min(n,int(cj)+a_)
+    v_,u_=np.mgrid[j0:j1,i0:i1]; dd=np.hypot(u_+.5-ci,v_+.5-cj)*c5; dep[j0:j1,i0:i1]=np.minimum(dep[j0:j1,i0:i1],np.clip(dd-q[4]*.78,0,None)*.42+.015)
+shore=ds(np.clip(-np.where(pd<1.5,pd,sd),0,2)); rp=ds(rap)
 fl=np.stack([fx*127+128,fz*127+128,np.sqrt(dep/3)*255,np.clip(shore/2*127,0,127)+128*(0)],-1).clip(0,255).astype(np.uint8); fl[...,3]=np.clip(rp*255,0,255)
 open(OUT+'/flow.bin','wb').write(fl.tobytes())
 # ---- 天光遮蔽 ----
