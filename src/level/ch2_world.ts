@@ -87,7 +87,7 @@ vec3 gN; float gAO, gCS;`)
   float gSl = 1. - gN.y; vec2 ax = pow(abs(gN.xz) + 1e-3, vec2(5.)); float sX = ax.x / (ax.x + ax.y);
   vec2 sA = vec2(vP.z, vP.y * 1.25), sB2 = vec2(vP.x, vP.y * 1.25), sAx = vec2(gx3.z, gx3.y * 1.25), sAy = vec2(gy3.z, gy3.y * 1.25), sBx = vec2(gx3.x, gx3.y * 1.25), sBy = vec2(gy3.x, gy3.y * 1.25);
   #define SIDE(T, S) mix(textureGrad(T, sB2 / S, sBx / S, sBy / S), textureGrad(T, sA / S, sAx / S, sAy / S), sX)
-  { float k3 = smoothstep(.12, .34, gSl); if (k3 > 0.) pe = mix(pe, SIDE(tD1, 2.3).r, k3); } // 砾石坡：陡一点就改用侧向投影，不再被俯视投影拉长
+  { float k3 = smoothstep(.24, .42, gSl); if (k3 > 0.) pe = mix(pe, SIDE(tD1, 2.3).r, k3); } // 砾石坡：陡一点就改用侧向投影，不再被俯视投影拉长
   // 岩石：陡处改用侧向投影，贴图不拉长
   float st = smoothstep(.42, .70, 1. - mix(gG.y, gN.y, .5)); float rk = texture2D(tD0, rp / 5.2).b, rk2 = texture2D(tD0, rp / 13.).b, mossS = 0.;
   if (st > 0.) { rk = mix(rk, SIDE(tD0, 6.5).b, st); rk2 = mix(rk2, SIDE(tD0, 15.).b, st); mossS = SIDE(tD1, 11.).g; }
@@ -180,9 +180,9 @@ vec3 gN; float gAO, gCS;`)
     // 天上的浮空岛别被雾吃光
     const FOG = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb, fogC, fogFactor )', 'gl_FragColor.rgb, fogC, fogFactor * mix( 1., .42, smoothstep( 24., 40., vWP.y ) ) )');
     for (const mm of [lm, wm, rm]) { const f0 = mm.onBeforeCompile; mm.onBeforeCompile = (s, r) => { f0.call(mm, s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', FOG); }; }
-    // 礁石单独一份材质：漂流时石头从筏边滑到镜头跟前会挡住筏尾，离镜头 4.8 米内网点淡出
+    // 礁石单独一份材质：漂流时石头从筏边滑到镜头跟前会挡住筏尾，按整块石头到镜头的距离网点淡出，旁边的小石先消失
     const rf = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); rf.customProgramCacheKey = () => 'ch2w_reef';
-    rf.onBeforeCompile = (s, r) => { rm.onBeforeCompile.call(rm, s, r); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRaftV; uniform vec2 uO;').replace('void main() {', 'void main() {\n  if (uRaftV > 0. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(2.9, 4.3, distance(vWP.xz + uO, cameraPosition.xz)) - .01) discard;'); };
+    rf.onBeforeCompile = (s, r) => { rm.onBeforeCompile.call(rm, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFd; uniform float uRaftV;').replace('#include <project_vertex>', '#include <project_vertex>\n{ float rs = length(instanceMatrix[1].xyz), rd = distance((modelMatrix * instanceMatrix[3]).xz, cameraPosition.xz); vFd = uRaftV > 0. ? (rs > .7 ? smoothstep(3.9, 4.9, rd) : smoothstep(4.9, 5.9, rd)) : 1.; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFd;').replace('void main() {', 'void main() {\n  if (vFd < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= vFd) discard;'); };
     const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf };
     // 布点表 → 每种来源一份矩阵（按 12 米格子排好），再开出每种模型的实例池
     const pl = new Uint32Array(pb, 0, 1)[0], PJ = JSON.parse(new TextDecoder().decode(new Uint8Array(pb, 4, pl))) as Record<string, number>; const dv = new DataView(pb, 4 + pl), N0 = dv.byteLength / 10, F = new Float32Array(N0 * 6); for (let i = 0, b = 0, a = 0; i < N0; i++, b += 10, a += 6) { F[a] = dv.getUint16(b, true) / 128 - 256; F[a + 1] = dv.getUint16(b + 2, true) / 128 - 256; F[a + 2] = dv.getUint16(b + 4, true) / 128 - 256; F[a + 4] = dv.getUint16(b + 6, true) / 3000; F[a + 3] = dv.getUint8(b + 8) / 255 * 6.2831853; F[a + 5] = dv.getUint8(b + 9) / 256; } let o = 0, total = 0;
@@ -207,7 +207,7 @@ vec3 gN; float gAO, gCS;`)
   private wide = new THREE.PerspectiveCamera(); private fr = new THREE.Frustum(); private pm = new THREE.Matrix4();
   /** 镜头挪了 0.7 米或转了约 2 度才重算一次（视锥放宽了一点，中间几帧不会露馅） */
   cull(cam: THREE.PerspectiveCamera) {
-    if (!this.lifeBf) { const l = this.group.parent?.parent?.getObjectByName('life') ?? null; if (l) { this.lifeBf = l.children.filter((c) => c.name.startsWith('life_butterflies') && c.visible); this.lifeBf.forEach((c) => (c.visible = false)); } } // 第一章那群围着领队飞的蝴蝶会贴到镜头上，这一章用自己的
+    { const l = this.group.parent?.parent?.getObjectByName('life'); if (l) for (const c of l.children) if (c.visible && c.name.startsWith('life_butterflies')) { c.visible = false; this.lifeBf.push(c); } } // 第一章那群围着领队飞的蝴蝶会贴到镜头上，这一章用自己的（立体蝴蝶可能晚到，每帧看一眼）
     if (!this.ready || this.dead) return; const lite = this.lite; if (lite !== this.lastLite || cam.aspect !== this.lastA) { this.lastLite = lite; this.lastA = cam.aspect; this.lastP.set(1e9, 0, 0); }
     this.U.uCamL.value.copy(cam.position).sub(this.o.origin);
     const O = this.o.origin, p = cam.position; if (this.lastP.distanceToSquared(p) < .5 && Math.abs(this.lastQ.dot(cam.quaternion)) > .99985) return; this.lastP.copy(p); this.lastQ.copy(cam.quaternion);
@@ -316,8 +316,8 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(vec3(.
       const seg = seg0 * 5, rows = 7, base = pos.length / 3;
       for (let i = 0; i <= seg; i++) { const t = i / seg; const rid = 1 - Math.abs(vn(t * per, k, per) * 2 - 1); const h = H * (.32 + .55 * rid * vn(t * per * 2, k + 7, per * 2) + .30 * vn(t * per * 4, k + 11, per * 4) + .12 * vn(t * per * 11, k + 17, per * 11));
         for (let j = 0; j < rows; j++) { const u = j / (rows - 1), a = t * Math.PI * 2, wob = (vn(t * per * 9 + j * 1.7, k + 23, per * 9) - .5); const rr = R + u * 34 + wob * 14 * (1 - Math.abs(u - .5)), y = -6 + (h + 6) * Math.pow(u, .82) + wob * h * .10 * (u > 0 && u < 1 ? 1 : 0); pos.push(12 + Math.cos(a) * rr, y, 8 + Math.sin(a) * rr); if (k === 2 && j > 1 && j < rows - 1 && rnd(i * 7 + j, 51) > .40) for (let q = 0; q < (Math.cos(a - .8) > .55 ? 4 : 2); q++) /* 漂流正对的那一面种密一倍 */ wood.push([12 + Math.cos(a + .004 + q * .017) * (rr + q * 1.5), y - .5 + q * .25, 8 + Math.sin(a + .004 + q * .017) * (rr + q * 1.5), rnd(i + j * 31 + q * 97, 77)]);
-          const sl = vn(t * per * 9 + 1.7 * j + .9, k + 23, per * 9) - vn(t * per * 9 + 1.7 * j - .9, k + 23, per * 9); const lit = .5 - sl * 1.7 + .14 * u; const L0 = THREE.MathUtils.clamp(lit, 0, 1); const c = new THREE.Color(...([[.33, .47, .60], [.255, .42, .345], [.175, .315, .145]] as const)[k]).multiplyScalar(.62 + .76 * L0); if (k > 0) { const pt = vn(t * per * 17 + j * .9, k + 41, per * 17) * .6 + vn(t * per * 43 + j * 2.1, k + 43, per * 43) * .4; c.lerp(new THREE.Color(k === 2 ? .055 : .15, k === 2 ? .145 : .27, k === 2 ? .062 : .20), THREE.MathUtils.smoothstep(pt, .44, .60) * .85); } // 林斑：一片片深色的树林，不再是光滑的薄荷绿
-          if (k === 0) c.lerp(new THREE.Color(.80, .86, .92).multiplyScalar(.62 + .5 * L0), THREE.MathUtils.smoothstep(y / H + wob * .16, .80, .90)); c.lerp(new THREE.Color(.50, .68, .73), (1 - u) * (1 - u) * [.55, .45, .30][k]); col.push(c.r, c.g, c.b); } }
+          const sl = vn(t * per * 9 + 1.7 * j + .9, k + 23, per * 9) - vn(t * per * 9 + 1.7 * j - .9, k + 23, per * 9); const lit = .5 - sl * 1.7 + .14 * u; const L0 = THREE.MathUtils.clamp(lit, 0, 1); const c = new THREE.Color(...([[.33, .47, .60], [.255, .42, .345], [.15, .27, .125]] as const)[k]).multiplyScalar(.62 + .76 * L0); if (k > 0) { const pt = vn(t * per * 17 + j * .9, k + 41, per * 17) * .6 + vn(t * per * 43 + j * 2.1, k + 43, per * 43) * .4; c.lerp(new THREE.Color(k === 2 ? .055 : .15, k === 2 ? .145 : .27, k === 2 ? .062 : .20), THREE.MathUtils.smoothstep(pt, .44, .60) * .85); } // 林斑：一片片深色的树林，不再是光滑的薄荷绿
+          if (k === 0) c.lerp(new THREE.Color(.80, .86, .92).multiplyScalar(.62 + .5 * L0), THREE.MathUtils.smoothstep(y / H + wob * .16, .80, .90)); c.lerp(new THREE.Color(.50, .68, .73), (1 - u) * (1 - u) * [.45, .30, .15][k]); col.push(c.r, c.g, c.b); } }
       for (let i = 0; i < seg; i++) for (let j = 0; j < rows - 1; j++) { const a = base + i * rows + j, b = a + rows; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     });
     const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); hg.setIndex(idx); this.geos.push(hg);
@@ -368,6 +368,6 @@ void main(){ vU = uv; vec3 p; float t = uT + aK.y; if (aK.x < .5) { float fl = s
     if (!this.ready) return; const u = this.U; u.uT.value += dt; u.uDrop.value = -.35 - waterY; if (sunDir) u.uSun.value.copy(sunDir).normalize();
     for (const s of this.mist) s.position.y = s.userData.y + Math.sin(u.uT.value * .5 + s.userData.p) * .22;
   }
-  private lifeBf: THREE.Object3D[] | null = null;
-  dispose() { this.dead = true; this.lifeBf?.forEach((c) => (c.visible = true)); this.lifeBf = null; this.group.removeFromParent(); for (const p of this.pools.values()) p.im.dispose(); for (const x of this.steps) x.dispose(); this.steps = []; this.geoMap.clear(); for (const x of [...this.tex, ...this.mats, ...this.geos]) x.dispose(); this.pools.clear(); this.srcs = []; this.tex = []; this.mats = []; this.geos = []; }
+  private lifeBf: THREE.Object3D[] = [];
+  dispose() { this.dead = true; this.lifeBf.forEach((c) => (c.visible = true)); this.lifeBf = []; this.group.removeFromParent(); for (const p of this.pools.values()) p.im.dispose(); for (const x of this.steps) x.dispose(); this.steps = []; this.geoMap.clear(); for (const x of [...this.tex, ...this.mats, ...this.geos]) x.dispose(); this.pools.clear(); this.srcs = []; this.tex = []; this.mats = []; this.geos = []; }
 }

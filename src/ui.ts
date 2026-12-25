@@ -98,12 +98,12 @@ export class UI {
       const st = document.createElement('style'); st.textContent = `
 #count{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;display:grid;justify-items:center;gap:10px;opacity:0;transition:opacity .25s}
 #count.on{opacity:1}
-#count.low{top:auto;bottom:74px;transform:translate(-50%,0) scale(.82);transform-origin:50% 100%;gap:7px}
+#count.low{top:auto;bottom:62px;transform:translate(-50%,0) scale(.68);transform-origin:50% 100%;gap:7px}
 #count .disc{position:relative;width:150px;height:150px;display:grid;place-items:center}
 #count svg{position:absolute;inset:0;transform:rotate(-90deg)}
 #count .bg{fill:rgba(246,239,220,.94);stroke:#7a5a32;stroke-width:5}
 #count .ring{fill:none;stroke:#2f5a3e;stroke-width:8;stroke-linecap:round;stroke-dasharray:408;stroke-dashoffset:408}
-#count .num{position:relative;z-index:1;font:800 76px/1 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#2f3d2a;text-shadow:0 2px 0 #fff8e4}
+#count .num{position:relative;z-index:1;white-space:nowrap;text-align:center;font:800 76px/1 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#2f3d2a;text-shadow:0 2px 0 #fff8e4}
 #count .num.pop{animation:cdPop .45s cubic-bezier(.2,1.7,.4,1)}
 @keyframes cdPop{from{transform:scale(1.9);opacity:0}to{transform:scale(1);opacity:1}}
 #count .dots{display:flex;gap:10px}
@@ -131,7 +131,7 @@ export class UI {
     const b = beat >= 0 ? beat : text.startsWith('三') ? 0 : text.startsWith('二') ? 1 : 2;
     clearTimeout(this.countHide);
     el.classList.remove('ok', 'miss'); el.classList.toggle('low', low); el.classList.toggle('go', b === 2); el.classList.add('on');
-    num.textContent = text.replace(/[—！!]/g, ''); num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+    num.textContent = text.replace(/[—！!]/g, ''); num.style.fontSize = num.textContent.length > 1 ? '54px' : ''; num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
     el.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('lit', i <= b));
     hint.innerHTML = b === 2 ? '现在按 <kbd>E</kbd>！' : '喊到「一」时按 <kbd>E</kbd>';
     // 外圈：前两拍各走满一秒；第三拍从满圈缩到空，表示还剩多少按键时间
@@ -144,7 +144,7 @@ export class UI {
     clearTimeout(this.countHide);
     if (!result) { el.classList.remove('on'); return; }
     el.classList.remove('go'); el.classList.add(result);
-    (el.querySelector('.num') as HTMLElement).textContent = result === 'ok' ? '好！' : '再来';
+    const nm = el.querySelector('.num') as HTMLElement; nm.textContent = result === 'ok' ? '好！' : '再来'; nm.style.fontSize = result === 'ok' ? '56px' : '';
     (el.querySelector('.hint') as HTMLElement).textContent = result === 'ok' ? '一起动手！' : '没对上节拍';
     const ring = el.querySelector('.ring') as SVGCircleElement; ring.style.transition = 'none'; ring.style.strokeDashoffset = '408';
     this.countHide = window.setTimeout(() => el.classList.remove('on'), 900);

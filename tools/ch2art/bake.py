@@ -135,7 +135,8 @@ for k in range(5):
   p_,n_=_rk[f'{k}_p'],_rk[f'{k}_n']; dn=p_[(n_[:,1]<-.12)&(p_[:,1]<.45*p_[:,1].max())]; keep_=[]
   for q in P.get(f'rock{k}',[]):
     c_,s_=np.cos(q[3]),np.sin(q[3]); x=q[0]+(dn[:,0]*c_+dn[:,2]*s_)*q[4]; z=q[2]+(-dn[:,0]*s_+dn[:,2]*c_)*q[4]; gap=float(np.max(q[1]+dn[:,1]*q[4]-hy(x,z)))
-    if gap>.08: q[1]-=min(gap-.08,.80*q[4]); nd_+=1
+    lm_=.02 if q[4]>.85 else .08 # 大石头底边一条缝都看得见，压得更实
+    if gap>lm_: q[1]-=min(gap-lm_,.80*q[4]); nd_+=1
     top=q[1]+p_[:,1].max()*q[4]; g0=float(hy(q[0],q[2])[0])
     if top<g0+.10*q[4]+.02 or (g0<-.12 and top<-.16): continue  # 只露一个平顶在水面上的也不要
     keep_.append(q)
@@ -257,6 +258,11 @@ for x,y,z,s in((-70,58,-185,14),(-128,46,-120,10),(104,60,-128,12),(168,50,20,14
   yw=R.random()*6.28; far('isle',x,y,z,s,yw); far('isleV',x,y,z,s,yw)
   for k in range(int(5+s*.7)): a=R.random()*6.28; d=s*.72*np.sqrt(R.random()); far('pineF' if R.random()<.45 else 'oakF',x+np.cos(a)*d,y+s*.09,z+np.sin(a)*d,R.uniform(.55,.95),a)
 far('light',103.5,float(hy(103.5,98.5)[0])-.6,98.5,1.35,2.2)
+R=np.random.default_rng(612) # 放最后、单独的随机数：不打乱前面已经定稿的布点
+scatter('grassT',260,((ZZ>22)&(ZZ<47)&(XX>1)&(XX<30)&(sd>.35)&(sd<6.5)&(slope<.84)&(H>-.1))*1.,.7,1.25,.55,kscale=.9) # 急流两岸的光绿坡：漂流时离得最近，补高草
+scatter('fern',16,((ZZ>22)&(ZZ<47)&(XX>1)&(XX<30)&(sd>.5)&(sd<5)&(slope<.7)&(H>-.1))*1.,.8,1.2,1.8)
+m_=((XX>5)&(XX<15)&(ZZ>26)&(ZZ<32)&(sd>.25)&(slope<.75))*(.25+wr)
+scatter('grassT',95,m_,.75,1.3,.34); scatter('grass',150,m_,.9,1.3,.22); scatter('fern',9,m_,.8,1.15,.9); scatter('flW',16,m_,.8,1.2,.4)
 bad=[(k,round(q[0],1),round(q[2],1),round(q[4],2)) for k in P if k[:4]=='rock' for q in P[k] if q[4]>.5 and at(inw,q[0],q[2]) and at(sd,q[0],q[2])>.35 and at(pd,q[0],q[2])>.8 and not(abs(q[0])<6.55 and q[2]<31)]; print('可走区内大石头',bad); assert not bad
 order=list(P); j=json.dumps({k:len(P[k]) for k in order}).encode(); j+=b' '*(-len(j)%4)
 arr=np.concatenate([np.array(P[k],np.float64) for k in order]); pk=np.zeros(len(arr),dtype=[('p','<u2',3),('s','<u2'),('y','u1'),('r','u1')])  # 每株 10 字节：xyz 量到 8 毫米、大小、朝向、随机数
