@@ -103,7 +103,7 @@ async function boot() {
   const sc = sun.shadow.camera as THREE.OrthographicCamera;
   sc.left = -26; sc.right = 26; sc.top = 26; sc.bottom = -26; sc.near = 1; sc.far = 120;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
-  sun.shadow.radius = 1.8; // 0251/0253：路面阴影阶梯纹。three r182 的 PCF 按 radius 模糊边缘（默认 1）
+  sun.shadow.radius = 3; // 0251/0253：路面阴影阶梯纹。three r182 的 PCF 按 radius 模糊边缘（默认 1）
   scene.add(sun, sun.target);
   const _sd = new THREE.Vector3(), _sr = new THREE.Vector3(), _su = new THREE.Vector3(), _sb = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
   // 补光：跟着镜头从正面照，柔化脸部；轮廓光从背后勾边。都不投影。
