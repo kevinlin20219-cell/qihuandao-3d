@@ -73,7 +73,7 @@ for row in range(12):
       a,b=max(x0+2,0),min(x0+62,256)
       if b<=a: continue
       Y0,Y1=int(oy+y0+2),int(oy+y0+19); im[Y0:Y1,int(ox+a):int(ox+b)]=col*(1+.14*pat(256,411)[Y0-oy:Y1-oy,int(a):int(b)])[...,None]; im[Y0:Y0+2,int(ox+a):int(ox+b)]*=1.16; im[Y1-2:Y1,int(ox+a):int(ox+b)]*=.78
-m_=np.clip((pat(256,421)+.10+.9*(np.arange(256)[:,None]/256-.62))*3,0,1)[...,None]; im[oy:oy+256,ox:ox+256]=im[oy:oy+256,ox:ox+256]*(1-m_*.75)+hexc('#66803a')*(.8+.4*pat(256,431))[...,None]*m_*.75   # 砖根部长苔
+m_=np.clip((pat(256,421)+.10+.9*(np.arange(256)[:,None]/256-.62))*3,0,1)[...,None]*0; im[oy:oy+256,ox:ox+256]=im[oy:oy+256,ox:ox+256]*(1-m_*.75)+hexc('#66803a')*(.8+.4*pat(256,431))[...,None]*m_*.75   # 砖根部长苔
 oy+=256; yy,xx=np.mgrid[0:256,0:256].astype(np.float32); e=np.minimum(np.minimum(xx,255-xx),np.minimum(yy,255-yy))+3.5*pat(256,445); ed=np.clip((e-2)/7,0,1); st=1+.10*pat(256,441)+.10*pn(40,442,3,.6,256); im[oy:oy+256,ox:ox+256]=np.clip(hexc('#cfc3a6')*st[...,None],0,1)
 q_=np.random.default_rng(72)                                              # 凿痕、小坑、裂纹
 for _ in range(70): x,y=q_.uniform(12,244,2); L_=q_.uniform(8,22); d=q_.normal(.8,.25); v=q_.choice([.80,1.16]); P=np.array([[x,y],[x+np.cos(d)*L_,y+np.sin(d)*L_],[x+np.cos(d)*L_+1.8,y+np.sin(d)*L_+1.8],[x+2.4,y+2.4]]); poly(P,np.clip(hexc('#cfc3a6')*v,0,1),ox,oy,.55)
