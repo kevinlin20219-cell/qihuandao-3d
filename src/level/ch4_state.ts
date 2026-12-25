@@ -2,6 +2,7 @@
 import type { CharId } from '../data/characters';
 import type { XZ } from './ch4_layout';
 import type { Task } from '../ui2/ui2';
+import { FRESH_SIDE4, type Side4Save } from './ch4_side';
 
 export type Ch4Stage = 'gate' | 'flood' | 'drain' | 'level' | 'valves' | 'seed' | 'plant' | 'flower' | 'robot' | 'sing' | 'done';
 export const ORDER: Ch4Stage[] = ['gate', 'flood', 'drain', 'level', 'valves', 'seed', 'plant', 'flower', 'robot', 'sing', 'done'];
@@ -14,10 +15,11 @@ export interface Ch4Save {
   felt: number[]; sprout: TestNote; pot: boolean; bell: boolean; // 摸过的种子盘、实验二、选对花盆、拨过钟罩
   up: CharId[]; ffails: number;                                // 被花弹上去的人
   red: boolean; posted: boolean; cabins: number; rfails: number; stone: boolean; sung: boolean;
+  side: Side4Save;                                            // 支线
 }
 const note = (): TestNote => ({ guess: null, tried: [], concl: null, done: false });
 export const FRESH4 = (): Ch4Save => ({ v: 1, time: 0, stage: 'gate', demo: false, piles: [], head: false, pipe: 0, pokes: 0, level: note(), round: 0, pond: 1, vfails: 0,
-  felt: [], sprout: note(), pot: false, bell: false, up: [], ffails: 0, red: false, posted: false, cabins: 0, rfails: 0, stone: false, sung: false });
+  felt: [], sprout: note(), pot: false, bell: false, up: [], ffails: 0, red: false, posted: false, cabins: 0, rfails: 0, stone: false, sung: false, side: FRESH_SIDE4() });
 
 export type Step = 'door' | 'sneeze' | 'hall' | 'leaves' | 'rack' | 'pass' | 'catch' | 'brush' | 'level' | 'man' | 'call' | 'gauge' | 'dial' | 'touch' | 'sprout'
   | 'pot' | 'bell' | 'shade' | 'idea' | 'ride' | 'tickle' | 'last' | 'button' | 'posts' | 'enter' | 'crawl' | 'pipe' | 'pull' | 'stone' | 'sing' | 'watch' | 'exit' | 'done';

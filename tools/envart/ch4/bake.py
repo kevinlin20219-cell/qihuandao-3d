@@ -24,12 +24,12 @@ def hedge(x0,z0,x1,z1):
   L=np.hypot(x1-x0,z1-z0); n=int(L/.62); d=np.array([x1-x0,z1-z0])/L
   for i in range(n+1):
     for o,y,s in((-.32,.0,1.25),(.32,.0,1.25),(0,.52,1.15)): x,z=x0+d[0]*L*i/n-d[1]*o,z0+d[1]*L*i/n+d[0]*o; own('bushB' if R.random()<.18 else 'bushA',x+R.normal(0,.04),z+R.normal(0,.04),y,R.random()*6,s*R.uniform(.92,1.08))
-hedge(-10.75,36.9,-10.75,48.6); hedge(10.75,36.9,10.75,48.6); hedge(-10.6,48.75,-3.1,48.75); hedge(3.1,48.75,10.6,48.75); own('gate',0,48.8,0,0,1.); hedge(-2.4,50.2,2.4,50.2)
+hedge(-10.75,36.9,-10.75,53.3); hedge(10.75,36.9,10.75,53.3); hedge(-10.6,53.45,-3.1,53.45); hedge(3.1,53.45,10.6,53.45); own('gate',0,53.5,0,0,1.)
 for x in(-3.6,3.6): own('lamp',x,46.6,0,3.14 if x<0 else 0)
 for x0,x1 in((-9.8,-5.9),(5.9,9.8)):
   for k in range(16): x=R.uniform(x0,x1); own(['hibR','flW','hibO','flP','hibP','flB','monst'][k%7],x,36.45+R.uniform(0,.55),0,R.random()*6,R.uniform(.5,.95))
   own('ivyw_b',(x0+x1)/2,36.2,0,0,1.1)
-for t,x,z,s in [('oak',-15.5,41,1.25),('oak',16.2,45.5,1.3),('oak',-14.6,52.6,1.1),('oak',14.6,54.4,1.2),('cherry',-17.8,47.6,1.0),('cherry',15.4,38.6,.85),('cherry',13.4,51.6,.8),('oak',-8.6,56.6,1.0),('oak',7.6,57.4,.95),('oak',34.6,14.6,1.1),('oak',36.5,-1.5,1.2),('cherry',34.4,7.2,.8)]: add(t,x,z,s,dy=-.12)
+for t,x,z,s in [('oak',-15.5,41,1.25),('oak',16.2,45.5,1.3),('oak',-16.4,55.6,1.05),('oak',17.4,58.4,1.05),('cherry',-17.8,47.6,1.0),('cherry',15.4,38.6,.85),('cherry',14.8,51.0,.75),('oak',-10.6,63.6,.9),('oak',10.2,66.4,.85),('oak',34.6,14.6,1.1),('oak',36.5,-1.5,1.2),('cherry',34.4,7.2,.8)]: add(t,x,z,s,dy=-.12)
 # ---- 温室里：西边蕨庭、南北东三块苗圃 ----
 J=(rD<28.2)&(~inw)&(dw>.55)&(~up); low=J&(du<3.4); tall=J&(du>3.2)&(dw>1.7); inst=[('palm',2.6),('banan',2.2),('tfern',1.7),('oak',4)]
 add('oak',-23.6,-7.2,1.78,.7,dy=-.1);                                     # 顶破穹顶的大树：树冠从西边的破洞冒出去
@@ -125,7 +125,7 @@ for t,m_ in(('flW',34),('flP',30),('flY',26),('flB',30)): scatter(t,m_,E.patches
 scatter('reed',34,(gard&inw&(path>.5))*ss(1.1,.4,din)*(low_>0),.55,.85,.55,dy=.28); scatter('fern',40,low_*ss(4,.6,din),.5,.8,.9); scatter('mush',26,low_*1.,.9,1.5,1.4); scatter('pebb',60,(gard&inw)*1.,.6,1.1,1.2)
 for x,z in((-3.6,10.6),(-7.4,12.6),(10.6,6.0),(-3.4,2.4),(6.4,5.2),(-7.6,1.4)): own('lily',x,z,.30,R.random()*6,R.uniform(.85,1.15))
 # ---- 外面：草坪、花、树林 ----
-lawn=((rD>30.2)&(ws<.3)).astype(np.float32); near=ss(46,20,np.minimum(np.minimum(np.hypot(XX,ZZ-44),np.hypot(XX-28,ZZ-2)*1.2),np.hypot(XX-24,ZZ+20)*1.1)); hx=((np.abs(np.abs(XX)-10.75)<.8)&(ZZ>36)&(ZZ<49.4))|((np.abs(ZZ-48.8)<.8)&(np.abs(XX)<11.2))
+lawn=((rD>30.2)&(ws<.3)).astype(np.float32); near=ss(46,20,np.minimum(np.minimum(np.hypot(XX,ZZ-44),np.hypot(XX-28,ZZ-2)*1.2),np.hypot(XX-24,ZZ+20)*1.1)); hx=((np.abs(np.abs(XX)-10.75)<.8)&(ZZ>36)&(ZZ<54.1))|((np.abs(ZZ-53.5)<.8)&(np.abs(XX)<11.2))
 lawn[hx]=0; lawn[(XX>7)&(XX<18.9)&(ZZ>-21.5)&(ZZ<-14.5)]=0; bay=(XX>-10)&(XX<10)&(ZZ<36.8)&(ZZ>30); lawn[bay]=0
 scatter('grass',12000,lawn*near*(1-.7*wp),.8,1.4,.2,kscale=.6); scatter('grassT',900,lawn*near*(ss(.5,-.3,-dw+din*.0+.6)+.12)*(~inw),.7,1.2,.6)
 fm=(lawn>.5)&(near>.35)

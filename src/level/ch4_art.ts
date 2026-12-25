@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { veil } from '../ui2/chapter_ui';
 import type { Ch4Play } from './chapter4_play';
-import { BED, BELLY, BUTTON, PLANTERS, CABIN, CATCH, DIAL, DRAIN, FLOWERS, GAP, GAUGE, NURSERY, SHADE, STONE, TABLE1, TABLE2, TRAYS, UP_Y, VALVE_D, VALVE_U, WALK } from './ch4_layout';
+import { BED, BELLY, BUTTON, PLANTERS, CABIN, CATCH, DIAL, DRAIN, floorY, FLOWERS, GAP, GAUGE, NURSERY, SHADE, STONE, TABLE1, TABLE2, TRAYS, UP_Y, VALVE_D, VALVE_U, WALK } from './ch4_layout';
+import { CAN, LEVER, LIB, NEST, NOOK, THIRSTY } from './ch4_side';
 import { Ch4World } from './ch4_world';
 import { Ch4Fx, SUN4 } from './ch4_fx';
 import { bellyLook, type BellyLook } from './ch4_belly';
@@ -64,7 +65,7 @@ export class Ch4Art {
     { const a = put('gateS', P.root, [14.1, 0, 2], 1, Math.PI / 2, 'leaf'), b = put('gateX', P.root, [8.05, UP_Y, -18], 1, Math.PI / 2, 'leaf'); if (a) this.gates.push({ o: a, k: 1, open: () => sh.gates.seed.open }); if (b) this.gates.push({ o: b, k: 1, open: () => sh.gates.exit.open }); }
     put('latch4', P.gate.latch); hide(P.gate.wave); this.surge = fx.surge(); fx.group.add(this.surge.G);
     // 喷嚏花
-    for (const f of [P.gate.flower, ...P.flower.flowers]) { const b = fx.bloom(f.size); b.position.y = .06 * f.size; b.children[0].castShadow = false; f.head.add(b); this.blooms.push({ g: f.g, face: b, head: f.head }); put('pot4', f.g, [0, 0, 0], 1.9 * f.size); }
+    for (const f of [P.gate.flower, ...P.flower.flowers, ...P.side.tri]) { const b = fx.bloom(f.size); b.position.y = .06 * f.size; b.children[0].castShadow = false; f.head.add(b); this.blooms.push({ g: f.g, face: b, head: f.head }); put('pot4', f.g, [0, 0, 0], 1.9 * f.size); }
     // 排水口一段
     const cx = (BED[0] + BED[1]) / 2, cz = (BED[2] + BED[3]) / 2; { const o = this.bedBase = put('bed4', P.root, [cx, 0, cz]); if (o) o.material = this.own(w.fader('wood', this.bedB)); } for (const [n, k] of [['bedT', 'wood'], ['bedP', 'leaf']] as const) { const o = put(n, P.root, [cx, 0, cz], 1, 0, k); if (o) { o.material = this.own(w.fader(k, k === 'leaf' ? this.bedP : this.bedF)); this.bed.push(o); } }
     P.drain.piles.forEach((g, i) => { put('leafp4', g, [0, 0, 0], 1.35, i * 2); put('leafp4', g, [.16, .06, .1], .9, i * 2 + 2); }); put('bhead', P.drain.head); put('rack4', P.drain.rack); put('pipe4', P.drain.pipe); put('brush4', P.drain.brush); put('drain4', P.root, [DRAIN[0], 0, DRAIN[1]]); put('mark4', P.root, [CATCH[0], 0, CATCH[1]]); put('gap4', P.root, [GAP[0] + .5, UP_Y, GAP[1]]);
@@ -89,7 +90,35 @@ export class Ch4Art {
     { const b = P.seeds.beam; this.beam = fx.beam(); b.material = this.beam; b.renderOrder = 11; b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), SUN); b.position.set(NURSERY[0] + SUN.x * 3.1, .5 + SUN.y * 3.1, NURSERY[1] + SUN.z * 3.1); }
     // 歌声：飘起来的音符（八分音符、连着的两个），一直朝着镜头
     { const s = new THREE.Shape(); s.absellipse(-.05, -.12, .075, .055, 0, Math.PI * 2, false, .4); const st = new THREE.Shape([[.005, -.11], [.03, -.11], [.03, .17], [.005, .17]].map(([x, y]) => new THREE.Vector2(x, y))), fl = new THREE.Shape(); fl.moveTo(.03, .17); fl.quadraticCurveTo(.06, .07, .14, .04); fl.quadraticCurveTo(.13, .10, .03, .08); const g = this.own(new THREE.ShapeGeometry([s, st, fl], 8)), C = [0xffd84a, 0xff9ab8, 0x8fe08a, 0x8fd4ff].map((c) => this.own(new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }))); R.notes.forEach((o, i) => { o.geometry = g; o.material = C[i % 4]; o.scale.setScalar(.95 + (i % 3) * .22); }); }
+    this.sidequest(put); this.tanks(); this.blobs();
     this.inside(w);
+  }
+  /** 实验桌上的两罐水：清透的蓝绿色、水面亮一圈、里面有慢慢晃的光；玻璃边上亮、中间透 */
+  private tanks() {
+    const P = this.P, T = P.valves.tank, V = 'varying vec3 vN, vP, vW; void main() { vN = normalize(mat3(modelMatrix) * normal); vP = position; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', E = '\n  #include <tonemapping_fragment>\n  #include <colorspace_fragment>\n}';
+    const water = this.own(new THREE.ShaderMaterial({ transparent: true, uniforms: { uT: this.fx!.T, uS: { value: SUN } }, vertexShader: V, fragmentShader: `varying vec3 vN, vP, vW; uniform float uT; uniform vec3 uS; void main() { vec3 E = normalize(cameraPosition - vW), N = normalize(vN); float top = step(.5, N.y), y = vP.y + .5, f = pow(1. - abs(dot(N, E)), 2.5); vec2 q = vec2(atan(vP.x, vP.z) * 3., vW.y * 9.); float c = pow(.5 + .5 * sin(q.x * 2.3 + sin(q.y + uT * .8) * 1.4 + uT * .5) * sin(q.y * 1.3 - uT * .6 + q.x), 5.); vec3 a = mix(vec3(.045, .235, .30), vec3(.20, .56, .60), smoothstep(0., 1., y)); a += vec3(.32, .46, .38) * c * .55 + vec3(.55, .70, .68) * f * .55; a = mix(a, vec3(.58, .86, .84), smoothstep(.955, .985, y) * .8); a *= .82 + .34 * max(dot(N, uS), 0.); a = mix(a, vec3(.36, .70, .72) + .12 * sin(length(vP.xz) * 60. - uT * 2.) * .3, top); gl_FragColor = vec4(a, mix(.86, .80, top));${E}` }));
+    const glass = this.own(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uS: { value: SUN } }, vertexShader: V, fragmentShader: `varying vec3 vN, vP, vW; uniform vec3 uS; void main() { vec3 E = normalize(cameraPosition - vW), N = normalize(vN); float d = abs(dot(N, E)), f = pow(1. - d, 2.2), cap = step(.9, abs(N.y)); vec3 R = reflect(-E, N); float hl = smoothstep(.93, .985, dot(normalize(R.xz), normalize(uS.xz))) * (1. - cap); gl_FragColor = vec4(mix(vec3(.80, .94, .92), vec3(1.05, 1.0, .88), hl), clamp(f * .62 + hl * .55 + .05, 0., .9) * (1. - cap * .75));${E}` }));
+    for (const m of [T.a, T.b]) { m.material = water; m.renderOrder = 9; m.castShadow = false; }
+    P.root.traverse((o) => { const m = o as THREE.Mesh, q = m.material as THREE.MeshStandardMaterial | undefined; if (m.isMesh && m.geometry.type === 'CylinderGeometry' && q?.transparent && q.opacity === .35) { m.material = glass; m.renderOrder = 10; m.castShadow = false; } });
+  }
+  /** 每个人和足球脚下一小团影子：站在树荫里也看得出踩在地上 */
+  private foot: THREE.InstancedMesh | null = null;
+  private blobs() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 3, 32, 32, 31); g.addColorStop(0, 'rgba(18,14,8,.62)'); g.addColorStop(.45, 'rgba(18,14,8,.34)'); g.addColorStop(1, 'rgba(18,14,8,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+    const geo = this.own(new THREE.PlaneGeometry(1, 1)); geo.rotateX(-Math.PI / 2); const m = this.foot = new THREE.InstancedMesh(geo, this.own(new THREE.MeshBasicMaterial({ map: this.own(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 9); m.frustumCulled = false; m.renderOrder = 6; m.name = 'ch4_blobs'; this.fx!.group.add(m); this.res.push(m);
+  }
+  private blobTick() {
+    const m = this.foot, P = this.P; if (!m) return; const O = P.sh.world(0, 0, 0), M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { const f = floorY(x, z), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .82 * (1 + h * .5)); M.setPosition(x, f + .035, z); if (h > 2 || h < -.5) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
+    for (const a of Object.values(P.g.actors)) if (i < 8) put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .78); const b = P.ball?.mesh; if (b?.visible) { const q = b.getWorldPosition(new THREE.Vector3()).sub(O); put(q.x, q.y - .14, q.z, .5); } while (i < 9) { M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); } m.instanceMatrix.needsUpdate = true;
+  }
+  /** 支线的道具：六颗种子、种子图书馆、拉杆和小铁门、喷水壶、六处要浇水的花、滑藤、瞭望台（模型在 tools/envart/ch4/side4.py） */
+  private sidequest(put: (name: string, to: THREE.Object3D, p?: V3, s?: number, ry?: number, kind?: 'wood' | 'leaf') => THREE.InstancedMesh | null) {
+    const P = this.P, S = P.side, R = P.root;
+    ['sdan', 'smap', 'scoc', 'sbur', 'sche', 'sbal'].forEach((n, i) => put(n, S.seeds[i])); put('lib4', R, [LIB[0], 0, LIB[1]]);
+    { const g = this.own(new THREE.LatheGeometry([[0, -.16], [.115, -.16], [.128, -.13], [.128, .06], [.098, .125], [.088, .15]].map(([x, y]) => new THREE.Vector2(x, y)), 20)), m = this.own(new THREE.MeshStandardMaterial({ color: 0xd6f0ec, transparent: true, opacity: .24, roughness: .08, depthWrite: false, side: THREE.DoubleSide })); for (const j of S.jars) { put('jarl', j); const o = new THREE.Mesh(g, m); o.renderOrder = 9; j.add(o); } }
+    put('lev4', R, [LEVER[0], UP_Y, LEVER[1]]); put('lbar4', S.bar_); put('nook4', R, [NOOK[0], 0, NOOK[1]]); put('idoor4', S.door); put('wcan4', S.can, [0, -.02, 0], .74); put('crate', R, [CAN[0], 0, CAN[1]], .78, .3);
+    THIRSTY.forEach((q, i) => { put(q.kind === 0 ? 'wtray4' : q.kind === 1 ? 'wpot4' : q.y > 5 ? 'whook4b' : 'whook4', R, [q.at[0], q.kind === 2 ? (q.y > 5 ? UP_Y : 0) : q.y, q.at[1]]); put('wdry' + q.kind, S.plants[i].dry, [0, 0, 0], 1, 0, 'leaf'); put('wok' + q.kind, S.plants[i].ok, [0, 0, 0], 1, 0, 'leaf'); });
+    put('svine4', R, [0, 0, 0], 1, 0, 'leaf'); put('nest4', R, [NEST[0], NEST[1], NEST[2]]);
   }
   private own<T extends { dispose(): void }>(x: T): T { this.res.push(x); return x; }
   /** 机器人肚子里面 */
@@ -134,7 +163,7 @@ export class Ch4Art {
       const F = this.face, wild = !P.past('robot'), aw = P.robot.awake, st = wild ? 0 : aw > .72 ? 2 : 1, lv = wild ? (Math.sin(t * .9) > .93 ? 1 : -1) : aw <= .02 ? 3 : aw < .35 ? 2 : aw < .6 ? 1 : aw < .85 ? 0 : -1; F.mouths.forEach((m, i) => { m.visible = i === st; }); F.lids.forEach((L) => L.forEach((o, i) => { o.visible = i === lv; })); F.lash.forEach((o) => { o.visible = lv === 3; }); F.pupils.forEach((p, i) => { const a = t * 7 * (i ? -1 : 1), r = wild ? .11 : 0; p.visible = lv < 3; p.position.x = (i ? .65 : -.65) + Math.cos(a) * r; p.position.y = 4.4 + Math.sin(a) * r - (lv === 1 || lv === 2 ? .12 : 0); }); if (wild) F.mouths[0].scale.y = 1 + Math.sin(t * 19) * .35; }
     // 花盆底下的影子
     { const q = P.seeds.plant, on = q.visible && Math.hypot(q.position.x - NURSERY[0], q.position.z - NURSERY[1]) < .5; if (this.potSh) this.potSh.visible = on; }
-    if (this.beam) this.beam.uniforms.uK.value = P.seeds.light;
+    this.blobTick(); if (this.beam) this.beam.uniforms.uK.value = P.seeds.light;
     // 甲溯钻进花台底下时，台面和花淡成半透明；镜头自己钻进花台里时全部让开
     { const m = P.drain.slab, c = (window as any).__qhd.camera.position as THREE.Vector3, O = P.sh.world(0, 0, 0), cx = c.x - O.x, cz = c.z - O.z, inn = cx > BED[0] - .7 && cx < BED[1] + .7 && cz > BED[2] - .7 && cz < BED[3] + .7 && c.y < 2.9, under = m.opacity < .75; m.visible = P.drain.bush.visible = false; const k = Math.min(1, dt * 7); this.bedF.value += ((inn ? 0 : under ? .30 : 1) - this.bedF.value) * k; this.bedP.value += ((inn || under ? 0 : 1) - this.bedP.value) * k; this.bedB.value += ((inn ? 0 : 1) - this.bedB.value) * k; if (this.bedBase) { const v = this.bedB.value, q = this.bedBase; q.visible = v > .02; (q.material as THREE.Material).depthWrite = v > .97; q.renderOrder = v > .97 ? 0 : 12; } this.bed.forEach((o, i) => { const v = (i ? this.bedP : this.bedF).value; o.visible = v > .02; ((o as THREE.Mesh).material as THREE.Material).depthWrite = v > .97; o.renderOrder = v > .97 ? 0 : 12; }); }
     { const O = P.sh.world(0, 0, 0), wet = P.sh.waterY > .02; let i = 0; for (const a of Object.values(P.g.actors)) { if (i >= 8) break; const x = a.pos.x - O.x, z = a.pos.z - O.z, on = wet && a.pos.y < .5 && x > -11 && x < 24 && z > -9 && z < 24; this.feet[i++].set(on ? x : 9999, on ? z : 9999, .01); } while (i < 8) this.feet[i++].set(9999, 9999, .01); }
