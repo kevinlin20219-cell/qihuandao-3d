@@ -205,7 +205,7 @@ export class Ch3Play {
   private showKeys() {
     const k: [string, string][] = [], g = this.g;
     if (!this.boat.riding) { k.push(['W A S D', this.maze.inside ? '爬' : '走（Shift 跑，空格跳）']); if (!this.maze.inside) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); }
-    this.side.keys(k); if (!this.side.race) this.part().keys?.(k); k.push(['H', '提示']); g.ui.keys(k);
+    this.side.keys(k); if (!this.side.race) { const m: [string, string][] = []; this.part().keys?.(m); for (const x of m) if (!k.some((y) => y[0] === x[0])) k.push(x); } k.push(['H', '提示']); // 同一个键只写一次，离得近的支线优先 g.ui.keys(k);
   }
 
   // ======================= 面板 =======================
@@ -218,9 +218,11 @@ export class Ch3Play {
     el.innerHTML = `<h3>${title}</h3>${html}`;
     el.onclick = (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.disabled) return; e.stopPropagation(); this.sfx('tick', { vol: 0.5 }); acts[b.dataset.a || '']?.(); };
   }
-  closePanel() { this.panelEl?.remove(); this.panelEl = null; (window as any).__qhdPanel = false; }
+  closePanel() { this.panelEl?.remove(); this.panelEl = null; (window as any).__qhdPanel = false; this.hush(false); }
   get panelOpen() { return !!this.panelEl; }
-  openNotes(page = 0) { this.panel('📒 实验笔记', notesPage(this.s, page, this.side.html()) + '<p><button data-a="close">合上笔记</button></p>', { p0: () => this.openNotes(0), p1: () => this.openNotes(1), p2: () => this.openNotes(2), close: () => this.closePanel() }); }
+  /** 笔记打开时先把说话气泡收起来，合上再放回来 */
+  private hush(v: boolean) { const e = document.getElementById('say'); if (e) e.style.visibility = v ? 'hidden' : ''; }
+  openNotes(page = 0) { this.panel('📒 实验笔记', notesPage(this.s, page, this.side.html()) + '<p><button data-a="close">合上笔记</button></p>', { p0: () => this.openNotes(0), p1: () => this.openNotes(1), p2: () => this.openNotes(2), close: () => this.closePanel() }); this.hush(true); }
   /** 试玩用：写一份那一段的存档，刷新后从开始画面进第三章就落在那里（会覆盖第三章进度） */
   jumps() { return jumpList(); }
   openJump() {

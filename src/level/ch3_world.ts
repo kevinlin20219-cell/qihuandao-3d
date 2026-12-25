@@ -15,7 +15,7 @@ export const LIGHTS: EnvLight[] = [
   lit(-4, 2.65, -55, 10, TOP, .9), lit(-3, 2.65, -45, 10, TOP, .9), lit(3, 2.65, -43.8, 10, TOP, .9), lit(8, 16.6, -56, 16, [1.2, .95, .6], 1.5), lit(8, 5.4, -112, 14, [.30, .95, .50], 1.2), lit(-11, .8, -55, 8, [.62, .50, 1.5], 1.0),
   lit(8 + 2.69, 1.8, -56 + 2.24, 7, [2.1, 1.08, .40], 0), lit(8 - 2.64, 1.1, -56 + 2.48, 5, WARM, 0),
   ...POLES.map(([x, z, a]) => lit(x + Math.cos(a) * .52, 1.72, z - Math.sin(a) * .52)),
-  ...SLAMPS.map(([x, z]) => lit(x, .82, z, 5.2, HOT)), lit(WRECK[0], -.2, WRECK[1], 6.5, [.16, .85, .95], 1.0), // 支线：小路灯（点了才亮）、沉船边的小鱼群
+  ...SLAMPS.map(([x, z]) => lit(x, .82, z, 6.2, [.98, .47, .16])), lit(WRECK[0], -.2, WRECK[1], 6.5, [.16, .85, .95], 1.0), // 支线：小路灯（点了才亮）、沉船边的小鱼群
 ];
 const own = (max: number, r: number, shadow = true) => ({ max, r, shadow, kind: 'wood' as const });
 const CFG: EnvCfg = {

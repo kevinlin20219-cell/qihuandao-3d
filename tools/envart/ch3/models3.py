@@ -242,7 +242,15 @@ def slamp():
   lathe(b,[(.20,.10),(.15,.18),(.115,.30),(.115,.50),(.19,.58),(.27,.62),(.27,.67),(0,.675)],8,11,ao=.95)
   for k in range(4): a=k*1.5708+.785; beam(b,[np.cos(a)*.21,.66,np.sin(a)*.21],[np.cos(a)*.21,.97,np.sin(a)*.21],.055,.055,k=3,ao=.9)
   lathe(b,[(0,.955),(.24,.96),(.37,.955),(.385,.99),(.25,1.08),(.10,1.16),(.055,1.19),(.075,1.24),(.05,1.30),(0,1.32)],8,11)
-  for k in range(3): a=k*2.2+.4; box(b,[np.cos(a)*.41,.0,np.sin(a)*.41],[.10,.07,.09],4,a,ao=.8)
+  for k in range(4):                                                         # 窗格：每面两根细木条
+    a=k*1.5708; c,s=np.cos(a),np.sin(a); u=np.array([-s,0,c]); q=np.array([c*.150,0,s*.150])
+    log(b,list(q-u*.14+[0,.81,0]),list(q+u*.14+[0,.81,0]),.011,.011,5,cap=9); log(b,list(q+[0,.67,0]),list(q+[0,.95,0]),.011,.011,5,cap=9)
+  for y,R in((.155,.170),(.400,.116)): ring(b,[0,y,0],R,.005,sw_=9)     # 石缝
+  for k in range(8): a=k*.7854; c,s=np.cos(a),np.sin(a); u,v=sw(11); tube(b,np.array([[c*.383,.988,s*.383],[c*.25,1.084,s*.25],[c*.10,1.166,s*.10]]),np.array([.019,.016,.012]),5,(u,v,u,v))      # 顶盖的八条石脊
+  for k in range(7): a=k*2.1+.2; q=r.uniform(.17,.30); box(b,[np.cos(a)*q,1.247-.667*q+.002,np.sin(a)*q],[r.uniform(.05,.09),.016,r.uniform(.04,.07)],[2,11][k%2],a,ao=.75)   # 石片剥落的痕迹
+  for k in range(9):                                                         # 青苔：底座和顶盖上一块一块的
+    a=k*2.4+r.uniform(0,.5); top=k%3==0; R=.27 if top else .33; y=1.045 if top else .112; disc(b,[np.cos(a)*R*(.8 if top else .86),y,np.sin(a)*R*(.8 if top else .86)],r.uniform(.05,.10),[3,5][k%2],nz(np.array([np.cos(a)*.55,1.,np.sin(a)*.55])) if top else (0,1,0),7,ao=.9,dome=.018)
+  for k in range(5): a=k*1.3+.4; box(b,[np.cos(a)*.41,.0,np.sin(a)*.41],[.10,.07,.09],[4,5,11][k%3],a,ao=.8)
   return b.out()
 def flag3():
   """甲寻插的小旗：木杆、三角旗、一颗星星，脚下几块石头"""
@@ -264,6 +272,17 @@ def wreck3():
     a,c=.40,.21; ca,sa,cc,sc=np.cos(a),np.sin(a),np.cos(c),np.sin(c); x,y,z=V[:,0],V[:,1],V[:,2]; x,y=x*ca-y*sa,x*sa+y*ca; y,z=y*cc-z*sc,y*sc+z*cc; return np.stack([x,y,z],1)
   P=rot(g['p']*k)+[0,-1.42,0]; dk=.62+.36*np.clip((P[:,1]+.9)/1.6,0,1); C=g['c'].copy(); C[:,0]*=dk; C[:,2]=np.minimum(C[:,2],.5); b.add(P,rot(g['n']),g['u'],C,g['i'])
   T=lambda p: list((rot(np.array([p],float))+[0,-1.42,0])[0])
+  O_=g['p'][:143]; ON=g['n'][:143]                                            # 船壳外面的点和朝向（boat3 先加的就是外壳）
+  def spot(x,y,z): q=int(np.argmin(((O_-[x,y,z])**2).sum(1))); return P[q],rot(ON[q:q+1])[0]
+  for x,y,z,R_ in((1,.44,-1.15,.32),(1,.34,.45,.40),(1,.20,1.45,.28),(-1,.46,-1.1,.36),(-1,.38,.35,.40),(-1,.24,1.4,.30)):   # 破洞 + 翘起来的断板
+    c,n_=spot(x,y,z); s1=nz(np.cross(n_,[0,1,0])); t1=np.cross(s1,n_); m=9; a=np.arange(m)*6.2832/m; rr=R_*r.uniform(.68,1.1,m); pts=c+n_*.035+(np.cos(a)*rr*1.45)[:,None]*s1+(np.sin(a)*rr*.8)[:,None]*t1; u,v=sw(9)
+    b.add(np.concatenate([[c+n_*.035],pts]),n_,np.tile([u,v],(m+1,1)),[.35,0,.3,0],[[0,1+j,1+(j+1)%m] for j in range(m)]); b.add(np.concatenate([[c+n_*.037],pts]),n_,np.tile([u,v],(m+1,1)),[.35,0,.3,0],[[0,1+(j+1)%m,1+j] for j in range(m)])
+    for j in range(4): d=s1*(1 if j%2 else -1); o=c+t1*(j-1.5)*R_*.42+n_*.05; beam(b,list(o+d*R_*1.75),list(o+d*R_*r.uniform(.35,.8)+n_*r.uniform(.05,.22)+t1*r.uniform(-.06,.06)),.12,.035,k=j%4,ao=.62)
+  for k in range(16):                                                         # 青苔和挂着的水草
+    x=1 if k%2 else -1; z=-1.9+k*.25; c,n_=spot(x,r.uniform(.05,.45),z); 
+    if k%4<2: disc(b,list(c+n_*.02),r.uniform(.14,.30),[5,3][k%2],n_,8,ao=.7,dome=.03)
+    c,n_=spot(x,.55,z); L_=r.uniform(.5,1.1); Q=np.array([c+n_*(.06+.05*np.sin(q*2.))+[r.normal(0,.03),-L_*q/4,r.normal(0,.03)] for q in range(5)]); u,v=sw([5,3][k%2]); tube(b,Q,np.linspace(.038,.012,5),4,(u,v,u,v))
+  for z,h_ in((-.8,.55),(-.2,.75),(.35,.40),(1.1,.6)): log(b,T([1.33,.75,z*2.15]),T([2.19,.75+h_*2.15,z*2.15+.1]),.06,.03,6)      # 断了的船肋
   log(b,T([0,-.3,-.7]),T([.12,3.35,-.55]),.105,.080,9,seg=4); log(b,T([-.85,2.35,-.62]),T([1.25,2.55,-.60]),.045,.034,6); u,v=sw(0)
   tip=T([.12,3.35,-.55])
   for q in range(5): a=q*1.26; log(b,tip,[tip[0]+np.cos(a)*.06,tip[1]+.16+.12*(q%3),tip[2]+np.sin(a)*.06],.035,.006,4)       # 折断的木茬

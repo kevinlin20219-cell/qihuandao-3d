@@ -116,7 +116,7 @@ export class Boat implements Part {
     const k = Math.min(R ? R.k : 0, FISH.length - 1), F = FISH[k], c = this.at(F.d + (F.circle ? 2.4 : 0.6)), f = this.dir(F.d), r = new THREE.Vector3(-f.z, 0, f.x), p = new THREE.Vector3(); let yaw: number;
     if (R && R.phase === 'wait' && !F.circle) { const u = Math.min(1, R.t / 2.6), s = (k % 2 ? -1 : 1) * (u * 18 - 9); p.copy(c).addScaledVector(r, s); yaw = Math.atan2(r.x, r.z) + (k % 2 ? Math.PI : 0); }
     else { const a = t * 0.9, rad = R && R.phase === 'wait' ? 3.4 : 5.5, q = R && R.phase === 'wait' ? c : c.addScaledVector(r, 6); p.set(q.x + Math.sin(a) * rad, 0, q.z + Math.cos(a) * rad); yaw = a + Math.PI / 2; }
-    this.fish.position.set(p.x, WATER_Y - 0.9 + Math.sin(t * 1.1) * 0.15, p.z); this.fish.rotation.y = yaw; this.ring.visible = !!R && R.k < FISH.length && R.d > F.d - 9; if (this.ring.visible) { const q = this.at(F.d + 0.8); this.ring.position.set(q.x, WATER_Y + 0.06, q.z); this.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.06); }
+    this.fish.position.set(p.x, WATER_Y - 0.9 + Math.sin(t * 1.1) * 0.15, p.z); this.fish.rotation.y = yaw; this.ring.visible = !!R && R.k < FISH.length && R.d > F.d - 9; if (this.ring.visible) { const q = this.at(F.d + 0.8); this.ring.position.set(q.x, WATER_Y + 0.005, q.z); this.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.06); this.ring.scale.z = 0.35; /* 压扁：不从舱底板上冒出来 */ }
   }
   step(): Step { const P = this.P, s = P.s; if (this.riding) return this.riding.phase === 'call' ? 'stop' : 'row'; return !s.sorry ? 'dock' : !s.balance.done ? 'balance' : 'seat'; }
   target(st: Step): XZ | null { return st === 'dock' || st === 'seat' ? BOAT_E : st === 'balance' ? TABLE : null; }
