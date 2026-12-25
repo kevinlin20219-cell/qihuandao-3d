@@ -1,0 +1,48 @@
+// 第四章「种子温室的秘密」的环境配置（白天）。引擎在 env_world.ts（各章共用），地形、布点、房子和道具由 tools/envart/ch4/ 生成。
+// 只在这一章成立的两处小改：草木图集换成自己的一份（多了龟背竹、芭蕉、砖墙……）；「被水泡湿」只算花圃和种子库里面，外面的草地不会跟着变暗。
+import * as THREE from 'three';
+import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world';
+
+type K = 'leaf' | 'wood';
+const one = (names: string, max: number, r: number, kind: K, shadow = true) => names.split(' ').map((n) => [n, { near: [n], max, r, shadow, kind }] as [string, { near: string[]; max: number; r: number; shadow: boolean; kind: K }]);
+const CFG: EnvCfg = {
+  id: 'ch4', map: { x0: -112, z0: -107, span: 224 }, level: .28, models: true, water: {}, hills: { x: 0, z: 5, dense: 99 },
+  butterflies: [[-7, 41], [7, 42], [-6, 44], [3, 5], [-4, 2], [8, 12], [-3, 16], [10, -4], [-20, 4], [-22, 12], [27, 2], [28, 6]],
+  lod: Object.fromEntries([
+    ...one('dome4 hall4 walls4 bridge4 deck4', 900, 46, 'wood'), ...one('floor4', 900, 46, 'wood', false), ...one('citrus potA potB potC', 90, 1.6, 'wood'), ...one('barrow4 can4 spout4', 70, 1.4, 'wood'),
+    ...one('palm palm_b', 170, 5.5, 'leaf'), ...one('banan banan_b', 120, 3.4, 'leaf'), ...one('tfern tfern_b', 100, 2.4, 'leaf'),  ...one('hibR hibO hibP', 70, 1.2, 'leaf', false),
+    ...one('hang hang_b hang_c', 110, 3.8, 'leaf'), ...one('garl', 70, 2.4, 'leaf', false), ...one('ivyw ivyw_b', 100, 2.8, 'leaf', false), ...one('vcol', 100, 4.8, 'leaf', false), ...one('basket', 90, 2.8, 'leaf', false), ...one('glily', 60, 1.4, 'wood', false),
+    // 外面的树隔着玻璃看：早一点换成粗模型
+    ['oak', { near: ['oak', 'oak_b'], far: ['oakF'], lod: 38, max: 400, shadow: true, r: 6.5, kind: 'leaf' }], ['birch', { near: ['birch', 'birch_b'], far: ['oakF'], lod: 44, max: 260, shadow: true, r: 5.5, kind: 'leaf' }],
+    ...['monst', 'monst_b'].map((n) => [n, { near: [n], far: ['monF'], lod: 20, max: 80, r: 1.6, shadow: true, kind: 'leaf' as const }] as const),
+  ]) as EnvCfg['lod'],
+  // 上午十点：金色的光从破洞斜着照进来，影子里带一点天空的蓝和叶子反出来的绿
+  look: {
+    sun: [1, .80, .47], ambSky: [.300, .350, .375], ambGround: [.165, .180, .085],
+    grass: [[.052, .112, .020], [.155, .270, .048], [.36, .47, .105]], soil: [[.072, .046, .026], [.225, .150, .082], [.44, .31, .18]], gravel: [[.20, .165, .11], [.52, .44, .31], [.86, .77, .59]], rock: [[.094, .092, .080], [.33, .315, .26], [.64, .60, .48]],
+    waterShallow: [.070, .215, .190], waterDeep: [.020, .110, .120], reflect: [[.60, .70, .56], [.17, .33, .37]],
+    sky: [[.93, .90, .74], [.46, .66, .77], [.14, .35, .62]], cloud: [[.62, .66, .70], [1.0, .95, .82]], cloudAmount: 1,
+    hills: [[.50, .60, .64], [.32, .44, .34], [.17, .29, .11]], haze: [.80, .86, .76],
+  },
+};
+/** 会积水的范围：花圃、种子库 */
+const WET = (p: string) => `(max(step(-11.15, ${p}.x) * step(${p}.x, 14.1) * step(-9.15, ${p}.y) * step(${p}.y, 24.1), step(14., ${p}.x) * step(${p}.x, 24.1) * step(-4.1, ${p}.y) * step(${p}.y, 8.1)))`;
+export class Ch4World extends EnvWorld {
+  private leaf4: THREE.Texture | null = null; private b4: string;
+  constructor(base: string, o: WorldOpts) { super(CFG, base, o); this.b4 = base; }
+  async load() {
+    const [ok, t] = await Promise.all([super.load(), new THREE.TextureLoader().loadAsync(this.b4 + 'leaf4.webp')]); if (!ok) { t.dispose(); return ok; }
+    const old = (this.leafMat as THREE.MeshLambertMaterial).map!; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.leaf4 = t;
+    this.group.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const k = m as THREE.MeshLambertMaterial & THREE.ShaderMaterial; if (k.map === old) k.map = t; for (const u of Object.values(k.uniforms ?? {})) if (u.value === old) u.value = t; } });
+    for (const m of [this.leafMat, this.woodMat]) (m as THREE.MeshLambertMaterial).map = t; old.dispose();
+    const patch = (m: THREE.Material | null | undefined, from: string, to: string) => { if (!m) return; const f0 = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.customProgramCacheKey = () => key + '_wet4'; m.onBeforeCompile = (s, r) => { f0.call(m, s, r); if (!s.fragmentShader.includes(from)) console.warn('第四章：湿地改动没对上', from); s.fragmentShader = s.fragmentShader.replace(from, to); }; };
+    // 镜头贴到叶子、栏杆跟前时，近的那一点化成网点让开，不会一片大叶子糊满画面
+    for (const m of [this.leafMat, this.woodMat]) patch(m, '#include <map_fragment>', '{ float nd = length(vViewPosition); if (nd < 1.7 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= smoothstep(.75, 1.7, nd)) discard; }\n  #include <map_fragment>');
+    patch((this.group.getObjectByName('ch4w_terrain') as THREE.Mesh | undefined)?.material as THREE.Material, 'float wy = vP.y', `float wy = (1. - ${WET('vP.xz')}) * 9. + vP.y`); patch(this.rockMat, 'float wy = vWP.y', `float wy = (1. - ${WET('vWP.xz')}) * 9. + vWP.y`);
+    { const m = this.waterMat!, f0 = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.customProgramCacheKey = () => key + '_clear4'; m.onBeforeCompile = (s, r) => { f0.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('gS = 1.;', 'diffuseColor.a = max(diffuseColor.a * .52, fo * .9); gS = 1.;').replace('float k = fr * (1. - gF);', 'float k = fr * (1. - gF) * .82;'); }; } // 只有没过脚背的浅水：更清，看得见底下的石板
+    return ok;
+  }
+  /** 只要形状：玻璃用自己的材质画 */
+  shape(name: string) { const o = this.prop(name, 'wood'); return o ? o.geometry : null; }
+  dispose() { super.dispose(); this.leaf4?.dispose(); }
+}

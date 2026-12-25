@@ -1,0 +1,45 @@
+// 机器人肚子里的样子：铜板铆钉墙、格栅地板、齿轮、管道，每个舱顶上一盏暖灯。全部在着色器里画，光自己算（不加真灯，别的材质不用重新编译）。
+import * as THREE from 'three';
+import { BELLY, CABIN } from './ch4_layout';
+
+export type BellyKind = 'wall' | 'floor' | 'metal' | 'hazard' | 'safe' | 'door' | 'pipe' | 'void';
+const FS = `varying vec3 vW, vN; uniform vec3 uC; uniform float uT, uSing; uniform int uK;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
+// 舱外面：黑乎乎的机器里，一排排大齿轮和管子的影子在慢慢转
+float gearS(vec2 p, vec2 o, float r, float te, float sp) { p -= o; float d = length(p), a = atan(p.y, p.x) + uT * sp; float ed = r * (1. + .10 * smoothstep(-.25, .25, sin(a * te))); float s = smoothstep(ed, ed - .05, d) * smoothstep(r * .16, r * .19, d); float hole = smoothstep(r * .42, r * .46, d) * smoothstep(r * .78, r * .74, d) * smoothstep(.20, .32, abs(sin(a * 2.5))); return s * (1. - hole); }
+void main() { if (uK == 7) { vec2 p = vW.xy; float x = p.x - ${BELLY[0].toFixed(1)}; vec3 b = mix(vec3(.030, .042, .046), vec3(.012, .018, .024), smoothstep(0., 9., abs(p.y - 1.3))); float s = 0.; vec2 g = vec2(mod(x, 9.) - 4.5, p.y); s = max(s, gearS(g, vec2(-2.2, 5.1), 1.7, 14., .12)); s = max(s, gearS(g, vec2(1.05, 4.5), 1.1, 10., -.19)); s = max(s, gearS(g, vec2(2.9, 5.9), 1.0, 9., .20)); s = max(s, gearS(g, vec2(-1.2, -2.7), 1.6, 13., -.12)); s = max(s, gearS(g, vec2(2.0, -2.2), 1.2, 10., .16)); float pi = smoothstep(.10, .07, abs(abs(p.y - 1.3) - 2.25 - .1)) + smoothstep(.16, .12, abs(p.y - 7.4)) + smoothstep(.16, .12, abs(p.y + 4.6)); vec3 cc = mix(b, vec3(.085, .066, .040) * (.7 + .5 * vn(p * 3.)), s); cc = mix(cc, vec3(.045, .075, .078), clamp(pi, 0., 1.)); float gl = exp(-abs(p.y - 1.3) * .42) * smoothstep(-3., 1., x) * smoothstep(25.5, 22., x); gl_FragColor = vec4(cc * (.55 + 1.3 * gl), 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  return; }
+  if (uK > 1 && uK != 4 && vW.y > 2.83) discard; vec3 n = normalize(vN), c = uC; vec2 q = abs(n.z) > .6 ? vW.xy : abs(n.y) > .6 ? vW.xz : vW.zy; float d = vn(q * 2.1) * .6 + vn(q * 7.) * .4, spec = .35, bump = 0.; vec3 em = vec3(0.);
+  if (uK == 0) { vec2 s = vec2(1.267, .93), p = q / s; p.x += .5 * mod(floor(p.y), 2.); vec2 i = floor(p), f = fract(p); vec2 e = min(f, 1. - f) * s; float m = min(e.x, e.y); c = mix(vec3(.235, .135, .078), vec3(.36, .215, .125), h2(i)) * (.62 + .62 * d); c = mix(c, vec3(.20, .36, .31), smoothstep(.60, .85, vn(q * 1.3 + 4.) * .7 + (1. - f.y) * .25 + d * .18) * .75); c *= mix(.32, 1., smoothstep(.006, .024, m)); c *= 1. + .35 * smoothstep(.045, .025, m) * smoothstep(.0, .03, e.y) * step(f.y, .5) * 0.;
+    vec2 r = vec2(abs(e.x - .07), abs(fract(q.y / .186) - .5) * .186); float rv = e.x < .14 ? length(r) : length(vec2(abs(fract(q.x / .211) - .5) * .211, e.y - .07)); c = mix(c, c * 1.9 + .03, smoothstep(.030, .022, rv)); c *= 1. - .5 * smoothstep(.022, .030, rv) * smoothstep(.046, .032, rv); }
+  else if (uK == 1) { vec2 p = q * 5.2; vec2 f = fract(p + .5 * mod(floor(p.yx), 2.)) - .5; float a = mod(floor(p.x) + floor(p.y), 2.) < .5 ? 1. : -1.; float bar = smoothstep(.09, .05, abs(f.x * .7071 + a * f.y * .7071)) * smoothstep(.36, .30, abs(f.x * .7071 - a * f.y * .7071)); c = mix(vec3(.10, .115, .125), vec3(.36, .385, .39), bar) * (.7 + .5 * d); if (abs(n.z) > .6) { c = mix(vec3(.62, .43, .10), vec3(.07), step(.5, fract((q.x + q.y) * 1.9))) * (.6 + .5 * d); } spec = .6; }
+  else if (uK == 3) { float st = step(.5, fract((q.x + q.y) * 2.1)); c = mix(vec3(.72, .16, .055), vec3(.80, .56, .16), st * step(q.y, 1.8)) * (.70 + .5 * d); vec2 e = abs(fract(q * vec2(4., 3.)) - .5); c *= .92 + .1 * step(e.x, .4); spec = .7; }
+  else if (uK == 4) { float g = .5 + .5 * sin(uT * 2.2); float bx = abs(fract((q.x - ${BELLY[0].toFixed(1)}) / ${CABIN.toFixed(2)}) * ${CABIN.toFixed(2)} - 3.3), rim = smoothstep(.33, .42, abs(bx - 1.1)); c = vec3(.055, .15, .085) * (.7 + .6 * d); float ch = abs(fract(q.y * 1.6 + abs(bx - 1.1) * 1.6) - .5); c += vec3(.03, .10, .04) * smoothstep(.12, .08, ch) * step(abs(n.z), 2.); em = vec3(.10, .55, .16) * rim * (.55 + .45 * g) + vec3(.02, .09, .03); }
+  else if (uK == 5) { vec2 p = q * vec2(3., 1.2); c = vec3(.27, .32, .335) * (.7 + .5 * d); float rv = length(abs(fract(q * vec2(4., 3.2)) - .5) - vec2(.36, .36)); c = mix(c, c * 1.8, smoothstep(.10, .06, rv)); if (abs(q.y - 1.3) < .16) c = mix(vec3(.75, .50, .10), vec3(.06), step(.5, fract((q.x + q.y + vW.z) * 2.6))) * (.7 + .4 * d); spec = .6; }
+  else c *= .74 + .5 * d;
+  vec3 V = normalize(vec3(0., .1, 1.)); float x = vW.x - ${BELLY[0].toFixed(1)}; float ci = clamp(floor(x / ${CABIN.toFixed(2)}), 0., 2.); vec3 lit = vec3(0.);
+  for (int k = -1; k < 2; k++) { vec3 L = vec3(${BELLY[0].toFixed(1)} + (ci + float(k)) * ${CABIN.toFixed(2)} + 3.3, 2.38, ${BELLY[1].toFixed(1)} + .10) - vW; float r = length(L); float a = 1. / (1. + r * r * .16); lit += vec3(1.55, 1.02, .52) * a * (.28 + .92 * max(dot(n, L / r), 0.)); lit += vec3(1.6, 1.1, .6) * a * spec * pow(max(dot(n, normalize(L / r + V)), 0.), 22.); }
+  lit += vec3(.13, .19, .25) * (.35 + .65 * max(n.z, 0.)) + vec3(.25, .13, .30) * uSing * (.4 + .3 * sin(uT * 3. - x * .8)) * max(n.z, 0.) * .5; if (uK == 0) { float sh = smoothstep(2.75, 2.2, vW.y) * smoothstep(-.1, .5, vW.y); lit *= .55 + .45 * sh; }
+  gl_FragColor = vec4(c * lit * 1.12 + em, 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+export interface BellyLook { mat(kind: BellyKind, color?: number): THREE.ShaderMaterial; gear(r: number, teeth: number, h: number): THREE.BufferGeometry; tick(t: number, sing: number): void; dispose(): void }
+export function bellyLook(origin: THREE.Vector3): BellyLook {
+  const uT = { value: 0 }, uSing = { value: 1 }, res: { dispose(): void }[] = [], cache = new Map<string, THREE.ShaderMaterial>();
+  return {
+    mat(kind, color = 0x9a6a3a) {
+      const key = kind + color; let m = cache.get(key); if (m) return m; const c = new THREE.Color(color); m = new THREE.ShaderMaterial({ uniforms: { uT, uSing, uO: { value: origin }, uC: { value: new THREE.Vector3(c.r, c.g, c.b) }, uK: { value: ['wall', 'floor', 'metal', 'hazard', 'safe', 'door', 'pipe', 'void'].indexOf(kind) } }, vertexShader: 'varying vec3 vW, vN; uniform vec3 uO; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz - uO; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FS }); cache.set(key, m); res.push(m); return m;
+    },
+    /** 立着的齿轮（面朝 +z） */
+    gear(r, teeth, h) {
+      const s = new THREE.Shape(), n = teeth * 4; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, q = i % 4 < 2 ? r : r * .82, e = (i % 4 === 0 ? .25 : i % 4 === 1 ? -.25 : 0) / n * Math.PI * 2; s[i ? 'lineTo' : 'moveTo'](Math.cos(a + e) * q, Math.sin(a + e) * q); }
+      for (let k = 0; k < 5; k++) { const a0 = (k / 5) * Math.PI * 2 + .22, a1 = ((k + 1) / 5) * Math.PI * 2 - .22, p = new THREE.Path(); p.absarc(0, 0, r * .64, a0, a1, false); p.absarc(0, 0, r * .26, a1 - .12, a0 + .12, true); p.closePath(); s.holes.push(p); }
+      const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: r * .025, bevelThickness: r * .03, bevelSegments: 1, curveSegments: 5 }); res.push(g); return g;
+    },
+    tick(t, sing) { uT.value = t; uSing.value += (sing - uSing.value) * .1; },
+    dispose() { for (const r of res) r.dispose(); cache.clear(); },
+  };
+}

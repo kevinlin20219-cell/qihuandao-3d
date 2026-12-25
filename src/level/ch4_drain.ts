@@ -7,12 +7,12 @@ import type { Part, Step, Team } from './ch4_state';
 
 export class Drain implements Part {
   stages: Part['stages'] = ['drain'];
-  private slab: THREE.MeshStandardMaterial; private bush: THREE.MeshStandardMaterial; private piles: THREE.Group[]; private head: THREE.Group; private rack: THREE.Group; private pipe: THREE.Mesh; private brush: THREE.Group; private lift = 0; private poke = 0;
+  slab: THREE.MeshStandardMaterial; bush: THREE.MeshStandardMaterial; piles: THREE.Group[]; head: THREE.Group; rack: THREE.Group; pipe: THREE.Mesh; brush: THREE.Group; private lift = 0; private poke = 0;
   constructor(private P: Ch4Play) {
     const [x0, x1, z0, z1] = BED, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
-    this.slab = P.track(new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: 0.95, transparent: true })); P.mesh(new THREE.BoxGeometry(w, 0.4, d), this.slab, cx, BED_Y + 0.2, cz); P.col(cx, BED_Y + 0.5, cz, w, 1, d, false);
+    this.slab = P.track(new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: 0.95, transparent: true })); P.keep(P.mesh(new THREE.BoxGeometry(w, 0.4, d), this.slab, cx, BED_Y + 0.2, cz)); P.col(cx, BED_Y + 0.5, cz, w, 1, d, false);
     for (const [x, z] of [[x0 + 0.15, z0 + 0.15], [x1 - 0.15, z0 + 0.15], [x0 + 0.15, z1 - 0.15], [x1 - 0.15, z1 - 0.15]]) { P.box(x, BED_Y / 2, z, 0.3, BED_Y, 0.3, 0x7a5a38); P.col(x, BED_Y / 2, z, 0.3, BED_Y, 0.3, false); }
-    this.bush = P.track(new THREE.MeshStandardMaterial({ color: 0x4c8a3f, roughness: 0.95, transparent: true })); const bg = new THREE.ConeGeometry(0.4, 0.7, 6); for (let i = 0; i < 9; i++) P.mesh(bg, this.bush, x0 + 0.7 + (i % 3) * 2, BED_Y + 0.7, z0 + 0.8 + Math.floor(i / 3) * 1.4);
+    this.bush = P.track(new THREE.MeshStandardMaterial({ color: 0x4c8a3f, roughness: 0.95, transparent: true })); const bg = new THREE.ConeGeometry(0.4, 0.7, 6); for (let i = 0; i < 9; i++) P.keep(P.mesh(bg, this.bush, x0 + 0.7 + (i % 3) * 2, BED_Y + 0.7, z0 + 0.8 + Math.floor(i / 3) * 1.4));
     const lm = P.std(0xa8682a, 0x3a1c08), lg = new THREE.IcosahedronGeometry(0.2, 0); this.piles = PILES.map(([x, z], k) => { const g = new THREE.Group(); g.position.set(x, 0, z); P.root.add(g); for (let i = 0; i < 9; i++) { const a = i * 2.3 + k, o = P.mesh(lg, lm, Math.cos(a) * 0.12 * (i % 4), 0.12 + (i % 3) * 0.12, Math.sin(a) * 0.12 * (i % 4), g); o.scale.set(1.3, 0.4, 0.9); o.rotation.set(a, a * 2, 0); } return g; });
     this.head = new THREE.Group(); this.head.position.set(HEAD[0], 0.35, HEAD[1]); P.root.add(this.head); P.box(0, 0, 0, 0.34, 0.1, 0.14, 0x8a5f38, 0, this.head); P.box(0, -0.1, 0, 0.3, 0.12, 0.12, 0xf0c040, 0x8a5a08, this.head);
     // 上面：倒下的铁架子、长铁管

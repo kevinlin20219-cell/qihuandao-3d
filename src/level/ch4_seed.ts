@@ -8,21 +8,21 @@ import { sproutTest } from './ch4_tests';
 const POTS = ['干裂的土', '湿润松软的土', '积着水的土'];
 export class Seeds implements Part {
   stages: Part['stages'] = ['seed', 'plant'];
-  private ring: THREE.Mesh; private ringT = 9; private seed: THREE.Mesh; private bell: THREE.Mesh; private bellT = -1; private plant = new THREE.Group(); private leaf: THREE.MeshStandardMaterial; private beam: THREE.Mesh; private cloth: THREE.Mesh; private green = 0; private light = 0; private carry = 0; private cups: THREE.Mesh[] = [];
+  private ring: THREE.Mesh; private ringT = 9; seed: THREE.Mesh; bell: THREE.Mesh; private bellT = -1; plant = new THREE.Group(); private leaf: THREE.MeshStandardMaterial; beam: THREE.Mesh; cloth: THREE.Mesh; private green = 0; light = 0; private carry = 0; cups: THREE.Mesh[] = [];
   constructor(private P: Ch4Play) {
     for (let k = 0; k < 3; k++) for (let i = 0; i < 6; i++) P.box(15.2 + i * 1.5, 0.45 + k * 0.62, -3.75, 1.3, 0.5, 0.4, [0xa87a48, 0x98703f, 0xb58a56][(i + k) % 3]);
     TRAYS.forEach(([x, z], i) => { P.box(x, 0.35, z, 1.4, 0.7, 0.8, 0x8a6a48); P.box(x, 0.74, z, 1.2, 0.08, 0.6, 0x5a4630); for (let j = 0; j < 5; j++) if (i !== ALIVE || j !== 2) P.box(x - 0.44 + j * 0.22, 0.81, z, 0.1, 0.06, 0.14, 0x4a4436); });
     this.seed = P.mesh(new THREE.SphereGeometry(0.09, 10, 8), P.std(0xd8a860, 0x6a4410), TRAYS[ALIVE][0], 0.84, TRAYS[ALIVE][1]); P.col(19.5, 0.4, -3.3, 9, 0.9, 1);
-    this.ring = P.mesh(new THREE.TorusGeometry(0.4, 0.035, 6, 32), P.glow(0x8fe0ff, 0.9), 0, 0.95, 0); this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false;
+    this.ring = P.mesh(new THREE.TorusGeometry(0.4, 0.035, 6, 32), P.glow(0x8fe0ff, 0.9), 0, 0.95, 0); P.keep(this.ring).rotation.x = -Math.PI / 2; this.ring.visible = false;
     // 实验二的桌子：四杯豆子、一个钟罩
     P.box(TABLE2[0], 0.4, TABLE2[1] + 0.5, 3, 0.8, 0.9, 0x8a6a48); P.col(TABLE2[0], 0.5, TABLE2[1] + 0.5, 3, 1, 0.9); [0xc9a878, 0x7a5636, 0x2c3136, 0x8fcbe0].forEach((c, i) => this.cups.push(P.mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.36, 14), P.std(c), TABLE2[0] - 1.05 + i * 0.7, 0.98, TABLE2[1] + 0.5)));
     // 中央苗床
     P.mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.45, 24), P.std(0xa58a6c), NURSERY[0], 0.22, NURSERY[1]); P.col(NURSERY[0], 0.3, NURSERY[1], 2.4, 0.6, 2.4); P.mesh(new THREE.CylinderGeometry(1.35, 1.35, 0.06, 24), P.std(0x6a4c30), NURSERY[0], 0.46, NURSERY[1]);
-    this.bell = P.mesh(new THREE.SphereGeometry(0.42, 18, 12, 0, Math.PI * 2, 0, Math.PI / 1.7), P.track(new THREE.MeshStandardMaterial({ color: 0xdff4f8, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide })), NURSERY[0], 0.85, NURSERY[1]); this.bell.visible = false;
-    const g = this.plant; g.name = 'ch4_sprout'; P.root.add(g); P.mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.24, 14), P.std(0xc0683a), 0, 0.12, 0, g); this.leaf = P.std(0xd8cf6a, 0x3a3408, 0.4) as THREE.MeshStandardMaterial; const lg = new THREE.SphereGeometry(0.11, 10, 6); P.mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.3, 6), this.leaf, 0, 0.38, 0, g).name = 'stem'; for (const s of [-1, 1]) { const o = P.mesh(lg, this.leaf, s * 0.1, 0.54, 0, g); o.scale.set(1.1, 0.25, 0.6); o.rotation.z = s * 0.35; o.name = 'leaf'; }
+    this.bell = P.mesh(new THREE.SphereGeometry(0.42, 18, 12, 0, Math.PI * 2, 0, Math.PI / 1.7), P.track(new THREE.MeshStandardMaterial({ color: 0xdff4f8, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide })), NURSERY[0], 0.85, NURSERY[1]); P.keep(this.bell).visible = false;
+    const g = this.plant; g.name = 'ch4_sprout'; P.root.add(g); P.mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.24, 14), P.std(0xc0683a), 0, 0.12, 0, g); this.leaf = P.std(0xd8cf6a, 0x3a3408, 0.4) as THREE.MeshStandardMaterial; const lg = new THREE.SphereGeometry(0.11, 10, 6); P.mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.3, 6), this.leaf, 0, 0.38, 0, g).name = 'stem'; P.keep(g.children[g.children.length - 1]); for (const s of [-1, 1]) { const o = P.mesh(lg, this.leaf, s * 0.1, 0.54, 0, g); o.scale.set(1.1, 0.25, 0.6); o.rotation.z = s * 0.35; o.name = 'leaf'; P.keep(o); }
     // 遮光帘和阳光
     this.cloth = P.box(NURSERY[0], 6.4, NURSERY[1], 5, 0.08, 5, 0x7a6a52); P.box(SHADE[0], UP_Y + 0.8, SHADE[1], 0.12, 1.6, 0.12, 0x6b7378); P.box(SHADE[0] + 0.12, UP_Y + 1.1, SHADE[1], 0.07, 0.8, 0.07, 0xd84a3a, 0x5a1408);
-    this.beam = P.mesh(new THREE.CylinderGeometry(0.9, 1.3, 6, 20, 1, true), P.track(new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })), NURSERY[0], 3.4, NURSERY[1]);
+    this.beam = P.mesh(new THREE.CylinderGeometry(0.9, 1.3, 6, 20, 1, true), P.track(new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })), NURSERY[0], 3.4, NURSERY[1]); P.keep(this.beam);
   }
   restore() { const P = this.P; if (P.past('plant')) { this.green = this.light = 1; this.carry = 9; } if (P.s.stage === 'plant' && P.s.bell) this.bellT = 9; }
   private potPanel(msg = '') {

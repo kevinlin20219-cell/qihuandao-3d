@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Game } from '../game';
+import { Ch4Art } from './ch4_art';
 import { Actor } from '../actor';
 import { CHARS, type CharId } from '../data/characters';
 import { readChapter, writeChapter } from '../runtime/chapter_save';
@@ -53,18 +54,20 @@ export class Ch4Play {
     const raw = readChapter('ch4') as unknown as Ch4Save | null; this.s = Object.assign(FRESH4(), raw && raw.v === 1 && ORDER.includes(raw.stage) ? raw : {});
     this.unlook = applyGreenhouse(); this.ball = new Ball(this);
     this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true)), this.track(new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }))); this.root.add(this.beacon);
-    for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 44)); g.actors[id] = a; this.extras.push(a); }
+    for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 44)); g.actors[id] = a; this.extras.push(a); (g as unknown as { loadCharModel?: (id: string) => void }).loadCharModel?.(id); } // 地址里没有模型就保持灰盒小人
     this.gate = new Gate(this); this.drain = new Drain(this); this.valves = new Valves(this); this.seeds = new Seeds(this); this.flower = new Flower(this); this.robot = new Robot(this);
     this.parts = [this.gate, this.drain, this.valves, this.seeds, this.flower, this.robot];
     const H = buildHud(this); this.hud = H.hud; this.chip = H.chip;
-    this.restore();
+    this.restore(); this.art = Ch4Art.start(this);
   }
 
   // ======================= 给各段用的小工具 =======================
   track<T extends THREE.BufferGeometry | THREE.Material>(x: T): T { if ((x as THREE.Material).isMaterial) this.mats.add(x as THREE.Material); else this.geos.add(x as THREE.BufferGeometry); return x; }
   std(c: number, em = 0, k = 0.5) { return this.track(new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...(em ? { emissive: em, emissiveIntensity: k } : {}) })); }
   glow(c: number, opacity = 1) { return this.track(new THREE.MeshBasicMaterial({ color: c, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 })); }
-  mesh(geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = this.root) { const o = new THREE.Mesh(this.track(geo), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = !(m as THREE.MeshBasicMaterial).isMeshBasicMaterial; parent.add(o); return o; }
+  /** 灰盒零件：有正式美术时由 ch4_art.ts 全部藏起来；keep() 标过的留着 */
+  gray: THREE.Mesh[] = []; art: Ch4Art | null = null; private kept = new Set<THREE.Object3D>(); keep<T extends THREE.Object3D>(o: T): T { this.kept.add(o); return o; } isKept(o: THREE.Object3D) { for (let q: THREE.Object3D | null = o; q && q !== this.root; q = q.parent) if (this.kept.has(q)) return true; return false; }
+  mesh(geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = this.root) { const o = new THREE.Mesh(this.track(geo), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = !(m as THREE.MeshBasicMaterial).isMeshBasicMaterial; parent.add(o); this.gray.push(o); return o; }
   box(x: number, y: number, z: number, sx: number, sy: number, sz: number, c: number, em = 0, parent?: THREE.Object3D) { return this.mesh(new THREE.BoxGeometry(sx, sy, sz), this.std(c, em), x, y, z, parent); }
   /** 碰撞盒；cam = false 时只挡人、不挡镜头 */
   col(x: number, y: number, z: number, sx: number, sy: number, sz: number, cam = true) { const c = this.g.ph.box(this.sh.world(x, y, z), { x: sx, y: sy, z: sz }); if (!cam) c.setCollisionGroups(NO_CAM); this.cols.add(c); return c; }
@@ -165,7 +168,7 @@ export class Ch4Play {
     this.walk(dt, inside ? 0 : camYaw, locked || !!this.shout); this.tickFlights(dt); this.checkFalls();
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
-    for (const p of this.parts) p.anim(dt, t); this.ball.update(dt);
+    for (const p of this.parts) p.anim(dt, t); this.ball.update(dt); this.art?.update(dt, t);
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.4, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.tickHints(dt); this.showKeys(); this.showOther();
     { const o = this.part().objective(this.part().step()); if (o !== this.lastObj) { g.ui.objective(o); this.lastObj = o; } }
@@ -268,7 +271,7 @@ export class Ch4Play {
 
   // ======================= 释放 =======================
   dispose() {
-    this.closePanel(); this.hud.remove(); this.chip.remove(); { const b = document.getElementById('bag'); if (b) b.style.bottom = ''; } for (const p of this.parts) p.dispose?.();
+    this.closePanel(); this.hud.remove(); this.chip.remove(); { const b = document.getElementById('bag'); if (b) b.style.bottom = ''; } this.art?.dispose(); this.art = null; for (const p of this.parts) p.dispose?.();
     this.unlook(); const g = this.g; g.ui.hold(null, 0); { const el = document.getElementById('holdbar'); if (el) el.style.top = '78px'; } g.ui.countEnd(); g.ui.bag([]); g.cinematic = null;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { a.dispose(g.ph); delete g.actors[a.def.id]; } this.extras = []; this.posts.clear(); this.pins.clear(); this.flights.clear();

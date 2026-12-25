@@ -30,6 +30,9 @@ export function floorY(x: number, z: number): number {
 export const UP: CharId[] = ['tangtuan', 'hanhan', 'jiaxun'], DOWN: CharId[] = ['beibei', 'oudi', 'jiashuo'];
 export const SIX: CharId[] = [...UP, ...DOWN], OUT: CharId[] = ['paipai', 'youyou'];
 export const SPAWN: XZ = [0, 45];
+// 花坛和盆栽（tools/envart/ch4/plan4.py 照抄这两份：这边管碰撞，那边管模型）
+export const PLANTERS: Rect[] = [[10.3, 13.7, 19.7, 23.7], [-1.6, 3.4, 22, 23.7], [-10.7, -9.2, 9.6, 16.4], [12.3, 13.7, 11.2, 17], [10.6, 13.7, -8.7, -6.2], [1, 7.6, -8.7, -7.3], [-10.7, -9.5, -8.7, -1]];
+export const POTS: XZ[] = [[-2.9, 37.3], [2.9, 37.3], [4.35, 27.1], [4.4, 30.2], [4.35, 33.4], [-4.4, 34.8], [-4.35, 31.6], [-8.4, 38.2], [23.2, 6.9], [14.9, 6.9], [14.9, -3]];
 // 水面：开头 → 排水口捅开 → 第一轮阀 → 全排走
 export const WATER = [0.28, 0.21, 0.12, -0.4];
 

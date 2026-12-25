@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""第四章布点 + 烘焙。先跑 ch4/tiles4.py、terrain.py、models4.py；读 $OUT/terrain.npz，写 place.bin、terrain.bin、nao/splat/tint.png、flow.bin。工具在 ../lib_bake.py"""
+import numpy as np, os, sys
+sys.path[:0]=[os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'),os.path.dirname(os.path.abspath(__file__))]; from lib_bake import *; from plan4 import PLANTERS,POTS
+OUT=os.environ.get('OUT','/home/claude/w4')
+FLW=[(4,39),(-7,-5),(-2,-6)]
+KEEP=[(0,45,1.2),*[(a,b,1.6) for a,b in FLW],(9,9.6,1.5),(-10.3,6,.9),(2,8,1.5),(9,.2,1.1),(12.6,-2.2,1.6),(3,-1,1.9),(6.2,14.7,3.3)]
+E=Bake(OUT,KEEP,61); T,H,N,C,S,X0,Z0,P,R=E.T,E.H,E.N,E.C,E.S,E.X0,E.Z0,E.P,E.R; at,add,scatter=E.at,E.add,E.scatter; XX,ZZ=E.XX,E.ZZ
+dw,wp,ws,slope,inw,din,up,du,rD,dp,gard,path=[T[k] for k in('dw','wp','ws','slope','inw','din','up','du','rD','dp','gard','path')]
+own=lambda t,x,z,y=0.,yaw=0.,s=1.,rd=None: P.setdefault(t,[]).append([x,y,z,yaw,s,R.random() if rd is None else rd])
+for t in('dome4','hall4','walls4','bridge4','deck4','floor4'): own(t,0,0)
+domeY=lambda x,z:7+10.5*np.sqrt(max(0,1-((x+5.2)**2+(z-3)**2)/29.5**2))
+FACE=lambda nx,nz:float(np.arctan2(nx,nz))
+# ---- 花坛、盆栽 ----
+def fill(x0,x1,z0,z1,big):
+  w,d=x1-x0,z1-z0; L=max(w,d); n=max(1,int(L/2.2))
+  for i in range(n): u=(i+.5)/n; x,z=(x0+w*u,(z0+z1)/2) if w>d else ((x0+x1)/2,z0+d*u); own(big[i%len(big)],x+R.normal(0,.12),z+R.normal(0,.12),.42,R.random()*6,R.uniform(.72,.95))
+  for i in range(int(L*2.6)): x,z=R.uniform(x0+.35,x1-.35),R.uniform(z0+.35,z1-.35); own(['hibR','monst','fern','hibP','bushB','hibO','monst_b','flP','flW'][int(R.integers(9))],x,z,.42,R.random()*6,R.uniform(.42,.72))
+for q,big in zip(PLANTERS,(['banan','palm_b'],['tfern_b','hibO'],['banan_b','tfern_b','hibR'],['tfern_b','banan_b'],['palm_b','banan_b'],['tfern_b','hibP','tfern_b'],['tfern_b','hibR','banan_b'])): fill(*q,big)
+for t,x,z in POTS: own(t,x,z,0,{'barrow4':1.1}.get(t,R.random()*6),1.)
+own('can4',-7.6,39.1,0,2.2); own('can4',4.0,28.3,0,1.); own('can4',1.0,7.0-.0,0,.5); own('spout4',-9.75,43.5,0,np.pi/2)
+# ---- 前院：两边修剪过的绿篱（正好是看不见的墙）、花门、外面的树 ----
+def hedge(x0,z0,x1,z1):
+  L=np.hypot(x1-x0,z1-z0); n=int(L/.62); d=np.array([x1-x0,z1-z0])/L
+  for i in range(n+1):
+    for o,y,s in((-.32,.0,1.25),(.32,.0,1.25),(0,.52,1.15)): x,z=x0+d[0]*L*i/n-d[1]*o,z0+d[1]*L*i/n+d[0]*o; own('bushB' if R.random()<.18 else 'bushA',x+R.normal(0,.04),z+R.normal(0,.04),y,R.random()*6,s*R.uniform(.92,1.08))
+hedge(-10.75,36.9,-10.75,48.6); hedge(10.75,36.9,10.75,48.6); hedge(-10.6,48.75,-3.1,48.75); hedge(3.1,48.75,10.6,48.75); own('gate',0,48.8,0,0,1.); hedge(-2.4,50.2,2.4,50.2)
+for x in(-3.6,3.6): own('lamp',x,46.6,0,3.14 if x<0 else 0)
+for x0,x1 in((-9.8,-5.9),(5.9,9.8)):
+  for k in range(16): x=R.uniform(x0,x1); own(['hibR','flW','hibO','flP','hibP','flB','monst'][k%7],x,36.45+R.uniform(0,.55),0,R.random()*6,R.uniform(.5,.95))
+  own('ivyw_b',(x0+x1)/2,36.2,0,0,1.1)
+for t,x,z,s in [('oak',-15.5,41,1.25),('oak',16.2,45.5,1.3),('oak',-14.6,52.6,1.1),('oak',14.6,54.4,1.2),('cherry',-17.8,47.6,1.0),('cherry',15.4,38.6,.85),('birch',-13.6,46.6,.95),('birch',13.4,50.6,1.),('birch',-8.2,54.6,1.05),('birch',7.2,55.2,.95),('willow',34.6,14.6,1.15),('oak',36.5,-1.5,1.2),('cherry',34.4,7.2,.8),('birch',33.6,-6.6,.9)]: add(t,x,z,s,dy=-.12)
+# ---- 温室里：西边蕨庭、南北东三块苗圃 ----
+J=(rD<28.2)&(~inw)&(dw>.55)&(~up); low=J&(du<3.4); tall=J&(du>3.2)&(dw>1.7); inst=[('palm',2.6),('banan',2.2),('tfern',1.7),('oak',4),('willow',4)]
+add('oak',-25.2,-2.5,1.35,.7,dy=-.1); add('willow',19.6,17.2,.92,1.2,dy=-.1); add('oak',-27.0,18.5,1.0,2.2,dy=-.1); add('oak',18.8,-10.2,.92,.2,dy=-.1)
+scatter('palm',12,tall*1.*(rD<26.5),.95,1.2,4.6,against=inst); scatter('palm_b',9,tall*1.*(rD<27),.9,1.1,3.6,against=inst+[('palm',3.2)]); scatter('banan',22,(J&(du>1.5)&(dw>1.2)&(rD<27.4))*1.,.8,1.1,2.6,against=inst+[('palm_b',2.)])
+scatter('tfern',30,(J&(dw>.9)&(du>.9))*1.,.85,1.2,2.1,against=[('banan',1.8),('palm',1.4),('oak',1.8),('willow',1.8)]); scatter('tfern_b',26,(J&(du>.6)&(dw>.7))*1.,.8,1.2,1.7,against=[('banan',1.4),('tfern',1.6)]); scatter('banan_b',14,(low&(du>1.0)&(dw>.9))*1.,.7,.95,2.2,against=[('banan',1.8),('tfern',1.5),('tfern_b',1.3)])
+ag=[('oak',.9),('palm',.5),('banan',.6),('tfern',.6),('willow',.9)]
+scatter('monst',120,J*(ss(5,.5,np.minimum(dw,du))+.25),.7,1.35,1.05,against=ag); scatter('monst_b',60,J*1.,.8,1.3,1.4,against=ag+[('monst',.8)])
+for t,n_ in(('hibR',34),('hibO',26),('hibP',30),('bushB',30)): scatter(t,n_,J*(ss(4,.4,np.minimum(dw,du))+.15),.75,1.25,1.3,against=ag+[(q,.9) for q in('hibR','hibO','hibP','monst') if q!=t])
+scatter('fern',220,(J|(up&(rD<28)&~inw))*(1.+1.2*up),.7,1.35,.7,against=ag); scatter('bushA',70,J*1.,.8,1.35,1.2,against=ag+[('monst',.7)])
+scatter('mush',40,((up|J)&(dw>.4))*1.,1.,2.,1.2)
+for k in range(5): scatter(f'rock{k}',9,(J&(dw>1))*1.,.35,.9,2.2,dy=-.16,against=ag)
+# 穹顶上垂下来的藤：沿着主肋挂，花圃上方不低于 5 米，栈桥上方不低于 6.6 米；靠近圆墙的更密
+n=0; HG=[]
+while n<74:
+  k=int(R.integers(24)); a=k*np.pi/12+R.normal(0,.012); r_=29.5*np.cos(R.uniform(.03,.92)**1.15*np.pi/2*.9025); x,z=-5.2+np.cos(a)*r_,3+np.sin(a)*r_; y=domeY(x,z)-.12; s_=R.uniform(.9,1.9)
+  if np.hypot(x+10.6,z-7)<5.0 or (abs(x)<5.8 and z>24) or any(np.hypot(x-p,z-q)<1.5 for p,q in HG): continue
+  need=6.7 if at(du,x,z)<1.4 else 5.2 if at(inw,x,z) else 2.2; s_=min(s_,(y-need)/3.6)
+  if s_<.5: continue
+  own(['hang','hang_c','hang_b'][n%3],x,z,y,FACE(np.cos(a),np.sin(a))+(0 if n%2 else 1.57),s_*(.85 if n%3==1 else 1)); HG.append((x,z)); n+=1
+for k in range(48):                                                       # 圆墙檐口下的一圈花藤
+  a=(k+.5)*np.pi/24; x,z=-5.2+np.cos(a)*29.15,3+np.sin(a)*29.15
+  if (abs(x)<6.2 and z>20) or R.random()<.34: continue
+  own('garl',x,z,6.85,FACE(np.cos(a),np.sin(a)),1.0)
+for z in(27,31,35): own('garl',4.95,z,2.95,1.57,.5) ; own('garl',-4.95,z,2.95,1.57,.5) if z>30 else None
+for x0,z0,x1,z1 in((-11.1,-9,-11.1,24),(-11.1,24.1,14,24.1),(-11,-9.1,14,-9.1),(14.1,9,14.1,24)):
+  L=np.hypot(x1-x0,z1-z0); n=int(L/2)
+  for i in range(n):
+    if R.random()<.45: own('garl',x0+(x1-x0)*(i+.5)/n,z0+(z1-z0)*(i+.5)/n,2.78,0 if z0==z1 else 1.57,.5)
+for z in np.arange(-10.5,18,1.7): own('hang_b',-13.93,z+R.normal(0,.3),2.92,1.57,R.uniform(.45,.85))
+for x in np.arange(-12.6,7.6,1.9): own('hang_b',x+R.normal(0,.3),-11.93,2.92,0,R.uniform(.4,.8))
+for z in np.arange(19,30,2.1): own('hang_b',-10.93,z,2.9,1.57,R.uniform(.4,.7)) if not 26<z<30 else None
+for x in np.arange(15,24,1.5):
+  for u in(-1,1): own('hang_b',x+R.normal(0,.3),2+u*R.uniform(1.6,5.4),3.9,R.random()*6,R.uniform(.28,.46))
+for x,z in((-2.9,28.6),(2.9,31.0),(-2.9,33.4)): own('basket',x,z,6.9,R.random()*6,1.25)
+for x,z,y in((-8.0,-12.6,7.2),(-3.0,13.0,8.4),(9.5,6.,8.4),(-6.4,8.,8.8)): own('basket',x,z,y,R.random()*6,1.4)
+# 贴墙的藤：花圃四面墙里外都有，留出门和水阀
+def ivy(x0,z0,x1,z1,nx,nz,step=1.9,p=.62,s=(.75,1.15),y=0.):
+  L=np.hypot(x1-x0,z1-z0); n=int(L/step)
+  for i in range(n):
+    if R.random()>p: continue
+    u=(i+R.uniform(.2,.8))/n; own('ivyw_b' if R.random()<.4 else 'ivyw',x0+(x1-x0)*u+nx*.16,z0+(z1-z0)*u+nz*.16,y,FACE(nx,nz),R.uniform(*s))
+for q in((-11.1,-9,-11.1,24,1,0),(-11.1,24,-11.1,-9,-1,0),(-11,24.1,14,24.1,0,-1),(-11,24.1,-5,24.1,0,1),(-11,-9.1,14,-9.1,0,1),(-11,-9.1,14,-9.1,0,-1),(14.1,-9,14.1,-4.5,-1,0),(14.1,8.6,14.1,24,-1,0),(14.1,9,14.1,24,1,0),(14.6,8.1,24,8.1,0,1),(14.6,-4.1,24,-4.1,0,-1),(24.1,-4,24.1,8,1,0),(5.1,26.5,5.1,36,1,0),(-5.1,30.2,-5.1,36,-1,0)): ivy(*q)
+for q in((-4.4,36.3,-2.4,36.3,0,1),(2.4,36.3,4.6,36.3,0,1),(-9.8,36.2,-5.6,36.2,0,1),(5.6,36.2,9.8,36.2,0,1)): ivy(*q,step=1.1,p=.8)
+for k in range(96):                                                       # 穹顶圆墙里外的爬藤
+  a=k*np.pi/48+R.normal(0,.02); s_=-1 if k%2 else 1; r_=29.5+.28*s_; x,z=-5.2+np.cos(a)*r_,3+np.sin(a)*r_
+  if (abs(x)<6 and z>20) or (x>8 and -22.6<z<-13.4) or R.random()<.25: continue
+  own('ivyw_b' if k%3 else 'ivyw',x,z,0,FACE(np.cos(a)*s_,np.sin(a)*s_),R.uniform(1.2,2.3))
+for k in range(16):                                                       # 细铁柱上的藤
+  a=k*np.pi/8+.2; x,z=-5.2+np.cos(a)*20.5,3+np.sin(a)*20.5
+  if any(x0-.7<x<x1+.7 and z0-.7<z<z1+.7 for x0,x1,z0,z1 in((-5.4,5.4,25,37),(-17,-11,18,30),(-17,-14,-12,18),(-17,8,-24,-12),(-11,14,-9,24),(14,24,-4,8),(-11,-5,26,30),(8,18,-21,-15))): continue
+  own('vcol',x,z,0,R.random()*6,R.uniform(1.1,1.7))
+# 栈桥板子上零星的草、花盆
+for x,z in((-16.4,28.9),(-11.7,20.2),(-16.4,-11.0),(6.9,-12.9),(-16.3,-22.9),(7.2,-22.9)): own('potC' if R.random()<.5 else 'potA',x,z,3.0,R.random()*6,.85)
+for k in range(70):
+  q=R.random(); x,z=(-17+R.random()*3,-12+R.random()*30) if q<.35 else (-17+R.random()*6,18+R.random()*12) if q<.5 else (-17+R.random()*25,-24+R.random()*12); e=min(abs(x+17),abs(x+14) if z>-12 and z<18 else 9,abs(z+24),abs(z-30),abs(z+12) if x>-14 else 9)
+  if e<.7: own('grassT' if k%2 else 'clump',x,z,2.99,R.random()*6,R.uniform(.35,.65)) if k%2 else own('fern',x,z,2.99,R.random()*6,R.uniform(.3,.55))
+# ---- 花圃地上：贴地的小东西（可以走过去）----
+low_=(gard&inw&(path>.25)).astype(np.float32); 
+for x0,x1,z0,z1 in PLANTERS: low_[(XX>x0-.1)&(XX<x1+.1)&(ZZ>z0-.1)&(ZZ<z1+.1)]=0
+scatter('fern',44,low_*1.,.35,.62,1.5); scatter('monst',22,low_*ss(3.5,.5,din),.34,.5,1.8); scatter('grass',2600,low_*np.clip(1.1-wp,.15,1),.7,1.2,.24,kscale=.7); scatter('grassT',160,low_*1.,.5,.85,.7)
+for t,m_ in(('flW',34),('flP',30),('flY',26),('flB',30)): scatter(t,m_,E.patches(9,1.5,low_>.5)*low_,.8,1.25,.32,kscale=.8)
+scatter('reed',34,(gard&inw&(path>.5))*ss(1.1,.4,din)*(low_>0),.55,.85,.55,dy=.28); scatter('fern',40,low_*ss(4,.6,din),.5,.8,.9); scatter('mush',26,low_*1.,.9,1.5,1.4); scatter('pebb',60,(gard&inw)*1.,.6,1.1,1.2)
+for x,z in((-3.6,10.6),(-7.4,12.6),(10.6,6.0),(-3.4,2.4),(6.4,5.2),(-7.6,1.4)): own('glily',x,z,.30,R.random()*6,R.uniform(.85,1.15))
+# ---- 外面：草坪、花、树林 ----
+lawn=((rD>30.2)&(ws<.3)).astype(np.float32); near=ss(46,20,np.minimum(np.minimum(np.hypot(XX,ZZ-44),np.hypot(XX-28,ZZ-2)*1.2),np.hypot(XX-24,ZZ+20)*1.1)); hx=((np.abs(np.abs(XX)-10.75)<.8)&(ZZ>36)&(ZZ<49.4))|((np.abs(ZZ-48.8)<.8)&(np.abs(XX)<11.2))
+lawn[hx]=0; bay=(XX>-10)&(XX<10)&(ZZ<36.8)&(ZZ>30); lawn[bay]=0
+scatter('grass',12000,lawn*near*(1-.7*wp),.8,1.4,.2,kscale=.6); scatter('grassT',900,lawn*near*(ss(.5,-.3,-dw+din*.0+.6)+.12)*(~inw),.7,1.2,.6)
+fm=(lawn>.5)&(near>.35)
+for t,m_ in(('flW',240),('flY',170),('flP',200),('flB',170)): scatter(t,m_,E.patches(12,2.2,fm)*lawn,.8,1.35,.28)
+for (x0,x1,z0,z1) in((30.4,31.6,-4.6,8.6),): scatter('bushA',14,((XX>x0)&(XX<x1)&(ZZ>z0)&(ZZ<z1))*1.,1.,1.4,.9); scatter('bushB',6,((XX>x0)&(XX<x1)&(ZZ>z0)&(ZZ<z1))*1.,.9,1.2,1.4)
+scatter('bushA',60,lawn*((rD<33)&(dw>1.2)&(dp>3.4)),.8,1.4,1.5); scatter('hibR',18,lawn*((rD<32.5)&(dw>1.2)&(dp>3.2)),.8,1.2,2.); scatter('hibP',18,lawn*((rD<32.5)&(dw>1.2)&(dp>3.2)),.8,1.2,2.)
+E.fence(16.2,-14.3,24,-14.9); E.fence(16.2,-21.9,24,-23.2); own('lamp',19.0,-15.3,float(E.hy(19.0,-15.3)[0]),1.6); own('sign',20.2,-16.0,float(E.hy(20.2,-16.0)[0]),2.6); 
+o2=lawn*(rD>36)*(dw>6)*(dp>5.5); an=[('oak',6),('cherry',5),('birch',3),('pine',3.4),('willow',6)]; c_=np.hypot(XX,ZZ-10)
+scatter('oak',26,o2*(c_<62),.9,1.4,7.5,against=an,dy=-.12); scatter('birch',16,o2*(c_<60),.8,1.15,3.4,against=an,dy=-.1); scatter('cherry',9,o2*(c_<56),.8,1.05,8,against=an,dy=-.12); scatter('pine',26,o2*(c_>48)*(c_<78),.9,1.3,4,against=an,dy=-.15)
+scatter('oakF',230,o2*(c_>58)*(c_<106),.95,1.6,5.2,dy=-.2); scatter('pineF',300,o2*(c_>62)*(c_<108),.9,1.7,3.9,against=[('oakF',4)],dy=-.2)
+for k in range(5): scatter(f'rock{k}',12,lawn*(dw>1.5)*(c_<60)*(dp>2.4),.4,1.2,3,dy=-.18)
+E.ground_rocks()
+print({k:len(v) for k,v in P.items()})
+# ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
+n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)
+open(OUT+'/flow.bin','wb').write(np.stack([-np.sin(a)*13+128,np.cos(a)*13+128,np.sqrt(dep/3)*255,dep*0],-1).clip(0,255).astype(np.uint8).tobytes())
+ao=E.shade([('oak',4.5,.34),('willow',3.6,.34),('palm',1.2,.35),('palm_b',1.1,.35),('banan',1.1,.42),('banan_b',.9,.4),('tfern',1.0,.45),('tfern_b',.9,.42),('monst',.8,.5),('monst_b',.85,.5),('bushA',.8,.5),('bushB',.75,.5),('hibR',.8,.5),('hibO',.8,.5),('hibP',.8,.5),('birch',2.,.3),('cherry',4.2,.34),('pine',1.6,.4),('oakF',3.4,.5),('pineF',2.,.55),*[(f'rock{k}',.85,.55) for k in range(5)],('citrus',.7,.5),('potA',.55,.55),('potB',.6,.55),('barrow4',.8,.45),('lamp',.28,.5)],
+  [(6.25,16,2.6,.5),(6.25,13.6,2.6,.5),(9,.2,.8,.5),(12.6,-2.2,1.1,.5),(3,-1,1.9,.5),(2,8,1.2,.45),(4,39,.9,.4),(-7,-5,1.3,.4),(-2,-6,1.3,.4),(19.5,-3.2,2.8,.35),(20,6.1,1.4,.4)])
+rim=np.ones((1024,1024),np.float32); 
+b=lambda A:cv2.resize(A.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
+ao=ao*(1-.45*b(np.clip(1-np.abs(dw-.0)/.7,0,1)*(rD<29)*(~inw)))*(1-.38*b(gf(up.astype(np.float32),6)))*(1-.28*b(np.clip(1-din/.8,0,1)*gard*inw)); ao=np.clip(ao,.12,1)
+E.maps(ao,ws,T['wr'],wp); E.mesh(max_error=.05); E.write(); cv2.imwrite(OUT+'/leaf4.webp',cv2.imread(OUT+'/leaf4.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88]); open(OUT+'/extra.json','w').write('{}')

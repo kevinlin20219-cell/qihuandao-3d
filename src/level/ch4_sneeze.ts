@@ -4,15 +4,15 @@ import type { Ch4Play } from './chapter4_play';
 import type { XZ } from './ch4_layout';
 
 export class Sneeze {
-  g = new THREE.Group(); t = 0; private head = new THREE.Group(); private pollen: THREE.Mesh[] = []; private puff = 9; private big = 0;
+  g = new THREE.Group(); t = 0; head = new THREE.Group(); private pollen: THREE.Mesh[] = []; private puff = 9; private big = 0;
   /** 站在花上时脚的高度 */
   readonly top: number;
-  constructor(P: Ch4Play, at: XZ, private size: number, y = 0) {
+  constructor(P: Ch4Play, at: XZ, readonly size: number, y = 0) {
     const s = size, G = this.g; G.name = 'ch4_flower'; G.position.set(at[0], y, at[1]); P.root.add(G); this.top = y + 0.62 * s;
     P.mesh(new THREE.CylinderGeometry(0.16 * s, 0.24 * s, 0.4 * s, 8), P.std(0x4f8a3f), 0, 0.2 * s, 0, G); G.add(this.head); this.head.position.y = 0.36 * s;
     const pm = P.std(0xe88ab0, 0x5a1a34, 0.35), pg = new THREE.SphereGeometry(0.42 * s, 12, 8); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, o = P.mesh(pg, pm, Math.cos(a) * 0.62 * s, 0.06 * s, Math.sin(a) * 0.62 * s, this.head); o.scale.set(1, 0.34, 0.8); o.rotation.y = -a; }
     const c = P.mesh(new THREE.SphereGeometry(0.46 * s, 16, 10), P.std(0xf4d070, 0x6a4a10, 0.4), 0, 0.06 * s, 0, this.head); c.scale.y = 0.5;
-    const dot = P.glow(0xfff2b0); for (let i = 0; i < 10; i++) { const o = P.mesh(new THREE.SphereGeometry(0.06 * s, 6, 4), dot, 0, 0, 0, G); o.visible = false; this.pollen.push(o); }
+    const dot = P.glow(0xfff2b0); for (let i = 0; i < 10; i++) { const o = P.mesh(new THREE.SphereGeometry(0.06 * s, 6, 4), dot, 0, 0, 0, G); P.keep(o).visible = false; this.pollen.push(o); }
   }
   /** 放宽以后鼓得慢一些 */
   peak(easy: boolean) { return easy ? 3 : 2.4; }
