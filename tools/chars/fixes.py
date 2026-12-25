@@ -62,7 +62,7 @@ def straps(s,path,w,col,dark,sel,sides=(-1,1),mir=False,buck=(.36,),zc=.02,th=.0
             if fr[k]>.98: r[k]=fv[k]; continue
             if m.sum()>3: r[k]=np.percentile(rr[m],85)-drop
             if floor is not None:
-                t=np.linspace(.20,.07,131); d=floor.d(np.c_[np.sin(q)*t,0*t+y,zc+np.cos(q)*t]); h=np.nonzero(d<0)[0]; r[k]=np.nanmax([r[k],t[h[0]]+(.0046 if hug else .0015) if len(h) else np.nan,.08])
+                t=np.linspace(.20,.07,131); d=floor.d(np.c_[np.sin(q)*t,0*t+y,zc+np.cos(q)*t]); h=np.nonzero(d<0)[0]; r[k]=np.nanmax([r[k],t[h[0]]+(.0060 if hug else .0015) if len(h) else np.nan,.08])
         g=~np.isnan(r); r=np.interp(np.arange(n),np.nonzero(g)[0],r[g]); hi=np.convolve(np.pad(r,4,'edge'),np.ones(9)/9,'valid'); r=np.where(fr>.5,r,np.maximum(r,hi))+.0035*ss(A[0,1]-.075,A[0,1]-.030,A[:,1])*(1-ss(A[0,1]-.016,A[0,1]-.002,A[:,1])); r=np.convolve(np.pad(r,5,'reflect',reflect_type='odd'),np.ones(11)/11,'valid'); r=r+.0100*ss(42,54,A[:,0])*ss(96,74,A[:,0]); q=np.radians(A[:,0])*sg; P=np.c_[s.x0+np.sin(q)*r,A[:,1],zc+np.cos(q)*r]; N=np.c_[np.sin(q),0*q+.12,np.cos(q)]
         N[fr>.5]=N[fr>.5]+[0,.5,0]; T=cKDTree(P); ps=[]; w0=W(P); Wc=W if hug else lambda Q_,T=T,w0=w0:(lambda k:(w0[0][k],w0[1][k]))(T.query(np.asarray(Q_,float))[1])
         def rew(JI,JW,ids,v,w_,names,flip=False): # 带子底下的衣服跟带子走同一套权重，转肩膀时不会从带子边上咬出来
