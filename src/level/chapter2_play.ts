@@ -13,6 +13,7 @@ import { readChapter, writeChapter } from '../runtime/chapter_save';
 import { buildTracks, type Ch2Tracks, type ClueId } from './chapter2_tracks';
 import { Ch2Posts } from './ch2_posts';
 import { buildPoolRim } from './ch2_pool';
+import { Ch2World } from './ch2_world';
 import { triplanar, uvDensity, waterStain } from './ch2_envfix';
 import { buildRescueKit, type Ch2RescueKit, BRACE, LEVER, SENSE_EAST, SEG_END_X, SEGMENTS, STONE_Z, STONE_TOPS } from './chapter2_rescue_kit';
 import { CH2_SPAWN, CH2_WATER_Y, CH2_WALK } from './chapter2_shell';
@@ -341,17 +342,24 @@ export class Ch2Play {
   private setTubLevel(y: number) { this.tubLevel = y; if (this.tubWater) this.tubWater.position.y = y; }
   private artTex: THREE.Texture[] = []; private artGround: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
   private artDoor: { play(): void } | null = null; private artDoorAction: THREE.AnimationAction | null = null; private artDoorStop = 0; private artTumble: (() => void) | null = null;
+  private world: Ch2World | null = null;
   private disposed = false; private artObjs: THREE.Object3D[] = []; private artMixers: THREE.AnimationMixer[] = [];
   private async loadArt() {
     const q = new URLSearchParams(location.search), base = q.get('ch2art') ?? (window as any).__DEFAULT_MODELS?.ch2art;
     if (!base || base === '0' || q.has('gray')) return;
     const { loadGLB } = await import('../assets');
+    const hide = new THREE.MeshBasicMaterial({ visible: false }); this.mats.push(hide);
+    // 12-25 世界 2.0：连续河谷地形 + 草木石头 + 水 + 天空（全部自制）。加载好了才把灰盒的地面、矮坎、土坡变透明；碰撞一律不动
+    { const w = new Ch2World(base + 'w2/', { origin: this.g.ch2!.world(0, 0, 0), water: this.root.getObjectByName('ch2_water') as THREE.Mesh | undefined, foam: this.foamPts(), path: RAFT_PATH.map((v) => new THREE.Vector2(v.x, v.z)) });
+      try { if (await w.load()) { if (this.disposed) { w.dispose(); return; } this.world = w; this.root.add(w.group); const ids = new Set(CH2_WALK.map((r) => 'ch2_' + r.id));
+        this.root.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && (ids.has(c.name) || c.name === 'ch2_riverbed' || /^ch2_(berm|river_curb|pool_curb)_/.test(c.name))) { m.material = hide; m.castShadow = false; } }); this.applyWorldLook(); } }
+      catch (e) { console.error('第二章新地形加载失败', e); w.dispose(); } }
+    if (this.disposed) return;
     const ldG = (n: string) => loadGLB(base + n).then((m) => m, (e) => { console.error('第二章美术加载失败', n, e); return null; });
     const ld = (n: string) => ldG(n).then((m) => m?.scene ?? null);
     const [stoneM, sluiceM, dryM, soakM] = await Promise.all(['stones.wasm', 'sluice.wasm', 'floatwood_dry.wasm', 'floatwood_soaked.wasm'].map(ld));
     const [raftG, ttG] = await Promise.all([ldG('raft.wasm'), ldG('ttrow.wasm')]); const raftM = raftG?.scene ?? null;
     if (this.disposed) return;
-    const hide = new THREE.MeshBasicMaterial({ visible: false }); this.mats.push(hide);
     const prep = (o: THREE.Object3D) => { this.artObjs.push(o); o.traverse((c) => { if (/^COL_/.test(c.name)) c.visible = false; const m = c as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
     const skin = (target: THREE.Object3D, vis: THREE.Object3D) => { target.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) m.material = hide; }); target.add(vis); };
     const A: NonNullable<typeof this.art> = { stones: [], grayStones: [], seats: {} };
@@ -386,7 +394,7 @@ export class Ch2Play {
     }
     this.art = A; // 先让第一批（稳石升降、木筏座位）生效，再等第二批
     // ---- C12 第二批：大树 3 棵、远景 3 层、河岸岩石和倒木、实验小件（都只看不碰，放在可走区外或河边水里）----
-    const [t1, t2, t3, f1, f2, f3, rockM, logM, kitM] = await Promise.all(['tree1.wasm', 'tree2.wasm', 'tree3.wasm', 'far1.wasm', 'far2.wasm', 'far3.wasm', 'boulder.wasm', 'log.wasm', 'kit.wasm'].map(ldG));
+    const [rockM, kitM] = await Promise.all(['boulder.wasm', 'kit.wasm'].map(ldG));
     if (this.disposed) return;
     /** 按包围盒把模型摆好：高度缩到 h（或宽度缩到 w），底面贴 y，水平中心放到 (x,z) */
     const place = (o: THREE.Object3D, x: number, y: number, z: number, opt: { h?: number; w?: number; s?: number; ry?: number }) => {
@@ -396,30 +404,18 @@ export class Ch2Play {
       o.scale.multiplyScalar(k); o.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3());
       o.position.x += x - c.x; o.position.z += z - c.z; o.position.y += y - b2.min.y; this.root.add(o); return o;
     };
-    const anim = (g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] } | null, o: THREE.Object3D) => {
-      if (!g?.animations?.length) return; const mx = new THREE.AnimationMixer(o); for (const c of g.animations) mx.clipAction(c).play(); mx.update(Math.random() * 3); this.artMixers.push(mx);
-    };
-    // 大树：用户 11-15 定 3 棵。西岸营火北边、西岸上游、东岸，都在可走区外一点，树冠伸到路上
-    ([[t1, -26.5, 9, 0.6], [t2, 27, -4, 2.4], [t3, -28.5, -30, 4.2]] as const).forEach(([g, x, z, ry], i) => { if (g) { place(g.scene, x, -0.1, z, { h: 10 + i * 0.8, ry }); g.scene.name = 'ch2_art_tree_' + (i + 1); anim(g, g.scene); } });
-    // 远景：西、东、北三面各一层，离河 60–90 米，只当背景
-    // 12-19 环境评审：远景巨树太大、离石龟浅滩太近，被雾吃成半透明像「巨人幽灵」→ 推远、缩小、颜色往雾色靠（空气透视）
-    ([[f1, -95, -5, Math.PI / 2, 110, -2], [f2, 105, 10, -Math.PI / 2, 90, -4], [f3, 20, 120, Math.PI, 110, -2]] as const).forEach(([g, x, z, ry, w, y], i) => { if (g) { place(g.scene, x, y, z, { w, ry });
-      g.scene.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; const mm = (m.material as THREE.MeshStandardMaterial).clone(); mm.color.lerp(new THREE.Color(0xc8d2c2), 0.3); m.material = mm; this.artTexMats.push(mm); }); g.scene.name = 'ch2_art_far_' + (i + 1); anim(g, g.scene); } });
-    // 河岸岩石 / 倒木：放在河边水里（河是 x −6..6），不挡任何路
     this.boulder = rockM?.scene ?? null;
-    if (rockM) ([[-5.3, -31, 1.6, 0.3], [5.4, -17, 1.3, 1.9], [-5.4, 19, 1.5, 4.0], [5.3, 25, 1.8, 2.7], [5.5, -36, 1.2, 5.1]] as const).forEach(([x, z, sc, ry], i) => place(i ? rockM.scene.clone() : rockM.scene, x, CH2_WATER_Y - 0.35, z, { s: sc, ry }));
-    if (logM) ([[-4.8, 26, 3.2, 0.25], [4.9, -27, 2.8, -0.35]] as const).forEach(([x, z, sc, ry], i) => place(i ? logM.scene.clone() : logM.scene, x, CH2_WATER_Y - 0.12, z, { s: sc, ry }));
     // 实验小件：摆在试水槽北边岸上（三个样品、三槽、配重和练习圆石）
     if (kitM) place(kitM.scene, -11.2, 0, 13.2, { s: 1, ry: Math.PI / 2 });
     // ---- C12 第三批（0407/0409/0411，用户 11-16「先全部导入，不足先标记」）----
-    const [turtleG, bankG, bhG, reefG, rlogG] = await Promise.all(['turtle.wasm', 'bank.wasm', 'boathouse.wasm', 'reef.wasm', 'rlog.wasm'].map(ldG));
+    const [turtleG, bhG, reefG, rlogG] = await Promise.all(['turtle.wasm', 'boathouse.wasm', 'reef.wasm', 'rlog.wasm'].map(ldG));
     if (this.disposed) return;
     // 石龟 v085：挂在灰盒龟身上（跟着灰盒的害怕摇晃 / 平静下来），最长边缩到 7 米；夹石是模型里独立的 EXPERIMENT_detachable_surface，石头撬开时播 0–4 秒翻落
     if (turtleG) {
       const T = this.turtle, o = prep(turtleG.scene); o.updateMatrixWorld(true);
       const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), k = 7 / Math.max(sz.x, sz.z);
       o.scale.multiplyScalar(k); o.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(o), c = b2.getCenter(new THREE.Vector3());
-      o.position.set(-c.x, -T.body.position.y - b2.min.y + 0.05, -c.z); skin(T.body, o); T.stone.material = hide;
+      o.position.set(-c.x, -T.body.position.y - b2.min.y - 0.42, -c.z); skin(T.body, o); T.stone.material = hide;
       const mx = new THREE.AnimationMixer(o), idle = turtleG.animations.find((a) => /idle/i.test(a.name)), tumble = turtleG.animations.find((a) => /tumble/i.test(a.name));
       if (idle) mx.clipAction(idle).play();
       if (tumble) { const a = mx.clipAction(tumble); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; this.artTumble = () => { a.reset().play(); }; if (this.s.turtle) { a.play(); a.time = tumble.duration; mx.update(0); } }
@@ -433,21 +429,6 @@ export class Ch2Play {
         const openT = 24 / 24; this.artDoor = { play: () => { a.paused = false; a.time = 0; this.artDoorStop = openT; } }; this.artDoorAction = a;
         if (this.s.boathouse) { a.time = openT; mx.update(0); } }
     }
-    // 岸线 v001d：6 种变体，每段 4 米。只放在看得见的几段（营火边、过河处、码头、东岸），一整段连着时只留两头的端盖。
-    // 每段原来 100–190 个网格：不动的部分按材质合并成几块，减少绘制次数；风动的草还用原动画
-    if (bankG?.scenes?.length) {
-      const runs: [number, number, number, number, number][] = [ // [x, 起点z, 段数, 朝向(1=西岸 −1=东岸), 起始变体]
-        [-6, 18, 3, 1, 0], [-6, -14, 3, 1, 3], [6, -14, 3, -1, 1], [6, 2, 3, -1, 4], [-6, -30, 2, 1, 2], [6, -32, 2, -1, 5]];
-      let nSeg = 0;
-      for (const [x, z0, n, side, v0] of runs) for (let i = 0; i < n; i++) {
-        const vi = (v0 + i) % bankG.scenes.length, src = bankG.scenes[vi], o = src.clone(true);
-        o.traverse((c) => { if (/_CAP_L$/.test(c.name) && i > 0) c.visible = false; if (/_CAP_R$/.test(c.name) && i < n - 1) c.visible = false; });
-        o.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2; o.position.set(x, 0, z0 + side * 0 + (i + 0.5) * 4); prep(o); mergeStatic(o); this.root.add(o); nSeg++;
-        const clips = bankG.animations.filter((a) => a.name.endsWith(src.name.replace(/^VAR_bank/, '_')) || a.name.endsWith('_' + src.name.replace(/^VAR_bank_/, '')));
-        if (clips.length) { const mx = new THREE.AnimationMixer(o); for (const cl of clips) mx.clipAction(cl).play(); mx.update(Math.random() * 2); this.artMixers.push(mx); }
-      }
-      A.banks = nSeg;
-    }
     // 急流的 3 块礁石和倒木：0413 专用模型（礁石 1.7 m、倒木 3.6 m）；没有就暂用河岸岩石 / 倒木。碰撞和航线不动
     // 12-19 环境评审：礁石和石龟、土坡同一个橙褐色，糊在一起，可口令就是「看礁石在哪边」→ 冷灰湿石 + 水线下深色带
     let reefMat: THREE.MeshStandardMaterial | null = null;
@@ -455,93 +436,6 @@ export class Ch2Play {
     if (reefG) for (const r of this.rocks) { const v = prep(reefG.scene.clone()); v.scale.setScalar(1.15); v.rotation.set(0, Math.random() * 6, 0); v.position.set(0, -0.62, 0); if (reefMat) v.traverse((c) => { if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).material = reefMat!; }); skin(r, v); }
     else if (rockM) for (const r of this.rocks) { const v = prep(rockM.scene.clone()); v.scale.setScalar(2.1); v.rotation.set(0, Math.random() * 6, 0); v.position.set(0, -0.6, 0); skin(r, v); }
     if (rlogG) { const v = prep(rlogG.scene); v.rotation.set(0, 0, Math.PI / 2); v.position.set(0.3, 0, 0); skin(this.log, v); }
-    else if (logM) { const v = prep(logM.scene.clone()); v.scale.set(3.8, 2.4, 2.4); v.rotation.set(0, 0, Math.PI / 2); v.position.set(0.36, 0, 0); skin(this.log, v); }
-    // ---- 0413 / 0415：外缘草土坡、地面草土贴图、岸上草和花蕨灌木、三棵树下的中景 ----
-    const [landG, bushG, fernG, flowerG, g0, g1, g2] = await Promise.all(['landform.wasm', 'p_bush.wasm', 'p_fern.wasm', 'p_flower.wasm', 'gc/grass0.wasm', 'gc/grass1.wasm', 'gc/grass2.wasm'].map(ldG));
-    if (this.disposed) return;
-    // 外缘草土坡（单网格，章节局部坐标）：盖住 16 段外侧直墙；墙的碰撞保留，只把墙变透明
-    // 河边矮坎（灰盒蓝灰色）换成和土路接近的颜色，地面和岸线之间不再有一条灰边（碰撞不变）
-    { const done = new Set<THREE.Material>(); this.root.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && /^ch2_(river|pool)_curb_/.test(c.name) && !Array.isArray(m.material) && !done.has(m.material)) { done.add(m.material); (m.material as THREE.MeshStandardMaterial).color?.setHex(0x9c8566); } if (m.isMesh && /^ch2_river_curb_/.test(c.name) && new URLSearchParams(location.search).has('curb0')) m.visible = false; /* 0429 要的对比：?curb0 只藏矮坎外观，碰撞照旧 */ }); }
-    // 12-19 美术评审：河边矮坎是整章最大的灰盒面（纯色土黄斜块）→ 换成外缘土坡的草土贴图（三向投影，侧面不拉伸）
-    if (landG) { let lm: THREE.MeshStandardMaterial | null = null; landG.scene.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && !lm) lm = m.material as THREE.MeshStandardMaterial; });
-      if (lm) { const cm = (lm as THREE.MeshStandardMaterial).clone(); cm.color.multiplyScalar(0.92); triplanar(cm, 0.5); this.artTexMats.push(cm); this.root.traverse((c) => { if (/^ch2_river_curb_/.test(c.name)) (c as THREE.Mesh).material = cm; }); } }
-    if (landG) { const o = prep(landG.scene); o.name = 'ch2_art_landform'; this.root.add(o);
-      // 12-19 美术评审：陡坡上草地贴图拉成「毛毯」条纹 → 换成三向投影（密度按原 UV 估）
-      o.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; const mm = (m.material as THREE.MeshStandardMaterial).clone(); mm.color.multiply(new THREE.Color(0.82, 0.86, 0.7)); /* 环境评审：从橙色压到赭绿，不和石龟、礁石撞色 */ triplanar(mm, uvDensity(m.geometry, m.getWorldScale(new THREE.Vector3()).x)); m.material = mm; this.artTexMats.push(mm); }); this.root.traverse((c) => { if (c.name.startsWith('ch2_berm_')) (c as THREE.Mesh).material = hide; }); }
-    // 地面：每块可走区顶面换成「草地 / 土路」混合（黑白图：黑=土路，白=草），碰撞不变
-    try {
-      const tl = new THREE.TextureLoader(), lt = (n: string, srgb: boolean, rep2: boolean) => new Promise<THREE.Texture>((res, rej) => tl.load(base + 'gc/' + n, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep2) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; res(t); }, undefined, rej));
-      const [meadow, soil, meadowDk] = await Promise.all([lt('meadow_albedo_1024.png', true, true), lt('light_soil_albedo_512.png', true, true), lt('meadow_dark_1024.png', true, true)]);
-      const O = this.g.ch2!.world(0, 0, 0); this.artTex.push(meadow, soil, meadowDk);
-      // 0425 水面贴图：白沫（R 当权重）、细波纹法线（OpenGL +Y），都按线性数据读
-      if (this.waterU) { const W = this.waterU; Promise.all([lt('ch2_foam_mask_512.png', false, true), lt('ch2_ripple_normal_gl_512.png', false, true)]).then(([f, n]) => { if (this.disposed) { f.dispose(); n.dispose(); return; } this.artTex.push(f, n); W.uFoamT.value = f; W.uRipN.value = n; W.uHasT.value = 1; }, (e) => console.error('第二章水面贴图加载失败', e)); }
-      for (const [id, rect] of GROUND_RECTS) {
-        const mesh = this.root.getObjectByName('ch2_' + id) as THREE.Mesh | undefined; if (!mesh || Array.isArray(mesh.material)) continue;
-        const [mask, shade] = await Promise.all([lt(id + '.png', false, false), lt('shade/' + id + '.png', false, false)]); if (this.disposed) return; this.artTex.push(mask, shade); // 0429/0431：shade 0 浅草 / 255 深草
-        const gm = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0 }); this.mats.push(gm);
-        gm.onBeforeCompile = (sh) => {
-          Object.assign(sh.uniforms, { uMask: { value: mask }, uShade: { value: shade }, uMeadowDk: { value: meadowDk }, uMeadow: { value: meadow }, uSoil: { value: soil }, uRect: { value: new THREE.Vector4(...rect) }, uO: { value: new THREE.Vector2(O.x, O.z) } });
-          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW; uniform sampler2D uMask, uShade, uMeadowDk, uMeadow, uSoil; uniform vec4 uRect; uniform vec2 uO;')
-            .replace('#include <map_fragment>', `vec2 lp = vGW.xz - uO; vec2 mu = vec2((lp.x - uRect.x) / (uRect.y - uRect.x), (lp.y - uRect.z) / (uRect.w - uRect.z));
-              float w = texture2D(uMask, clamp(mu, 0.001, 0.999)).r; float shd = texture2D(uShade, clamp(mu, 0.001, 0.999)).r; vec3 md0 = mix(texture2D(uMeadow, lp / 7.0).rgb, texture2D(uMeadow, mat2(0.8, 0.6, -0.6, 0.8) * lp / 19.0).rgb, 0.45);
-              vec3 md = mix(md0, mix(texture2D(uMeadowDk, lp / 7.0 + 0.31).rgb, texture2D(uMeadowDk, mat2(0.8, 0.6, -0.6, 0.8) * lp / 19.0).rgb, 0.45), shd * 0.85), sl = texture2D(uSoil, lp / 3.5).rgb;
-              vec3 gcol = mix(sl, md, smoothstep(0.2, 0.8, w)); // 0425 新草土图按这个混合算的
-              // 水边湿土带：离河（|x|<6）或石龟池 2.5 米以内逐渐变深、变湿
-              float dRiver = (lp.y < 31.0 && lp.y > -42.0) ? abs(lp.x) - 6.0 : 99.0;
-              vec2 pq = max(vec2(34.0, 52.0) - lp, lp - vec2(44.0, 60.0)); float dPool = length(max(pq, 0.0)) + min(max(pq.x, pq.y), 0.0);
-              float wet = 1.0 - smoothstep(0.0, 2.5, min(dRiver, abs(dPool)));
-              gcol = mix(gcol, vec3(0.36, 0.3, 0.22), wet * 0.8);
-              diffuseColor.rgb *= gcol;`);
-        };
-        const orig = mesh.material; mesh.material = [orig, orig, gm, orig, orig, orig]; this.artGround.push([mesh, orig]);
-      }
-    } catch (e) { console.error('第二章地面贴图加载失败', e); }
-    // 植物：每种原型的每个子网格做一个实例化网格，按 16 米格子分块（看不见的格子整块不画）；风动用第一章的 _WIND_WEIGHT 着色器
-    try {
-      const { applyWind } = await import('../scene_manifest');
-      const plants = await (await fetch(base + 'gc/plants.json')).json() as { grass: number[][]; bush: number[][]; fern: number[][]; flower: number[][]; under: Record<string, number[][]> };
-      if (this.disposed) return;
-      const parts = (g: { scene: THREE.Object3D } | null) => { if (!g) return null; g.scene.updateMatrixWorld(true); const r: { geo: THREE.BufferGeometry; mat: THREE.Material | THREE.Material[]; m: THREE.Matrix4 }[] = []; g.scene.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) r.push({ geo: m.geometry, mat: m.material, m: m.matrixWorld.clone() }); }); this.artObjs.push(g.scene); return r; };
-      const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3();
-      let nInst = 0, nMesh = 0;
-      const plant = (pp: ReturnType<typeof parts>, list: number[][], name: string, shadow: boolean) => {
-        if (!pp || !list.length) return; const cells = new Map<string, number[][]>();
-        for (const it of list) { const k = Math.floor(it[0] / 16) + ',' + Math.floor(it[1] / 16); (cells.get(k) ?? cells.set(k, []).get(k)!).push(it); }
-        for (const cl of cells.values()) for (const p of pp) {
-          const im = new THREE.InstancedMesh(p.geo, p.mat, cl.length);
-          cl.forEach(([x, z, yaw, sc], i) => { q.setFromAxisAngle(up, yaw); M.compose(P.set(x, 0.005, z), q, S.set(sc, sc, sc)).multiply(p.m); im.setMatrixAt(i, M); });
-          im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = shadow; im.receiveShadow = true; im.name = 'ch2_art_' + name; this.root.add(im); this.artObjs.push(im); applyWind(im, 0.05); nMesh++;
-        }
-        nInst += list.length;
-      };
-      const gp = [parts(g0), parts(g1), parts(g2)];
-      for (let k = 0; k < 3; k++) plant(gp[k], plants.grass.filter((g) => g[0] === k).map((g) => g.slice(1)), 'grass' + k, false);
-      // 12-19 环境评审：深色蕨类和灌木像一个个黑洞、撒得太匀 → 颜色提亮往黄绿偏，数量减到约 2/3
-      const brighten = (ps: ReturnType<typeof parts>) => ps?.map((q) => { if (Array.isArray(q.mat)) return q; const mm = (q.mat as THREE.MeshStandardMaterial).clone(); mm.color.multiplyScalar(1.35).lerp(new THREE.Color(0x7c9a44), 0.25); this.artTexMats.push(mm); return { ...q, mat: mm }; }) ?? null;
-      const thin = <T,>(a: T[]) => a.filter((_, i) => i % 3 !== 2);
-      const bp = brighten(parts(bushG)), fp = brighten(parts(fernG)), lp2 = parts(flowerG);
-      plant(bp, thin([...plants.bush, ...plants.under.bush]), 'bush', true); plant(fp, thin([...plants.fern, ...plants.under.fern]), 'fern', false); plant(lp2, [...plants.flower, ...plants.under.flower], 'flower', false);
-      A.plants = { instances: nInst, meshes: nMesh };
-    } catch (e) { console.error('第二章植物加载失败', e); }
-    // ---- 0433：新增多种地被（三叶草、蕨、灌木、粉花、白花，703 株，叠加在原有草木上）、营火和火焰、木箱、木筏材料、试水槽、码头 ----
-    try {
-      const { applyWind } = await import('../scene_manifest');
-      const hab = await (await fetch(base + 'gc/habitat.json')).json() as number[][];
-      const hp = await Promise.all(['hab_clover_a', 'hab_clover_b', 'hab_fern', 'hab_bush', 'hab_pink_flower', 'hab_white_flower'].map((n) => ldG(n + '.wasm')));
-      if (this.disposed) return;
-      const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); let n = 0;
-      hp.forEach((g, k) => {
-        if (!g) return; const list = hab.filter((h) => h[0] === k); if (!list.length) return; g.scene.updateMatrixWorld(true); this.artObjs.push(g.scene);
-        const cells = new Map<string, number[][]>(); for (const it of list) { const key = Math.floor(it[1] / 16) + ',' + Math.floor(it[2] / 16); (cells.get(key) ?? cells.set(key, []).get(key)!).push(it); }
-        g.scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const pm = m.matrixWorld.clone();
-          for (const cl of cells.values()) { const im = new THREE.InstancedMesh(m.geometry, m.material, cl.length);
-            cl.forEach(([, x, z, yaw, sc], i) => { q.setFromAxisAngle(up, yaw); M.compose(P.set(x, 0.005, z), q, S.set(sc, sc, sc)).multiply(pm); im.setMatrixAt(i, M); });
-            im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.receiveShadow = true; im.castShadow = k === 3; im.name = 'ch2_art_hab'; this.root.add(im); this.artObjs.push(im); applyWind(im, 0.05); } });
-        n += list.length;
-      });
-      A.habitat = n;
-    } catch (e) { console.error('第二章新增地被加载失败', e); }
     {
       const [fireG, flameG, crateG, matsG, troughG, dockG, braceG, pracG, lvBaseG, lvPoleG, oarG] = await Promise.all(['props_campfire', 'props_flame', 'props_crate', 'props_raft_materials', 'props_trough', 'props_dock', 'brace', 'practice', 'lever_base', 'lever_pole', 'practice_oar'].map((n) => ldG(n + '.wasm')));
       if (this.disposed) return;
@@ -590,36 +484,9 @@ export class Ch2Play {
       { let poolStone = pracStone; if (!poolStone) this.boulder?.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && !poolStone) poolStone = m.material as THREE.Material; });
         if (poolStone) { this.poolRim = buildPoolRim(this.root, poolStone, this.boulder); this.root.traverse((c) => { if (/^ch2_pool_curb_/.test(c.name)) ((c as THREE.Mesh).material as THREE.Material).visible = false; }); } }
       A.posts.pool = !!this.poolRim;
-      // 12-19 美术评审：池里看得见一圈 35 cm 高的土色池壁（河面在 -0.35）→ 池子单独铺一块水面，抬到地面下 6 cm
-      { const rw = this.root.getObjectByName('ch2_water') as THREE.Mesh | undefined; if (rw) { const pw = new THREE.Mesh(new THREE.PlaneGeometry(10, 8), rw.material); pw.name = 'ch2_pool_water'; pw.rotation.x = -Math.PI / 2; pw.position.set(39, -0.06, 56); pw.renderOrder = rw.renderOrder; this.root.add(pw); this.artObjs.push(pw); } }
     }
     // ======= 12-19 环境评审的布景（只加外观；出口门柱加了碰撞）=======
     try {
-      const land = this.root.getObjectByName('ch2_art_landform');
-      const ray = new THREE.Raycaster(); const down = new THREE.Vector3(0, -1, 0);
-      const groundY = (x: number, z: number) => { if (!land) return null; ray.set(this.root.localToWorld(new THREE.Vector3(x, 30, z)), down); const h = ray.intersectObject(land, true)[0]; return h ? this.root.worldToLocal(h.point.clone()).y : null; };
-      const clone = (g: { scene: THREE.Object3D } | null) => g ? g.scene.clone() : null;
-      const R = (() => { let v = 7; return () => { v = (v * 16807) % 2147483647; return v / 2147483647; }; })();
-      // 外缘土坡：坡顶摆灌木，打断又直又齐的天际线（转角优先；用射线找坡面高度，没打到坡就不放）
-      if (bushG && land) {
-        const spots: [number, number][] = [[-23.5, 31.5], [-25.5, -41.5], [25.5, -41.5], [23.5, 15.5], [26.5, 44.5], [51.5, 44.5], [51.5, 69.5], [26.5, 69.5], [-25, 0], [-25, -20], [25, -20], [25, 2], [38, 78], [52, 56], [-14, 33]];
-        for (const [x, z] of spots) { const y = groundY(x, z); if (y === null || y < 0.4) continue; const o = clone(bushG)!; place(o, x, y - 0.15, z, { h: 1.0 + R() * 0.7, ry: R() * 6.28 }); this.artObjs.push(o); }
-      }
-      // 土坡在河口那头一刀切的竖直端面：大石头盖住 + 一丛灌木
-      if (rockM) { const o = clone(rockM)!; place(o, -6.5, -0.7, 30.5, { w: 3.2, ry: 0.8 }); this.artObjs.push(o); }
-      if (bushG) { const o = clone(bushG)!; place(o, -7.8, 0, 31.3, { h: 1.3, ry: 1.1 }); this.artObjs.push(o); }
-      // 东岸太空：一棵树当「对岸的目的地」，再加一堆石头
-      if (t2) { const o = clone(t2)!; place(o, 18, -0.1, 7, { h: 8, ry: 2.2 }); this.artObjs.push(o); }
-      if (rockM) for (const [x, z, w, ry] of [[13, 2, 1.4, 0.4], [15.5, 3.2, 0.9, 2.0], [14.2, 4.1, 0.6, 3.1]] as const) { const o = clone(rockM)!; place(o, x, -0.15, z, { w, ry }); this.artObjs.push(o); }
-      // 急流段两侧摆几块大石，水面上读得出「河道」（不加碰撞，木筏只在航线 ±1 m 里走）
-      if (rockM) { const L = this.pathLen(); for (let d = 22, side = 1; d < L - 4; d += 4.5, side = -side) { const p = this.pathAt(d, side * (4.2 + R() * 1.5)); const o = clone(rockM)!; place(o, p.x, CH2_WATER_Y - 0.45, p.z, { w: 1.2 + R() * 1.1, ry: R() * 6.28 }); if (reefMat) o.traverse((c) => { if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).material = reefMat!; }); this.artObjs.push(o); } } // 和礁石同一份冷灰湿石材质，不用橙色大石
-      // 礁石旁边各加一两块小石，读起来像「一片礁」（用礁石同一份冷灰材质）
-      if (reefG) for (const r of this.rocks) for (let k = 0; k < 2; k++) { const a = R() * 6.28, d = 0.9 + R() * 0.4; const o = prep(reefG.scene.clone()); o.scale.setScalar(0.35 + R() * 0.2); o.position.set(r.position.x + Math.cos(a) * d, CH2_WATER_Y - 0.35, r.position.z + Math.sin(a) * d); o.rotation.y = R() * 6.28; if (reefMat) o.traverse((c) => { if ((c as THREE.Mesh).isMesh) (c as THREE.Mesh).material = reefMat!; }); this.root.add(o); this.artObjs.push(o); }
-      // 石龟背后两丛灌木做衬底（避开北边 37.5–40.5 的门口）
-      if (bushG) for (const [x, z] of [[33, 62.5], [45, 62]] as const) { const o = clone(bushG)!; place(o, x, 0, z, { h: 1.4, ry: R() * 6.28 }); this.artObjs.push(o); }
-      // 出口：两棵树当门框 + 木门架 + 「灯塔 →」门牌 + 一盏灯。门柱加碰撞（路中间 4.8 m 宽照常走）
-      if (t3) { const o = clone(t3)!; place(o, 34.5, -0.1, 74.5, { h: 8, ry: 0.5 }); this.artObjs.push(o); }
-      if (t1) { const o = clone(t1)!; place(o, 45.5, -0.1, 74, { h: 9, ry: 2.6 }); this.artObjs.push(o); }
       { const gate = new THREE.Group(); gate.name = 'ch2_exit_gate'; const wood = this.posts?.wood ?? this.std(0x7a5a3a);
         const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material) => { const o = this.mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = true; gate.add(o); return o; };
         for (const x of [37.6, 42.4]) { box(0.25, 3.2, 0.25, x, 1.6, 74, wood); this.cols.push(this.g.ph.box(this.W(V(x, 74), 1.6), { x: 0.25, y: 3.2, z: 0.25 })); }
@@ -632,7 +499,7 @@ export class Ch2Play {
         const lamp = this.mesh(new THREE.SphereGeometry(0.14, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd98a })); lamp.position.set(40, 2.75, 73.75); gate.add(lamp);
         this.root.add(gate); }
     } catch (e) { console.error('第二章布景失败', e); }
-    (window as any).__qhd.ch2art = { habitat: A.habitat ?? 0, props: A.props ?? 0, posts: A.posts, plants: A.plants, landform: !!landG, ground: this.artGround.length, reef: !!reefG, banks: A.banks ?? 0, turtle: !!turtleG, boathouse: !!bhG, trees: [t1, t2, t3].filter(Boolean).length, far: [f1, f2, f3].filter(Boolean).length, rocks: !!rockM, logs: !!logM, kit: !!kitM, stones: A.stones.length, sluice: !!sluiceM, raft: !!raftM, seats: Object.keys(A.seats), floatwood: !!dryM && !!soakM };
+    (window as any).__qhd.ch2art = { world: this.world?.info ?? null, props: A.props ?? 0, posts: A.posts, reef: !!reefG, turtle: !!turtleG, boathouse: !!bhG, rocks: !!rockM, kit: !!kitM, stones: A.stones.length, sluice: !!sluiceM, raft: !!raftM, seats: Object.keys(A.seats), floatwood: !!dryM && !!soakM };
   }
   private updateArt(dt = 0) {
     for (const mx of this.artMixers) mx.update(dt);
@@ -667,7 +534,23 @@ export class Ch2Play {
     for (const [l, i] of lights) l.intensity = (l as THREE.HemisphereLight).isHemisphereLight || (l as THREE.AmbientLight).isAmbientLight ? i * 0.72 : (l as THREE.DirectionalLight).castShadow ? i * 1.08 : i * 0.8; // 环境光少一点、太阳略强 → 阴影更深、更立体
     if (f) { f.color.setHex(0xc8d2c2); f.near = 32; f.far = 120; } // 远处一层偏青的薄雾，远景往后退
   }
+  /** 世界 2.0 的光：太阳抬高到约 40°、颜色从橙调回暖白；收掉第一章的浮岛背景和满屏光晕。离开第二章时全部还原 */
+  private worldLook: (() => void) | null = null; private sunV = new THREE.Vector3(-26, 25, -15);
+  private applyWorldLook() {
+    const q = (window as any).__qhd; if (!q?.renderer || this.worldLook) return; const sc = q.scene as THREE.Scene, r = q.renderer as THREE.WebGLRenderer, f = sc.fog as THREE.Fog | null, un: (() => void)[] = [];
+    const bd = sc.getObjectByName('backdrop'); if (bd) { const v = bd.visible; bd.visible = false; un.push(() => { bd.visible = v; }); }
+    const G = (window as any).__qhdSunGlow as { value: number } | undefined; if (G) { const v = G.value; G.value = Math.min(v, 0.16); un.push(() => { G.value = v; }); }
+    for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.0; b.strength = 0.3; un.push(() => { b.threshold = a; b.strength = c; }); } // 泛光只留给太阳反光和白沫，天空不再把画面冲白
+    const so = q.sunOff; q.sunOff = this.sunV.toArray(); un.push(() => { q.sunOff = so; });
+    sc.traverse((o) => { const l = o as THREE.DirectionalLight; if (l.isDirectionalLight && l.castShadow) { const c = l.color.getHex(), i = l.intensity; l.color.setHex(0xffd9a0); l.intensity = 4.4; un.push(() => { l.color.setHex(c); l.intensity = i; }); } });
+    // 道具（Codex 的 PBR 模型）背光面原来几乎全黑：第二章把半球天光加亮；新地形草木自己算环境光，不受这盏灯影响
+    sc.traverse((o) => { const l = o as THREE.HemisphereLight; if (l.isHemisphereLight) { const c = l.color.getHex(), gc = l.groundColor.getHex(), i = l.intensity; l.color.setHex(0xcfe4f5); l.groundColor.setHex(0x7d7a52); l.intensity = 1.25; un.push(() => { l.color.setHex(c); l.groundColor.setHex(gc); l.intensity = i; }); } });
+    if (f) { f.color.setRGB(0.62, 0.76, 0.78); f.near = 45; f.far = 380; }
+    const e = r.toneMappingExposure; r.toneMappingExposure = 1.12; un.push(() => { r.toneMappingExposure = e; });
+    this.worldLook = () => { for (const u of un.reverse()) u(); this.worldLook = null; };
+  }
   private restoreLook() {
+    this.worldLook?.();
     const L = this.lookSaved, q = (window as any).__qhd; if (!L || !q?.renderer) return;
     q.renderer.toneMappingExposure = L.exp; for (const [l, i] of L.lights) l.intensity = i;
     const f = q.scene.fog as THREE.Fog | null; if (f && L.fog) { f.color.setHex(L.fog[0]); f.near = L.fog[1]; f.far = L.fog[2]; }
@@ -675,14 +558,19 @@ export class Ch2Play {
   }
   /** 水面：顺流（往 +z）流动的细波纹、河中间深两边浅、稳石 / 礁石 / 倒木四周和急流段一圈白沫。只改河面材质，不碰玩法 */
   private waterU: { uT: { value: number }; uFoamT: { value: THREE.Texture }; uRipN: { value: THREE.Texture }; uHasT: { value: number } } | null = null;
-  private buildWater() {
-    const w = this.root.getObjectByName('ch2_water') as THREE.Mesh | undefined; if (!w || new URLSearchParams(location.search).has('ch2water0')) return;
-    const m = w.material as THREE.MeshStandardMaterial, O = this.g.ch2!.world(0, 0, 0);
+  private foamPts() {
     const pts: THREE.Vector3[] = [];
     for (const seg of SEGMENTS) for (const x of seg) pts.push(new THREE.Vector3(x, STONE_Z, 0.55)); // 稳石白沫 0.75→0.55：读成一颗颗水下石头，不像一道堰
     for (const r of this.rocks) pts.push(new THREE.Vector3(r.position.x, r.position.z, 1.7)); // 12-19 环境评审：礁石白沫半径 1.3→1.7，一眼找到
     if (this.log) pts.push(new THREE.Vector3(this.log.position.x, this.log.position.z, 2.0));
     for (let d = RAPID_D - 4; d <= RAPID_D + 4; d += 2) { const p = this.pathAt(d, 0); pts.push(new THREE.Vector3(p.x, p.z, 2.4)); }
+    return pts;
+  }
+  private buildWater() {
+    { const q = new URLSearchParams(location.search), b = q.get('ch2art') ?? (window as any).__DEFAULT_MODELS?.ch2art; if (b && b !== '0' && !q.has('gray')) return; } // 有美术时水面由 ch2_world 负责
+    const w = this.root.getObjectByName('ch2_water') as THREE.Mesh | undefined; if (!w || new URLSearchParams(location.search).has('ch2water0')) return;
+    const m = w.material as THREE.MeshStandardMaterial, O = this.g.ch2!.world(0, 0, 0);
+    const pts = this.foamPts();
     const N = 24; while (pts.length < N) pts.push(new THREE.Vector3(9999, 9999, 0.01)); pts.length = N;
     const ph = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); ph.needsUpdate = true; this.artTex.push(ph);
     const U = { uT: { value: 0 }, uFoamT: { value: ph as THREE.Texture }, uRipN: { value: ph as THREE.Texture }, uHasT: { value: 0 } }; this.waterU = U;
@@ -721,6 +609,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
 
   update(dt: number, t: number, camYaw: number) {
     if (this.waterU) this.waterU.uT.value += dt;
+    if (this.world) this.world.update(dt, (window as any).__qhd.camera, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y);
     this.updateArt(dt); this.refreshBag();
     const g = this.g, inp = g.input, lead = g.leader, s = this.s;
     g.ch2Time += dt;
@@ -1434,6 +1323,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     this.disposed = true;
     this.restoreLook();
     { this.g.ui.bag([]); const el = document.getElementById('bag'); if (el) el.style.bottom = '20px'; }
+    if (this.world) { this.world.dispose(); this.world = null; }
     if (this.posts) { this.posts.dispose(); this.posts = null; }
     for (const t of this.slotTex) t.dispose(); this.slotTex = []; for (const m of this.artTexMats) m.dispose(); this.artTexMats = [];
     if (this.poolRim) { this.poolRim.dispose(); this.poolRim = null; }

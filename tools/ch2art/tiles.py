@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""手绘感贴图：det0.png（R草 G土 B岩 的明度细节，可平铺）、det1.png（R卵石 G大块斑驳 B水面高度）、leaf.png（植被图集 2048²）"""
+import numpy as np, cv2, os
+from scipy.ndimage import gaussian_filter as gf
+from scipy.spatial import cKDTree
+OUT=os.environ.get('OUT','/home/claude/w'); N=2048; R=np.random.default_rng(3)
+def pn(per,seed,oct=4,g=.55,n=N):
+  r=np.random.default_rng(seed); o=np.zeros((n,n),np.float32); a=1;t=0
+  for k in range(oct):
+    m=per*2**k; q=r.random((m,m)).astype(np.float32)*2-1; q=np.pad(q,3,mode='wrap'); s=n/m
+    M=np.float32([[s,0,-3*s+s/2],[0,s,-3*s+s/2]]); o+=a*cv2.warpAffine(q,M,(n,n),flags=cv2.INTER_CUBIC); t+=a; a*=g
+  return o/t*1.5
+SH=4; F=1<<SH
+def wrap_poly(img,pts,val):
+  x0,y0=pts.min(0); x1,y1=pts.max(0)
+  for dx in ([0]+([N] if x0<0 else [])+([-N] if x1>=N else [])):
+    for dy in ([0]+([N] if y0<0 else [])+([-N] if y1>=N else [])):
+      cv2.fillPoly(img,[((pts+(dx,dy))*F).astype(np.int32)],float(val),cv2.LINE_AA,SH)
+# ---------- 草 ----------
+g=np.full((N,N),.20,np.float32)+.05*pn(8,1)
+base=pn(3,2,3)
+for L in range(5):
+  cnt=[2600,2600,2400,1900,1100][L]; lum=[.28,.40,.52,.66,.80][L]
+  for _ in range(cnt):
+    x,y=R.random(2)*N; a=R.normal(-1.2+1.1*base[int(y),int(x)],.75); l=R.uniform(70,190)*(1-.08*L); w=R.uniform(6,12)*(1+.05*L); c=R.uniform(-.5,.5)
+    t=np.linspace(0,1,6); aa=a+c*t; px=x+np.cumsum(np.cos(aa))*l/6; py=y+np.cumsum(np.sin(aa))*l/6; nx,ny=-np.sin(aa),np.cos(aa); ww=w*(1-t**1.6)*.5
+    P=np.concatenate([np.stack([px+nx*ww,py+ny*ww],1),np.stack([px-nx*ww,py-ny*ww],1)[::-1]]); v=lum+R.normal(0,.055)
+    wrap_poly(g,P,v); P2=np.concatenate([np.stack([px,py],1),np.stack([px-nx*ww,py-ny*ww],1)[::-1]]); wrap_poly(g,P2,v*.86)
+g=np.clip(g*(1+.10*pn(4,9,3)),0,1)
+# ---------- 点阵石头 ----------
+def stones(img,hmap,n,rmin,rmax,lo,hi,seed,md):
+  r=np.random.default_rng(seed); pts=[]; tree=None; out=0
+  yy,xx=np.mgrid[0:N,0:N]
+  for k in range(n):
+    x,y=r.random(2)*N; rad=rmin+(rmax-rmin)*r.random()**2.4
+    if any((min(abs(x-a),N-abs(x-a))**2+min(abs(y-b),N-abs(y-b))**2)<((rad+c)*md)**2 for a,b,c in pts[-900:]): continue
+    pts.append((x,y,rad)); th=r.random()*6.28; el=r.uniform(.62,.95); q=int(rad*1.35)+2; v=r.uniform(lo,hi); ph=r.random(4)*6.28
+    v_,u_=np.mgrid[-q:q+1,-q:q+1].astype(np.float32); c,s=np.cos(th),np.sin(th); a=(u_*c+v_*s)/rad; b=(-u_*s+v_*c)/(rad*el); an=np.arctan2(b,a); d=np.hypot(a,b)*(1+.09*np.sin(2*an+ph[0])+.06*np.sin(3*an+ph[1]))
+    z=np.sqrt(np.clip(1-d**2.6,0,1)); gy,gx=np.gradient(z*rad*.55); li=np.clip((-gx*-.5-gy*-.62+.62)/np.sqrt(gx*gx+gy*gy+1),0,1.2); al=np.clip((1-d)*rad*.55,0,1); sh=np.clip((1.22-np.hypot(a-.12*0-(u_*0+.10),b-.14))/.3,0,1)*.5
+    ix=(int(x)+np.arange(-q,q+1))%N; iy=(int(y)+np.arange(-q,q+1))%N; I=np.ix_(iy,ix)
+    img[I]=img[I]*(1-sh*(1-al))*(1-al)+al*v*(.42+.78*li); out+=1
+  return out
+sx=.56+.12*pn(5,21,5)+.05*pn(40,22,3); 
+for _ in range(900): # 草屑
+  x,y=R.random(2)*N; a=R.random()*6.28; l=R.uniform(14,46); w=R.uniform(1.5,3); d=np.array([np.cos(a),np.sin(a)]); n_=np.array([-d[1],d[0]]); p=np.array([x,y]); wrap_poly(sx,np.array([p,p+d*l*.5+n_*w,p+d*l,p+d*l*.5-n_*w]),R.uniform(.35,.85))
+cr=np.abs(pn(7,23,4,.6)); sx*=1-.35*np.exp(-(cr/.035)**2); stones(sx,None,520,7,34,.62,.95,24,1.15); soil=np.clip(sx,0,1)
+pb=np.full((N,N),.22,np.float32)+.05*pn(30,31,3); print('peb',stones(pb,None,9000,16,92,.55,.98,32,.92)); 
+pb=np.clip(pb*(1+.12*pn(3,33,3)+.06*pn(60,34,2)),0,1)
+# ---------- 岩：大切面 + 裂缝 + 颗粒 ----------
+def facets(k,seed):
+  r=np.random.default_rng(seed); p=r.random((k,2))*N; Q=np.concatenate([p+(a,b) for a in(-N,0,N) for b in(-N,0,N)]); wx,wy=pn(6,seed+1,3)*70,pn(6,seed+2,3)*70
+  yy,xx=np.mgrid[0:N,0:N]; d,i=cKDTree(Q).query(np.stack([(xx+wx).ravel(),(yy*1.7+wy).ravel()/1.7*1.0],1),k=2,workers=-1); i=i%k
+  nrm=r.normal(0,.5,(k,2)); val=.60+.22*(nrm[:,0]*-.6+nrm[:,1]*-.75); e=(d[:,1]-d[:,0]).reshape(N,N); return val[i[:,0]].reshape(N,N).astype(np.float32),e.astype(np.float32)
+v1,e1=facets(38,41); v2,e2=facets(240,51); rk=.62*v1+.38*v2; rk*=1-.42*np.exp(-(e1/9)**2)-.16*np.exp(-(e2/5)**2); rk+=.10*np.exp(-((e1-20)/9)**2)
+rk=np.clip(rk*(1+.16*pn(5,61,5)+.10*pn(90,62,2)),0,1)
+S=lambda a:cv2.resize(a.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA); u8=lambda a:np.clip(a*255+.5,0,255).astype(np.uint8)
+wat=.5+.5*np.clip(pn(5,71,4,.5),-1,1); mac=.5+.5*np.clip(pn(3,81,5,.55),-1,1)
+cv2.imwrite(OUT+'/det0.png',u8(np.stack([S(rk),S(soil),S(g)],-1))); cv2.imwrite(OUT+'/det1.png',u8(np.stack([S(wat),S(mac),S(pb)],-1)))
+# ================= 叶片图集 =================
+A=2048; im=np.zeros((A,A,3),np.float32); al=np.zeros((A,A),np.float32); CL=512
+hexc=lambda h:np.array([int(h[i:i+2],16) for i in(1,3,5)],np.float32)/255
+def poly(P,col,ox=0,oy=0,a=1.):
+  global im,al
+  P=(np.asarray(P)+(ox,oy)); q=(P*F).astype(np.int32); x0,y0=np.maximum(np.floor(P.min(0)).astype(int)-1,0); x1,y1=np.minimum(np.ceil(P.max(0)).astype(int)+2,A)
+  if x1<=x0 or y1<=y0: return
+  m=np.zeros((y1-y0,x1-x0),np.uint8); cv2.fillPoly(m,[q-np.array([x0*F,y0*F])],255,cv2.LINE_AA,SH); m=m.astype(np.float32)/255*a
+  im[y0:y1,x0:x1]=im[y0:y1,x0:x1]*(1-m[...,None])+m[...,None]*np.asarray(col,np.float32); al[y0:y1,x0:x1]=np.maximum(al[y0:y1,x0:x1],m)
+def leaf(x,y,a,l,w,col,ox,oy,bend=.2,rib=True,tip=1.5):
+  t=np.linspace(0,1,9); aa=a+bend*(t-.5); px=x+np.concatenate([[0],np.cumsum(np.cos(aa[:-1]))])*l/8; py=y+np.concatenate([[0],np.cumsum(np.sin(aa[:-1]))])*l/8; nx,ny=-np.sin(aa),np.cos(aa); ww=w*.5*np.sin(np.pi*np.clip(t,.0,1)**(1/tip))**.8; ww[0]=ww[-1]=0
+  l1=np.stack([px+nx*ww,py+ny*ww],1); l2=np.stack([px-nx*ww,py-ny*ww],1); c=np.stack([px,py],1); col=np.array(col)
+  up=1 if ny.mean()<0 else -1
+  poly(np.concatenate([l1,c[::-1]]),np.clip(col*(1.14 if up>0 else .84),0,1),ox,oy); poly(np.concatenate([l2,c[::-1]]),np.clip(col*(.84 if up>0 else 1.14),0,1),ox,oy)
+  if rib: poly(np.concatenate([c+np.stack([nx,ny],1)*w*.028,(c-np.stack([nx,ny],1)*w*.028)[::-1]]),np.clip(col*1.35+.05,0,1),ox,oy,.8)
+def cluster(cx,cy,n,rad,ll,lw,cols,seed,droop=0,rough=.25,back=170):
+  """一团叶子：外圈往外伸，先画暗的里层再画亮的外层"""
+  r=np.random.default_rng(seed); ox,oy=cx*CL,cy*CL; c0=CL/2
+  for L in range(4):
+    k=[.52,.72,.92,1.12][L]; m=int(n*[.34,.28,.24,.14][L])
+    for _ in range(m):
+      th=r.random()*6.283; rr=rad*np.sqrt(r.random())*[1,.95,.85,.7][L]*(1+rough*np.sin(3*th+seed)*.5); x,y=c0+rr*np.cos(th),c0+rr*np.sin(th)*.92; a=th+r.normal(0,.7)+droop*.5; l=r.uniform(*ll); w=r.uniform(*lw)
+      m2=.82+.36*(1-(y/CL)); c=hexc(cols[r.integers(len(cols))])*k*m2*r.uniform(.9,1.1)
+      ex=x+np.cos(a)*l; ey=y+np.sin(a)*l
+      if min(ex,ey)<8 or max(ex,ey)>CL-8: continue
+      leaf(x,y,a,l,w,c,ox,oy,bend=r.uniform(-.5,.5))
+OAK=['#7fa03a','#8fae42','#6d9234','#9dba4c']; BIR=['#a3b84a','#b7c655','#8fae44','#c4c75c']; BU=['#5f8a3a','#6f9a42','#527d36','#83a84a']
+cluster(0,0,230,185,(46,78),(24,38),OAK,1); cluster(1,0,190,180,(50,84),(26,40),OAK,2,rough=.6); cluster(2,0,300,190,(26,44),(20,30),BIR,3,rough=.6); cluster(1,1,230,185,(40,66),(26,38),BU,5)
+# 松枝：先铺一层实心暗底（缩小后不会断），再盖三层针叶
+r=np.random.default_rng(7); ox,oy=3*CL,0
+t=np.linspace(0,1,40); hw=(206*np.sin(np.pi*np.clip(t*.86+.10,0,1))**.62)*(1-.42*t); jag=1-.13*(np.arange(40)%2); px=14+t*470
+poly(np.concatenate([np.stack([px,256-hw*jag],1),np.stack([px,256+hw*jag],1)[::-1]]),hexc('#2c4f36')*.8,ox,oy)
+for L in range(4):
+  for k in range(300):
+    q=r.random(); x=14+q*440; sgn=1 if r.random()<.5 else -1; h0=np.interp(q,t,hw); y0=256+sgn*h0*r.uniform(0,.72)*(1 if L<3 else .5); a=sgn*(1.0-.45*q)+r.normal(0,.2); l=r.uniform(52,96)*(1-.35*q); c=hexc(['#335c3c','#427048','#558452','#6c9a5c'][L])*r.uniform(.85,1.12)
+    ex=x+np.cos(a)*l; ey=y0+np.sin(a)*l
+    if ex>504 or ey<8 or ey>504: continue
+    leaf(x,y0,a,l,r.uniform(9,15),c,ox,oy,bend=-sgn*.3,rib=False,tip=1.1)
+poly([(6,251),(300,254),(300,258),(6,262)],hexc('#5b4632'),ox,oy)
+# 柳条：竖挂，占 (0,1)-(0,2) 两格
+ox,oy=0,CL; r=np.random.default_rng(8)
+for s in range(9):
+  x0=60+s*49+r.uniform(-12,12); ph=r.random()*6.28; ln=r.uniform(720,1000)
+  for L in range(2):
+    for k in range(64):
+      t=r.random()**.9; y=8+t*ln; x=x0+18*np.sin(t*3+ph); sgn=1 if r.random()<.5 else -1; c=hexc(['#8fa845','#a4ba52','#7a9a3e'][r.integers(3)])*(.72+.34*L)*(1.05-.2*t); leaf(np.clip(x,24,488),y,np.pi/2+sgn*r.uniform(.25,.62),min(r.uniform(52,88),1016-y),r.uniform(11,16),c,ox,oy,bend=-sgn*.4,rib=L>0)
+  for t in np.linspace(0,.96,24): x=x0+18*np.sin(t*3+ph); y=8+t*ln; poly([(x-2,y),(x+2,y),(x+2+.7*np.cos(t*3+ph),y+ln/24+1),(x-2+.7*np.cos(t*3+ph),y+ln/24+1)],hexc('#8a8a45'),ox,oy)
+# 蕨叶 (2,1)：从下往上
+ox,oy=2*CL,CL; r=np.random.default_rng(9)
+for k in range(30):
+  t=k/30; y=500-t*470; hw=(150*np.sin(np.pi*min(1,t*.92+.12))**.8)*(1-t*.25); 
+  for sg in(-1,1): c=hexc(['#6f9a3c','#83ab45','#5f8a36'][k%3])*(.82+.3*t); leaf(256,y,-np.pi/2+sg*(1.22-.35*t),hw+14,26*(1-.55*t)+4,c,ox,oy,bend=-sg*.5)
+poly([(252,508),(260,508),(258,24),(254,24)],hexc('#8a9a4a'),ox,oy)
+# 开花灌木 (3,1)
+cluster(3,1,170,185,(36,58),(24,34),BU,11); r=np.random.default_rng(12); ox,oy=3*CL,CL
+def bloom(x,y,rad,n,cp,cc,ox,oy,w=.62,ph=0,dark=.86):
+  for k in range(n):
+    a=ph+k*6.283/n; c=hexc(cp)*(1. if k%2 else dark); leaf(x+np.cos(a)*rad*.12,y+np.sin(a)*rad*.12,a,rad*.9,rad*w,c,ox,oy,bend=0,rib=False,tip=1.9)
+  th=np.linspace(0,6.283,18); poly(np.stack([x+np.cos(th)*rad*.26,y+np.sin(th)*rad*.26],1),hexc(cc),ox,oy); poly(np.stack([x-rad*.05+np.cos(th)*rad*.15,y-rad*.06+np.sin(th)*rad*.15],1),np.clip(hexc(cc)*1.25,0,1),ox,oy)
+for _ in range(44):
+  th=r.random()*6.28; q=165*np.sqrt(r.random()); bloom(256+q*np.cos(th),256+q*np.sin(th),r.uniform(24,34),5,['#f4d9e4','#f0c3d6','#fbeef2'][r.integers(3)],'#e7b04a',ox,oy,ph=r.random()*6)
+# 睡莲叶 (2,2)、莲花 (1,2)
+ox,oy=2*CL,2*CL; th=np.linspace(.22,6.06,60); rr=236*(1+.015*np.sin(9*th)); P=np.concatenate([[[256,256]],np.stack([256+rr*np.cos(th),256+rr*np.sin(th)],1)]); poly(P,hexc('#5d8a45'),ox,oy); P2=(P-256)*.93+256; poly(P2,hexc('#78a552'),ox,oy)
+for a in np.linspace(.4,5.9,13): poly([(256,253),(256+215*np.cos(a-.012),256+215*np.sin(a-.012)),(256+215*np.cos(a+.012),256+215*np.sin(a+.012))],hexc('#a3c46d'),ox,oy,.85)
+ox,oy=CL,2*CL
+for n_,rad,c in((9,235,'#e9a9c4'),(8,185,'#f4c6d8'),(7,130,'#fbe4ec')): bloom(256,256,rad,n_,c,'#f2c24b',ox,oy,w=.5,ph=n_,dark=.9)
+# 花头 (0..3,3)
+bloom(256,256,236,13,'#fdfbf3','#f0b52e',0,3*CL,w=.3,dark=.92); bloom(256,256,232,7,'#fbd44a','#e08e22',CL,3*CL,w=.66,dark=.9); bloom(256,256,232,6,'#a983d6','#f3e27a',2*CL,3*CL,w=.62,dark=.86); bloom(256,256,232,5,'#6fa4e6','#fbf3c0',3*CL,3*CL,w=.8,dark=.88)
+# 树皮 (3,2) 左半=棕树皮 右半=白桦
+ox,oy=3*CL,2*CL; bx=np.tile(np.linspace(0,1,256),(512,1)); nb=cv2.resize(pn(8,91,4,n=512),(256,512)); st=np.sin((bx*9+nb*.9)*6.283)*.5+.5; c1=hexc('#6b4f37'); c2=hexc('#a98563'); f_=np.clip(st**1.5*.8+.18*nb+.1,0,1)[...,None]; im[oy:oy+512,ox:ox+256]=c1*(1-f_)*.8+c2*f_; al[oy:oy+512,ox:ox+512]=1
+wb=np.ones((512,256,3),np.float32)*hexc('#e6ddcb')*(1+.06*cv2.resize(pn(5,92,4,n=512),(256,512)))[...,None]
+r=np.random.default_rng(13)
+for _ in range(46): x,y=r.random(2)*(256,512); w=r.uniform(14,70); cv2.ellipse(wb,(int(x),int(y)),(int(w),int(r.uniform(2,6))),r.uniform(-6,6),0,360,(.30,.27,.24),-1,cv2.LINE_AA)
+im[oy:oy+512,ox+256:ox+512]=wb
+# 色块：借 (0,3) 右下角 64px，8 格
+SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a']; 
+for k,c in enumerate(SW): im[A-32:A,k*32:(k+1)*32]=hexc(c); al[A-32:A,k*32:(k+1)*32]=1
+# 透明处填邻近颜色，避免缩小后发黑边
+f=im.copy(); a=al.copy()[...,None]
+for s in(2,4,8,16,40): w=cv2.GaussianBlur(al,(0,0),s)[...,None]+1e-5; b=cv2.GaussianBlur(im*al[...,None],(0,0),s)/w; f=np.where(a>.02,f,b); a=np.maximum(a,(w>.02)*1.)
+out=np.concatenate([np.clip(f,0,1)[...,::-1],al[...,None]],-1); cv2.imwrite(OUT+'/leaf.png',(out*255+.5).astype(np.uint8))
+prev=np.clip(f*al[...,None]+(1-al[...,None])*np.array([.55,.6,.65]),0,1); cv2.imwrite(OUT+'/leaf_prev.jpg',cv2.resize((prev[...,::-1]*255).astype(np.uint8),(1100,1100),interpolation=cv2.INTER_AREA))
+d=[cv2.imread(OUT+'/det0.png')[...,k] for k in(2,1,0)]+[cv2.imread(OUT+'/det1.png')[...,k] for k in(2,1,0)]; cv2.imwrite(OUT+'/det_prev.jpg',cv2.resize(np.vstack([np.hstack(d[:3]),np.hstack(d[3:])]),(1500,1000),interpolation=cv2.INTER_AREA))
+
+# ================= 云：一圈 2048×512，R=受光 A=厚度（经度 × 仰角 0..60°）=================
+W_,H_=2048,512; hm=np.full((H_,W_+600),-1e3,np.float32); r=np.random.default_rng(77); yy,xx=np.mgrid[0:H_,0:W_+600].astype(np.float32)
+bank=[]
+for k in range(17): bank.append((k*W_/17+r.uniform(-40,40),H_*(1-r.uniform(.10,.36)),r.uniform(70,170),r.uniform(.42,.62)))
+for k in range(9): bank.append((r.random()*W_,H_*(1-r.uniform(.45,.75)),r.uniform(40,90),r.uniform(.3,.42)))
+for cx,cy,w_,asp in bank:
+  for q in range(int(34+w_*.35)):
+    t=r.normal(0,.42); t=np.clip(t,-1,1); top=(1-t*t)**.7*asp; h_=r.random()**1.2*top; rad=w_*r.uniform(.13,.27)*(1-.5*abs(t))*(1-.25*h_/max(asp,.1)); x=(cx+t*w_)%W_; y=cy-h_*w_*1.05
+    for X in(x,x+W_):
+      x0,x1=max(0,int(X-rad)),min(W_+600,int(X+rad)+2); y0,y1=max(0,int(y-rad)),min(H_,int(y+rad)+2)
+      if x1<=x0 or y1<=y0: continue
+      d=rad*rad-(xx[y0:y1,x0:x1]-X)**2-((yy[y0:y1,x0:x1]-y)*1.08)**2; z=np.where(d>0,np.sqrt(np.maximum(d,0)),-1e3); z[(yy[y0:y1,x0:x1]>cy+rad*.18)]=-1e3; hm[y0:y1,x0:x1]=np.maximum(hm[y0:y1,x0:x1],z)
+hm=np.concatenate([hm[:,W_:W_+300],hm[:,300:W_]],1); m_=(hm>-500).astype(np.float32); z=np.where(m_>0,hm,0)
+wx=pn(16,201,4,.6,2048)[:512]*15; wy=pn(16,202,4,.6,2048)[:512]*11; mx,my=np.meshgrid(np.arange(W_,dtype=np.float32),np.arange(H_,dtype=np.float32)); wp_=lambda a:cv2.remap(a,mx+wx,my+wy,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+def lit(s,k): zz=cv2.GaussianBlur(z,(0,0),s); gy,gx=np.gradient(zz); n_=np.sqrt(gx*gx+gy*gy+k); return gy/n_,gx/n_
+g1,h1=lit(2.5,1.2); g2,h2=lit(13,.35); lo_=cv2.GaussianBlur(m_,(0,0),26); up_=np.roll(lo_,-34,0)
+li=np.clip(.50+.20*g1+.34*g2+.10*h2+.28*(up_-lo_)*1.6,0,1); li=wp_(cv2.GaussianBlur(li,(0,0),1.5)); al_=cv2.GaussianBlur(m_,(0,0),3.2); al_=wp_(np.clip(al_*1.5-.28,0,1))
+cl=np.stack([u8(li),u8(al_),u8(al_)],-1); cv2.imwrite(OUT+'/cloud.png',cl[...,::-1]); cv2.imwrite(OUT+'/cloud_prev.jpg',(np.clip((al_*(.35+.65*li)+(1-al_)*.25),0,1)*255).astype(np.uint8))
