@@ -307,6 +307,14 @@ def cap(row,t,n,pr=1.):   # 石块顶沿长出短草和垂下来的藤，不再�
     elif v<.74: put('fern',px,py-.03,pz,RC.uniform(.6,1.0))
     elif y>-6: put('ivy',px,py+.02,pz,RC.uniform(.45,1.25),yw+RC.normal(0,.2))
 ROWS=[(-1.05,1.25,.55),(-3.35,1.40,.60),(-8.1,1.35,.62)]
+def foot(w,ymax):   # 从崖面往外走，走到平一点的台子或岸边，放一大两小半埋的石头；落不了脚就不放（不再有单个方块贴在崖壁上）
+  x,z,q=w
+  for k in range(1,26):
+    px,pz=x+q[0]*k*.25,z+q[1]*k*.25; h=float(hy(px,pz)[0])
+    if h<ymax and at(slope,px,pz)<.50 and at(slope,px+q[0]*.5,pz+q[1]*.5)<.6:
+      a=RC.uniform(0,6.28); s0=RC.uniform(.62,1.12)
+      for s1,d in((s0,0.),(s0*RC.uniform(.45,.62),s0*1.15),(s0*RC.uniform(.28,.42),s0*1.35)): u,v_=px+np.cos(a)*d,pz+np.sin(a)*d; put(f'rock{int(RC.integers(5))}',u,float(hy(u,v_)[0])-.10*s1,v_,s1); a+=RC.uniform(1.6,2.6)
+      return
 def slabs(xs,z0f,dz,skip):
   for r_,(y0,sz,emb) in enumerate(ROWS):
     x=xs[0]; ph=r_*2.1+dz
@@ -316,7 +324,7 @@ def slabs(xs,z0f,dz,skip):
       y=y0+.42*np.sin(x*.13+ph)+RC.normal(0,.10); t='slab' if RC.random()<.86 else 'block'; w=None if skip(x,y) else wallpt(x,z0f(x),dz,y)   # 同一层的石板一块挨一块，顺着岩层走
       if w is not None:
         q=w[2]; row=[w[0]-q[0]*s_*emb,y,w[1]-q[1]*s_*emb,float(np.arctan2(q[0],q[1])+RC.normal(0,.07)),s_,RC.random()]; P.setdefault(t,[]).append(row); WL.append(row); abs(x)<46 and cap(row,t,5 if r_<2 else 3)
-        if RC.random()<.55 and abs(x)<46: k=int(RC.integers(5)); put(f'rock{k}',row[0]+q[0]*s_*.95+RC.normal(0,.8),y-1.45*s_,row[2]+q[1]*s_*.95,RC.uniform(.35,.7))   # 石板脚下的碎石，盖住接缝
+        if RC.random()<.62 and abs(x)<46: foot(w,y-.9*s_)   # 石板脚下的碎石
       x+=(3.3 if t=='slab' else 1.9)*s_*RC.uniform(.86,1.04)
 mz_=lambda x:np.interp(x,[a_[0] for a_ in M['river']],[a_[1] for a_ in M['river']]); rimz=lambda sg:(lambda x:float(mz_(x)+sg*(11.8 if abs(x)<26 else 14)))
 slabs((-60,60),rimz(1),-1.,lambda x,y:False); slabs((-60,60),rimz(-1),1.,lambda x,y:abs(x+21)<4.2)
