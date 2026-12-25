@@ -231,7 +231,7 @@ def poly(b,c,rad,r,y,s=None,n=None,sink=.0):
   E=np.array(E); m=len(E); L=np.hypot(E[:,0],E[:,1])[:,None]; d=E/L; k=r.uniform(.84,1.08); w=(STN[2]-STN[0])/2; uc=np.array([(STN[0]+STN[2])/2,(STN[1]+STN[3])/2]); ph=r.random()*6.28; ro=np.array([[np.cos(ph),-np.sin(ph)],[np.sin(ph),np.cos(ph)]]); uv=lambda P:uc+np.clip((P/rad*.60)@ro,-.66,.66)*np.array([w,(STN[3]-STN[1])/2])
   ring3=lambda P,h:np.stack([c[0]+P[:,0],np.full(m,h),c[1]+P[:,1]],1); bv=min(.05,rad*.13); T=E-d*bv; P0=ring3(T,y+.002); P1=ring3(E,y-.016); P2=ring3(E+d*.022,y-.075); up=np.tile([0,1.,0],(m,1)); od=np.stack([d[:,0],0*d[:,0],d[:,1]],1); U_=uv if s is None else (lambda P:np.tile(sw(s),(len(P),1)))
   I=[[0,1+(j+1)%m,1+j] for j in range(m)]; f=lambda o0,o1:[t for j in range(m) for t in ([o0+j,o0+(j+1)%m,o1+j],[o0+(j+1)%m,o1+(j+1)%m,o1+j])]
-  b.add(np.vstack([[[c[0],y-.004,c[1]]],P0,P1,P2]),nz(np.vstack([[[0,1,0]],up,up+od*1.1,od+up*.15])),np.vstack([U_(np.zeros((1,2))),U_(T),U_(E),U_(E*1.04)]),np.vstack([np.tile([k*.95,0,id_,0],(m+1,1)),np.tile([k*1.22,0,id_,0],(m,1)),np.tile([.34,0,id_,0],(m,1))]),I+f(1,1+m)+(f(1+m,1+2*m) if rad>.42 else []))
+  b.add(np.vstack([[[c[0],y-.004,c[1]]],P0,P1,P2]),nz(np.vstack([[[0,1,0]],up,up+od*1.1,od+up*.15])),np.vstack([U_(np.zeros((1,2))),U_(T),U_(E),U_(E*1.04)]),np.vstack([np.tile([k*.95,0,id_,0],(m+1,1)),np.tile([k*1.22,0,id_,0],(m,1)),np.tile([.34,0,id_,0],(m,1))]),I+f(1,1+m)+(f(1+m,1+2*m) if rad>.42 or y>.04 else []))
 from arch4_paths import PATHS4
 def floor():
   b=B(); r=rg(31)

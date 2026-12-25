@@ -77,7 +77,7 @@ m_=np.clip((pat(256,421)+.10+.9*(np.arange(256)[:,None]/256-.62))*3,0,1)[...,Non
 oy+=256; yy,xx=np.mgrid[0:256,0:256].astype(np.float32); e=np.minimum(np.minimum(xx,255-xx),np.minimum(yy,255-yy))+3.5*pat(256,445); ed=np.clip((e-2)/7,0,1); st=1+.10*pat(256,441)+.10*pn(40,442,3,.6,256); im[oy:oy+256,ox:ox+256]=np.clip(hexc('#cfc3a6')*st[...,None],0,1)
 q_=np.random.default_rng(72)                                              # 凿痕、小坑、裂纹
 for _ in range(26): x,y=q_.uniform(12,244,2); L_=q_.uniform(5,12); d=q_.random()*6.28; v=q_.choice([.80,1.16]); P=np.array([[x,y],[x+np.cos(d)*L_,y+np.sin(d)*L_],[x+np.cos(d)*L_+1.8,y+np.sin(d)*L_+1.8],[x+2.4,y+2.4]]); poly(P,np.clip(hexc('#cfc3a6')*v,0,1),ox,oy,.35)
-for _ in range(1):
+for _ in range(0):
   x,y=q_.uniform(40,216,2); d=q_.random()*6.28
   for k in range(9): d+=q_.normal(0,.5); x2,y2=np.clip(x+np.cos(d)*17,6,250),np.clip(y+np.sin(d)*17,6,250); n_=np.array([-np.sin(d),np.cos(d)])*(1.6-.14*k); poly([(x-n_[0],y-n_[1]),(x+n_[0],y+n_[1]),(x2+n_[0]*.8,y2+n_[1]*.8),(x2-n_[0]*.8,y2-n_[1]*.8)],hexc('#7d735c'),ox,oy,.9); x,y=x2,y2
 im[oy:oy+256,ox:ox+256]*=(.50+.50*ed)[...,None]; g_=np.clip((pat(256,451)*.45+.30*pn(24,452,2,.6,256)-.52+(1-np.clip((e-2)/30,0,1))*.72)*3.2,0,1)[...,None]*.62; im[oy:oy+256,ox:ox+256]=im[oy:oy+256,ox:ox+256]*(1-g_)+hexc('#7f9348')*(.82+.35*pn(30,453,2,.6,256))[...,None]*g_; al[oy:oy+256,ox:ox+256]=1

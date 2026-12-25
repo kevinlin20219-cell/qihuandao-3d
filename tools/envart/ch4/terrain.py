@@ -32,7 +32,7 @@ for Q,w in PATHS4: d,_=sdline(catmull([(a,b,0) for a,b in Q])); pd_=np.minimum(p
 wp=np.where(dome,np.clip(.62+.35*n2+.25*n1,0,1),0); wp=np.where(gard,np.clip(.30+.5*n2+.35*n1+.5*ss(.5,-.3,pd_+.25*n2),0,1),wp); wp=np.where(hall|seed,1,wp); wp=np.where(up,np.clip(.85+.2*n2,0,1),wp)
 yard=np.minimum(np.hypot((X)/1.,(Z-43.2)/.82)-5.2,np.maximum(np.abs(X)-1.7,np.maximum(36-Z,Z-60)))+.30*n2+.22*n1; yard=np.minimum(yard,np.hypot(X-4,Z-39)-2.0+.3*n2); dq_,_=sdline(catmull([(0,52,0),(0,60,0),(-3.5,67,0),(-10,74,0),(-19,82,0),(-31,92,0),(-48,104,0)],.4)); yard=np.minimum(yard,dq_-1.55+.22*n2+.16*n1); ws=ss(.35,-.25,yard)*out
 ws=np.maximum(ws,ss(.4,-.2,dp_-1.5+.3*n2)*out*(X>15)*.9); wr=ss(.75,1.2,slope+.2*n2)*(dw>.5)*out
-wp=np.where(out,ss(.55,.95,n1*.6+n2*.5)*.7*(1-ws),wp)
+wp=np.where(out,ss(.55,.95,n1*.6+n2*.5)*.16*(1-ws),wp)
 # ---- 色调 ----
 t=np.clip(.5+.5*n3+.25*n1,0,1); col=np.ones((N,N,3),np.float32)
 def tint(m,c):
