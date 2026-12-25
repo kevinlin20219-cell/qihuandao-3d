@@ -13,7 +13,7 @@ const BASE = 'audio/ch3/', WHO: Partial<Record<CharId, string>> = { hanhan: 'hh'
 export class Ch3Audio {
   private ac: AudioContext | null = null; private master!: GainNode; private mus!: GainNode; private amb!: GainNode; private fx!: GainNode; private idx: Idx | null = null; private pcm: Int16Array | null = null;
   private bufs = new Map<string, AudioBuffer>(); private songs = new Map<string, Promise<AudioBuffer | null>>(); private cur: { name: Track; g: GainNode; next: number; src: AudioBufferSourceNode[] } | null = null;
-  private loops = new Map<string, GainNode>(); private dead = false; private wake = () => { if (this.ac?.state === 'suspended') void this.ac.resume(); }; private hide = () => { if (this.ac) void (document.hidden ? this.ac.suspend() : this.ac.resume()); }; // 切到别的页面就停声 private poll = 0; private on = { mus: true, fx: true }; private stepD = 0; private last = { x: 0, z: 0 };
+  private loops = new Map<string, GainNode>(); private dead = false; private wake = () => { if (this.ac?.state === 'suspended') void this.ac.resume(); }; private hide = () => { if (this.ac) void (document.hidden ? this.ac.suspend() : this.ac.resume()); }; /* 切到别的页面就停声 */ private poll = 0; private on = { mus: true, fx: true }; private stepD = 0; private last = { x: 0, z: 0 };
   /** 测试用：放过的音效、曲子 */
   log: string[] = []; missing: string[] = [];
   constructor(private P: Ch3Play) {
