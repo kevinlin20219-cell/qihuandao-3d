@@ -103,7 +103,7 @@ export class Boat implements Part {
   e() {
     const P = this.P, s = P.s; if (s.stage !== 'seat') return false;
     if (P.dist(TABLE) < 2.1) { if (!s.sorry) { P.now(P.g.active, '一个小船模型。先去码头看看真的船吧。', 2); return true; } if (s.balance.done) { P.now('hanhan', '试过了：左右差不多重，船就稳。去码头排座位！', 2.4); return true; } P.g.ui.clearLines(); balanceTest(P, () => { this.rollTo = 0; P.now('tangtuan', '原来是我太重，坐到边上就歪了。不怪派派！', 2.8); P.then('hanhan', '嗯，是我排错了。大家说说，想坐哪里？', 2.6); }); return true; }
-    if (P.dist(BOAT_E) < 2.4) { if (!s.sorry) this.sorry(); else if (!s.balance.done) { P.now('hanhan', '先去试试桌上的小船模型，想明白了再上船。', 2.4); P.err(); } else { P.g.ui.clearLines(); this.seatPanel(); } return true; }
+    if (P.dist(BOAT_E) < 2.4) { if (!s.sorry) this.sorry(); else if (!s.balance.done) { P.now('hanhan', '先去试试桌上的小船模型，想明白了再上船。', 2.4); P.err(); } else if (P.g.active !== 'hanhan') { P.now(P.g.active, '排座位的事，要涵涵来安排。', 2.2); P.err(); } else { P.g.ui.clearLines(); this.seatPanel(); } return true; }
     return false;
   }
   f() {
@@ -120,7 +120,7 @@ export class Boat implements Part {
   }
   step(): Step { const P = this.P, s = P.s; if (this.riding) return this.riding.phase === 'call' ? 'stop' : 'row'; return !s.sorry ? 'dock' : !s.balance.done ? 'balance' : 'seat'; }
   target(st: Step): XZ | null { return st === 'dock' || st === 'seat' ? BOAT_E : st === 'balance' ? TABLE : null; }
-  objective(st: Step) { return { dock: '去灯塔：到东边码头看看小船', balance: '船怎样坐才稳：到木桌旁试试小船模型', seat: '去灯塔：问问大家想坐哪里，再排座位', row: `过湖：划船绕过芦苇滩，小心水下的大鱼（${this.riding?.k ?? 0}/${FISH.length}）`, stop: '大鱼来了：听涵涵的口令，一起停桨' }[st as 'dock'] ?? ''; }
-  keys(k: [string, string][]) { if (this.riding) { if (this.riding.phase === 'call') k.push(['F', '停桨（听口令）']); k.push(['W', '划（按住）'], ['A D', '左右挪']); } else k.push(['E', '看一看']); }
+  objective(st: Step) { return { dock: '去灯塔：到东边码头看看小船', balance: '船怎样坐才稳：到木桌旁试试小船模型', seat: '去灯塔：换涵涵到小船边，问问大家想坐哪里', row: `过湖：划船绕过芦苇滩，小心水下的大鱼（${this.riding?.k ?? 0}/${FISH.length}）`, stop: '大鱼来了：听涵涵的口令，一起停桨' }[st as 'dock'] ?? ''; }
+  keys(k: [string, string][]) { if (this.riding) { if (this.riding.phase === 'call') k.push(['F', '停桨（听口令）']); k.push(['W', '划（按住）'], ['A D', '左右挪']); } else { const P = this.P, s = P.s; if (P.dist(TABLE) < 2.1) k.push(['E', s.sorry && !s.balance.done ? '试试小船模型' : '看一看']); else if (P.dist(BOAT_E) < 2.4) k.push(!s.sorry || !s.balance.done ? ['E', '看一看'] : P.g.active === 'hanhan' ? ['E', '排座位'] : [String(P.g.squad.indexOf('hanhan') + 1), '换涵涵来排座位']); } }
   safe(): XZ | null { return [10, 20]; }
 }

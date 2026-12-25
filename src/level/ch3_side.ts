@@ -103,13 +103,13 @@ export class Side {
     const P = this.P; if (this.race?.phase === 'run' || this.race?.phase === 'count' || this.ferryT > 0) return true;
     const L = this.lampNear(); if (L >= 0) { this.light(L); return true; }
     if (P.dist(FLAG) < 1.9 && P.s.stage !== 'lantern') { this.openRace(); return true; }
-    if (this.late() && !P.boat.riding && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2 && !P.posts.size && !P.tower.relay) { this.ferry(); return true; }
+    if (this.late() && !P.boat.riding && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2 && !P.posts.size && !P.tower.relay) { if (P.g.active !== 'hanhan') { P.now(P.g.active, '开船的事，要涵涵来安排。', 2.2); return true; } this.ferry(); return true; }
     return false;
   }
   q(): boolean { const R = this.race; if (R && R.phase !== 'count' && this.P.g.active === 'jiaxun') { this.draw(); this.P.sfx('tick'); const c = this.P.cam; if (R.phase === 'look' && c) { this.view ??= [c.dist, c.pitch]; c.dist = 9.5; c.pitch = 0.62; } return true; } return this.kickTree(); }
   keys(k: [string, string][]) {
     const P = this.P, R = this.race; if (R) { k.push(['Q', '看路线']); if (R.phase === 'look') k.push(['E', '开始挑战']); return; }
-    if (this.lampNear() >= 0) k.push(['E', '点小路灯']); else if (P.dist(FLAG) < 1.9 && P.s.stage !== 'lantern') k.push(['E', '甲寻的挑战']); else if (this.late() && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2) k.push(['E', this.ashore ? '坐船去灯塔岛' : '坐船回湖岸']);
+    if (this.lampNear() >= 0) k.push(['E', '点小路灯']); else if (P.dist(FLAG) < 1.9 && P.s.stage !== 'lantern') k.push(['E', '甲寻的挑战']); else if (this.late() && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2) k.push(P.g.active === 'hanhan' ? ['E', this.ashore ? '坐船去灯塔岛' : '坐船回湖岸'] : [String(P.g.squad.indexOf('hanhan') + 1), '换涵涵来开船']);
     if (P.g.active === 'oudi' && this.treeOk() && P.dist([SHARD_TREE[0], SHARD_TREE[1]]) < 11) k.push(['Q', '踢球砸树上的碎片']);
   }
   update(dt: number, t: number) {
@@ -132,7 +132,7 @@ export class Side {
         if (!s.lamps.length && SLAMPS.some((q) => P.dist(q) < 4) && this.once('lamp')) { P.then('paipai', '这里有一盏小路灯，没有亮。', 2.2); P.then('hanhan', '提灯里的萤火虫，能分几只给它吗？走过去按 E。', 3); }
         else if (!s.tree && P.dist([SHARD_TREE[0], SHARD_TREE[1]]) < 9 && this.once(this.treeOk() ? 'tree2' : 'tree')) { P.then('paipai', '樱花树上有东西在闪！', 2); if (this.treeOk()) P.then('oudi', '够不着？换我，按 Q 踢球！', 2.2); }
         else if (this.canRace() && P.dist(FLAG) < 6 && s.best === null && this.once('flag')) P.then('jiaxun', '这面小旗子是我插的！要不要来个挑战？', 2.4);
-        else if (this.late() && !this.ashore && st !== 'lamps' && (s.lamps.length < 6 || s.shards.length < 3) && P.dist(FERRY_E) < 5 && this.once('ferry')) P.then('hanhan', '小船还在这儿。想回湖岸那边转转，就到船边按 E。', 3); }
+        else if (this.late() && !this.ashore && st !== 'lamps' && (s.lamps.length < 6 || s.shards.length < 3) && P.dist(FERRY_E) < 5 && this.once('ferry')) P.then('hanhan', '小船还在这儿。想回湖岸那边转转，换我到船边按 E。', 3); }
     }
     { // 沉船：第一条大鱼过去以后，它就在正前方；快到第四条时再补一句
       const B = P.boat.riding; if (B?.phase === 'row') { if (!s.wreck && B.k === 1 && B.d > 17) { s.wreck = true; P.save(); P.sfx('deep'); P.then('paipai', '你们看，那边有一条沉船！', 2.2); P.then('jiaxun', '一大群发光的小鱼围着它，船过不去。', 2.6); } else if (s.wreck && B.k === 3 && this.once('wreck2')) P.then('hanhan', '沉船里好像有东西在闪……先记下来，以后再来。', 2.8); } }

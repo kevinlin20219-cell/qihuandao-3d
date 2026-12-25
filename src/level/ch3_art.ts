@@ -5,7 +5,8 @@ import type { Ch3Play } from './chapter3_play';
 import { CAMPFIRE, PUMP, TABLE, WALK } from './ch3_layout';
 import { Ch3World, L3, LIGHTS } from './ch3_world';
 import { Ch3Fx } from './ch3_fx';
-import { reach, sit } from './ch3_pose';
+import { belt, carry, reach, sit } from './ch3_pose';
+import type { Actor } from '../actor';
 
 type V3 = [number, number, number];
 const MOON = new THREE.Vector3(-.40, .34, -.85).normalize(), MOONLIGHT = [-20, 26, -21]; // 天上看见的月亮低一点（一抬眼就看得到），打光高一点（影子不会拖太长）
@@ -58,7 +59,7 @@ export class Ch3Art {
     for (const m of P.gray) if (m.position.x < 300 || m.parent !== P.root) { m.material = H; m.castShadow = false; } // 迷宫里的留着（在 600 米外）
     // 会动的道具
     put('pumpA', P.leaves.arm); put('pumpL', P.lantern.lid); P.leaves.hooks.forEach((h) => put('hookA', h)); P.leaves.planks.forEach((p) => put('plankL', p));
-    off(P.boat.boat); put('boat3', P.boat.boat); for (const s of [1, -1]) { const h = new THREE.Group(); h.position.set(s * .99, .56, .70); h.rotation.order = 'YXZ'; put('oar3', h, [0, 0, 0], 1, s > 0 ? 0 : Math.PI); P.boat.boat.add(h); this.oars.push({ o: h, s }); } off(P.lantern.kit); put('kit3', P.lantern.kit); P.lampMesh.material = H; put('lan3', P.lampMesh, [0, .30, 0]);
+    off(P.boat.boat); put('boat3', P.boat.boat); for (const s of [1, -1]) { const h = new THREE.Group(); h.position.set(s * .99, .56, .70); h.rotation.order = 'YXZ'; put('oar3', h, [0, 0, 0], 1, s > 0 ? 0 : Math.PI); P.boat.boat.add(h); this.oars.push({ o: h, s }); } off(P.lantern.kit); put('kit3', P.lantern.kit); P.lampMesh.material = H; put('lanH', P.lampMesh);
     put('boat3', P.root, [TABLE[0], .985, TABLE[1]], .17, 1.2);
     P.leaves.leaves.forEach((L, i) => {
       L.m.material = H; put(['padA', 'padB', 'padC', 'padB', 'padA', 'padC', 'padB', 'padC'][i], L.m, [0, .055, 0], 1, i * 2.1); const g = new THREE.RingGeometry(.70, .84, 40), m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); g.rotateX(-Math.PI / 2); this.res.push(g, m);
@@ -79,7 +80,8 @@ export class Ch3Art {
     const w = this.world, fx = this.fx, P = this.P; if (!this.ready || !w || !fx) return; const inside = P.maze.inside, s = P.s; w.group.visible = fx.group.visible = !inside; P.lampMesh.visible = !inside; if (inside) P.night.lantern.intensity *= .30; P.sh.water.visible = !inside; { const l = this.life ??= ((window as any).__qhd.scene as THREE.Scene).getObjectByName('life') ?? null; if (l) l.visible = !inside; } if (inside) { this.hemi?.color.setHex(0x9db9ea); return; }
     w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, MOON, P.sh.water.position.y); fx.update(dt);
     const fl = 1 + Math.sin(t * 9.1) * .06 + Math.sin(t * 14.7 + 1) * .05 + Math.sin(t * 5.3) * .05; w.setLight(L3.fire, fl); fx.setFire(.96 + (fl - 1) * .8);
-    { const h = P.lampMesh.position, n = s.flies.length; w.setLight(L3.hand, P.lampMesh.visible ? .5 + n * .2 : 0, [h.x, h.y, h.z]); }
+    this.carryLamp(dt, t);
+    { const h = P.lampMesh.position, n = s.flies.length; w.setLight(L3.hand, P.lampMesh.visible ? .5 + n * .2 : 0, [h.x, h.y - .28, h.z]); }
     { const b = P.boat.boat; b.updateMatrix(); this.v.set(0, 1.27, -2.40).applyMatrix4(b.matrix); w.setLight(L3.boat, 1, [this.v.x, this.v.y, this.v.z]); } // 光晕绑在灯芯上，船歪了也跟着
     P.tower.lamps.forEach((l) => { (l.bowl.material as THREE.MeshStandardMaterial).emissiveIntensity = l.on ? 1.1 : .22; }); P.tower.lamps.forEach((l, i) => w.setLight(L3.lamp[i], l.on ? 1.15 : s.stage === 'lamps' ? .16 : .05)); w.setLight(L3.top, s.stage === 'spirit' || s.stage === 'done' ? 1.1 : ['lamps'].includes(s.stage) ? .55 : .22); w.setLight(L3.glass, .8 + Math.sin(t * .8) * .2); L3.slamp.forEach((k, i) => w.setLight(k, s.side.lamps.includes(i) ? 1 + Math.sin(t * 7 + i * 2) * .05 : 0)); w.setLight(L3.wreck, .85 + Math.sin(t * 1.1) * .15);
     { const g = P.tower.spirit; w.setLight(L3.spirit, g.visible ? 1 : 0, [g.position.x, g.position.y + .3, g.position.z]); const c = P.cam?.target, O = P.sh.world(0, 0, 0); if (c && g.visible) g.rotation.y = Math.atan2(c.x - O.x - g.position.x, c.z - O.z - g.position.z); }
@@ -88,13 +90,25 @@ export class Ch3Art {
     // 湖灵过湖时，三盏灯的光束一路跟着照它
     { const g = P.tower.spirit, on = s.stage === 'spirit' && g.visible; let near = 0; P.tower.lamps.forEach((l, i) => { const b = l.beam, e = Math.min(1, dt * 3); let y = this.yaw0[i], x = .15, k = 1; if (on) { const dx = g.position.x - b.position.x, dz = g.position.z - b.position.z, d = Math.hypot(dx, dz); y = Math.atan2(dx, dz); x = Math.atan2(b.position.y - g.position.y - .75, d); k = Math.max(.6, Math.min(1.7, d / 9.5)); if (d < 20) near = 1; } let q = y - b.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); b.rotation.y += q * e; b.rotation.x += (x - b.rotation.x) * e; b.scale.z += (k - b.scale.z) * e; }); fx.hit.value += (near - fx.hit.value) * Math.min(1, dt * 2); }
     // 灯晕跟着灯走
-    w.lights.forEach((l, i) => { const big = i === L3.fire ? 2.3 : i === L3.top ? 4.2 : i === L3.glass ? 7 : i === L3.spirit ? 3.6 : L3.lamp.includes(i) ? 1.7 : i === L3.hand ? .75 : i === L3.wreck ? 0 : 1.05, k = Math.min(1.6, l.k) * (i === L3.fire ? .17 : i === L3.glass ? .55 : i === L3.spirit ? .22 : i === L3.hand ? .8 : .62); fx.halos.set(i, l.p, k > .02 ? big : 0, [l.c[0] * k, l.c[1] * k, l.c[2] * k]); });
+    w.lights.forEach((l, i) => { const big = i === L3.fire ? 2.3 : i === L3.top ? 4.2 : i === L3.glass ? 7 : i === L3.spirit ? 3.6 : L3.lamp.includes(i) ? 1.7 : i === L3.hand ? .46 : i === L3.wreck ? 0 : 1.05, k = Math.min(1.6, l.k) * (i === L3.fire ? .17 : i === L3.glass ? .55 : i === L3.spirit ? .22 : i === L3.hand ? .8 : .62); fx.halos.set(i, l.p, k > .02 ? big : 0, [l.c[0] * k, l.c[1] * k, l.c[2] * k]); });
     { const f = P.boat.fish; f.position.y += .20; { const R = P.boat.riding, b = P.boat.boat.position; if (!R || R.phase !== 'wait') { const dx = f.position.x - b.x, dz = f.position.z - b.z, d = Math.hypot(dx, dz) || 1; if (d < 6.2) { f.position.x = b.x + dx / d * 6.2; f.position.z = b.z + dz / d * 6.2; } } } /* 平时离船远一点，看得见全身 */ { const dx = f.position.x - 13, dz = f.position.z + 17, d = Math.hypot(dx, dz) || 1; if (d < 8.6) { f.position.x = 13 + dx / d * 8.6; f.position.z = -17 + dz / d * 8.6; } } /* 不钻进芦苇滩 */ fx.glowFish.position.set(f.position.x, P.sh.water.position.y + .02, f.position.z); fx.glowFish.scale.set(5.2, 1, 5.2); }
     { const R = P.boat.riding; this.rowT += dt * (R ? Math.max(-2.6, Math.min(2.8, R.v * 1.7)) : 0); const a = Math.sin(this.rowT), lift = Math.max(0, Math.cos(this.rowT)) * .20; for (const x of this.oars) x.o.rotation.set(0, x.s * (-.18 + a * .42), x.s * (R ? lift - .02 : .16)); if (R) for (const id of Object.values(s.seats)) if (id) sit(P.g.actors[id]); if (R) { const tt = P.g.actors.tangtuan; for (const x of this.oars) { x.o.updateWorldMatrix(true, false); reach(tt, x.s > 0 ? 'Right' : 'Left', this.v.set(-x.s * .55, .09, 0).applyMatrix4(x.o.matrixWorld)); } } }
     for (const g of this.gates) g.o.visible = !g.open();
     for (const x of this.stars) (x.m.material as THREE.MeshBasicMaterial).color.setHex(0x6a5a34).lerp(this.warm.setRGB(2.4, 1.7, .6), (x.b.material as unknown as { emissiveIntensity?: number }).emissiveIntensity ?? 0);
     for (const x of this.rings) { x.m.visible = x.src.emissiveIntensity > .6; if (x.m.visible) x.mat.color.copy(x.src.emissive).multiplyScalar(1.5 + Math.sin(t * 5) * .3); }
     if (this.hemi) { const p = P.local(); w.warmAt(p.x, p.z, this.warm); this.hemi.color.setHex(0x9db9ea); this.hemi.color.r += this.warm.r * .55; this.hemi.color.g += this.warm.g * .55; this.hemi.color.b += this.warm.b * .55; } // 人物走近灯，身上也暖起来
+  }
+  /** 手里的灯：右手提着，走路时像钟摆一样轻轻晃；两只手都要用（压泵、顶板子、伸手指挥）时挂到腰边；坐船时放在脚边的舱板上 */
+  private v2 = new THREE.Vector3(); private cw = 0; private cwho: Actor | null = null; private sw = 0; private swv = 0; private cv = { x: 0, z: 0, s: 0 };
+  private carryLamp(dt: number, t: number) {
+    const P = this.P, L = P.g.leader, m = P.lampMesh, O = P.sh.world(0, 0, 0); if (!m.visible) return; if (this.cwho !== L) { this.cwho = L; this.cw = 0; this.cv.x = L.pos.x; this.cv.z = L.pos.z; }
+    if (P.boat.riding) { const b = P.boat.boat; b.updateMatrix(); this.v.set(-.34, .345, -.62).applyMatrix4(b.matrix); m.position.copy(this.v); m.rotation.set(0, b.rotation.y + .4, b.rotation.z, 'YXZ'); this.cw = 0; return; }
+    const I = L.inter, both = L.pose === 'push' || (!!I && I.f > .1) || (!!L.oneShot && L.oneShot.name !== 'cheer') || !!L.cmd?.on; this.cw += ((both ? 0 : 1) - this.cw) * Math.min(1, dt * 7); const w = this.cw * this.cw * (3 - 2 * this.cw);
+    const vx = (L.pos.x - this.cv.x) / Math.max(dt, 1e-3), vz = (L.pos.z - this.cv.z) / Math.max(dt, 1e-3), sp = Math.min(6, vx * Math.sin(L.yaw) + vz * Math.cos(L.yaw)), acc = Math.max(-12, Math.min(12, (sp - this.cv.s) / Math.max(dt, 1e-3))); this.cv.x = L.pos.x; this.cv.z = L.pos.z; this.cv.s += (sp - this.cv.s) * Math.min(1, dt * 10);
+    { const h = Math.min(dt, .05); this.swv += (-34 * this.sw - 2.6 * this.swv + acc * .55 + (sp > .5 ? Math.sin(t * (sp > 3 ? 11 : 7.4)) * (sp > 3 ? 5.5 : 2.8) : 0)) * h; this.sw = Math.max(-.7, Math.min(.7, this.sw + this.swv * h)); }
+    const hip = belt(L, this.v2), ok = w > .02 && carry(L, w, sp > .5 ? Math.sin(t * (sp > 3 ? 22 : 14.8)) : Math.sin(t * 1.6) * .4, this.v); if (ok) hip.lerp(this.v, w);
+    m.scale.setScalar(Math.max(.74, Math.min(1.04, L.def.height / 1.42)));
+    m.position.set(hip.x - O.x, hip.y - O.y, hip.z - O.z); m.rotation.set(this.sw, L.yaw + (1 - w) * 1.57, 0, 'YXZ');
   }
   dispose() { this.dead = true; for (const a of Object.values(this.P.g.actors)) a.model?.traverse((o) => { if (o.userData.cs0 !== undefined) { (o as THREE.Mesh).castShadow = o.userData.cs0 as boolean; delete o.userData.cs0; } delete o.userData.ch3sh; }); if (this.life) this.life.visible = true; this.cover(false); for (const f of this.un.reverse()) f(); this.un = []; if (!this.job) { this.fx?.dispose(); this.world?.dispose(); } this.world = this.fx = null; for (const r of this.res) r.dispose(); this.res = []; }
 }

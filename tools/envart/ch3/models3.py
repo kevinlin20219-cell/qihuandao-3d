@@ -226,6 +226,12 @@ def kit3():
 def lan3():
   """手提灯：原点在提手"""
   b=B(); ring(b,[0,-.06,0],.062,.008,sw_=9); b.p[-1]=np.stack([b.p[-1][:,0],b.p[-1][:,2]-.06,b.p[-1][:,1]*0+(b.p[-1][:,1]+.06)],1); lantern(b,[0,-.27,0],.95); return b.out()
+def lanH():
+  """孩子手里提的小灯：原点在提把正中（木提把沿 x），整盏灯高约 37 厘米，灯身只有 22 厘米"""
+  b=B(); log(b,[-.045,0,0],[.045,0,0],.0125,.0125,8,cap=12)
+  a=np.linspace(0,np.pi,11); W=np.stack([-np.cos(a)*.060,-.165+np.sin(a)**.8*.165,a*0],1); W[0],W[-1]=[-.060,-.175,0],[.060,-.175,0]; u,v=sw(9); tube(b,W,np.full(11,.0045),5,(u,v,u,v))
+  for s_ in(-1,1): ring(b,[s_*.060,-.178,0],.010,.0035,sw_=9)
+  lantern(b,[0,-.285,0],.50); return b.out()
 def ropeGate(L,n,flags=True):
   """拦路绳：木桩 + 垂下来的麻绳 + 小布条；沿 x，原点在正中"""
   r=rr_(17); b=B(); X=np.linspace(-L/2,L/2,n+1)
@@ -299,7 +305,7 @@ def fern3():
   f=fern(1); f['c']=f['c'].copy(); f['c'][:,0]*=.70; return f
 def gateD(): return ropeGate(24,8)
 def gateL(): return ropeGate(2.7,1)
-ML={f.__name__:f() for f in(fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3)}
+ML={f.__name__:f() for f in(fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3,lanH)}
 ML.update(padA=pad(1),padB=pad(2),padC=pad(5)); hd={};bl=[];off=0
 for k,m in ML.items():
   assert len(m['p'])<65536; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
