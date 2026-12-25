@@ -34,6 +34,8 @@ class TM:
 if 'await walk_to(-1.7, 18.2, tol=0.35)' in s: s=s.replace('await walk_to(-1.7, 18.2, tol=0.35)','await press("Digit2", 0.5); await walk_to(-1.7, 18.2, tol=0.35)',1).replace('await shot("gate_open")','await shot("gate_open"); await press("Digit1", 0.5)',1)
 if 'await walk_to(-24.2, -7.9, tol=0.6, run=True, timeout=70)' in s: s=s.replace('await walk_to(-24.2, -7.9, tol=0.6, run=True, timeout=70)','await walk_to(-6, -7, run=True); await walk_to(-17, -8, run=True); await walk_to(-24.2, -7.9, tol=0.6, run=True, timeout=70)',1)   # 走直线会蹭到路边的石头，按路走
 s=s.replace('await walk_to(0, -40.3, tol=0.5, run=True)','await walk_to(0, -40.3, tol=0.5, run=True); await walk_to(-5.3, -40.4, tol=0.4)',1)   # 制作点早就挪到桥头木盒上了（0237/0239）
+s=s.replace('__qhd.game.shout ? __qhd.game.shout.t : -1','__qhd.game.shout ? __qhd.game.shout.t : -99').replace('if t < 0','if t < -50')   # v56 起先举旗再数数，倒数从负数开始
+s=s.replace('await asyncio.sleep(6.5)','await asyncio.sleep(26)')   # 苔鹿抬头、平静、让路加结尾镜头，共十几秒
 if not REAL:
   s=s.replace('asyncio.sleep(','SLP(').replace('time.time()','TM.time()')
   async def nos(self,**k): return b''
