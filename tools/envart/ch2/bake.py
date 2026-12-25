@@ -223,7 +223,7 @@ P['mush']=[q for q in P['mush'] if at(slope,q[0],q[2])<.45 and at(wr,q[0],q[2])<
 # 近处那面陡坡（镜头贴着走的地方）手摆：从机位往画面里的点打射线，落在坡面哪里就放哪里
 def stick(o,l,items,em=.16,dy=0.,tm=14,ys=.12):
   o=np.array(o,float); f_=np.array(l,float)-o; f_/=np.linalg.norm(f_); r_=np.cross(f_,[0,1,0]); r_/=np.linalg.norm(r_); u_=np.cross(r_,f_); k=np.tan(np.radians(27.5))
-  for px,py,t_,s_ in items:
+  for px,py,t_,s_,*ro in items:
     d=f_+r_*(px/1280*2-1)*k*1280/740+u_*(1-py/740*2)*k; d/=np.linalg.norm(d); q=None
     for t in np.arange(.4,tm,.05):
       p=o+d*t
@@ -349,10 +349,10 @@ for _ in range(26000):
 P['vine']=[[x+np.cos(a)*.10,h_+.02,z+np.sin(a)*.10,np.pi/2-a,float(np.clip(dr/1.9*RC.uniform(.75,1.05),.55,1.25)),RC.random()] for x,z,h_,a,dr in V_]; print('藤',len(V_))
 for cx_,cz_ in((52.8,62.2),(30.0,71.4)): P['oak']=[q for q in P['oak'] if np.hypot(q[0]-cx_,q[2]-cz_)>7.2]; P['birch']=[q for q in P['birch'] if np.hypot(q[0]-cx_,q[2]-cz_)>4.2]   # 樱花不再从别的树冠里穿出来
 # 路边：一簇簇渐稀的矮草，草和路咬在一起
-_pe=T['pdm']; em=((_pe>-.10)&(_pe<.55)&(sd>.5)&((dw<.4)|(ZZ>70))&(T['wr']<.3))*(ss(.55,-.05,_pe)*.5+.5).astype(np.float64); cp=em.ravel().cumsum(); k=np.searchsorted(cp,RC.random(2600)*cp[-1]); j,i=np.divmod(k,N); x=X0+(i+RC.random(2600))*C; z=Z0+(j+RC.random(2600))*C
-for a in range(2600):
+_pe=T['pdm']; em=((_pe>-.10)&(_pe<.55)&(sd>.5)&((dw<.4)|(ZZ>70))&(T['wr']<.3))*(ss(.55,-.05,_pe)*.5+.5).astype(np.float64); cp=em.ravel().cumsum(); k=np.searchsorted(cp,RC.random(3300)*cp[-1]); j,i=np.divmod(k,N); x=X0+(i+RC.random(3300))*C; z=Z0+(j+RC.random(3300))*C
+for a in range(3300):
   if not ok(x[a],z[a],0,.6): continue
-  w_=np.clip((_pe[int((z[a]-Z0)/C),int((x[a]-X0)/C)]+.10)/.45,0,1); P['grass'].append([x[a],float(hy(x[a],z[a])[0])-.055,z[a],RC.random()*6.28,RC.uniform(.38,.62)+.28*w_,RC.random()])
+  w_=np.clip((_pe[int((z[a]-Z0)/C),int((x[a]-X0)/C)]+.10)/.45,0,1); P['grass'].append([x[a],float(hy(x[a],z[a])[0])-.055,z[a],RC.random()*6.28,RC.uniform(.46,.70)+.30*w_,RC.random()])
 # 高低不一：一片高、一片矮，中间几块草稀的地方
 _nz=cv2.resize(RC.random((58,58)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)*.6+cv2.resize(RC.random((21,21)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)*.4
 G_=np.array(P['grass']); w_=at(_nz,G_[:,0],G_[:,2]); G_[:,4]*=np.clip(1.06+(w_-.5)*1.6,.80,1.40); P['grass']=[list(q) for q in G_]
@@ -368,7 +368,7 @@ for k in range(5):
   P[f'rock{k}']=out
 print('按实落地的石头',_nf)
 _f=np.array(P['fence']); _u=np.stack([np.cos(_f[:,3]),-np.sin(_f[:,3])],1); _pp=np.concatenate([_f[:,[0,2]],_f[:,[0,2]]-_u*1.5*_f[:,4:5]]); _e=_f[:,[0,2]]+_u*1.5*_f[:,4:5]   # 每段栅栏自带两根柱子，另一头要靠下一段接上：接不上的补一根收尾柱
-P['fpost']=[[q[0],float(hy(q[0],q[1])[0])-.02,q[1],RC.random()*6.28,1.,RC.random()] for q in _e if np.hypot(*(_pp-q).T).min()>.42]; print('收尾柱',len(P['fpost']))
+P['fpost']=[[q[0],float(hy(q[0],q[1])[0])-.02,q[1],RC.random()*6.28,1.,RC.random()] for q in _e if np.hypot(*(_pp-q).T).min()>.16]; print('收尾柱',len(P['fpost']))
 # 出口左右两面光坡：原来搭着大石板，改成坐进坡里的石头 + 灌木 + 高草
 def rayhit(o,l,px,py,tm=30):
   o=np.array(o,float); f_=np.array(l,float)-o; f_/=np.linalg.norm(f_); r_=np.cross(f_,[0,1,0]); r_/=np.linalg.norm(r_); u_=np.cross(r_,f_); k=np.tan(np.radians(27.5)); d=f_+r_*(px/1280*2-1)*k*1280/740+u_*(1-py/740*2)*k; d/=np.linalg.norm(d)
@@ -376,17 +376,17 @@ def rayhit(o,l,px,py,tm=30):
     p=o+d*t
     if p[1]<float(_mc(HV,[[(p[2]-Z0)/C-.5],[(p[0]-X0)/C-.5]],order=1)[0]): return p
   return None
-for cam,look,items in((((40,2.3,62),(41,2.,80)),None,((35,515,'rock1',1.15),(120,520,'rock3',.95),(205,505,'rock0',.80),(285,500,'rock2',.62),(75,560,'grassT',1.3),(150,560,'grassT',1.2),(30,575,'bushA',1.),(230,545,'bushA',.9),(180,470,'bushB',.9),(960,460,'rock3',.8),(1015,485,'rock1',.6),(330,520,'fern',1.1),(100,475,'fern',1.2))),
+for cam,look,items in((((40,2.3,62),(41,2.,80)),None,((35,515,'rock1',1.15,5.84),(120,520,'rock3',.95,3.88),(205,505,'rock0',.80,.64),(285,500,'rock2',.62,2.31),(75,560,'grassT',1.3),(150,560,'grassT',1.2),(30,575,'bushA',1.),(230,545,'bushA',.9),(180,470,'bushB',.9),(960,460,'rock3',.8),(1015,485,'rock1',.6),(330,520,'fern',1.1),(100,475,'fern',1.2))),
   (((24.4,2.2,45.4),(37,1.4,56)),None,((150,640,'rock3',.50),(95,600,'rock1',.42),(185,690,'rock0',.40),(130,715,'rock4',.34),(170,590,'grassT',.9),(120,660,'grassT',.9),(200,640,'grassT',.8),(60,690,'grassT',1.),(150,700,'grassT',.8)))):
-  for px,py,t_,s_ in items:
+  for px,py,t_,s_,*ro in items:
     q=rayhit(*cam,px,py)
-    if q is not None: P[t_].append([q[0],q[1]-(.30*s_ if t_[:4]=='rock' else .05),q[2],RC.random()*6.28,s_,RC.random()])
+    if q is not None: P[t_].append([q[0],q[1]-(.30*s_ if t_[:4]=='rock' else .05),q[2],ro[0] if ro else RC.random()*6.28,s_,RC.random()])
 for t_ in('grass','grassT','fern','reed','flW','flY','flP','flB'): P[t_]=[q for q in P[t_] if not(-8.55<q[0]<-4.6 and 4.35<q[2]<7.65)]   # 码头木板里不长草
 P['pine']=[q for q in P['pine'] if not(abs(q[0]-2)<8.5 and q[2]<-49)]; P['pineF']=[q for q in P['pineF'] if not(abs(q[0]-2)<6 and -66<q[2]<-49)]   # 瀑布顶上那棵只露下半截的
 P['vine']=[q for q in P['vine'] if np.hypot(q[0]-16.88,q[2]-32.66)>.8]
 for x,y,z,s_,t_ in((17.15,1.10,32.30,1.05,'fern'),(16.85,1.12,32.42,.8,'fern'),(17.32,1.12,32.12,1.,'grassT'),(17.0,1.12,32.22,.9,'grassT')): P[t_].append([x,y,z,RC.random()*6.28,s_,RC.random()])   # 大石头底下那道深窝：长一丛蕨
 P['reed']=[q for q in P['reed'] if not(at(CM,q[0],q[2])>.2 and at(CT,q[0],q[2])>q[1]+.35)]   # 从石台里穿出来的香蒲不要
-for x,z,s_,t_ in((17.95,35.98,.85,'fern'),(18.32,36.12,.60,'bushA'),(17.72,35.52,.70,'fern'),(18.1,35.62,.9,'grassT'),(17.55,35.75,.8,'grassT'),(18.0,36.2,.7,'grassT'),(19.15,35.62,.55,'bushB'),(19.05,35.35,.8,'fern')): P[t_].append([x,float(hc(x,z)[0])-.05,z,RC.random()*6.28,s_,RC.random()])   # 登岸前左手那级石台
+for x,z,s_,t_ in((17.95,35.98,.85,'fern'),(18.32,36.12,.60,'bushA'),(17.72,35.52,.70,'fern'),(18.1,35.62,.9,'grassT'),(17.55,35.75,.8,'grassT'),(18.0,36.2,.7,'grassT'),(19.15,35.62,.8,'fern'),(19.05,35.35,.8,'fern')): P[t_].append([x,float(hc(x,z)[0])-.05,z,RC.random()*6.28,s_,RC.random()])   # 登岸前左手那级石台
 for x,z,s_,k in((1.7,39.2,1.15,2),(.35,38.9,.95,0),(1.0,38.3,.60,4),(2.5,38.8,.55,1),(-.5,38.2,.62,3)): P[f'rock{k}'].append([x,float(hc(x,z)[0])*0+float(_mc(HV,[[(z-Z0)/C-.5],[(x-X0)/C-.5]],order=1)[0])-.22*s_,z,RC.random()*6.28,s_,RC.random()])   # 右岸那块悬挑的大石头底下垫几块
 # 登岸口左下那道陡坎：几块石头和草盖住
 for x,z,s_,k in((25.15,46.55,.62,1),(25.75,46.95,.50,3),(24.75,46.95,.44,0),(26.35,46.45,.34,4),(25.35,47.35,.36,2)): P[f'rock{k}'].append([x,float(hy(x,z)[0])-.20*s_,z,RC.random()*6.28,s_,RC.random()])
