@@ -8,7 +8,8 @@
 0,
 25
 ],
-"yaw": 0
+"yaw": 0,
+"steps": 60
 },
 {
 "n": "02_gate",
@@ -19,7 +20,8 @@
 0,
 19.5
 ],
-"yaw": 0
+"yaw": 0,
+"steps": 60
 },
 {
 "n": "03_glade",
@@ -30,7 +32,8 @@
 0,
 2
 ],
-"yaw": 0
+"yaw": 0,
+"steps": 60
 },
 {
 "n": "04_west",
@@ -41,7 +44,8 @@
 0,
 -6
 ],
-"yaw": 1.35
+"yaw": 1.35,
+"steps": 60
 },
 {
 "n": "05_vine",
@@ -52,7 +56,8 @@
 0,
 -9
 ],
-"yaw": 0
+"yaw": 0,
+"steps": 60
 },
 {
 "n": "06_slope",
@@ -63,7 +68,8 @@
 0.6,
 -21.6
 ],
-"yaw": 0
+"yaw": 0,
+"steps": 60
 },
 {
 "n": "07_head",
@@ -74,7 +80,8 @@
 1.5,
 -39.6
 ],
-"yaw": 0
+"yaw": 0,
+"steps": 60
 },
 {
 "n": "08_bench",
@@ -85,7 +92,8 @@
 1.5,
 -41.6
 ],
-"yaw": 0.95
+"yaw": 0.95,
+"steps": 60
 },
 {
 "n": "09_ground",
@@ -104,7 +112,8 @@
 0,
 0.6
 ],
-"who": 1
+"who": 1,
+"steps": 60
 },
 {
 "n": "10_rock",
@@ -123,7 +132,8 @@
 0,
 -11.4
 ],
-"who": 1
+"who": 1,
+"steps": 60
 },
 {
 "n": "w1",
@@ -202,7 +212,8 @@
 ],
 "yaw": 0,
 "pre": "if(g.stage<5){window.__qhdJump('bridge');window.__qhdNoRender=true;for(let i=0;i<90;i++)__qhdStep();window.__qhdNoRender=false}",
-"line": 1
+"line": 1,
+"steps": 60
 },
 {
 "n": "11_overview",
@@ -222,7 +233,8 @@
 -46
 ],
 "who": 1,
-"pre": "if(g.stage<5){window.__qhdJump('bridge');window.__qhdNoRender=true;for(let i=0;i<90;i++)__qhdStep();window.__qhdNoRender=false}"
+"pre": "if(g.stage<5){window.__qhdJump('bridge');window.__qhdNoRender=true;for(let i=0;i<90;i++)__qhdStep();window.__qhdNoRender=false}",
+"steps": 60
 },
 {
 "n": "13_canyonE",
@@ -242,7 +254,8 @@
 -48.8
 ],
 "who": 1,
-"pre": "if(g.stage<5){window.__qhdJump('bridge');window.__qhdNoRender=true;for(let i=0;i<90;i++)__qhdStep();window.__qhdNoRender=false}"
+"pre": "if(g.stage<5){window.__qhdJump('bridge');window.__qhdNoRender=true;for(let i=0;i<90;i++)__qhdStep();window.__qhdNoRender=false}",
+"steps": 60
 },
 {
 "n": "14_water",
@@ -276,7 +289,8 @@
 -80.6
 ],
 "yaw": 0,
-"pre": "if(g.stage<5){window.__qhdJump('bridge');window.__qhdNoRender=true;for(let i=0;i<90;i++)__qhdStep();window.__qhdNoRender=false}"
+"pre": "if(g.stage<5){window.__qhdJump('bridge');window.__qhdNoRender=true;for(let i=0;i<90;i++)__qhdStep();window.__qhdNoRender=false}",
+"steps": 60
 },
 {
 "n": "16_farback",
@@ -288,6 +302,7 @@
 -80
 ],
 "yaw": 3.14,
-"pre": "if(g.stage<5){window.__qhdJump('bridge');window.__qhdNoRender=true;for(let i=0;i<90;i++)__qhdStep();window.__qhdNoRender=false}"
+"pre": "if(g.stage<5){window.__qhdJump('bridge');window.__qhdNoRender=true;for(let i=0;i<90;i++)__qhdStep();window.__qhdNoRender=false}",
+"steps": 60
 }
 ]
