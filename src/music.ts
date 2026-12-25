@@ -64,7 +64,10 @@ export class Music {
   /** 离线：排程到 t 秒，mood 立即生效 */
   renderUntil(t: number, mood: Mood) { this.pending = mood; this.horizon = t; this.schedule(); }
   private horizon = -1;
-  toggle() { this.on = !this.on; try { localStorage.setItem('qhd_music', this.on ? '1' : '0'); } catch { /* */ } this.fadeTo(this.on ? 1 : 0, 0.8); return this.on; }
+  toggle() { this.on = !this.on; try { localStorage.setItem('qhd_music', this.on ? '1' : '0'); } catch { /* */ } this.fadeTo(this.on && !this.held ? 1 : 0, 0.8); return this.on; }
+  /** 有的章节自带音乐：这里先收声，开关状态照常记 */
+  private held = false;
+  hold(v: boolean) { if (v === this.held) return; this.held = v; if (this.on) this.fadeTo(v ? 0 : 1, 1.2); }
   get enabled() { return this.on; }
   get styleId() { return this.style; }
   setStyle(st: Style) { this.style = st; this.BEAT = 60 / STYLES[st].bpm; this.BAR = this.BEAT * 4; }

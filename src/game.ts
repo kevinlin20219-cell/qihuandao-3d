@@ -2,6 +2,10 @@ import { readChapter, writeChapter, clearChapter, type ChapterId } from './runti
 import { buildChapter2Shell, type Ch2Shell } from './level/chapter2_shell';
 import type { Ch2Tracks } from './level/chapter2_tracks';
 import { Ch2Play } from './level/chapter2_play';
+import { buildChapter3Shell, type Ch3Shell } from './level/chapter3_shell';
+import { Ch3Play } from './level/chapter3_play';
+import { buildChapter4Shell, type Ch4Shell } from './level/chapter4_shell';
+import { Ch4Play } from './level/chapter4_play';
 import { alignBridgeGrip, bridgeRailPoint } from './codex/bridge_grip_ik';
 import { setVineProgress } from './scene_manifest';
 import * as THREE from 'three';
@@ -131,6 +135,12 @@ export class Game {
   ch2Time = 0;
   /** 第二章整章玩法（C3–C10），见 level/chapter2_play.ts */
   ch2Play: Ch2Play | null = null;
+  /** 第三章：灰盒地图和整章玩法，见 level/chapter3_play.ts */
+  ch3: Ch3Shell | null = null;
+  ch3Play: Ch3Play | null = null;
+  /** 第四章：灰盒地图和整章玩法，见 level/chapter4_play.ts */
+  ch4: Ch4Shell | null = null;
+  ch4Play: Ch4Play | null = null;
   /** 测试和旧代码用：第二章进度、线索、对岸伙伴 */
   get ch2Stage() { return this.ch2Play?.s.stage ?? 'tracks'; }
   get ch2Tracks(): Ch2Tracks | null { return this.ch2Play?.tracks ?? null; }
@@ -155,6 +165,8 @@ export class Game {
   save() {
     if (this.noSave) return; // ?jump 测试时不覆盖孩子的存档
     if (this.chapter === 'ch2') { this.ch2Play?.save(); return; } // 第二章独立存档段，不碰第一章的
+    if (this.chapter === 'ch3') { this.ch3Play?.save(); return; }
+    if (this.chapter === 'ch4') { this.ch4Play?.save(); return; }
     writeChapter('ch1', { stage: this.stage, cp: this.cp, leaves: this.leaves, time: this.time, falls: this.falls, gate: this.gateOpen, bag: this.bag, got: this.level.pickups.filter((pk) => pk.taken).map((pk) => pk.id), rope: this.level.ropeclipFix.fixed } satisfies Save as unknown as Record<string, unknown>); // B1：版本化存档（runtime/chapter_save.ts）
   }
   /** 只清当前章节的存档段：在第二章里「从头再玩」不能把第一章的进度清掉 */
@@ -193,8 +205,18 @@ export class Game {
     this.cinematic = null; this.shout = null; this.observing = false; this.pickSlide = null; this.respawning = 0; this.ui.fade(false);
     this.ui.clearLines(); this.ui.countEnd(); this.ui.hold(null, 0); this.ui.xray(null); this.ui.warn(false); this.ui.observe(false); this.ui.crosshair(false);
     for (const a of Object.values(this.actors)) { a.goal = null; a.holding = false; }
-    if (id === 'ch2') {
-      this.hud1.hide();
+    this.leaveChapter(); if (id !== 'ch1') this.hud1.hide(); // 第一章自己的按钮收起来，喇叭还给页面
+    if (id === 'ch4') {
+      this.ch4 = buildChapter4Shell(this.scene, this.ph);
+      this.chapter = 'ch4';
+      this.ch4Play = new Ch4Play(this);
+      this.save();
+    } else if (id === 'ch3') {
+      this.ch3 = buildChapter3Shell(this.scene, this.ph);
+      this.chapter = 'ch3';
+      this.ch3Play = new Ch3Play(this);
+      this.save();
+    } else if (id === 'ch2') {
       this.ch2 = buildChapter2Shell(this.scene, this.ph);
       this.chapter = 'ch2';
       const s = readChapter('ch2'); this.ch2Time = s && typeof s.time === 'number' ? s.time : 0; this.ch2Cp = 'A_entry';
@@ -204,14 +226,19 @@ export class Game {
       this.save();
     } else {
       this.chapter = 'ch1';
-      this.ch2Play?.save(); // 离开前把第二章用时等写进存档（里程碑之间的时间也不丢）
-      this.ch2Play?.dispose(); this.ch2Play = null;
-      this.ch2?.dispose(); this.ch2 = null;
-      this.squad = CHAPTER1_SQUAD.slice(); if (!this.squad.includes(this.active)) this.active = this.squad[0];
       this.hud1.show(); this.ui.party(this.squad, this.active); this.ui.leaves(this.leaves); this.ui.bag(this.bag.map((i) => this.hud1.item(i))); // 回第一章：背包换回第一章的东西
       this.respawnAll();
       this.save(); // 第一章的状态在第二章期间没动过，按原样写回，同时把「当前章节」改回第一章
     }
+  }
+
+  /** 离开第二、三、四章：先存档（里程碑之间的时间也不丢），再整章释放，队伍换回最初三人 */
+  private leaveChapter() {
+    if (this.chapter === 'ch1') return;
+    this.ch2Play?.save(); this.ch2Play?.dispose(); this.ch2Play = null; this.ch2?.dispose(); this.ch2 = null;
+    this.ch3Play?.save(); this.ch3Play?.dispose(); this.ch3Play = null; this.ch3?.dispose(); this.ch3 = null;
+    this.ch4Play?.save(); this.ch4Play?.dispose(); this.ch4Play = null; this.ch4?.dispose(); this.ch4 = null;
+    this.squad = CHAPTER1_SQUAD.slice(); if (!this.squad.includes(this.active)) this.active = this.squad[0];
   }
 
   /** 第二章的主循环全部交给 Ch2Play（走、换队、各段玩法、提示、笔记） */
@@ -224,6 +251,8 @@ export class Game {
   // ---------- 主循环 ----------
   update(dt: number, t: number, camYaw: number, camFwd: THREE.Vector3) {
     if (this.chapter === 'ch2') return this.updateCh2(dt, t, camYaw);
+    if (this.chapter === 'ch3') { this.ch3Play?.update(dt, t, camYaw); this.ch3?.update(dt, t); return; }
+    if (this.chapter === 'ch4') { this.ch4Play?.update(dt, t, camYaw); this.ch4?.update(dt, t); return; }
     this.time += dt; this.stageT += dt;
     if (this.stage >= Stage.Inspect) this.level.roam?.releaseBoulder(this.ph); // 巨石推走以后，坡两侧可以走
     const inp = this.input;
@@ -424,7 +453,8 @@ export class Game {
 
   /** F：所有机关都有人时开始倒数 */
   startShout(): boolean {
-    if (this.shout || this.cinematic) return false;
+    if (this.shout) { this.interact(); return true; } // 数拍的时候按 F 和按 E 一样算
+    if (this.cinematic) return false;
     const G = this.level.gate, lp = this.leader.pos;
     // v55（用户 2026-11-01）：派伙伴、喊口令这类大家合力的事，只能由涵涵发起
     const wantsTeam = (!G.opening && lp.z > 13.5) || this.stage === Stage.Deer || this.stage === Stage.ThreePoints;
@@ -435,7 +465,7 @@ export class Game {
     }
     if (this.stage === Stage.Deer) { this.postToDeer(); return true; }
     if (this.stage !== Stage.ThreePoints) return false;
-    if (this.level.pads.filter((p) => p.occupant).length < 3) { this.ui.say('hanhan', '还有机关没人守，先派好人再喊。', 2.4, undefined, true); return true; }
+    if (this.level.pads.filter((p) => p.occupant).length < 3) { this.command(new THREE.Vector3()); return true; } // 没站齐时 F = 派人，和石门、苔鹿那里一样（Q 照旧能用）
     this.shout = { t: this.flagLead(), beat: 0, target: 'bridge' };
     return true;
   }
@@ -644,6 +674,7 @@ export class Game {
       this.save();
     }
   }
+  private gateHeld = 0;
   /** 石门：踏石占用、只一个人踩时开一条缝 */
   updateGate(dt: number) {
     const G = this.level.gate;
@@ -652,7 +683,8 @@ export class Game {
     const n = G.pads.filter((pd) => pd.occupant).length;
     G.crack += ((n === 1 ? 0.07 : 0) - G.crack) * Math.min(1, dt * 4);
     if (n === 1 && G.pads.some((pd) => pd.occupant === this.active)) this.ui.say(this.active, '门开了一条缝……一个人不够。', 2.6, 'gate_crack');
-    if (n === 2 && !this.shout) this.ui.say('hanhan', '两块都踩住了！喊口令（F），喊到「一」一起踩下去！', 3.2, 'gate_ready');
+    this.gateHeld = n === 2 ? this.gateHeld + dt : 0; // 踩稳半秒才说，跟着跑的伙伴从踏石上路过不算
+    if (n === 2 && this.gateHeld > 0.5 && !this.shout) this.ui.say('hanhan', '两块都踩住了！喊口令（F），喊到「一」一起踩下去！', 3.2, 'gate_ready');
     if (this.leader.pos.distanceTo(G.plaque) < 3.2) this.ui.say('tangtuan', '门上刻着字，看不清……得先把门打开。', 2.6, 'gate_plaque');
   }
   /** 口令倒数（石门和吊桥共用） */

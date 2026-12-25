@@ -80,6 +80,13 @@ export class VoiceLines {
     const r = await fetch(url); if (!r.ok) throw new Error('配音索引 ' + r.status);
     const j = await r.json(); return new VoiceLines(url.replace(/[^/]*$/, ''), j.lines, j.packs);
   }
+  /** 后面的章节再加一本配音（进章节时调）：已有的句子不动，包接在后面 */
+  private added = new Map<string, Promise<void>>();
+  add(url: string) {
+    let p = this.added.get(url); if (url.replace(/[^/]*$/, '') === this.base) return Promise.resolve();
+    if (!p) { p = fetch(url).then((r) => { if (!r.ok) throw new Error('配音索引 ' + r.status); return r.json(); }).then((j: { lines: Record<string, VLine>; packs: string[] }) => { const n = this.files.length, b = url.replace(/[^/]*$/, ''); for (const f of j.packs) this.files.push('\u0000' + b + f); for (const [k, l] of Object.entries(j.lines)) this.lines[k] ??= [l[0] + n, l[1], l[2], l[3], l[4]]; if (this.all) { this.all = false; void this.fetchAll(); } }); this.added.set(url, p); }
+    return p;
+  }
   resume() { if (this.ac.state !== 'running') this.ac.resume(); this.fetchAll(); }
   private all = false;
   /** 开始游戏以后在后台一包一包地下载其余配音（每包约 2 MB），免得念到时才下载 */
@@ -89,7 +96,7 @@ export class VoiceLines {
   find(who: string | null, text: string) { return who ? this.lines[voiceKey(who, text)] ?? null : null; }
   private pack(i: number) {
     let p = this.packs.get(i);
-    if (!p && i < this.files.length) { p = fetch(this.base + this.files[i]).then((r) => r.arrayBuffer()); this.packs.set(i, p); }
+    if (!p && i < this.files.length) { p = fetch(this.files[i][0] === '\u0000' ? this.files[i].slice(1) : this.base + this.files[i]).then((r) => r.arrayBuffer()); this.packs.set(i, p); }
     return p;
   }
   private buf(l: VLine) {

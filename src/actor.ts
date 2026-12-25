@@ -10,6 +10,12 @@ const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1b1410 });
 export class Actor {
   def: CharDef;
   root = new THREE.Group();
+  private headB: THREE.Object3D | null = null;
+  /** 头顶现在在哪里（世界坐标）：站着按身高算；蹲下、趴下时跟着头低下来。名牌和对话泡用 */
+  headTop(out: THREE.Vector3) {
+    if (!this.headB && this.model) this.headB = this.model.getObjectByName('Head') ?? null; const h = this.def.height, y = this.root.position.y + h; out.copy(this.root.position); out.y = y;
+    if (this.headB?.parent) { const x = out.x, z = out.z; this.headB.getWorldPosition(out); out.y += h * 0.2; if (out.y > y - h * 0.18 || out.y < y - h) out.set(x, y, z); } return out;
+  }
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   ctrl: RAPIER.KinematicCharacterController;
@@ -111,7 +117,7 @@ export class Actor {
     try { ph.world.removeCharacterController(this.ctrl); } catch { /* */ }
     try { ph.world.removeRigidBody(this.body); } catch { /* */ }
     this.root.removeFromParent();
-    this.root.traverse((o: any) => { if (o.isMesh || o.isSprite) { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { m?.map?.dispose?.(); m?.dispose?.(); } } });
+    this.root.traverse((o: any) => { if (o.isMesh || o.isSprite) { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) m?.[k]?.dispose?.(); m?.dispose?.(); } o.skeleton?.dispose?.(); } }); // envMap 是全场共用的，不能动
   }
 
   get pos(): THREE.Vector3 { const t = this.body.translation(); return new THREE.Vector3(t.x, t.y - this.def.height / 2, t.z); }

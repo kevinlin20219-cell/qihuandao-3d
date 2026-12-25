@@ -37,6 +37,11 @@ async function boot() {
   const progTimer = setInterval(() => { const mp = (window as any).__qhdManifestProgress as { done: number; total: number } | undefined; const env = mp && mp.total ? mp.done / Math.max(mp.total, 150) : 0; intro.setProgress(0.3 * bootStage + 0.7 * env, env > 0 ? '正在布置森林' : '正在准备角色'); }, 300);
   const view = $('view');
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // 提前编译着色器的途中切章：three 自己的写法会去问已经释放的材质，报错而且永远等不完。换成「已经没了就算好了」（12-26，切章测试查出来）
+  renderer.compileAsync = (sc: THREE.Object3D, cam: THREE.Camera, target: THREE.Scene | null = null) => {
+    const left = renderer.compile(sc, cam, target) as unknown as Set<THREE.Material>;
+    return new Promise((ok) => { const check = () => { left.forEach((m) => { const pr = (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; if (!pr || pr.isReady()) left.delete(m); }); if (left.size) setTimeout(check, 10); else ok(sc); }; if (renderer.extensions.has('KHR_parallel_shader_compile')) check(); else setTimeout(check, 10); });
+  };
   // ?quality=high|mid|low 固定画质；默认 auto（自动测试 / 无头浏览器时不自动调，保证截图一致）
   let qParam = new URLSearchParams(location.search).get('quality') || 'auto';
   // 11-10 用户反馈 Windows 画面糊：自动降档最低只到屏幕实际像素的约 2/3（高分屏不低于 1.0，普通屏不低于 0.85），不再降到 0.7
@@ -221,7 +226,7 @@ async function boot() {
   // v58：对话泡跟着说话人（头顶上方的屏幕坐标；人不在画面里或被藏起来时返回 null）
   ui.anchor = (who) => {
     const a = game.actors[who]; if (!a || !a.root.visible) return null;
-    const p = a.pos.clone(); p.y += a.def.height + 0.8; p.project(camera); // 放在名字牌上面
+    const p = a.headTop(a.pos.clone()); p.y += 0.8; p.project(camera); // 放在名字牌上面
     if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) return null;
     return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight };
   };
@@ -248,7 +253,7 @@ async function boot() {
   }
   // C12：第二章的佑佑、北北是进章节时才创建的，留一个入口给 Ch2Play 在创建后再套模型
   const loadChar = (id: string, v: string) => {
-    if (!game.actors[id]) return;
+    const who = game.actors[id]; if (!who) return;
     { {
       import('./assets').then(async ({ loadGLB }) => {
         const m = await loadGLB(v);
@@ -261,6 +266,7 @@ async function boot() {
         } catch (e) { console.error('动作修正加载失败', id, e); }
         return { m, loadGLB };
       }).then(({ m, loadGLB }) => {
+        if (game.actors[id] !== who) return; // 下载途中离开又回到章节：这是给上一批角色的，不套（否则同一个人套两次，贴图越积越多）
         game.actors[id].useModel(m.scene, m.animations);
         // ?anim_<id>=<另一个人物id>：本人模型没有动作时，借用同一套骨架的人物的动作片段（例如涵涵借汤团的）
         const link = () => {
@@ -560,6 +566,8 @@ async function boot() {
     // C1：?chapter=2 直接进第二章空壳（灰盒，只能走一走）；正式入口以后放在第一章通关页
     // 私有试玩页在 claude.ai 里打开时网址参数传不进来，只有 #标记能传：网址末尾加 #chapter-2 也进第二章
     if (params.get('chapter') === '2' || location.hash === '#chapter-2') game.enterChapter('ch2');
+    if (params.get('chapter') === '3' || location.hash === '#chapter-3') game.enterChapter('ch3');
+    if (params.get('chapter') === '4' || location.hash === '#chapter-4') game.enterChapter('ch4');
     const lp = game.leader.pos; cam.target.copy(lp).add(new THREE.Vector3(0, 1.3, 0));
     playing = true;
     renderer.domElement.focus();
@@ -578,7 +586,7 @@ async function boot() {
   }
   (window as any).__qhdJump = jumpTo;
   // C1 测试用：__qhdChapter('ch2' | 'ch1') 切章；镜头跟到新位置
-  (window as any).__qhdChapter = (id: 'ch1' | 'ch2') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: game.ch2?.stats ?? null }; };
+  (window as any).__qhdChapter = (id: 'ch1' | 'ch2' | 'ch3' | 'ch4') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: (game.ch2 ?? game.ch3 ?? game.ch4)?.stats ?? null }; };
   // 调试：屏幕坐标（0–1）处是哪个网格、哪个材质
   (window as any).__qhdPick = (u: number, v: number) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), camera); const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent)); const h = rc.intersectObjects(scene.children, true).find((x) => (x.object as THREE.Mesh).isMesh && shown(x.object) && x.object.parent?.name !== 'sun_rays'); if (!h) return null; const m = h.object as THREE.Mesh; const mat = ([] as THREE.Material[]).concat(m.material)[0] as THREE.MeshStandardMaterial; return { mesh: m.name, parent: m.parent?.name, mat: mat.name, color: mat.color?.getHexString(), map: !!mat.map, p: h.point.toArray().map((x) => +x.toFixed(2)) }; };
 
@@ -598,8 +606,8 @@ async function boot() {
   });
   // 0310：帧率上限（用户 11-08：笔记本发烫）。高刷屏上不限帧会跑到 120/144 帧，默认限 60；省电 30。localStorage qhd_fpscap
   { const row = document.createElement('div'); row.className = 'row'; row.style.cssText = 'align-items:center;gap:6px;margin-top:8px;font-size:14px';
-    row.innerHTML = '<span style="margin-right:4px">帧率</span>'; $('windRow').after(row);
-    const opts: [number, string][] = [[30, '省电 30'], [60, '60'], [0, '不限']];
+    row.innerHTML = '<span style="margin-right:4px">画面</span>'; $('windRow').after(row);
+    const opts: [number, string][] = [[30, '省电'], [60, '流畅'], [0, '最流畅']];
     const btns = opts.map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px';
       b.onclick = () => { fpsCap = v; try { localStorage.setItem('qhd_fpscap', String(v)); } catch { /* */ } paint(); }; row.appendChild(b); return [v, b] as const; });
     const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); }
@@ -792,7 +800,8 @@ async function boot() {
     }
     for (const f of farL) f.obj.visible = game.leader.pos.z >= f.hideBelow;
     environmentBatchHandle?.update(camera, game.leader.pos.z, sun);
-    if (music) { // 按进度和位置换音乐情绪：入口/岔路/坡 = 森林；桥头到吊桥 = 紧张；苔鹿林 = 空灵；通关 = 明亮
+    if (music) { music.hold(!!(window as any).__qhdOwnMusic); // 章节自带音乐时（第三章）这一首先收声
+      // 按进度和位置换音乐情绪：入口/岔路/坡 = 森林；桥头到吊桥 = 紧张；苔鹿林 = 空灵；通关 = 明亮
       const z = game.leader.pos.z, st = game.stage;
       music.setMood(st >= Stage.Done ? 'done' : z < -66 || st >= Stage.Deer ? 'glade' : (st >= Stage.ThreePoints && z < -40) || (z < -46 && z > -66) ? 'tense' : 'forest');
       music.setDuck(ui.busy()); music.gust(game.wind.phase === 'gust');
