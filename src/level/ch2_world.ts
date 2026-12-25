@@ -123,7 +123,7 @@ vec3 gN; float gAO;`)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + WIND).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal.xyz;').replace('#include <begin_vertex>', `#include <begin_vertex>
   { vC = vcol; vec3 ip = instanceMatrix[3].xyz; vH = fract(sin(dot(ip.xz, vec2(12.9898, 78.233))) * 43758.5453); vec2 q = ip.xz;
     ${fade ? `float cd = distance(ip.xz, uCamL.xz); transformed *= vec3(1. + smoothstep(8., 40., cd) * .9, 1. - smoothstep(${(fade * .55).toFixed(1)}, ${fade.toFixed(1)}, cd + vH * ${(fade * .25).toFixed(1)}), 1. + smoothstep(8., 40., cd) * .9);` : ''}
-    if (abs(ip.y + .33) < .004 && vcol.g < .06) transformed.y -= uDrop / length(instanceMatrix[1].xyz); // 睡莲：跟着水位降
+    if (abs(ip.y + .33) < .006 && vcol.g < .06) transformed.y -= uDrop / length(instanceMatrix[1].xyz); // 睡莲：跟着水位降
     float gw = sin(dot(q, vec2(.105, .060)) - uT * .85 + sin(q.y * .09) * .9); float gu = smoothstep(.1, 1., gw) * 1.6 + .25; vG = smoothstep(.45, 1., gw); float a = vcol.g * (.05 + .10 * gu); float ph = uT * 1.7 + q.x * .6 + q.y * .45;
     transformed.x += a * (sin(ph) + .45 * sin(uT * 4.3 + position.x * 3.1 + position.y * 2.3)); transformed.z += a * .7 * (cos(ph * .83) + .45 * sin(uT * 3.7 + position.z * 3.3 + position.y * 1.7)); }`)
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz - vec3(uO.x, 0., uO.y);');
@@ -171,7 +171,7 @@ vec3 gN; float gAO;`)
     for (const mm of [lm, rm]) { const f0 = mm.onBeforeCompile; mm.onBeforeCompile = (s, r) => { f0.call(mm, s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', FOG); }; }
     const M = { leaf: lm, grass: gm, rock: rm };
     // 布点表 → 每种来源一份矩阵（按 12 米格子排好），再开出每种模型的实例池
-    const pl = new Uint32Array(pb, 0, 1)[0], PJ = JSON.parse(new TextDecoder().decode(new Uint8Array(pb, 4, pl))) as Record<string, number>; const F = new Float32Array(pb.slice(4 + pl)); let o = 0, total = 0;
+    const pl = new Uint32Array(pb, 0, 1)[0], PJ = JSON.parse(new TextDecoder().decode(new Uint8Array(pb, 4, pl))) as Record<string, number>; const dv = new DataView(pb, 4 + pl), N0 = dv.byteLength / 10, F = new Float32Array(N0 * 6); for (let i = 0, b = 0, a = 0; i < N0; i++, b += 10, a += 6) { F[a] = dv.getUint16(b, true) / 128 - 256; F[a + 1] = dv.getUint16(b + 2, true) / 128 - 256; F[a + 2] = dv.getUint16(b + 4, true) / 128 - 256; F[a + 4] = dv.getUint16(b + 6, true) / 3000; F[a + 3] = dv.getUint8(b + 8) / 255 * 6.2831853; F[a + 5] = dv.getUint8(b + 9) / 256; } let o = 0, total = 0;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); const cap = new Map<string, number>();
     for (const [k, n] of Object.entries(PJ)) {
       const lod = LOD[k]; const A = F.subarray(o, o += n * 6); if (!lod) { console.warn('ch2 world: 没有模型', k); continue; }
@@ -184,7 +184,7 @@ vec3 gN; float gAO;`)
       for (const [gs, sh] of [[lod.near, lod.shadow], [lod.mid ?? [], lod.shadow], [lod.far ?? [], false]] as const) for (const g of gs) if (!this.pools.has(g)) this.pools.set(g, { im: Object.assign(new THREE.InstancedMesh(new THREE.BufferGeometry(), M[lod.kind], 0), { castShadow: !!sh }), n: 0, cap: 0, sh: 0, farN: 0, farA: null });
     }
     for (const [g, p] of this.pools) {
-      const G = geo.get(g)!, kind = p.im.material as THREE.Material; const c = Math.min(cap.get(g)!, kind === gm ? 5000 : 1200); const im = new THREE.InstancedMesh(G, kind, c); im.name = 'ch2w_' + g; im.count = 0; im.frustumCulled = false; im.castShadow = p.im.castShadow; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); p.im.dispose(); p.im = im; p.cap = c; this.group.add(im);
+      const G = geo.get(g)!, kind = p.im.material as THREE.Material; const c = Math.min(cap.get(g)!, kind === gm ? 9000 : 1200); const im = new THREE.InstancedMesh(G, kind, c); im.name = 'ch2w_' + g; im.count = 0; im.frustumCulled = false; im.castShadow = p.im.castShadow; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); p.im.dispose(); p.im = im; p.cap = c; this.group.add(im);
       if (im.castShadow) { p.farA = new Float32Array(c * 16); let keep = 0; im.onBeforeShadow = () => { keep = im.count; im.count = p.sh; }; im.onAfterShadow = () => { im.count = keep; }; } // 影子只画近处的：远处实例本来就在阴影范围外
     }
     this.info.instances = total;
@@ -233,8 +233,9 @@ varying vec3 vWP; uniform sampler2D tFlow, tWatN, tD1; uniform float uT, uDrop; 
   vec2 vd = v / max(length(v), 1e-3); float clr = 0.; // 踏石上方的水变清：一眼看出水下有一排石头
   // 泡沫：岸边一圈 + 急流 + 石头周围
   float fo = 0.; ${fix === '' ? `float sh = 1. - smoothstep(0., .42, dep); float shw = texture2D(tD1, lp / 9.).g; fo = sh * smoothstep(.36, .62, h + sh * .42 - .30 + shw * .34 + .07 * sin(uT * 1.1 - dep * 16.)) * .85; float lane = 9.; if (lp.y > 18.) for (int i = 0; i < ${this.o.path.length - 1}; i++) { vec2 a = uPath[i], b = uPath[i + 1], ab = b - a; float k = clamp(dot(lp - a, ab) / dot(ab, ab), 0., 1.); lane = min(lane, length(lp - a - ab * k)); }
-  if (rap > .03) { vec2 g1 = dFdx(wuv), g2 = dFdy(wuv), sd = vd * .20; float s = 0.; for (int k = 0; k < 5; k++) s += textureGrad(tWatN, wuv * 1.55 + sd * (float(k) - 2.) - vd * uT * .30, g1, g2).b; s /= 5.; // 顺着流向取平均 → 拉长的水纹
-    fo = max(fo, smoothstep(.535, .60, s + (rap - .7) * .05) * smoothstep(.05, .5, rap) * mix(.18, 1., smoothstep(.5, 1.9, lane))); }
+  if (rap > .03) { vec2 g1 = dFdx(wuv) * 1.3, g2 = dFdy(wuv) * 1.3, sd = vd * .055, fv = vd * .85; float s0 = 0., s1 = 0.; for (int k = 0; k < 4; k++) { vec2 o = sd * (float(k) - 1.5); s0 += textureGrad(tWatN, wuv * 1.3 + o - fv * p0, g1, g2).b; s1 += textureGrad(tWatN, wuv * 1.3 + .5 + o - fv * p1, g1, g2).b; } float s = mix(s0, s1, wk) * .25; // 顺着流向取平均 → 拉长的水纹；两段交替推进，不会越拉越歪
+    fo = max(fo, smoothstep(.55, .66, s + (rap - .7) * .06) * smoothstep(.05, .5, rap) * mix(.18, 1., smoothstep(.5, 1.9, lane))); }
+  if (lp.y < -45.) fo = max(fo, (1. - smoothstep(1.4, 4.6, distance(lp * vec2(.75, 1.), vec2(2., -56.)))) * smoothstep(.34, .58, h + .16)); // 瀑布脚下一圈白沫
   int i0 = abs(lp.y + 8.) < 3. ? 0 : 12, i1 = lp.y > 18. ? ${N} : 12; // 踏石 12 个点只在踏石附近算，礁石那些只在下游算
   for (int i = i0; i < i1; i++) { vec2 d = lp - uP[i].xy; float al = dot(d, vd); float r = length(d - v * max(al, 0.) * .45); float q = r / uP[i].z; float st = step(uP[i].z, 1.); float ring = smoothstep(.42, .82, q) * (1. - smoothstep(.85, 1.35, q)); ring *= mix(1., smoothstep(-.05, .55, dot(d, vd) / max(r, .01)), st); fo = max(fo, ring * smoothstep(mix(.40, .50, st), .70, h * .8 + ring * .24) * .9); clr = max(clr, st * (1. - smoothstep(.75, 1.9, q))); } // 只在石头外圈起沫，不盖住石头本身` : fix === 'up' ? 'fo = smoothstep(.56, .72, h) * .5;' : ''}
   dep = mix(dep, .16, clr); float dk = 1. - exp(-max(dep, 0.) * 1.15); vec3 c = mix(vec3(.17, .40, .34), vec3(.018, .115, .135), dk);
@@ -264,15 +265,15 @@ varying vec3 vWP; uniform sampler2D tFlow, tWatN, tD1; uniform float uT, uDrop; 
   /** 瀑布：沿抛物线垂下来的一片水帘（竖向条纹往下跑、边缘破碎），脚下一团水雾 */
   private falls(x0: number, x1: number, T: U) {
     const nx = 14, ny = 14, pos: number[] = [], uv: number[] = [], idx: number[] = [];
-    for (let l = 0; l < 2; l++) { const base = pos.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, t = j / ny, w = 1 + t * .28 + l * .1, cx = (x0 + x1) / 2; const y = 7.12 - 7.6 * t * t - .15 * t; pos.push(cx + (u - .5) * (x1 - x0) * w, y, -59.5 + 3.5 * t + .3 * Math.sin(u * 9 + l * 2) * t + l * .32); uv.push(u + l * .41, t + l * .23); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = base + j * (nx + 1) + i; idx.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } }
+    for (let l = 0; l < 2; l++) { const base = pos.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, t = j / ny, w = 1 + t * .28 + l * .1, cx = (x0 + x1) / 2; const y = 7.12 - 7.6 * t * t - .15 * t; pos.push(cx + (u - .5) * (x1 - x0) * w, y, -59.2 + 3.6 * t + .3 * Math.sin(u * 9 + l * 2) * t + l * .32); uv.push(u + l * 2, t); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = base + j * (nx + 1) + i; idx.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); this.geos.push(g);
     const m = this.mk(new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true })); m.defines = { USE_UV: '' };
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, T, { uT: this.U.uT }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWatN; uniform float uT;').replace('#include <map_fragment>', `
-  vec2 q = vUv; float s1 = texture2D(tWatN, vec2(q.x * 1.6, q.y * .32 - uT * .42)).b, s2 = texture2D(tWatN, vec2(q.x * 3.7 + .3, q.y * .5 - uT * .66)).b; float s = s1 * .6 + s2 * .4;
-  float ex = fract(q.x) ; float ed = 1.; ed = smoothstep(0., .14, ex) ; float t = q.y; vec3 c = mix(vec3(.17, .36, .42), vec3(.62, .72, .76), smoothstep(.36, .66, s + t * .14)); diffuseColor.rgb = c; diffuseColor.a = smoothstep(.30, .52, s + .17 - .10 * t) * .95;`); };
+  float ly = step(1.5, vUv.x); vec2 q = vec2(vUv.x - ly * 1.59, vUv.y + ly * .23); float ux = vUv.x - ly * 2.; float s1 = texture2D(tWatN, vec2(q.x * 1.6, q.y * .32 - uT * .42)).b, s2 = texture2D(tWatN, vec2(q.x * 3.7 + .3, q.y * .5 - uT * .66)).b; float s = s1 * .6 + s2 * .4;
+  float t = vUv.y; float ed = smoothstep(0., .10 + .08 * s, ux) * smoothstep(0., .10 + .08 * s, 1. - ux); vec3 c = mix(vec3(.17, .36, .42), vec3(.62, .72, .76), smoothstep(.36, .66, s + t * .14)); diffuseColor.rgb = c; diffuseColor.a = smoothstep(.30, .52, s + .17 - .10 * t - (1. - ed) * .3) * .95;`); };
     const f = new THREE.Mesh(g, m); f.name = 'ch2w_falls'; f.renderOrder = 2; this.group.add(f);
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.85)'); gr.addColorStop(.5, 'rgba(255,255,255,.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64); const mt = new THREE.CanvasTexture(cv); mt.colorSpace = THREE.SRGBColorSpace; this.tex.push(mt);
-    const sm = this.mk(new THREE.SpriteMaterial({ map: mt, color: 0xf0f6f4, transparent: true, opacity: .42, depthWrite: false })); for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(sm); sp.name = 'ch2w_mist'; const h = 2.6 + (i * 37 % 10) * .22; sp.scale.set(h * 1.7, h, 1); sp.position.set((x0 + x1) / 2 + (i - 3) * 1.25, .5 + (i * 53 % 10) * .1, -55 + (i * 29 % 10) * .22); sp.renderOrder = 3; sp.userData.y = sp.position.y; sp.userData.p = i * 1.7; this.group.add(sp); this.mist.push(sp); }
+    const sm = this.mk(new THREE.SpriteMaterial({ map: mt, color: 0xf0f6f4, transparent: true, opacity: .42, depthWrite: false })); for (let i = 0; i < 7; i++) { const sp = new THREE.Sprite(sm); sp.name = 'ch2w_mist'; const h = 1.5 + (i * 37 % 10) * .12; sp.scale.set(h * 1.8, h, 1); sp.position.set((x0 + x1) / 2 + (i - 3) * .95, .12 + (i * 53 % 10) * .05, -53.6 + (i * 29 % 10) * .14); sp.renderOrder = 3; sp.userData.y = sp.position.y; sp.userData.p = i * 1.7; this.group.add(sp); this.mist.push(sp); }
   }
   private mist: THREE.Sprite[] = [];
 
