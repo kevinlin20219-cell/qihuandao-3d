@@ -12,7 +12,7 @@ export const L3 = { fire: 0, pierR: 1, pierB: 2, plat: 3, boat: 4, hand: 5, lamp
 export const LIGHTS: EnvLight[] = [
   lit(3, .75, 41, 11, HOT, 0), lit(-18.92, 1.58, 13.82, 6.5), lit(15, 1.8, 10.22, 7), lit(-21.1, 1.62, -1.78, 6.5), lit(14, 1.0, 6, 6), lit(0, 1, 40, .05, [.8, .42, .16], .8),
   lit(-4, 2.65, -55, 10, TOP, .9), lit(-3, 2.65, -45, 10, TOP, .9), lit(3, 2.65, -43.8, 10, TOP, .9), lit(8, 16.6, -56, 16, [1.2, .95, .6], 1.5), lit(8, 5.4, -112, 14, [.30, .95, .50], 1.2), lit(-11, .8, -55, 8, [.62, .50, 1.5], 1.0),
-  lit(8 + 3.17, 1.8, -56 + 1.52, 5.5, WARM, 0), lit(8 - 2.64, 1.1, -56 + 2.48, 5, WARM, 0),
+  lit(8 + 2.69, 1.8, -56 + 2.24, 7, [2.1, 1.08, .40], 0), lit(8 - 2.64, 1.1, -56 + 2.48, 5, WARM, 0),
   ...POLES.map(([x, z, a]) => lit(x + Math.cos(a) * .52, 1.72, z - Math.sin(a) * .52)),
 ];
 const own = (max: number, r: number, shadow = true) => ({ max, r, shadow, kind: 'wood' as const });

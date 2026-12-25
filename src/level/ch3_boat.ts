@@ -86,7 +86,7 @@ export class Boat implements Part {
   private pose(t: number) {
     const R = this.riding!, P = this.P, p = this.at(R.d, R.u), f = this.dir(R.d), r = new THREE.Vector3(-f.z, 0, f.x), y = WATER_Y + 0.1 + Math.sin(t * 1.8) * 0.03, yaw = Math.atan2(f.x, f.z);
     this.boat.position.set(p.x, y, p.z); this.boat.rotation.set(0, Math.atan2(-f.x, -f.z), this.tilt() * 0.006 + Math.sin(t * 1.3) * 0.02, 'YXZ');
-    for (const k of SEATS) { const id = P.s.seats[k]; if (!id) continue; const [sx0, sf] = SEAT_AT[k], a = P.g.actors[id], sx = P.art?.ready ? sx0 * 0.56 : sx0; a.teleport(P.W(p.x + r.x * sx + f.x * sf, p.z + r.z * sx + f.z * sf, y + 0.16 - (P.art?.ready ? sitDrop(a) - 0.04 : 0)), yaw); a.pose = id === 'tangtuan' && R.v > 0.3 && !a.model ? 'push' : 'idle'; a.interWant = id === 'tangtuan' && P.art?.ready && Math.abs(R.v) > 0.3 ? 'row' : null; }
+    for (const k of SEATS) { const id = P.s.seats[k]; if (!id) continue; const [sx0, sf0] = SEAT_AT[k], a = P.g.actors[id], sx = P.art?.ready ? sx0 * 0.56 : sx0, sf = P.art?.ready && k === 'back' ? -1.0 : sf0; a.teleport(P.W(p.x + r.x * sx + f.x * sf, p.z + r.z * sx + f.z * sf, y + 0.16 - (P.art?.ready ? sitDrop(a) - 0.04 : 0)), yaw); a.pose = id === 'tangtuan' && R.v > 0.3 && !a.model ? 'push' : 'idle'; a.interWant = id === 'tangtuan' && P.art?.ready && Math.abs(R.v) > 0.3 ? 'row' : null; }
   }
   private camera(dt: number) { // 1.5 秒没动鼠标，镜头慢慢转到船头方向
     const cam = this.P.cam, R = this.riding!; if (!cam) return; if (Math.abs(cam.yaw - this.c.yaw) > 8e-4) this.c.idle = 0; else this.c.idle += dt;
