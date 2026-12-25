@@ -31,7 +31,7 @@ async def main():
     R = {"checks": [], "marks": [], "errors": []}
     async with async_playwright() as pw:
         b = await pw.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--enable-precise-memory-info"])
-        pg = await b.new_page(viewport={"width": 960, "height": 540}); pg.set_default_timeout(600000)
+        pg = await b.new_page(viewport={"width": 960, "height": 540}, device_scale_factor=float(os.environ.get("SCALE", "1"))); pg.set_default_timeout(600000)
         pg.on("pageerror", lambda e: R["errors"].append(str(e)[:400]))
         await pg.goto(URL); await pg.wait_for_selector("#start:not([disabled])", timeout=600000, state="attached")
         await pg.evaluate("localStorage.clear()"); await pg.evaluate("document.getElementById('start').click()"); await asyncio.sleep(2)

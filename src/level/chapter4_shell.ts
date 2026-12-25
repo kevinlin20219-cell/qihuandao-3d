@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Physics } from '../physics';
-import { CH4_ORIGIN, PLANTERS, POTS, SEED_DOOR, SPAWN, SPRAY_Z, STAIRS, UP_Y, WALK, WATER } from './ch4_layout';
+import { CH4_ORIGIN, PLANTERS, POTS, POTS_UP, SEED_DOOR, SPAWN, SPRAY_Z, STAIRS, UP_Y, WALK, WATER } from './ch4_layout';
 
 /** 只和角色碰撞，镜头射线穿过去 */
 export const NO_CAM = (0x0001 << 16) | 0x0002;
@@ -61,7 +61,8 @@ export function buildChapter4Shell(scene: THREE.Scene, ph: Physics): Ch4Shell {
   { const [x0, x1, z0, z1] = STAIRS, o = add('under_stairs', new THREE.BoxGeometry(x1 - x0, 1, z1 - z0), mat(0x8f8a6c), (x0 + x1) / 2, -0.52, (z0 + z1) / 2); cols.add(ph.box(world(o.position.x, -0.52, o.position.z), { x: x1 - x0, y: 1, z: z1 - z0 })); }
   // 花坛、盆栽：靠边放，走不进去
   { const m = mat(0x7a9a5a); for (const [x0, x1, z0, z1] of PLANTERS) { add('planter', new THREE.BoxGeometry(x1 - x0, 0.5, z1 - z0), m, (x0 + x1) / 2, 0.25, (z0 + z1) / 2, true); wall((x0 + x1) / 2, 0.7, (z0 + z1) / 2, x1 - x0, 1.6, z1 - z0); }
-    for (const [x, z] of POTS) { add('planter', new THREE.CylinderGeometry(0.4, 0.34, 0.9, 10), m, x, 0.45, z, true); wall(x, 0.7, z, 0.72, 1.6, 0.72); } }
+    for (const [x, z] of POTS) { add('planter', new THREE.CylinderGeometry(0.4, 0.34, 0.9, 10), m, x, 0.45, z, true); wall(x, 0.7, z, 0.72, 1.6, 0.72); }
+    for (const [x, z, w] of POTS_UP) { const d = Math.min(w, 0.95); add('planter', new THREE.BoxGeometry(w, 0.8, d), m, x, UP_Y + 0.4, z, true); wall(x, UP_Y + 0.7, z, w, 1.6, d); } }
   // 外面的草地：只看不走
   { const g = add('ground', new THREE.PlaneGeometry(260, 260), mat(0x86a066), 0, -0.55, 5); g.rotation.x = -Math.PI / 2; }
 

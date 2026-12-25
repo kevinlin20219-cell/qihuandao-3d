@@ -1,7 +1,7 @@
 """第四章的房子：大穹顶、门厅、花圃和种子库的玻璃墙、栈桥、铺地。坐标直接用第四章局部坐标（米），所以每个模型都摆在原点。
 g 开头的是玻璃（每块一个四边形，uv 0..1，随机数在 B 通道），游戏里用自己的玻璃材质画。"""
 from kit4 import *
-CX,CZ,R0,Y0,HH=-5.2,3.,29.5,7.,10.5; HOLES=((-10.6,7.,6.1),(-21.5,-6.5,3.7),(9.5,15.,3.5))   # 破洞：(x, z, 半径)，第一个是正对苗床的大洞
+CX,CZ,R0,Y0,HH=-5.2,3.,29.5,7.,10.5; HOLES=((-10.6,7.,6.1),(-22.8,-6.6,5.4),(9.5,15.,3.5))   # 破洞：(x, z, 半径)，第一个是正对苗床的大洞
 rg=np.random.default_rng
 def pol(a,r): return V(CX+np.cos(a)*r,0,CZ+np.sin(a)*r)
 def dp(a,t): return pol(a,R0*np.cos(t*np.pi/2))+V(0,Y0+HH*np.sin(t*np.pi/2),0)
@@ -36,7 +36,7 @@ def dome():
           f=lambda u:p0+(p1-p0)*(.5-.5*np.cos(u*np.pi))+V(0,5.15+1.45*np.sin(u*np.pi),0); bar(b,f(j/7),f((j+1)/7),.09,.10,up=dn,caps=False)
         for m in range(3):
           u0,u1=m/3,(m+1)/3; q0,q1=p0+(p1-p0)*u0,p0+(p1-p0)*u1
-          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9)): pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.06)
+          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9)): pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.20,shard=r.random()<.6)
     if not(inhall(p0)) and k!=42: bar(b,p0+V(0,.9,0),p0+V(0,7,0),.24,.24,up=dn); boxc(b,p0+V(0,6.55,0),(.36,.16,.36),IRON,ry=-a0,m=2.); boxc(b,p0+V(0,1.15,0),(.36,.3,.36),IRON,ry=-a0,m=2.)
     bar(b,p0+V(0,7.05,0),p1+V(0,7.05,0),.5,.34,cell=IRON); bar(b,p0+dn*.12+V(0,7.28,0),p1+dn*.12+V(0,7.28,0),.62,.10); rod(b,p0+dn*.3+V(0,7.3,0),p0+dn*.3+V(0,7.95,0),.045,CREAM,6,r1=.012,caps=False); blob(b,p0+dn*.3+V(0,7.62,0),(.09,.09,.09),BRASS,1,8,6)
     # 弧顶：主肋 24 根、细肋 24 根，九圈横杆；破洞那里肋断了几根
@@ -58,7 +58,7 @@ def dome():
       if j>=6 and not main: continue
       b1=a1 if j<6 else A[k+2]; P=[dp(a0,LV[j]),dp(b1,LV[j]),dp(b1,LV[j+1]),dp(a0,LV[j+1])]; m=sum(P)/4
       if inH(m,.98): continue
-      pane(g,P,r,nd((a0+b1)/2,(LV[j]+LV[j+1])/2),.98 if inH(m,1.32) else .10,shard=inH(m,1.32))
+      pane(g,P,r,nd((a0+b1)/2,(LV[j]+LV[j+1])/2),.98 if inH(m,1.32) else .15,shard=inH(m,1.32))
   # 顶上的小亭子
   yt=Y0+HH*np.sin(.9025*np.pi/2); rt=R0*np.cos(.9025*np.pi/2)
   for k in range(12):
@@ -102,7 +102,7 @@ def hall():
     for j in range(N): 
       m=cr((j+.5)/N,(Z[i]+Z[i+1])/2)
       if np.hypot(m[0]-CX,m[2]-CZ)<R0-1.5 and m[1]>7.2: pass
-      pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.10)
+      pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.20,shard=r.random()<.6)
   for z,s_ in((26,-1),(36.1,1)):                                          # 两头的扇形窗
     bar(b,(-Rv,ys,z),(Rv,ys,z),.2,.2) if s_<0 else None
     y0=ys if s_<0 else 3.95

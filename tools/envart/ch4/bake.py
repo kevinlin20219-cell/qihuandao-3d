@@ -32,7 +32,8 @@ for x0,x1 in((-9.8,-5.9),(5.9,9.8)):
 for t,x,z,s in [('oak',-15.5,41,1.25),('oak',16.2,45.5,1.3),('oak',-14.6,52.6,1.1),('oak',14.6,54.4,1.2),('cherry',-17.8,47.6,1.0),('cherry',15.4,38.6,.85),('cherry',13.4,51.6,.8),('oak',-8.6,56.6,1.0),('oak',7.6,57.4,.95),('oak',34.6,14.6,1.1),('oak',36.5,-1.5,1.2),('cherry',34.4,7.2,.8)]: add(t,x,z,s,dy=-.12)
 # ---- 温室里：西边蕨庭、南北东三块苗圃 ----
 J=(rD<28.2)&(~inw)&(dw>.55)&(~up); low=J&(du<3.4); tall=J&(du>3.2)&(dw>1.7); inst=[('palm',2.6),('banan',2.2),('tfern',1.7),('oak',4)]
-add('oak',-25.2,-2.5,1.35,.7,dy=-.1); add('oak',20.2,17.6,.86,1.2,dy=-.1); add('oak',-27.0,18.5,1.0,2.2,dy=-.1); add('oak',18.8,-10.2,.92,.2,dy=-.1)
+add('oak',-23.6,-7.2,1.78,.7,dy=-.1);                                     # 顶破穹顶的大树：树冠从西边的破洞冒出去
+add('oak',20.2,17.6,.86,1.2,dy=-.1); add('oak',-27.0,18.5,1.0,2.2,dy=-.1); add('oak',18.8,-10.2,.92,.2,dy=-.1)
 scatter('palm',12,tall*1.*(rD<26.5),.95,1.2,4.6,against=inst); scatter('palm_b',9,tall*1.*(rD<27),.9,1.1,3.6,against=inst+[('palm',3.2)]); scatter('banan',18,(J&(du>2.7)&(dw>1.2)&(rD<27.4))*np.where(XX<-17,.35,1.),.8,1.1,2.6,against=inst+[('palm_b',2.)])
 scatter('tfern',16,(J&(XX<-17.5)&(du>1.9)&(du<9))*1.,1.25,1.7,2.4,against=[('banan',1.8),('palm',1.4),('oak',1.8)]); scatter('tfern',44,(J&(dw>.9)&(du>1.6))*1.,.85,1.2,2.1,against=[('banan',1.8),('palm',1.4),('oak',1.8),('willow',1.8)]); scatter('tfern_b',26,(J&(du>.6)&(dw>.7))*1.,.8,1.2,1.7,against=[('banan',1.4),('tfern',1.6)]); scatter('banan_b',10,(low&(du>2.0)&(dw>.9)&(XX>-17))*1.,.7,.95,2.2,against=[('banan',1.8),('tfern',1.5),('tfern_b',1.3)])
 ag=[('oak',.9),('palm',.5),('banan',.6),('tfern',.6),('willow',.9)]
@@ -45,7 +46,7 @@ for k in range(5): scatter(f'rock{k}',9,(J&(dw>1))*1.,.35,.9,2.2,dy=-.16,against
 n=0; HG=[]
 while n<74:
   k=int(R.integers(24)); a=k*np.pi/12+R.normal(0,.012); r_=29.5*np.cos(R.uniform(.03,.92)**1.15*np.pi/2*.9025); x,z=-5.2+np.cos(a)*r_,3+np.sin(a)*r_; y=domeY(x,z)-.12; s_=R.uniform(.9,1.9)
-  if np.hypot(x+10.6,z-7)<6.3 or np.hypot(x+21.5,z+6.5)<3.6 or np.hypot(x-9.5,z-15)<3.4 or (abs(x)<5.8 and z>24) or any(np.hypot(x-p,z-q)<1.5 for p,q in HG): continue
+  if np.hypot(x+10.6,z-7)<6.3 or np.hypot(x+22.8,z+6.6)<6.0 or np.hypot(x-9.5,z-15)<3.4 or (abs(x)<5.8 and z>24) or any(np.hypot(x-p,z-q)<1.5 for p,q in HG): continue
   need=6.7 if at(du,x,z)<1.4 else 5.2 if at(inw,x,z) else 2.2; s_=min(s_,(y-need)/3.6)
   if s_<.5: continue
   own(['hang','hang_c','hang_b'][n%3],x,z,y,FACE(np.cos(a),np.sin(a))+(0 if n%2 else 1.57),s_*(.85 if n%3==1 else 1)); HG.append((x,z)); n+=1
@@ -82,8 +83,15 @@ for k in range(16):                                                       # 细�
   a=k*np.pi/8+.2; x,z=-5.2+np.cos(a)*20.5,3+np.sin(a)*20.5
   if any(x0-.7<x<x1+.7 and z0-.7<z<z1+.7 for x0,x1,z0,z1 in((-5.4,5.4,25,37),(-17,-11,18,30),(-17,-14,-12,18),(-17,8,-24,-12),(-11,14,-9,24),(14,24,-4,8),(-11,-5,26,30),(8,18,-21,-15))): continue
   own('vcol',x,z,0,R.random()*6,R.uniform(1.1,1.7))
+# 外面往穹顶上爬的藤：一大片一大片，正面两侧、顶上也有
+for a,h in((1.02,0),(1.10,2.4),(1.17,.6),(2.02,0),(2.10,2.6),(2.18,.8),(1.95,4.4),(1.22,3.8),(2.35,0),(.86,.4),(.92,3.0),(2.5,2.2),(.3,0),(.42,2.4),(-.12,.5)): x,z=-5.2+np.cos(a)*29.95,3+np.sin(a)*29.95; own('ivyw_b' if h<3 else 'ivyw',x,z,h,FACE(np.cos(a),np.sin(a)),R.uniform(1.7,2.5))
+for a,t in((1.15,.12),(1.30,.22),(1.9,.16),(2.05,.30),(1.72,.40),(1.45,.45),(2.3,.2),(.95,.28)):
+  r_=29.9*np.cos(t*np.pi/2); own('garl',-5.2+np.cos(a)*r_,3+np.sin(a)*r_,7.6+10.5*np.sin(t*np.pi/2),FACE(np.cos(a),np.sin(a)),1.5); own('ivyw_b',-5.2+np.cos(a)*(r_+.4),3+np.sin(a)*(r_+.4),6.4+10.5*np.sin(t*np.pi/2),FACE(np.cos(a),np.sin(a)),R.uniform(1.0,1.5))
+# 北平台上的家什（碰撞在 POTS_UP）
+from plan4 import POTS_UP
+for t,x,z,y in POTS_UP: own(t,x,z,3.0,y,1.)
 # 栈桥板子上零星的草、花盆
-for x,z in((-16.4,28.9),(-11.7,20.2),(-16.4,-11.0),(6.9,-12.9),(-16.3,-22.9),(7.2,-22.9)): own('potC' if R.random()<.5 else 'potA',x,z,3.0,R.random()*6,.85)
+for x,z in((-16.4,28.9),(-11.7,20.2),(-16.4,-11.0),(6.9,-12.9)): own('potC' if R.random()<.5 else 'potA',x,z,3.0,R.random()*6,.85)
 for k in range(70):
   q=R.random(); x,z=(-17+R.random()*3,-12+R.random()*30) if q<.35 else (-17+R.random()*6,18+R.random()*12) if q<.5 else (-17+R.random()*25,-24+R.random()*12); e=min(abs(x+17),abs(x+14) if z>-12 and z<18 else 9,abs(z+24),abs(z-30),abs(z+12) if x>-14 else 9)
   if e<.7: own('grassT' if k%2 else 'clump',x,z,2.99,R.random()*6,R.uniform(.35,.65)) if k%2 else own('fern',x,z,2.99,R.random()*6,R.uniform(.3,.55))
