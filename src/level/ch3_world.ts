@@ -21,7 +21,8 @@ const BK = ['A', 'C', 'E'].map((c) => 'block' + c), SK = ['A', 'C'].map((c) => '
 const own = (max: number, r: number, shadow = true) => ({ max, r, shadow, kind: 'wood' as const });
 const CFG: EnvCfg = {
   id: 'ch3', map: { x0: -112, z0: -128, span: 224 }, level: -.35, models: true, water: { probes: [[14, .1, 2], [-12, .1, 1], [3, .1, -30], [8, .1, -80]] }, hills: { x: 2, z: -42, dense: 99 },
-  night: { dim: .16, lamp: 3.3, calm: .62, glint: .33, leaf: [.40, .50, .84], wood: [.86, .90, 1] }, lights: LIGHTS,
+  turf: '.55',
+  night: { dim: .16, lamp: 3.3, calm: .62, glint: .25, leaf: [.40, .50, .84], wood: [.86, .90, 1] }, lights: LIGHTS,
   look: {
     ambSky: [.155, .245, .43], ambGround: [.085, .115, .135], sun: [.50, .66, .95],
     grass: [[.026, .078, .060], [.066, .175, .112], [.150, .300, .185]], soil: [[.085, .062, .050], [.245, .185, .135], [.44, .36, .27]], gravel: [[.10, .095, .085], [.29, .28, .26], [.56, .56, .52]], rock: [[.105, .120, .148], [.225, .245, .275], [.44, .47, .50]],

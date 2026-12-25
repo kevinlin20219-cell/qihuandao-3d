@@ -10,7 +10,7 @@ def lantern(b,c,s=1.): c=np.array(c,float); _lan(b,c,s); log(b,c+[0,.262*s,0],c+
 # ---------- 云杉：四种轮廓。同名的会盖掉共用模型（pine / pineF / pineH / grass…）----------
 def spruce(seed,H,Rm,W,m0,far=False,lop=0.,bare=0.,top=1.,pw=.86,tuft=False):
   """一根根往下垂、枝尖微翘的枝；高低错开，不排成一层层的伞。lop = 偏向一边，bare = 随机缺枝，top<1 = 断顶"""
-  r=np.random.default_rng(seed); b=B(); u0,v0,u1,v1=PN; vm=(v0+v1)/2; Hc=H*top; tube(b,[[0,-.4,0],[.04*lop,H*.35,0],[.10*lop,Hc*.97,0]],[.026*H,.013*H,.002*H if top==1 else .012*H],4 if far else 6,BARK,ao=[.92,.70,.55],flare=0 if far else .3); y0=.13*H
+  r=np.random.default_rng(seed); b=B(); u0,v0,u1,v1=PN; vm=(v0+v1)/2; Hc=H*top; tube(b,[[0,-.4,0],[.04*lop,H*.35,0],[.10*lop,Hc*.97,0]],[.022*H,.009*H,.002*H if top==1 else .010*H],4 if far else 6,BARK,ao=[.92,.70,.55],flare=0 if far else .3); y0=.13*H
   for w in range(W):
     t=(w+.0)/(W-1); yb=y0+(Hc-.035*H-y0)*t**.78; tt=(yb-y0)/(H-y0); L=Rm*(1-tt)**pw+.040*H; m=max(3,int(round(m0*(1-tt*.52)))); a0=w*2.4+r.random()
     for k in range(m):
@@ -401,7 +401,7 @@ def lampN(): b=B(); log(b,[0,-.4,0],[0,2.15,0],.075,.055,8); log(b,[-.06,1.98,0]
 def gateD(): return ropeGate(24,8)
 def gateL(): return ropeGate(2.7,1)
 ML={'pine_n':spruce(3,10.2,2.7,20,7,tuft=True),'pine':spruce(3,10.2,2.7,18,6),'pine_b':spruce(7,12.6,2.25,20,6,lop=.25),'pine_c':spruce(12,8.4,2.9,16,7,lop=.8,bare=.12,top=.84),'pineF':spruce(3,10.2,3.0,9,4,True),'pineF_b':spruce(7,12.8,2.6,11,4,True,lop=.25),'pineF_c':spruce(12,8.4,3.2,8,5,True,lop=.8,bare=.08,top=.86),'pineH':spruce(9,10.,2.7,4,4,True),
- 'grass':meadow3(1,11,.33,.030,.22,(.12,.46),lite=True),'grass_b':meadow3(2,10,.44,.027,.25,(.18,.55),lite=True),'grassT':meadow3(3,11,.86,.030,.18,(.2,.7)),'fern3':None}; ML={k:v for k,v in ML.items() if v is not None}
+ 'grass':meadow3(1,9,.33,.032,.27,(.12,.46),lite=True),'grass_b':meadow3(2,8,.44,.028,.30,(.18,.55),lite=True),'grassT':meadow3(3,11,.86,.030,.18,(.2,.7)),'fern3':None}; ML={k:v for k,v in ML.items() if v is not None}
 ML|={f.__name__:f() for f in(lampN,fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3,lanH,towerL,clasp)}
 ML.update(padA=pad(1),padB=pad(2),padC=pad(5)); hd={};bl=[];off=0
 for k,m in ML.items():

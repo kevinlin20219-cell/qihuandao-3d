@@ -16,7 +16,7 @@ lake=np.hypot((XX-2)/60,(ZZ+42)/60)<1.05
 for t,x,z,s,y in [('oak',-14.6,37.5,1.35,.4),('oak',15.2,40,1.3,2),('oak',-15,30.6,1.05,1.1),('oak',28.8,24.5,1.25,.3),('oak',-29.2,24,1.3,3),('oak',0,47.6,1.2,1.7),
  ('willow',-27.8,17.8,1.15,.6),('willow',27.6,17.4,1.1,2.2),
  ('birch',12.9,30.0,1.05,0),('birch',14.6,28.9,.9,1),('birch',-12.9,33.8,.95,2),('birch',-6.6,45.6,1.0,1),('birch',7.4,45.8,1.05,3),('birch',23,29.4,1.0,2),('birch',21.2,30.3,.85,1),
- ('birch',-25.3,-17.2,.95,1.0),('birch',-24.0,-18.1,.78,2.2),('pine',24.4,-57,1.15,0),('pine',25.8,-60.2,.95,1),('pine',23.6,-61.6,.8,2),('pine',26.2,-54.2,.85,1),('pine',-7.8,-60.2,.95,0),('pine',-8.2,-62.8,.75,1),('cherry',-15.4,-17.6,.62,1.2),('cherry',19.6,30.6,1.0,4),('cherry',-19.8,29.9,1.05,1)]: add(t,x,z,s,y,dy=-.12)
+ ('birch',-25.3,-17.2,.95,1.0),('birch',-24.0,-18.1,.78,2.2),('oak',24.8,-58.4,.86,.6),('birch',26.0,-54.6,.92,1),('birch',24.9,-53.4,.74,2.2),('birch',-7.6,-60.0,1.0,0),('birch',-8.6,-62.6,.80,1.4),('cherry',-15.4,-17.6,.62,1.2),('cherry',19.6,30.6,1.0,4),('cherry',-19.8,29.9,1.05,1)]: add(t,x,z,s,y,dy=-.12)
 for (x,z,r) in [(-40,-33,4.2),(35,-27,4.8),(-31,-69,5.4),(43,-73,5.0),(-9,-84,3.4),(27,-88,3.8)]:      # 装饰小岛：一两棵歪树 + 灌木 + 石头
   t=['pine','birch','pine','oak','pine','birch'][int(abs(x))%6]; add(t,x+.3*r*.3,z-.2*r,.62+.05*r,dy=-.15); add('pine',x-.36*r,z+.12*r,.5+.03*r,dy=-.15)
   for k in range(4): a=R.random()*6.28; add('bushA' if k%2 else 'bushB',x+np.cos(a)*r*.5,z+np.sin(a)*r*.42,R.uniform(.7,1.1),dy=-.08)
@@ -78,9 +78,9 @@ bw=ss(.4,1.3,dw)*ss(9,2.5,dw)*gr*(slope<1.2)
 scatter('bushA',210,bw,.75,1.5,1.25,dy=-.08,against=[('mlog',1.4),('sign',1),('lamp',.8)]); scatter('bushB',76,bw,.6,1.1,1.6,against=[('bushA',1.0),('lamp',.8)],dy=-.08); scatter('bushA',70,land*ss(8,14,dw)*ss(26,16,dw),1.,1.8,2.5,dy=-.1)
 scatter('fern3',14,gr*(slope<.75)*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3.2,.8,din)+.5*(sd<2)*(sd>.6)*(dw>.1)),.38,.72,.75,kscale=.9,against=[('bushA',.6)])
 fm=(dw<7)&gr&(wp<.1)&(ws<.3)&(sd>.6)
-for t,m_,c in(('flW',330,17),('flB',420,16),('flP',330,13),('flY',160,7)): scatter(t,m_,patches(c,1.9,fm)**1.5*(meadow*(dw<9)),.55 if t=='flW' else .7,.90 if t=='flW' else 1.15,.24,kscale=.7)
-gw=meadow*np.where(inw,1,ss(14,4,dw))*ss(.26,.06,wp); gsc=lambda x,z:float(.70+.5*np.clip(at(dw,x,z)/2.5,0,1)+.25*(1-min(1,max(0,at(sd,x,z))/2)))
-scatter('grass',31000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
+for t,m_,c in(('flW',330,17),('flB',420,16),('flP',330,13),('flY',160,7)): scatter(t,m_,patches(c,1.9,fm)**1.5*(meadow*(dw<9)*(wp<.10)),.55 if t=='flW' else .7,.90 if t=='flW' else 1.15,.24,kscale=.7)
+gw=meadow*np.where(inw,1,ss(14,4,dw))*ss(.40,.12,wp); gsc=lambda x,z:float(.70+.5*np.clip(at(dw,x,z)/2.5,0,1)+.25*(1-min(1,max(0,at(sd,x,z))/2)))
+scatter('grass',38000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
 scatter('mush',90,gr*ss(.2,.9,dw)*ss(3,1.0,dw)*(1-wp),.9,1.7,1.2)
 for x,z in((-14.0,38.6),(13.8,38.9),(-24.4,-15.6),(23.6,-58.2)):
   for k in range(8): a=k*.785; add('mush',x+np.cos(a)*.9,z+np.sin(a)*.8,R.uniform(1.1,1.9))
@@ -111,6 +111,10 @@ foot=(sd>-1.2)&(sd<3.4)&(dw>14)&on&(gf_((slope>1.0).astype(np.float32),14)>.10);
 for _ in range(4000):
   if k>=110 or cp[-1]<=0: break
   j,i=divmod(int(np.searchsorted(cp,RB.random()*cp[-1])),N); x,z=X0+(i+.5)*C,Z0+(j+.5)*C; s_=RB.choice([RB.uniform(.5,.9),RB.uniform(1.,1.9)],p=[.65,.35]); y=float(hy(x,z)[0]); k+=1; P.setdefault('block' if RB.random()<.45 else f'rock{int(RB.integers(5))}',[]).append([x,y-.16*s_,z,RB.random()*6.28,s_,RB.random()])
+cl=(sd>.4)&(sd<30)&(dw>9)&on&(slope>.95)&(slope<4.)&(H>1.2)&(gf_((H>1.2).astype(np.float32),4)>.6); cp=cl.ravel().cumsum(); k=0                   # 崖壁上：石缝里长出一丛丛灌木、挂下来的草，把大块平的深色打散
+for _ in range(9000):
+  if k>=330 or cp[-1]<=0: break
+  j,i=divmod(int(np.searchsorted(cp,RB.random()*cp[-1])),N); x,z=X0+(i+.5)*C,Z0+(j+.5)*C; k+=1; t_='grassT' if k%3==0 else 'bushB' if k%5==0 else 'bushA'; P[t_].append([x,float(hy(x,z)[0])-(.05 if t_=='grassT' else .34),z,RB.random()*6.28,RB.uniform(1.,1.7) if t_=='grassT' else RB.uniform(.75,1.75),RB.random()])
 led=(sd>.6)&(sd<30)&(dw>14)&on&(slope<.75)&(gf_((slope>1.1).astype(np.float32),8)>.22); cp=led.ravel().cumsum(); k=0                   # 石台上长灌木
 for _ in range(3000):
   if k>=90 or cp[-1]<=0: break

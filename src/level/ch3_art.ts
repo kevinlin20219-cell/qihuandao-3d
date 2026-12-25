@@ -117,7 +117,7 @@ export class Ch3Art {
   private towers: THREE.Object3D[] = [];
   /** 人物的颜色压进夜色：偏冷、暗一成多，不再像贴上去的 */
   private tinted = new Map<THREE.MeshStandardMaterial, THREE.Color>();
-  private nightSkin() { for (const a of Object.values(this.P.g.actors)) { const m = a.model; if (!m || m.userData.ch3tint) continue; m.userData.ch3tint = true; m.traverse((o) => { const q = (o as THREE.Mesh).material; for (const t of Array.isArray(q) ? q : q ? [q] : []) { const s = t as THREE.MeshStandardMaterial; if (s.color && !this.tinted.has(s)) { this.tinted.set(s, s.color.clone()); s.color.multiply(new THREE.Color(.70, .78, .93)); } } }); } }
+  private nightSkin() { for (const a of Object.values(this.P.g.actors)) { const m = a.model; if (!m || m.userData.ch3tint) continue; m.userData.ch3tint = true; m.traverse((o) => { const q = (o as THREE.Mesh).material; for (const t of Array.isArray(q) ? q : q ? [q] : []) { const s = t as THREE.MeshStandardMaterial; if (s.color && !this.tinted.has(s)) { this.tinted.set(s, s.color.clone()); s.color.multiply(new THREE.Color(.66, .75, .92)); } } }); } }
   /** 脚下的影子、湖灵脚下的涟漪和小鱼、足球拖尾、水泵出水、两手握压杆 */
   private camAt = new THREE.Vector3(); private camO: THREE.Camera | null = null;
   private extras(dt: number, t: number) {
@@ -139,7 +139,7 @@ export class Ch3Art {
   private mzs: THREE.Mesh | null = null;
   private mazeShadow() {
     const P = this.P, a = P.g.actors.jiashuo; if (!this.mzs) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(6,4,10,.85)'); g.addColorStop(.45, 'rgba(6,4,10,.50)'); g.addColorStop(1, 'rgba(6,4,10,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c), m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }), pg = new THREE.PlaneGeometry(1.05, .95); pg.rotateX(-Math.PI / 2); this.res.push(t, m, pg); this.mzs = new THREE.Mesh(pg, m); this.mzs.renderOrder = 2; P.root.add(this.mzs);
-      for (const o of (P.maze as unknown as { arrows: THREE.Mesh[] }).arrows) { const q = o.material as THREE.MeshStandardMaterial; q.color?.setHex(0x9fd8a8); q.emissive?.setHex(0x2f8a58); q.transparent = true; q.opacity = .88; } }
+    }
     const p = P.local(a); this.mzs.position.set(p.x + .05, .012, p.z + .06);
   }
   /** 营地的火光照到人身上：提灯点亮以前，用同一盏点光放在营火上 */
