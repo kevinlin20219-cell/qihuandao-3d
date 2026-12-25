@@ -49,7 +49,7 @@ while len(GC)<12 and tr<20000:                                                # 
       a=R.random()*6.28; d=big*dd*R.uniform(.85,1.25); u,v_=x+np.cos(a)*d,z+np.sin(a)*d; s_=sz*R.uniform(.8,1.2)
       if ok(u,v_,.3) and at(dw,u,v_)>.35 and at(sd,u,v_)>.6: add(f'rock{int(R.integers(5))}',u,v_,s_,dy=-.2*s_)
   for _ in range(9): a=R.random()*6.28; d=big*R.uniform(.75,1.3); add('grassT',x+np.cos(a)*d,z+np.sin(a)*d,R.uniform(.7,1.1))
-for k in range(5): scatter(f'rock{k}',64,((sd>-.55)&(sd<.75)&(slope<1.3)&(dw<16)&(dw>.25))*1.,.07,.26,.34,kscale=.5,dy=-.025)      # 岸边散石：一颗颗大小、朝向都不一样，不再用成组的石子; scatter('pebb',26,1.*(wp>.45)*(wp<.9)*(dw<1.5),.3,.5,1.6,kscale=.6,dy=-.03)
+for k in range(5): scatter(f'rock{k}',34,((sd>-.55)&(sd<.75)&(slope<1.3)&(dw<16)&(dw>.25))*1.,.07,.26,.34,kscale=.5,dy=-.025)      # 岸边散石：一颗颗大小、朝向都不一样，不再用成组的石子; scatter('pebb',26,1.*(wp>.45)*(wp<.9)*(dw<1.5),.3,.5,1.6,kscale=.6,dy=-.03)
 # ---- 营火一圈石头 ----
 for k in range(9): a=k*.698; P.setdefault(f'rock{k%5}',[]).append([3+np.cos(a)*.62,-.05,41+np.sin(a)*.62,a*2,.17+.03*(k%3),.5])
 tuft(-9.9,40.6,-5.9,44.2); tuft(-14.9,17.2,-13.1,18.8); tuft(7.0,18.3,9,19.7,p=.6)
@@ -137,8 +137,11 @@ for k in range(26):
   a=RB.uniform(-.2,3.35); q=RB.uniform(5.6,8.4); x,z=8+np.cos(a)*q,-112+np.sin(a)*q
   if abs(x-8)<1.4: continue
   P['bushA' if k%2 else 'bushB'].append([x,float(hy(x,z)[0])-.08,z,RB.random()*6.28,RB.uniform(.8,1.5),RB.random()])
-for t_ in('rock0','rock1','rock2','rock3','rock4','pebb','grassT','reed','block'): P[t_]=[q for q in P.get(t_,[]) if not(abs(q[0]-8)<7.4 and -76<q[2]<-62.9+.4*(t_ in('grassT','pebb')))]   # 星光路上不留半截石头和断草
-for dx,dz,s_,k in((-.72,.16,.74,0),(.70,.20,.80,2),(.02,.46,.56,3),(1.15,-.30,.60,1),(-1.15,-.34,.52,4),(.1,-.6,.7,2)): P[f'rock{k}'].append([11+dx,-.44,-65.9+dz,RB.random()*6.28,s_,RB.random()])      # 石碑脚下一圈石头：不再尖着一个角悬在水上
+for t_ in('rock0','rock1','rock2','rock3','rock4','pebb','grassT','reed','block'): P[t_]=[q for q in P.get(t_,[]) if not(abs(q[0]-7)<5.4 and -76<q[2]<-62.9+.4*(t_ in('grassT','pebb')))]   # 星光路上不留半截石头和断草
+for dx,dz,s_,k in((-.46,.10,.50,1),(.62,.12,.66,3),(.12,.38,.44,3),(1.05,-.22,.50,1),(-.72,-.34,.36,1),(.1,-.6,.6,3)): P[f'rock{k}'].append([11+dx,-.30,-65.9+dz,RB.random()*6.28,s_,RB.random()])      # 石碑脚下一圈石头：不再尖着一个角悬在水上
+scatter('rock1',26,((sd>-.45)&(sd<.25)&(dw>.3)&(dw<1.5)&(np.abs(XX-8)>1.6))*1.,.26,.56,1.1,dy=-.12); scatter('rock3',26,((sd>-.45)&(sd<.25)&(dw>.3)&(dw<1.5)&(np.abs(XX-8)>1.6))*1.,.24,.5,1.1,dy=-.12)      # 可走区外沿的岸边多压几块石头：盖住直边
+for x,z,s_,k in((9.9,-40.95,.34,1),(10.5,-41.1,.24,3),(11.0,-40.8,.42,3),(12.3,-41.0,.30,1),(5.6,-40.95,.36,3),(4.9,-41.1,.26,1),(12.6,-64.3,.52,1),(13.3,-64.1,.36,3),(12.0,-64.5,.30,3)): P[f'rock{k}'].append([x,-.24,z,RB.random()*6.28,s_,RB.random()])
+for x,z in((10.2,-41.0),(11.6,-41.0),(12.0,-40.9),(5.2,-41.0),(12.9,-64.1),(12.3,-64.2),(13.7,-64.0)): P['grassT'].append([x,float(hy(x,z)[0])-.03,z,RB.random()*6.28,RB.uniform(.7,1.),RB.random()])
 P['pebb']=[q for q in P['pebb'] if not(-6<q[0]<4.5 and -45<q[2]<-39.5)]
 P['lampN']=P.pop('lamp')                                                     # 换成灯体小一号的路灯
 print({k:len(v) for k,v in P.items()})

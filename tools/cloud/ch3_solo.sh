@@ -9,11 +9,7 @@ d['voice_index']='voice/voice_ch3_v001/voice_index.json'
 s=s.replace(m.group(0),"document.documentElement.dataset.ch3solo='1';try{history.replaceState(null,'','#chapter-3')}catch(e){location.hash='chapter-3'}window.__DEFAULT_MODELS="+json.dumps(d,ensure_ascii=False)+';')
 s=re.sub(r'<title>.*?</title>','<title>奇幻岛第三章试玩（任务 B）</title>\n<meta name="claude:search" content="奇幻岛第三章「小助手与星光湖」试玩页：夜晚湖区的 3D 儿童冒险游戏，键盘走路、换人、压泵、排座位、划船、走迷宫、传球点灯，有配音、音乐和支线。">',s,count=1,flags=re.S)
 s=s.replace('</head>','<style>#startCh2,#startCh3,#qhdVer{display:none!important}</style></head>',1)
-import glob
-hit=0
-for f in glob.glob('/tmp/ch3site/assets/*.js'):
-  j=open(f).read(); k=re.sub(r'第一章，[^<`\'"]{0,40}先出发[：:]','<br><b>这一页是第三章「小助手与星光湖」的试玩：</b>正式美术、配音、音乐和支线都在里面了。',j)
-  if k!=j: hit+=1; open(f,'w').write(k)
-assert hit==1,hit
+for a,b in (('3D 重制 · 第一章样段','3D 重制 · 第三章试玩'),('<h1>奇幻岛 · 吊桥重新相连</h1>','<h1>奇幻岛 · 小助手与星光湖</h1>'),('汤团、涵涵、派派走进森林，吊桥却断了。三个人各有本领，要一起想办法让桥重新连上。','夜里，大家走到星光湖边。浮叶上有人被困住了，湖对面的灯塔也熄着——点亮提灯，叫上伙伴，一起过湖去。')):
+  assert s.count(a)==1,a; s=s.replace(a,b)
 open('/tmp/ch3site/index.html','w').write(s)
 E
