@@ -71,7 +71,7 @@ async def main():
         r = await E(BOUNCE + "(true)"); s = await E(S); ck("故意不按：掉下来，不罚", r[2] is None and s["tfails"] == 1 and not s["triple"], [r, s]); await E("__T.quiet()")
         await go([[0.6, -20.6]]); await key("KeyE"); r = await E(BOUNCE + "(false)"); s = await E(S); ck("三连弹到瞭望台", r[2] == "up" and s["triple"], [r, s, await E("__T.loc()")]); await E("__T.step(20)"); await shot("s15_nest"); await E("__T.quiet()"); await E("__T.step(5)")
         p = await E("(()=>{const a=__T.P().side.shards[3].at; return [a.x,a.z]})()"); await go([p]); s = await E(S); ck("瞭望台上拿到第 4 块", 3 in s["shards"], [s, await E("__T.loc()")]); await shot("s16_view"); await E("__T.quiet()"); await key("KeyE", 30); a = await E("__T.loc()"); ck("从瞭望台滑下来", 2.5 < a[1] < 4.5, a); await E("__T.quiet()")
-        await go([[-1, -15], [-3.4, -13.2]]); await shot("s17_vine"); await key("KeyE", 30); a = await E("__T.loc()"); ck("顺着藤滑到下面", a[1] < 1 and a[2] > -9, a); await E("__T.quiet()")
+        await go([[-1, -15], [-8, -14.6], [-9.0, -13.2]]); await shot("s17_vine"); await key("KeyE", 30); a = await E("__T.loc()"); ck("顺着藤滑到下面", a[1] < 1 and a[2] > -9, a); await E("__T.quiet()")
         await go([[-3.4, -6.0]]); await key("KeyE", 30); a = await E("__T.loc()"); ck("用喷嚏花弹回上面", a[1] > 2.5 and a[2] < -11.5, a); await E("__T.quiet()")
         ck("人都在上面，能继续往出口走", await E("Object.keys(__T.g().actors).filter(i=>__T.P().g.squad.includes(i)).every(i=>__T.loc(i)[1]>2.5)"), await E("__T.g().squad.map(i=>[i,__T.loc(i)])"))
         await E("__qhdChapter('ch1')"); await E("__T.step(3)"); await E("__qhdChapter('ch4')"); await ready(); await E("__T.step(3)"); s2 = await E(S); ck("再进来：三连弹、碎片都记住了", s2["triple"] and len(s2["shards"]) == 4, s2)

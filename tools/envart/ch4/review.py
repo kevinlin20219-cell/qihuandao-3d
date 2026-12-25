@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """第四章评审图：照评审标准 v2 的 16 个固定机位 + 3 张走动连拍。先构建并开服务，再：python3 review.py <网址> <输出目录> [只拍这几张,逗号分开]
 机位在 cams_review.json：jump = 跳段清单第几个存档；at = 谁站在哪（章节坐标 x、z、朝向；不写就用读档后的站位）；p / l = 镜头和看向；pre = 拍之前再摆一下；steps = 摆好以后再走几帧。
-规矩：不许为了好看改机位，不裁剪、不调色；界面和名牌关掉，人物留着。走动连拍 = 真的按住 W 走，每 4 帧拍一张。"""
+规矩：不许为了好看改机位，不裁剪、不调色；界面和名牌关掉，人物留着。走动连拍 = 真的按住 W 走，每 4 帧拍一张；side = 从侧面跟着拍，看得清脚。"""
 import asyncio, json, os, sys, time
 from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); URL, OUT = sys.argv[1], sys.argv[2]; SEL = set(sys.argv[3].split(',')) if len(sys.argv) > 3 else None; os.makedirs(OUT, exist_ok=True)
@@ -20,8 +20,8 @@ async def main():
             await E(f"(()=>{{const c={json.dumps(c, ensure_ascii=False)},g=__qhd.game,p=g.ch4Play,W=(x,y,z)=>g.ch4.world(x,y,z); __qhd.camOverride=null; if(!p.tagsOff){{p.tagsOff=1; p.tags.off(); p.tags.tick=()=>{{}}}} for(const a of Object.values(g.actors)) a.noTag=true; for(const id in (c.at||{{}})){{const q=c.at[id]; g.actors[id].teleport(W(q[0],q[3]??0,q[1]),q[2])}} if(c.pre) (new Function('g','p','W',c.pre))(g,p,W); if(c.p){{const a=W(...c.p),l=W(...c.l); __qhd.camOverride={{pos:[a.x,a.y,a.z],look:[l.x,l.y,l.z]}}}} for(let i=0;i<(c.steps||14);i++) __qhdStep(); if(!c.keep) g.ui.clearLines?.(); }})()")
             if c.get('walk'):
                 await E("dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}))"); await E("for(let i=0;i<24;i++) __qhdStep()")
-                for k in range(3): await E("window.__qhdNoRender=false; for(let i=0;i<4;i++){window.__qhdNoRender=i<3; __qhdStep()}"); await pg.screenshot(path=f"{OUT}/{c['n']}_{k+1}.png"); await E("window.__qhdNoRender=true")
+                for k in range(3): await E("window.__qhdNoRender=false; for(let i=0;i<4;i++){window.__qhdNoRender=i<3; const q=" + json.dumps(c.get('side')) + "; if(q){const p=__qhd.game.leader.pos; __qhd.camOverride={pos:[p.x+q[0],p.y+q[1],p.z+q[2]],look:[p.x,p.y+.55,p.z+.4]}} __qhdStep()}"); await pg.screenshot(path=f"{OUT}/{c['n']}_{k+1}.png"); await E("window.__qhdNoRender=true")
                 await E("dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}))"); print(c['n'], 'ok', flush=True); continue
-            t = time.time(); await E("window.__qhdNoRender=false; __qhdStep(); window.__qhdNoRender=true"); i = await E("(()=>{const r=__qhd.renderer.info; return [r.render.calls,r.render.triangles]})()"); await pg.screenshot(path=f"{OUT}/{c['n']}.png"); ST[c['n']] = i; print(c['n'], i, '%.1fs' % (time.time() - t), flush=True)
+            t = time.time(); await E(f"(()=>{{const at={json.dumps(c.get('at') or {})},g=__qhd.game; for(const id in at){{const q=at[id]; g.actors[id].teleport(g.ch4.world(q[0],q[3]??0,q[1]),q[2])}} window.__qhdNoRender=false; __qhdStep(); window.__qhdNoRender=true}})()"); i = await E("(()=>{const r=__qhd.renderer.info; return [r.render.calls,r.render.triangles]})()"); await pg.screenshot(path=f"{OUT}/{c['n']}.png"); ST[c['n']] = i; print(c['n'], i, '%.1fs' % (time.time() - t), flush=True)
         json.dump(ST, open(OUT + '/stats.json', 'w')); print('报错/警告', sorted(set(errs))[:8]); await b.close()
 asyncio.run(main())

@@ -162,5 +162,20 @@ def svine4():
   bx=X-.36; [rope(b,(bx+dx,4.10,-12.12),(bx+dx,3.92,-12.12),0,.010) for dx in(-.10,.10)]; beam(b,(bx-.16,3.80,-12.12),(bx+.16,3.80,-12.12),.035,.26,k=2)
   for s in(-1,1): z=-12.12+s*.024; I=[[0,1,2],[3,4,5],[3,5,6]] if s>0 else [[0,2,1],[3,5,4],[3,6,5]]; b.add([[bx-.085,3.79,z],[bx,3.71,z],[bx+.085,3.79,z],[bx-.030,3.79,z],[bx+.030,3.79,z],[bx+.030,3.89,z],[bx-.030,3.89,z]],(0,0,s),np.tile(sw(YEL),(7,1)),[1,0,.5,0],I)
   return b
+def sign4():
+  """出口外的路牌：一块牌指着林子，上面刻着一只风铃（下一章的地方）；一块指回温室，刻着小苗"""
+  b=B(); log(b,(0,-.4,0),(.03,2.25,0),.080,.066,9); lathe(b,[(.12,2.22),(.09,2.30),(.03,2.42),(0,2.46)],12,TERRA)
+  def board(y,d,L,k,icon):
+    d=nz(V(*d)); n=nz(np.cross(d,V(0,1,0))); o=V(.02,y,0)+n*.085; beam(b,o-d*.22,o+d*L,.045,.36,k=k); e=o+d*L
+    for s in(-1,1): q=n*s*.0225; I=[[0,1,2],[2,1,0]]; b.add([e+q-V(0,.18,0),e+q+V(0,.18,0),e+q+d*.24],n*s,np.tile(sw(2),(3,1)),[1.1,0,.5,0],I)
+    for s in(-1,1):
+      c=o+d*(L*.42)+n*s*.034; bar(b,c-d*.24-V(0,.0,0)+n*s*.002,c+d*.24+n*s*.002,.012,.27,s=CREAM)
+      z=c+n*s*.016
+      if icon=='bell':
+        P=[(-.11,-.07),(-.085,.0),(-.07,.05),(-.035,.09),(0,.10),(.035,.09),(.07,.05),(.085,.0),(.11,-.07)]; b.add([z]+[z+d*x+V(0,y_+.01,0) for x,y_ in P],n*s,np.tile(sw(BRASS),(10,1)),[1,0,.5,0],[t for k_ in range(8) for t in([0,1+k_,2+k_],[0,2+k_,1+k_])]); blob(b,z-V(0,.075,0),(.020,.020,.014),RED,1,8,5); bar(b,z-V(0,.115,0)-d*.03,z-V(0,.115,0)+d*.03,.008,.05,s=TEAL)
+      else: leaf3(b,z-V(0,.04,0),d*.8+V(0,.6,0),.13,.09,LEAFM,LEAFL,n*s); leaf3(b,z-V(0,.04,0),-d*.8+V(0,.6,0),.13,.09,LEAFL,LEAFM,n*s); bar(b,z-V(0,.10,0),z+V(0,.0,0),.014,s=LEAFM)
+  board(1.86,(.95,0,-.32),.92,1,'bell'); board(1.40,(-.95,0,.10),.72,2,'sprout')
+  for k in range(3): strip(b,V(0,.05,0),dirv(k*2.1+.4),.42,.12,BAN,up=1.2,droop=1.1,seg=3,ao=(.6,1.),wind=.15)
+  return b
 def all_():
-  M={f.__name__:f() for f in(*SEEDS4,lib4,jarl,lev4,lbar4,nook4,idoor4,nest4,wcan4,wtray4,wdry0,wok0,wpot4,wdry1,wok1,wdry2,wok2,svine4)}; M['whook4']=whook4(3.5); M['whook4b']=whook4(3.4); return M
+  M={f.__name__:f() for f in(*SEEDS4,lib4,jarl,sign4,lev4,lbar4,nook4,idoor4,nest4,wcan4,wtray4,wdry0,wok0,wpot4,wdry1,wok1,wdry2,wok2,svine4)}; M['whook4']=whook4(3.5); M['whook4b']=whook4(3.4); return M
