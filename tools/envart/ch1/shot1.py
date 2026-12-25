@@ -33,7 +33,10 @@ async def main():
       subprocess.run(["pkill","-f",f"remote-debugging-port={PORT}"]); time.sleep(1)
       subprocess.Popen([pw.chromium.executable_path]+FL+[f"--window-size={w},{h}","about:blank"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); time.sleep(4)
     b,pg=await conn(pw)
-    if cmd=="start": await pg.set_viewport_size({"width":int(w),"height":int(h)}); open(URLF,"w").write(sys.argv[2]); await load(pg,sys.argv[2])
+    # 画面大小每次连上都要重设（只对当前连接有效），不然会按窗口高度截出扁图
+    if cmd=="start": open(URLF,"w").write(sys.argv[2]); open(URLF+"_wh","w").write(f"{w} {h}")
+    w,h=map(int,open(URLF+"_wh").read().split()); await pg.set_viewport_size({"width":w,"height":h})
+    if cmd=="start": await load(pg,sys.argv[2])
     elif cmd=="reload": await load(pg,open(URLF).read() if len(sys.argv)<3 else sys.argv[2])
     elif cmd=="eval": print(json.dumps(await pg.evaluate("s=>{const Q=__qhd,g=Q.game; return (new Function('g','Q',s))(g,Q)}",sys.argv[2]),ensure_ascii=False))
     elif cmd=="shots":

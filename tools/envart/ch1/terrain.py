@@ -25,25 +25,28 @@ low=.10+.10*n1*ss(0,3,dw)+.35*ss(.5,5,dw)*(n3*.6+.35)
 hill=ss(5,40,dw)*(5.5+3.2*n3+.8*n1)+ss(26,92,dw)*(17+9*n4+3*n3)
 Ho=np.interp(Z[:,0],[-142,-92,-72,-50,-38,-26,-18,40],[2.2,1.5,1.5,1.5,1.5,1.5,0,0])[:,None].astype(np.float32)+low+hill
 e=ss(0,1.6,dw); H=np.where(inw,Hc,Hc*(1-e)+Ho*e)
+# 西边死路尽头：真的是悬崖（台词「这边是悬崖……下面好深」），对面山放低，露出天空
+cq=np.hypot((X+44.5)/15.6,(Z+8)/17)+.05*n1+.03*n2; chasm=np.where(inw,0,ss(1.0,.80,cq)); west=ss(-27,-36,X)*ss(34,14,np.abs(Z+8)-.25*np.abs(X+28)); H=np.where(inw,H,H*(1-.62*west)); H=H*(1-chasm)+chasm*np.minimum(H,-15+1.2*n1+.8*n3)
 # 巨石坡两侧：路夹在两道土坡之间
 sl=ss(-15,-19,Z)*ss(-39,-35,Z); H=H+sl*ss(3.6,8,np.abs(X))*(1.2+.5*n1)*~inw
 # 峡谷（占位）：东西向的一道深沟，桥从中间过
 gz=-61+2.2*n3+.0*X; gw=10.6+1.2*n1+.03*np.clip(np.abs(X)-14,0,60); gd=np.abs(Z-gz)-gw; gorge=ss(1.0,-1.6,gd); gorge=np.where(inw,0,gorge); H=H*(1-gorge)+gorge*np.minimum(H,-13+.6*n1)
 rockn=np.abs(noise(3.6,21,2,.5)); steep=np.hypot(*np.gradient(gf(H,2),C)); H=H+np.where(dw>1,ss(.7,1.4,steep)*(rockn-.35)*.5*ss(1,3,dw),0); H=H.astype(np.float32)
 # ---- 石板、小路上的踏脚石：从碰撞里一块块量出来 ----
-def blobs(A,st,x0,z0,thr,amin,amax,z1=99):
-  A=A.astype(np.float32)/1000; base=grey_opening(np.where((A<-25)|(A>.5),0,A),size=(int(1.3/st),)*2); m=(A-base>thr)&(A<.5); lab,n=label(m); out=[]
+from scipy.ndimage import binary_erosion
+def blobs(A,st,x0,z0,thr,amin,amax,z1=99,er=0):  # er：先往里缩几格再分块，挨在一起的石板才分得开
+  A=A.astype(np.float32)/1000; base=grey_opening(np.where((A<-25)|(A>.5),0,A),size=(int(1.3/st),)*2); m=(A-base>thr)&(A<.5); m=binary_erosion(m,iterations=er) if er else m; lab,n=label(m); out=[]
   for q in range(1,n+1):
     j,i=np.where(lab==q); ar=len(j)*st*st
     if not amin<ar<amax: continue
     x,z=x0+i*st,z0+j*st; cx,cz=x.mean(),z.mean(); cv=np.cov(np.stack([x-cx,z-cz])); w,v=np.linalg.eigh(cv); a,b=4*np.sqrt(w[1]),4*np.sqrt(max(w[0],1e-6))
     if ar<.55*a*b*.785 or cz>z1: continue  # 不是一整块（树根、星形）
-    out.append([cx,float(np.percentile(A[j,i],70)),cz,float(np.arctan2(-v[1,1],v[0,1])),a*.87,b*.87])
+    out.append([cx,float(np.percentile(A[j,i],70)),cz,float(np.arctan2(-v[1,1],v[0,1])),a*.87+2*er*st,b*.87+2*er*st])
   return out
-pave=blobs(D['pave'],.04,-2.4,10,.0015,.08,1.2); trail=[q for q in blobs(D['trail'],.08,-27,-11,.03,.03,1.1) if q[4]<1.3]; print('石板',len(pave),'踏脚石',len(trail))
-H=np.where((np.abs(X)<2.6)&(Z>9.6)&(Z<29),H-.035*ss(2.5,1.9,np.abs(X))*ss(9.6,10.4,Z)*ss(29,28.3,Z),H)  # 铺石板的一段土面压低 3 厘米，石板露出厚度
+pave=blobs(D['pave'],.04,-2.4,10,.0015,.05,.9,er=2); trail=[q for q in blobs(D['trail'],.08,-27,-11,.03,.03,1.1) if q[4]<1.3]; print('石板',len(pave),'踏脚石',len(trail))
+H=np.where((np.abs(X)<2.6)&(Z>9.6)&(Z<33),H-.035*ss(2.5,1.9,np.abs(X))*ss(9.6,10.4,Z)*ss(33,32,Z),H)  # 铺石板的一段土面压低 3 厘米，石板露出厚度
 # ---- 路 ----
-PATHS=[([(0,40),(0,33),(.05,28),(-.05,22),(0,16),(0,11)],1.55),([(0,12),(.15,8),(-.35,4),(.3,0),(.1,-4),(0,-8)],1.25),([(-31,-8.4),(-26,-8.1),(-20,-7.6),(-13,-8.5),(-7,-7.7),(0,-8),(6,-7.7),(12,-8.5),(18,-7.6),(24,-8),(30,-8.2)],1.35),([(0,-7),(.2,-11),(0,-15),(0,-19),(0,-30),(0,-44),(0,-52)],1.45),
+PATHS=[([(17,58),(10,49),(4.6,41),(1.2,35.5),(0,31),(.05,28),(-.05,22),(0,16),(0,11)],1.55),([(0,12),(.15,8),(-.35,4),(.3,0),(.1,-4),(0,-8)],1.62),([(-31,-8.4),(-26,-8.1),(-20,-7.6),(-13,-8.5),(-7,-7.7),(0,-8),(6,-7.7),(12,-8.5),(18,-7.6),(24,-8),(30,-8.2)],1.35),([(0,-7),(.2,-11),(0,-15),(0,-19),(0,-30),(0,-44),(0,-52)],1.45),
  ([(-1.2,-6.6),(-1.0,-9.4)],1.5),([(1.3,-6.8),(1.2,-9.4)],1.4),([(0,-72),(0,-90)],1.5)]
 pdm=np.full((N,N),99,np.float32)
 for P,w in PATHS: d_,_=sdline(catmull([(a,b,0) for a,b in P])); pdm=np.minimum(pdm,d_-w)
@@ -51,8 +54,8 @@ pe=pdm+.36*n2+.48*n1+.16*n5; wp=ss(.34,-.34,pe)
 gx,gz_=np.gradient(gf(H,1.2),C)[::-1]; slope=np.hypot(gx,gz_)
 # 林间空地：中间亮草地，四周树荫下是苔藓和落叶土
 gl=np.maximum(np.hypot((np.abs(X)-10.5)/6.2,(Z-4.5)/10.5),0); glade=ss(1.25,.72,gl+.10*n1); shade=1-glade
-litter=shade*ss(.02,.55,n1*.6+n2*.35+.24)*.62*(slope<.9)*ss(60,20,dw); wp=np.maximum(wp,litter)
-wr=ss(.72,1.15,slope+.18*n2)*(dw>.5); wr=np.maximum(wr,gorge*ss(.35,.8,slope)); wp*=1-wr
+litter=shade*ss(.14,.62,n1*.6+n2*.40+.20)*.60*(slope<.9)*ss(16,6,dw); wp=np.maximum(wp,litter)
+wr=ss(.72,1.15,slope+.18*n2)*(dw>.5); wr=np.maximum(wr,np.maximum(gorge,ss(1.06,.98,cq)*~inw)*ss(.35,.8,slope)); wp*=1-wr
 ws=ss(.55,-.2,np.abs(pe)-.05+.35*n5)*.42*(np.abs(X)<30)*(Z>-52)*(wp>.2)       # 路边碎石
 ws*=1-wr
 # ---- 色调：树荫下偏冷偏深，空地偏暖偏亮 ----
@@ -61,7 +64,7 @@ def tint(m,c):
   global col; col=col*(1-m[...,None])+m[...,None]*col*np.array(c,np.float32)
 tint(shade*.85,(.76,.90,.80)); tint(glade*.8,(1.14,1.08,.86)); tint(ss(.55,.95,t)*.6,(1.14,1.05,.80)); tint(ss(.45,.05,t)*.6,(.80,.95,.86)); tint(ss(10,40,dw)*.4,(.88,.96,.92))
 json.dump(dict(X0=X0,Z0=Z0,S=S,river=[],pave=pave,trail=trail),open(OUT+'/meta.json','w'))
-np.savez(OUT+'/terrain.npz',H=H,sd=np.full((N,N),99,np.float32),dw=dw,din=din,wp=wp.astype(np.float32),wr=wr.astype(np.float32),ws=ws.astype(np.float32),col=col.astype(np.float32),slope=slope.astype(np.float32),pdm=pe.astype(np.float32),inw=inw,glade=glade.astype(np.float32),gorge=gorge.astype(np.float32))
+np.savez(OUT+'/terrain.npz',H=H,sd=np.full((N,N),99,np.float32),dw=dw,din=din,wp=wp.astype(np.float32),wr=wr.astype(np.float32),ws=ws.astype(np.float32),col=col.astype(np.float32),slope=slope.astype(np.float32),pdm=pe.astype(np.float32),inw=inw,glade=glade.astype(np.float32),gorge=gorge.astype(np.float32),cq=np.where(X<-24,cq,9).astype(np.float32),west=west.astype(np.float32),litter=litter.astype(np.float32))
 m=inw&(Z>-15); print('H',H.min(),H.max(),'空地可走区',np.percentile(H[m],[0,5,50,95,100]).round(3))
 base=np.array([.36,.50,.2])*col
 for w,c in((wp,(.62,.46,.30)),(ws,(.7,.64,.5)),(wr,(.52,.5,.46))): base=base*(1-w[...,None])+w[...,None]*np.array(c)
