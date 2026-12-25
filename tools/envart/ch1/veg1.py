@@ -43,7 +43,7 @@ def strand(b,o,L,w,a,r,ao=.42):
   for j,t in enumerate((0,.45,1)): c=np.array(o)+np.array([0,-L*t,0])+n*.12*L*np.sin(t*2.6)*r.uniform(-.5,.5); w_=w*(1. if j<2 else .62); P+=[c-d*w_/2,c+d*w_/2]; q=(u1,u0) if fl else (u0,u1); U+=[(q[0],v0+(v1-v0)*(1-f+t*f)),(q[1],v0+(v1-v0)*(1-f+t*f))]; Cc+=[[ao+.2*t,.10+.8*t,r.random(),1]]*2
   b.add(P,nz(np.array([d[2]*.2,1.,-d[0]*.2])),U,Cc,[[0,2,1],[1,2,3],[2,4,3],[3,4,5]])
 OA_=[CELL(0,0),CELL(1,0)]
-def crotch(b,bones,keep,res=.085,k=.26,rep=4):
+def crotch(b,bones,keep,res=.085,k=.26,rep=6):
   """树杈：主干顶端和几条粗枝融成一整块光滑的网格（和小动物同一个办法），没有插进去的接口。bones=[(折线点, 半径)]；树皮按最近的那根枝条绕着贴"""
   from skimage.measure import marching_cubes; import fast_simplification as fs
   segs=[]; 
@@ -59,7 +59,7 @@ def crotch(b,bones,keep,res=.085,k=.26,rep=4):
     return o
   G=np.stack(np.meshgrid(*[np.arange(l,h_+res,res) for l,h_ in zip(lo,hi)],indexing='ij'),-1); v,f,_,_=marching_cubes(F(G),0.,spacing=(res,)*3); v=v+lo; v,f=fs.simplify(v.astype(np.float32),f.astype(np.int32),target_count=keep); v=v.astype(float); e=.03; nn=nz(np.stack([F(v+np.eye(3)[i]*e)-F(v-np.eye(3)[i]*e) for i in range(3)],1))
   fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); f=np.where(((fn*nn[f[:,0]]).sum(1)<0)[:,None],f[:,::-1],f); c=v[f].mean(1); best=np.full(len(c),1e9); si=np.zeros(len(c),int)
-  for i,(n_,a,d_,r0,r1,_,_) in enumerate(segs): t=np.clip(((c-a)@(d_-a))/((d_-a)@(d_-a)),0,1); q=np.linalg.norm(c-a-t[:,None]*(d_-a),axis=1)-(r0+(r1-r0)*t); m=q<best; best[m]=q[m]; si[m]=i
+  for i,(n_,a,d_,r0,r1,_,_) in enumerate(segs): t=np.clip(((c-a)@(d_-a))/((d_-a)@(d_-a)),0,1); q=np.linalg.norm(c-a-t[:,None]*(d_-a),axis=1)-(r0+(r1-r0)*t); m=(q<best)&((n_==0)|(c[:,1]>bones[0][0][-2][1]-.35)); best[m]=q[m]; si[m]=i
   u0,v0,u1,v1=BARK; key={}; P=[];N_=[];U=[];C_=[];I=[]; top=v[:,1].max(); bot=v[:,1].min()
   for t,(q,i) in enumerate(zip(f,si)):
     n_,a,d_,r0,r1,l0,l1=segs[i]; ax=nz(d_-a); s0=nz(np.cross(ax,[.31,.2,.93])); t0=np.cross(ax,s0); row=[]
@@ -79,7 +79,7 @@ def elder(seed,far=False):
   else:
     bole(b,ax_,rad_,ys,ao_,seed)
     top=P[-1]
-  blobs=[]; nb=7; a0=r.random()*6; tips=[]; bones=[([ax_(4.1)+[0,4.1,0],ax_(4.7)+[0,4.7,0],P[-1]+[0,.1,0],P[-1]+[lean[0]*.3,.8,lean[2]*.3]],[.62,.655,.62,.34])]
+  blobs=[]; nb=7; a0=r.random()*6; tips=[]; bones=[([ax_(3.2)+[0,3.2,0],ax_(4.2)+[0,4.2,0],ax_(4.9)+[0,4.9,0],P[-1]+[0,.15,0],P[-1]+[lean[0]*.3,.8,lean[2]*.3]],[.56,.655,.665,.62,.34])]
   for k in range(nb):
     a=a0+k*6.283/nb+r.uniform(-.2,.2); L=r.uniform(3.6,5.2); h=r.uniform(7.2,9.4); e=np.array([np.cos(a)*L,h,np.sin(a)*L])+lean; s=P[-1]-[0,r.uniform(-.3,.9),0]-np.array([np.cos(a),0,np.sin(a)])*.12; q=curve(s,s+(e-s)*[.34,.62,.34],e,3 if far else 6); 
     rl_=.40*(1-np.linspace(0,1,len(q)))**1.15+.075
@@ -89,7 +89,10 @@ def elder(seed,far=False):
     if not far:  # 二级枝 + 压低的一团叶
       a2=a+r.choice([-1,1])*r.uniform(.45,.7); e2=np.array([np.cos(a2)*L*1.08,h-r.uniform(.7,1.5),np.sin(a2)*L*1.08])+lean; m=q[3]; q2=curve(m,m+(e2-m)*[.5,.8,.5],e2,4); trunk(b,q2,np.linspace(.15,.04,4),5,rep=1,ao=np.full(4,.45),wind=np.linspace(.04,.2,4)); blobs.append((e2+[0,.15,0],r.uniform(1.15,1.5))); tips.append((m,e2))
   for q,br in(((0,10.6,0),2.6),((1.4,9.6,-1.1),2.3),((-1.3,9.4,1.2),2.3)): blobs.append((np.array(q)+lean,br))
-  if not far: crotch(b,bones,620)
+  if not far:
+    crotch(b,bones,600)
+    for k in range(17):
+      a=k*2.4+r.uniform(-.2,.2); d=np.array([np.cos(a),0,np.sin(a)]); y=r.uniform(3.95,4.95); z=r.uniform(.42,.78); card(b,ax_(y)+d*(rad_(y)+.06)+[0,y,0],nz(d+[0,.28,0]+r.normal(0,.16,3)),nz(np.array([r.normal(0,.3),1.,r.normal(0,.3)])),z,z,BU[0],nz(d+[0,.6,0]),[r.uniform(.46,.66),.05,r.random(),1],.07)
   crown(b,blobs,1.35 if far else 7.0,OA,4.7 if far else 2.0,np.array([0,8.2,0])+lean,6.6,4.8,13.,r,flat=.72,bend=.2,wind=.45)
   if not far:
     for k in range(16):
@@ -104,7 +107,7 @@ def paver(seed,asp,m=20,deep=False):
     for j in range(m): c=i*m+j; d=i*m+(j+1)%m; I+=[[c,c+m,d],[d,c+m,d+m]] if i else [[c,c+m,d+m]]
   P=np.array(P); f=np.array(I); fn=np.cross(P[f[:,1]]-P[f[:,0]],P[f[:,2]]-P[f[:,0]]); 
   if fn[:m,1].mean()<0: f=f[:,::-1]; fn=-fn
-  n=np.zeros_like(P); [np.add.at(n,f[:,j],fn) for j in range(3)]; n[:m]=[0,1,0]; c=np.zeros((len(P),4)); c[:,0]=np.clip(1.+P[:,1]*(1.6 if deep else 5),.4,1); c[:,2]=.06; c[:,3]=.012; return dict(p=P,n=nz(n),u=np.zeros((len(P),2)),c=c,i=f)
+  n=np.zeros_like(P); [np.add.at(n,f[:,j],fn) for j in range(3)]; n[:m]=[0,1,0]; c=np.zeros((len(P),4)); c[:,0]=np.clip(1.+P[:,1]*(3.2 if deep else 9),.25,1); c[:,2]=.06; c[:,3]=.012; return dict(p=P,n=nz(n),u=np.zeros((len(P),2)),c=c,i=f)
 def ivy(seed):
   """一片垂藤（挂在石门背面），宽约 1.5 米，长短不齐，顶在 y=0，朝 +z"""
   r=np.random.default_rng(seed); b=B()
@@ -275,7 +278,11 @@ def tuft(seed,n,L,w,rad,segs):
   r=np.random.default_rng(seed); b=B(); a0=r.random()*6.283
   for k in range(n): a=a0+r.normal(0,.95); q=rad*np.sqrt(r.random()); t=r.random()*6.283; blade(b,[np.cos(t)*q,-.03,np.sin(t)*q],np.array([np.cos(a),0,np.sin(a)]),L*r.uniform(.5,1.18),w*r.uniform(.8,1.25),r.uniform(.45,1.05),segs,(0,0),.25,1,r.random())
   return b.out()
-NEW={'grass':tuft(1,11,.42,.040,.22,2),'grassT':tuft(3,9,.80,.046,.17,3),'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'bushA':skirt(bush(1,BU),21),'bushB':skirt(bush(2,FB),22),'flW':soft(flower(1,0,.30,.115,6)),'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':skirt(bush(9,[BERY,BERY,BU[0]],34),23),'hydr':skirt(hydrangea(4),24,.72),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.40,.17,6),'flC':bloomf(10,COSM,.46,.15,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
+def fall(seed):
+  r=np.random.default_rng(seed); b=B(); u0,v0,u1,v1=GOLD; hu,hv=(u1-u0)/2,(v1-v0)/2
+  for k in range(7): a=k*2.4; q=.30*np.sqrt(k/7); i,j=r.integers(2,size=2); z=r.uniform(.15,.26); card(b,[np.cos(a)*q,.018+.006*(k%3),np.sin(a)*q],nz(np.array([r.normal(0,.10),1,r.normal(0,.10)])),nz(np.array([np.cos(k*1.7),.01,np.sin(k*1.7)])),z,z,(u0+i*hu+.02,v0+j*hv+.02,u0+(i+1)*hu-.02,v0+(j+1)*hv-.02),[0,1,0],[r.uniform(.44,.68),0,r.random(),.7])
+  return b.out()
+NEW={'fall':fall(5),'grass':tuft(1,11,.42,.040,.22,2),'grassT':tuft(3,9,.80,.046,.17,3),'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'bushA':skirt(bush(1,BU),21),'bushB':skirt(bush(2,FB),22),'flW':soft(flower(1,0,.30,.115,6)),'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':skirt(bush(9,[BERY,BERY,BU[0]],34),23),'hydr':skirt(hydrangea(4),24,.72),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.40,.17,6),'flC':bloomf(10,COSM,.46,.15,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
 ML={**NEW,'broad':oak(7),'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),22,5,(.70,.97)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),14,8,(.66,.95)),'arch':arch(4),'bramble':bramble(6),'tstone':paver(60,.8,12,True),**{f'paver{k}':paver(40+k,a) for k,a in enumerate((.52,.66,.82))}}
 hd={};bl=[];off=0
 for k,m in ML.items():

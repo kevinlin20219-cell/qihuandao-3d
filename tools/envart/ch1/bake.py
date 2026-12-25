@@ -8,7 +8,7 @@ KEEP=[(-1.7,18.2,.95),(1.7,18.2,.95),(0,15.2,2.6),(-24.2,-7.2,1.1),(1.2,-16.2,.9
 BIG=[(-3.73,10.6,1.),(3.9,10.81,1.),(-5.6,17.,1.02),(5.4,17.4,1.02),(-4.52,22.62,1.02),(4.72,23.2,1.02),(-4.42,5.52,.74),(4.52,5.78,.74),(-4.14,-1.79,.74),(4.33,-1.51,.74),
  (-5.2,-39.,.90),(9.0,-85.1,.86),(-9.3,-91.4,.86)]   # 和碰撞圆柱同一个位置
 SMALL=[(-6.95,-2.5,'oak',.72),(-15.6,-13.5,'oak',.72),(-23.3,-2.5,'oak',.78),(6.85,-13.5,'oak',.72),(15.62,-2.5,'oak',.72),(23.45,-13.5,'oak',.8),(-10.2,-2.1,'birch',1.25),(-21.54,-1.94,'birch',1.3),(-9.68,-15.4,'birch',1.3),(-19.06,-15.4,'birch',1.25),(9.43,-15.4,'birch',1.2),(18.86,-15.4,'birch',1.2),(10.63,-1.9,'birch',1.2),(21.35,-2.19,'birch',1.25),(-8.79,-13.5,'birch',.9),(8.92,-13.5,'birch',.9),(7.2,-2.5,'birch',.9),(-16.48,-13.5,'birch',.85),(16.48,-13.5,'birch',.85),(-24.06,-13.5,'birch',.85),(24.16,-13.5,'birch',.85),
- (-6.5,-22.6,'birch',1.35),(-6.5,-28.,'birch',1.3),(6.5,-22.5,'birch',1.35),(6.5,-28.,'birch',1.3),(-8.,-33.7,'oak',1.1),(7.,-33.,'oak',.74),(-4.5,-24.5,'birch',1.4),(4.,-21.,'birch',1.45),
+ (-6.5,-22.6,'birch',1.35),(-6.5,-28.,'birch',1.3),(6.5,-22.5,'birch',1.35),(6.5,-28.,'birch',1.3),(-8.,-33.7,'oak',1.1),(7.,-33.,'birch',1.25),(-4.5,-24.5,'birch',1.4),(4.,-21.,'birch',1.45),
  (-11.46,-40.,'oak',1.25),(-11.5,-43.3,'oak',1.2),(-12.07,-47.4,'oak',1.25),(10.96,-39.5,'oak',1.25),(11.9,-42.6,'oak',1.2),(11.3,-46.75,'oak',1.25),(7.,-44.,'birch',.85),(5.5,-87.5,'birch',.85),(9.2,-97.,'birch',1.4)]
 E=Bake(OUT,KEEP+[(x,z,1.5*s) for x,z,s in BIG],7); T,M,H,N,C,S,X0,Z0,P,R=E.T,E.M,E.H,E.N,E.C,E.S,E.X0,E.Z0,E.P,E.R; at,hy,ok,add,scatter=E.at,E.hy,E.ok,E.add,E.scatter
 dw,din,wp,wr,ws,slope,inw,glade,gorge,pdm,cq,west,sd,u_,river=[T[k] for k in('dw','din','wp','wr','ws','slope','inw','glade','gorge','pdm','cq','west','sd','u','river')]; XX,ZZ=E.XX,E.ZZ
@@ -207,7 +207,15 @@ for t_ in('hydr','berry'):
   for q in P[t_]: q[1]-=.08*q[4]
 _b=np.array([[q[0],q[2],q[4]] for t_ in('bushA','bushB','hydr','berry','tfern') for q in P[t_]])
 for t_ in('caps','mush','flW','flY','flP','flB','flO','flC','clov'): P[t_]=[q for q in P[t_] if not (np.hypot(_b[:,0]-q[0],_b[:,1]-q[2])<_b[:,2]*.80).any()]   # 花和蘑菇不长在灌木里面
+fr0=gf(E.noise1,5.); fr0/=fr0.std()
 for x,z,a in((-.7,-74.2,1.05),(.9,-75.6,.8),(-1.5,-77.1,.9),(1.7,-78.4,1.0),(.2,-79.6,.7),(-1.1,-85.6,.85),(1.5,-87.2,1.05),(.5,-89.4,.8),(2.6,-91.0,.95),(1.2,-93.2,.75)): put('tstone',x,float(hy(x,z)[0])+.012,z,a)   # 鹿林这段路也铺几块贴地的踏脚石，打断大片黄土
+bank=(slope>.62)*(np.abs(ZZ+27)<11)*(np.abs(XX)>7)*(np.abs(XX)<16)*(gorge<.02); scatter('bushA',46,bank*1.,.8,1.5,1.15,dy=-.15); scatter('fern',70,bank*1.,.9,1.5,.7); scatter('hosta',26,bank*1.,.9,1.3,.9)   # 坡两边的土壁：灌木和蕨盖住
+sh=(pdm>-.15)*ss(1.7,.5,pdm)*(dw<2)*(1-green)*(u_<-.4); scatter('fall',240,(sh+.5*(np.abs(pdm+.2)<.35)*(1-wr))*ss(-.4,.9,fr0)*(slope<.6),.50,1.05,.50,kscale=.8)   # 路肩和路边：一小堆一小堆落叶
+from scipy.spatial import cKDTree
+_s=np.array([[q[0],q[2],q[4]*(.50 if t_=='tstone' else .52)] for t_ in('tstone','paver0','paver1','paver2') for q in P[t_]]); _k=cKDTree(_s[:,:2])
+for t_ in('grass','grassT','clov','fall','flW','flY','flP','flB','flO','flC'):   # 踏石上不长草
+  A_=np.array([[q[0],q[2]] for q in P[t_]]); d_,i_=_k.query(A_); P[t_]=[q for q,d,i in zip(P[t_],d_,i_) if d>_s[i,2]+.03]
+_g=np.array([[q[0],q[2]] for t_ in('grass','grassT') for q in P[t_]]); _kg=cKDTree(_g); c_=_kg.query_ball_point([[q[0],q[2]] for q in P['grass']],.45,return_length=True); P['grass']=[q for q,n_ in zip(P['grass'],c_) if n_>=4]   # 孤零零的草叶去掉，只留成簇的
 for t_ in list(P):   # 瀑布那一溜不长东西
   if not t_.startswith(('isle','elder')): P[t_]=[q for q in P[t_] if not(abs(q[0]+21)<2.7 and -73.5<q[2]<-64.5 and q[1]<1.2)]
 for x,z in((-4.2,-81.5),(4.2,-81.5)): wp=np.maximum(wp,.92*np.exp(-(np.hypot(XX-x,ZZ-z)/1.05)**4))   # 引鹿的两处苔花：地上露出一圈土，光圈看得清
@@ -225,4 +233,4 @@ lit_=back*ss(1.2,3.,dw)*ss(-.55,.65,.62*n9_+.50*n3_+.38*n1_); co=mx(co,(1.16,.80
 dp=-pdm; pm=ss(.16,-.10,pdm)*(1-wr); so=mx(np.ones((N,N,3),np.float32),(.66,.68,.74),ss(.62,.02,dp+.10*n3_)); so=mx(so,(1.14,1.07,.94),ss(.55,1.15,dp+.16*n3_)*.85*np.where(ZZ<-70,.25,1.))  # 路：中间踩亮，两边潮暗
 so=mx(so,(.92,.62,.38),ss(.25,.95,.70*n9_+.55*n1_+.25*n3_)*ss(1.6,.4,dp)*.85); so=mx(so,(.86,.90,.96),ss(.55,1.3,-n9_)*.55); co=mx(co,so,pm)
 rut=np.exp(-((dp-.62-.07*n9_)/.17)**2)*ss(-.9,.3,n9_)*(dp>.1); H0=E.H; so=mx(so,(.74,.72,.70),rut*.55); co=mx(co,so,pm); E.H=H0+pm*(-.085*rut+.022*n3_+.009*n1_)
-_T=E.T; E.T=dict(H=_T['H'],dw=_T['dw'],pd=_T['pd'],rap=_T['rap'],sd=_T['sd'],inw=_T['inw'],slope=_T['slope'],col=np.clip(co,0,1.98)); ws=np.maximum(ws,.62*ss(.55,1.25,.8*n9_+.5*n3_)*pm*(ZZ<-36)); E.flow(river,level=-11.,still_level=-11.); E.maps(ao,ws,wr,wp); E.H=H0; E.mesh(bed=(sd<-.7)&(u_>0)); E.write()
+_T=E.T; E.T=dict(H=_T['H'],dw=_T['dw'],pd=_T['pd'],rap=_T['rap'],sd=_T['sd'],inw=_T['inw'],slope=_T['slope'],col=np.clip(co,0,1.98)); ws=np.maximum(ws,(.03+.33*ss(.55,1.6,.55*n9_+.55*n3_+.45*n1_))*pm*(ZZ<-36)); E.flow(river,level=-11.,still_level=-11.); E.maps(ao,ws,wr,wp); E.H=H0; E.mesh(bed=(sd<-.7)&(u_>0)); E.write()
