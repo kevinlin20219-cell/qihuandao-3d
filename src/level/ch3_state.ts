@@ -12,12 +12,12 @@ export interface Ch3Save {
   kit: boolean; flies: number[]; note: boolean;            // 空瓶和网、捉到的萤火虫、看过足球上的纸条
   segs: number; fails: number; relaxed: boolean;           // 扣住了几段浮叶、本段湿脚次数、是否放宽
   sorry: boolean; balance: TestNote; seats: Partial<Record<Seat, CharId>>;
-  arrows: (Dir | null)[]; gears: boolean[];                // 迷宫四个岔口的箭头、两处齿轮
+  arrows: (Dir | null)[]; gears: boolean[];                // 迷宫六个岔口的箭头、三处齿轮
   beam: TestNote; backs: boolean; order: boolean; lampFails: number; stone: boolean;
 }
 const note = (): TestNote => ({ guess: null, tried: [], concl: null, done: false });
 export const FRESH3 = (): Ch3Save => ({ v: 1, time: 0, stage: 'lantern', leaves: [], kit: false, flies: [], note: false, segs: 0, fails: 0, relaxed: false,
-  sorry: false, balance: note(), seats: {}, arrows: [null, null, null, null], gears: [false, false], beam: note(), backs: false, order: false, lampFails: 0, stone: false });
+  sorry: false, balance: note(), seats: {}, arrows: [null, null, null, null, null, null], gears: [false, false, false], beam: note(), backs: false, order: false, lampFails: 0, stone: false });
 
 export type Step = 'kit' | 'flies' | 'note' | 'follow' | 'lid' | 'pump' | 'eye' | 'leaves' | 'catch' | 'board' | 'latch' | 'dock' | 'balance' | 'seat' | 'row' | 'stop'
   | 'map' | 'crawl' | 'beam' | 'backs' | 'order' | 'relay' | 'watch' | 'exit' | 'done';

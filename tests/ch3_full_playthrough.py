@@ -102,12 +102,17 @@ async def main():
         s = await E("__T.st()"); ck("过湖上岸（早按、不按都能继续）", res["landed"] and res["pushes"] >= 1 and s["stage"] == "maze" and "jiaxun" in s["leaves"], [res, s]); await mark("到灯塔岛"); await E("__T.quiet()")
         # ---- 迷宫 ----
         await E("__T.who('hanhan')"); await E("__T.route([[8,-48],[8,-51.8]])"); await E("__T.key('KeyE')"); ck("涵涵看不懂图，只提示", not await E("__T.P().panelOpen")); await E("__T.who('jiaxun')"); await E("__T.walk(8,-51.8)"); await E("__T.key('KeyE')"); ck("甲寻看图", await E("__T.P().panelOpen"))
-        for a in ["a0L", "a1U"]: await E(f"__T.click('{a}')")
-        await shot("11_map"); await E("__T.click('in')"); C = "((c,r)=>[60+(c-5)*1.1,-56+(r-4)*1.1])"
-        go = lambda pts: E(f"(()=>{{const f={C}; for(const [c,r] of {json.dumps(pts)}){{const p=f(c,r); __T.walk(p[0],p[1],15,0.18);}} return __T.loc()}})()")
-        await go([[5,5],[1,5]]); s = await E("__T.st()"); ck("走进死路只说退回来", "不通" in s["say"], s); await shot("12_maze"); await go([[5,5],[9,5],[9,3],[7,3],[7,1],[8.4,1]]); await E("__T.hold('KeyE',2.4)"); ck("修好第一处齿轮", await E("__T.P().s.gears[0]"), await E("__T.st()"))
-        await E("__T.key('KeyG')"); ck("G 换回甲寻改箭头", await E("__T.P().panelOpen")); await E("__T.click('a1L')"); await E("__T.click('in')"); p = await E("__T.loc()"); f = [60+4*1.1, -56-3*1.1]; ck("甲溯还在原来的地方", abs(p[0]-f[0]) < 1.2 and abs(p[2]-f[1]) < 0.7, p)
-        await go([[7,1],[7,3],[3,3]]); await go([[1.3,3]]); await E("__T.step(3)"); ck("没修完小门不开", await E("__T.st().stage") == "maze"); await go([[3,3],[3,1],[1.6,1]]); await E("__T.hold('KeyE',2.4)"); await go([[3,1],[3,3],[1.2,3]]); s = await E("__T.st()"); ck("两处修好，从小门出来", s["stage"] == "lamps" and "jiashuo" in s["leaves"] and s["squad"].count(",") == 5, s); ck("镜头还原", await E("!__qhd.camOverride")); await mark("迷宫走完"); await E("__T.quiet()")
+        for a in ["a0L", "a1L"]: await E(f"__T.click('{a}')")
+        await shot("11_map"); await E("__T.click('in')"); C = "((c,r)=>[600+(c-6)*1.1,600+(r-5)*1.1])"
+        go = lambda pts: E(f"(()=>{{const f={C}; for(const [c,r] of {json.dumps(pts)}){{const p=f(c,r); __T.walk(p[0],p[1],9,0.18);}} const l=__T.loc(); return [+((l[0]-600)/1.1+6).toFixed(1),+((l[2]-600)/1.1+5).toFixed(1)]}})()")
+        await go([[5,7],[3,7],[1,7],[1,9]]); s = await E("__T.st()"); ck("走进死路只说退回来", "不通" in s["say"], s); await shot("12_maze")
+        p = await go([[1,7],[7,7],[7,5]]); ck("转门没转：去不了第二处齿轮", p[1] > 6.2, p)
+        await go([[7,7],[3,7],[3,5],[1,5],[1,3.4]]); await E("__T.hold('KeyE',2.4)"); ck("修好第一处齿轮", await E("__T.P().s.gears[0]"), await E("__T.st()"))
+        await E("__T.key('KeyG')"); ck("G 换回甲寻改箭头", await E("__T.P().panelOpen")); await E("__T.click('a0R')"); await E("__T.click('in')"); p = await go([]); ck("甲溯还在原来的地方", abs(p[0]-1) < 1 and abs(p[1]-3) < 1, p)
+        await go([[1,5],[3,5],[3,7]]); p = await go([[7,7],[9,7]]); ck("转门转过来，挡住右边", p[0] < 7.7, p)
+        await go([[7,7],[7,5],[5,5],[5,3],[3.4,3]]); await E("__T.step(3)"); ck("没修完小门不开", await E("__T.st().stage") == "maze"); await go([[5,3],[5,5],[7,5],[11,5],[11,6.6]]); await E("__T.hold('KeyE',2.4)"); ck("修好第二处", await E("__T.P().s.gears[1]"))
+        await go([[11,5],[7,5],[7,1],[1.4,1]]); await E("__T.hold('KeyE',2.4)"); ck("修好第三处", await E("__T.P().s.gears[2]"))
+        await E("__T.P().maze.help()"); ck("第三级提示画的箭头对", await E("__T.P().s.arrows[3]==='L'")); await shot("12b_maze"); await E("(()=>{const P=__T.P(),f=%s; for(const [c,r] of [[7,1],[7,5],[5,5],[5,3],[3.2,3]]){ if(!P.maze.inside) break; const p=f(c,r); __T.walk(p[0],p[1],9,0.18);} })()" % C); s = await E("__T.st()"); ck("三处修好，从小门出来", s["stage"] == "lamps" and "jiashuo" in s["leaves"] and s["squad"].count(",") == 5, s); ck("镜头还原", await E("!__qhd.camOverride")); await mark("迷宫走完"); await E("__T.quiet()")
         # ---- 实验二、点灯 ----
         await E("__T.who('hanhan')"); await E("__T.key('KeyF')"); ck("没装反光碗不能喊", not await E("!!__T.P().tower.relay")); await E("__T.route([[12,-50],[14.4,-45.9]])"); await E("__T.key('KeyE')"); r = [await E(f"__T.click('{a}')") for a in ["g0", "t0", "t1", "t2"]]; await shot("13_test2"); r += [await E(f"__T.click('{a}')") for a in ["next", "next", "c0", "next", "next", "c1"]]
         ck("实验二完成", await E("__T.P().s.beam.done"), r); await E("__T.quiet()"); await E("__T.route([[8,-45],[4.6,-44.8]])"); await E("__T.key('KeyE')"); await E("__T.click('b0')"); ck("挡板选错可以马上换", await E("__T.P().panelOpen")); await E("__T.click('b2')"); await E("__T.quiet()")

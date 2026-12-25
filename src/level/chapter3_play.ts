@@ -41,6 +41,7 @@ export class Ch3Play {
   constructor(public g: Game) {
     this.sh = g.ch3!; this.root = this.sh.root;
     const raw = readChapter('ch3') as unknown as Ch3Save | null; this.s = Object.assign(FRESH3(), raw && raw.v === 1 ? raw : {});
+    if (this.s.gears.length !== 3 || this.s.arrows.length !== 6) { const past = ['lamps', 'spirit', 'done'].includes(this.s.stage); this.s.gears = [past, past, past]; this.s.arrows = [null, null, null, null, null, null]; } // 旧版迷宫（两处齿轮）的存档
     this.night = applyNight(this.root); this.ball = new Ball(this);
     this.lampMesh = new THREE.Mesh(this.track(new THREE.SphereGeometry(0.11, 12, 10)), this.glow(0xffcf7a)); this.root.add(this.lampMesh);
     this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true)), this.track(new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }))); this.beacon.position.y = 3; this.root.add(this.beacon);
