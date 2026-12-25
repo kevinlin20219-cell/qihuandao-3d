@@ -357,7 +357,8 @@ export class Ch2Play {
     { const w = this.world = new Ch2World(base + 'w2/', { origin: this.g.ch2!.world(0, 0, 0), water: this.root.getObjectByName('ch2_water') as THREE.Mesh | undefined, foam: this.foamPts().filter((v) => v.z < 2.3), path: RAFT_PATH.map((v) => new THREE.Vector2(v.x, v.z)) });
       try { if (!(await w.load()) || this.disposed) { w.dispose(); return; }
         const Q = (window as any).__qhd; this.applyWorldLook(); try { await (Q.renderer as THREE.WebGLRenderer).compileAsync(w.group, Q.camera, Q.scene); } catch { /* 编不了就边画边编 */ } if (this.disposed) { w.dispose(); return; }
-        w.attachWater(); this.root.add(w.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => this.world?.cull(c); const ids = new Set(CH2_WALK.map((r) => 'ch2_' + r.id));
+        w.attachWater(); this.root.add(w.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { this.world?.cull(c); if (this.world?.lite) { const sh = ((window as any).__qhd.sun as THREE.DirectionalLight).shadow; this.fr2 = !this.fr2; sh.needsUpdate = this.fr2 || !sh.map; } }; // 隔帧更新要在这里（每帧只来一次；逻辑一帧可能走两步）；阴影图还没有时必须画，不然受光的东西全都画不出来
+        const ids = new Set(CH2_WALK.map((r) => 'ch2_' + r.id));
         this.root.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && (ids.has(c.name) || c.name === 'ch2_riverbed' || /^ch2_(berm|river_curb|pool_curb)_/.test(c.name))) { m.material = hide; m.castShadow = false; } }); }
       catch (e) { console.error('第二章新地形加载失败', e); w.dispose(); this.world = null; this.worldLook?.(); if (!this.disposed) this.buildWater(true); } }
     if (this.disposed) return;
@@ -612,7 +613,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
 
   update(dt: number, t: number, camYaw: number) {
     if (this.waterU) this.waterU.uT.value += dt;
-    if (this.world?.ready) { const lite = !!(window as any).__qhdLite; if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } if (lite) { const sun = (window as any).__qhd.sun as THREE.DirectionalLight; sun.shadow.needsUpdate = (this.fr2 = !this.fr2); } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
+    if (this.world?.ready) { const lite = !!(window as any).__qhdLite; if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
     this.updateArt(dt); this.refreshBag();
     const g = this.g, inp = g.input, lead = g.leader, s = this.s;
     g.ch2Time += dt;
