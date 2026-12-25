@@ -16,7 +16,7 @@ const E = (x0: number, z0: number, x1: number, z1: number, kind: Kind, side: 1 |
 const U = UP_Y, [S0, S1, S2, S3] = STAIRS;
 const EDGES: Edge[] = [
   // 温室门口
-  E(-10, 36, -10, 48, 'hedge', -1), E(10, 36, 10, 48, 'hedge', 1), E(-10, 48, 10, 48, 'hedge', 1), E(-10, 36, -1.5, 36, 'glass', -1), E(1.5, 36, 10, 36, 'glass', -1), E(-1.5, 36, 1.5, 36, 'hedge', -1, 0, 'door'),
+  E(-10, 36, -10, 52.7, 'hedge', -1), E(10, 36, 10, 52.7, 'hedge', 1), E(-10, 52.7, 10, 52.7, 'hedge', 1), E(-10, 36, -1.5, 36, 'glass', -1), E(1.5, 36, 10, 36, 'glass', -1), E(-1.5, 36, 1.5, 36, 'hedge', -1, 0, 'door'),
   // 门厅
   E(5, 26, 5, 36, 'glass', 1), E(-5, 26, 5, 26, 'glass', -1), E(-5, 26, -5, S2, 'glass', -1), E(-5, S3, -5, 36, 'glass', -1),
   // 楼梯两边（断了以后由 stairs 口子在楼梯口拦住）
@@ -53,6 +53,8 @@ export function buildChapter4Shell(scene: THREE.Scene, ph: Physics): Ch4Shell {
   const add = (name: string, g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, shadow = false) => { geos.push(g); const o = new THREE.Mesh(g, m); o.name = 'ch4_' + name; o.position.set(x, y, z); o.receiveShadow = true; o.castShadow = shadow; root.add(o); meshes++; return o; };
   const wall = (x: number, y: number, z: number, sx: number, sy: number, sz: number) => { const c = ph.box(world(x, y, z), { x: sx, y: sy, z: sz }); c.setCollisionGroups(NO_CAM); cols.add(c); return c; };
 
+  // 只挡镜头的墙：花圃南边、东边的玻璃墙后面。人本来就走不到那里；镜头退到墙就停，不再钻到玻璃和藤叶外面去
+  for (const [x, z, sx, sz] of [[9.6, 24.5, 9, 0.1], [-8.1, 24.5, 5.8, 0.1], [14.5, 16.2, 0.1, 15.6], [14.5, -6.6, 0.1, 4.8]]) cols.add(ph.box(world(x, 2.6, z), { x: sx, y: 6, z: sz }));
   for (const r of WALK) {
     const [x0, x1, z0, z1] = r.xz, h = r.y > 0 ? 0.4 : 1, o = add(r.id, new THREE.BoxGeometry(x1 - x0, h, z1 - z0), mat(r.color), (x0 + x1) / 2, r.y - h / 2, (z0 + z1) / 2, r.y > 0);
     cols.add(ph.box(world(o.position.x, o.position.y, o.position.z), { x: x1 - x0, y: h, z: z1 - z0 }));

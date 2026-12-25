@@ -23,7 +23,9 @@ export class Sneeze {
   now(easy: boolean) { return Math.abs(this.t - this.peak(easy)) <= this.win(easy); }
   /** 上面的横条：文字、进度、谁、按哪个键、是不是现在 */
   label(easy: boolean): [string, number, null, string, boolean] { const p = this.peak(easy), w = this.win(easy), t = this.t; return t < p * 0.4 ? ['花在鼓气：阿……', t / p, null, 'F', false] : t < p - w ? ['花在鼓气：阿————', t / p, null, 'F', false] : t <= p + w ? ['嚏！现在挠它！', 1, null, 'F', true] : ['花在歇气，等一等', 0, null, 'F', false]; }
-  burst(k = 1, reset = true) { this.puff = 0; this.big = k; if (reset) this.t = -0.6; }
+  /** 打过几次喷嚏、最近一次多响（给声音看） */
+  blow = 0; get force() { return this.big; }
+  burst(k = 1, reset = true) { this.puff = 0; this.big = k; this.blow++; if (reset) this.t = -0.6; }
   anim(dt: number, easy = false) {
     const p = this.peak(easy), w = this.win(easy), t = this.t, bump = (x: number) => Math.max(0, Math.sin(Math.min(1, Math.max(0, x)) * Math.PI)); let k = t < p * 0.4 ? 0.35 * bump(t / (p * 0.4)) : t < p - w ? 0.12 + 0.5 * bump((t - p * 0.4) / (p * 0.6 - w)) : t <= p + w ? 1 : 0; this.puff += dt;
     const e = Math.max(0, 1 - this.puff * 2.4) * this.big; this.head.scale.lerp(new THREE.Vector3(1 + k * 0.28 - e * 0.25, 1 + k * 0.9 + e * 1.2, 1 + k * 0.28 - e * 0.25), Math.min(1, dt * 12)); this.head.rotation.z = k * 0.06 * Math.sin(t * 24);
