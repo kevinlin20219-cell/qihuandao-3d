@@ -255,9 +255,22 @@ export class Actor {
     A.actions.run.setEffectiveTimeScale(rs);
     if (O) for (const n of ['walk', 'run'] as const) O.masked[n].setEffectiveTimeScale(A.actions[n].getEffectiveTimeScale());
     A.mixer.update(dt);
+    this.updateBlink(dt);
     if (this.flag) this.applyFlag(dt, Math.min(1, Math.max(f, c, fi, pw, o)));
   }
   private baseW = { idle: 1, walk: 0, run: 0 };
+  /** 眨眼：模型带 blink 形态键（models/v2）时，每隔 2.2～5.5 秒眨一次，偶尔连眨两下；没有这个键的模型不受影响 */
+  private lids: { m: THREE.Mesh; i: number }[] = [];
+  private blinkT = 1 + Math.random() * 3;
+  private updateBlink(dt: number) {
+    if (!this.lids.length) return;
+    this.blinkT -= dt;
+    const D = 0.16, t = -this.blinkT; // 一次眨眼 0.16 秒：合上快、睁开稍慢
+    let v = 0;
+    if (t >= D) this.blinkT = Math.random() < 0.18 ? 0.12 : 2.2 + Math.random() * 3.3;
+    else if (t > 0) v = t < 0.06 ? t / 0.06 : 1 - (t - 0.06) / (D - 0.06);
+    for (const { m, i } of this.lids) { m.morphTargetInfluences![i] = v; }
+  }
 
   // ---- v58 涵涵队长旗（Codex 0193 旗 + 0199 动作库 v002；用户 11-02：平时插在书包上，派活 / 喊口令时才拿到右手，正手握）
   // off = 插在背包上，只叠加 back_idle 的 20 个手指通道（其他动作层优先）；
@@ -482,6 +495,7 @@ export class Actor {
     model.name = 'model_' + this.def.id;
     model.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false; });
     this.root.add(model);
+    this.lids = []; model.traverse((o) => { const m = o as THREE.Mesh, i = m.morphTargetDictionary?.blink; if (m.isMesh && i !== undefined) this.lids.push({ m, i }); });
     this.model = model; this.clips = clips;
     this.modelAttached = true;
     this.setClips(clips, this.def.walk, this.def.run, this.def.id);

@@ -83,7 +83,7 @@ class Fix:
         if rough is not None: r=o.im[mi,'roughnessMap'].reshape(-1,3); r[ok,1]=r[ok,1]+(rough-r[ok,1])*m
         if flat: n=o.im[mi,'normalMap'].reshape(-1,3); n[ok]=n[ok]+(np.array([.5,.5,1])-n[ok])*m[:,None]
     def matte(s,mi=0,cloth=.84,skin=.62,hair=.58,metal=False):
-        o=s.o; ok,P,N,T=o.texel(mi); r=o.im[mi,'roughnessMap'].reshape(-1,3); g=r[ok]; L=s.lab[T]; sk=isskin(o.im[mi,'map'].reshape(-1,3)[ok]); t=np.where(sk,skin,np.where(L==HAIR,hair,cloth)); g[:,1]=np.where(sk,skin,np.maximum(g[:,1]*.25+t*.75,t*.94)); g[:,2]=0 if not metal else g[:,2]*metal; r[ok]=g
+        s.lab[(s.lab==CLO)&isskin(s.col)&(np.abs(s.cen[:,0]-s.x0)<.075)&(np.abs(s.cen[:,1]-s.chin)<.022)&(s.cen[:,2]>.045)&(s.fn[:,1]<-.2)]=SKN; o=s.o; ok,P,N,T=o.texel(mi); r=o.im[mi,'roughnessMap'].reshape(-1,3); g=r[ok]; L=s.lab[T]; sk=isskin(o.im[mi,'map'].reshape(-1,3)[ok]); t=np.where(sk,skin,np.where(L==HAIR,hair,cloth)); g[:,1]=np.where(sk,skin,np.maximum(g[:,1]*.25+t*.75,t*.94)); g[:,2]=0 if not metal else g[:,2]*metal; r[ok]=g
         n=o.im[mi,'normalMap'].reshape(-1,3); q=n[ok]; k=sk&(P[:,1]>s.chin-.08); q[k]=q[k]*.15+np.array([.5,.5,1])*.85; n[ok]=q
     def smooth_skin(s,h=.014):
         "耳朵、脸侧、脖子的法线重算：去掉三角折面"
