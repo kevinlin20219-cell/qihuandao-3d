@@ -25,6 +25,10 @@ async def main():
                     for _ in range(60):
                         if await E("!!__qhd.ch2art"): break
                         await asyncio.sleep(0.5)
+                if ch in ("ch3", "ch4"):   # 等正式美术和人物模型到齐再数
+                    for _ in range(80):
+                        if await E("(()=>{const p=__qhd.game.%sPlay,a=p&&p.art; return !a||(('loaded' in a)?a.loaded:a.ready)})()" % ch): break
+                        await asyncio.sleep(0.25)
                 await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true")
             log.append(await E("(()=>{gc&&gc(); const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:Math.round(performance.memory.usedJSHeapSize/1048576)}})()"))
         ck("四章来回切 5 轮不涨", all(all(x[k] == log[1][k] for k in ("geo", "tex", "col", "act")) for x in log[1:]) and log[-1]["heap"] < log[1]["heap"] + 12, log)

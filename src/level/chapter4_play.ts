@@ -274,7 +274,8 @@ export class Ch4Play {
     this.closePanel(); this.hud.remove(); this.chip.remove(); { const b = document.getElementById('bag'); if (b) b.style.bottom = ''; } this.art?.dispose(); this.art = null; for (const p of this.parts) p.dispose?.();
     this.unlook(); const g = this.g; g.ui.hold(null, 0); { const el = document.getElementById('holdbar'); if (el) el.style.top = '78px'; } g.ui.countEnd(); g.ui.bag([]); g.cinematic = null;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
-    for (const a of this.extras) { a.dispose(g.ph); delete g.actors[a.def.id]; } this.extras = []; this.posts.clear(); this.pins.clear(); this.flights.clear();
+    for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉
+      a.root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; m.skeleton?.dispose(); for (const mt of ([] as THREE.Material[]).concat(m.material)) for (const v of Object.values(mt)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); }); a.dispose(g.ph); delete g.actors[a.def.id]; } this.extras = []; this.posts.clear(); this.pins.clear(); this.flights.clear();
     for (const id of ['tangtuan', 'hanhan', 'paipai'] as CharId[]) { const a = g.actors[id]; a.goal = null; a.holding = false; a.interWant = null; }
     for (const x of this.geos) x.dispose(); for (const x of this.mats) x.dispose(); this.geos.clear(); this.mats.clear();
   }
