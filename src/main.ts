@@ -37,6 +37,11 @@ async function boot() {
   const progTimer = setInterval(() => { const mp = (window as any).__qhdManifestProgress as { done: number; total: number } | undefined; const env = mp && mp.total ? mp.done / Math.max(mp.total, 150) : 0; intro.setProgress(0.3 * bootStage + 0.7 * env, env > 0 ? '正在布置森林' : '正在准备角色'); }, 300);
   const view = $('view');
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // 提前编译着色器的途中切章：three 自己的写法会去问已经释放的材质，报错而且永远等不完。换成「已经没了就算好了」（12-26，切章测试查出来）
+  renderer.compileAsync = (sc: THREE.Object3D, cam: THREE.Camera, target: THREE.Scene | null = null) => {
+    const left = renderer.compile(sc, cam, target) as unknown as Set<THREE.Material>;
+    return new Promise((ok) => { const check = () => { left.forEach((m) => { const pr = (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; if (!pr || pr.isReady()) left.delete(m); }); if (left.size) setTimeout(check, 10); else ok(sc); }; if (renderer.extensions.has('KHR_parallel_shader_compile')) check(); else setTimeout(check, 10); });
+  };
   // ?quality=high|mid|low 固定画质；默认 auto（自动测试 / 无头浏览器时不自动调，保证截图一致）
   let qParam = new URLSearchParams(location.search).get('quality') || 'auto';
   // 11-10 用户反馈 Windows 画面糊：自动降档最低只到屏幕实际像素的约 2/3（高分屏不低于 1.0，普通屏不低于 0.85），不再降到 0.7
@@ -221,7 +226,7 @@ async function boot() {
   // v58：对话泡跟着说话人（头顶上方的屏幕坐标；人不在画面里或被藏起来时返回 null）
   ui.anchor = (who) => {
     const a = game.actors[who]; if (!a || !a.root.visible) return null;
-    const p = a.pos.clone(); p.y += a.def.height + 0.8; p.project(camera); // 放在名字牌上面
+    const p = a.headTop(a.pos.clone()); p.y += 0.8; p.project(camera); // 放在名字牌上面
     if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) return null;
     return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight };
   };
@@ -601,8 +606,8 @@ async function boot() {
   });
   // 0310：帧率上限（用户 11-08：笔记本发烫）。高刷屏上不限帧会跑到 120/144 帧，默认限 60；省电 30。localStorage qhd_fpscap
   { const row = document.createElement('div'); row.className = 'row'; row.style.cssText = 'align-items:center;gap:6px;margin-top:8px;font-size:14px';
-    row.innerHTML = '<span style="margin-right:4px">帧率</span>'; $('windRow').after(row);
-    const opts: [number, string][] = [[30, '省电 30'], [60, '60'], [0, '不限']];
+    row.innerHTML = '<span style="margin-right:4px">画面</span>'; $('windRow').after(row);
+    const opts: [number, string][] = [[30, '省电'], [60, '流畅'], [0, '最流畅']];
     const btns = opts.map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px';
       b.onclick = () => { fpsCap = v; try { localStorage.setItem('qhd_fpscap', String(v)); } catch { /* */ } paint(); }; row.appendChild(b); return [v, b] as const; });
     const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); }

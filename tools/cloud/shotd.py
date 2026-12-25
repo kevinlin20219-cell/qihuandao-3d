@@ -12,7 +12,7 @@ async def load(pg,url):
   t=time.time(); errs=[]; pg.on("pageerror",lambda e: errs.append(str(e)[:300])); pg.on("console",lambda m: errs.append(m.text[:300]) if m.type=="error" else None)
   await pg.goto(url); await pg.evaluate("localStorage.clear()")
   if SAVE: await pg.evaluate("s=>localStorage.setItem('qhd3d_save_v2',s)",SAVE)
-  await pg.add_init_script("window.__qhdManual=true; window.__qhdFixedDt=1/30;"); await pg.reload(); await pg.wait_for_selector("#start:not([disabled])",state="attached"); await pg.evaluate("document.getElementById('startCh2').click()")
+  await pg.add_init_script("window.__qhdManual=true; window.__qhdFixedDt=1/30; window.__qhdMsaaOff=true;"); await pg.reload(); await pg.wait_for_selector("#start:not([disabled])",state="attached"); await pg.evaluate("document.getElementById('startCh2').click()")
   for _ in range(120):
     if await pg.evaluate("!!(window.__qhd&&__qhd.ch2art&&__qhd.game.ch2Play)"): break
     await asyncio.sleep(0.5)
@@ -44,7 +44,7 @@ async def main():
         t=time.time(); await cam(pg,c)
         if cmd=="shots":
           os.makedirs(sys.argv[3],exist_ok=True)
-          d=await pg.evaluate("()=>{__qhdStep(); return __qhd.renderer.domElement.toDataURL('image/jpeg',0.92)}"); open(f"{sys.argv[3]}/{c['n']}.jpg","wb").write(base64.b64decode(d.split(",")[1]))
+          d=await pg.evaluate("()=>{window.__qhdMsaaOff=false; __qhdStep(); window.__qhdMsaaOff=true; return __qhd.renderer.domElement.toDataURL('image/jpeg',0.92)}"); open(f"{sys.argv[3]}/{c['n']}.jpg","wb").write(base64.b64decode(d.split(",")[1]))
         r=await pg.evaluate("""()=>{const R=__qhd.renderer,i=R.info; const ar=i.autoReset; i.autoReset=false; i.reset(); const gl=R.getContext(); const px=new Uint8Array(4); __qhdStep(); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); const ts=[]; for(let k=0;k<3;k++){const t=performance.now(); __qhdStep(); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); ts.push(performance.now()-t);} const o={calls:Math.round(i.render.calls/4),tris:Math.round(i.render.triangles/4),tex:i.memory.textures,geo:i.memory.geometries,prog:i.programs.length,ms:Math.round(Math.min(...ts))}; i.autoReset=ar; return o}""")
         print(c["n"],r,"%.1fs"%(time.time()-t),flush=True)
 asyncio.run(main())

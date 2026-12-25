@@ -1,6 +1,6 @@
 // S5 + S6：涵涵排座位太急（道歉）→ 小船模型实验 → 听大家想坐哪里、排好座位 → 划船绕过芦苇滩，大鱼游过时一起停桨。
 import * as THREE from 'three';
-import { ava, type Task } from '../ui2/ui2';
+import { ava, ico, type Task } from '../ui2/ui2';
 import { seen } from '../ui2/chapter_ui';
 import { CHARS, type CharId } from '../data/characters';
 import { LAKE, SHORE, type Ch3Play } from './chapter3_play';
@@ -11,7 +11,7 @@ import { sitDrop } from './ch3_pose';
 
 const SEAT_AT: Record<Seat, [number, number]> = { front: [0, 1.25], back: [0, -1.25], left: [-0.62, 0], right: [0.62, 0] }; // 右、前
 const SEAT_NAME: Record<Seat, string> = { front: '船头', back: '船尾', left: '左边', right: '右边' };
-const WISH: Partial<Record<CharId, string>> = { jiaxun: '想坐船头', tangtuan: '想坐船尾', paipai: '想坐旁边', hanhan: '想陪派派' };
+const WISH: Partial<Record<CharId, { say: string; at: Seat[] }>> = { jiaxun: { say: '想坐船头', at: ['front'] }, tangtuan: { say: '想坐船尾', at: ['back'] }, paipai: { say: '想坐旁边', at: ['left', 'right'] }, hanhan: { say: '想陪派派', at: ['left', 'right'] } };
 const BEAT = 0.9, WORDS = ['3', '2', '停'];
 interface Ride { d: number; u: number; v: number; k: number; phase: 'row' | 'call' | 'push' | 'wait'; t: number; beat: number; bump: number; told: boolean }
 export class Boat implements Part {
@@ -47,13 +47,13 @@ export class Boat implements Part {
   // ---------- 排座位 ----------
   tilt() { const s = this.P.s.seats, w = (k: Seat) => (s[k] ? CHARS[s[k]!].weight : 0); return w('left') - w('right'); }
   private seatPanel(msg = '') {
-    const P = this.P, s = P.s.seats, n = SEATS.filter((k) => s[k]).length, t = this.tilt(), who = (k: Seat) => (s[k] ? CHARS[s[k]!].name : ''); if (!this.pick) this.pick = CREW.find((id) => !SEATS.some((k) => s[k] === id)) ?? null;
-    const side = (k: Seat) => (s[k] ? [who(k), CHARS[s[k]!].weight] as [string, number] : null), at = (id: CharId) => SEATS.find((k) => s[k] === id);
-    const say = msg || (n < 4 ? (this.pick ? `${CHARS[this.pick].name}坐哪里？` : '四个人都要坐好') : Math.abs(t) <= TILT_OK ? '船稳稳的，可以出发了' : `船往${t > 0 ? '左' : '右'}边歪了，换一换`);
-    P.panel('谁坐哪里？', `<div class="crew">${CREW.map((id) => `<button data-a="p_${id}" class="${this.pick === id ? 'on' : ''}">${ava(id)}<span>${CHARS[id].name}</span><small>${at(id) ? SEAT_NAME[at(id)!] + '，坐好了' : WISH[id]}</small></button>`).join('')}</div>`
-      + `<div class="two"><div class="fig">${boatSvg(side('left'), side('right'), [who('back'), who('front')].filter(Boolean))}</div><div class="seats">${SEATS.map((k) => `<button data-a="s_${k}" class="${s[k] ? 'has' : ''}"><small>${SEAT_NAME[k]}</small>${s[k] ? ava(s[k]!) : '<i class="no"></i>'}</button>`).join('')}</div></div>`
-      + `${seen(say)}<div class="row end"><button class="alt" data-a="close">再想想</button><button data-a="go" ${n < 4 ? 'disabled' : ''}>出发</button></div>`,
-      { ...Object.fromEntries(CREW.map((id) => ['p_' + id, () => { this.pick = id; this.seatPanel(); }])), ...Object.fromEntries(SEATS.map((k) => ['s_' + k, () => this.sit(k)])), close: () => P.closePanel(), go: () => { if (Math.abs(this.tilt()) > TILT_OK) { P.err(); this.seatPanel('这样会翻的。两边差不多重才稳'); } else this.board(); } }, 'water');
+    const P = this.P, s = P.s.seats, n = SEATS.filter((k) => s[k]).length, t = this.tilt(), bad = Math.abs(t) > TILT_OK, who = (k: Seat) => (s[k] ? CHARS[s[k]!].name : ''); if (!this.pick) this.pick = CREW.find((id) => !SEATS.some((k) => s[k] === id)) ?? null;
+    const side = (k: Seat) => (s[k] ? [who(k), CHARS[s[k]!].weight] as [string, number] : null), at = (id: CharId) => SEATS.find((k) => s[k] === id), XY: Record<Seat, [number, number]> = { front: [50, 21], back: [50, 80], left: [27, 51], right: [73, 51] };
+    const say = msg || (n < 4 ? (this.pick ? `${CHARS[this.pick].name}坐哪里？点船上的座位。` : '四个人都要坐好。') : bad ? this.pick ? `让${CHARS[this.pick].name}坐哪里？点船上的座位。` : `船往${t > 0 ? '左' : '右'}边歪，会翻的！先点一个人，再点新座位。` : '船稳稳的，可以出发了！');
+    P.panel('谁坐哪里？', `<div class="crew${this.pick || (n === 4 && !bad) ? '' : ' ask'}">${CREW.map((id, i) => { const k = at(id), ok = !!k && WISH[id]!.at.includes(k); return `<button data-a="p_${id}" class="${this.pick === id ? 'on' : ''}">${this.pick ? '' : `<kbd class="kn">${i + 1}</kbd>`}${ava(id)}<span>${CHARS[id].name}</span><small>${ok ? ico('check') : ''}${WISH[id]!.say}</small></button>`; }).join('')}</div>`
+      + `<div class="two"><div class="deck${this.pick ? ' ask' : ''}"><svg viewBox="0 0 200 230" preserveAspectRatio="none"><path d="M100 4C150 26 176 76 176 128c0 46-16 78-30 96H54C40 206 24 174 24 128 24 76 50 26 100 4z" fill="#a87a48" stroke="#6a4a28" stroke-width="4"/><path d="M100 22c36 20 60 62 60 106 0 38-12 66-24 82H64c-12-16-24-44-24-82C40 84 64 42 100 22z" fill="#d9b07a"/><path d="M100 24v186" stroke="#b98a52" stroke-width="3" stroke-dasharray="8 7"/></svg>${SEATS.map((k, i) => `<button data-a="s_${k}" class="${s[k] ? 'has' : ''}" style="left:${XY[k][0]}%;top:${XY[k][1]}%">${this.pick ? `<kbd class="kn">${i + 1}</kbd>` : ''}${s[k] ? ava(s[k]!) : '<i class="no"></i>'}<small>${SEAT_NAME[k]}</small></button>`).join('')}</div>`
+      + `<div class="side2"><div class="fig">${boatSvg(side('left'), side('right'), [who('back'), who('front')].filter(Boolean))}</div>${seen(say)}</div></div><div class="row end"><button class="alt" data-a="close">再想想</button><button data-a="go" ${n < 4 || bad ? 'disabled' : ''}>出发</button></div>`,
+      { ...Object.fromEntries(CREW.map((id) => ['p_' + id, () => { this.pick = id; this.seatPanel(); }])), ...Object.fromEntries(SEATS.map((k) => ['s_' + k, () => this.sit(k)])), close: () => P.closePanel(), go: () => this.board() }, 'water');
   }
   private sit(k: Seat) {
     const s = this.P.s.seats, id = this.pick; if (!id) return; const old = SEATS.find((q) => s[q] === id), out = s[k]; if (old) delete s[old]; if (out && out !== id && old) s[old] = out; s[k] = id; this.pick = null; this.P.sfx('wood'); this.P.save(); this.rollTo = Math.max(-0.35, Math.min(0.35, this.tilt() * 0.017)); this.seatPanel();
@@ -127,10 +127,10 @@ export class Boat implements Part {
   task(st: Step): Task {
     const P = this.P, R = this.riding, n: Task['n'] = [R?.k ?? 0, FISH.length, '大鱼'], sat = SEATS.filter((k) => P.s.seats[k]).length;
     return ({ dock: { title: '去湖对面的灯塔', tip: '到码头看看小船' }, balance: { title: '怎样坐，船才稳？', tip: '到木桌旁按 [E]，试试小船模型' }, seat: { title: '排好座位再出发', tip: P.next('hanhan', '到小船旁边，按 [E]'), n: [sat, 4, '坐好了'] },
-      row: { title: '划船过湖', tip: R?.phase === 'wait' ? '大鱼正在过去，等一等' : '按住 [W] 往前划，[A] [D] 躲开芦苇', n }, stop: { title: '大鱼来了！', tip: '听涵涵喊，喊到「停」按 [F]', n } } as Partial<Record<Step, Task>>)[st] ?? { title: '划船过湖' };
+      row: { title: '划船过湖', tip: R?.phase === 'wait' ? '大鱼正在过去，等一等' : '按住 [W] 往前划，[A] [D] 躲开芦苇', n }, stop: { title: '大鱼来了！', tip: '数到「停」，就按 [F]', n } } as Partial<Record<Step, Task>>)[st] ?? { title: '划船过湖' };
   }
   keys(k: [string, string][]) {
-    const P = this.P, R = this.riding; if (R) { if (R.phase === 'call') k.push(['F', '停桨']); else k.push(['W', '划船（按住）'], ['A D', '左右躲']); return; }
+    const P = this.P, R = this.riding; if (R) { if (R.phase === 'call') k.push(['F', '停桨']); else if (R.phase === 'row') k.push(['W', '划船（按住）'], ['A D', '左右躲']); return; }
     if (P.dist(TABLE) < 2.1) k.push(['E', P.s.sorry && !P.s.balance.done ? '做实验' : '看小船模型']); else if (P.dist(BOAT_E) < 2.4 && (!P.s.balance.done || P.g.active === 'hanhan')) k.push(['E', P.s.balance.done ? '排座位' : '看看小船']); /* 排座位只有涵涵能做；换别人站在这里，任务卡会提示换涵涵 */
   }
   safe(): XZ | null { return [10, 20]; }

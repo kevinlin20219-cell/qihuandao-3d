@@ -2,6 +2,7 @@
 // 不挡主线：主线走到哪都能做，不做也能通关。比赛进行时主线先停一停（busy）。
 import * as THREE from 'three';
 import { pic, type Task } from '../ui2/ui2';
+import { phrases } from '../ui2/chapter_ui';
 import type { CharId } from '../data/characters';
 import type { Ch3Play } from './chapter3_play';
 import { BOAT_E, FERRY_E, FLAG, SHARD_TREE, SHARD_1, SLAMPS, STARS, WRECK, WATER_Y, type XZ } from './ch3_layout';
@@ -155,8 +156,8 @@ export class Side {
   task(): Task | null { const R = this.race; return !R ? null : R.phase === 'look' ? { title: '甲寻的挑战', tip: '想好路线，按 [E] 开跑' } : { title: '甲寻的挑战', tip: '跑过去，就能拿到星星' }; }
   /** 笔记第 3 页用 */
   html() {
-    const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${tip}</div></div></div>`;
-    return row('slamp', '小路灯', s.lamps.length, 6, s.lamps.length === 6 ? '全都亮了！' : '湖岸有 4 盏，灯塔岛有 2 盏。') + row('gem', '岛之碎片', n.length, 4, !n.includes(1) ? '樱花树上有一块，欧弟踢球够得着。' : !n.includes(0) ? '湖岸的灯笼旁边有一块。' : !n.includes(2) ? '六盏小路灯都亮了，会出现一块。' : '最后一块在沉船里。') + row('wreck', '沉船', s.wreck ? 1 : 0, 1, s.wreck ? '小鱼围着它。等北北学会新曲子再来。' : '过湖的时候，看看湖面。') + row('star', '甲寻的挑战', s.best !== null ? 1 : 0, 1, s.best !== null ? `最快 ${s.best} 秒，得到星星徽章。` : '找到小红旗，一口气拿全八颗星星。');
+    const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${phrases(tip)}</div></div></div>`;
+    return row('slamp', '小路灯', s.lamps.length, 6, s.lamps.length === 6 ? '全都亮了！' : '湖岸有 4 盏，灯塔岛有 2 盏。') + row('gem', '岛之碎片', n.length, 4, !n.includes(1) ? '樱花树上有一块，欧弟踢球够得着。' : !n.includes(0) ? '湖岸的灯笼旁边有一块。' : !n.includes(2) ? '六盏小路灯都亮了，会出现一块。' : '最后一块在沉船里。') + row('wreck', '沉船', s.wreck ? 1 : 0, 1, s.wreck ? '小鱼围着它。北北学会新歌，再来看看。' : '过湖的时候，看看湖面。') + row('star', '甲寻的挑战', s.best !== null ? 1 : 0, 1, s.best !== null ? `最快 ${s.best} 秒，得到星星徽章。` : '找到小红旗，一口气拿全 8 颗星星。');
   }
   dispose() { this.race = null; this.line.dispose(); }
 }
