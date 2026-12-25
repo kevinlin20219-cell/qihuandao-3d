@@ -2,28 +2,12 @@
 """第二章河谷地形：连续高度场 + 贴图（法线/AO、分层权重、色调）+ 三角网。输出到 $OUT（默认 /home/claude/w）
 坐标：第二章局部 XZ，范围 [-100,124]×[-104,120]，y 向上。可走区（CH2_WALK）内 y=0，和碰撞一致。"""
 import numpy as np, cv2, json, os, sys
+sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); from lib_terrain import *
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as gf
-from scipy.spatial import cKDTree
 OUT=os.environ.get('OUT','/home/claude/w'); N=2048; X0,Z0,S=-100.,-104.,224.; C=S/N
-xs=X0+(np.arange(N)+.5)*C; zs=Z0+(np.arange(N)+.5)*C; X,Z=np.meshgrid(xs,zs); X=X.astype(np.float32); Z=Z.astype(np.float32)
+G=Grid(X0,Z0,S,N); X,Z,noise,sdline=G.X,G.Z,G.noise,G.sdline
 WALK=[(-22,-6,18,30),(-22,-6,-20,18),(-24,-6,-40,-20),(6,22,-20,14),(6,24,-40,-20),(28,50,46,52),(28,50,60,68),(28,34,52,60),(44,50,52,60),(36,44,68,76)]
-ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 rng=np.random.default_rng(11)
-def noise(scale,seed,oct=4,gain=.5):
-  """值噪声 fbm，scale = 最大特征尺寸（米），约 -1..1"""
-  r=np.random.default_rng(seed); out=np.zeros((N,N),np.float32); a=1.;t=0
-  for o in range(oct):
-    n=max(2,int(round(S/scale*2**o))+3); g=r.random((n,n)).astype(np.float32)*2-1
-    m=cv2.resize(g,(N,N),interpolation=cv2.INTER_CUBIC); out+=a*m; t+=a; a*=gain
-  return out/t*1.6
-def catmull(P,step=.15):
-  P=np.array(P,float); P=np.vstack([2*P[0]-P[1],P,2*P[-1]-P[-2]]); o=[]
-  for i in range(1,len(P)-2):
-    n=max(2,int(np.linalg.norm(P[i+1]-P[i])/step)); t=np.linspace(0,1,n,endpoint=False)[:,None]
-    o.append(.5*((2*P[i])+(-P[i-1]+P[i+1])*t+(2*P[i-1]-5*P[i]+4*P[i+1]-P[i+2])*t**2+(-P[i-1]+3*P[i]-3*P[i+1]+P[i+2])*t**3))
-  o.append(P[-2:-1]); return np.vstack(o)
-def sdline(P,cols=None):
-  k=cKDTree(P[:,:2]); d,i=k.query(np.stack([X.ravel(),Z.ravel()],1),workers=-1); return d.reshape(N,N).astype(np.float32),i.reshape(N,N)
 # ---------- 河 ----------
 RIV=[(2.5,-56,6.0),(1.0,-49,8.5),(0,-41,6.0),(0,-34,5.1),(0,-24,5.6),(0,-14,5.0),(0,-8,5.65),(0,0,5.0),(0,6,5.3),(0,14,5.1),(.2,22,5.2),(1.6,28,5.0),(6,33,4.6),(12,37,4.5),(18,40.2,4.2),(24,41.6,4.4),(31,41.8,5.2),(40,40.5,6.0),(50,38,7.5),(62,37,11),(78,40,18),(98,46,30),(130,52,46)]
 Rc=catmull(RIV); dr,ir=sdline(Rc); hw=Rc[:,2].astype(np.float32)[ir]
