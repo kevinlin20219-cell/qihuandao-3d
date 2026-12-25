@@ -19,6 +19,8 @@ const LOD: Record<string, { near: string[]; far?: string[]; lod?: number; max: n
   flW: { near: ['flW'], max: 42, r: .5, kind: 'leaf' }, flY: { near: ['flY'], max: 42, r: .5, kind: 'leaf' }, flP: { near: ['flP'], max: 42, r: .5, kind: 'leaf' }, flB: { near: ['flB'], max: 42, r: .5, kind: 'leaf' }, mush: { near: ['mush'], max: 26, r: .3, kind: 'leaf' },
   grass: { near: ['grass', 'grass_b'], max: 44, r: .4, kind: 'grass' }, grassT: { near: ['grassT'], max: 52, r: .8, kind: 'grass' },
 };
+for (const [k, r, max] of [['gate', 4, 200], ['tent', 2.4, 160], ['bench', 1, 70], ['stump', .8, 80], ['mlog', 2, 90], ['sign', 1.4, 90], ['lamp', 1.5, 110]] as const) LOD[k] = { near: [k], max, shadow: true, r, kind: 'leaf' };
+LOD.fence = { near: ['fence', 'fence_b'], max: 85, shadow: true, r: 1.7, kind: 'leaf' }; LOD.cherry = { near: ['cherry'], max: 220, shadow: true, r: 6.5, kind: 'leaf' }; LOD.reef = { near: ['reef'], max: 160, shadow: true, r: 1.5, kind: 'rock' };
 LOD.isle = { near: ['isle'], max: 900, r: 1.2, kind: 'rock' }; LOD.light = { near: ['light'], max: 900, r: 19, kind: 'leaf' };
 for (let k = 0; k < 5; k++) LOD['rock' + k] = { near: ['rock' + k], mid: [`rock${k}_m`], midAt: 7, far: [`rock${k}_f`], lod: 26, max: 260, shadow: true, r: 1.5, kind: 'rock' };
 
@@ -33,20 +35,22 @@ export class Ch2World {
   private U = { uT: { value: 0 }, uAmbS: { value: new THREE.Color(.62, .78, .95).multiplyScalar(.52) }, uAmbG: { value: new THREE.Color(.42, .44, .26).multiplyScalar(.5) }, uSun: { value: new THREE.Vector3(-.6, .6, -.5).normalize() }, uSunC: { value: new THREE.Color(1, .86, .62) }, uDrop: { value: 0 }, uO: { value: new THREE.Vector2() }, uCamL: { value: new THREE.Vector3() } };
   private pools = new Map<string, { im: THREE.InstancedMesh; n: number; cap: number }>();
   private srcs: { lod: (typeof LOD)[string]; mat: Float32Array; pos: Float32Array; cells: { x: number; y: number; z: number; r: number; a: number; b: number }[] }[] = [];
+  /** 低画质 / 自动降档后（像素比 < 1）：草只画一半 */
+  lite = false; private cherries = new Float32Array(0);
   private lastP = new THREE.Vector3(1e9, 0, 0); private lastQ = new THREE.Quaternion(); private tick = 0;
   private sky: THREE.Mesh | null = null; private far: THREE.Group | null = null; private dead = false; private chunks: THREE.Mesh[] = [];
   waterMat: THREE.Material | null = null; leafMat: THREE.Material | null = null; rockMat: THREE.Material | null = null;
   constructor(private base: string, private o: WorldOpts) { this.group.name = 'ch2_world'; this.U.uO.value.set(o.origin.x, o.origin.z); }
 
   async load() {
-    const b = this.base, buf = (n: string) => fetch(b + n + '.wasm').then((r) => { if (!r.ok) throw new Error(n + ' ' + r.status); return r.arrayBuffer(); });
+    const b = this.base, get = (u: string, k = 2): Promise<Response> => fetch(b + u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; }).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => get(u, k - 1)); }), buf = (n: string) => get(n + '.wasm').then((r) => r.arrayBuffer()); // 网络抖动时自动重试两次
     const L = new THREE.TextureLoader(), tx = (n: string, srgb: boolean, rep: boolean, an = 4) => L.loadAsync(b + n + '.webp').then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; this.tex.push(t); return t; });
-    const [terr, models, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud] = await Promise.all([buf('terrain'), buf('models'), buf('place'), buf('flow'), fetch(b + 'extra.json').then((r) => r.json()) as Promise<{ up: number[][] }>,
+    const [terr, models, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud] = await Promise.all([buf('terrain'), buf('models'), buf('place'), buf('flow'), get('extra.json').then((r) => r.json()) as Promise<{ up: number[][] }>,
       tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det0', false, true, 6), tx('det1', false, true, 4), tx('leaf', true, false, 2), tx('watn', false, true, 4), tx('cloud', false, true, 1)]);
     if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; }
     const flow = new THREE.DataTexture(new Uint8Array(flowB), 512, 512, THREE.RGBAFormat); flow.magFilter = flow.minFilter = THREE.LinearFilter; flow.needsUpdate = true; this.tex.push(flow);
     const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud } };
-    this.terrain(terr, T); this.vegetation(models, place, leaf, T); this.water(T, ex.up); this.skyAndHills(T);
+    this.terrain(terr, T); this.vegetation(models, place, leaf, T); this.critters(leaf, this.cherries); this.water(T, ex.up); this.skyAndHills(T);
     this.ready = true; return true;
   }
   private mk<M extends THREE.Material>(m: M) { this.mats.push(m); return m; }
@@ -121,19 +125,19 @@ vec3 gN; float gAO;`)
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH; varying vec3 vWP; ${GL_AMB} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', `#include <map_fragment>
   { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= 1. + mip * .28;
-    if (vC.a > .5) { diffuseColor.rgb *= mix(vec3(.58, .82, .66), vec3(1.0, .96, .66), vH) * (.86 + .26 * vC.b); } }`)
+    if (vC.a > .5) { diffuseColor.rgb *= vC.a > .9 ? mix(vec3(.58, .82, .66), vec3(1.0, .96, .66), vH) * (.86 + .26 * vC.b) : vec3(1.02, .90, 1.0) * (.92 + .14 * vC.b); } }`)
         .replace('#include <normal_fragment_begin>', flatN)
         .replace('#include <lights_fragment_end>', ambient('vC.r * vC.r * 1.15') + `
-  if (vC.a > .5) { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.15, 1.2, .55) * uSunC * (.10 + .75 * bk) * vC.r * vC.r; }`);
+  if (vC.a > .5) { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * (vC.a > .9 ? vec3(1.15, 1.2, .55) : vec3(1.3, .85, 1.0)) * uSunC * (.10 + .75 * bk) * vC.r * vC.r; } else if (vC.b > .9) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.5, 1.1, .6); // 灯笼的光`);
     };
     const gm = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
     gm.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.U, T); patchV(s, 46);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH; varying vec3 vWP; ${GL_AMB} uniform sampler2D tTint, tD1, tNao; uniform vec3 uSun, uSunC; float gA;`)
         .replace('#include <map_fragment>', `vec2 lp = vWP.xz, uv = (lp + vec2(100., 104.)) / 224.; vec3 tin = texture2D(tTint, uv).rgb * 2.; float mac = texture2D(tD1, lp / 47.).g, mac2 = texture2D(tD1, (mat2(.8, .6, -.6, .8) * lp) / 17.).g; gA = texture2D(tNao, uv).b;
-  float t = vC.a; vec3 c = mix(vec3(.062, .140, .030), mix(vec3(.225, .39, .088), vec3(.37, .52, .14), vC.b), smoothstep(.0, 1., t * 1.1 + (mac - .5) * .35)) * tin; c = mix(c, c * vec3(1.32, 1.08, .62), smoothstep(.55, .9, mac2) * .45); diffuseColor.rgb = c * (.88 + .24 * vH);`)
+  float t = vC.a; vec3 c = mix(vec3(.115, .215, .046), mix(vec3(.245, .43, .092), vec3(.42, .58, .16), vC.b), smoothstep(.0, 1., t * 1.1 + (mac - .5) * .35)) * tin; c = mix(c, c * vec3(1.32, 1.08, .62), smoothstep(.55, .9, mac2) * .45); diffuseColor.rgb = c * (.88 + .24 * vH);`)
         .replace('#include <normal_fragment_begin>', flatN)
-        .replace('#include <lights_fragment_end>', ambient('gA * mix(.55, 1.05, vC.a)') + `
+        .replace('#include <lights_fragment_end>', ambient('gA * mix(.72, 1.1, vC.a)') + `
   { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.1, 1.15, .5) * uSunC * (.06 + .6 * bk) * vC.a * getSh(); }`)
         .replace('void main() {', 'float getSh() { return 1.; }\nvoid main() {');
     };
@@ -141,10 +145,10 @@ vec3 gN; float gAO;`)
     rm.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.U, T); patchV(s, 0);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH; varying vec3 vWP; ${GL_AMB} uniform sampler2D tD0, tD1; uniform float uDrop;`)
-        .replace('#include <map_fragment>', `vec3 nW = inverseTransformDirection(normalize(vNormal), viewMatrix), w3 = pow(abs(nW), vec3(4.)); w3 /= w3.x + w3.y + w3.z; vec3 q = vWP / 2.6 + vH * 7.;
+        .replace('#include <map_fragment>', `vec3 nW = inverseTransformDirection(normalize(vNormal), viewMatrix), w3 = pow(abs(nW), vec3(4.)); w3 /= w3.x + w3.y + w3.z; vec3 q = vWP / (2.6 + vC.a * 26.) + vH * 7.;
   float rk = texture2D(tD0, q.zy).b * w3.x + texture2D(tD0, q.xz).b * w3.y + texture2D(tD0, q.xy).b * w3.z; float mo = texture2D(tD1, vWP.xz / 3.3).g, gr = texture2D(tD0, vWP.xz / 1.1).r;
-  vec3 c = mix(vec3(.075, .08, .08), mix(vec3(.45, .435, .39), vec3(.43, .46, .47), vH), clamp(rk * 1.35 - .12, 0., 1.)); c *= .82 + .4 * vC.r;
-  float wy = vWP.y + .35 + uDrop; c = mix(c, mix(vec3(.05, .09, .018), vec3(.27, .36, .08), gr) , smoothstep(.55, .80, nW.y * .85 + mo * .42 - .06) * smoothstep(.12, .4, wy) * .92);
+  vec3 c = mix(vec3(.075, .08, .08), mix(vec3(.45, .435, .39), vec3(.43, .46, .47), vH), clamp(rk * 1.35 - .12, 0., 1.)); c *= .82 + .4 * vC.r; c = mix(c, c * vec3(.40, .47, .56), vC.b); // 礁石：深青灰湿石，和浅色河岸石、石龟都分得开
+  float wy = vWP.y + .35 + uDrop; c = mix(c, mix(vec3(.05, .09, .018), vec3(.27, .36, .08), gr) , smoothstep(.55, .80, nW.y * .85 + mo * .42 - .06) * smoothstep(.12, .4, wy) * (.92 - vC.b * .62));
   c *= mix(1., .48, smoothstep(.26, .06, wy) * step(vWP.y, 1.5)); diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_begin>', flatN).replace('#include <lights_fragment_end>', ambient('vC.r'));
     };
@@ -161,6 +165,7 @@ vec3 gN; float gAO;`)
       const mat = new Float32Array(n * 16), pos = new Float32Array(n * 5), cells: (typeof this.srcs)[number]['cells'] = []; let ca = 0;
       idx.forEach((i, j) => { const a = i * 6, s = A[a + 4]; q.setFromAxisAngle(up, A[a + 3]); m4.compose(P.set(A[a], A[a + 1], A[a + 2]), q, S.set(s, s, s)).toArray(mat, j * 16); pos.set([A[a], A[a + 1], A[a + 2], s, A[a + 5]], j * 5);
         if (j === n - 1 || ck(idx[j + 1]) !== ck(i)) { const bx = new THREE.Box3(); let ms = 0; for (let t = ca; t <= j; t++) { bx.expandByPoint(P.fromArray(pos, t * 5)); ms = Math.max(ms, pos[t * 5 + 3]); } const c = bx.getCenter(new THREE.Vector3()), r = bx.getSize(new THREE.Vector3()).length() / 2 + lod.r * ms; cells.push({ x: c.x, y: c.y + lod.r * ms * .5, z: c.z, r, a: ca, b: j + 1 }); ca = j + 1; } });
+      if (k === 'cherry') this.cherries = pos;
       this.srcs.push({ lod, mat, pos, cells }); total += n; for (const g of [...lod.near, ...(lod.mid ?? []), ...(lod.far ?? [])]) cap.set(g, (cap.get(g) ?? 0) + n);
       for (const [gs, sh] of [[lod.near, lod.shadow], [lod.mid ?? [], lod.shadow], [lod.far ?? [], lod.kind === 'rock']] as const) for (const g of gs) if (!this.pools.has(g)) this.pools.set(g, { im: Object.assign(new THREE.InstancedMesh(new THREE.BufferGeometry(), M[lod.kind], 0), { castShadow: !!sh }), n: 0, cap: 0 });
     }
@@ -172,6 +177,7 @@ vec3 gN; float gAO;`)
   private wide = new THREE.PerspectiveCamera(); private fr = new THREE.Frustum(); private pm = new THREE.Matrix4();
   /** 镜头挪了 0.7 米或转了约 2 度才重算一次（视锥放宽了一点，中间几帧不会露馅） */
   private cull(cam: THREE.PerspectiveCamera) {
+    const lite = this.lite;
     const O = this.o.origin, p = cam.position; if (this.lastP.distanceToSquared(p) < .5 && Math.abs(this.lastQ.dot(cam.quaternion)) > .99985) return; this.lastP.copy(p); this.lastQ.copy(cam.quaternion);
     const f0 = cam.fov; const wide = this.wide; wide.copy(cam, false); wide.fov = Math.min(110, f0 + 7); wide.updateProjectionMatrix(); wide.updateMatrixWorld(); this.pm.multiplyMatrices(wide.projectionMatrix, wide.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.pm);
     const cx = p.x - O.x, cy = p.y - O.y, cz = p.z - O.z, pl = this.fr.planes; for (const q of this.pools.values()) q.n = 0;
@@ -182,7 +188,7 @@ vec3 gN; float gAO;`)
         const d0 = Math.hypot(c.x - cx, c.y - cy, c.z - cz) - c.r; if (d0 > L.max || (d0 > sh && !vis(c.x, c.y, c.z, c.r))) continue;
         for (let i = c.a; i < c.b; i++) {
           const k = i * 5, x = s.pos[k], y = s.pos[k + 1], z = s.pos[k + 2], sc = s.pos[k + 3], rd = s.pos[k + 4], d = Math.hypot(x - cx, y - cy, z - cz);
-          if (d > L.max || (L.kind === 'grass' && d > 16 && rd > 1.15 - (d - 16) / 34)) continue; const R = L.r * sc; if (d - R > sh && !vis(x, y + R * .5, z, R)) continue;
+          if (d > L.max || (L.kind === 'grass' && ((d > 16 && rd > 1.15 - (d - 16) / 34) || (lite && rd > .5)))) continue; const R = L.r * sc; if (d - R > sh && !vis(x, y + R * .5, z, R)) continue;
           const set = L.far && d > L.lod! * (L.kind === 'rock' ? .5 + sc : 1) ? L.far : L.mid && d > L.midAt! * (.5 + sc) ? L.mid : L.near, q = this.pools.get(set[(rd * 997 | 0) % set.length])!;
           if (q.n >= q.cap) continue; (q.im.instanceMatrix.array as Float32Array).set(s.mat.subarray(i * 16, i * 16 + 16), q.n * 16); q.n++;
         }
@@ -207,10 +213,11 @@ varying vec3 vWP; uniform sampler2D tFlow, tWatN; uniform float uT, uDrop; unifo
   vec3 a0 = texture2D(tWatN, wuv - vv * p0).rgb, a1 = texture2D(tWatN, wuv + .37 - vv * p1).rgb, a2 = texture2D(tWatN, lp / 1.7 - v * uT * .16 + vec2(uT * .02, .3)).rgb, a3 = texture2D(tWatN, lp / 19. + uT * .006).rgb;
   vec3 wv = mix(a0, a1, wk); vec2 sl = (wv.rg - .5) * (1. + rap * 1.6) + (a2.rg - .5) * .55 + (a3.rg - .5) * .7; float cdist = length(vViewPosition); sl *= mix(1., .35, smoothstep(12., 90., cdist));
   gN = normalize(vec3(-sl.x * .62, 1., -sl.y * .62)); float h = mix(wv.b, a2.b, .35);
+  float clr = 0.; // 踏石上方的水变清：一眼看出水下有一排石头
   // 泡沫：岸边一圈 + 急流 + 石头周围
   float fo = 0.; ${fix === '' ? `float sh = 1. - smoothstep(0., .42, dep); fo = sh * smoothstep(.36, .62, h + sh * .42 - .13 + .07 * sin(uT * 1.1 - dep * 16.)) * .85; fo = max(fo, smoothstep(.56, .80, h + .13 * rap) * smoothstep(.1, .6, rap));
-  for (int i = 0; i < ${N}; i++) { vec2 d = lp - uP[i].xy; float al = dot(d, normalize(v + vec2(1e-3))); float r = length(d - v * max(al, 0.) * .45); float ring = 1. - smoothstep(uP[i].z * .5, uP[i].z * 1.25, r); fo = max(fo, ring * smoothstep(.34, .62, h * .75 + ring * .34)); }` : fix === 'up' ? 'fo = smoothstep(.56, .72, h) * .5;' : ''}
-  float dk = 1. - exp(-max(dep, 0.) * 1.15); vec3 c = mix(vec3(.17, .40, .34), vec3(.018, .115, .135), dk);
+  for (int i = 0; i < ${N}; i++) { vec2 d = lp - uP[i].xy; float al = dot(d, normalize(v + vec2(1e-3))); float r = length(d - v * max(al, 0.) * .45); float q = r / uP[i].z; float st = step(uP[i].z, 1.); float ring = smoothstep(.42, .82, q) * (1. - smoothstep(.85, 1.35, q)); fo = max(fo, ring * smoothstep(mix(.40, .56, st), .70, h * .8 + ring * .24) * .9); clr = max(clr, st * (1. - smoothstep(.75, 1.9, q))); } // 只在石头外圈起沫，不盖住石头本身` : fix === 'up' ? 'fo = smoothstep(.56, .72, h) * .5;' : ''}
+  dep = mix(dep, .16, clr); float dk = 1. - exp(-max(dep, 0.) * 1.15); vec3 c = mix(vec3(.17, .40, .34), vec3(.018, .115, .135), dk);
   ${fix === '' ? `float pd = 1e4; for (int i = 0; i < ${this.o.path.length - 1}; i++) { vec2 a = uPath[i], b = uPath[i + 1], ab = b - a; float k = clamp(dot(lp - a, ab) / dot(ab, ab), 0., 1.); pd = min(pd, length(lp - a - ab * k)); } c = mix(c * 1.12, c * vec3(.62, .74, .82), (1. - smoothstep(1., 4., pd)) * smoothstep(18., 24., lp.y));` : ''}
   c *= .85 + h * .3; gF = fo; diffuseColor.rgb = mix(c, vec3(.60, .68, .67), fo); diffuseColor.a = max(mix(.12, .90, 1. - exp(-max(dep, 0.) * 1.7)), fo * .95); gS = 1.;`)
           .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(gN, 0.)).xyz); vec3 nonPerturbedNormal = normal;')
@@ -277,6 +284,24 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(vec3(.
     });
     const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); hg.setIndex(idx); this.geos.push(hg);
     const hm = this.mk(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); const h = new THREE.Mesh(hg, hm); h.name = 'ch2w_hills'; h.frustumCulled = false; h.renderOrder = -5; this.group.add(h); this.info.hills = idx.length / 3;
+  }
+
+  /** 蝴蝶（14 只）和樱花花瓣：一次绘制，全在顶点着色器里动 */
+  private critters(leaf: THREE.Texture, trees: Float32Array) {
+    const P: number[] = [], C: number[] = [], K: number[] = [], V: number[] = [], I: number[] = []; let n = 0; const r = (() => { let v = 41; return () => { v = (v * 16807) % 2147483647; return v / 2147483647; }; })();
+    const quad = (c: number[], kind: number, ph: number, uv: number[], corner: number[][]) => { corner.forEach((q, i) => { P.push(q[0], q[1], 0); C.push(c[0], c[1], c[2]); K.push(kind, ph, q[2]); V.push(i === 0 || i === 3 ? uv[0] : uv[2], i < 2 ? uv[3] : uv[1]); }); I.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; };
+    const spots = [[-16, 16], [-18, 11], [-10, 22], [-15, 2], [-18, -8], [-10, -13], [14, 8], [18, -2], [12, -12], [33, 63], [46, 63], [47, 50], [38, 70], [-20, -30]];
+    spots.forEach(([x, z], i) => { const o = i % 2 ? 1 : 0, u = [.752 + o * .125, .752, .872 + o * .125, .872]; const ph = r() * 40; for (const sd of [-1, 1]) quad([x, .75 + r() * .5, z], 0, ph, u, [[0, -.13, sd], [.24, -.13, sd], [.24, .13, sd], [0, .13, sd]]); });
+    for (let t = 0; t < trees.length / 5; t++) for (let k = 0; k < 16; k++) { const a = r() * 6.28, d = 3.6 * Math.sqrt(r()), sw = [(1536 + 13 * 32 + 16) / 2048, (2048 - 16) / 2048]; quad([trees[t * 5] + Math.cos(a) * d, trees[t * 5 + 1], trees[t * 5 + 2] + Math.sin(a) * d], 1, r() * 40, [sw[0], sw[1], sw[0], sw[1]], [[-.05, -.03, 0], [.05, -.03, 0], [.05, .03, 0], [-.05, .03, 0]]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); g.setIndex(I); this.geos.push(g);
+    const m = this.mk(new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tL: { value: leaf }, uT: this.U.uT }, vertexShader: `attribute vec3 aC, aK; varying vec2 vU; varying float vL; uniform float uT;
+void main(){ vU = uv; vec3 p; float t = uT + aK.y; if (aK.x < .5) { float fl = sin(t * 13.) * 1.05 + .25; float hd = t * .55 + sin(t * .7) * 1.6; vec3 w = vec3(position.x * cos(fl) * aK.z, position.x * sin(fl) + position.y * .35, position.y); float c = cos(hd), s = sin(hd); w = vec3(w.x * c + w.z * s, w.y, -w.x * s + w.z * c);
+    p = aC + w + vec3(sin(t * .43) * 1.7 + sin(t * 1.1) * .4, sin(t * .9) * .28 + sin(t * 6.) * .05, cos(t * .37) * 1.6); vL = .85 + .25 * cos(fl); }
+  else { float f = fract(t * .055); float c = cos(t * 2.1), s = sin(t * 2.1); vec3 w = vec3(position.x * c, position.x * s + position.y * s, position.y * c); p = aC + w + vec3(sin(t * .8) * .7 + f * 2.2, 5.6 * (1. - f), cos(t * .6) * .6 + f * 1.1); vL = .9; }
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`, fragmentShader: `varying vec2 vU; varying float vL; uniform sampler2D tL; void main(){ vec4 c = texture2D(tL, vU); if (c.a < .5) discard; gl_FragColor = vec4(c.rgb * vL, 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}` })); const o = new THREE.Mesh(g, m); o.name = 'ch2w_critters'; o.frustumCulled = false; this.group.add(o);
   }
 
   update(dt: number, cam: THREE.PerspectiveCamera, sunDir: THREE.Vector3 | null, waterY: number) {

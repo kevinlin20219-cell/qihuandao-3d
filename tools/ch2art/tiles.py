@@ -82,7 +82,7 @@ def cluster(cx,cy,n,rad,ll,lw,cols,seed,droop=0,rough=.25,back=170):
       ex=x+np.cos(a)*l; ey=y+np.sin(a)*l
       if min(ex,ey)<8 or max(ex,ey)>CL-8: continue
       leaf(x,y,a,l,w,c,ox,oy,bend=r.uniform(-.5,.5))
-OAK=['#7fa03a','#8fae42','#6d9234','#9dba4c']; BIR=['#a3b84a','#b7c655','#8fae44','#c4c75c']; BU=['#5f8a3a','#6f9a42','#527d36','#83a84a']
+OAK=['#5f9340','#6fa246','#4f8338','#86ae4e']; BIR=['#8bae49','#a0bb52','#78a045','#b4c25c']; BU=['#4f8640','#5f9646','#437639','#76a54c']; PK=['#f59ec0','#fbbfd6','#ea7faa','#ffe0ea']
 cluster(0,0,230,185,(46,78),(24,38),OAK,1); cluster(1,0,190,180,(50,84),(26,40),OAK,2,rough=.6); cluster(2,0,300,190,(26,44),(20,30),BIR,3,rough=.6); cluster(1,1,230,185,(40,66),(26,38),BU,5)
 # 松枝：先铺一层实心暗底（缩小后不会断），再盖三层针叶
 r=np.random.default_rng(7); ox,oy=3*CL,0
@@ -101,7 +101,7 @@ for s in range(9):
   x0=60+s*49+r.uniform(-12,12); ph=r.random()*6.28; ln=r.uniform(720,1000)
   for L in range(2):
     for k in range(64):
-      t=r.random()**.9; y=8+t*ln; x=x0+18*np.sin(t*3+ph); sgn=1 if r.random()<.5 else -1; c=hexc(['#8fa845','#a4ba52','#7a9a3e'][r.integers(3)])*(.72+.34*L)*(1.05-.2*t); leaf(np.clip(x,24,488),y,np.pi/2+sgn*r.uniform(.25,.62),min(r.uniform(52,88),1016-y),r.uniform(11,16),c,ox,oy,bend=-sgn*.4,rib=L>0)
+      t=r.random()**.9; y=8+t*ln; x=x0+18*np.sin(t*3+ph); sgn=1 if r.random()<.5 else -1; c=hexc(['#7da24a','#94b656','#68903f'][r.integers(3)])*(.72+.34*L)*(1.05-.2*t); leaf(np.clip(x,24,488),y,np.pi/2+sgn*r.uniform(.25,.62),min(r.uniform(52,88),1016-y),r.uniform(11,16),c,ox,oy,bend=-sgn*.4,rib=L>0)
   for t in np.linspace(0,.96,24): x=x0+18*np.sin(t*3+ph); y=8+t*ln; poly([(x-2,y),(x+2,y),(x+2+.7*np.cos(t*3+ph),y+ln/24+1),(x-2+.7*np.cos(t*3+ph),y+ln/24+1)],hexc('#8a8a45'),ox,oy)
 # 蕨叶 (2,1)：从下往上
 ox,oy=2*CL,CL; r=np.random.default_rng(9)
@@ -122,17 +122,35 @@ ox,oy=2*CL,2*CL; th=np.linspace(.22,6.06,60); rr=236*(1+.015*np.sin(9*th)); P=np
 for a in np.linspace(.4,5.9,13): poly([(256,253),(256+215*np.cos(a-.012),256+215*np.sin(a-.012)),(256+215*np.cos(a+.012),256+215*np.sin(a+.012))],hexc('#a3c46d'),ox,oy,.85)
 ox,oy=CL,2*CL
 for n_,rad,c in((9,235,'#e9a9c4'),(8,185,'#f4c6d8'),(7,130,'#fbe4ec')): bloom(256,256,rad,n_,c,'#f2c24b',ox,oy,w=.5,ph=n_,dark=.9)
-# 花头 (0..3,3)
-bloom(256,256,236,13,'#fdfbf3','#f0b52e',0,3*CL,w=.3,dark=.92); bloom(256,256,232,7,'#fbd44a','#e08e22',CL,3*CL,w=.66,dark=.9); bloom(256,256,232,6,'#a983d6','#f3e27a',2*CL,3*CL,w=.62,dark=.86); bloom(256,256,232,5,'#6fa4e6','#fbf3c0',3*CL,3*CL,w=.8,dark=.88)
+# 花头：四种挤在 (0,3) 一格里
+bloom(128,128,118,13,'#fdfbf3','#f0b52e',0,3*CL,w=.3,dark=.92); bloom(384,128,116,7,'#fbd44a','#e08e22',0,3*CL,w=.66,dark=.9); bloom(128,384,116,6,'#a983d6','#f3e27a',0,3*CL,w=.62,dark=.86); bloom(384,384,116,5,'#6fa4e6','#fbf3c0',0,3*CL,w=.8,dark=.88)
+# 樱花团 (2,3)
+cluster(2,3,60,150,(30,48),(20,28),['#8a9a4c','#9aa850'],21); r=np.random.default_rng(22); ox,oy=2*CL,3*CL
+for L in range(3):
+  for _ in range(105):
+    th=r.random()*6.28; q=(205-L*22)*np.sqrt(r.random()); cc_=PK[[2,0,1][L] if r.random()<.7 else 3]; bloom(256+q*np.cos(th),256+q*np.sin(th)*.92,r.uniform(20,30),5,cc_,'#d9708c',ox,oy,ph=r.random()*6,dark=.9)
+# 蝴蝶半边翅膀 (3,3) 左上=蓝 右上=橙：身体在左边缘
+for q,(c1_,c2_,c3_) in enumerate((('#5aa9e8','#2b5f9e','#d9f1ff'),('#f3a23c','#8a4a1c','#fff0c4'))):
+  ox,oy=3*CL+q*256,3*CL; 
+  for sc_,c in((1,c2_),(.84,c1_)):
+    t=np.linspace(0,1,24); up_x=6+232*sc_*np.sin(np.pi*t)**.75*(.55+.45*t); up_y=136-118*sc_*t+0*t; P=np.concatenate([[[4,140]],np.stack([up_x[:-1]*(1-.0),136-116*sc_*np.sin(np.pi*.5*t[:-1])],1),[[60*sc_,30]],[[4,120]]]); poly(P,hexc(c),ox,oy)
+    a=np.linspace(-.25,1.5,20); rr_=150*sc_*(.75+.25*np.sin(a*3)); poly(np.concatenate([[[4,132]],np.stack([4+rr_*np.cos(a),136+rr_*np.sin(a)*.9],1)]),hexc(c)*.94,ox,oy)
+  for x_,y_,r_ in((150,62,15),(178,92,10),(96,206,12),(120,184,9)): th=np.linspace(0,6.28,14); poly(np.stack([x_+r_*np.cos(th),y_+r_*np.sin(th)],1),hexc(c3_),ox,oy)
 # 树皮 (3,2) 左半=棕树皮 右半=白桦
-ox,oy=3*CL,2*CL; bx=np.tile(np.linspace(0,1,256),(512,1)); nb=cv2.resize(pn(8,91,4,n=512),(256,512)); st=np.sin((bx*9+nb*.9)*6.283)*.5+.5; c1=hexc('#6b4f37'); c2=hexc('#a98563'); f_=np.clip(st**1.5*.8+.18*nb+.1,0,1)[...,None]; im[oy:oy+512,ox:ox+256]=c1*(1-f_)*.8+c2*f_; al[oy:oy+512,ox:ox+512]=1
+ox,oy=3*CL,2*CL; bx=np.tile(np.linspace(0,1,256),(512,1)); nb=cv2.resize(pn(8,91,4,n=512),(256,512)); st=np.sin((bx*9+nb*.9)*6.283)*.5+.5; c1=hexc('#5c4a3a'); c2=hexc('#a08a70'); f_=np.clip(st**1.2*.5+.16*nb+.28,0,1)[...,None]; im[oy:oy+512,ox:ox+256]=c1*(1-f_)*.8+c2*f_; al[oy:oy+512,ox:ox+512]=1
 wb=np.ones((512,256,3),np.float32)*hexc('#e6ddcb')*(1+.06*cv2.resize(pn(5,92,4,n=512),(256,512)))[...,None]
 r=np.random.default_rng(13)
 for _ in range(46): x,y=r.random(2)*(256,512); w=r.uniform(14,70); cv2.ellipse(wb,(int(x),int(y)),(int(w),int(r.uniform(2,6))),r.uniform(-6,6),0,360,(.30,.27,.24),-1,cv2.LINE_AA)
 im[oy:oy+512,ox+256:ox+512]=wb
-# 色块：借 (0,3) 右下角 64px，8 格
-SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a']; 
-for k,c in enumerate(SW): im[A-32:A,k*32:(k+1)*32]=hexc(c); al[A-32:A,k*32:(k+1)*32]=1
+# 木板 (1,3)：竖向木纹，四块拼板，边缘压暗
+ox,oy=CL,3*CL; yy_,xx_=np.mgrid[0:512,0:512].astype(np.float32)
+for k in range(4):
+  gr_=cv2.resize(pn(6,301+k,4,.6,512),(128,2048))[k*300:k*300+512]; gr2=cv2.resize(pn(24,311+k,3,.6,512),(128,3072))[k*200:k*200+512]; b0=hexc(['#a47c54','#b18a60','#97714b','#a98258'][k]); e_=np.minimum(np.arange(128),127-np.arange(128)).astype(np.float32); sh_=(1+.20*gr_+.22*gr2)*(1-.55*np.exp(-(e_/3.5)**2))[None]
+  im[oy:oy+512,ox+k*128:ox+k*128+128]=np.clip(b0*sh_[...,None],0,1)
+al[oy:oy+512,ox:ox+512]=1
+# 色块：(3,3) 最底下一排
+SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a','#3a2f28','#e8a23c','#8d8a80','#c9a875','#f4b9cc']; 
+for k,c in enumerate(SW): im[A-32:A,1536+k*32:1536+(k+1)*32]=hexc(c); al[A-32:A,1536+k*32:1536+(k+1)*32]=1
 # 透明处填邻近颜色，避免缩小后发黑边
 f=im.copy(); a=al.copy()[...,None]
 for s in(2,4,8,16,40): w=cv2.GaussianBlur(al,(0,0),s)[...,None]+1e-5; b=cv2.GaussianBlur(im*al[...,None],(0,0),s)/w; f=np.where(a>.02,f,b); a=np.maximum(a,(w>.02)*1.)

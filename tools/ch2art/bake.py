@@ -14,7 +14,9 @@ KEEP=[(-12.5,26.5,1.9),(-14,25,1.6),(-12,15,.9),(-9,4,.9),(-10,-8,.9),(-12,7,1.5
 K=np.array(KEEP)
 def ok(x,z,r=0,scale=1.): return np.all(np.hypot(x-K[:,0],z-K[:,1])>K[:,2]*scale+r)
 P={}
-def add(t,x,z,s,yaw=None,dy=0.): P.setdefault(t,[]).append([x,float(hy(x,z)[0])+dy,z,R.random()*6.283 if yaw is None else yaw,s,R.random()])
+def add(t,x,z,s,yaw=None,dy=0.):
+  if t[:4]=='rock': dy-=min(float(at(slope,x,z)),1.4)*.42*s  # 坡上的石头埋深一点，不悬空
+  P.setdefault(t,[]).append([x,float(hy(x,z)[0])+dy,z,R.random()*6.283 if yaw is None else yaw,s,R.random()])
 def scatter(t,n,w,smin,smax,mind,r=0,dy=0.,kscale=1.,against=(),clump=None,sfun=None):
   """按权重图 w 泊松撒点；mind 同类最小间距；against=[(类型,距离)]"""
   w=np.clip(w,0,None).astype(np.float64); p=w.ravel().cumsum(); pts=[];tries=0
@@ -39,15 +41,28 @@ playd=dw  # 到可走区距离
 river=(sd<0)&(cl<.5)&(pd>1)
 # ---- 主角树（构图用，手摆）----
 for t,x,z,s,y in [('oak',-25.6,10,1.35,.4),('oak',-24.8,31.5,1.15,2),('oak',-27,-31,1.3,1.2),('oak',26.3,-5,1.3,3),('oak',25,17.5,1.1,.7),('oak',33.2,73.2,1.12,1.1),('oak',47.2,73.6,1.2,4.2),('oak',27.5,-27,1.05,5),
- ('willow',9.4,20.5,1.1,.5),('willow',-9.5,33.8,1.05,2.2),('willow',-8.6,-44.8,1.0,1),('willow',9.5,-43.5,1.1,3),('willow',25.8,47.5,.95,.2),('willow',52.6,47.6,1.05,2),('willow',52,62,.95,4),
+ ('willow',9.4,20.5,1.1,.5),('willow',-9.5,33.8,1.05,2.2),('willow',-8.6,-44.8,1.0,1),('willow',9.5,-43.5,1.1,3),('willow',25.8,47.5,.95,.2),('willow',52.6,47.6,1.05,2),
  ('birch',-24.2,2,1.1,0),('birch',-25.4,.2,.95,1),('birch',-23.9,-10,1.0,2),('birch',24.6,4.2,1.05,3),('birch',26,2.4,.9,3),('birch',24.6,-14,1.1,3),('birch',15.5,17.4,1.0,1),('birch',17.4,16.8,.85,1),('birch',26.2,57,1.0,2),('birch',25.4,59.4,.85,2),('birch',52.4,54.6,.9,2),
  ('pine',-9.5,-49.8,1.0,0),('pine',11,-49.6,1.1,0),('pine',14.4,-48.4,.85,0),('pine',-13.2,-48.6,.85,0),('pine',34.4,79,1.0,0),('pine',48.5,79.5,1.05,0)]: add(t,x,z,s,y,dy=-.12)
+for t,x,z,s,y in [('cherry',52.8,62.2,1.0,4),('cherry',-24.9,21.6,1.1,1),('cherry',24.6,-18.6,1.0,2),('cherry',30.0,71.4,.95,3),('cherry',-27.2,-13.2,1.08,5)]: add(t,x,z,s,y,dy=-.12)
+# ---- 自制小道具：栅栏沿着外缘（正好是看不见的墙）、河沿的灯和路牌、营地、出口花门 ----
+def run(x0,z0,x1,z1):
+  L=np.hypot(x1-x0,z1-z0); n=max(1,int(round(L/3.0))); yaw=np.arctan2(-(z1-z0),(x1-x0))
+  for i in range(n): t=(i+.5)/n; add('fence',x0+(x1-x0)*t,z0+(z1-z0)*t,L/n/3.0,yaw,dy=-.02)
+for r in [(-22.4,28.5,-22.4,13.5),(-22.4,5,-22.4,-7),(-24.4,-21,-24.4,-36),(-21.5,30.4,-6.8,30.4),(-22.5,-40.4,-13.5,-40.4),(10,-40.4,19,-40.4),(22.4,13,22.4,4),(22.4,-5,22.4,-17),(24.4,-23,24.4,-35),
+  (8.5,14.4,20.5,14.4),(27.6,49,27.6,58),(50.4,47.5,50.4,56.5),(50.4,59.5,50.4,67.5),(28.5,68.4,34.8,68.4),(45.2,68.4,49.6,68.4),(35.6,68.4,35.6,74.2),(44.4,68.4,44.4,74.2),(37,45.75,46,45.75),
+  (-6.2,28.5,-6.2,19.5),(-6.2,1.0,-6.2,-4.0),(-6.2,-11.5,-6.2,-14.3),(6.2,-11,6.2,-14),(6.2,-17.8,6.2,-20.8)]: run(*r)
+add('gate',40,74,1.,0.); add('tent',-19.4,26.9,1.,1.72); add('bench',-12.6,28.9,1.,.12); add('bench',-9.7,26.2,.95,1.45); add('stump',-15.6,28.6,.85,1.)
+for x,z,y in((-6.3,3.4,3.14),(-6.3,-5.4,3.14),(6.3,-5.2,0),(-6.3,-20.6,3.14),(6.35,-22,0),(-6.3,15.6,3.14),(33.75,51.75,2.3),(44.3,60.3,-.8),(-22.2,12.8,0)): add('lamp',x,z,1.,y)
+add('sign',-6.35,8.7,1.,2.9); add('sign',35.5,67.7,1.,-1.2); add('sign',6.4,-6.0,1.,.3)
+for x,z,y in((-23.8,-27.5,1.2),(25.8,-30,.4),(12.5,16.6,.2),(51.9,57.8,1.4),(-24.2,9.2,1.7)): add('mlog',x,z,1.,y,dy=-.05)
+for x,z in((23.9,9.4),(-25.6,-18.8),(27,62),(-24.3,4.4)): add('stump',x,z,1.1)
 land=(sd>1.1)&(dw>2.4)&(slope<1.1)&~upr&(de>4.5)
 nearw=ss(2.4,5,dw)*ss(26,10,dw); farw=ss(12,24,dw)
 clr=np.ones((N,N)); 
-an=[('oak',6),('willow',6),('birch',3),('pine',3.5)]
+an=[('oak',6),('cherry',6),('willow',6),('birch',3),('pine',3.5)]
 scatter('oak',26,land*nearw*(slope<.8),.8,1.25,7.5,against=an,dy=-.12)
-scatter('birch',46,land*nearw,.75,1.15,3.2,against=[('oak',4.5),('willow',4.5),('birch',2.6),('pine',3)],dy=-.1)
+scatter('birch',46,land*nearw,.75,1.15,3.2,against=[('oak',4.5),('cherry',5),('willow',4.5),('birch',2.6),('pine',3)],dy=-.1)
 scatter('pine',60,land*(ss(6,16,dw)*ss(40,20,dw)+.8*((cl>.9)&(cl<6))),.8,1.3,4,against=an,dy=-.15)
 scatter('willow',14,land*nearw*(sd<5),.8,1.1,8,against=an,dy=-.12)
 scatter('oakF',230,land*farw*(slope<1),.85,1.5,5.5,dy=-.2); scatter('pineF',330,land*farw,.85,1.6,4,against=[('oakF',4)],dy=-.2)
@@ -58,10 +73,10 @@ for z0,z1,side in((-10.4,-5.6,0),(-27.5,-20.5,0),(2.6,9.4,-1)):
   m=(ZZ>z0)&(ZZ<z1)&((side==0)|(np.sign(XX)==side)); gap[m]=0
 for k in range(5):
   scatter(f'rock{k}',26,edge*gap,.22,.62,.7,dy=-.08,kscale=.8,against=[(f'rock{j}',.55) for j in range(k)])
-  scatter(f'rock{k}',34,1.*((sd>-1.2)&(sd<.9)&(np.abs(ZZ)<140)&~edge&(dw>.5)&(cl<.3)&(XX<70))*(1+3*rap),.35,1.25,1.3,dy=-.18,against=[(f'rock{j}',.9) for j in range(k)])
-  scatter(f'rock{k}',22,ss(.5,1.2,dw)*ss(3.2,1.6,dw)*(sd>1.2)*(de>3),.45,1.15,2.2,dy=-.2,against=[(f'rock{j}',1.2) for j in range(k)])
+  scatter(f'rock{k}',34,1.*((sd>-1.2)&(sd<.9)&(np.abs(ZZ)<140)&~edge&(dw>.5)&(cl<.3)&(XX<70)&(slope<1.0))*(1+3*rap),.35,1.25,1.3,dy=-.18,against=[(f'rock{j}',.9) for j in range(k)])
+  scatter(f'rock{k}',22,ss(.5,1.2,dw)*ss(3.2,1.6,dw)*(sd>1.2)*(de>3),.45,1.15,2.2,dy=-.2,against=[('fence',1.6),('lamp',1),('mlog',2),('stump',1.2)]+[(f'rock{j}',1.2) for j in range(k)])
   scatter(f'rock{k}',14,(pd>.18)&(pd<.62),.22,.5,.55,dy=-.06,kscale=.75,against=[(f'rock{j}',.42) for j in range(k)])
-  scatter(f'rock{k}',14,ss(.6,.9,wr)*(dw>2)*ss(40,20,dw),.8,2.0,3,dy=-.4)
+  scatter(f'rock{k}',14,ss(.6,.9,wr)*(dw>2)*ss(40,20,dw)*(slope<.9),.8,2.0,3,dy=-.4)
   scatter(f'rock{k}',10,(cl>-1.3)&(cl<.05)&(np.abs(XX-2.6)<22),.7,1.9,1.6,dy=-.35)
 # ---- 水边 ----
 wet=1.*((sd>-.75)&(sd<.18)&(cl<0)&(XX<60))
@@ -71,7 +86,7 @@ scatter('lily',90,1.*((sd<-.35)&(sd>-1.7)&(cl<0))*(1-rap)*((np.abs(XX)>3.2)|(ZZ>
 # ---- 灌木蕨花草 ----
 gr=(sd>.35)&(pd>.35)&~upr; meadow=gr*(1-wp)*(1-wr)*(1-ws*.9)
 bw=ss(.4,1.3,dw)*ss(9,2.5,dw)*(de>2.6)*gr*(slope<1.2)
-scatter('bushA',210,bw,.7,1.45,1.25,dy=-.08); scatter('bushB',80,bw,.6,1.1,1.6,against=[('bushA',1.0)],dy=-.08)
+scatter('bushA',240,bw,.7,1.45,1.25,dy=-.08,against=[('mlog',1.4),('sign',1)]); scatter('bushB',80,bw,.6,1.1,1.6,against=[('bushA',1.0)],dy=-.08)
 scatter('bushA',60,land*ss(8,14,dw)*ss(26,16,dw),1.,1.8,2.5,dy=-.1)
 scatter('fern',260,gr*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3.2,.8,T['din'])+.6*(sd<2)*(sd>.6)*(dw>.1)),.6,1.15,.75,kscale=.9,against=[('bushA',.6)])
 def patches(n,rad,mask):
@@ -153,6 +168,9 @@ print('terrain tris',len(F),'chunks',len(hd),'verts',vo)
 j=json.dumps(dict(chunks=hd)).encode(); j+=b' '*(-len(j)%4); bv=np.concatenate(blobv).tobytes(); bi=np.concatenate(blobi).tobytes()
 open(OUT+'/terrain.bin','wb').write(struct.pack('<III',len(j),len(bv),len(bi))+j+bv+bi)
 # ---- 远处：浮空岛（带小树）、灯塔（下一章目标）----
+for d,u in((25,1),(31,-1),(37,.9)):
+  (px,pz),t_=path(d); px+=-t_[1]*u; pz+=t_[0]*u; P.setdefault('reef',[]).append([px,-.92,pz,d*1.3,.98,.5])
+  for k in range(2): a=d*2+k*2.4; P['reef'].append([px+np.cos(a)*1.15,-.72,pz+np.sin(a)*1.0,a,.42+.1*k,.5])
 def far(t,x,y,z,s,yaw): P.setdefault(t,[]).append([x,y,z,yaw,s,R.random()])
 for x,y,z,s in((22,66,-196,19),(-78,52,-150,11),(92,58,-120,12),(168,50,20,14),(-150,60,40,15),(66,44,205,13)):
   far('isle',x,y,z,s,R.random()*6.28)

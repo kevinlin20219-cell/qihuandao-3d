@@ -29,6 +29,7 @@ def card(b,c,n,up,w,h,uv,nrm,col,bend=0):
     P=[c-r*w/2-u*h/2-n*bend,c+r*w/2-u*h/2-n*bend,c+r*w/2+u*h/2-n*bend,c-r*w/2+u*h/2-n*bend,c]; um,vm=(u0+u1)/2,(v0+v1)/2; U=[(u0,v1),(u1,v1),(u1,v0),(u0,v0),(um,vm)]; I=[[0,1,4],[1,2,4],[2,3,4],[3,0,4]]
   P=np.array(P); N_=nrm(P) if callable(nrm) else nrm; C=col(P) if callable(col) else col; b.add(P,N_,U,C,I)
 def crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35):
+  lf=.7 if uvs is CH else 1.
   """树冠：每个叶团球面上布卡片；法线 = 叶团球 + 整冠球混合；遮蔽按离冠面深度和高度"""
   cen=np.array(cen,float)
   for (bc,br) in blobs:
@@ -42,11 +43,12 @@ def crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35):
       rnd=r.random()
       def cf(P,bc=bc,br=br,rnd=rnd):
         dep=np.clip(np.linalg.norm((P-cen)/[R,R*.85,R],axis=1),0,1.1); hh=np.clip((P[:,1]-H0)/(H1-H0),0,1); loc=np.clip(np.linalg.norm(P-bc,axis=1)/br,0,1.2)
-        ao=np.clip(.30+.30*dep**1.5+.26*hh+.22*(loc-.5),.18,1); return np.stack([ao,np.full(len(P),wind)*(.5+.5*hh),np.full(len(P),rnd),np.ones(len(P))],1)
+        ao=np.clip(.30+.30*dep**1.5+.26*hh+.22*(loc-.5),.18,1); return np.stack([ao,np.full(len(P),wind)*(.5+.5*hh),np.full(len(P),rnd),np.full(len(P),lf)],1)
       card(b,p,n,[0,1,.01],s,s,uv,nf,cf,bend*s)
 BARK=CELL(3,2,.5,1); WB=CELL(3.5,2,.5,1); OA=[CELL(0,0),CELL(1,0)]; BI=[CELL(2,0)]; PN=CELL(3,0,1,1); WI=CELL(0,1,1,2); BU=[CELL(1,1)]; FE=CELL(2,1); FB=[CELL(3,1),CELL(3,1),CELL(1,1)]; LILY=CELL(2,2); LOT=CELL(1,2)
-sw=lambda k:((k*32+16)/2048,(2048-16)/2048)
-def oak(seed,far=False):
+sw=lambda k:((1536+k*32+16)/2048,(2048-16)/2048)
+WOOD=CELL(1,3); CH=[CELL(2,3)]
+def oak(seed,far=False,OA=OA):
   r=np.random.default_rng(seed); b=B(); lean=np.array([r.uniform(-.5,.5),0,r.uniform(-.5,.5)]); top=np.array([0,3.6,0])+lean
   tp=curve([0,-.35,0],[.25*lean[0]*-2,1.6,-.4*lean[2]],top,4 if far else 7); rd=np.linspace(.46,.24,len(tp)); rd[0]=.66; tube(b,tp,rd,5 if far else 8,BARK,ao=np.linspace(.62,.5,len(tp)),flare=0 if far else .75,seed=seed)
   blobs=[]; nb=5 if far else 8; a0=r.random()*6
@@ -137,7 +139,7 @@ def flower(seed,cx,h,s,n,flat=.35):
   r=np.random.default_rng(seed); b=B()
   for k in range(n):
     a=r.random()*6.283; q=.17*np.sqrt(r.random()); o=np.array([np.cos(a)*q,0,np.sin(a)*q]); H=h*r.uniform(.65,1.15); l=np.array([r.normal(0,.05),0,r.normal(0,.05)]); d=np.array([np.cos(a),0,np.sin(a)]); u=sw(3); blade(b,o,nz(l+[1e-3,0,0]),H,.014,.2,1,u,.5,.9,r.random(),wind=.7,tipw=.01); tip=o+[0,H*.98,0]+nz(l+[1e-3,0,0])*H*.18
-    nrm=nz(np.array([d[0]*flat+r.normal(0,.2),1,d[2]*flat+r.normal(0,.2)])); ss_=s*r.uniform(.8,1.2); card(b,tip,nrm,nz(np.array([r.random()-.5,.02,r.random()-.5])),ss_,ss_,CELL(cx,3,1,1,.006 if cx else .006),nz(nrm*.5+[0,.8,0]),[1,.7,r.random(),1],-ss_*.12)
+    nrm=nz(np.array([d[0]*flat+r.normal(0,.2),1,d[2]*flat+r.normal(0,.2)])); ss_=s*r.uniform(.8,1.2); card(b,tip,nrm,nz(np.array([r.random()-.5,.02,r.random()-.5])),ss_,ss_,CELL((cx%2)*.5,3+(cx//2)*.5,.5,.5,.003),nz(nrm*.5+[0,.8,0]),[1,.7,r.random(),1],-ss_*.12)
     blade(b,o,-d,H*.6,.05,.7,2,sw(3),.45,.9,r.random(),wind=.4)
   return b.out()
 def mush(seed):
@@ -206,7 +208,7 @@ def lighthouse():
   for k in range(6): a,c=1+k*2,3+k*2; lathe(b,[(rr(a),a),(rr((a+c)/2),(a+c)/2),(rr(c),c)],20,1 if k%2 else 0)
   lathe(b,[(1.6,12.9),(2.35,13.3),(2.35,13.55),(1.2,13.56)],20,1)
   for j in range(12): a=j*6.283/12; box(b,[2.2*np.cos(a),14.0,2.2*np.sin(a)],[.08,.9,.08],2,-a)
-  lathe(b,[(2.17,14.42),(2.27,14.42),(2.27,14.52),(2.17,14.52)],20,2); lathe(b,[(1.15,13.5),(1.15,14.1)],12,0); lathe(b,[(1.1,14.1),(1.1,15.9)],12,8); 
+  lathe(b,[(2.17,14.42),(2.27,14.42),(2.27,14.52),(2.17,14.52)],20,2); lathe(b,[(1.15,13.5),(1.15,14.1)],12,0); lathe(b,[(1.1,14.1),(1.1,15.9)],12,8); b.c[-1]=np.tile([1,0,1.,0],(len(b.c[-1]),1)); 
   for j in range(6): a=j*6.283/6; box(b,[1.13*np.cos(a),15.0,1.13*np.sin(a)],[.09,1.8,.09],2,-a)
   lathe(b,[(1.6,15.85),(1.5,16.05),(.75,17.1),(.12,17.6),(.12,18.1),(.24,18.25),(0,18.5)],16,0)
   for h,a in((3.4,2.4),(6.8,2.7),(10.2,2.2)): box(b,[rr(h)*np.cos(a),h,rr(h)*np.sin(a)],[.3,.95,.6],2,-a); box(b,[(rr(h)+.06)*np.cos(a),h,(rr(h)+.06)*np.sin(a)],[.3,.65,.36],8,-a)
@@ -214,12 +216,92 @@ def lighthouse():
   for q,n in(([0,3,2,1],[0,.75,-.65]),([4,5,2,3],[0,.75,.65])): b.add(P[q],n,np.tile([u,v],(4,1)),[1,0,.5,0],[[0,1,2],[0,2,3]])
   for s_ in(-1,1): b.add(np.array([[s_*2.1,2.7,-1.8],[s_*2.1,2.7,1.8],[s_*2.1,4.3,0]])+o,[s_,0,0],np.tile(sw(1),(3,1)),[.9,0,.5,0],[[0,1,2]])
   box(b,o+[-.9,1.3,1.72],[1.,2.,.1],2); box(b,o+[1.1,1.6,1.72],[.9,.9,.1],8); box(b,o+[1.2,4.6,-.6],[.6,1.6,.6],4); return b.out()
+def beam(b,p0,p1,w,h,ao=1.,cell=None,k=0,roll=0.):
+  """方木：沿 p0→p1，木纹顺着长度"""
+  u0,v0,u1,v1=cell or WOOD; p0,p1=np.array(p0,float),np.array(p1,float); L=np.linalg.norm(p1-p0); d=(p1-p0)/L; s=np.cross(d,[0,1,0]) if abs(d[1])<.95 else np.cross(d,[0,0,1.]); s=nz(s); t=np.cross(s,d); s,t=s*np.cos(roll)+t*np.sin(roll),t*np.cos(roll)-s*np.sin(roll)
+  uw=(u1-u0)/4; ua=u0+(k%4)*uw+.004; ub=ua+uw-.008; vb=v0+min(1,L/2.2)*(v1-v0); du=.01
+  for n,a_,q in((s,t,w),(-s,t,w),(t,s,h),(-t,s,h)):
+    o=n*(w if n is s or np.allclose(abs(n@s),1) else h)/2; e=a_*(h if abs(n@s)>.9 else w)/2; P=[p0+o-e,p0+o+e,p1+o+e,p1+o-e]; b.add(P,n,[(ua,v0),(ub,v0),(ub,vb),(ua,vb)],[ao,0,.5,0],[[0,1,2],[0,2,3]])
+  for p,n in((p0,-d),(p1,d)): P=[p+s*i*w/2+t*j*h/2 for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]; b.add(P,n,[(ua,v0),(ub,v0),(ub,v0+.02),(ua,v0+.02)],[ao*.9,0,.5,0],[[0,1,2],[0,2,3]])
+def log(b,p0,p1,r0,r1,m=8,ao=1.,cap=11,bow=0.,seg=2):
+  p0,p1=np.array(p0,float),np.array(p1,float); t=np.linspace(0,1,seg+1)[:,None]; P=p0+(p1-p0)*t+np.array([0,1,0])*bow*4*t*(1-t); tube(b,P,np.linspace(r0,r1,seg+1),m,BARK,ao=np.full(seg+1,ao)); d=nz(p1-p0); u,v=sw(cap)
+  for p,n,r in((p0,-d,r0),(p1,d,r1)):
+    s=nz(np.cross(n,[.3,.1,1.])); q=np.cross(n,s); a=np.arange(m)*6.2832/m; R=p+(np.cos(a)[:,None]*s+np.sin(a)[:,None]*q)*r; b.add(np.concatenate([[p+n*.004],R]),n,np.tile([u,v],(m+1,1)),np.concatenate([[[1,0,.5,0]],np.tile([.72*ao,0,.5,0],(m,1))]),[[0,1+j,1+(j+1)%m] for j in range(m)])
+def rope(b,p0,p1,sag,r=.022): p0,p1=np.array(p0,float),np.array(p1,float); t=np.linspace(0,1,7)[:,None]; P=p0+(p1-p0)*t-np.array([0,1,0])*sag*4*t*(1-t); u,v=sw(12); tube(b,P,np.full(7,r),4,(u,v,u,v)); return P
+def lantern(b,c,s=1.):
+  c=np.array(c,float); box(b,c,[.17*s,.24*s,.17*s],8); b.c[-1]=np.tile([1,0,1.,0],(4,1)); 
+  for q in range(1,7): b.c[-q]=np.tile([1,0,1.,0],(4,1))
+  for i in(-1,1):
+    for j in(-1,1): box(b,c+np.array([i*.09,0,j*.09])*s,[.03*s,.27*s,.03*s],9)
+  box(b,c-[0,.14*s,0],[.24*s,.04*s,.24*s],9); lathe(b,[(.17*s,.13*s),(.12*s,.17*s),(.03*s,.25*s),(0,.27*s)],6,9,o=c)
+def vine(b,P,r,w=.5,every=1):
+  for p in P[::every]: a=r.random()*6.28; n=nz(np.array([np.cos(a),.5,np.sin(a)])); card(b,np.array(p)+r.normal(0,.05,3),n,[0,1,.01],w*r.uniform(.8,1.3),w*r.uniform(.8,1.3),(FB if r.random()<.45 else BU)[0],nz(n+[0,.6,0]),[.85,.35,r.random(),1],.08)
+def gate():
+  """出口花门：原木门柱、微弯横梁、爬藤、灯笼、小三角旗。原点在门中心"""
+  r=np.random.default_rng(5); b=B(); 
+  for s_ in(-1,1):
+    x=2.4*s_; log(b,[x,-.3,0],[x*.985,3.55,0],.21,.17,10,seg=3); log(b,[x+.02*s_,-.3,.42],[x*.99,1.7,.12],.10,.08,6); log(b,[x+.02*s_,-.3,-.42],[x*.99,1.7,-.12],.10,.08,6); log(b,[x*.99,2.35,0],[x*.99-s_*.95,3.32,0],.075,.07,6)
+    lantern(b,[x*.62,2.62,.0],1.15); rope(b,[x*.62,3.3,0],[x*.62,2.84,0],0,.014); vine(b,[[x+r.normal(0,.12),h,r.normal(0,.12)] for h in np.linspace(.2,3.4,9)],r,.5)
+  log(b,[-3.15,3.34,0],[3.15,3.34,0],.17,.17,10,bow=.28,seg=6); log(b,[-2.75,3.0,.0],[2.75,3.0,0],.08,.08,6,bow=.22,seg=4); P=[[x,3.42+.28*(1-(x/3.15)**2),0] for x in np.linspace(-3.1,3.1,17)]; vine(b,P,r,.62)
+  Q=rope(b,[-2.3,2.75,.2],[2.3,2.75,.2],.34,.012); 
+  for k in range(11):
+    t=(k+.5)/11; c=np.array([-2.3+4.6*t,2.75-.34*4*t*(1-t),.2]); u=sw([0,10,1,3][k%4]); 
+    for n in(1,-1): b.add([c+[-.13,0,n*.004],c+[.13,0,n*.004],c+[0,-.27,n*.03]],[0,.2,n],np.tile(u,(3,1)),[[1,.0,.5,0],[1,.0,.5,0],[1,.6,.5,0]],[[0,2,1]] if n>0 else [[0,1,2]])
+  return b.out()
+def fence(seed):
+  r=np.random.default_rng(seed); b=B()
+  for x in(-1.5,0): h=r.uniform(.92,1.05); log(b,[x+r.normal(0,.03),-.35,r.normal(0,.03)],[x+r.normal(0,.05),h,r.normal(0,.05)],.085,.07,7)
+  for h in(.42,.78):
+    for s_ in(0,1): log(b,[-1.58+1.5*s_,h+r.normal(0,.03),.075],[.08+1.5*s_,h+r.normal(0,.03),.075],.05,.042,6)
+  return b.out()
+def signpost():
+  b=B(); log(b,[0,-.4,0],[.03,2.1,0],.075,.06,8); 
+  for h,a,L,c in((1.72,.25,.95,0),(1.32,3.6,.8,2)):
+    d=np.array([np.cos(a),0,np.sin(a)]); beam(b,np.array([0,h,0])-d*.2,np.array([0,h,0])+d*L*.8,.05,.26,k=c); e=np.array([0,h,0])+d*L*.8; s_=np.cross(d,[0,1,0])*.025; u=sw(12)
+    for n in(1,-1): b.add([e+s_*n+[0,-.17,0],e+s_*n+[0,.17,0],e+s_*n+d*.24],s_*n,np.tile(u,(3,1)),[1,0,.5,0],[[0,1,2]])
+    b.add([e+s_+[0,.17,0],e-s_+[0,.17,0],e+d*.24+s_,e+d*.24-s_],[0,1,0],np.tile(u,(4,1)),[1,0,.5,0],[[0,1,2],[1,3,2]])
+  lathe(b,[(.13,2.08),(.02,2.26),(0,2.27)],6,0); return b.out()
+def lamp():
+  b=B(); log(b,[0,-.4,0],[0,2.15,0],.075,.055,8); log(b,[-.06,1.98,0],[.62,2.12,0],.04,.035,6); log(b,[0,1.6,0],[.36,2.04,0],.03,.03,5); rope(b,[.52,2.1,0],[.52,1.93,0],0,.01); lantern(b,[.52,1.72,0],1.25); return b.out()
+def tent():
+  """营地帐篷：橙白条纹帆布，门朝 +z"""
+  b=B(); L,W,H=3.0,2.6,1.95; N_=6
+  for s_ in(-1,1):
+    n=nz(np.array([s_*H,W/2,0]))
+    for k in range(N_):
+      z0,z1=-L/2+L*k/N_,-L/2+L*(k+1)/N_; u=sw(10 if k%2 else 1); P=[];Nn=[]
+      for z in(z0,z1): 
+        for t in(0,.5,1): P.append([s_*(W/2*t),H*(1-t)-.10*np.sin(np.pi*t)-(.05*np.sin(np.pi*(z+L/2)/L) if t==0 else 0)+.02,z]); Nn.append(n)
+      I=[[0,1,4],[0,4,3],[1,2,5],[1,5,4]]; b.add(P,Nn,np.tile(u,(6,1)),[[1,.03,.5,0],[.92,.05,.5,0],[.72,0,.5,0]]*2,I); b.add(np.array(P)-n*.03,-n,np.tile(sw(12),(6,1)),[.35,0,.5,0],[i[::-1] for i in I])
+    f=[[0,H-.02,L/2],[s_*W/2,.02,L/2],[s_*W*.34,.02,L/2+.28]]; u=sw(1); b.add(f,[s_*.3,.1,1],np.tile(u,(3,1)),[[.95,0,.5,0],[.8,.1,.5,0],[.9,.2,.5,0]],[[0,1,2]])
+  b.add([[0,H,-L/2],[-W/2,0,-L/2],[W/2,0,-L/2]],[0,0,-1],np.tile(sw(1),(3,1)),[.75,0,.5,0],[[0,2,1]]); b.add([[0,H,-L/2+.03],[-W/2,0,-L/2+.03],[W/2,0,-L/2+.03]],[0,0,1],np.tile(sw(12),(3,1)),[.3,0,.5,0],[[0,1,2]])
+  for z in(-L/2-.02,L/2+.02):
+    for s_ in(-1,1): log(b,[s_*W*.53,-.1,z],[-s_*.12,H+.3,z],.04,.035,6)
+  log(b,[0,H+.06,-L/2-.25],[0,H+.06,L/2+.25],.035,.035,6)
+  for s_ in(-1,1):
+    for z in(-L/2,L/2): rope(b,[s_*W*.3,H*.42,z],[s_*W*.85,.02,z*1.18],.0,.01); log(b,[s_*W*.85,-.1,z*1.18],[s_*W*.88,.16,z*1.2],.03,.025,5)
+  box(b,[0,.05,-.1],[1.0,.09,2.2],3); box(b,[0,.14,-.95],[.7,.12,.34],1); return b.out()
+def bench():
+  b=B(); log(b,[-.85,.30,0],[.85,.32,0],.19,.17,9,seg=2); log(b,[-.55,.08,-.26],[-.55,.08,.26],.10,.10,6); log(b,[.55,.08,-.26],[.55,.08,.26],.10,.10,6); return b.out()
+def stump(seed):
+  r=np.random.default_rng(seed); b=B(); tube(b,[[0,-.2,0],[0,.18,0],[0,.46,0]],[.52,.36,.33],11,BARK,ao=[.55,.8,1.],flare=.55,seed=seed); u=sw(12); u2=sw(6); m=11
+  for rr,uu,h in((.33,u,.465),(.24,u2,.468),(.215,u,.471),(.12,u2,.474),(.10,u,.477)): a=np.arange(m)*6.2832/m; b.add(np.concatenate([[[0,h,0]],np.stack([np.cos(a)*rr,np.full(m,h),np.sin(a)*rr],1)]),[0,1,0],np.tile(uu,(m+1,1)),[1,0,.5,0],[[0,1+(j+1)%m,1+j] for j in range(m)])
+  return b.out()
+def mosslog(seed):
+  r=np.random.default_rng(seed); b=B(); P=[[-1.7,.24,0],[-.6,.27,.05],[.6,.25,-.03],[1.6,.2,.04]]; tube(b,P,[.33,.31,.28,.24],10,BARK,ao=[.8,.9,.9,.8]); log(b,[1.55,.2,.04],[1.62,.2,.04],.24,.24,10); log(b,[-1.72,.24,0],[-1.64,.24,0],.33,.33,10); log(b,[.3,.4,0],[.55,.95,.2],.08,.05,6)
+  for k in range(15): x=r.uniform(-1.5,1.4); a=r.uniform(-.8,.8); n=np.array([0,np.cos(a),np.sin(a)]); card(b,np.array([x,.25,0])+n*.31,nz(n+r.normal(0,.12,3)),[1,0,.01],.46,.46,BU[0],nz(n+[0,.5,0]),[.8,.05,r.random(),1],.05)
+  return b.out()
 RS=[(1,.72,.86),(1.15,.6,.8),(.8,1.0,.78),(1,.55,1),(.9,.8,1.1)]
 ML={'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'birch':birch(3),'birch_b':birch(8),'pine':pine(1),'pineF':pine(2,True),'willow':willow(1),'bushA':bush(1,BU),'bushB':bush(2,FB),'fern':fern(1),'reed':reed(1),'reed_b':reed(5),'lily':lily(1),'lily_b':lily(2),
  'flW':flower(1,0,.30,.115,6),'flY':flower(2,1,.26,.10,6),'flP':flower(3,2,.36,.10,7),'flB':flower(4,3,.24,.085,7),'mush':mush(1),'grass':grass(1,12,.36,.036,.20),'grass_b':grass(2,12,.40,.032,.23),'grassT':grass(3,13,.78,.032,.17,3),
+ 'cherry':oak(6,OA=CH),'gate':gate(),'fence':fence(1),'fence_b':fence(2),'sign':signpost(),'lamp':lamp(),'tent':tent(),'bench':bench(),'stump':stump(3),'mlog':mosslog(4),'reef':dict(rock(9,3,sc=(1.,1.0,.8),cuts=17,hard=.96),dark=1),
  'isle':isle(21),'light':lighthouse(),
  **{f'rock{k}{suf}':rock(k+1,sub,sc=RS[k]) for k in range(5) for suf,sub in(('',3),('_m',2),('_f',1))}}
 hd={};bl=[];off=0
+ML['isle']['c'][:,3]=1  # 大块：贴图按 1/8 密度
+ML['reef']['c'][:,2]=1
+for k in ML:
+  if k.startswith('rock') or k=='isle': ML[k]['c'][:,2]=0
 for k,m in ML.items():
   p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
   hd[k]=[off,len(m['p']),len(m['i'])*3]; b=p+n+u+c+i; bl.append(b); off+=len(b); print(k,len(m['i']),'tris',len(m['p']),'verts',np.round(m['p'].min(0),2),np.round(m['p'].max(0),2))
