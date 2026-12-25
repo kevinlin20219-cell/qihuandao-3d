@@ -20,6 +20,7 @@ out=~dome; far=np.hypot(X-0,(Z-12)*.92); H=np.where(out,(ss(1,8,dw)*(.10+.12*n1)
 P=catmull([(14,-18,0),(22,-18.6,0),(32,-22,0),(46,-31,0),(64,-44,0)],.4); dp_,_=sdline(P); wd=5.5+ss(16,40,X)*9      # 出口外的草坡：3 米高
 hill=3.0+ss(20,60,X)*1.6+.15*n1*ss(1.6,4,dp_); k=ss(wd+9,wd,dp_+1.2*n1)*ss(29.55,30.0,rD)*ss(.3,6.5,rect(24.6,30,-4,8)); H=np.where(out,np.maximum(H,0)*(1-k)+np.maximum(hill,H)*k,H)
 H=np.where(out&(dp_<2.6)&(X<19),2.985*ss(29.55,29.8,rD)+0*H,H)                                      # 和栈桥板面齐平
+H=np.where(out&(rect(8,18.5,-21.1,-14.9)<.12),np.minimum(H,2.84),H)                                # 板子底下压低一点，草坡不戳上来
 H=np.where(inw,-.006,H); H=np.where((~inw)&(dw<.35)&dome,np.minimum(H,.02),H).astype(np.float32)
 # ---- 路 / 岩 / 碎石 ----
 gz,gx=np.gradient(gf(H,1.2),C); slope=np.hypot(gx,gz)

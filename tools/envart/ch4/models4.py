@@ -305,14 +305,18 @@ def nurs4():
   return b
 CGF=lambda a,t:V(np.cos(a)*(1.50+.42*np.sin(t*1.75)-1.40*t**2.4),.45+4.35*t**.92,np.sin(a)*(1.50+.42*np.sin(t*1.75)-1.40*t**2.4))
 def cage4():
-  """苗床上的大花笼（整个花圃的地标）：六根铜金弯肋从石圈上长起来，两道箍，顶上一个大铜太阳"""
-  b=B(); f=CGF
+  """苗床上的大花笼（整个花圃的地标）：六根铜肋立在铸铁座上，两道完整的箍，每个接头一只铜套，顶上一个大铜太阳"""
+  b=B(); f=CGF; T_=np.linspace(0,1,15)
   for k in range(6):
-    a=k*np.pi/3+.52; Q=[f(a,t) for t in np.linspace(0,1,12)]; up=V(-np.sin(a),0,np.cos(a)); [bar(b,p,q,.085,.12,s=BRASS,up=np.cross(nz(q-p),up),caps=False) for p,q in zip(Q,Q[1:])]; lathe(b,[(.20,.44),(.20,.54),(.11,.62),(.09,.70)],10,BRASSD,o=(np.cos(a)*1.5,0,np.sin(a)*1.5)); blob(b,f(a,.36),(.12,.12,.12),RED,1,10,8)
-    for s_ in(-1,1): pipe(b,[f(a,.06+.20*j/7)+up*s_*(.36*np.sin(j/7*np.pi*.92)) for j in range(8)],.028,BRASS,6)
-  for t,m,w in((.36,30,.085),(.70,22,.075)):
-    y=f(0,t)[1]; rr=np.linalg.norm(f(0,t)[[0,2]]); [bar(b,V(np.cos(u)*rr,y,np.sin(u)*rr),V(np.cos(v)*rr,y,np.sin(v)*rr),w,w,s=BRASS,caps=False) for u,v in zip(np.arange(m)*2*np.pi/m,(np.arange(m)+1)*2*np.pi/m) if t>.5 or abs(np.sin((u+v)/2*3))>.35]
-  lathe(b,[(.50,4.72),(.58,4.82),(.50,4.96),(.20,5.06),(.12,5.22),(.14,5.28)],16,BRASS)
+    a=k*np.pi/3+.52; Q=[f(a,t) for t in T_]; up=V(-np.sin(a),0,np.cos(a)); pipe(b,Q,.062,BRASS,8); o=(np.cos(a)*1.5,0,np.sin(a)*1.5)
+    lathe(b,[(.185,.46),(.185,.50),(.15,.52),(.10,.56),(.082,.62),(.078,.80),(.10,.82),(.10,.87),(.064,.89)],14,VERDD,o=o)      # 铸铁柱座
+    for j in range(4): u=j*np.pi/2+a; rod(b,V(*o)+V(np.cos(u)*.165,.515,np.sin(u)*.165),V(*o)+V(np.cos(u)*.165,.56,np.sin(u)*.165),.022,BRASSD,6)
+    for t in(.36,.70):                                                     # 肋和箍的接头：一只铜套、一颗大铆钉
+      p,q=f(a,t-.018),f(a,t+.018); rod(b,p,q,.098,BRASSD,10); n_=nz(V(np.cos(a),0,np.sin(a))); blob(b,f(a,t)+n_*.10,(.05,.05,.05),YEL,1,8,6)
+    for s_ in(-1,1): pipe(b,[f(a,.10+.24*j/9)+up*s_*(.30*np.sin(j/9*np.pi)) for j in range(10)],.024,BRASSD,6)                          # 花瓣形的铁花，两头都接在肋上
+    m=f(a,.22); blob(b,m,(.10,.10,.10),BRASSD,1,10,8)
+  for t,m,w in((.36,42,.046),(.70,30,.040)): y=f(0,t)[1]; rr=np.linalg.norm(f(0,t)[[0,2]]); [ring(b,V(0,y+d,0),rr,w*k,m=m,sw_=c) for d,k,c in((0,1,BRASS),(-.10,.55,VERDD))]
+  lathe(b,[(.30,4.62),(.50,4.72),(.58,4.82),(.50,4.96),(.20,5.06),(.12,5.22),(.14,5.28)],18,BRASSD)
   for ax in(0,1):                                                          # 大太阳：前后左右都看得见（两片十字）
     g=B(); blob(g,(0,5.72,0),(.34,.34,.12),YEL,1,18,12)
     for k in range(12): u=k*np.pi/6; L=.74 if k%2 else .58; bar(g,V(np.cos(u)*.34,5.72+np.sin(u)*.34,0),V(np.cos(u)*L,5.72+np.sin(u)*L,0),.10,.06,s=BRASS if k%2 else ORG,up=(0,0,1))
@@ -485,10 +489,34 @@ def bench4():
 def sacks4():
   """三袋肥料和一只木桶"""
   b=B(); [blob(b,(x,y,z),(.36,.20,.26),s_,.6,16,10,ao0=.55) for x,y,z,s_ in((-.3,.19,.05,CLOTHL),(.32,.18,-.02,CLOTH),(.02,.52,.02,CLOTHL))]; lathe(b,[(.24,0),(.30,.28),(.30,.36),(.25,.62)],14,2,o=(.95,0,.05)); [ring(b,V(.95,y,.05),.295,.02,m=14,sw_=STEELD) for y in(.18,.46)]; disc(b,(.95,.56,.05),(0,1,0),.25,WATER_,14,.8); return b
+def dvine(seed=61):
+  """穹顶外面的爬藤：顺着肋贴着玻璃往上爬，越往上越细；直接用第四章局部坐标"""
+  b=B(); r=rg(seed); u,v=sw(14); hole=lambda p:any(np.hypot(p[0]-x,p[2]-z)<R_*1.05 for x,z,R_ in HOLES)
+  for k in range(24):
+    if r.random()<.18: continue
+    a0=k*np.pi/12+r.normal(0,.01); T1=r.uniform(.16,.62)*(1.15 if .6<a0<2.6 else 1.); w0=r.uniform(.5,1.0); n=int(T1*46); w_=r.uniform(-.03,.03)
+    if abs(dp(a0,0)[0])<6 and dp(a0,0)[2]>20: continue
+    P=[]
+    for i in range(n+1):
+      t=T1*i/n; p=dp(a0+w_*i/n+.012*np.sin(i*.9+k),t)+nz(nd(a0,t))*.24
+      if hole(p): break
+      P.append(p)
+    if len(P)<4: continue
+    tube(b,P,np.linspace(.055,.016,len(P)),4,(u,v,u,v))
+    for i,p in enumerate(P):
+      q=i/len(P); t=T1*i/n; n0=nz(nd(a0,t)); tg=nz(P[min(i+1,len(P)-1)]-P[max(i-1,0)]); sd=np.cross(tg,n0)
+      for c in range(max(2,int(3.4*(1-.5*q)+r.random()))): s_=r.uniform(.62,1.10)*(1-.35*q); o=p+sd*np.clip(r.normal(0,w0*(1-.85*q)),-1.5,1.5)+n0*r.uniform(.02,.16); z=r.random(); nn=nz(n0+r.normal(0,.20,3)); card(b,o,nn,nz(tg+sd*r.uniform(-.9,.9)),s_,s_,BU[0] if z<.5 else OA[0] if z<.72 else OA[1] if z<.86 else FB[0],nz(n0+V(0,.35,0)),[r.uniform(.80,1.),.10,r.random(),1],.10)
+      if i<4 and r.random()<.6: strand(b,p+V(0,.1,0)+n0*.25,sd,r.uniform(.7,1.6),int(r.integers(8)),r.random(),.05,1.4)
+  return b
+def straw4(seed=71):
+  """散在地上的干草"""
+  b=B(); r=rg(seed)
+  for k in range(110): q=abs(r.normal(0,.42)); a=r.random()*6.28; o=V(np.cos(a)*q,.004+.05*max(0,1-q*1.6)*r.random(),np.sin(a)*q); e=dirv(r.random()*6.28); L=r.uniform(.10,.26); sd=V(-e[2],0,e[0])*.007; h=V(0,r.uniform(0,.03),0); b.add([o-sd,o+sd,o+e*L+sd+h,o+e*L-sd+h],(0,1,0),np.tile(sw([YEL,CLOTHL,CLOTH,WARM][k%4]),(4,1)),[r.uniform(.7,1.),0,.5,0],[[0,1,2],[0,2,3],[2,1,0],[3,2,0]])
+  return b
 if __name__=='__main__':
   ML={}
   for n in('dome','hall','walls'): ML[n+'4'],ML['g'+n]=globals()[n]()
   ML.update(bridge4=bridge(),deck4=deck(),floor4=floor(),step4=step())
-  ML.update(monst=monst(1),monst_b=monst(2,9,1.25,.95),banan=banan(3),banan_b=banan(4,1.9,8,1.9),palm=palm(5),palm_b=palm(6,4.2,15,2.3),tfern=tfern(7),tfern_b=tfern(8,1.1,13,1.5),hang=hang(1),hang_b=hang(2,9,2.4,.8),hang_c=hang(9,13,4.2,1.25),garl=garl(3),monF=monF(3),ivyw=ivyw(3),ivyw_b=ivyw(4,1.4,2.5,22),vcol=vcol(5),hibR=hibis(21,0),hibO=hibis(22,1),hibP=hibis(23,2),lily=lily_(1),lily_b=lily_(2),crot=crot(31),crot_b=crot(32,7),boug=boug(33),boug_b=boug(34,1.1,1.8,15),pitch=pitch(35),litter=litter(36),litter_b=litter(37),debris=debris(38))
+  ML.update(monst=monst(1),monst_b=monst(2,9,1.25,.95),banan=banan(3),banan_b=banan(4,1.9,8,1.9),palm=palm(5),palm_b=palm(6,4.2,15,2.3),tfern=tfern(7),tfern_b=tfern(8,1.1,13,1.5),hang=hang(1),hang_b=hang(2,9,2.4,.8),hang_c=hang(9,13,4.2,1.25),garl=garl(3),monF=monF(3),ivyw=ivyw(3),ivyw_b=ivyw(4,1.4,2.5,22),vcol=vcol(5),hibR=hibis(21,0),hibO=hibis(22,1),hibP=hibis(23,2),lily=lily_(1),lily_b=lily_(2),crot=crot(31),crot_b=crot(32,7),boug=boug(33),boug_b=boug(34,1.1,1.8,15),pitch=pitch(35),litter=litter(36),litter_b=litter(37),debris=debris(38),dvine=dvine(),straw4=straw4())
   for f in(potA,potB,potC,basket,citrus,bed4,bedT,bedP,rack4,pipe4,bhead,brush4,drain4,mark4,gap4,wheel4,vstU,vstD,dial4,need4,sock4,gauge4,tab1,tab2,drawer4,seed4,nurs4,cage4,cageP,nursP,bellk,pot4,cloth4,wire4,shade4,cactA,cactB,lant4,handle4,latch4,doorL,doorR,gateS,gateX,stone4,bpost4,btn4,bot4,botP,arm4,lid4,spout4,barrow4,can4,bench4,sacks4): ML[f.__name__]=f()
   ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); pack(ML,OUT+'/own_models.bin')

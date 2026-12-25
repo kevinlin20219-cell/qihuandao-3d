@@ -17,7 +17,7 @@ def fill(x0,x1,z0,z1,big):
   for i in range(n): u=(i+.5)/n; x,z=(x0+w*u,(z0+z1)/2) if w>d else ((x0+x1)/2,z0+d*u); own(big[i%len(big)],x+R.normal(0,.12),z+R.normal(0,.12),.42,R.random()*6,R.uniform(.72,.95))
   for i in range(int(L*2.6)): x,z=R.uniform(x0+.35,x1-.35),R.uniform(z0+.35,z1-.35); own(['hibR','monst','fern','hibP','bushB','hibO','monst_b','flP','flW'][int(R.integers(9))],x,z,.42,R.random()*6,R.uniform(.42,.72))
 for q,big in zip(PLANTERS,(['banan','palm_b'],['tfern_b','hibO'],['banan_b','tfern_b','hibR'],['tfern_b','banan_b'],['palm_b','banan_b'],['tfern_b','hibP','tfern_b'],['tfern_b','hibR','banan_b'])): fill(*q,big)
-for t,x,z in POTS: own(t,x,z,0,{'barrow4':1.1}.get(t,R.random()*6),1.)
+for t,x,z in POTS: own(t,x,z,0,{'barrow4':1.1,'sacks4':-np.pi/2}.get(t,R.random()*6),1.)
 own('can4',-7.6,39.1,0,2.2); own('can4',4.0,28.3,0,1.); own('can4',1.0,7.0-.0,0,.5); own('spout4',-9.75,43.5,0,np.pi/2)
 # ---- 前院：两边修剪过的绿篱（正好是看不见的墙）、花门、外面的树 ----
 def hedge(x0,z0,x1,z1):
@@ -85,8 +85,8 @@ for k in range(16):                                                       # 细�
   own('vcol',x,z,0,R.random()*6,R.uniform(1.1,1.7))
 # 外面往穹顶上爬的藤：一大片一大片，正面两侧、顶上也有
 for a,h in((1.02,0),(1.10,2.4),(1.17,.6),(2.02,0),(2.10,2.6),(2.18,.8),(1.95,4.4),(1.22,3.8),(2.35,0),(.86,.4),(.92,3.0),(2.5,2.2),(.3,0),(.42,2.4),(-.12,.5)): x,z=-5.2+np.cos(a)*29.95,3+np.sin(a)*29.95; own('ivyw_b' if h<3 else 'ivyw',x,z,h,FACE(np.cos(a),np.sin(a)),R.uniform(1.7,2.5))
-for a,t in((1.15,.12),(1.30,.22),(1.9,.16),(2.05,.30),(1.72,.40),(1.45,.45),(2.3,.2),(.95,.28)):
-  r_=29.9*np.cos(t*np.pi/2); own('garl',-5.2+np.cos(a)*r_,3+np.sin(a)*r_,7.6+10.5*np.sin(t*np.pi/2),FACE(np.cos(a),np.sin(a)),1.5); own('ivyw_b',-5.2+np.cos(a)*(r_+.4),3+np.sin(a)*(r_+.4),6.4+10.5*np.sin(t*np.pi/2),FACE(np.cos(a),np.sin(a)),R.uniform(1.0,1.5))
+own('dvine',0,0)
+for x,z,s_ in((22.6,.6,1.5),(15.2,-.4,1.3),(17.6,-1.9,1.2),(21.2,3.4,1.4),(16.2,5.8,1.5),(18.6,1.2,1.0)): own('straw4',x,z,.03,R.random()*6,s_)
 # 北平台上的家什（碰撞在 POTS_UP）
 from plan4 import POTS_UP
 for t,x,z,y in POTS_UP: own(t,x,z,3.0,y,1.)
@@ -122,7 +122,7 @@ scatter('reed',34,(gard&inw&(path>.5))*ss(1.1,.4,din)*(low_>0),.55,.85,.55,dy=.2
 for x,z in((-3.6,10.6),(-7.4,12.6),(10.6,6.0),(-3.4,2.4),(6.4,5.2),(-7.6,1.4)): own('lily',x,z,.30,R.random()*6,R.uniform(.85,1.15))
 # ---- 外面：草坪、花、树林 ----
 lawn=((rD>30.2)&(ws<.3)).astype(np.float32); near=ss(46,20,np.minimum(np.minimum(np.hypot(XX,ZZ-44),np.hypot(XX-28,ZZ-2)*1.2),np.hypot(XX-24,ZZ+20)*1.1)); hx=((np.abs(np.abs(XX)-10.75)<.8)&(ZZ>36)&(ZZ<49.4))|((np.abs(ZZ-48.8)<.8)&(np.abs(XX)<11.2))
-lawn[hx]=0; bay=(XX>-10)&(XX<10)&(ZZ<36.8)&(ZZ>30); lawn[bay]=0
+lawn[hx]=0; lawn[(XX>7)&(XX<18.9)&(ZZ>-21.5)&(ZZ<-14.5)]=0; bay=(XX>-10)&(XX<10)&(ZZ<36.8)&(ZZ>30); lawn[bay]=0
 scatter('grass',12000,lawn*near*(1-.7*wp),.8,1.4,.2,kscale=.6); scatter('grassT',900,lawn*near*(ss(.5,-.3,-dw+din*.0+.6)+.12)*(~inw),.7,1.2,.6)
 fm=(lawn>.5)&(near>.35)
 for t,m_ in(('flW',240),('flY',170),('flP',200),('flB',170)): scatter(t,m_,E.patches(12,2.2,fm)*lawn,.8,1.35,.28)

@@ -74,19 +74,19 @@ def dome():
     for s_ in(-1,1):
       for j in range(5): f=lambda u:V(x,h-1.9+1.7*np.sin(u*1.45),z)+V(-np.sin(a),0,np.cos(a))*s_*1.9*(1-np.cos(u*1.45)); bar(b,f(j/5),f((j+1)/5),.07,.09,caps=False)
   return b,g
-def gwall(b,g,x0,z0,x1,z1,y=0.,h=2.75,r=None,brk=.08,ends=(1,1),plinth=.45,cap=True):
+def gwall(b,g,x0,z0,x1,z1,y=0.,h=2.75,r=None,brk=.08,ends=(1,1),plinth=.45,cap=True,s0=VERDD,s1=VERDD):
   """花圃里的矮玻璃墙：砖脚、石压顶、两米一根铁柱、上面一圈小拱"""
   p0,p1=V(x0,y,z0),V(x1,y,z1); L=np.linalg.norm(p1-p0); d=(p1-p0)/L; nrm=V(-d[2],0,d[0]); n=max(1,int(round(L/2.0))); ry=np.arctan2(-d[2],d[0]); s=L/n
   boxc(b,(p0+p1)/2+V(0,plinth/2-.06,0),(L,plinth+.12,.26),BRK,ry=ry); boxc(b,(p0+p1)/2+V(0,plinth+.03,0),(L+.04,.09,.36),STN,ry=ry)
   for i in range(n+1):
     if (i==0 and not ends[0]) or (i==n and not ends[1]): continue
-    q=p0+d*s*i; bar(b,q+V(0,plinth,0),q+V(0,h,0),.13,.13,up=nrm); blob(b,q+V(0,h+.18,0),(.085,.11,.085),BRASS,1,8,6); boxc(b,q+V(0,plinth+.16,0),(.2,.2,.2),IRON,ry=ry,faces='xXzZ')
-  bar(b,p0+V(0,h,0),p1+V(0,h,0),.17,.14); bar(b,p0+V(0,h-.52,0),p1+V(0,h-.52,0),.06,.07)
+    q=p0+d*s*i; bar(b,q+V(0,plinth,0),q+V(0,h,0),.13,.13,s=s0,up=nrm); blob(b,q+V(0,h+.18,0),(.085,.11,.085),BRASS,1,8,6); boxc(b,q+V(0,plinth+.16,0),(.2,.2,.2),IRON,ry=ry,faces='xXzZ')
+  bar(b,p0+V(0,h,0),p1+V(0,h,0),.17,.14,s=s0); bar(b,p0+V(0,h-.52,0),p1+V(0,h-.52,0),.06,.07,s=s1)
   for i in range(n):
-    a,c=p0+d*s*i,p0+d*s*(i+1); m=(a+c)/2; bar(b,m+V(0,plinth,0),m+V(0,h-.5,0),.045,.06,up=nrm)
+    a,c=p0+d*s*i,p0+d*s*(i+1); m=(a+c)/2; bar(b,m+V(0,plinth,0),m+V(0,h-.5,0),.045,.06,s=s1,up=nrm)
     for hs in(0,1):
       e0,e1=(a,m) if hs==0 else (m,c)
-      for j in range(4): f=lambda u:e0+(e1-e0)*(.5-.5*np.cos(u*np.pi))+V(0,h-.5+.40*np.sin(u*np.pi),0); bar(b,f(j/4),f((j+1)/4),.045,.05,up=nrm,caps=False)
+      for j in range(4): f=lambda u:e0+(e1-e0)*(.5-.5*np.cos(u*np.pi))+V(0,h-.5+.40*np.sin(u*np.pi),0); bar(b,f(j/4),f((j+1)/4),.045,.05,s=s1,up=nrm,caps=False)
       pane(g,[e0+V(0,plinth+.07,0),e1+V(0,plinth+.07,0),e1+V(0,h-.5,0),e0+V(0,h-.5,0)],r,nrm,brk)
 def hall():
   b=B(); g=B(); r=rg(9); ys=3.0; Rv=5.12; cr=lambda u,z,k=1.:V(-Rv*k*np.cos(u*np.pi),ys+Rv*k*np.sin(u*np.pi)*1.0,z)
@@ -128,7 +128,7 @@ def hall():
   for j in range(11): z=26+j*1.01; rod(b,(0,ys+Rv+.08,z),(0,ys+Rv+.62,z),.05,CREAM,6,r1=.012,caps=False); blob(b,(0,ys+Rv+.36,z),(.10,.10,.10),BRASS,1,8,6)
   lathe(b,[(.5,8.1),(.42,8.35),(.18,8.6),(.14,9.0),(.32,9.35),(.36,9.6),(.2,9.95),(.04,10.7),(0,11.0)],12,BRASS,o=(0,0,36.1))
   # 门厅两边到花园篱笆的玻璃侧翼
-  for s_ in(-1,1): gwall(b,g,s_*5.5,36.05,s_*10.3,36.05,r=r,brk=.12,plinth=.7)
+  for s_ in(-1,1): gwall(b,g,s_*5.5,36.05,s_*10.3,36.05,r=r,brk=.12,plinth=.7,s0=CREAM,s1=CREAM)
   return b,g
 def leafp(b,o,e,w,s):
   o=V(*o); d=V(e[0],e[1],0); L=np.linalg.norm(d); d=d/L; q=V(-d[1],d[0],0); P=[o,o+d*L*.35+q*w*.5,o+d*L,o+d*L*.35-q*w*.5]; b.add(P,(0,0,1),np.tile(sw(s),(4,1)),[1,0,.5,0],[[0,1,2],[0,2,3]]); b.add(P,(0,0,1),np.tile(sw(s),(4,1)),[1,0,.5,0],[[0,2,1],[0,3,2]])
@@ -136,7 +136,7 @@ def walls():
   b=B(); g=B(); r=rg(15)
   for q in((-11.1,-9.1,-11.1,24.1),(-11.1,24.1,14.1,24.1),(14.1,-9.1,-11.1,-9.1),(14.1,.5,14.1,-9.1),(14.1,24.1,14.1,3.5),(14.1,-4.1,24.1,-4.1),(24.1,8.1,14.1,8.1),(24.1,-4.1,24.1,8.1)): gwall(b,g,*q,r=r,brk=.09)
   for z in(.5,3.5): boxc(b,(14.1,1.35,z),(.34,2.9,.34),STN,m=.5); boxc(b,(14.1,2.86,z),(.48,.16,.48),STN); lathe(b,[(.16,2.9),(.24,3.02),(.26,3.2),(.12,3.42),(0,3.5)],10,TERRA,o=(14.1,0,z))
-  bar(b,(14.1,2.8,.5),(14.1,2.8,3.5),.24,.2)
+  bar(b,(14.1,2.8,.5),(14.1,2.8,3.5),.24,.2,s=VERDD)
   from plan4 import PLANTERS
   for x0,x1,z0,z1 in PLANTERS:
     cx,cz=(x0+x1)/2,(z0+z1)/2; w,d=x1-x0,z1-z0
@@ -145,11 +145,11 @@ def walls():
     quad(b,[V(x0+.2,.44,z1-.2),V(x1-.2,.44,z1-.2),V(x1-.2,.44,z0+.2),V(x0+.2,.44,z0+.2)],V(0,1,0),None,SOIL,.8)
   # 种子库：细铁的人字棚架（没有玻璃，藤爬在上面）
   for x in np.arange(14.1,24.2,2): 
-    for s_ in(-1,1): bar(b,(x,2.75,2+s_*6.1),(x,4.7,2),.08,.12); bar(b,(x,2.75,2+s_*6.1),(x,2.75,2+s_*4.6),.06); bar(b,(x,2.75,2+s_*4.6),(x,3.95,2+s_*2.4),.05)
+    for s_ in(-1,1): bar(b,(x,2.75,2+s_*6.1),(x,4.7,2),.10,.14,s=VERDD)
     blob(b,(x,4.86,2),(.09,.12,.09),BRASS,1,8,6)
-  bar(b,(14.1,4.7,2),(24.1,4.7,2),.12,.16)
+  bar(b,(14.1,4.7,2),(24.1,4.7,2),.12,.16,s=VERDD)
   for s_ in(-1,1):
-    for u in(.33,.66): bar(b,(14.1,2.75+1.95*u,2+s_*6.1*(1-u)),(24.1,2.75+1.95*u,2+s_*6.1*(1-u)),.05)
+    for u in(.33,.66): bar(b,(14.1,2.75+1.95*u,2+s_*6.1*(1-u)),(24.1,2.75+1.95*u,2+s_*6.1*(1-u)),.05,s=VERDD)
   return b,g
 RAILS=[(-11,18,-11,26.5),(-11,29.5,-11,30),(-14,18,-11,18),(-14,-12,-14,18),(-14,-12,8,-12),(8,-15,8,-12),(8,-21,12.2,-21),(8,-15,17.4,-15)]
 IRONR=[(-17,30,-17,-24),(-11,30,-17,30),(-17,-24,8,-24),(8,-24,8,-21)]
@@ -195,6 +195,8 @@ def deck():
   for q in RAILS[4:]: rail(b,r,*q)
   for q in((-17,-12,-17,-24),(-17,-24,8,-24),(8,-24,8,-21)): irail(b,*q)
   L=[(x,z) for x in(-16.6,-11.6,-6.6,-1.6,3.4,7.6) for z in(-12.4,-18,-23.6)]+[(13.6,-15.4),(12.0,-20.6)]; Bm=[((-17,2.86,z),(8,2.86,z)) for z in(-12.3,-15,-18,-21,-23.7)]+[((x,2.7,-12),(x,2.7,-24)) for x in(-16.6,-11.6,-6.6,-1.6,3.4,7.6)]+[((8,2.8,-15.3),(18.2,2.8,-15.3)),((8,2.8,-20.7),(18.2,2.8,-20.7)),((8,2.8,-18),(18.2,2.8,-18))]; deckunder(b,r,L,Bm)
+  for x,z in((12.3,-21.06),(17.4,-14.94)): beam(b,(x,3.03,z),(18.5,3.03,z),.24,.20,k=1,ao=.9)
+  beam(b,(18.40,2.955,-21.0),(18.40,2.955,-15.0),.26,.12,k=2,ao=.85)
   # 出口的石门框（正好在穹顶边上）：两根石柱、一道拱、一盏铜灯
   q0,q1=[pol(np.radians(t),R0) for t in(306.6,323.4)]; ry=np.arctan2(-(q1-q0)[2],(q1-q0)[0]); nr=nz(V(-(q1-q0)[2],0,(q1-q0)[0]))
   for q in(q0,q1): boxc(b,q+V(0,4.45,0),(.72,3.7,.72),STN,ry=ry,m=.72); boxc(b,q+V(0,3.12,0),(.92,.34,.92),STN,ry=ry); boxc(b,q+V(0,6.35,0),(.94,.2,.94),STN,ry=ry); None
