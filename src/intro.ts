@@ -44,7 +44,7 @@ export function setupIntro() {
   // 简介卡：标题、故事、三个人、操作说明（折叠）、开始按钮 + 加载进度
   card.querySelector('.tag')!.textContent = '3D 冒险 · 八个人的奇幻岛';
   card.querySelector('h1')!.textContent = '奇幻岛'; card.querySelector('h1')!.dataset.t = '奇幻岛';
-  card.querySelector('p')!.innerHTML = '岛中央的大树，一天比一天暗。八个好朋友来到岛上，要点亮八片光之叶。<br><b>一个人打不开的门，是留给朋友的。</b>';
+  card.querySelector('p')!.innerHTML = '岛中央的大树，一天比一天暗。八个好朋友来到岛上，要点亮<span style="white-space:nowrap">八片光之叶</span>。<br><b>一个人打不开的门，是留给朋友的。</b>';
   const chars = document.createElement('div'); chars.className = 'intro-chars';
   chars.innerHTML = ([['tangtuan', '汤团', '力气大，推得动巨石'], ['hanhan', '涵涵', '会安排，喊口令'], ['paipai', '派派', '眼睛尖，有放大镜']] as const).map(([k, n, t]) => `<div>${ava(k)}<b>${n}</b><span>${t}</span></div>`).join('');
   card.querySelector('p')!.after(chars);
@@ -67,7 +67,7 @@ export function setupIntro() {
   let overlay: HTMLDivElement | null = null, barEl: HTMLElement | null = null, loadText: HTMLElement | null = null, player: PaperIntro | null = null;
   const paint = () => {
     const pct = Math.round(progress * 100);
-    ld.textContent = opts && envOk ? '森林准备好了' : `${label}… ${pct}%`;
+    ld.style.setProperty('--p', opts && envOk ? '100%' : pct + '%'); ld.classList.toggle('ok', !!opts && envOk); ld.textContent = opts && envOk ? '森林准备好了' : `${label}… ${pct}%`;
     if (barEl) barEl.style.width = pct + '%';
     if (loadText) loadText.textContent = opts && envOk ? '' : `${label}… ${pct}%`;
   };

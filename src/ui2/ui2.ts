@@ -29,6 +29,7 @@ const I: Record<string, string> = {
   eye: '<path d="M1.8 12C4.5 7.3 8 5 12 5s7.5 2.3 10.2 7C19.5 16.7 16 19 12 19S4.5 16.7 1.8 12z" fill="currentColor"/><circle cx="12" cy="12" r="4.1" fill="var(--id,#fffef8)"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/>',
   think: '<path d="M12 3c5.2 0 9 3 9 7s-3.8 7-9 7c-.8 0-1.6-.1-2.3-.2L5.5 20c-.5.3-1-.1-.9-.6l.6-4C3.8 14 3 12.1 3 10c0-4 3.8-7 9-7z" fill="currentColor"/><circle cx="8" cy="10" r="1.4" fill="var(--id,#fffef8)"/><circle cx="12" cy="10" r="1.4" fill="var(--id,#fffef8)"/><circle cx="16" cy="10" r="1.4" fill="var(--id,#fffef8)"/>',
   star: '<path d="M12 2.500l2.8 6 6.5.8-4.8 4.5 1.3 6.500L12 17.100l-5.8 3.2 1.3-6.500L2.7 9.300l6.5-.8z" fill="currentColor"/>',
+  man: '<circle cx="12" cy="8.500" r="4.200" fill="currentColor"/><path d="M3.500 21c.6-5 4-7 8.500-7s7.900 2 8.500 7z" fill="currentColor"/>',
   gear: '<path d="M10.200 2h3.600l.6 2.900 1.900.8 2.500-1.600 2.500 2.500-1.600 2.500.8 1.900 2.900.6v3.600l-2.900.6-.8 1.900 1.600 2.500-2.500 2.500-2.500-1.600-1.900.8-.6 2.900h-3.600l-.6-2.900-1.900-.8-2.500 1.600-2.500-2.500 1.600-2.500-.8-1.900L1 14.200v-3.600l2.900-.6.8-1.900-1.600-2.500 2.500-2.500 2.500 1.600 1.900-.8z" fill="currentColor"/><circle cx="12" cy="12.200" r="3.600" fill="var(--id,#fffef8)"/>',
   drop: '<path d="M12 2.500c3.8 4.6 6.5 8 6.5 11.600a6.5 6.5 0 0 1-13 0C5.5 10.5 8.2 7.1 12 2.500z" fill="currentColor"/><path d="M8.8 14.500a3.3 3.3 0 0 0 2.6 3" stroke="var(--id,#fffef8)" stroke-width="1.8" fill="none" stroke-linecap="round"/>',
 };
@@ -88,9 +89,11 @@ export const fontReady = () => Promise.race([Promise.all([document.fonts.load('7
 // ---------- 左上任务卡 ----------
 export interface Task { title: string; tip?: string; list?: { done: boolean; who?: CharId; text: string }[]; n?: [number, number, string]; /** 另一小队在干什么：那边是谁、在做什么 */ side?: { at: string; who: CharId[]; text: string } }
 export function taskHtml(t: Task) {
+  const L = t.list ?? [], all = L.length > 1 && L.every((l) => l.done), some = L.some((q) => q.who);
   return `<div class="tk">${ico('leaf')}${esc(t.title)}</div>`
-    + (t.list ? `<div class="ls">${t.list.map((l) => `<div class="${l.done ? 'ok' : ''}">${l.who ? ava(l.who) : t.list!.some((q) => q.who) ? '<i class="nob"></i>' : ''}<span>${rich(l.text)}</span><i class="bx">${l.done ? ico('check') : ''}</i></div>`).join('')}</div>` : '')
-    + (t.tip ? `<div class="tp">${rich(t.tip)}</div>` : '')
+    + (t.tip ? `<div class="tp">${rich(t.tip)}</div>` : '')   // 现在做什么：放在标题下面，最大
+    + (all ? `<div class="ls all"><div class="ok">${L.filter((l) => l.who).map((l) => ava(l.who!)).join('')}<span>${L.length} 件都做好了</span><i class="bx">${ico('check')}</i></div></div>`
+      : L.length ? `<div class="ls">${L.map((l) => `<div class="${l.done ? 'ok' : ''}">${l.who ? ava(l.who) : some ? `<i class="nob">${ico('man')}</i>` : ''}<span>${rich(l.text)}</span><i class="bx">${l.done ? ico('check') : ''}</i></div>`).join('')}</div>` : '')
     + (t.n ? `<div class="pg">${esc(t.n[2])}${Array.from({ length: t.n[1] }, (_, i) => `<i class="${i < t.n![0] ? 'on' : ''}"></i>`).join('')}${t.n[0]}/${t.n[1]}</div>` : '')
     + (t.side ? `<div class="sd2"><span>${esc(t.side.at)}</span>${t.side.who.map((id) => ava(id)).join('')}<em>${rich(t.side.text)}</em></div>` : '');
 }
@@ -118,7 +121,7 @@ export const tool = (attr: string, icon: string, label: string, key = '') => `<b
 export function hold(who: CharId | null, text: string | null, frac: number, sec: number) {
   let el = document.getElementById('hold2');
   if (!el) { if (!text) return; el = document.createElement('div'); el.id = 'hold2'; el.className = 'st'; el.innerHTML = '<span class="a"></span><div class="m"><div class="t"></div><div class="bar"><i></i></div></div><div class="s"></div>'; document.body.appendChild(el); }
-  el.classList.toggle('on', !!text); if (!text) return;
+  el.classList.toggle('on', !!text); if (!text || sec >= 0) nowPop(''); if (!text) return;
   const a = el.querySelector('.a') as HTMLElement, k = who ?? ''; if (a.dataset.k !== k) { a.dataset.k = k; a.innerHTML = who ? ava(who) : ''; }
   const set = (q: string, v: string) => { const e = el!.querySelector(q) as HTMLElement; if (e.textContent !== v) e.textContent = v; };
   set('.t', text); if (sec >= 0) { el.classList.remove('gg', 'now', 'rest'); const n = el.querySelector('.s') as HTMLElement, h = `${sec}<small>秒</small>`; if (n.dataset.h !== h) { n.dataset.h = h; n.innerHTML = h; } } (el.querySelector('.bar i') as HTMLElement).style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%'; el.classList.toggle('last', sec >= 0 && sec <= 3);
@@ -128,6 +131,13 @@ export function hold(who: CharId | null, text: string | null, frac: number, sec:
 export function gauge(who: CharId | null, text: string | null, frac: number, key = '', now = false) {
   hold(who, text, frac, -1); const el = document.getElementById('hold2'); if (!el || !text) return; el.classList.add('gg'); el.classList.remove('rest'); el.classList.toggle('now', now);
   const s = el.querySelector('.s') as HTMLElement, h = key ? `<kbd>${key}</kbd>` : ''; if (s.dataset.h !== h) { s.dataset.h = h; s.innerHTML = h; }
+  nowPop(now ? key : '');
+}
+/** 「就是现在」：画面正上方弹出一张红色小爆炸贴，中间一个大键帽在按；和喊口令的「1」是同一种东西 */
+function nowPop(key: string) {
+  let el = document.getElementById('nowk'); if (!key) { el?.classList.remove('on'); return; } if (el?.classList.contains('on') && el.dataset.k === key) return;
+  if (!el) { el = document.createElement('div'); el.id = 'nowk'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el); }
+  el.dataset.k = key; el.innerHTML = `<svg class="burst" viewBox="0 0 200 200">${LAYERS(SHAPE[2])}</svg><kbd>${key}</kbd>`; el.classList.add('on'); hit(el);
 }
 
 // ---------- 喊口令 ----------
@@ -139,6 +149,8 @@ function burst(n: number, r0: number, r1: number, seed: number, soft: number) {
   let d = ''; for (let i = 0; i < P.length; i++) { const [x, y] = P[i], [px, py] = P[(i + P.length - 1) % P.length], [nx, ny] = P[(i + 1) % P.length], k = i % 2 ? 0.4 : soft; d += `${i ? 'L' : 'M'}${(x + (px - x) * k).toFixed(1)} ${(y + (py - y) * k).toFixed(1)}Q${x.toFixed(1)} ${y.toFixed(1)} ${(x + (nx - x) * k).toFixed(1)} ${(y + (ny - y) * k).toFixed(1)}`; } return d + 'Z';
 }
 const SHAPE = [burst(8, 64, 83, 11, 0.42), burst(10, 66, 95, 29, 0.2), burst(12, 68, 112, 47, 0.09)];
+/** 一层层叠起来的爆炸贴：影子、后面一张、厚边、白卡、彩纸的边、彩纸、中间亮的 */
+const LAYERS = (d: string) => `<g class="lay">${([['sh', 'translate(3 21)'], ['b2k', 'translate(6 -3) rotate(15 100 100)'], ...[1, 2, 3, 4, 5].map((k) => [`ex e${k}`, `translate(0 ${(13 - k * 2.3).toFixed(1)})`]), ['bk', ''], ['f2', 'translate(7.5 11) scale(.925)'], ['fr', 'translate(7.5 6) scale(.925)'], ['in', 'translate(29 25) scale(.72)']] as string[][]).map(([c, t]) => `<path class="${c}" transform="${t}" d="${d}"/>`).join('')}</g>`;
 /** 喊声边上飞出来的小纸条 */
 const SLIVER = [[-62, 104], [-28, 116], [8, 112], [-98, 108], [38, 106], [-128, 104]].map(([a, r], i) => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180), L = 20 + (i % 3) * 7, w = 4.2 + (i % 2) * 1.4, x = 100 + c * r * 1.1, y = 100 + s * r * 1.1; return `<path class="sv v${i}" d="M${(x - s * w).toFixed(1)} ${(y + c * w).toFixed(1)}L${(x + s * w).toFixed(1)} ${(y - c * w).toFixed(1)}L${(x + c * L).toFixed(1)} ${(y + s * L).toFixed(1)}Z"/>`; }).join('');
 export interface Shout { who: CharId; words: string[]; step: number; win: number; key?: string; tip: string; now: string; to?: CharId; low?: boolean; /** 没对上以后要按哪个键重来；不写 = 自己会重来 */ again?: string }
@@ -148,7 +160,7 @@ function cdEl(o: Shout) {
   if (!el) { el = document.createElement('div'); el.id = 'cd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   if (el.dataset.sig !== sig) {
     el.dataset.sig = sig; const w = o.words.map((x) => x.replace(/[—！!]/g, ''));
-    el.innerHTML = `<div class="stage"><svg class="burst" viewBox="0 0 200 200">${SLIVER}<g class="lay"><path class="sh" transform="translate(3 21)"/><path class="b2k" transform="translate(6 -3) rotate(15 100 100)"/>${[1, 2, 3, 4, 5].map((k) => `<path class="ex e${k}" transform="translate(0 ${13 - k * 2.3})"/>`).join('')}<path class="bk"/><path class="f2"/><path class="fr"/><path class="in"/></g></svg><div class="num"></div>`
+    el.innerHTML = `<div class="stage"><svg class="burst" viewBox="0 0 200 200">${SLIVER}${LAYERS('')}</svg><div class="num"></div>`
       + `<div class="who">${ava(o.who)}<svg viewBox="0 0 60 60"><path d="M12 30A22 22 0 0 1 30 48"/><path d="M14 10A42 42 0 0 1 50 46"/></svg></div>`
       + `<div class="conf">${[[-150, -70, -160], [-95, -130, 120], [-20, -150, 200], [70, -140, -140], [140, -80, 180], [165, 10, -200], [-165, 20, 140]].map(([x, y, r], i) => `<i style="--x:${x}px;--y:${y}px;--r:${r}deg;background:${['#ffc838', '#3c8d4c', '#e8512b'][i % 3]}"></i>`).join('')}</div></div>`
       + `<div class="track">${w.map((t, i) => `${i ? `<span class="rp r${i}"><i></i></span>` : ''}<span class="st s${i}${t.length > 1 ? ' w2' : ''}">${t}</span>`).join('')}<div class="key">${o.key ? `<span class="kw"><kbd>${o.key}</kbd><svg class="ring" viewBox="0 0 70 70"><rect x="4" y="4" width="62" height="62" rx="19" pathLength="100"/></svg></span>` : o.to ? ava(o.to) : ''}<span class="tx"></span></div><i class="run"><b></b></i></div>`;
@@ -158,7 +170,6 @@ function cdEl(o: Shout) {
 const hit = (el: Element | null) => { if (!el) return; el.classList.remove('hit'); void (el as HTMLElement).getBoundingClientRect(); el.classList.add('hit'); };
 function face(el: HTMLElement, b: number, text: string) {
   const d = SHAPE[b], n = el.querySelector('.num') as HTMLElement; el.querySelectorAll('.burst .lay path').forEach((p) => p.setAttribute('d', d));
-  (el.querySelector('.burst .fr') as SVGPathElement).setAttribute('transform', 'translate(7.5 6) scale(.925)'); (el.querySelector('.burst .f2') as SVGPathElement).setAttribute('transform', 'translate(7.5 11) scale(.925)'); (el.querySelector('.burst .in') as SVGPathElement).setAttribute('transform', 'translate(29 25) scale(.72)');
   n.textContent = text; n.dataset.t = text; n.style.setProperty('--ns', text === '再来' ? '64px' : text.length > 1 ? '76px' : ['112px', '126px', '140px'][b]); hit(n); hit(el.querySelector('.burst'));
 }
 /** 喊第 beat 声（0、1、2） */
@@ -190,7 +201,7 @@ export type PanelActs = Record<string, (el: HTMLElement) => void>;
 let cur: HTMLDivElement | null = null;
 const panelKey = (e: KeyboardEvent) => {
   const el = cur; if (!el) return; const d = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-  if (d) { const b = el.querySelectorAll<HTMLElement>('.pick,.cards button,button.opt')[+d[1] - 1]; if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) b.click(); }
+  if (d) { const b = el.querySelectorAll<HTMLElement>('.pick,.cards button,button.opt,.ask button')[+d[1] - 1]; if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) b.click(); }
   else if (e.code === 'Enter' || e.code === 'NumpadEnter') { const f = document.activeElement as HTMLElement | null, b = f && f.tagName === 'BUTTON' && el.contains(f) ? f : el.querySelector<HTMLElement>('.row button:not(.alt):not(.on):not(:disabled)'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) b.click(); }
 };
 export function openPanel(id: string, title: string, html: string, acts: PanelActs, kind: 'leaf' | 'water' | 'fine' = 'leaf') {
@@ -211,8 +222,10 @@ export function closePanel() { removeEventListener('keydown', panelKey, true); c
 export const option = (a: string, no: number, text: string) => `<button class="opt" data-a="${a}"><kbd>${no}</kbd>${text}</button>`;
 /** 结算页：全队头像（拿到光之叶的亮起来）+ 做成的三件事 */
 export function finale(say: string, squad: CharId[], lit: CharId[], done: [string, string][], small: string, mark: 'leaf' | 'badge' = 'leaf') {
-  const col = ['#ffc838', '#2f7a40', '#e8512b', '#7fb24a'];
-  return `<div class="fin"><div class="rain">${Array.from({ length: 16 }, (_, i) => `<i style="left:${i % 2 ? 86 + ((i * 7) % 11) : (i * 7) % 11}%;background:${col[i % 4]};--x:${((i * 53) % 24) - 12}px;--r:${(i % 2 ? -1 : 1) * (160 + i * 20)}deg;animation-delay:${(0.4 + i * 0.16).toFixed(2)}s"></i>`).join('')}</div>`
+  const col = ['#ffc838', '#2f7a40', '#e8512b', '#7fb24a', '#1f8699', '#f08ab4'];
+  // 彩纸：近的大、远的小，从横幅两头喷出来，落到面板外面
+  const bit = (i: number) => { const L = i % 2 ? -1 : 1, z = i % 3, x = L * (((i * 97) % 250) - 190), y = -120 + ((i * 61) % 430), k = [1.25, 0.9, 0.62][z]; return `<i class="z${z}${i % 4 === 3 ? ' sq' : ''}${Math.abs(x) > 60 && x * L < 0 && i % 3 !== 1 ? ' st' : ''}" style="background:${col[i % 6]};--x:${x}px;--y:${y}px;--s:${k};--r:${L * (140 + i * 37)}deg;animation-delay:${(0.25 + (i % 7) * 0.05).toFixed(2)}s"></i>`; };
+  return `<div class="fin"><div class="rain l">${Array.from({ length: 34 }, (_, i) => bit(i * 2)).join('')}</div><div class="rain r">${Array.from({ length: 34 }, (_, i) => bit(i * 2 + 1)).join('')}</div>`
     + `<p class="q">${say}</p><div class="five${squad.length > 5 ? ' n' + squad.length : ''}">${squad.map((id, i) => `<div style="--i:${i}" class="${lit.includes(id) ? 'lit' : ''}">${lit.includes(id) ? (mark === 'badge' ? `<i class="lf bg">${ico('gear')}</i>` : '<i class="lf"></i>') : ''}${ava(id)}${CHARS[id].name}</div>`).join('')}</div>`
     + `<div class="bdg">${done.map(([p, n], i) => `<div style="--i:${i};--a:${[-3, 2, -2][i % 3]}deg">${pic(p)}${n}</div>`).join('')}</div><p class="sm">${small}</p></div>`;
 }

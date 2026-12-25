@@ -2,7 +2,7 @@
 // 实验一：船怎样坐才稳（只比左右两边谁重）。实验二：灯怎样照得更远（灯和位置不变，只换灯后面的东西）。
 import type { Ch3Play } from './chapter3_play';
 import { CHARS, type CharId } from '../data/characters';
-import { quiz } from '../ui2/chapter_ui';
+import { quiz, DEFS } from '../ui2/chapter_ui';
 import { avaUrl } from '../ui2/ui2';
 
 /** 船尾看过去的小船模型：左右小人越重越往哪边歪 */
@@ -28,10 +28,10 @@ const BEAM_SEE = ['光往四处散开，只照到最近的木牌。', '光被挡
 /** 光怎么走：什么都不放 = 往四面八方散开；平镜子 = 往后跑的光挡回来，前面亮一些，可还是散的；反光碗 = 收成和碗一样宽、不散开的一束 */
 export function beamSvg(i: number, w = 300) {
   const n = [1, 2, 3][i], rays = (list: number[], len: number) => list.map((g) => { const a = (g * Math.PI) / 180; return `M${46 + Math.cos(a) * 13} ${48 + Math.sin(a) * 13}L${46 + Math.cos(a) * len} ${48 + Math.sin(a) * len}`; }).join('');
-  const art = i === 0 ? `<circle cx="46" cy="48" r="44" fill="#ffe08a" opacity=".28"/><path d="${rays([0, 45, 90, 135, 180, 225, 270, 315], 40)}" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/>`
-    : i === 1 ? `<path d="M46 48L178 4V92Z" fill="#ffe08a" opacity=".34"/><path d="${rays([-17, -6, 6, 17], 128)}" stroke="#ffe08a" stroke-width="2.500" stroke-linecap="round" opacity=".8"/><rect x="24" y="20" width="6" height="56" rx="2" fill="#cfe6ee"/>`
-      : '<rect x="42" y="22" width="206" height="52" fill="#ffe08a" opacity=".62"/><path d="M50 30H244M50 48H244M50 66H244" stroke="#fff4c0" stroke-width="2.500" stroke-linecap="round"/><path d="M46 14Q8 48 46 82" fill="none" stroke="#cfe6ee" stroke-width="7" stroke-linecap="round"/>';
-  return `<svg viewBox="0 0 260 112" width="${w}"><rect width="260" height="112" rx="8" fill="#1c2f4c"/>${art}<circle cx="46" cy="48" r="8" fill="#fff4c0"/>${[84, 156, 228].map((x, k) => `<rect x="${x}" y="33" width="11" height="30" rx="2" fill="${k < n ? '#ffe9a0' : '#5b6d86'}" stroke="${k < n ? '#fff' : 'none'}" stroke-width="2"/><text x="${x + 5}" y="104" font-size="15" text-anchor="middle" fill="#dfe8f4">${['近', '中', '远'][k]}</text>`).join('')}</svg>`;
+  const art = i === 0 ? `<circle class="nf" cx="46" cy="48" r="44" fill="#ffe08a" opacity=".28"/><circle class="nf" cx="46" cy="48" r="28" fill="#ffe9a4" opacity=".35"/><path class="nf" d="${rays([0, 45, 90, 135, 180, 225, 270, 315], 40)}" stroke="#ffe08a" stroke-width="3" stroke-linecap="round"/>`
+    : i === 1 ? `<path class="nf" d="M46 48L184 6V90Z" fill="url(#bem)" opacity=".5"/><path class="nf" d="${rays([-17, -6, 6, 17], 128)}" stroke="#ffe08a" stroke-width="2.500" stroke-linecap="round" opacity=".8"/><rect x="24" y="20" width="6" height="56" rx="2" fill="#cfe6ee"/>`
+      : '<path class="nf" d="M34 20H252V76H34Q22 48 34 20z" fill="url(#bem)" opacity=".34"/><path class="nf" d="M32 27H252V69H32Q24 48 32 27z" fill="url(#bem)" opacity=".62"/><path class="nf" d="M52 34H236M56 48H246M52 62H236" stroke="#fffbe6" stroke-width="2.500" stroke-linecap="round" opacity=".8"/><path d="M46 14Q8 48 46 82" fill="none" stroke="#cfe6ee" stroke-width="7" stroke-linecap="round"/>';
+  return `<svg viewBox="0 0 260 112" width="${w}">${DEFS}<rect width="260" height="112" rx="8" fill="#1c2f4c"/>${art}<circle cx="46" cy="48" r="8" fill="#fff4c0"/>${[84, 156, 228].map((x, k) => `<rect x="${x}" y="33" width="11" height="30" rx="2" fill="${k < n ? '#ffe9a0' : '#5b6d86'}" stroke="${k < n ? '#fff' : 'none'}" stroke-width="2"/><text x="${x + 5}" y="104" font-size="15" text-anchor="middle" fill="#dfe8f4">${['近', '中', '远'][k]}</text>`).join('')}</svg>`;
 }
 
 /** 猜之前看的图：四个小人从重到轻；一盏灯和三块还没亮的木牌 */

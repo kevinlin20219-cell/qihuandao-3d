@@ -221,7 +221,7 @@ async function boot() {
   // v58：对话泡跟着说话人（头顶上方的屏幕坐标；人不在画面里或被藏起来时返回 null）
   ui.anchor = (who) => {
     const a = game.actors[who]; if (!a || !a.root.visible) return null;
-    const p = a.pos.clone(); p.y += a.def.height + 0.8; p.project(camera); // 放在名字牌上面
+    const p = a.headTop(a.pos.clone()); p.y += 0.8; p.project(camera); // 放在名字牌上面
     if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) return null;
     return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight };
   };
@@ -601,8 +601,8 @@ async function boot() {
   });
   // 0310：帧率上限（用户 11-08：笔记本发烫）。高刷屏上不限帧会跑到 120/144 帧，默认限 60；省电 30。localStorage qhd_fpscap
   { const row = document.createElement('div'); row.className = 'row'; row.style.cssText = 'align-items:center;gap:6px;margin-top:8px;font-size:14px';
-    row.innerHTML = '<span style="margin-right:4px">帧率</span>'; $('windRow').after(row);
-    const opts: [number, string][] = [[30, '省电 30'], [60, '60'], [0, '不限']];
+    row.innerHTML = '<span style="margin-right:4px">画面</span>'; $('windRow').after(row);
+    const opts: [number, string][] = [[30, '省电'], [60, '流畅'], [0, '最流畅']];
     const btns = opts.map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px';
       b.onclick = () => { fpsCap = v; try { localStorage.setItem('qhd_fpscap', String(v)); } catch { /* */ } paint(); }; row.appendChild(b); return [v, b] as const; });
     const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); }

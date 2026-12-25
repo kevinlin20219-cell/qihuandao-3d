@@ -1,7 +1,7 @@
 // W5：实验一（水往哪边流）→ 上下排水阀。第一轮只练「一起转」；第二轮要先选水往哪里去：水位尺只有上面看得见，转盘只有下面够得着。
 import * as THREE from 'three';
 import type { Task } from '../ui2/ui2';
-import { seen } from '../ui2/chapter_ui';
+import { seen, DEFS, vessel } from '../ui2/chapter_ui';
 import type { CharId } from '../data/characters';
 import type { Ch4Play } from './chapter4_play';
 import { DIAL, GAUGE, PONDS, TABLE1, UP_Y, VALVE_D, VALVE_D_ST, VALVE_U, VALVE_U_ST, WATER, type XZ } from './ch4_layout';
@@ -31,8 +31,8 @@ export class Valves implements Part {
   private ready() { const P = this.P; return P.manned('tangtuan') && LOW.every((id) => P.manned(id)); }
   private gaugePanel(pick = -1) {
     const P = this.P, X = [66, 190, 314], W = [22, 56, 104], Y = (h: number) => 196 - h * 176, G = Y(0.34), B = [Y(0.72), G, Y(0) + 8], T = [Y(0.72) - 46, G - 62, G]; this.seen = true; P.progress(); // 水塔架高、水池在地面上、地下水池在地面下
-    const box = PONDS.map((n, i) => { const x = X[i] - W[i] / 2, y = Y(LEVELS[i]); return `<rect x="${x}" y="${y}" width="${W[i]}" height="${B[i] - y}" fill="#6fb6d6"/><path d="M${x} ${y}h${W[i]}" stroke="#14586a" stroke-width="4"/><path d="M${x} ${T[i]}V${B[i]}H${x + W[i]}V${T[i]}" fill="none" stroke="#4a5a60" stroke-width="3.500"/>${i === 0 ? `<path d="M${x + 1} ${B[0] + 2}L${x - 7} ${G}M${x + W[0] - 1} ${B[0] + 2}L${x + W[0] + 7} ${G}M${x - 3} ${(B[0] + G) / 2}h${W[0] + 6}" stroke="#8a5526" stroke-width="4"/>` : ''}`; }).join('');
-    P.panel('水位尺', `<p class="q">${pick < 0 ? '哪个地方的水面最低？' : pick === 2 ? '对！水会往最低的地方流' : '再看看，还有更低的'}</p><div class="fig"><svg viewBox="0 0 380 214"><path d="M0 ${G}H262V214H0z" fill="#e3cfa2"/><path d="M366 ${G}H380V214H366z" fill="#e3cfa2"/><path d="M262 ${B[2]}H366V214H262z" fill="#e3cfa2"/><path d="M0 ${G}H262M366 ${G}H380" stroke="#7fa65a" stroke-width="6"/>${box}<path d="M6 ${Y(HERE)}H374" stroke="#2f7a40" stroke-width="4" stroke-dasharray="9 6"/></svg></div>`
+    const box = PONDS.map((n, i) => { const x = X[i] - W[i] / 2, y = Y(LEVELS[i]); return `<rect class="nf" x="${x}" y="${T[i]}" width="${W[i]}" height="${B[i] - T[i]}" fill="#eef7f6"/><rect class="nf" x="${x}" y="${y}" width="${W[i]}" height="${B[i] - y}" fill="url(#wtr)"/><path class="nf" d="M${x} ${y}h${W[i]}" stroke="#14586a" stroke-width="4"/>${vessel(`M${x} ${T[i]}V${B[i]}H${x + W[i]}V${T[i]}`)}${i === 0 ? `<path d="M${x + 1} ${B[0] + 2}L${x - 7} ${G}M${x + W[0] - 1} ${B[0] + 2}L${x + W[0] + 7} ${G}M${x - 3} ${(B[0] + G) / 2}h${W[0] + 6}" stroke="#8a5526" stroke-width="4"/>` : ''}`; }).join('');
+    P.panel('水位尺', `<p class="q">${pick < 0 ? '哪个地方的水面最低？' : pick === 2 ? '对！水会往最低的地方流' : '再看看，还有更低的'}</p><div class="fig"><svg viewBox="0 0 380 214">${DEFS}<path d="M0 ${G}H262V${B[2]}H366V${G}H380V214H0z" fill="#e3cfa2"/><path d="M0 ${G}H262M366 ${G}H380" stroke="#7fa65a" stroke-width="6"/>${box}<path d="M6 ${Y(HERE)}H374" stroke="#2f7a40" stroke-width="4" stroke-dasharray="9 6"/></svg></div>`
       + `<div class="cards tx">${PONDS.map((n, i) => `<button data-a="a${i}" class="${pick === i ? 'on' : ''}"><kbd class="kn">${i + 1}</kbd>${n}</button>`).join('')}</div>${seen('绿线是温室里的水面。比谁的水面低，不比谁的水多。')}<div class="row end"><button data-a="close" class="${pick === 2 ? '' : 'alt'}">${pick === 2 ? '去转转盘' : '先不看了'}</button></div>`, { ...Object.fromEntries(PONDS.map((_, i) => ['a' + i, () => { if (i !== 2) P.err(); this.gaugePanel(i); }])), close: () => P.closePanel() }, 'water');
   }
   e() {
@@ -82,5 +82,5 @@ export class Valves implements Part {
     const du = P.dist(VALVE_U), dg = P.dist(GAUGE), dd = P.dist(VALVE_D), dl = P.dist(DIAL), m = Math.min(du, dg, dd, dl);
     if (m <= 2.3 && !P.posts.has(w)) k.push(['E', m === du ? (w === 'tangtuan' ? '抓住阀门' : '看看阀门') : m === dg ? '看水位尺' : m === dd ? (LOW.includes(w) ? '抓住阀门' : '看看阀门') : s.round ? '转转盘' : '看看转盘']); if (w === 'hanhan') k.push(['F', '喊口令']);
   }
-  other(t: Team) { const P = this.P; if (P.s.stage !== 'valves') return null; if (t === 'up') return P.manned('tangtuan') ? '汤团抓着阀门' : '阀门还没人抓'; const n = LOW.filter((id) => P.manned(id)).length; return P.s.round ? `转盘指着${PONDS[P.s.pond]}` : n === 2 ? '两个人都抓住阀门了' : n ? '还差一个人抓阀门' : '阀门那里还没有人'; }
+  other(t: Team) { const P = this.P; if (P.s.stage !== 'valves') return null; if (t === 'up') return P.manned('tangtuan') ? '汤团抓着阀门' : '阀门还没人抓'; const n = LOW.filter((id) => P.manned(id)).length; return P.s.round ? `转盘指着${PONDS[P.s.pond]}` : n === 2 ? '都抓住阀门了' : n ? '还差一个人抓阀门' : '阀门那里还没有人'; }
 }

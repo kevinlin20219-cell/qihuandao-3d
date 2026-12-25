@@ -2,6 +2,7 @@
 // 不挡主线：不做也能通关。剧情依据：大纲 v0.2 第四章「探索」、Codex 关卡稿第四章「探索与收尾」。
 import * as THREE from 'three';
 import { addPic, pic, type Task } from '../ui2/ui2';
+import { seen, phrases } from '../ui2/chapter_ui';
 import type { CharId } from '../data/characters';
 import type { Ch4Play } from './chapter4_play';
 import { FLOWERS, NURSERY, OUT, SIX, UP_Y, type XZ } from './ch4_layout';
@@ -96,7 +97,7 @@ export class Side4 {
     const P = this.P, s = this.s, i = s.found.find((x) => !s.filed.includes(x)); P.progress();
     if (i === undefined) { P.closePanel(); const n = 6 - s.filed.length; if (n) P.now('youyou', s.filed.length ? '还有空罐子呢，再到处找找！' : '六只空罐子，等着六颗不一样的种子。', 2.8); else P.now('youyou', '六颗都认全了！它们都会去旅行。', 2.4); return; }
     const S = SEEDS[i]; P.g.ui.clearLines(); if (!msg) { P.sfx('page'); P.now('youyou', `这是${S.name}的种子！`, 2); }
-    P.panel(`种子图书馆 · ${s.filed.length + 1}/6 ${S.name}`, `<p class="q">${msg || '它怎么去远方旅行？'}</p><div class="fig big">${seedSvg(i)}</div><p class="seen">${S.look}</p><div class="cards" style="grid-template-columns:repeat(4,1fr)">${WAYS.map((t, k) => `<button data-a="w${k}"><kbd class="kn">${k + 1}</kbd><svg viewBox="0 0 100 86">${WAY_ART[k]}</svg><span>${t}</span></button>`).join('')}</div><div class="row end"><button class="alt" data-a="close">等一下再说</button></div>`, { close: () => P.closePanel(), ...Object.fromEntries(WAYS.map((_, k) => ['w' + k, () => {
+    P.panel(`种子图书馆 · ${s.filed.length + 1}/6 ${S.name}`, `<p class="q">${msg || '它怎么去远方旅行？'}</p><div class="fig ask sd">${seedSvg(i)}</div>${seen(S.look)}<div class="cards" style="grid-template-columns:repeat(4,1fr)">${WAYS.map((t, k) => `<button data-a="w${k}"><kbd class="kn">${k + 1}</kbd><svg viewBox="0 0 100 86">${WAY_ART[k]}</svg><span>${t}</span></button>`).join('')}</div><div class="row end"><button class="alt" data-a="close">等一下再说</button></div>`, { close: () => P.closePanel(), ...Object.fromEntries(WAYS.map((_, k) => ['w' + k, () => {
       if (k !== S.way) { P.sfx('soft'); this.library(['它没有翅膀，也没有小伞。', '它掉进水里，就沉下去了。', '动物不吃它，也钩不住毛。', '它不会自己裂开。'][k] + '再想想！'); return; }
       s.filed.push(i); P.save(); P.sfx('right'); P.closePanel(); P.now('youyou', S.tell, 2.8); P.g.ui.toast(`种子图书馆：${s.filed.length} 颗，一共 6 颗`, 2.2);
       if (s.filed.length === 6) { this.petalT = 0; P.sfx('win'); P.then('youyou', '集齐了！种在营地里，会开满花的。', 2.8); P.then('beibei', '好多花瓣……架子后面有东西在闪！', 2.6); this.all(); }
@@ -177,7 +178,7 @@ export class Side4 {
   free(): boolean { if (!this.s.can || this.off || this.hold || this.P.busy) return false; this.water(-1); return true; }
   q(): boolean { const P = this.P; if (this.off || this.hold) return this.hold; if (this.s.can && this.plant() >= 0) { this.s.mode = (this.s.mode + 1) % 3; P.save(); P.sfx('tick'); P.g.ui.toast(`喷水壶：${MODES[this.s.mode]}`, 1.2); return true; } return false; }
   keys(k: [string, string][]) {
-    const P = this.P, R = this.run; if (this.off) return; if (R) { if (R.phase === 'up') k.push(['E', '滑下去']); else if (R.phase !== 'flop' && R.phase !== 'down') k.push(['F', '挠花']); return; }
+    const P = this.P, R = this.run; if (this.off) return; if (R) { if (R.phase !== 'up') k.length = 0; /* 站在花上不能走，只留 F */ if (R.phase === 'up') k.push(['E', '滑下去']); else if (R.phase !== 'flop' && R.phase !== 'down') k.push(['F', '挠花']); return; }
     const p = this.plant(); if (p >= 0) { if (this.s.can) k.push(['Q', `换成${MODES[(this.s.mode + 1) % 3]}`], ['E', `用${MODES[this.s.mode]}浇水`]); else k.push(['E', '看看花']); return; }
     if (P.past('valves') && this.below && P.dist(LIB) < 1.9) k.push(['E', '种子图书馆']);
     else if (P.local().y > 2 && P.dist(LEVER) < 1.4 && !this.s.shards.includes(2) && !P.posts.has(P.g.active)) k.push(['E', '拉住杆子']);
@@ -242,7 +243,7 @@ export class Side4 {
   restore() { const s = this.s; if (this.late) this.grow = s.seen.includes('tri') ? 1 : 0; this.plants.forEach((p, i) => { p.k = s.fed.includes(i) ? 1 : 0; }); if (s.shards.includes(2)) this.doorK = 1; this.run = null; }
   /** 笔记第 3 页用 */
   html() {
-    const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${tip}</div></div></div>`;
+    const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${phrases(tip)}</div></div></div>`;
     return row('jar', '种子图书馆', s.filed.length, 6, s.filed.length === 6 ? '六颗都认全了！' : s.found.length === 6 ? '都带到种子库的罐子那里。' : '上面有 3 颗，下面有 3 颗。') + row('can', '喷水壶', s.fed.length, 6, s.fed.length === 6 ? '六处都开花了！' : s.can ? '小苗、花盆、高花篮，要用不同的水。' : '水退了一些，花圃边上能找到壶。')
       + row('gem', '岛之碎片', n.length, 4, !n.includes(0) ? '苗床边上有一块。' : !n.includes(1) ? '种子图书馆集齐了，会出现一块。' : !n.includes(2) ? '一个人拉杆子，另一个人去铁门。' : !n.includes(3) ? '最高的那块，在穹顶下面。' : '四块都齐了！') + row('bounce', '穹顶三连弹', s.triple ? 1 : 0, 1, s.triple ? '弹到瞭望台了！' : '叫醒机器人以后，再来找三朵花。');
   }
