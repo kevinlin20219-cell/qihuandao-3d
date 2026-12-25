@@ -19,6 +19,7 @@ import { Ch2World } from './ch2_world';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildRescueKit, type Ch2RescueKit, BRACE, LEVER, SENSE_EAST, SEG_END_X, SEGMENTS, STONE_Z, STONE_TOPS } from './chapter2_rescue_kit';
 import { CH2_SPAWN, CH2_WATER_Y, CH2_WALK } from './chapter2_shell';
+import { paintOver } from './ch2_envfix';
 /** 0413 地面混合图对应的可走区（局部 x0,x1,z0,z1） */
 
 export type Ch2Stage = 'tracks' | 'spotted' | 'reunited' | 'raft' | 'turtle' | 'done';
@@ -390,6 +391,7 @@ export class Ch2Play {
       { const done = new Set<THREE.Material>(); sluiceM.traverse((c) => { const m = c as THREE.Mesh, t = m.isMesh ? m.material as THREE.MeshStandardMaterial : null; if (t && !done.has(t) && t.name === 'aged_oak_neutral') { done.add(t); t.color.multiply(new THREE.Color(0.80, 0.60, 0.46)); } }); // 导柱、绞盘棚原来灰扑扑，压到和闸门同一个棕
         const bd = this.mesh(new THREE.BoxGeometry(7.5, 2.45, 0.05), this.std(0x4a2e1c)); bd.position.set(0, 0.36, -0.12); bd.name = 'ch2_gate_back'; sluiceM.add(bd);
         const sill = this.mesh(new THREE.BoxGeometry(7.6, 0.45, 0.16), this.std(0x3f2a1b)); sill.position.set(0, -0.62, 0.28); sill.castShadow = true; sluiceM.add(sill); } // 闸板背后垫一块深色板：板缝不再透出后面的亮水
+      { const seen = new Set<THREE.Material>(); sluiceM.traverse((c) => { const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!m || seen.has(m)) return; seen.add(m); if (/^tripo|mineral_stone|moss/.test(m.name)) paintOver(m, .62, /mineral_stone/.test(m.name) ? [.60, .55, .46] : [1, 1, 1]); else if (m.name === 'aged_oak_neutral') paintOver(m, .45); if (m.normalScale) m.normalScale.multiplyScalar(.6); }); } // 闸门的照片质感压掉一半，和手绘木屋统一
       sluiceM.position.set(0, 0, -24); sluiceM.name = 'ch2_art_sluice'; this.root.add(sluiceM); }
     // 浮木：挂到灰盒圆柱上（圆柱长轴是本地 y，模型长轴是 x）
     for (const m of MATS) if ((m.kind === 'dry' && dryM) || (m.kind === 'soaked' && soakM)) {
@@ -398,7 +400,7 @@ export class Ch2Play {
     // 木筏：模型筏心放到灰盒筏心，座位用模型自己的 MK_ch2_seat_*（0403 问的：程序侧按最终椅位节点对齐）
     if (raftM) {
       prep(raftM); const box = new THREE.Box3().setFromObject(raftM), c = box.getCenter(new THREE.Vector3());
-      raftM.position.set(-c.x, -0.32 - box.min.y, -c.z); this.rollCanopy(raftM, box.min.y); skin(this.raftMesh, raftM); // 12-19 美术评审：原来 -0.2 圆木整个端面露在水上，浮得太高；再沉 12 cm（座位在模型里，人跟着一起下）
+      raftM.position.set(-c.x, -0.43 - box.min.y, -c.z); this.rollCanopy(raftM, box.min.y - 0.11); skin(this.raftMesh, raftM); // 12-19 美术评审：原来 -0.2 圆木整个端面露在水上，浮得太高；再沉 12 cm（座位在模型里，人跟着一起下）
       // 大桨和筏身共用一张贴图，桨那块偏白发黄像塑料：桨单独复制一份材质，乘一个暖棕色
       { let oarMat: THREE.MeshStandardMaterial | null = null; raftM.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh || !/^VIS_oar_0/.test(m.parent?.name ?? '')) return;
         if (!oarMat) { oarMat = (m.material as THREE.MeshStandardMaterial).clone(); oarMat.color.setRGB(0.85, 0.72, 0.55); this.artTexMats.push(oarMat); } m.material = oarMat; }); }
@@ -595,7 +597,7 @@ export class Ch2Play {
   private feet: THREE.InstancedMesh | null = null; private feetM = new THREE.Matrix4();
   private updateFeet() {
     if (!this.world?.ready) return;
-    if (!this.feet) { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vU; void main(){ float r = dot(vU, vU); if (r > 1.) discard; gl_FragColor = vec4(.035, .040, .055, .90 * (1. - r) * (1. - r) * (1. - .35 * r)); }' }); this.mats.push(m); this.feet = new THREE.InstancedMesh(g, m, 5); this.feet.name = 'ch2_feet_shadow'; this.feet.frustumCulled = false; this.feet.renderOrder = 6; this.root.add(this.feet); }
+    if (!this.feet) { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vU; void main(){ float r = dot(vU, vU); if (r > 1.) discard; gl_FragColor = vec4(.062, .040, .024, .96 * (1. - r) * (1. - r) * (1. - .35 * r)); }' }); this.mats.push(m); this.feet = new THREE.InstancedMesh(g, m, 5); this.feet.name = 'ch2_feet_shadow'; this.feet.frustumCulled = false; this.feet.renderOrder = 6; this.root.add(this.feet); }
     let n = 0; const O = this.g.ch2!.world(0, 0, 0); if (!this.raft) for (const a of Object.values(this.g.actors)) { if (n >= 5 || !a.grounded) continue; this.feetM.makeRotationY(a.yaw).scale(new THREE.Vector3(.86, 1, .70)).setPosition(a.pos.x - O.x, a.pos.y - O.y + .02, a.pos.z - O.z); this.feet.setMatrixAt(n++, this.feetM); }
     this.feet.count = n; this.feet.visible = n > 0; this.feet.instanceMatrix.needsUpdate = true;
   }
