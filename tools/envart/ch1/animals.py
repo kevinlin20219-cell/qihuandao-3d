@@ -87,8 +87,8 @@ def paint(k):
   for s in(1,-1):
     P=[];C=[];B_=[];Wg=[]; M=9
     for j in range(M+1):
-      t=j/M; x=.030+.205*t; z0=.034-.030*t**1.6+.012*np.sin(t*3.1); ch=.112*(1-.84*t**1.7)*(1+(.16 if j%2 else -.04)*(t>.12)); y=.130+.020*np.sin(t*2.8)
-      for q,(dz,dy) in enumerate(((0,-.004),(.36,.012),(1.,-.012))): P.append([s*x,y+dy,z0-ch*dz-.016*t*dz*3-.034*t*t]); C.append(mix(np.array([wing*(1.25 if q<1 else 1.)]),wing*.80,np.array([(q==2)*.8+.2*t]))[0] if q!=1 else wing*1.18); w=np.clip((x-.095)/.045,0,1); bn=(4,5) if s>0 else (6,7); B_.append([bn[0],bn[1],0,0]); Wg.append([255-int(w*255),int(w*255),0,0])
+      t=j/M; x=.030+.205*t; z0=.034-.030*t**1.6+.012*np.sin(t*3.1); ch=.112*(1-.84*t**1.7)*(1+(.16 if j%2 else -.04)*(t>.12)); y=.130+.032*np.sin(t*2.8)
+      for q,(dz,dy) in enumerate(((0,-.006),(.36,.018),(1.,-.020))): P.append([s*x,y+dy,z0-ch*dz-.016*t*dz*3-.034*t*t]); C.append(mix(np.array([wing*(1.25 if q<1 else 1.)]),wing*.80,np.array([(q==2)*.8+.2*t]))[0] if q!=1 else wing*1.18); w=np.clip((x-.095)/.045,0,1); bn=(4,5) if s>0 else (6,7); B_.append([bn[0],bn[1],0,0]); Wg.append([255-int(w*255),int(w*255),0,0])
     I=[]
     for j in range(M):
       for q in(0,1): a=j*3+q; I+=[[a,a+3,a+1],[a+1,a+3,a+4]]

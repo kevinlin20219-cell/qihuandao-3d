@@ -91,8 +91,8 @@ def elder(seed,far=False):
   for q,br in(((0,10.6,0),2.6),((1.4,9.6,-1.1),2.3),((-1.3,9.4,1.2),2.3)): blobs.append((np.array(q)+lean,br))
   if not far:
     crotch(b,bones,600)
-    for k in range(17):
-      g_=(0,0,0,1,1,2)[k%6]; a=(.5,2.7,4.5)[g_]+r.normal(0,.34); d=np.array([np.cos(a),0,np.sin(a)]); y=(3.75,4.75,4.25)[g_]+r.normal(0,.42); z=r.uniform(.42,.78); card(b,ax_(y)+d*(rad_(y)+.06)+[0,y,0],nz(d+[0,.28,0]+r.normal(0,.16,3)),nz(np.array([r.normal(0,.3),1.,r.normal(0,.3)])),z,z,BU[0],nz(d+[0,.6,0]),[r.uniform(.46,.66),.05,r.random(),1],.07)
+    for k in range(24):   # 一条常春藤从树杈绕着树干斜斜挂下来，越往下越细，正好压住接缝
+      t=k/23; a=.4+6.6*t+r.normal(0,.10); d=np.array([np.cos(a),0,np.sin(a)]); y=5.15-1.15*t-1.5*max(0,t-.72)/.28+r.normal(0,.10); z=(.66-.34*t)*r.uniform(.85,1.2); card(b,ax_(y)+d*(rad_(y)+.05)+[0,y,0],nz(d+[0,.22,0]+r.normal(0,.12,3)),nz(np.array([r.normal(0,.3),1.,r.normal(0,.3)])),z,z,BU[0],nz(d+[0,.6,0]),[r.uniform(.46,.66),.05,r.random(),1],.07)
   crown(b,blobs,1.35 if far else 7.0,OA,4.7 if far else 2.0,np.array([0,8.2,0])+lean,6.6,4.8,13.,r,flat=.72,bend=.2,wind=.45)
   if not far:
     for k in range(16):
@@ -218,7 +218,7 @@ def hydrangea(seed):
   v=fib(110); f=ConvexHull(v).simplices; w_=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); q_=(w_*v[f].mean(1)).sum(1)<0; f=np.where(q_[:,None],f[:,::-1],f); u0,v0,u1,v1=HYDR
   for k in range(9):
     a=k*2.4+.4; e=.35+.55*((k*5)%9)/9; d=nz(np.array([np.cos(a)*np.cos(e),np.sin(e)+.15,np.sin(a)*np.cos(e)])); c=np.array([0,.30,0])+d*[.74,.62,.74]; s=r.uniform(.15,.20); ax=nz(np.cross(d,[.2,.3,1.])); ay=np.cross(d,ax); lb=(v@fib(15,k*.9).T).max(1); lb=np.clip((lb-.86)/.13,0,1); lb=lb*lb*(3-2*lb); P=c+v*(s*(.92+.17*lb))[:,None]*[1,.92,1]   # 球面捏出一团团鼓包，凹处压暗
-    th_=np.arccos(np.clip(v@d,-1,1)); q_=np.minimum(np.sin(th_/2)/np.sin(1.08),1)/np.maximum(np.sin(th_),1e-4); U=np.stack([(u0+u1)/2+(v@ax)*q_*(u1-u0)*.47,(v0+v1)/2+(v@ay)*q_*(v1-v0)*.47],1); b.add(P,nz(v*.8+d*.3+[0,.25,0]),U,np.stack([np.clip((.70+.36*(v@d)+.12*v[:,1])*(.66+.40*lb),.25,1.),np.full(len(v),.30),np.full(len(v),r.random()),np.full(len(v),.7)],1),f)
+    th_=np.arccos(np.clip(v@d,-1,1)); q_=np.sin(np.minimum(th_,np.pi-th_)/2)/np.sin(np.pi/4)/np.maximum(np.sin(th_),1e-3); U=np.stack([(u0+u1)/2+(v@ax)*q_*(u1-u0)*.41,(v0+v1)/2+(v@ay)*q_*(v1-v0)*.41],1); b.add(P,nz(v*.8+d*.3+[0,.25,0]),U,np.stack([np.clip((.70+.36*(v@d)+.12*v[:,1])*(.66+.40*lb),.25,1.),np.full(len(v),.30),np.full(len(v),r.random()),np.full(len(v),.7)],1),f)
   return b.out()
 def bloomf(seed,uv,h,s,n,rad=.2):
   """小花丛，花头朝上略偏"""
