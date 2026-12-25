@@ -53,10 +53,10 @@ export class Boat implements Part {
       { ...Object.fromEntries(CREW.map((id) => ['p_' + id, () => { this.pick = id; this.seatPanel(); }])), ...Object.fromEntries(SEATS.map((k) => ['s_' + k, () => this.sit(k)])), close: () => P.closePanel(), go: () => { if (Math.abs(this.tilt()) > TILT_OK) { P.err(); this.seatPanel('这样出发会翻的。左右两边差不多重，船才稳。'); } else this.board(); } });
   }
   private sit(k: Seat) {
-    const s = this.P.s.seats, id = this.pick; if (!id) return; const old = SEATS.find((q) => s[q] === id), out = s[k]; if (old) delete s[old]; if (out && out !== id && old) s[old] = out; s[k] = id; this.pick = null; this.P.save(); this.rollTo = Math.max(-0.35, Math.min(0.35, this.tilt() * 0.017)); this.seatPanel();
+    const s = this.P.s.seats, id = this.pick; if (!id) return; const old = SEATS.find((q) => s[q] === id), out = s[k]; if (old) delete s[old]; if (out && out !== id && old) s[old] = out; s[k] = id; this.pick = null; this.P.sfx('wood'); this.P.save(); this.rollTo = Math.max(-0.35, Math.min(0.35, this.tilt() * 0.017)); this.seatPanel();
   }
   board() {
-    const P = this.P; P.closePanel(); P.goto('cross'); this.rollTo = 0; P.setSquad(CREW, 'hanhan'); this.riding = { d: 0, u: 0, v: 0, k: 0, phase: 'row', t: 0, beat: 0, bump: 0, told: false }; if (P.cam) { P.cam.dist = 6.4; P.cam.pitch = 0.36; } this.c.idle = 9;
+    const P = this.P; P.closePanel(); P.goto('cross'); P.sfx('oar'); this.rollTo = 0; P.setSquad(CREW, 'hanhan'); this.riding = { d: 0, u: 0, v: 0, k: 0, phase: 'row', t: 0, beat: 0, bump: 0, told: false }; if (P.cam) { P.cam.dist = 6.4; P.cam.pitch = 0.36; } this.c.idle = 9;
     P.now('hanhan', '大家都坐好了吗？准备好了再走。', 2.4); P.then('paipai', '准备好了！', 1.6); P.then('jiaxun', '大鱼就在这片湖里。我看着路线，听涵涵的口令一起停桨！', 3.4); P.then('oudi', '你们先过去，我们坐下一趟！', 2.2);
   }
   // ---------- 划船 ----------
@@ -67,17 +67,17 @@ export class Boat implements Part {
     if (R.phase === 'push') { want = -2.4; if (R.t > 1.8) this.phase('row'); }
     else if (R.phase === 'wait') { want = 0; if (row && R.t > 0.9) P.then('hanhan', '再等等，它还没游开。', 1.8, 'wait_' + R.k); if (R.t > (F.circle ? 5 : 2.6)) { R.k++; this.phase('row'); P.progress(); P.now('hanhan', '划！', 1.2); } }
     if (R.bump > 0) { R.bump -= dt; want = -1.4; }
-    R.v += (want - R.v) * Math.min(1, dt * (R.phase === 'wait' ? 5 : 2.2)); R.u = Math.max(-1.7, Math.min(1.7, R.u + steer * 1.6 * dt)); R.d = Math.max(0, R.d + R.v * dt);
+    R.v += (want - R.v) * Math.min(1, dt * (R.phase === 'wait' ? 5 : 2.2)); R.u = Math.max(-1.7, Math.min(1.7, R.u + steer * 1.6 * dt)); { const d0 = R.d; R.d = Math.max(0, R.d + R.v * dt); if (Math.floor(d0 / 1.85) !== Math.floor(R.d / 1.85) && R.v > 0.4) P.sfx('oar', { vol: 0.75 }); }
     if (F && R.phase !== 'push') {
       R.d = Math.min(R.d, F.d - 1.3);
       if (!R.told && R.d > F.d - 8) { R.told = true; P.then('jiaxun', R.k === 0 ? '看水里的光圈——大鱼要从那里过！' : R.k === 1 ? '它又来了，这次要来回游两趟！' : R.k === 2 ? '它掉头了，还要再停一次！' : '它在绕圈……要多等一会儿！', 2.2); }
       if (R.phase === 'row' && R.d > F.d - 6 && R.t > 0.8) { this.phase('call'); R.t = -0.5; }
     }
     if (R.phase === 'call') {
-      while (R.beat < 3 && R.t >= R.beat * BEAT) { g.ui.count(WORDS[R.beat], R.beat, 1.0, true); this.countHint(R.beat === 2 ? '现在按 F，停桨！' : '喊到「停」按 F'); R.beat++; }
-      if (R.t > BEAT * 2 + 1.0) { g.ui.countEnd('miss'); this.phase('push'); P.err(); P.now('hanhan', '慢了一点，水波把船推回来了。没关系，再来！', 2.6); }
+      while (R.beat < 3 && R.t >= R.beat * BEAT) { g.ui.count(WORDS[R.beat], R.beat, 1.0, true); P.sfx(R.beat < 2 ? 'beep' : 'go', { vol: 0.6 }); P.shout('hanhan', ['三', '二', '停'][R.beat]); this.countHint(R.beat === 2 ? '现在按 F，停桨！' : '喊到「停」按 F'); R.beat++; }
+      if (R.t > BEAT * 2 + 1.0) { g.ui.countEnd('miss'); this.phase('push'); P.sfx('wave'); P.err(); P.now('hanhan', '慢了一点，水波把船推回来了。没关系，再来！', 2.6); }
     }
-    for (const c of CLUMPS) if (R.bump <= 0 && R.v > 0.2 && Math.abs(c.d - R.d) < 1.1 && Math.sign(R.u || c.u) === Math.sign(c.u) && Math.abs(R.u) > 0.25) { R.bump = 0.9; P.err(); P.now('paipai', `碰到芦苇了，往${c.u > 0 ? '左' : '右'}边挪一点。`, 2); }
+    for (const c of CLUMPS) if (R.bump <= 0 && R.v > 0.2 && Math.abs(c.d - R.d) < 1.1 && Math.sign(R.u || c.u) === Math.sign(c.u) && Math.abs(R.u) > 0.25) { R.bump = 0.9; P.sfx('reed'); P.err(); P.now('paipai', `碰到芦苇了，往${c.u > 0 ? '左' : '右'}边挪一点。`, 2); }
       else if (c.d - R.d > 0 && c.d - R.d < 6) P.then('paipai', `前面${c.u > 0 ? '右' : '左'}边有一丛芦苇，往${c.u > 0 ? '左' : '右'}一点。`, 2.2, 'reed_' + c.d);
     this.pose(t); this.camera(dt); if (R.d >= this.len - 0.6) this.land(); return true;
   }
@@ -93,10 +93,12 @@ export class Boat implements Part {
     if (this.c.idle > 1.5) { const f = this.dir(Math.min(R.d + 4, this.len - 1)), w = Math.atan2(-f.x, -f.z); let d = w - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += Math.max(-dt * 0.8, Math.min(dt * 0.8, d)); } this.c.yaw = cam.yaw;
   }
   private land() {
-    const P = this.P, g = P.g; this.riding = null; this.ring.visible = false; if (P.cam) P.cam.dist = 4.2; P.goto('maze'); this.beach();
+    const P = this.P, g = P.g; this.riding = null; this.ring.visible = false; if (P.cam) P.cam.dist = 4.2; P.goto('maze'); P.sfx('win'); this.beach();
     P.now('hanhan', '到灯塔岛了！', 1.8); P.giveLeaf('jiaxun'); P.then('oudi', '第二船也到啦！', 2); g.ui.toast('甲寻看懂了大鱼的路线', 3); P.then('hanhan', '灯塔的门卡住了，里面的齿轮不转。', 2.8); P.then('jiaxun', '这里有扇小窗，能看见里面的路……', 2.6);
   }
   private beach() { const P = this.P, ids: CharId[] = [...SHORE, 'oudi', ...LAKE, 'youyou', 'beibei']; ids.forEach((id, i) => P.place(id, [LANDING[0] + (i % 4 - 1.5) * 1.3, LANDING[1] - Math.floor(i / 4) * 1.3])); for (const id of ids) { const a = P.g.actors[id]; a.goal = null; a.holding = false; } P.setSquad([...SHORE, 'oudi', ...LAKE], 'hanhan'); this.boat.position.set(9.6, WATER_Y + 0.1, -40.4); this.boat.rotation.set(0, 0.5, 0); P.look(0); P.ball.foot(); }
+  /** 支线坐船来回：船停在哪一边 */
+  moor(shore: boolean) { if (shore) this.dock(); else { this.boat.position.set(9.6, WATER_Y + 0.1, -40.4); this.boat.rotation.set(0, 0.5, 0); } }
   update() { const P = this.P; if (P.s.stage === 'seat' && !P.s.sorry && P.dist([14, 16.5]) < 4.5) this.sorry(); }
   e() {
     const P = this.P, s = P.s; if (s.stage !== 'seat') return false;
@@ -107,7 +109,7 @@ export class Boat implements Part {
   f() {
     const R = this.riding, P = this.P; if (!R) return false; if (R.phase !== 'call') { P.then('hanhan', '还没到时候，听我喊。', 1.4, 'early_' + R.k); return true; }
     if (R.t < BEAT * 2 - 0.35) { P.g.ui.countEnd('miss'); this.phase('row'); P.err(); P.now('hanhan', '早了一点！等我喊到「停」。', 2); return true; }
-    P.g.ui.countEnd('ok'); this.phase('wait'); P.now('paipai', ['它从我们下面游过去了……好漂亮。', '嘘……', '过去了，真的过去了！', '它在围着我们转……它是不是想跟我们玩？'][R.k], 2.6); return true;
+    P.g.ui.countEnd('ok'); this.phase('wait'); P.sfx('ok'); P.sfx('whale', { vol: 0.9 }); P.now('paipai', ['它从我们下面游过去了……好漂亮。', '嘘……', '过去了，真的过去了！', '它在围着我们转……它是不是想跟我们玩？'][R.k], 2.6); return true;
   }
   anim(dt: number, t: number) {
     this.roll += (this.rollTo - this.roll) * Math.min(1, dt * 3); const R = this.riding; if (!R && ['lantern', 'meet', 'leaf', 'latch', 'seat'].includes(this.P.s.stage)) { this.dock(); this.boat.position.y += Math.sin(t * 1.6) * 0.02; this.boat.rotation.z = this.roll + Math.sin(t * 1.2) * 0.02; }

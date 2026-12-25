@@ -32,6 +32,10 @@ async def main():
         def ck(name, ok, info=None): R["checks"].append([name, bool(ok), info]); print(("OK  " if ok else "FAIL"), name, "" if ok and info is None else json.dumps(info, ensure_ascii=False)[:400], flush=True)
         async def mark(n):
             s = await E("__T.st()"); R["marks"].append([n, s["time"]]); print(f"-- {n} {s['time']}s", flush=True)
+        AU = {"log": set(), "sfx": set(), "line": set()}
+        async def aud():   # 声音：收集放过的音效和曲子、缺的音效、没有配音的台词（网址不带 music=0 时才有）
+            a = await E("(()=>{const P=__T.P(), a=P&&P.audio, v=window.__qhdLines; return {log:a?[...new Set(a.log)]:[], sfx:a?a.missing:[], line:v?[...new Set(v.missing)]:[], own:!!window.__qhdOwnMusic, voice:!!v, asked:v?v.asked:0}})()")
+            AU["log"] |= set(a["log"]); AU["sfx"] |= set(a["sfx"]); AU["line"] |= set(a["line"]); AU["voice"] = a["voice"]; AU["asked"] = a["asked"]
         async def shot(n):
             if not SHOTS: return
             await E("window.__qhdNoRender=false; __T.step(3,1/30)"); await pg.screenshot(path=f"{OUT}/{n}.png"); await E("window.__qhdNoRender=true")
@@ -59,7 +63,7 @@ async def main():
         ck("两个人都在压泵", await E("__T.P().posts.size===2 && !!__T.P().leaves.shift() && [...__T.P().posts].every(([id,p])=>__T.P().dist(p.at,__T.g().actors[id])<0.3)"), await E("[...__T.P().posts].map(([id,p])=>[id,p.at,__T.loc(id)])")); await shot("04_pump")
         await E("__T.key('KeyG')"); await E("__T.key('KeyQ')")
         # 中途存档：离开再回来
-        await E("__qhdChapter('ch1')"); await E("__T.step(3)"); mid = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length, cp:__qhd.game.cp, sv:JSON.parse(localStorage.qhd3d_save_v2)})")
+        await aud(); await E("__qhdChapter('ch1')"); await E("__T.step(3)"); mid = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length, cp:__qhd.game.cp, sv:JSON.parse(localStorage.qhd3d_save_v2)})")
         ck("离开后碰撞体、角色全部释放", mid["c"] == base["c"] and mid["a"] == base["a"], {"base": base, "now": [mid["c"], mid["a"]]}); ck("第一章存档没动", mid["cp"] == "north" and mid["sv"]["chapters"]["ch1"]["cp"] == "north" and mid["sv"]["chapters"]["ch3"]["stage"] == "leaf")
         await E("__qhdChapter('ch3')"); await pg.wait_for_function("!__qhd.game.ch3Play?.art||__qhd.game.ch3Play.art.ready",polling=300); await E("__T.step(3)"); s = await E("__T.st()"); ck("再进第三章接上浮叶段", s["stage"] == "leaf" and s["fails"] == 0, s)
         await E("__T.who('tangtuan')"); await E("__T.walk(-15.3,19.2)"); await E("__T.key('KeyE')"); await E("__T.who('paipai')"); await E("__T.walk(-12.7,19.2)"); await E("__T.key('KeyE')"); await E("__T.step(20)"); await E("__T.key('KeyG')"); await E("__T.key('KeyQ')")
@@ -123,7 +127,8 @@ async def main():
         r3 = await relay("ok"); ck("三盏灯 5 秒内点亮", r3["stage"] == "spirit" and 0 < r3["took"] < (8 if r3["fails"] >= 3 else 5), r3); await mark("灯塔亮了"); await E("__T.step(35)"); await shot("15_spirit"); await E("__T.quiet()"); await E("__T.step(60)"); s = await E("__T.st()"); ck("八片叶子（本章三片）、星光路通", s["leaves"] == "jiaxun,jiashuo,oudi" and s["step"] == "exit", s)
         await E("__T.who('tangtuan')"); await E("__T.route([[13,-52],[13,-60],[10.4,-64.7]])"); await E("__T.key('KeyE')"); ck("笔记石", await E("__T.P().s.stone")); await shot("16_road"); await E("__T.route([[7.5,-65.2],[7.5,-74.5]])"); s = await E("__T.st()"); ck("整章通关", s["stage"] == "done" and "完成" in await E("__T.txt()"), s); await mark("通关"); await shot("17_done")
         await E("__T.click('notes')"); a = await E("__T.txt()"); await shot("18_note1"); await E("__T.click('p1')"); c = await E("__T.txt()"); ck("两页笔记都有结论", "最重的坐中间" in a and "收成一束" in c, [a, c]); await E("__T.click('close')")
-        await E("__qhdChapter('ch1')"); await E("__T.step(3)"); end = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length, p:!!document.getElementById('ch3panel'), h:!!document.getElementById('ch3hud')})"); ck("回第一章：全部释放", end["c"] == base["c"] and end["a"] == base["a"] and not end["p"] and not end["h"], [base, end])
+        await aud(); await E("__qhdChapter('ch1')"); await E("__T.step(3)"); end = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length, p:!!document.getElementById('ch3panel'), h:!!document.getElementById('ch3hud')})"); ck("回第一章：全部释放", end["c"] == base["c"] and end["a"] == base["a"] and not end["p"] and not end["h"], [base, end])
+        if "music=0" not in URL: ck("音效一个不缺，曲子都换过", not AU["sfx"] and len([x for x in AU["log"] if x[0] == "♪"]) >= 6, {k: sorted(v) if isinstance(v, set) else v for k, v in AU.items() if k != "line"}); ck("台词都有配音", not AU["line"], sorted(AU["line"]))
         ck("页面没有报错", not R["errors"], R["errors"][:5]); await b.close()
     bad = [c for c in R["checks"] if not c[1]]; R["passed"] = f"{len(R['checks'])-len(bad)}/{len(R['checks'])}"; json.dump(R, open(OUT + "/report.json", "w"), ensure_ascii=False, indent=1); print("结果", R["passed"], "用时", R["marks"][-1] if R["marks"] else None); sys.exit(1 if bad else 0)
-asyncio.run(main())
+if __name__ == "__main__": asyncio.run(main())

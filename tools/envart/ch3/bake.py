@@ -4,8 +4,9 @@ import numpy as np, os, sys, json
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); from lib_bake import *
 OUT=os.environ.get('OUT','/home/claude/w3')
 FLY=[(-8,34),(8,35),(-3,30)]; LAMPS3=[(-4,-55),(-3,-45),(3,-43.8)]
+SL=[(-10.2,32.2),(10.4,37.4),(-24.4,25.2),(24.0,25.6),(20.0,-61.8),(-4.2,-62.0)]; STAR=[]   # 支线的六盏小路灯（和 ch3_layout.ts 的 SLAMPS 一样）
 KEEP=[(0,40,1.4),(3,41,1.9),(5,39,.9),*[(a,b,1.0) for a,b in FLY],(21,22,1.0),(-14,18,2.6),(8,19,1.7),(14,17,1.6),(-20,17,1.5),(17.5,18.5,.8),(18.6,18.8,.8),(-20,-14,1.),(-19,-14.8,.8),(-20,-10.6,1.4),
- (8,-44.5,2.4),(8,-52.4,1.5),(6.4,-52.4,1.),(15.6,-47,3.0),(8,-56,3.7),(9,-63,1.8),(3,-52,.8),*[(a,b,1.6) for a,b in LAMPS3]]
+ (8,-44.5,2.4),(8,-52.4,1.5),(6.4,-52.4,1.),(15.6,-47,3.0),(8,-56,3.7),(9,-63,1.8),(3,-52,.8),*[(a,b,1.6) for a,b in LAMPS3],*[(a,b,1.15) for a,b in SL],(-4.5,25,1.3),(24.4,19,1.1),(-18.6,26.4,1.0)]
 E=Bake(OUT,KEEP,31); T,M,H,N,C,S,X0,Z0,P,R=E.T,E.M,E.H,E.N,E.C,E.S,E.X0,E.Z0,E.P,E.R; at,hy,ok,add,scatter,segd,tuft,patches,far=E.at,E.hy,E.ok,E.add,E.scatter,E.segd,E.tuft,E.patches,E.far
 sd,dw,wp,wr,ws,slope,inw,din,on,shoal,dr,isl=[T[k] for k in('sd','dw','wp','wr','ws','slope','inw','din','on','shoal','dr','isl')]
 XX,ZZ=E.XX,E.ZZ; n_=lambda s_,k:np.sin(XX*s_+k)*np.cos(ZZ*s_*1.13+k*2.1)
@@ -89,10 +90,12 @@ own('pierR',-20,12.5); own('pierB',14,13); own('plat',-20,-.5); own('fireW',3,41
 for x,z,r_,y in((10.1,-66.2,.62,-.34),(11.9,-66.1,.70,-.36),(11.1,-66.65,.8,-.42),(11.75,-65.45,.36,-.20),(10.3,-65.5,.30,-.18)): add(f'rock{int(r_*10)%5}',x,z,r_,dy=0); P[f'rock{int(r_*10)%5}'][-1][1]=y
 for x,z in LAMPS3: own('lamp3',x,z)
 own('hook',-19.2,-.6); own('hook',-19.2,9.9); own('glass',8,-112,3.0); own('tower3',8,-56)
+for k,(x,z) in enumerate(SL): own('slamp',x,z,yaw=k*.7)
+own('flag3',-4.5,25); own('wreck3',-8.5,-22,y=-.35,yaw=-.80)
 print({k:len(v) for k,v in P.items()})
 # ---- 湖水几乎不流：一圈慢慢转的细流 ----
 n=512; c5=S/n; ds=lambda A:cv2.resize(A.astype(np.float32),(n,n),interpolation=cv2.INTER_AREA); gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz+42,gx-2); fx,fz=-np.sin(a)*.10,np.cos(a)*.10
 dep=ds(np.clip(-.35-H,0,3)); open(OUT+'/flow.bin','wb').write(np.stack([fx*127+128,fz*127+128,np.sqrt(dep/3)*255,dep*0],-1).clip(0,255).astype(np.uint8).tobytes())
 ao=E.shade([('oak',4.9,.40),('willow',4.0,.40),('birch',2.3,.30),('pine',1.6,.42),('oakF',3.4,.5),('pineF',2.,.55),('bushA',.75,.55),('bushB',.7,.5),*[(f'rock{k}',.85,.55) for k in range(5)],('cherry',4.6,.38),('fence',.55,.22),('lamp',.28,.5),('sign',.28,.5),('stump',.62,.55),('mlog',1.0,.5),('bench',.6,.5),('tent',1.7,.5)],
-  [(-14,18,.95,.55),(8,19,1.3,.5),(8,-56,3.4,.55),(15.6,-47,1.8,.4),(9,-66,.5,.5),*[(x,z,.6,.5) for x,z in LAMPS3]])
+  [(-14,18,.95,.55),(8,19,1.3,.5),(8,-56,3.4,.55),(15.6,-47,1.8,.4),(9,-66,.5,.5),*[(x,z,.6,.5) for x,z in LAMPS3],*[(x,z,.42,.45) for x,z in SL],(-4.5,25,.3,.4)])
 E.maps(ao,ws,wr,wp); E.mesh(bed=(sd<-1.4)&(H<-1.0)); E.write()

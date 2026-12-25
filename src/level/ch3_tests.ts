@@ -30,7 +30,7 @@ function run(P: Ch3Play, D: Def) {
   const N = D.note;
   const guess = () => P.panel(`${D.name} · 1/4 猜一猜`, `<p>${D.ask}</p><p>${D.guess.map((g, i) => btn('g' + i, g)).join(' ')}</p>`, Object.fromEntries(D.guess.map((_, i) => ['g' + i, () => { N.guess = i; tryIt(null); }])));
   const tryIt = (now: number | null) => {
-    if (now !== null) { if (!N.tried.includes(now)) N.tried.push(now); D.onTry?.(now); P.progress(); } const ok = N.tried.length >= D.min && D.enough(N.tried);
+    if (now !== null) { if (!N.tried.includes(now)) N.tried.push(now); P.sfx('try'); D.onTry?.(now); P.progress(); } const ok = N.tried.length >= D.min && D.enough(N.tried);
     P.panel(`${D.name} · 2/4 试一试`, (now === null ? '<p>一个一个试，看看有什么不一样。</p>' : `<p style="text-align:center;margin:4px 0">${D.svg(now)}</p><p class="seen">${D.see[now]}</p>`) + D.tries.map((t, i) => `<p>${btn('t' + i, (N.tried.includes(i) ? '✓ ' : '') + t, i === now)}</p>`).join('') + `<p>${ok ? btn('next', '放在一起比一比 →') : `<span style="color:#8a7a5a">${D.more}</span>`}</p>`,
       { ...Object.fromEntries(D.tries.map((_, i) => ['t' + i, () => tryIt(i)])), next: compare });
   };

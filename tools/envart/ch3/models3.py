@@ -106,7 +106,7 @@ def plankL():
   b=B(); r=rr_(8); beam(b,[0,0,-.62],[.02,0,.62],.56,.085,k=2,ao=.95)
   for z in(-.48,.48): box(b,[.14,.05,z],[.04,.02,.04],9); box(b,[-.16,.05,z],[.04,.02,.04],9)
   return b.out()
-def boat3():
+def boat3(lan=True):
   """小木船：船壳放样（十个横截面），船头朝 -z；四个座位对应 ch3_boat.ts 的 SEAT_AT；船头一盏灯"""
   b=B(); L=4.3; n=13; m=11; Z=np.linspace(-L/2,L/2,n); u0,v0,u1,v1=WOOD; P=[];Nn=[];U=[];C_=[]; I=[]
   def sec(z):
@@ -131,7 +131,7 @@ def boat3():
   for z,w in((-1.25,.70),(1.02,.90)): beam(b,[-w,.17,z],[w,.17,z],.42,.06,k=2)
   for x in(-.62,.62): beam(b,[x-.27,.17,0],[x+.27,.17,0],.44,.06,k=0)
   for s_ in(-1,1): ring(b,[s_*.99,.52,.62],.05,.014,sw_=9)
-  log(b,[0,.55,-1.98],[0,1.55,-2.10],.04,.034,7); log(b,[0,1.48,-2.09],[0,1.52,-2.42],.024,.02,5); lantern(b,[0,1.27,-2.40],1.05); 
+  if lan: log(b,[0,.55,-1.98],[0,1.55,-2.10],.04,.034,7); log(b,[0,1.48,-2.09],[0,1.52,-2.42],.024,.02,5); lantern(b,[0,1.27,-2.40],1.05)
   return b.out()
 def oar3():
   """船桨：原点在桨架，+x 是桨叶那头（伸到水里），-x 是把手"""
@@ -236,12 +236,51 @@ def ropeGate(L,n,flags=True):
       for j in range(1,5):
         t=j/5; x=a+(c-a)*t; y=.72-.20*4*t*(1-t); u,v=sw([0,1,10,1,18][(j+k)%5]); b.add([[x-.075,y,0],[x+.075,y,0],[x+.01,y-.21,.03]],[0,.4,.9],np.tile([u,v],(3,1)),[1,.06,.5,0],[[0,1,2],[0,2,1]])
   return b.out()
+def slamp():
+  """小路灯：矮矮的石灯笼，四面开窗（灯芯由程序放在 y=.80）"""
+  b=B(); r=rr_(33); stones(b,.36,-.15,.10,1,8,(11,),seed=31); disc(b,[0,.10,0],.33,11,m=12,ao=.85)
+  lathe(b,[(.20,.10),(.15,.18),(.115,.30),(.115,.50),(.19,.58),(.27,.62),(.27,.67),(0,.675)],8,11,ao=.95)
+  for k in range(4): a=k*1.5708+.785; beam(b,[np.cos(a)*.21,.66,np.sin(a)*.21],[np.cos(a)*.21,.97,np.sin(a)*.21],.055,.055,k=3,ao=.9)
+  lathe(b,[(0,.955),(.24,.96),(.37,.955),(.385,.99),(.25,1.08),(.10,1.16),(.055,1.19),(.075,1.24),(.05,1.30),(0,1.32)],8,11)
+  for k in range(3): a=k*2.2+.4; box(b,[np.cos(a)*.41,.0,np.sin(a)*.41],[.10,.07,.09],4,a,ao=.8)
+  return b.out()
+def flag3():
+  """甲寻插的小旗：木杆、三角旗、一颗星星，脚下几块石头"""
+  b=B(); r=rr_(35); log(b,[0,-.3,0],[.03,1.95,0],.036,.026,7,cap=9)
+  for k in range(6): a=k*1.05; box(b,[np.cos(a)*.17,.03,np.sin(a)*.17],[.15,.11,.12],[4,11][k%2],a+r.normal(0,.3),ao=.85)
+  n=7; X=np.linspace(0,.86,n); w=np.sin(X*6.5)*.055; u,v=sw(0); P=[]; 
+  for q in range(n): h=.27*(1-X[q]/.90); P+=[[.03+X[q],1.60+h,w[q]],[.03+X[q],1.60-h,w[q]]]
+  I=[]; 
+  for q in range(n-1): a=q*2; I+=[[a,a+1,a+2],[a+1,a+3,a+2]]
+  for s_ in(1,-1): b.add(np.array(P)+[0,0,.004*s_],[0,.35,s_],np.tile([u,v],(2*n,1)),[1,.05,.5,0],[i if s_>0 else i[::-1] for i in I])
+  for s_ in(1,-1):                                                         # 星星
+    c=[.27,1.60,np.sin(.24*6.5)*.055+.012*s_]; A=np.arange(10)*.62832+1.5708; R_=np.where(np.arange(10)%2,.055,.13); u2,v2=sw(8); b.add(np.concatenate([[c],np.stack([c[0]+np.cos(A)*R_,c[1]+np.sin(A)*R_,np.full(10,c[2])],1)]),[0,.2,s_],np.tile([u2,v2],(11,1)),[1,0,.62,0],[[0,1+k,1+(k+1)%10] if s_>0 else [0,1+(k+1)%10,1+k] for k in range(10)])
+  for y in(1.34,1.86): ring(b,[.02,y,0],.04,.010)
+  return b.out()
+def wreck3():
+  """湖底沉船：歪着沉下去的旧船，船头和半截桅杆露出水面。原点在水面高度"""
+  g=boat3(False); b=B(); k=2.15; r=rr_(37)
+  def rot(V): 
+    a,c=.40,.21; ca,sa,cc,sc=np.cos(a),np.sin(a),np.cos(c),np.sin(c); x,y,z=V[:,0],V[:,1],V[:,2]; x,y=x*ca-y*sa,x*sa+y*ca; y,z=y*cc-z*sc,y*sc+z*cc; return np.stack([x,y,z],1)
+  P=rot(g['p']*k)+[0,-1.42,0]; dk=.62+.36*np.clip((P[:,1]+.9)/1.6,0,1); C=g['c'].copy(); C[:,0]*=dk; C[:,2]=np.minimum(C[:,2],.5); b.add(P,rot(g['n']),g['u'],C,g['i'])
+  T=lambda p: list((rot(np.array([p],float))+[0,-1.42,0])[0])
+  log(b,T([0,-.3,-.7]),T([.12,3.35,-.55]),.105,.080,9,seg=4); log(b,T([-.85,2.35,-.62]),T([1.25,2.55,-.60]),.045,.034,6); u,v=sw(0)
+  tip=T([.12,3.35,-.55])
+  for q in range(5): a=q*1.26; log(b,tip,[tip[0]+np.cos(a)*.06,tip[1]+.16+.12*(q%3),tip[2]+np.sin(a)*.06],.035,.006,4)       # 折断的木茬
+  rope(b,T([1.2,2.54,-.6]),T([1.55,.95,1.2]),.35,.018); rope(b,T([-.82,2.36,-.62]),T([-1.7,.9,-2.2]),.30,.018)
+  P=[]; X=np.linspace(-.72,.95,7)                                             # 挂在横杆上的破帆
+  for q,x in enumerate(X): d=[.95,.62,1.05,.70,.42,.80,.30][q]; P+=[T([x,2.44+.09*(x+.72)/1.67*1.1,-.60]),T([x+.04,2.44-d,-.50+.08*np.sin(q*2.)])]
+  I=[]; 
+  for q in range(6): a=q*2; I+=[[a,a+1,a+2],[a+1,a+3,a+2]]
+  u,v=sw(1)
+  for s_ in(1,-1): b.add(np.array(P)+[0,0,.006*s_],[0,.3,s_],np.tile([u,v],(14,1)),[.55,.04,.5,0],[i if s_>0 else i[::-1] for i in I])
+  return b.out()
 def fern3():
   """夜里用的蕨：压暗一点，不要亮得像能捡的东西"""
   f=fern(1); f['c']=f['c'].copy(); f['c'][:,0]*=.70; return f
 def gateD(): return ropeGate(24,8)
 def gateL(): return ropeGate(2.7,1)
-ML={f.__name__:f() for f in(fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3)}
+ML={f.__name__:f() for f in(fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3)}
 ML.update(padA=pad(1),padB=pad(2),padC=pad(5)); hd={};bl=[];off=0
 for k,m in ML.items():
   assert len(m['p'])<65536; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)

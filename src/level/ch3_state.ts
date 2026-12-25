@@ -3,6 +3,7 @@ import type * as THREE from 'three';
 import type { CharId } from '../data/characters';
 import type { Actor } from '../actor';
 import type { Seat, XZ } from './ch3_layout';
+import { FRESH_SIDE, type SideSave } from './ch3_side';
 
 export type Ch3Stage = 'lantern' | 'meet' | 'leaf' | 'latch' | 'seat' | 'cross' | 'maze' | 'lamps' | 'spirit' | 'done';
 export type Dir = 'L' | 'R' | 'U' | 'D';
@@ -14,10 +15,11 @@ export interface Ch3Save {
   sorry: boolean; balance: TestNote; seats: Partial<Record<Seat, CharId>>;
   arrows: (Dir | null)[]; gears: boolean[];                // 迷宫六个岔口的箭头、三处齿轮
   beam: TestNote; backs: boolean; order: boolean; lampFails: number; stone: boolean;
+  side: SideSave;                                          // 支线
 }
 const note = (): TestNote => ({ guess: null, tried: [], concl: null, done: false });
 export const FRESH3 = (): Ch3Save => ({ v: 1, time: 0, stage: 'lantern', leaves: [], kit: false, flies: [], note: false, segs: 0, fails: 0, relaxed: false,
-  sorry: false, balance: note(), seats: {}, arrows: [null, null, null, null, null, null], gears: [false, false, false], beam: note(), backs: false, order: false, lampFails: 0, stone: false });
+  sorry: false, balance: note(), seats: {}, arrows: [null, null, null, null, null, null], gears: [false, false, false], beam: note(), backs: false, order: false, lampFails: 0, stone: false, side: FRESH_SIDE() });
 
 export type Step = 'kit' | 'flies' | 'note' | 'follow' | 'lid' | 'pump' | 'eye' | 'leaves' | 'catch' | 'board' | 'latch' | 'dock' | 'balance' | 'seat' | 'row' | 'stop'
   | 'map' | 'crawl' | 'beam' | 'backs' | 'order' | 'relay' | 'watch' | 'exit' | 'done';

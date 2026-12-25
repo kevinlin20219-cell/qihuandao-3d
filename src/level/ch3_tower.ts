@@ -36,7 +36,7 @@ export class Tower implements Part {
   private backsPanel(msg = '') {
     const P = this.P; P.panel('给三盏灯装什么？', `<p>${msg || '湖灵离得很远，要让它看得见。'}</p>` + BACKS.map((t, i) => `<p><button data-a="b${i}">${t}</button></p>`).join(''), Object.fromEntries(BACKS.map((_, i) => ['b' + i, () => {
       if (i !== 2) { P.err(); this.backsPanel(i === 0 ? '光还是散开的，湖灵没有反应。换一样试试？' : '亮了一点，可是还照不到湖灵那里。想想刚才最远的木牌是怎么亮的。'); return; }
-      P.s.backs = true; P.save(); P.progress(); P.closePanel(); P.now('tangtuan', '装好了！三盏灯都有反光碗了。', 2.2); P.then('oudi', '开关那么高，用球砸！我开球，大家接力传。', 2.8); P.then('hanhan', '先点哪一盏呢？想好了，我来喊口令（按 F）。', 2.8);
+      P.s.backs = true; P.sfx('metal'); P.save(); P.progress(); P.closePanel(); P.now('tangtuan', '装好了！三盏灯都有反光碗了。', 2.2); P.then('oudi', '开关那么高，用球砸！我开球，大家接力传。', 2.8); P.then('hanhan', '先点哪一盏呢？想好了，我来喊口令（按 F）。', 2.8);
     }])));
   }
   private orderPanel(msg = '') {
@@ -53,22 +53,22 @@ export class Tower implements Part {
     const P = this.P, s = P.s, R = this.relay; if (this.lost > 0) { this.lost -= dt; if (this.lost <= 0) P.ball.foot(); }
     if (s.stage === 'spirit') { if (P.local().z < EXIT_Z) P.finish(); return; } if (!R) return; R.t += dt;
     if (R.phase === 'count') {
-      while (R.beat < 3 && R.t >= R.beat * 0.8) { P.g.ui.count(['三——', '二——', '开球！'][R.beat], R.beat, 0.8, true); const h = document.querySelector('#count .hint') as HTMLElement | null; if (h) h.textContent = '球每飞到一盏灯，就按一次 F'; R.beat++; }
+      while (R.beat < 3 && R.t >= R.beat * 0.8) { P.g.ui.count(['三——', '二——', '开球！'][R.beat], R.beat, 0.8, true); P.sfx(R.beat < 2 ? 'beep' : 'go', { vol: 0.6 }); P.shout('hanhan', ['三', '二', '开球'][R.beat]); const h = document.querySelector('#count .hint') as HTMLElement | null; if (h) h.textContent = '球每飞到一盏灯，就按一次 F'; R.beat++; }
       if (R.t > 1.9) { P.g.ui.countEnd(); R.first = 0; this.startLeg(0); } return;
     }
     R.first += dt; const D = this.legT, W = this.win; P.bar(R.t < D ? `球飞向 ${NUM[R.k]}……到了按 F` : `${NUM[R.k]}：现在按 F！`, R.t < D ? R.t / D : 1 - (R.t - D) / W);
     if (R.t >= D && R.pressed) this.hit(); else if (R.t > D + W) this.miss('慢了一点，球掉下来了。没关系，再来一次（按 F）。');
   }
-  private hit() { const R = this.relay!, P = this.P; this.lamps[R.k].on = 1; if (R.k < 2) { this.startLeg(R.k + 1); return; } this.took = R.first; this.relay = null; P.bar(null, 0); this.win3(); }
-  private miss(line: string) { const P = this.P; this.relay = null; P.bar(null, 0); this.lamps.forEach((l) => { l.on = 0; }); P.s.lampFails++; P.save(); P.err(); P.ball.kick(new V(KICK_ST[0] + 2, 0.17, KICK_ST[1] + 3), 0.6, 0.5, null); this.lost = 1.4; P.now('hanhan', P.s.lampFails === 3 ? '我们传慢一点，看清楚了再按。再来一次（按 F）！' : line, 2.8); }
+  private hit() { const R = this.relay!, P = this.P; this.lamps[R.k].on = 1; P.sfx('lamp', { n: R.k + 1, at: LAMPS[R.k] }); if (R.k < 2) { this.startLeg(R.k + 1); return; } this.took = R.first; this.relay = null; P.bar(null, 0); this.win3(); }
+  private miss(line: string) { const P = this.P; this.relay = null; P.sfx('soft'); P.bar(null, 0); this.lamps.forEach((l) => { l.on = 0; }); P.s.lampFails++; P.save(); P.err(); P.ball.kick(new V(KICK_ST[0] + 2, 0.17, KICK_ST[1] + 3), 0.6, 0.5, null); this.lost = 1.4; P.now('hanhan', P.s.lampFails === 3 ? '我们传慢一点，看清楚了再按。再来一次（按 F）！' : line, 2.8); }
   private win3() {
-    const P = this.P; for (const id of [...P.posts.keys()]) P.unpost(id); P.goto('spirit'); this.sT = 0; P.ball.kick(new V(KICK_ST[0], 0.17, KICK_ST[1] + 1), 0.7, 0.8, () => P.ball.foot());
+    const P = this.P; for (const id of [...P.posts.keys()]) P.unpost(id); P.goto('spirit'); this.sT = 0; P.sfx('spirit'); P.ball.kick(new V(KICK_ST[0], 0.17, KICK_ST[1] + 1), 0.7, 0.8, () => P.ball.foot());
     P.now('beibei', '三盏都亮了！', 1.8); P.giveLeaf('oudi'); P.then('jiaxun', '八片叶子……全都亮了！', 2.4); P.then('paipai', '它看见了。它跟着灯光回家了。', 2.8); P.then('hanhan', '湖面上……出现了一条路！', 2.4);
     const l = P.g.leader.pos; P.g.cinematic = { t: 0, dur: 7, from: l.clone().add(new V(3, 3.2, 3)), to: P.W(5, -40, 5.5), look: P.W(-8, -40, -0.2) };
   }
-  private openRoad() { const P = this.P; P.sh.starRoad.visible = true; P.sh.gates.star.setOpen(true); }
+  private openRoad() { const P = this.P; if (!P.sh.starRoad.visible && this.sT > 0) P.sfx('road'); P.sh.starRoad.visible = true; P.sh.gates.star.setOpen(true); }
   e() {
-    const P = this.P, s = P.s; if (s.stage === 'spirit') { if (P.dist(STONE) < 1.8) { s.stone = true; P.save(); P.progress(); P.now('tangtuan', '点灯人的笔记石：「最小的那个钻进去了。我们在外面一直喊他的名字。」', 5); P.then('jiashuo', '和我们一样！', 1.8); return true; } return false; }
+    const P = this.P, s = P.s; if (s.stage === 'spirit') { if (P.dist(STONE) < 1.8) { s.stone = true; P.sfx('stone'); P.save(); P.progress(); P.now('tangtuan', '点灯人的笔记石：「最小的那个钻进去了。我们在外面一直喊他的名字。」', 5); P.then('jiashuo', '和我们一样！', 1.8); return true; } return false; }
     if (s.stage !== 'lamps' || this.relay) return false;
     if (P.dist([BENCH[0] + 0.4, BENCH[1] + 0.4]) < 2.4) { if (s.beam.done) { P.now(P.g.active, '试过了：弯的反光碗把光收成一束，照得最远。', 2.4); return true; } P.g.ui.clearLines(); beamTest(P, (i) => this.show(i), () => { P.now('oudi', '原来要把光收拢，别让它乱跑！', 2.2); P.then('hanhan', '去给三盏灯也装上。', 1.8); }); return true; }
     if (LAMPS.some((l) => P.dist(l) < 2.2)) { if (!s.beam.done) { P.now(P.g.active, '灯亮着，可是光散开了，照不远。先去台子那边试试办法。', 2.8); P.err(); } else if (!s.backs) this.backsPanel(); else P.now('hanhan', '开关太高了，要用球砸。按 F 我来喊口令。', 2.2); return true; }
@@ -78,7 +78,7 @@ export class Tower implements Part {
     const P = this.P, s = P.s, R = this.relay; if (s.stage !== 'lamps') return false;
     if (R) { if (R.phase === 'count') return true; if (R.pressed) return true; if (R.t < this.legT - this.win) this.miss('早了一点。等球飞到灯那里再按。再来一次（按 F）。'); else R.pressed = true; return true; }
     if (!s.backs) { P.now('hanhan', s.beam.done ? '先给三盏灯装上反光碗。' : '光照不远，先想办法让灯照得更远。', 2.2); P.err(); return true; }
-    if (P.g.active !== 'hanhan') { P.now(P.g.active, '大家一起做的事，得涵涵来喊（按 2 换涵涵）。', 2.2); P.err(); return true; }
+    if (P.g.active !== 'hanhan') { P.now(P.g.active, '大家一起做的事，要涵涵来喊（按 2 换涵涵）。', 2.2); P.err(); return true; }
     if (!s.order) { P.g.ui.clearLines(); this.orderPanel(); return true; }
     if (!this.ready()) { this.guard(); P.now('hanhan', '等一等，还有人没站好。', 1.6); return true; }
     if (this.lost > 0) return true; P.g.ui.clearLines(); P.progress(); this.relay = { phase: 'count', t: -0.3, beat: 0, k: 0, pressed: false, first: 0 }; return true;

@@ -20,7 +20,9 @@ export class Ball {
   /** 滚到 to（贴地） */
   roll(x: number, z: number, speed = 3.4, hit: (() => void) | null = null) { this.go('roll', new THREE.Vector3(x, R, z), 0, speed, hit); }
   /** 踢出去：飞 dur 秒到目标 */
-  kick(to: THREE.Vector3, dur: number, arc: number, hit: (() => void) | null) { this.mode = 'fly'; this.mesh.visible = true; this.from.copy(this.pos); this.to.copy(to); this.t = 0; this.dur = dur; this.arc = arc; this.hit = hit; }
+  kick(to: THREE.Vector3, dur: number, arc: number, hit: (() => void) | null) { this.mode = 'fly'; this.P.sfx('kick', { at: [this.pos.x, this.pos.z], vol: 0.8 }); this.mesh.visible = true; this.from.copy(this.pos); this.to.copy(to); this.t = 0; this.dur = dur; this.arc = arc; this.hit = hit; }
+  /** 落地、弹回时响一下 */
+  private thud(v = 0.5) { this.P.sfx('bounce', { at: [this.pos.x, this.pos.z], vol: v }); }
   private go(mode: 'roll', to: THREE.Vector3, arc: number, speed: number, hit: (() => void) | null) { this.mode = mode; this.mesh.visible = true; this.from.copy(this.pos); this.from.y = R; this.to.copy(to); this.t = 0; this.dur = Math.max(0.2, this.from.distanceTo(to) / speed); this.arc = arc; this.hit = hit; }
   /** 回到欧弟脚边 */
   foot() { this.mode = 'foot'; this.mesh.visible = true; }
@@ -30,7 +32,7 @@ export class Ball {
       this.t += dt; const u = Math.min(1, this.t / this.dur);
       this.pos.lerpVectors(this.from, this.to, this.mode === 'roll' ? 1 - (1 - u) * (1 - u) : u); if (this.mode === 'fly') this.pos.y += Math.sin(u * Math.PI) * this.arc;
       this.mesh.rotation.x -= dt * 9; this.mesh.rotation.z += dt * 3;
-      if (u >= 1) { this.mode = 'rest'; const h = this.hit; this.hit = null; h?.(); }
+      if (u >= 1) { this.thud(this.mode === 'fly' ? 0.7 : 0.35); this.mode = 'rest'; const h = this.hit; this.hit = null; h?.(); }
     } else if (this.mode === 'foot') {
       const a = this.P.g.actors.oudi; if (!a) return; const p = this.P.local(a), y = a.yaw;
       this.pos.lerp(new THREE.Vector3(p.x + Math.sin(y) * 0.42 + Math.cos(y) * 0.1, p.y + R, p.z + Math.cos(y) * 0.42 - Math.sin(y) * 0.1), Math.min(1, dt * 9));

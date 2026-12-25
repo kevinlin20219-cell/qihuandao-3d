@@ -37,10 +37,10 @@ export class Lantern implements Part {
   e() {
     const P = this.P, s = P.s, w = P.g.active;
     if (s.stage === 'lantern') {
-      if (!s.kit && P.dist(KIT) < 1.7) { s.kit = true; this.kit.visible = false; P.now(w, '瓶子和网都有了，去捉萤火虫！', 2.2); P.save(); P.progress(); return true; }
+      if (!s.kit && P.dist(KIT) < 1.7) { s.kit = true; this.kit.visible = false; P.sfx('pick'); P.now(w, '瓶子和网都有了，去捉萤火虫！', 2.2); P.save(); P.progress(); return true; }
       for (let i = 0; i < 3; i++) if (!s.flies.includes(i) && P.dist(FIREFLIES[i]) < 1.9) {
         if (!s.kit) { P.now(w, '用手捉不住……营火旁边有网和瓶子。', 2.2); P.err(); return true; }
-        s.flies.push(i); this.flies[i].visible = false; P.progress(); const n = s.flies.length;
+        s.flies.push(i); this.flies[i].visible = false; P.progress(); const n = s.flies.length; P.sfx('fly', { n }); if (n === 3) P.sfx('lantern');
         P.now('paipai', n < 3 ? ['轻一点……进来了！灯亮一点了。', '又来了一群，它们喜欢这个瓶子。'][n - 1] : '好亮！等天亮了，我们就放它们回家。', 2.6);
         if (n === 3) { P.sh.gates.dark.setOpen(true); P.goto('meet'); P.then('tangtuan', '咦，什么东西滚过来了？', 2); P.ball.rest(4, 22); P.ball.roll(...BALL_ROAD[0]); } else P.save();
         return true;
@@ -48,7 +48,7 @@ export class Lantern implements Part {
       return false;
     }
     if (!s.note && P.dist([P.ball.pos.x, P.ball.pos.z]) < 1.9 && !P.ball.busy) {
-      s.note = true; P.save(); P.progress(); P.now('hanhan', '球上贴着纸条：「救命！往湖边走。——欧弟」', 3.2); P.then('tangtuan', '球自己顺着坡滚下去了，快跟上！', 2.2); return true;
+      s.note = true; P.sfx('paper'); P.save(); P.progress(); P.now('hanhan', '球上贴着纸条：「救命！往湖边走。——欧弟」', 3.2); P.then('tangtuan', '球自己顺着坡滚下去了，快跟上！', 2.2); return true;
     }
     if (this.met && P.dist(PUMP) < 2.6) { P.now(w, w === 'oudi' ? '走远一点，我按 Q 一脚就能踢到盖子！' : '盖子太高了，够不着……欧弟踢球准不准？', 2.4); P.err(); return true; }
     return false;
@@ -57,7 +57,7 @@ export class Lantern implements Part {
     const P = this.P; if (P.g.active !== 'oudi' || !this.met || this.kicked) return false;
     const d = P.dist(PUMP); if (d > 13) { P.now('oudi', '太远了，走近一点再踢。', 1.8); return true; } if (d < 1.8) { P.now('oudi', '太近了，往后退两步。', 1.8); return true; }
     this.kicked = true; P.g.leader.faceTo(P.W(...PUMP)); P.now('oudi', '走你！', 1.2);
-    P.ball.kick(new V(PUMP[0], PUMP_LID_Y, PUMP[1] + 0.4), 0.7, 1.2, () => { this.lidT = 0.01; P.ball.kick(new V(PUMP[0] + 3, 0.17, PUMP[1] + 4), 0.6, 0.8, () => P.ball.foot()); P.now('tangtuan', '打中了！盖子掉下来了！', 2.2); P.goto('leaf'); P.leaves.begin(); });
+    P.ball.kick(new V(PUMP[0], PUMP_LID_Y, PUMP[1] + 0.4), 0.7, 1.2, () => { P.sfx('clang', { at: PUMP }); this.lidT = 0.01; P.ball.kick(new V(PUMP[0] + 3, 0.17, PUMP[1] + 4), 0.6, 0.8, () => P.ball.foot()); P.now('tangtuan', '打中了！盖子掉下来了！', 2.2); P.goto('leaf'); P.leaves.begin(); });
     return true;
   }
   anim(dt: number, t: number) {

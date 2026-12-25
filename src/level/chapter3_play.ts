@@ -11,6 +11,8 @@ import { BROTHERS, CAMPFIRE, LANDING, OUDI, SPAWN, type XZ } from './ch3_layout'
 import { FRESH3, type Ch3Save, type Ch3Stage, type Part, type Step } from './ch3_state';
 import { applyNight, type NightLook } from './ch3_look';
 import { Ch3Art } from './ch3_art';
+import { Side } from './ch3_side';
+import { Ch3Audio, type SfxOpt } from './ch3_audio';
 import { Ball } from './ch3_ball';
 import { Lantern } from './ch3_lantern';
 import { Leaves } from './ch3_leaves';
@@ -29,7 +31,7 @@ export interface Post { at: XZ; pose: 'push' | 'hold'; look?: XZ; inter?: string
 
 export class Ch3Play {
   root: THREE.Group; sh: Ch3Shell; s: Ch3Save; night: NightLook; ball: Ball;
-  lantern: Lantern; leaves: Leaves; boat: Boat; maze: Maze; tower: Tower; parts: Part[];
+  lantern: Lantern; leaves: Leaves; boat: Boat; maze: Maze; tower: Tower; side: Side; audio: Ch3Audio; parts: Part[];
   team: 'shore' | 'lake' = 'shore';
   /** 守岗位的人：换成别人操作时留在原地；自己走开 1.3 米就算离岗 */
   posts = new Map<CharId, Post>();
@@ -46,11 +48,12 @@ export class Ch3Play {
     this.sh = g.ch3!; this.root = this.sh.root;
     const raw = readChapter('ch3') as unknown as Ch3Save | null; this.s = Object.assign(FRESH3(), raw && raw.v === 1 ? raw : {});
     if (this.s.gears.length !== 3 || this.s.arrows.length !== 6) { const past = ['lamps', 'spirit', 'done'].includes(this.s.stage); this.s.gears = [past, past, past]; this.s.arrows = [null, null, null, null, null, null]; } // 旧版迷宫（两处齿轮）的存档
+    this.s.side = Object.assign(FRESH3().side, this.s.side); this.audio = new Ch3Audio(this);
     this.night = applyNight(this.root); this.ball = new Ball(this);
     this.lampMesh = new THREE.Mesh(this.track(new THREE.SphereGeometry(0.11, 12, 10)), this.glow(0xffcf7a)); this.root.add(this.lampMesh);
     this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true)), this.track(new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }))); this.beacon.position.y = 3; this.root.add(this.beacon);
     for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 40)); g.actors[id] = a; this.extras.push(a); (g as unknown as { loadCharModel?: (id: string) => void }).loadCharModel?.(id); } // 地址里没有模型就保持灰盒小人
-    this.lantern = new Lantern(this); this.leaves = new Leaves(this); this.boat = new Boat(this); this.maze = new Maze(this); this.tower = new Tower(this);
+    this.lantern = new Lantern(this); this.leaves = new Leaves(this); this.boat = new Boat(this); this.maze = new Maze(this); this.tower = new Tower(this); this.side = new Side(this);
     this.parts = [this.lantern, this.leaves, this.boat, this.maze, this.tower];
     this.hud = buildHud(this);
     this.restore(); this.art = Ch3Art.start(this);
@@ -75,6 +78,10 @@ export class Ch3Play {
   then(who: CharId | null, text: string, dur = 2.6, key?: string) { this.g.ui.say(who, text, dur, key && 'ch3_' + key); }
   /** 进度条：放在屏幕最上面，不和对话泡叠在一起 */
   bar(text: string | null, frac = 0) { this.g.ui.hold(text, frac); const el = document.getElementById('holdbar'); if (el && el.style.top !== '14px') el.style.top = '14px'; }
+  /** 音效；at = 从哪里传来（局部坐标），n = 第几个（音高往上走） */
+  sfx(name: string, o?: SfxOpt) { this.audio.sfx(name, o); }
+  /** 口令、短促的喊声：和节拍对齐，不走字幕 */
+  shout(who: CharId, word: string) { this.audio.shout(who, word); }
   err() { this.errs++; }
   progress() { this.tier = 0; this.idle = 0; this.errs = 0; }
   look(yaw: number) { this.yaw0 = yaw; }
@@ -92,7 +99,7 @@ export class Ch3Play {
     this.place('youyou', [CAMPFIRE[0] + 1.4, CAMPFIRE[1] + 0.6], -Math.PI / 2); this.place('beibei', [CAMPFIRE[0] + 0.9, CAMPFIRE[1] - 1.3], -0.6);
     this.place('oudi', OUDI, -Math.PI / 2); LAKE.forEach((id, i) => this.place(id, BROTHERS[i], 0));
     this.setSquad(SHORE, 'tangtuan');
-    for (const p of this.parts) (p as unknown as { restore(): void }).restore();
+    for (const p of this.parts) (p as unknown as { restore(): void }).restore(); this.side.restore();
     this.refreshLeaves(); this.g.ui.bag([]);
   }
 
@@ -113,31 +120,32 @@ export class Ch3Play {
   /** 让人自己走到某处站着（不在队里的伙伴） */
   send(id: CharId, p: XZ) { const a = this.g.actors[id]; a.goal = this.W(...p); a.holding = false; }
   refreshLeaves() { this.g.ui.leaves(['tangtuan', 'hanhan', 'paipai', 'youyou', 'beibei', ...this.s.leaves]); }
-  giveLeaf(who: CharId) { if (this.s.leaves.includes(who)) return; this.s.leaves.push(who); this.refreshLeaves(); this.g.actors[who]?.playOnce('cheer'); this.then(who, '光之叶亮了！', 2); }
+  giveLeaf(who: CharId) { if (this.s.leaves.includes(who)) return; this.s.leaves.push(who); this.sfx('leaf'); this.refreshLeaves(); this.g.actors[who]?.playOnce('cheer'); this.then(who, '光之叶亮了！', 2); }
 
   // ======================= 主循环 =======================
   update(dt: number, t: number, camYaw: number) {
     if (this.art?.busy) { for (const a of Object.values(this.g.actors)) a.sync(dt, t); return; }
     if (this.yaw0 !== null && this.cam) { this.cam.yaw = this.yaw0; this.yaw0 = null; }
-    const g = this.g, inp = g.input, part = this.part(), panel = !!this.panelEl, locked = panel || this.fallT > 0; this.s.time += dt;
+    const g = this.g, inp = g.input, part = this.part(), panel = !!this.panelEl, locked = panel || this.fallT > 0 || this.side.race?.phase === 'count' || this.side.ferryT > 0; this.s.time += dt;
     if (!panel) {
-      if (!this.boat.riding && !this.maze.inside) for (let i = 0; i < g.squad.length; i++) if (inp.pressed('Digit' + (i + 1))) { this.sw(g.squad[i]); this.leavePosts(); }
+      if (!this.boat.riding && !this.maze.inside && !this.side.busy) for (let i = 0; i < g.squad.length; i++) if (inp.pressed('Digit' + (i + 1))) { this.sw(g.squad[i]); this.leavePosts(); }
       if (inp.pressed('Enter')) g.ui.skipLine();
       if (inp.pressed('KeyH')) this.hint(); if (inp.pressed('KeyN')) this.openNotes();
       if (!locked) {
-        if (inp.pressed('KeyG') && !part.g?.()) this.now(g.active, '大家已经在一起了。', 1.6);
-        if (inp.pressed('KeyQ') && !part.q?.()) this.plainQ();
-        if (inp.pressed('KeyE')) part.e?.();
-        if (inp.pressed('KeyF') && !part.f?.()) this.then(g.active, '现在还不用喊口令。', 1.6, 'f_' + this.s.stage);
+        const sd = this.side.busy; // 比赛 / 坐船时主线的键先停
+        if (inp.pressed('KeyG') && !sd && !part.g?.()) this.now(g.active, '大家已经在一起了。', 1.6);
+        if (inp.pressed('KeyQ') && !this.side.q() && !sd && !part.q?.()) this.plainQ();
+        if (inp.pressed('KeyE') && !this.side.e()) part.e?.();
+        if (inp.pressed('KeyF') && !sd && !part.f?.()) this.then(g.active, '现在还不用喊口令。', 1.6, 'f_' + this.s.stage);
       }
     } else if (inp.pressed('Escape')) this.closePanel();
     if (!part.drive?.(dt, t, locked)) { this.walk(dt, this.maze.inside ? 0 : camYaw, locked); this.checkFalls(dt, part); }
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
-    if (this.part() === part) part.update(dt, t);
+    this.side.update(dt, t); if (this.part() === part && !this.side.busy) part.update(dt, t);
     for (const p of this.parts) p.anim(dt, t); this.ball.update(dt); this.art?.update(dt, t);
     { const p = this.local(), y = g.leader.yaw, h = g.leader.def.height; const hi = this.art?.ready ? 1 : 0; /* 正式美术：光源抬高、放远一点，不把脸和旁边的人照得发白 */ this.night.lantern.position.set(p.x + Math.sin(y) * (0.5 + hi * 0.6), p.y + h * (0.75 - hi * 0.15) + hi * 1.35, p.z + Math.cos(y) * (0.5 + hi * 0.6)); if (hi) this.night.lantern.intensity *= 0.78; this.lampMesh.position.set(p.x + Math.cos(y) * 0.32, p.y + h * 0.42, p.z - Math.sin(y) * 0.32); }
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.4, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
-    this.tickHints(dt); this.showKeys();
+    this.audio.update(dt, t); if (!this.side.race) this.tickHints(dt); this.showKeys();
     { const o = this.part().objective(this.part().step()); if (o !== this.lastObj) { g.ui.objective(o); this.lastObj = o; } }
   }
   private walk(dt: number, yaw: number, locked: boolean) {
@@ -197,22 +205,22 @@ export class Ch3Play {
   private showKeys() {
     const k: [string, string][] = [], g = this.g;
     if (!this.boat.riding) { k.push(['W A S D', this.maze.inside ? '爬' : '走（Shift 跑，空格跳）']); if (!this.maze.inside) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); }
-    this.part().keys?.(k); k.push(['H', '提示']); g.ui.keys(k);
+    this.side.keys(k); if (!this.side.race) this.part().keys?.(k); k.push(['H', '提示']); g.ui.keys(k);
   }
 
   // ======================= 面板 =======================
   panel(title: string, html: string, acts: Record<string, () => void>) {
     let el = this.panelEl;
     if (!el) {
-      el = document.createElement('div'); el.id = 'ch3panel'; el.addEventListener('mousedown', (e) => e.stopPropagation()); document.body.appendChild(el); this.panelEl = el;
+      el = document.createElement('div'); el.id = 'ch3panel'; el.addEventListener('mousedown', (e) => e.stopPropagation()); document.body.appendChild(el); this.panelEl = el; this.sfx('paper', { vol: 0.6 });
       (window as any).__qhdPanel = true; this.g.input.releaseLock?.();
     }
     el.innerHTML = `<h3>${title}</h3>${html}`;
-    el.onclick = (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.disabled) return; e.stopPropagation(); acts[b.dataset.a || '']?.(); };
+    el.onclick = (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.disabled) return; e.stopPropagation(); this.sfx('tick', { vol: 0.5 }); acts[b.dataset.a || '']?.(); };
   }
   closePanel() { this.panelEl?.remove(); this.panelEl = null; (window as any).__qhdPanel = false; }
   get panelOpen() { return !!this.panelEl; }
-  openNotes(page = 0) { this.panel('📒 实验笔记', notesPage(this.s, page) + '<p><button data-a="close">合上笔记</button></p>', { p0: () => this.openNotes(0), p1: () => this.openNotes(1), close: () => this.closePanel() }); }
+  openNotes(page = 0) { this.panel('📒 实验笔记', notesPage(this.s, page, this.side.html()) + '<p><button data-a="close">合上笔记</button></p>', { p0: () => this.openNotes(0), p1: () => this.openNotes(1), p2: () => this.openNotes(2), close: () => this.closePanel() }); }
   /** 试玩用：写一份那一段的存档，刷新后从开始画面进第三章就落在那里（会覆盖第三章进度） */
   jumps() { return jumpList(); }
   openJump() {
@@ -221,14 +229,15 @@ export class Ch3Play {
     this.panel('⏩ 跳到某一段（试玩用）', '<p>会覆盖第三章现在的进度。点了以后页面会刷新，再点「第三章」进来。</p>' + L.map(([n], i) => `<p><button data-a="j${i}">${n}</button></p>`).join('') + '<p><button data-a="close">取消</button></p>', acts);
   }
   finish() {
-    if (this.s.stage === 'done') return; this.goto('done'); const m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60);
-    this.panel('第三章 · 小助手与星光湖 完成！', `<p>用时 ${m} 分 ${sec} 秒。八片光之叶都亮了：汤团、涵涵、派派、佑佑、北北、${this.s.leaves.map((id) => CHARS[id].name).join('、')}。</p><p>可是岛中间的大树还是暗的……湖对岸的旧温室里，传来机器的嗡嗡声。（第四章还没做）</p><p><button data-a="notes">看实验笔记</button> ${document.documentElement.dataset.ch3solo ? '' : '<button data-a="ch1">回到第一章</button>'} <button data-a="again">再玩一次第三章</button></p>`, {
+    if (this.s.stage === 'done') return; this.goto('done'); this.sfx('finish'); const m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60);
+    this.panel('第三章 · 小助手与星光湖 完成！', `<p>用时 ${m} 分 ${sec} 秒。八片光之叶都亮了：汤团、涵涵、派派、佑佑、北北、${this.s.leaves.map((id) => CHARS[id].name).join('、')}。</p><p>可是岛中间的大树还是暗的……湖对岸的旧温室里，传来机器的嗡嗡声。（第四章还没做）</p><div class="seen">${this.side.html()}</div><p><button data-a="notes">看实验笔记</button> ${document.documentElement.dataset.ch3solo ? '' : '<button data-a="ch1">回到第一章</button>'} <button data-a="stay">继续在湖边逛逛</button> <button data-a="again">再玩一次第三章</button></p>`, {
+      stay: () => this.closePanel(),
       notes: () => this.openNotes(), ch1: () => { this.closePanel(); this.g.enterChapter('ch1'); }, again: () => { this.closePanel(); const g = this.g; g.enterChapter('ch1'); writeChapter('ch3', FRESH3() as unknown as Record<string, unknown>); g.enterChapter('ch3'); } });
   }
 
   // ======================= 释放 =======================
   dispose() {
-    this.closePanel(); this.hud.remove(); this.art?.dispose(); this.art = null; for (const p of this.parts) p.dispose?.();
+    this.closePanel(); this.hud.remove(); this.art?.dispose(); this.art = null; this.side.dispose(); this.audio.dispose(); for (const p of this.parts) p.dispose?.();
     this.night.restore(); const g = this.g; g.ui.hold(null, 0); { const el = document.getElementById('holdbar'); if (el) el.style.top = '78px'; } g.ui.countEnd(); g.ui.bag([]); g.cinematic = null;
     if (this.cam && this.cam.dist > 5) this.cam.dist = 3.9;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();

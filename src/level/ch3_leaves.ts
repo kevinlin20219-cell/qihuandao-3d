@@ -62,8 +62,8 @@ export class Leaves implements Part {
     a.pose = 'idle'; if (acc > 0.8 && L > 0.06) { a.teleport(new THREE.Vector3(a.pos.x + v.x * dt, lp.y, a.pos.z + v.z * dt), Math.atan2(v.x, v.z)); a.vel.copy(v); } else a.vel.set(0, 0, 0);
   }
   wet() {
-    const P = this.P, s = P.s; if (s.stage !== 'leaf' || P.team !== 'lake') { P.now('hanhan', '小心水！先回到岸上。', 2.2); return; }
-    if (!this.pumpers().length) { P.now('jiaxun', '叶子都沉在水里……得岸上有人压泵才行（按 G 换过去）。', 2.8); return; } // 没人压泵不算失败
+    const P = this.P, s = P.s; P.sfx('splash'); if (s.stage !== 'leaf' || P.team !== 'lake') { P.now('hanhan', '小心水！先回到岸上。', 2.2); return; }
+    if (!this.pumpers().length) { P.now('jiaxun', '叶子都沉在水里……要岸上有人压泵才行（按 G 换过去）。', 2.8); return; } // 没人压泵不算失败
     s.fails++; if (s.fails >= 3 && !s.relaxed) { s.relaxed = true; P.now('tangtuan', '我再使点劲，让叶子多浮一会儿！', 2.6); } else P.now('jiaxun', s.fails % 2 ? '只是湿了脚。等第一片刚浮起来，马上走！' : '再来！跟着浮起来的顺序走，别停。', 2.6); P.save();
   }
   safe(a: Actor): XZ | null { const id = a.def.id; if (LAKE.includes(id)) return this.P.s.stage === 'latch' ? PLAT[2] : PLAT[Math.min(this.reach, 2)]; return [-10, 22]; }
@@ -75,39 +75,39 @@ export class Leaves implements Part {
       const S = this.shift(); for (const id of this.pumpers()) P.posts.get(id)!.inter = S && S.who !== id ? null : 'pump'; P.bar(S ? `${CHARS[S.who].name}在压泵` : this.pumpers().length ? (this.pumpers().some((id) => P.g.actors[id].holding) ? '压泵的人在歇气……' : '正往水泵那里走……') : null, S?.frac ?? 0);
     } else if (s.stage === 'latch') {
       const near = P.dist(HATCH) < 1, on = near && P.g.active === 'jiashuo' && P.g.input.down('KeyE');
-      if (on && this.boardHeld) { P.leadInter = 'crouch_grab_rope'; this.fix += dt; P.bar('甲溯在修连接扣', this.fix / 3); if (this.fix >= 3) this.fixed(); } else { if (this.fix > 0) this.fix = Math.max(0, this.fix - dt * 0.5); P.bar(this.fix > 0 ? '按住 E 继续修' : null, this.fix / 3); }
+      if (on && this.boardHeld) { P.leadInter = 'crouch_grab_rope'; if (Math.floor(this.fix / 0.42) !== Math.floor((this.fix + dt) / 0.42)) P.sfx('ratchet'); this.fix += dt; P.bar('甲溯在修连接扣', this.fix / 3); if (this.fix >= 3) this.fixed(); } else { if (this.fix > 0) this.fix = Math.max(0, this.fix - dt * 0.5); P.bar(this.fix > 0 ? '按住 E 继续修' : null, this.fix / 3); }
       this.boardHeld = P.posts.has('jiaxun') && P.dist(BOARD, P.g.actors.jiaxun) < 0.9;
     }
   }
   private fixed() {
-    const P = this.P; P.bar(null, 0); P.sh.gates.latch.setOpen(true); this.settle(); for (const id of [...P.posts.keys()]) P.unpost(id); P.team = 'shore';
+    const P = this.P; P.bar(null, 0); P.sfx('fix'); P.sh.gates.latch.setOpen(true); this.settle(); for (const id of [...P.posts.keys()]) P.unpost(id); P.team = 'shore';
     P.now('jiashuo', '修好啦！哥哥你看！', 2.2); P.then('jiaxun', '……动作还挺快。手给我，别掉下去。', 2.8); P.then('hanhan', '太好了，大家都到齐了！', 2.2); P.goto('seat'); P.boat.begin();
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active;
     if (s.stage === 'latch') {
       const b = P.dist(BOARD), h = P.dist(HATCH); if (Math.min(b, h) > 1.2) return false;
-      if (b < h) { if (w !== 'jiaxun') { P.now('jiashuo', '我力气小，推不动这块板子……', 2); P.err(); return true; } P.post('jiaxun', { at: BOARD, pose: 'push', look: [BOARD[0], BOARD[1] + 2], inter: 'brace_door' }); P.now('jiaxun', '我顶住了。真麻烦……你快点修，小心手。', 2.6); P.progress(); return true; }
-      if (w !== 'jiashuo') { P.now('jiaxun', '洞太小，我钻不进去……这个得让甲溯来。', 2.4); P.err(); return true; }
+      if (b < h) { if (w !== 'jiaxun') { P.now('jiashuo', '我力气小，推不动这块板子……', 2); P.err(); return true; } P.post('jiaxun', { at: BOARD, pose: 'push', look: [BOARD[0], BOARD[1] + 2], inter: 'brace_door' }); P.sfx('creak'); P.now('jiaxun', '我顶住了。真麻烦……你快点修，小心手。', 2.6); P.progress(); return true; }
+      if (w !== 'jiashuo') { P.now('jiaxun', '洞太小，我钻不进去……这个要让甲溯来。', 2.4); P.err(); return true; }
       if (!this.boardHeld) { P.now('jiashuo', '板子一直晃，我不敢钻……哥哥帮我顶住！', 2.4); P.err(); } else P.then('jiashuo', '我钻进来了！按住 E 不要松哦。', 2, 'crawl_fix'); return true;
     }
     if (P.team === 'shore' && P.dist(PUMP) < 2.8) return this.pumpE();
     if (P.team === 'lake') for (let k = 0; k < 2; k++) if (P.dist(CATCH[k]) < 1.7 && s.segs === k) {
-      s.segs = k + 1; s.fails = 0; s.relaxed = false; this.reach = k + 1; P.save(); P.progress(); P.bar(null, 0); P.now('jiaxun', k === 0 ? '扣住了！这一段不会再沉了。' : '过来了！……别松手，前面的板子是坏的。', 2.6);
+      s.segs = k + 1; P.sfx('hook'); s.fails = 0; s.relaxed = false; this.reach = k + 1; P.save(); P.progress(); P.bar(null, 0); P.now('jiaxun', k === 0 ? '扣住了！这一段不会再沉了。' : '过来了！……别松手，前面的板子是坏的。', 2.6);
       if (k === 1) { P.goto('latch'); P.then('jiashuo', '我看见了，下面有个扣子松开了！', 2.4); } return true;
     }
     return false;
   }
-  q() { const P = this.P; if (P.g.active !== 'jiaxun') return false; if (P.s.stage !== 'leaf') return false; this.eye = !this.eye; P.progress(); P.now('jiaxun', this.eye ? '看出来了！从第一片开始，一片接一片往前浮。绿的能踩，黄的快沉了。' : '先收起来。', this.eye ? 3.2 : 1.2); return true; }
+  q() { const P = this.P; if (P.g.active !== 'jiaxun') return false; if (P.s.stage !== 'leaf') return false; this.eye = !this.eye; P.sfx(this.eye ? 'eye' : 'tick'); P.progress(); P.now('jiaxun', this.eye ? '看出来了！从第一片开始，一片接一片往前浮。绿的能踩，黄的快沉了。' : '先收起来。', this.eye ? 3.2 : 1.2); return true; }
   g() { const P = this.P; if (P.s.stage !== 'leaf') { P.now(P.g.active, '先把码头修好，大家就能会合了。', 1.8); return true; } if (P.team === 'lake' && P.local().z < 9 && P.local().y < -0.02) return true; P.setTeam(P.team === 'shore' ? 'lake' : 'shore'); P.now(P.g.active, P.team === 'lake' ? '甲溯，拉住我的手，别乱跑。' : '回到岸上这边。', 1.8); return true; }
   anim(dt: number, t: number) {
     const s = this.P.s, on = s.stage === 'leaf' && !!this.shift(), all = !['lantern', 'meet', 'leaf'].includes(s.stage), O = this.P.sh.world(0, 0, 0);
     for (const L of this.leaves) {
-      const u = all ? { up: true, left: 99 } : this.leafUp(L, on); L.left = u.left; L.y += Math.max(-dt * 2, Math.min(dt * 2.4, (u.up ? 0.02 : -0.95) - L.y));
+      const u = all ? { up: true, left: 99 } : this.leafUp(L, on), y0 = L.y; L.left = u.left; L.y += Math.max(-dt * 2, Math.min(dt * 2.4, (u.up ? 0.02 : -0.95) - L.y)); if (!all && y0 < -0.3 && L.y >= -0.3 && L.seg === s.segs) this.P.sfx('leafup', { at: [L.m.position.x, L.m.position.z], n: L.i + 1, vol: 0.55 });
       const y = L.y - 0.08; if (Math.abs(L.m.position.y - y) > 1e-4) { L.m.position.y = y; L.col.setTranslation({ x: O.x + L.m.position.x, y, z: O.z + L.m.position.z }); }
       const locked = u.left > 50; L.mat.emissive.setHex(locked ? 0x2a6a4a : this.eye && u.up ? (u.left > 1.1 ? 0x4ac86a : 0xd8a020) : 0x1a3a1a); L.mat.emissiveIntensity = locked || (this.eye && u.up) ? 0.8 : 0.5;
     }
-    this.hooks.forEach((h, k) => { h.rotation.y = s.segs > k || all ? Math.PI / 2 : Math.sin(t * 2) * 0.1; }); this.arm.rotation.z = on ? Math.sin(t * 5) * 0.16 : 0;
+    this.hooks.forEach((h, k) => { h.rotation.y = s.segs > k || all ? Math.PI / 2 : Math.sin(t * 2) * 0.1; }); { const a = on ? Math.sin(t * 5) * 0.16 : 0; if (on && a * this.arm.rotation.z < 0) this.P.sfx('pump', { at: PUMP, vol: 0.7 }); this.arm.rotation.z = a; }
     if (!all || s.stage === 'latch') this.planks.forEach((p, i) => { const k = this.boardHeld ? 0.15 : 1; p.position.y = 0.06 + Math.sin(t * 3 + i * 1.7) * 0.08 * k; p.rotation.z = Math.sin(t * 2.3 + i) * 0.14 * k; });
   }
   step(): Step {
