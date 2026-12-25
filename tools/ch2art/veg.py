@@ -46,7 +46,7 @@ def crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35):
         ao=np.clip(.30+.30*dep**1.5+.26*hh+.22*(loc-.5),.18,1); return np.stack([ao,np.full(len(P),wind)*(.5+.5*hh),np.full(len(P),rnd),np.full(len(P),lf)],1)
       card(b,p,n,[0,1,.01],s,s,uv,nf,cf,bend*s)
 BARK=CELL(3,2,.5,1); WB=CELL(3.5,2,.5,1); OA=[CELL(0,0),CELL(1,0)]; BI=[CELL(2,0)]; PN=CELL(3,0,1,1); WI=CELL(0,1,1,2); BU=[CELL(1,1)]; FE=CELL(2,1); FB=[CELL(3,1),CELL(3,1),CELL(1,1)]; LILY=CELL(2,2); LOT=CELL(1,2)
-sw=lambda k:((1536+k*32+16)/2048,(2048-16)/2048)
+sw=lambda k:((1536+(k%16)*32+16)/2048,(2048-16-32*(k//16))/2048)
 WOOD=CELL(1,3); CH=[CELL(2,3)]
 def oak(seed,far=False,OA=OA):
   r=np.random.default_rng(seed); b=B(); lean=np.array([r.uniform(-.5,.5),0,r.uniform(-.5,.5)]); top=np.array([0,3.6,0])+lean
@@ -66,11 +66,11 @@ def birch(seed):
       t=.36+.6*k/8; c=tp[int(t*6)]; a=k*2.4+r.random(); R_=1.35*(1-abs(t-.55)*.9); e=c+[np.cos(a)*R_,.55,np.sin(a)*R_]; tube(b,[c-[0,.3,0],(c+e)/2+[0,.1,0],e],[.045,.03,.012],4,WB,ao=np.full(3,.55),wind=np.array([.1,.25,.4])); blobs.append((e,r.uniform(.72,1.0)))
     blobs.append((tp[-1]+[0,.1,0],.75)); crown(b,blobs,17,BI,1.18,tp[4],2.3,2.2,H+.8,r,wind=1.,bend=.18)
   return b.out()
-def pine(seed,far=False):
+def pine(seed,far=False,wm=None):
   """松树：一层层往下垂的枝裙，每层错开角度，越往上越小"""
-  r=np.random.default_rng(seed); b=B(); H=9.6; tube(b,[[0,-.4,0],[0,1.2,0],[0,H*.55,0],[0,H*.95,0]] if not far else [[0,-.4,0],[0,H*.5,0]],[.34,.25,.14,.03] if not far else [.3,.15],6 if not far else 3,BARK,ao=[.6,.42,.25,.3] if not far else [.5,.3],flare=.35 if not far else 0); W=10 if not far else 6; sp_=(H-1.75)/(W-1); u0,v0,u1,v1=PN; vm=(v0+v1)/2
+  r=np.random.default_rng(seed); b=B(); H=9.6; tube(b,[[0,-.4,0],[0,1.2,0],[0,H*.55,0],[0,H*.95,0]] if not far else [[0,-.4,0],[0,H*.5,0]],[.34,.25,.14,.03] if not far else [.3,.15],6 if not far else 3,BARK,ao=[.6,.42,.25,.3] if not far else [.5,.3],flare=.35 if not far else 0); W=10 if not far else 6; W=wm[0] if wm else W; sp_=(H-1.75)/(W-1); u0,v0,u1,v1=PN; vm=(v0+v1)/2
   for w in range(W):
-    t=w/(W-1); y=1.75+(H-1.75)*(t**.92); L=2.75*(1-t)**.80+.42; m=max(4,int(round((9 if not far else 6)*(1-t*.5)))); a0=w*.7+r.random()*.4
+    t=w/(W-1); y=1.75+(H-1.75)*(t**.92); L=2.75*(1-t)**.80+.42; m=max(4,int(round((9 if not far else (wm[1] if wm else 6))*(1-t*.5)))); a0=w*.7+r.random()*.4
     for k in range(m):
       a=a0+k*6.283/m+r.uniform(-.1,.1); d=np.array([np.cos(a),0,np.sin(a)]); l=L*r.uniform(.9,1.1); side=np.cross(d,[0,1,0]); wd=max(l*np.pi/m*1.18,.28); rnd=r.random(); dr=.46*(1-t*.35)
       f=lambda s,q:d*l*s*(1 if q==0 or s<.9 else .86)+[0,y+sp_*1.15*(1-s)**1.3*min(1,L)-dr*l*.62*s+.09*l*max(0,s-.7)*2,0]+side*wd*q*(.28+.72*s if s<.9 else .74)-np.array([0,abs(q)*.13*l*s,0])
@@ -264,14 +264,15 @@ def lighthouse():
 def beam(b,p0,p1,w,h,ao=1.,cell=None,k=0,roll=0.):
   """方木：沿 p0→p1，木纹顺着长度"""
   u0,v0,u1,v1=cell or WOOD; p0,p1=np.array(p0,float),np.array(p1,float); L=np.linalg.norm(p1-p0); d=(p1-p0)/L; s=np.cross(d,[0,1,0]) if abs(d[1])<.95 else np.cross(d,[0,0,1.]); s=nz(s); t=np.cross(s,d); s,t=s*np.cos(roll)+t*np.sin(roll),t*np.cos(roll)-s*np.sin(roll)
-  uw=(u1-u0)/4; ua=u0+(k%4)*uw+.004; ub=ua+uw-.008; vb=v0+min(1,L/2.2)*(v1-v0); du=.01
+  uw=(u1-u0)/4; ua=u0+(k%4)*uw+.004; ub=ua+uw-.008; vb=v0+min(1,L/4.2)*(v1-v0); du=.01
   for n,a_,q in((s,t,w),(-s,t,w),(t,s,h),(-t,s,h)):
     o=n*(w if n is s or np.allclose(abs(n@s),1) else h)/2; e=a_*(h if abs(n@s)>.9 else w)/2; P=[p0+o-e,p0+o+e,p1+o+e,p1+o-e]; b.add(P,n,[(ua,v0),(ub,v0),(ub,vb),(ua,vb)],[ao,0,.5,0],[[0,1,2],[0,2,3]])
   for p,n in((p0,-d),(p1,d)): P=[p+s*i*w/2+t*j*h/2 for i,j in((-1,-1),(1,-1),(1,1),(-1,1))]; b.add(P,n,[(ua,v0),(ub,v0),(ub,v0+.02),(ua,v0+.02)],[ao*.9,0,.5,0],[[0,1,2],[0,2,3]])
 def log(b,p0,p1,r0,r1,m=8,ao=1.,cap=12,bow=0.,seg=2):
   p0,p1=np.array(p0,float),np.array(p1,float); t=np.linspace(0,1,seg+1)[:,None]; P=p0+(p1-p0)*t+np.array([0,1,0])*bow*4*t*(1-t); tube(b,P,np.linspace(r0,r1,seg+1),m,BARK,ao=np.full(seg+1,ao)); d=nz(p1-p0); u,v=sw(cap)
   for p,n,r in((p0,-d,r0),(p1,d,r1)):
-    s=nz(np.cross(n,[.3,.1,1.])); q=np.cross(n,s); a=np.arange(m)*6.2832/m; R=p+(np.cos(a)[:,None]*s+np.sin(a)[:,None]*q)*r; b.add(np.concatenate([[p+n*.004],R]),n,np.tile([u,v],(m+1,1)),np.concatenate([[[1,0,.5,0]],np.tile([.72*ao,0,.5,0],(m,1))]),[[0,1+j,1+(j+1)%m] for j in range(m)])
+    s=nz(np.cross(n,[.3,.1,1.])); q=np.cross(n,s); a=np.arange(m)*6.2832/m; R=p+(np.cos(a)[:,None]*s+np.sin(a)[:,None]*q)*r; 
+    for k_,(sc,cw) in enumerate(((1,18),(.88,16),(.66,17),(.60,16),(.36,17),(.29,16)) if r>=.11 else ((1,cap),)): u,v=sw(cw if cap==12 and r>=.11 else cap); b.add(np.concatenate([[p+n*(.004+.0025*k_)],p+n*.0025*k_+(R-p)*sc]),n,np.tile([u,v],(m+1,1)),np.concatenate([[[1,0,.5,0]],np.tile([.86*ao,0,.5,0],(m,1))]),[[0,1+j,1+(j+1)%m] for j in range(m)])
 def rope(b,p0,p1,sag,r=.022): p0,p1=np.array(p0,float),np.array(p1,float); t=np.linspace(0,1,7)[:,None]; P=p0+(p1-p0)*t-np.array([0,1,0])*sag*4*t*(1-t); u,v=sw(12); tube(b,P,np.full(7,r),4,(u,v,u,v)); return P
 def lantern(b,c,s=1.):
   """灯笼：四面纸窗（中间亮、四周暗）、十字窗棂、出檐顶"""
@@ -285,6 +286,14 @@ def lantern(b,c,s=1.):
   for i in(-1,1):
     for j in(-1,1): box(b,c+np.array([i*.093,0,j*.093])*s,[.026*s,.28*s,.026*s],9)
   box(b,c-[0,.145*s,0],[.235*s,.035*s,.235*s],9); box(b,c-[0,.17*s,0],[.15*s,.025*s,.15*s],9); lathe(b,[(.235*s,.118*s),(.215*s,.135*s),(.13*s,.185*s),(.045*s,.25*s),(.04*s,.275*s),(0,.28*s)],8,9,o=c); lathe(b,[(.12*s,.118*s),(.235*s,.116*s)],8,2,o=c,ao=.6); ring(b,c+[0,.30*s,0],.026*s,.007*s,m=8,sw_=9)
+def sidebd():
+  """撑杆顶着的闸门侧板：竖拼厚木板 + 两道横档 + 铁钉。原点在板中心，板面朝 -x，宽 1.4（z）高 1.6"""
+  r=np.random.default_rng(19); b=B()
+  for k in range(6): z=(k-2.5)*.234; beam(b,[r.normal(0,.006),-.8,z],[r.normal(0,.006),.8+r.normal(0,.022),z],.075,.224,k=int(r.integers(4)),ao=r.uniform(.74,1.06))
+  for y in(-.05,.58): 
+    beam(b,[-.058,y,-.70],[-.058,y,.70],.13,.05,k=1,ao=.95,roll=np.pi/2)
+    for k in range(6): box(b,[-.088,y,(k-2.5)*.234],[.014,.03,.03],9)
+  return b.out()
 def door():
   """船屋门：七块粗木板 + Z 形横档 + 铁铰链 + 铁环。原点在门中心，门面朝 +z，宽 1.76 高 2.0"""
   r=np.random.default_rng(16); b=B()
@@ -362,7 +371,7 @@ def dock():
     for z in(-1.36,1.36): log(b,[x,-2.2,z],[x+r.normal(0,.03),h+r.normal(0,.05),z+r.normal(0,.03)],.115,.10,9,seg=3); ring(b,[x,h-.17,z],.122,.022); ring(b,[x,h-.125,z],.12,.022); ring(b,[x,h-.215,z],.123,.022)
   for z in(-1.36,1.36): rope(b,[.62,.42,z],[2.0,.58,z],.16,.022)
   for s_ in(-1,1): log(b,[.62,-.75,1.36*s_],[2.0,-.45,1.36*s_],.05,.05,6)
-  log(b,[2.0,.7,-1.36],[2.0,1.62,-1.36],.045,.04,6); log(b,[1.97,1.55,-1.36],[1.67,1.58,-1.2],.028,.025,5); lantern(b,[1.69,1.38,-1.21],.95); return b.out()
+  log(b,[2.0,.7,1.36],[2.0,1.62,1.36],.045,.04,6); log(b,[1.97,1.55,1.36],[1.67,1.58,1.2],.028,.025,5); lantern(b,[1.69,1.38,1.21],.95); return b.out()
 def crate():
   """木箱：竖板 + 上下横档 + 斜撑 + 铁角，箱盖微微翘"""
   r=np.random.default_rng(13); b=B(); s=.47
@@ -400,7 +409,7 @@ RS=[(1,.72,.86),(1.15,.6,.8),(.8,1.0,.78),(1,.55,1),(.9,.8,1.1)]
 ML={'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'birch':birch(3),'birch_b':birch(8),'pine':pine(1),'pineF':pine(2,True),'willow':willow(1),'bushA':bush(1,BU),'bushB':bush(2,FB),'fern':fern(1),'reed':reed(1,2),'reed_b':reed(5,0),'reed_c':reed(9,3),'lily':lily(1),'lily_b':lily(2),
  'flW':flower(1,0,.30,.115,6),'flY':flower(2,1,.26,.10,6),'flP':flower(3,2,.36,.10,7),'flB':flower(4,3,.24,.085,7),'mush':mush(1),'grass':grass(1,12,.36,.036,.20),'grass_b':grass(2,12,.40,.032,.23),'grassT':grass(3,13,.78,.032,.17,3),
  'cherry':oak(6,OA=CH),'gate':gate(),'fence':fence(1),'fence_b':fence(2),'sign':signpost(),'lamp':lamp(),'tent':tent(),'bench':bench(),'stump':stump(3),'mlog':mosslog(4),'reef':dict(rock(9,3,sc=(1.,1.0,.8),cuts=17,hard=.96),dark=1),
- 'isle':isle(21),'isleV':isleV(5),'step':step(31),'step_b':step(37),'pebb':pebb(1),'petal':petals(2),'shelf':shelf(),'dock':dock(),'crate':crate(),'trough':trough(),'mats':mats(),'door':door(),'light':lighthouse(),
+ 'isle':isle(21),'isleV':isleV(5),'step':step(31),'step_b':step(37),'pebb':pebb(1),'petal':petals(2),'shelf':shelf(),'dock':dock(),'crate':crate(),'trough':trough(),'mats':mats(),'door':door(),'sidebd':sidebd(),'pineH':pine(9,True,(4,5)),'light':lighthouse(),
  **{f'rock{k}{suf}':rock(k+1,sub,sc=RS[k]) for k in range(5) for suf,sub in(('',3),('_m',2),('_f',1))}}
 hd={};bl=[];off=0
 ML['isle']['c'][:,3]=1  # 大块：贴图按 1/8 密度
@@ -410,4 +419,5 @@ for k in ML:
 for k,m in ML.items():
   p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
   hd[k]=[off,len(m['p']),len(m['i'])*3]; b=p+n+u+c+i; bl.append(b); off+=len(b); print(k,len(m['i']),'tris',len(m['p']),'verts',np.round(m['p'].min(0),2),np.round(m['p'].max(0),2))
+np.savez(OUT+'/rocks.npz',**{f'{a}_{q}':ML[f'rock{a}'][q] for a in range(5) for q in('p','n')})
 j=json.dumps(hd).encode(); j+=b' '*(-len(j)%4); open(OUT+'/models.bin','wb').write(struct.pack('<I',len(j))+j+b''.join(bl)); print('models.bin',off)

@@ -40,7 +40,7 @@ sh=np.where((Z>43)&(X>26)&(X<54)&(Z<70),np.maximum(sh,(Z-46.05)+.12+1.35*(.5-.5*
 land=sh>0; sd=np.where(land,edt(land)*C,-edt(~land)*C).astype(np.float32); sd=gf(sd,1.0)
 # ---------- 高度 ----------
 rap=ss(24,31,Z)*(1-ss(27,31,X))*(1-ss(46,50,Z))*ss(-8,-3,X)              # 急流峡谷段
-bank=-.35*(1-ss(0,.95,sd)); h=np.where(sd>0,bank,-.35-1.75*(1-np.exp(-(np.clip(-sd,0,None)/2.6)**1.3))-.12*np.clip(-sd,0,1)*(n2+1)*.5)
+bank=-.35*(1-ss(0,.95,sd)); h=np.where(sd>0,bank,-.35-1.75*(1-np.exp(-(np.clip(-sd,0,None)/(2.6+3.0*ss(22,26,X)*ss(54,50,X)*ss(41,43.5,Z)*(Z<50)))**1.3))-.12*np.clip(-sd,0,1)*(n2+1)*.5)
 val=ss(.2,7,sd)*(1-rap)+ss(.1,1.7,sd)*rap                                 # 河谷：离水越近越低；峡谷段一出水就起崖
 bw=2.6+2.2*np.clip(n3+.4*n1,-.7,1.2); berm=(1.3+.5*n1+.4*n3)*ss(.1,bw,dw)
 hill=ss(3,26,dw)*(3.4+2.4*n3+.7*n1)+ss(18,70,dw)*(8+7*n4+2.0*n3)
@@ -81,8 +81,8 @@ for P,w in PATHS: d,_=sdline(catmull([(a,b,0) for a,b in P])); pdm=np.minimum(pd
 pdm=np.minimum(pdm,de-1.25+ss(76,74,Z)*99); pe=pdm+.34*n2+.3*n1+.14*n5
 wp=ss(.32,-.32,pe)*(sd>0.1)
 gx,gz=np.gradient(gf(H,1.2),C)[::-1]; slope=np.hypot(gx,gz)
-wr=ss(.62,1.05,slope+.18*n2)*(dw>.3); wr=np.maximum(wr,ss(.25,.7,rap*ss(2.2,.3,np.abs(sd-.8)))*.9*(dw>.3))
-shoreb=ss(1.35,.35,sd+.45*n1+.2*n5); ws=np.where((sd<.05),1,shoreb); ws=np.maximum(ws,upr*1.)
+wr=ss(.62,1.05,slope+.18*n2)*(dw>.3); shz=ss(22,24.5,X)*ss(52,49,X)*ss(43.3,44.6,Z)*ss(49.5,48,Z); wr=wr*(1-shz); wr=np.maximum(wr,ss(.25,.7,(1-shz)*rap*ss(2.2,.3,np.abs(sd-.8)))*.9*(dw>.3))
+shoreb=ss(1.35,.35,sd+.45*n1+.2*n5); ws=np.where((sd<.05),1,shoreb); ws=np.maximum(ws,upr*1.); ws=np.maximum(ws,ss(3.4,1.4,np.hypot(X-26.2,Z-47.2))*(sd>0)*.95); ws=np.maximum(ws,shz*ss(1.2,.2,sd))
 ws=np.maximum(ws,near*ss(1.5,.5,pd+.35*n1+.15*n5)); ws=np.maximum(ws,ss(4.2,1.2,np.hypot(X-32,Z-46.6)+1.0*n1)*(Z>44))
 wr*=1-.85*(sd<0); wp*=(1-wr); ws*=1-wr*.8
 # ---------- 色调 ----------

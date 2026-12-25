@@ -517,7 +517,7 @@ async function boot() {
   addEventListener('keydown', (e) => { if (e.code !== 'KeyV' || !playing) return; const v = lines ?? voice; if (v) ui.toast(v.toggle() ? '配音：开（V 关闭）' : '配音：关（V 打开）', 1.6); });
   // 声音总开关（用户 11-08）：左下角喇叭按钮，一键关掉音乐和配音；状态记在本机（qhd_mute）
   const sndBtn = document.createElement('button'); sndBtn.id = 'sndBtn';
-  sndBtn.style.cssText = 'position:fixed;left:16px;bottom:58px;z-index:25;width:44px;height:44px;border-radius:50%;border:2px solid rgba(122,90,50,.8);background:rgba(246,239,220,.92);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none';
+  sndBtn.style.cssText = 'position:fixed;left:16px;bottom:104px;z-index:25;width:44px;height:44px;border-radius:50%;border:2px solid rgba(122,90,50,.8);background:rgba(246,239,220,.92);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none';
   let muted = false; try { muted = localStorage.getItem('qhd_mute') === '1'; } catch { /* */ }
   const applyMute = () => {
     sndBtn.textContent = muted ? '🔇' : '🔊'; sndBtn.title = muted ? '打开声音' : '关闭声音';

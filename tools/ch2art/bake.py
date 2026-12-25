@@ -58,7 +58,7 @@ for r in [(-22.4,28.5,-22.4,13.5),(-22.4,5,-22.4,-7),(-24.4,-21,-24.4,-36),(-21.
 for z in np.arange(5.6,13.2,1.0): add('bushA',-22.9+R.uniform(-.2,.3),z,R.uniform(.8,1.2),dy=-.08)
 for z in np.arange(-20.4,-16.4,1.0): add('bushA',-22.9+R.uniform(-.2,.3),z,R.uniform(.8,1.2),dy=-.08)
 add('gate',40,74,1.,0.); add('tent',-19.4,26.9,1.,1.72); add('bench',-12.6,28.9,1.,.12); add('bench',-9.7,26.2,.95,1.45); add('stump',-15.6,28.6,.85,1.)
-for x,z,y in((-6.3,3.4,3.14),(-11.9,-5.0,.2),(6.3,-5.2,0),(-11.9,-20.4,.1),(6.35,-22,0),(-6.3,15.6,3.14),(33.3,60.9,2.6),(44.3,60.3,-.8),(-22.2,12.8,0)): add('lamp',x,z,1.,y)
+for x,z,y in((-6.3,-1.4,3.14),(-11.9,-5.0,.2),(6.3,-5.2,0),(-11.9,-20.4,.1),(6.35,-22,0),(-6.3,15.6,3.14),(33.3,60.9,2.6),(44.3,60.3,-.8),(-22.2,12.8,0)): add('lamp',x,z,1.,y)
 add('sign',-6.35,8.7,1.,2.9); add('sign',35.5,67.7,1.,-1.2); add('sign',6.4,-6.0,1.,.3)
 for x,z,y in((-25.6,-27.5,1.2),(25.8,-30,.4),(12.5,16.6,.2),(51.9,57.8,1.4),(-24.2,9.2,1.7)): add('mlog',x,z,1.,y,dy=-.05)
 for x,z in((23.9,9.4),(-25.6,-18.8),(27,62),(-24.3,4.4)): add('stump',x,z,1.1)
@@ -125,9 +125,22 @@ for t_ in np.array(P['cherry']):
   for _ in range(11): a=R.random()*6.28; d=4.2*np.sqrt(R.random()); add('petal',t_[0]+np.cos(a)*d+.6,t_[2]+np.sin(a)*d+.4,R.uniform(.9,1.4),dy=.01)
 for t_,x,z,s in(('rock1',26.6,47.4,1.05),('rock3',25.4,48.5,.7),('rock0',27.2,46.4,.45),('rock4',26.0,46.6,.35)): add(t_,x,z,s,dy=-.2*s)
 for x,z in((25.7,47.3),(26.4,48.7),(24.8,47.6)): add('fern',x,z,R.uniform(.9,1.2))
+for _ in range(22): a=R.random()*6.28; d=R.uniform(.5,2.3); add('grassT',26.0+np.cos(a)*d,47.4+np.sin(a)*d*.9,R.uniform(.7,1.15))
 for x,z in((24.6,48.6),(26.9,49.2)): add('bushA',x,z,.85,dy=-.08)
 add('shelf',-8.55,11,1.,0)
 for t_,x,z,yw in(('dock',-7,6,0),('crate',-12,7,.06),('trough',-7.6,11,0),('mats',-13.35,8,.4)): P[t_]=[[x,0.,z,yw,1.,.5]]
+# 石头逐块检查：转好角度后，朝下的面离地（含水底）不许超过 8 厘米，超了就往下沉；沉到快看不见的删掉
+_rk=np.load(OUT+'/rocks.npz'); nd_=0
+for k in range(5):
+  p_,n_=_rk[f'{k}_p'],_rk[f'{k}_n']; dn=p_[(n_[:,1]<-.12)&(p_[:,1]<.45*p_[:,1].max())]; keep_=[]
+  for q in P.get(f'rock{k}',[]):
+    c_,s_=np.cos(q[3]),np.sin(q[3]); x=q[0]+(dn[:,0]*c_+dn[:,2]*s_)*q[4]; z=q[2]+(-dn[:,0]*s_+dn[:,2]*c_)*q[4]; gap=float(np.max(q[1]+dn[:,1]*q[4]-hy(x,z)))
+    if gap>.08: q[1]-=min(gap-.08,.80*q[4]); nd_+=1
+    top=q[1]+p_[:,1].max()*q[4]; g0=float(hy(q[0],q[2])[0])
+    if top<g0+.10*q[4]+.02 or (g0<-.12 and top<-.16): continue  # 只露一个平顶在水面上的也不要
+    keep_.append(q)
+  P[f'rock{k}']=keep_
+print('下沉的石头',nd_)
 # ---- 水边 ----
 wet=1.*((sd>-.75)&(sd<.18)&(cl<0)&(XX<60))
 scatter('reed',185,wet*np.where((ZZ>-40)&(ZZ<30)&(np.abs(XX)<7),gap*.9,1)*(1-.9*rap)*(np.sin(ZZ*.55+XX)*.5+.5>.42),.75,1.25,.42,kscale=.9)
@@ -152,7 +165,7 @@ def patches(n,rad,mask):
 xs=lambda i:X0+i*C; zs=lambda j:Z0+j*C
 fm=(dw<7)&gr&(wp<.1)&(ws<.3)&(sd>.6)
 for t,n,c in(('flW',420,17),('flY',380,15),('flP',340,13),('flB',300,12)): scatter(t,n,patches(c,1.9,fm)**1.5*(meadow*(dw<9)),.75,1.25,.24,kscale=.7)
-gw=meadow*(np.where(inw,1,ss(16,5,dw)))*(.35+.65*ss(.1,.5,1-wp))
+gw=~((XX>-8.35)&(XX<-4.4)&(ZZ>4.4)&(ZZ<7.6))*meadow*(np.where(inw,1,ss(16,5,dw)))*(.35+.65*ss(.1,.5,1-wp))
 gsc=lambda x,z:float(.72+.5*np.clip(at(dw,x,z)/2.5,0,1)+.25*(1-min(1,max(0,at(sd,x,z))/2)))
 play=((np.abs(XX)>6)&(np.abs(XX)<22)&(ZZ>-20)&(ZZ<30)); gw=gw*np.where(play,1.5,1)*np.where(dw>9,.6,1)
 scatter('grass',56000,gw,.75,1.3,.165,kscale=.55,sfun=gsc)
@@ -205,9 +218,9 @@ def bl(t,r,k):
     rr=r*s/c1; i,j=(x-X0)/c1,(z-Z0)/c1; a=int(rr*2.2)+2; i0,i1,j0,j1=max(0,int(i)-a),min(m,int(i)+a),max(0,int(j)-a),min(m,int(j)+a)
     if i1<=i0 or j1<=j0: continue
     v,u=np.mgrid[j0:j1,i0:i1]; b=k*np.exp(-((u+.5-i)**2+(v+.5-j)**2)/(rr*rr)); blob[j0:j1,i0:i1]=1-(1-blob[j0:j1,i0:i1])*(1-b)
-bl('oak',3.2,.42);bl('willow',2.8,.42);bl('birch',1.5,.3);bl('pine',1.6,.45);bl('oakF',3.4,.5);bl('pineF',2.,.55);bl('bushA',.75,.55);bl('bushB',.7,.5)
+bl('oak',4.9,.46);bl('willow',4.0,.44);bl('birch',2.3,.34);bl('pine',1.6,.45);bl('oakF',3.4,.5);bl('pineF',2.,.55);bl('bushA',.75,.55);bl('bushB',.7,.5)
 for k in range(5): bl(f'rock{k}',.85,.55)
-bl('cherry',3.0,.42)
+bl('cherry',4.6,.42)
 for t_,r_,k_ in(('fence',.55,.22),('lamp',.28,.5),('sign',.28,.5),('stump',.62,.55),('mlog',1.0,.5),('bench',.6,.5),('tent',1.7,.5),('shelf',.6,.35),('reef',.8,.3)): bl(t_,r_,k_)
 for x,z in((37.6,74),(42.4,74)): P['_b']=[[x,0,z,0,1,0]]; bl('_b',.45,.55)
 P.pop('_b',None)

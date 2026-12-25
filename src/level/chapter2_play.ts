@@ -380,7 +380,8 @@ export class Ch2Play {
     }
     if (sluiceM) { const m = this.root.getObjectByName('ch2_sluice_marker'); if (m) m.visible = false; prep(sluiceM); mergeStatic(sluiceM); sluiceM.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && /leaf_sage/.test((m.material as THREE.Material).name)) m.visible = false; }); /* 旧的草叶碎片：黑点状，新草已经盖住 */
       { const done = new Set<THREE.Material>(); sluiceM.traverse((c) => { const m = c as THREE.Mesh, t = m.isMesh ? m.material as THREE.MeshStandardMaterial : null; if (t && !done.has(t) && t.name === 'aged_oak_neutral') { done.add(t); t.color.multiply(new THREE.Color(0.80, 0.60, 0.46)); } }); // 导柱、绞盘棚原来灰扑扑，压到和闸门同一个棕
-        const bd = this.mesh(new THREE.BoxGeometry(7.5, 2.45, 0.05), this.std(0x24170e)); bd.position.set(0, 0.36, -0.12); bd.name = 'ch2_gate_back'; sluiceM.add(bd); } // 闸板背后垫一块深色板：板缝不再透出后面的亮水
+        const bd = this.mesh(new THREE.BoxGeometry(7.5, 2.45, 0.05), this.std(0x4a2e1c)); bd.position.set(0, 0.36, -0.12); bd.name = 'ch2_gate_back'; sluiceM.add(bd);
+        const sill = this.mesh(new THREE.BoxGeometry(7.6, 0.45, 0.16), this.std(0x3f2a1b)); sill.position.set(0, -0.62, 0.28); sill.castShadow = true; sluiceM.add(sill); } // 闸板背后垫一块深色板：板缝不再透出后面的亮水
       sluiceM.position.set(0, 0, -24); sluiceM.name = 'ch2_art_sluice'; this.root.add(sluiceM); }
     // 浮木：挂到灰盒圆柱上（圆柱长轴是本地 y，模型长轴是 x）
     for (const m of MATS) if ((m.kind === 'dry' && dryM) || (m.kind === 'soaked' && soakM)) {
@@ -435,7 +436,7 @@ export class Ch2Play {
     if (bhG) {
       const o = place(bhG.scene, -19, 0, -14, { s: 1 }); for (const gm of this.bhGray) gm.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) m.material = hide; });
       // 船屋门：原来是一块平涂米色板 → 换自制木板门，挂在原来的门轴上跟着一起开
-      { const pl = o.getObjectByName('DOOR_plank_00'), dr = this.world?.prop('door'); if (pl?.parent && dr) { const pv = pl.parent; o.traverse((c) => { if (/^DOOR_(plank|hinge)/.test(c.name)) c.visible = false; if (/^FRAME_/.test(c.name) && (c as THREE.Mesh).isMesh) ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).color.setRGB(0.10, 0.055, 0.03); });
+      { const pl = o.getObjectByName('DOOR_plank_00'), dr = this.world?.prop('door', 'wood'); if (pl?.parent && dr) { const pv = pl.parent; o.traverse((c) => { if (/^DOOR_(plank|hinge)/.test(c.name)) c.visible = false; if (/^FRAME_/.test(c.name) && (c as THREE.Mesh).isMesh) ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).color.setRGB(0.10, 0.055, 0.03); });
         dr.position.set(-17.2, 1.075, -13.99); dr.rotation.y = Math.PI / 2; this.root.add(dr); dr.updateMatrixWorld(true); pv.updateWorldMatrix(true, false); pv.attach(dr); } }
       const clip = bhG.animations[0];
       if (clip) { const mx = new THREE.AnimationMixer(o), a = mx.clipAction(clip); a.play(); a.paused = true; a.time = 0; mx.update(0); this.artMixers.push(mx);
@@ -444,7 +445,7 @@ export class Ch2Play {
     }
     // 急流的 3 块礁石：ch2_world 里的深青灰湿石（同位置）；倒木用 Codex 模型。碰撞和航线不动
     if (this.world) for (const r of this.rocks) skin(r, new THREE.Object3D());
-    const mlog = this.world?.prop('mlog');
+    const mlog = this.world?.prop('mlog', 'wood');
     if (mlog) { mlog.rotation.set(0, 0, Math.PI / 2); mlog.position.set(0.2, 0, 0); skin(this.log, mlog); } // 漂木换成自制苔木（原来远看像一截橙色香肠）
     else if (rlogG) { const v = prep(rlogG.scene); v.rotation.set(0, 0, Math.PI / 2); v.position.set(0.3, 0, 0); skin(this.log, v); }
     {
@@ -481,7 +482,9 @@ export class Ch2Play {
       if (braceG) {
         let wood: THREE.Material | null = null, iron: THREE.Material | null = null;
         braceG.scene.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; if (/pole/i.test(m.name + (m.parent?.name ?? '')) && !wood) wood = m.material as THREE.Material; if (/collar|ring|nail|backplate/i.test(m.name + (m.parent?.name ?? '')) && !iron) iron = m.material as THREE.Material; });
-        this.posts = new Ch2Posts(this.root, wood, iron); aged(prep(braceG.scene), 0.66, 0.70, 0.74); this.posts.setBrace(braceG.scene); this.artObjs.push(this.posts.group);
+        this.posts = new Ch2Posts(this.root, wood, iron); aged(prep(braceG.scene), 0.66, 0.70, 0.74); this.posts.setBrace(braceG.scene);
+        { const old = braceG.scene.getObjectByName('VIS_gate_sideboard'), nb = this.world?.prop('sidebd', 'wood'); if (old?.parent && nb) { const pr = old.parent; braceG.scene.traverse((c) => { if (/^VIS_(gate_sideboard|board_seam)/.test(c.name)) c.visible = false; }); nb.position.set(-5.62, 0.3, -16); this.root.add(nb); nb.updateMatrixWorld(true); pr.updateWorldMatrix(true, false); pr.attach(nb); } } // 光滑平板换成和船屋门同一套的厚木板
+        this.artObjs.push(this.posts.group);
         if (this.posts.wood) { this.leverRig.shaft.material = this.posts.wood; this.leverRig.blade.material = this.posts.wood; }
         for (const nm of ['ch2_lever_gray', 'ch2_brace_gray']) { const gq = this.root.getObjectByName(nm); if (gq) for (const c of gq.children) if (c.name !== 'ch2_post_ring') c.visible = false; }
       }
@@ -529,7 +532,7 @@ export class Ch2Play {
   // 出口的木栏门：石龟没平静之前关着（和原来那堵看不见的墙同一个位置），平静后往外打开
   private exitBars: THREE.Group[] = []; private barsOpen = 0; private barHintT = 0;
   private buildExitBars() {
-    const w = this.world; if (!w) return; for (const sd of [-1, 1]) { const p = new THREE.Group(); p.name = 'ch2_exit_bar'; p.position.set(40 + sd * 4.1, 0, 68.35); for (const k of [0, 1]) { const f = w.prop(k ? 'fence_b' : 'fence'); if (!f) return; f.position.set(-sd * (1.02 + k * 2.05), 0, 0); f.scale.set(0.68, 1, 1); p.add(f); } this.root.add(p); this.exitBars.push(p); }
+    const w = this.world; if (!w) return; for (const sd of [-1, 1]) { const p = new THREE.Group(); p.name = 'ch2_exit_bar'; p.position.set(40 + sd * 4.1, 0, 68.35); for (const k of [0, 1]) { const f = w.prop(k ? 'fence_b' : 'fence', 'wood'); if (!f) return; f.position.set(-sd * (1.02 + k * 2.05), 0, 0); f.scale.set(0.68, 1, 1); p.add(f); } this.root.add(p); this.exitBars.push(p); }
     this.barsOpen = this.s.turtle ? 1 : 0;
   }
   private updateExitBars(dt: number) {
@@ -1075,8 +1078,9 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       for (let k = SEC_START.length - 1; k > R.sec; k--) if (R.d >= SEC_START[k]) { R.sec = k; this.s.raftSec = k; this.g.ui.say('hanhan', '到回水湾了，先歇一下。', 2, undefined, true); this.save(); this.progress(); break; }
       if (R.d >= total - 0.05) { this.land(); return; }
     }
+    this.raftCam(dt);
     // 摆放木筏和五个人
-    const p = this.pathAt(R.d, R.u), dir = this.pathDir(R.d), yaw = Math.atan2(dir.x, dir.z), y = CH2_WATER_Y + 0.1 + Math.sin(t * 2.2) * 0.03;
+    const p = this.pathAt(R.d, R.u), dir = this.pathDir(R.d), yaw = Math.atan2(dir.x, dir.z), y = CH2_WATER_Y - 0.07 + Math.sin(t * 2.2) * 0.03; /* 12-25：再吃水 17 厘米，圆木半截在水里 */ this.world?.setRaft(p.x, p.z, dir.x, dir.z, R.paddled || R.d < RAPID_D - 0.2 ? 1 : 0.35);
     this.raftMesh.position.set(p.x, y, p.z); this.raftMesh.rotation.y = yaw; this.raftMesh.rotation.z = Math.sin(t * 1.7) * 0.03;
     const seats: [CharId, number, number][] = [['youyou', 0, -1.15], ['tangtuan', -0.55, 0.15], ['hanhan', 0.55, 0.15], ['paipai', -0.45, 1.05], ['beibei', 0.45, 1.05]];
     const right = new THREE.Vector3(-dir.z, 0, dir.x);
@@ -1084,6 +1088,18 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     for (const [id, sx, sz] of seats) { const a = g.actors[id]; const mk = this.art?.seats[id]; const q = p.clone().addScaledVector(right, -sx).addScaledVector(dir, sz);
       if (mk) { const w = mk.getWorldPosition(new THREE.Vector3()); a.teleport(new THREE.Vector3(w.x, this.g.ch2!.world(0, y + 0.22, 0).y, w.z), yaw); } else a.teleport(this.W(q, y + 0.22), yaw); a.pose = id === 'youyou' ? 'hold' : 'idle'; a.interWant = id === 'youyou' ? null : 'row'; } // C12：四人划桨
   }
+  /** 漂流镜头：上筏先转向下游（石龟、灯塔的方向）；之后孩子 1.5 秒没动鼠标就慢慢跟着航线转；镜头拉远一点，五个人和木筏都看得见 */
+  private rc = { on: false, t: 0, idle: 9, yaw: 0, dist: 0 };
+  private raftCam(dt: number) {
+    const cam = (window as any).__qhd?.cam as { yaw: number; pitch: number; dist: number } | undefined, R = this.raft, c = this.rc; if (!cam || !R) return;
+    if (!c.on) { c.on = true; c.t = 0; c.idle = 9; c.yaw = cam.yaw; c.dist = cam.dist; }
+    c.t += dt; if (Math.abs(cam.yaw - c.yaw) > 0.0008) c.idle = 0; else c.idle += dt;
+    const a = this.pathDir(Math.min(R.d + 5, this.pathLen() - 0.6)), want = Math.atan2(-a.x, -a.z); let d = want - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (c.t < 1.4) { cam.yaw += d * Math.min(1, dt * 3.5); cam.pitch += (0.2 - cam.pitch) * Math.min(1, dt * 3); cam.dist += (5.6 - cam.dist) * Math.min(1, dt * 2.5); }
+    else if (c.idle > 1.5) { const v = 0.8 * dt; cam.yaw += Math.max(-v, Math.min(v, d)); cam.pitch += (0.2 - cam.pitch) * Math.min(1, dt * 0.8); }
+    c.yaw = cam.yaw;
+  }
+  private raftCamEnd() { const cam = (window as any).__qhd?.cam, c = this.rc; if (cam && c.on) cam.dist = c.dist; c.on = false; }
   private raftHit(line: string) { const R = this.raft!; if (R.hitT > 0) return; R.hitT = 0.9; this.g.ui.fade(true); this.g.ui.say('youyou', line, 2.6, undefined, true); this.stepErr++; }
   private raftPaddle() {
     const R = this.raft!, g = this.g;
@@ -1093,7 +1109,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   }
   private land() {
     const g = this.g, s = this.s;
-    this.raft = null; s.stage = 'turtle'; s.raftSec = 0;
+    this.raftCamEnd(); this.world?.setRaft(0, 0, 0, 1, 0); this.raft = null; s.stage = 'turtle'; s.raftSec = 0;
     g.ch2!.gates.raft_land.setOpen(true);
     this.setSquad(ALL5, 'tangtuan'); this.placeAll(LANDING);
     g.ui.say('beibei', '它的心跳好快……它很害怕。', 2.6, undefined, true);
@@ -1156,12 +1172,15 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       this.giveLeaf('beibei'); this.save(); this.progress();
     }
   }
-  /** 石龟的头：孩子走到 11 米内，慢慢朝他偏一点（最多约 14°），像在看他；带一点点点头。只转模型，不影响玩法 */
-  private turtleHead: THREE.Object3D | null = null; private headYaw = 0;
+  /** 石龟的头：孩子走到 11 米内，慢慢朝他偏一点（最多约 24°），像在看他；带一点点点头。只转模型，不影响玩法 */
+  private turtleHead: THREE.Object3D | null = null; private headYaw = 0; private headOut = 0;
   private updateTurtleHead(dt: number, t: number) {
     const h = this.turtleHead; if (!h) return; const l = this.local(), dx = l.x - TURTLE.x, dz = l.z - TURTLE.z, d = Math.hypot(dx, dz);
-    let want = 0; if (d < 11) { let a = Math.atan2(dz, -dx); /* 0 = 正前方（西） */ a = Math.max(-1, Math.min(1, a / 1.2)); want = a * 0.25; }
+    let want = 0; if (d < 12) { let a = Math.atan2(dz, -dx); /* 0 = 正前方（西） */ a = Math.max(-1, Math.min(1, a / 1.2)); want = a * 0.42; }
     this.headYaw += (want - this.headYaw) * Math.min(1, dt * 1.6); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 0.9) * 0.025, this.headYaw, 0)); h.quaternion.copy(h.userData.q0 as THREE.Quaternion).multiply(q);
+    // 害怕时头往壳里缩、低一点、轻轻发抖；平静以后慢慢伸出来
+    const calm = this.s.turtle ? 1 : 0; this.headOut += (calm - this.headOut) * Math.min(1, dt * 0.9); const sc = 1 - this.headOut, p0 = (h.userData.p0 ??= h.position.clone()) as THREE.Vector3;
+    const ps = (h.userData.ps ??= h.parent!.getWorldScale(new THREE.Vector3()).x) as number; /* 模型压缩过，父级缩放很大：按米换算 */ h.position.set(p0.x + Math.sin(t * 31) * 0.004 * sc / ps, p0.y - 0.06 * sc / ps, p0.z - 0.17 * sc / ps);
   }
   private updateTurtle(dt: number, t: number) {
     const T = this.turtle, g = this.g;
@@ -1207,7 +1226,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     if (!this.s.turtle) { T.body.rotation.y = Math.sin(t * 1.3) * 0.35; T.body.position.y = 0.7 + Math.sin(t * 2.6) * 0.08; T.stone.position.y = 1.55 + Math.sin(t * 2.6) * 0.08; }
     else {
       if (T.pop > 0 && T.pop < 1) { T.pop = Math.min(1, T.pop + dt / 1.2); T.stone.position.set(TURTLE.x + T.pop * 3.5, 1.55 + Math.sin(T.pop * Math.PI) * 1.5, TURTLE.z - 2.2 - T.pop * 2); if (T.pop >= 1) T.stone.visible = false; }
-      T.calm = Math.min(1, T.calm + dt / 2); T.body.rotation.y *= 1 - Math.min(1, dt * 2); T.body.position.y = 0.7 + T.calm * 0.25 + Math.sin(t * 0.8) * 0.03;
+      T.calm = Math.min(1, T.calm + dt / 2); T.body.rotation.y *= 1 - Math.min(1, dt * 2); T.body.position.y = 0.7 + T.calm * 0.10 + Math.sin(t * 0.8) * 0.03;
     }
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.min(0.35, this.beaconT * 0.2) * (0.7 + Math.sin(t * 5) * 0.3); }
   }
@@ -1366,7 +1385,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
 
   // ======================= 释放 =======================
   dispose() {
-    this.disposed = true;
+    this.disposed = true; this.raftCamEnd();
     this.restoreLook();
     { this.g.ui.bag([]); const el = document.getElementById('bag'); if (el) el.style.bottom = '20px'; }
     this.loadVeil(false); for (const p of this.exitBars) p.removeFromParent(); this.exitBars = [];
