@@ -75,7 +75,7 @@ while len(LC)<54:
 gr=(sd>.3); meadow=gr*(1-wp)*(1-wr)*(1-ws*.9)
 bw=ss(.4,1.3,dw)*ss(9,2.5,dw)*gr*(slope<1.2)
 scatter('bushA',210,bw,.75,1.5,1.25,dy=-.08,against=[('mlog',1.4),('sign',1),('lamp',.8)]); scatter('bushB',76,bw,.6,1.1,1.6,against=[('bushA',1.0),('lamp',.8)],dy=-.08); scatter('bushA',70,land*ss(8,14,dw)*ss(26,16,dw),1.,1.8,2.5,dy=-.1)
-scatter('fern',230,gr*(slope<.75)*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3.2,.8,din)+.5*(sd<2)*(sd>.6)*(dw>.1)),.6,1.15,.75,kscale=.9,against=[('bushA',.6)])
+scatter('fern3',230,gr*(slope<.75)*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3.2,.8,din)+.5*(sd<2)*(sd>.6)*(dw>.1)),.6,1.15,.75,kscale=.9,against=[('bushA',.6)])
 fm=(dw<7)&gr&(wp<.1)&(ws<.3)&(sd>.6)
 for t,m_,c in(('flW',430,17),('flB',420,16),('flP',330,13),('flY',160,7)): scatter(t,m_,patches(c,1.9,fm)**1.5*(meadow*(dw<9)),.8,1.35,.24,kscale=.7)
 gw=meadow*np.where(inw,1,ss(14,4,dw))*(.35+.65*ss(.1,.5,1-wp)); gsc=lambda x,z:float(.70+.5*np.clip(at(dw,x,z)/2.5,0,1)+.25*(1-min(1,max(0,at(sd,x,z))/2)))
@@ -85,8 +85,8 @@ for x,z in((-14.0,38.6),(13.8,38.9),(-24.4,-15.6),(23.6,-58.2)):
   for k in range(8): a=k*.785; add('mush',x+np.cos(a)*.9,z+np.sin(a)*.8,R.uniform(1.1,1.9))
 # ---- 本章自己的模型（models3.py）----
 own=lambda t,x,z,y=0.,yaw=0.,s=1.: P.setdefault(t,[]).append([x,y,z,yaw,s,.5])
-own('pierR',-20,12.5); own('pierB',14,13); own('plat',-20,-.5); own('fireW',3,41); own('pumpB',-14,18); own('table3',8,19); own('bench3',15.6,-47); own('stone3',9,-66)
-for x,z,r_,y in((8.1,-66.3,.62,-.34),(9.9,-66.2,.70,-.36),(9.1,-66.75,.8,-.42),(9.75,-65.55,.36,-.20),(8.3,-65.6,.30,-.18)): add(f'rock{int(r_*10)%5}',x,z,r_,dy=0); P[f'rock{int(r_*10)%5}'][-1][1]=y
+own('pierR',-20,12.5); own('pierB',14,13); own('plat',-20,-.5); own('fireW',3,41); own('pumpB',-14,18); own('table3',8,19); own('bench3',15.6,-47); own('stone3',11,-65.9,yaw=-.35)
+for x,z,r_,y in((10.1,-66.2,.62,-.34),(11.9,-66.1,.70,-.36),(11.1,-66.65,.8,-.42),(11.75,-65.45,.36,-.20),(10.3,-65.5,.30,-.18)): add(f'rock{int(r_*10)%5}',x,z,r_,dy=0); P[f'rock{int(r_*10)%5}'][-1][1]=y
 for x,z in LAMPS3: own('lamp3',x,z)
 own('hook',-19.2,-.6); own('hook',-19.2,9.9); own('glass',8,-112,3.0); own('tower3',8,-56)
 print({k:len(v) for k,v in P.items()})

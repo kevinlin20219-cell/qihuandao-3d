@@ -5,7 +5,7 @@ import type { Ch3Play } from './chapter3_play';
 import { CAMPFIRE, PUMP, TABLE, WALK } from './ch3_layout';
 import { Ch3World, L3, LIGHTS } from './ch3_world';
 import { Ch3Fx } from './ch3_fx';
-import { sit } from './ch3_pose';
+import { reach, sit } from './ch3_pose';
 
 type V3 = [number, number, number];
 const MOON = new THREE.Vector3(-.40, .34, -.85).normalize(), MOONLIGHT = [-20, 26, -21]; // 天上看见的月亮低一点（一抬眼就看得到），打光高一点（影子不会拖太长）
@@ -15,7 +15,7 @@ export class Ch3Art {
     const a = new Ch3Art(P, base); void a.load(); return a;
   }
   ready = false; private world: Ch3World | null = null; private fx: Ch3Fx | null = null; private dead = false; private veil: HTMLElement | null = null; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
-  private life: THREE.Object3D | null = null; private hemi: THREE.HemisphereLight | null = null; private warm = new THREE.Color(); private gates: { o: THREE.Object3D; open(): boolean }[] = []; private stars: { m: THREE.Mesh; b: THREE.Mesh }[] = []; private oars: { o: THREE.Object3D; s: number }[] = []; private rowT = 0; private rings: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; src: THREE.MeshStandardMaterial }[] = [];
+  private life: THREE.Object3D | null = null; private hemi: THREE.HemisphereLight | null = null; private warm = new THREE.Color(); private gates: { o: THREE.Object3D; open(): boolean }[] = []; private stars: { m: THREE.Mesh; b: THREE.Mesh }[] = []; private yaw0: number[] = []; private v = new THREE.Vector3(); private oars: { o: THREE.Object3D; s: number }[] = []; private rowT = 0; private rings: { m: THREE.Mesh; mat: THREE.MeshBasicMaterial; src: THREE.MeshStandardMaterial }[] = [];
   constructor(private P: Ch3Play, private base: string) {}
 
   private cover(on: boolean) {
@@ -70,20 +70,22 @@ export class Ch3Art {
     { const d = put('gateD', P.root, [0, 0, 28]), l = put('gateL', P.root, [-20, .04, 11.98]); if (d) this.gates.push({ o: d, open: () => sh.gates.dark.open }); if (l) this.gates.push({ o: l, open: () => sh.gates.latch.open }); }
     // 湖灵、大鱼、星光路、光束
     off(P.tower.spirit); P.tower.spirit.add(fx.spirit()); off(P.boat.fish); { const f = fx.fish(); f.renderOrder = 0; P.boat.fish.add(f); }
-    sh.starRoad.material = fx.starRoad(); sh.starRoad.renderOrder = 7; for (const l of P.tower.lamps) { l.beam.material = fx.beam(); l.beam.renderOrder = 11; l.beam.rotation.order = 'YXZ'; l.beam.rotation.x = .15; l.bulb.scale.setScalar(.62); l.bowl.scale.setScalar(.70); const m = l.bowl.material as THREE.MeshStandardMaterial; m.color.setHex(0xe8dcc0); m.emissive.setHex(0x6a5a38); }
+    sh.starRoad.material = H; { const o = fx.starRoad(); o.position.copy(sh.starRoad.position).negate(); sh.starRoad.add(o); } for (const l of P.tower.lamps) { l.beam.material = fx.beam(); l.beam.renderOrder = 11; l.beam.rotation.order = 'YXZ'; l.beam.rotation.x = .15; this.yaw0.push(l.beam.rotation.y); l.bulb.scale.setScalar(.62); l.bowl.scale.setScalar(.70); const m = l.bowl.material as THREE.MeshStandardMaterial; m.color.setHex(0xe8dcc0); m.emissive.setHex(0x6a5a38); }
   }
   update(dt: number, t: number) {
-    const w = this.world, fx = this.fx, P = this.P; if (!this.ready || !w || !fx) return; const inside = P.maze.inside, s = P.s; w.group.visible = fx.group.visible = !inside; P.sh.water.visible = !inside; { const l = this.life ??= ((window as any).__qhd.scene as THREE.Scene).getObjectByName('life') ?? null; if (l) l.visible = !inside; } if (inside) { this.hemi?.color.setHex(0x9db9ea); return; }
+    const w = this.world, fx = this.fx, P = this.P; if (!this.ready || !w || !fx) return; const inside = P.maze.inside, s = P.s; w.group.visible = fx.group.visible = !inside; P.lampMesh.visible = !inside; if (inside) P.night.lantern.intensity *= .30; P.sh.water.visible = !inside; { const l = this.life ??= ((window as any).__qhd.scene as THREE.Scene).getObjectByName('life') ?? null; if (l) l.visible = !inside; } if (inside) { this.hemi?.color.setHex(0x9db9ea); return; }
     w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, MOON, P.sh.water.position.y); fx.update(dt);
     const fl = 1 + Math.sin(t * 9.1) * .06 + Math.sin(t * 14.7 + 1) * .05 + Math.sin(t * 5.3) * .05; w.setLight(L3.fire, fl); fx.setFire(.96 + (fl - 1) * .8);
     { const h = P.lampMesh.position, n = s.flies.length; w.setLight(L3.hand, P.lampMesh.visible ? .5 + n * .2 : 0, [h.x, h.y, h.z]); }
-    { const b = P.boat.boat, c = Math.cos(b.rotation.y), sn = Math.sin(b.rotation.y); w.setLight(L3.boat, 1, [b.position.x - sn * 2.4, b.position.y + 1.27, b.position.z - c * 2.4]); }
+    { const b = P.boat.boat; b.updateMatrix(); this.v.set(0, 1.27, -2.40).applyMatrix4(b.matrix); w.setLight(L3.boat, 1, [this.v.x, this.v.y, this.v.z]); } // 光晕绑在灯芯上，船歪了也跟着
     P.tower.lamps.forEach((l, i) => w.setLight(L3.lamp[i], l.on ? 1.15 : s.stage === 'lamps' ? .16 : .05)); w.setLight(L3.top, s.stage === 'spirit' || s.stage === 'done' ? 1.1 : ['lamps'].includes(s.stage) ? .55 : .22); w.setLight(L3.glass, .8 + Math.sin(t * .8) * .2);
     { const g = P.tower.spirit; w.setLight(L3.spirit, g.visible ? 1 : 0, [g.position.x, g.position.y + .3, g.position.z]); const c = P.cam?.target, O = P.sh.world(0, 0, 0); if (c && g.visible) g.rotation.y = Math.atan2(c.x - O.x - g.position.x, c.z - O.z - g.position.z); }
+    // 湖灵过湖时，三盏灯的光束一路跟着照它
+    { const g = P.tower.spirit, on = s.stage === 'spirit' && g.visible; let near = 0; P.tower.lamps.forEach((l, i) => { const b = l.beam, e = Math.min(1, dt * 3); let y = this.yaw0[i], x = .15, k = 1; if (on) { const dx = g.position.x - b.position.x, dz = g.position.z - b.position.z, d = Math.hypot(dx, dz); y = Math.atan2(dx, dz); x = Math.atan2(b.position.y - g.position.y - .75, d); k = Math.max(.6, Math.min(1.7, d / 9.5)); if (d < 20) near = 1; } let q = y - b.rotation.y; q = Math.atan2(Math.sin(q), Math.cos(q)); b.rotation.y += q * e; b.rotation.x += (x - b.rotation.x) * e; b.scale.z += (k - b.scale.z) * e; }); fx.hit.value += (near - fx.hit.value) * Math.min(1, dt * 2); }
     // 灯晕跟着灯走
-    w.lights.forEach((l, i) => { const big = i === L3.fire ? 2.3 : i === L3.top ? 4.2 : i === L3.glass ? 7 : i === L3.spirit ? 3.6 : L3.lamp.includes(i) ? 1.7 : i === L3.hand ? .75 : 1.05, k = Math.min(1.6, l.k) * (i === L3.fire ? .30 : i === L3.glass ? .55 : i === L3.spirit ? .22 : i === L3.hand ? .8 : .62); fx.halos.set(i, l.p, k > .02 ? big : 0, [l.c[0] * k, l.c[1] * k, l.c[2] * k]); });
-    { const f = P.boat.fish; f.position.y += .42; fx.glowFish.position.set(f.position.x, P.sh.water.position.y + .02, f.position.z); fx.glowFish.scale.set(5.2, 1, 5.2); }
-    { const R = P.boat.riding; this.rowT += dt * (R ? Math.max(-2.6, Math.min(2.8, R.v * 1.7)) : 0); const a = Math.sin(this.rowT), lift = Math.max(0, Math.cos(this.rowT)) * .20; for (const x of this.oars) x.o.rotation.set(0, x.s * (-.18 + a * .42), x.s * (R ? lift - .02 : .16)); if (R) for (const id of Object.values(s.seats)) if (id) sit(P.g.actors[id]); }
+    w.lights.forEach((l, i) => { const big = i === L3.fire ? 2.3 : i === L3.top ? 4.2 : i === L3.glass ? 7 : i === L3.spirit ? 3.6 : L3.lamp.includes(i) ? 1.7 : i === L3.hand ? .75 : 1.05, k = Math.min(1.6, l.k) * (i === L3.fire ? .17 : i === L3.glass ? .55 : i === L3.spirit ? .22 : i === L3.hand ? .8 : .62); fx.halos.set(i, l.p, k > .02 ? big : 0, [l.c[0] * k, l.c[1] * k, l.c[2] * k]); });
+    { const f = P.boat.fish; f.position.y += .42; { const dx = f.position.x - 13, dz = f.position.z + 17, d = Math.hypot(dx, dz) || 1; if (d < 8.6) { f.position.x = 13 + dx / d * 8.6; f.position.z = -17 + dz / d * 8.6; } } /* 不钻进芦苇滩 */ fx.glowFish.position.set(f.position.x, P.sh.water.position.y + .02, f.position.z); fx.glowFish.scale.set(5.2, 1, 5.2); }
+    { const R = P.boat.riding; this.rowT += dt * (R ? Math.max(-2.6, Math.min(2.8, R.v * 1.7)) : 0); const a = Math.sin(this.rowT), lift = Math.max(0, Math.cos(this.rowT)) * .20; for (const x of this.oars) x.o.rotation.set(0, x.s * (-.18 + a * .42), x.s * (R ? lift - .02 : .16)); if (R) for (const id of Object.values(s.seats)) if (id) sit(P.g.actors[id]); if (R) { const tt = P.g.actors.tangtuan; for (const x of this.oars) { x.o.updateWorldMatrix(true, false); reach(tt, x.s > 0 ? 'Right' : 'Left', this.v.set(-x.s * .55, .09, 0).applyMatrix4(x.o.matrixWorld)); } } }
     for (const g of this.gates) g.o.visible = !g.open();
     for (const x of this.stars) (x.m.material as THREE.MeshBasicMaterial).color.setHex(0x6a5a34).lerp(this.warm.setRGB(2.4, 1.7, .6), (x.b.material as unknown as { emissiveIntensity?: number }).emissiveIntensity ?? 0);
     for (const x of this.rings) { x.m.visible = x.src.emissiveIntensity > .6; if (x.m.visible) x.mat.color.copy(x.src.emissive).multiplyScalar(1.5 + Math.sin(t * 5) * .3); }
