@@ -62,13 +62,13 @@ function rimPoint(s: number, d: number, rc: number) {
 const EXT = 1.26; // 石头几何的最大半径（单位球起伏后），× 横向缩放 = 实际外沿
 // 门组：石头外沿和门洞（x 37.5–40.5，往北 1.6 m 的通道）有重叠就归门组，门开时一起藏
 const inGate = (x: number, z: number, w: number) => z + w * EXT > Z1 - 0.05 && z - w * EXT < Z1 + 1.6 && x + w * EXT > GATE[0] && x - w * EXT < GATE[1];
-// 站位：推石龟、看石龟、摸石龟的三个点（和 chapter2_play 里 PUSH_ST / LOOK_ST / TOUCH_ST 一致），0.6 m 内不放石头
+// 站位：推石龟、看石龟、摸石龟的三个点（和 chapter2_play 里 PUSH_ST / LOOK_ST / TOUCH_ST 一致），1 m 内不放石头（缺口正好告诉孩子站哪儿）
 const STANDS: [number, number][] = [[39, 50.9], [45.1, 56], [32.9, 56]];
-const nearStand = (x: number, z: number, w: number) => STANDS.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < 0.6 + w * EXT);
+const nearStand = (x: number, z: number, w: number) => STANDS.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < 1.05 + w * EXT);
 
 export function buildPoolRim(root: THREE.Object3D, stone: THREE.Material, boulder: THREE.Object3D | null) {
   const geos = [0, 1, 2].map((k) => rockGeo(k * 13.7 + 2));
-  const mat = (stone as THREE.MeshStandardMaterial).clone(); mat.color.set(0xd2c9b6); mat.vertexColors = true; // 比原贴图暗一点、略偏灰，又不至于比周围的暖色环境冷太多
+  const mat = (stone as THREE.MeshStandardMaterial).clone(); mat.color.set(0xb4bcc2); mat.vertexColors = true; // 比原贴图暗一点、略偏灰，又不至于比周围的暖色环境冷太多
   const R = rand(20261219);
   type Pl = { x: number; z: number; sx: number; sy: number; sz: number; ry: number; rx: number; rz: number; k: number; gate: boolean };
   const pl: Pl[] = [];

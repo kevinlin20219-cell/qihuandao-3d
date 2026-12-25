@@ -82,27 +82,37 @@ def cluster(cx,cy,n,rad,ll,lw,cols,seed,droop=0,rough=.25,back=170):
       ex=x+np.cos(a)*l; ey=y+np.sin(a)*l
       if min(ex,ey)<8 or max(ex,ey)>CL-8: continue
       leaf(x,y,a,l,w,c,ox,oy,bend=r.uniform(-.5,.5))
-OAK=['#5f9340','#6fa246','#4f8338','#86ae4e']; BIR=['#8bae49','#a0bb52','#78a045','#b4c25c']; BU=['#4f8640','#5f9646','#437639','#76a54c']; PK=['#f59ec0','#fbbfd6','#ea7faa','#ffe0ea']
+OAK=['#5f9340','#6fa246','#4f8338','#86ae4e']; BIR=['#7fae4c','#93b858','#6d9f48','#a8c265']; BU=['#4f8640','#5f9646','#437639','#76a54c']; PK=['#f59ec0','#fbbfd6','#ea7faa','#ffe0ea']
 cluster(0,0,230,185,(46,78),(24,38),OAK,1); cluster(1,0,190,180,(50,84),(26,40),OAK,2,rough=.6); cluster(2,0,300,190,(26,44),(20,30),BIR,3,rough=.6); cluster(1,1,230,185,(40,66),(26,38),BU,5)
-# 松枝：先铺一层实心暗底（缩小后不会断），再盖三层针叶
+# 松枝：主枝 + 两侧小枝，每根小枝一簇细针，边缘是锯齿状的剪影
 r=np.random.default_rng(7); ox,oy=3*CL,0
-t=np.linspace(0,1,40); hw=(206*np.sin(np.pi*np.clip(t*.86+.10,0,1))**.62)*(1-.42*t); jag=1-.13*(np.arange(40)%2); px=14+t*470
-poly(np.concatenate([np.stack([px,256-hw*jag],1),np.stack([px,256+hw*jag],1)[::-1]]),hexc('#2c4f36')*.8,ox,oy)
-for L in range(4):
-  for k in range(300):
-    q=r.random(); x=14+q*440; sgn=1 if r.random()<.5 else -1; h0=np.interp(q,t,hw); y0=256+sgn*h0*r.uniform(0,.72)*(1 if L<3 else .5); a=sgn*(1.0-.45*q)+r.normal(0,.2); l=r.uniform(52,96)*(1-.35*q); c=hexc(['#335c3c','#427048','#558452','#6c9a5c'][L])*r.uniform(.85,1.12)
-    ex=x+np.cos(a)*l; ey=y0+np.sin(a)*l
-    if ex>504 or ey<8 or ey>504: continue
-    leaf(x,y0,a,l,r.uniform(9,15),c,ox,oy,bend=-sgn*.3,rib=False,tip=1.1)
-poly([(6,251),(300,254),(300,258),(6,262)],hexc('#5b4632'),ox,oy)
-# 柳条：竖挂，占 (0,1)-(0,2) 两格
+tw=[]
+for k in range(15):
+  t_=k/14; x=26+t_*400; L_=(214-150*t_**1.15)*(.62 if k==0 else 1)
+  for sg in(-1,1): tw.append((x+ (8 if sg>0 else 0),256,sg*(1.02-.30*t_)+r.normal(0,.05),L_*r.uniform(.88,1.08)))
+tw.append((420,256,0,86))
+for pas in range(3):
+  for x,y,a,l in tw:
+    dx,dy=np.cos(a),np.sin(a); nx,ny=-dy,dx; n_=int(l/4.2)
+    if pas==0: # 暗底
+      s_=np.linspace(0,1,14); w_=15*np.sin(np.pi*np.clip(s_*.8+.18,0,1))*(1+.35*(np.arange(14)%2)); P=np.concatenate([np.stack([x+dx*l*s_+nx*w_,y+dy*l*s_+ny*w_],1),np.stack([x+dx*l*s_-nx*w_,y+dy*l*s_-ny*w_],1)[::-1]]); poly(P,hexc('#264a34')*.8,ox,oy); continue
+    for k in range(n_):
+      s_=k/n_; bx,by=x+dx*l*s_,y+dy*l*s_
+      for sg in(-1,1):
+        na=a+sg*r.uniform(.45,.85); nl=r.uniform(19,30)*(1-.35*s_); c=hexc(['#3d6b47','#6a9c62'][pas-1])*r.uniform(.8,1.15)*(.86+.28*s_)
+        if pas==2 and r.random()<.35: continue
+        e=(bx+np.cos(na)*nl,by+np.sin(na)*nl)
+        if not(6<e[0]<506 and 6<e[1]<506): continue
+        q=np.array([-np.sin(na),np.cos(na)])*2.3; poly([(bx-q[0],by-q[1]),(bx+q[0],by+q[1]),e],c,ox,oy)
+poly([(6,252),(430,255),(430,258),(6,262)],hexc('#4d3b2c'),ox,oy)
+# 柳条：竖挂，占 (0,1)-(0,2) 两格；每根长短不同、往下渐细，叶子小、方向乱一点
 ox,oy=0,CL; r=np.random.default_rng(8)
-for s in range(9):
-  x0=60+s*49+r.uniform(-12,12); ph=r.random()*6.28; ln=r.uniform(720,1000)
+for s in range(8):
+  x0=52+s*58+r.uniform(-10,10); ph=r.random()*6.28; ln=[990,640,860,1000,560,920,740,980][s]
   for L in range(2):
-    for k in range(64):
-      t=r.random()**.9; y=8+t*ln; x=x0+18*np.sin(t*3+ph); sgn=1 if r.random()<.5 else -1; c=hexc(['#7da24a','#94b656','#68903f'][r.integers(3)])*(.72+.34*L)*(1.05-.2*t); leaf(np.clip(x,24,488),y,np.pi/2+sgn*r.uniform(.25,.62),min(r.uniform(52,88),1016-y),r.uniform(11,16),c,ox,oy,bend=-sgn*.4,rib=L>0)
-  for t in np.linspace(0,.96,24): x=x0+18*np.sin(t*3+ph); y=8+t*ln; poly([(x-2,y),(x+2,y),(x+2+.7*np.cos(t*3+ph),y+ln/24+1),(x-2+.7*np.cos(t*3+ph),y+ln/24+1)],hexc('#8a8a45'),ox,oy)
+    for k in range(int(ln/9.5)):
+      t_=r.random()**.85; y=8+t_*ln; x=x0+22*np.sin(t_*3+ph)*t_; sgn=1 if r.random()<.5 else -1; c=hexc(['#7da24a','#97b95a','#658d3f'][r.integers(3)])*(.70+.36*L)*(1.08-.22*t_); leaf(np.clip(x,24,488),y,np.pi/2+sgn*r.uniform(.12,.80)+r.normal(0,.22),min(r.uniform(30,54)*(1-.35*t_),1016-y),r.uniform(8,12),c,ox,oy,bend=-sgn*.5,rib=L>0)
+  for t_ in np.linspace(0,.96,24): x=x0+22*np.sin(t_*3+ph)*t_; y=8+t_*ln; poly([(x-1.7,y),(x+1.7,y),(x+1.7,y+ln/24+1),(x-1.7,y+ln/24+1)],hexc('#7d8a45'),ox,oy)
 # 蕨叶 (2,1)：从下往上
 ox,oy=2*CL,CL; r=np.random.default_rng(9)
 for k in range(30):

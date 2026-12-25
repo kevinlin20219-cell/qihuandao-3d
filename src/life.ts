@@ -59,7 +59,7 @@ export function createLife(scene: THREE.Scene, time: { value: number }, butterfl
       root.add(im);
     });
     bf3 = out; wings.visible = false; root.remove(wings);
-    (window as any).__qhd = { ...((window as any).__qhd || {}), butterflies: { kinds: out.length, count: out.reduce((a, b) => a + b.ids.length, 0), tris: ms.reduce((a, m) => a + m.triangles, 0) } };
+    Object.assign(((window as any).__qhd ??= {}), { butterflies: /* 12-25：不能换新对象，别处拿着旧引用改过的灯光会还原不回来 */ { kinds: out.length, count: out.reduce((a, b) => a + b.ids.length, 0), tris: ms.reduce((a, m) => a + m.triangles, 0) } });
   }).catch((e) => console.error('立体蝴蝶加载失败，继续用平面翅膀', e));
 
   // ---- 浮尘 / 花粉：260 个光点，围着领队 10 m 内慢慢飘

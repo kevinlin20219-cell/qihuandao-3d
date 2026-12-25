@@ -777,8 +777,8 @@ async function boot() {
     life?.update(game.leader.pos);
     zones?.update(dt, camera.position.z);
     if (gradePass && sunGlow.value > 0) { // 太阳在屏幕上的位置；太阳在身后或离屏太远就淡掉
-      const sp = camera.position.clone().addScaledVector(SUN.clone().normalize(), 400).project(camera);
-      camera.getWorldDirection(camFwd); const facing = camFwd.dot(SUN.clone().normalize());
+      const so2 = (window as any).__qhd?.sunOff as number[] | undefined, sd2 = (so2 ? new THREE.Vector3().fromArray(so2) : SUN.clone()).normalize(); const sp = camera.position.clone().addScaledVector(sd2, 400).project(camera); // 第二章太阳方向不同，光晕跟着走
+      camera.getWorldDirection(camFwd); const facing = camFwd.dot(sd2);
       const off = Math.max(Math.abs(sp.x), Math.abs(sp.y)) - 1;
       gradePass.uniforms.uSunUV.value.set(THREE.MathUtils.clamp((sp.x + 1) / 2, -0.08, 1.08), THREE.MathUtils.clamp((sp.y + 1) / 2, -0.08, 1.08)); // 离屏时光晕中心贴在画面角上
       gradePass.uniforms.uSunAmt.value = sunGlow.value * (1 - 0.68 * washK) * THREE.MathUtils.smoothstep(facing, 0.1, 0.5) * (1 - THREE.MathUtils.smoothstep(off, 0.6, 1.8));
@@ -792,7 +792,7 @@ async function boot() {
     } // 远景只在入口 / 北延伸看
     deerContactShade?.update(dt);
     cinematicFoliage.update(!!game.cinematic, camera.position.distanceTo(cam.target), !game.cinematic && !ov);
-    (window as any).__qhd?.cull?.tick?.();
+    (window as any).__qhd?.cull?.tick?.(); (window as any).__qhdPreRender?.(camera); (window as any).__qhdLite = qParam === 'low' || (PR_STEPS.length > 1 && prNow === PR_STEPS[PR_STEPS.length - 1]); // 第二章按这一帧的镜头挑草木；已经降到最低档时再减草、降阴影
     if (!(window as any).__qhdNoRender) { const b = bloomOn(); bloom.enabled = b; if (b || gradePass) composer.render(); else renderer.render(scene, camera); } // __qhdNoRender：自动测试推帧时只跑逻辑不画（云端软件渲染太慢） // v60：低画质只关泛光，保留 Output/调色（以前整个 composer 被跳过，画面偏蓝偏暗）
     (window as any).__qhd.frameStats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     (window as any).__qhd.frameMs = performance.now() - t0;
