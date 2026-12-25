@@ -22,11 +22,11 @@ export function dropTools(d: HTMLElement) { const sb = d.querySelector('#sndBtn'
 
 export const jumpHtml = (chapter: string, names: string[]) => `<p>会盖掉${chapter}现在的进度。</p><p>点了以后页面会刷新，再点「${chapter}」进来。</p><div class="jp">${names.map((n, i) => (i < 9 ? option('j' + i, i + 1, n) : `<button class="opt" data-a="j${i}">${n}</button>`)).join('')}</div><div class="row end"><button data-a="close" class="alt">取消</button></div>`;
 /** 笔记里的一小节 */
-export const note = (icon: string, title: string, body: string) => `<div class="nt"><b>${ico(icon)}${title}</b>${body}</div>`;
+export const phrases = (t: string) => t.replace(/[^，。！？：]+[，。！？：]*/g, '<i class="ph">$&</i>');
+export const note = (icon: string, title: string, body: string) => `<div class="nt"><b>${ico(icon)}${title}</b>${body.includes('<') ? body : phrases(body)}</div>`;
 export const tabs = (names: string[], page: number) => `<div class="row" style="margin:0 0 14px">${names.map((n, i) => `<button data-a="p${i}" class="${page === i ? 'on' : 'alt'}">${n}</button>`).join('')}</div>`;
 export const seen = (t: string) => `<p class="seen">${ico('eye')}<span>${t}</span></p>`;
 /** 小字换行只在标点后面断 */
-export const phrases = (t: string) => t.replace(/[^，。、！？：]+[，。、！？：]*/g, '<i class="ph">$&</i>');
 /** 画实验图用的：水（上亮下深）、纸筒一样有厚边的容器壁。class="nf" 的块不加纸片影子（光、雾） */
 export const DEFS = '<defs><linearGradient id="wtr" x2="0" y2="1"><stop stop-color="#b5e6f4"/><stop offset=".1" stop-color="#7cc3e0"/><stop offset="1" stop-color="#3b86b2"/></linearGradient><linearGradient id="sol" x2="0" y2="1"><stop stop-color="#94694a"/><stop offset="1" stop-color="#5f4029"/></linearGradient><linearGradient id="gls" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".3" stop-color="#e6f3f5" stop-opacity=".5"/><stop offset="1" stop-color="#c3dde2" stop-opacity=".75"/></linearGradient><linearGradient id="bem" x2="1" y2="0"><stop stop-color="#fff1b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffd873" stop-opacity=".38"/></linearGradient></defs>';
 export const vessel = (d: string) => `<path d="${d}" fill="none" stroke="#5b7680" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path class="nf" d="${d}" fill="none" stroke="#c4d6db" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round" transform="translate(-1 -1)"/>`;
@@ -43,7 +43,7 @@ export function quiz(P: QuizHost, D: Quiz) {
     if (now !== null) { if (!N.tried.includes(now)) N.tried.push(now); P.sfx?.('try'); D.onTry?.(now); P.progress(); }
     const ok = N.tried.length >= D.min && D.enough(N.tried);
     P.panel(`${D.name} · 2/4 试一试`, (now === null ? `<p class="q">${D.lead}</p>` : `<div class="fig big">${D.svg(now)}</div>${seen(D.see[now])}`)
-      + `<div class="cards tx" style="--n:${D.tries.length > 3 ? 2 : D.tries.length}">${D.tries.map((t, i) => `<button data-a="t${i}" class="${i === now ? 'on' : ''}"><kbd class="kn">${i + 1}</kbd>${N.tried.includes(i) ? `<span class="tk1">${ico('check')}</span>` : ''}${t}</button>`).join('')}</div>`
+      + `<div class="cards tx" style="--n:${D.tries.length > 3 ? 2 : D.tries.length}">${D.tries.map((t, i) => `<button data-a="t${i}" class="${i === now ? 'on' : N.tried.includes(i) ? 'tried' : ''}"><kbd class="kn">${i + 1}</kbd>${N.tried.includes(i) ? '<span class="tk1">试过了</span>' : ''}${t}</button>`).join('')}</div>`
       + `<div class="row end"><button data-a="next" ${ok ? '' : 'disabled'}>${ok ? '放在一起比一比' : D.more}</button></div>`, { ...Object.fromEntries(D.tries.map((_, i) => ['t' + i, () => tryIt(i)])), next: compare }, k);
   };
   const compare = () => P.panel(`${D.name} · 3/4 比一比`, `<p class="q">${D.compare}</p>${D.foot ? seen(D.foot) : ''}${trio(N.tried.slice().sort().map((i) => [D.svg(i), D.tries[i]]))}<div class="row end"><button data-a="next">我知道为什么了</button></div>`, { next: concl }, k);

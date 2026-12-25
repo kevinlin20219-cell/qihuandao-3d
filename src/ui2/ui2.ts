@@ -163,7 +163,7 @@ function cdEl(o: Shout) {
     el.innerHTML = `<div class="stage"><svg class="burst" viewBox="0 0 200 200">${SLIVER}${LAYERS('')}</svg><div class="num"></div>`
       + `<div class="who">${ava(o.who)}<svg viewBox="0 0 60 60"><path d="M12 30A22 22 0 0 1 30 48"/><path d="M14 10A42 42 0 0 1 50 46"/></svg></div>`
       + `<div class="conf">${[[-150, -70, -160], [-95, -130, 120], [-20, -150, 200], [70, -140, -140], [140, -80, 180], [165, 10, -200], [-165, 20, 140]].map(([x, y, r], i) => `<i style="--x:${x}px;--y:${y}px;--r:${r}deg;background:${['#ffc838', '#3c8d4c', '#e8512b'][i % 3]}"></i>`).join('')}</div></div>`
-      + `<div class="track">${w.map((t, i) => `${i ? `<span class="rp r${i}"><i></i></span>` : ''}<span class="st s${i}${t.length > 1 ? ' w2' : ''}">${t}</span>`).join('')}<div class="key">${o.key ? `<span class="kw"><kbd>${o.key}</kbd><svg class="ring" viewBox="0 0 70 70"><rect x="4" y="4" width="62" height="62" rx="19" pathLength="100"/></svg></span>` : o.to ? ava(o.to) : ''}<span class="tx"></span></div><i class="run"><b></b></i></div>`;
+      + `<div class="track">${w.map((t, i) => `${i ? `<span class="rp r${i}"><i></i></span>` : ''}<span class="st s${i}${t.length > 1 ? ' w2' : ''}">${t}</span>`).join('')}<div class="key">${o.key ? `<span class="kw"><kbd>${o.key}</kbd><svg class="ring" viewBox="0 0 70 70"><rect class="bg" x="4" y="4" width="62" height="62" rx="19"/><rect x="4" y="4" width="62" height="62" rx="19" pathLength="100"/></svg></span>` : o.to ? ava(o.to) : ''}<span class="tx"></span></div><i class="run"><b></b></i></div>`;
   }
   return el;
 }

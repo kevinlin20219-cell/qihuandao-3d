@@ -255,6 +255,7 @@ export class Ch4Play {
     const part = this.part(), T: Task = { ...(this.side.task() ?? part.task(part.step())) };
     if (this.team) { const o: Team = this.team === 'up' ? 'down' : 'up', ids = this.members(o), on = ids.filter((id) => this.posts.has(id)); T.side = { at: o === 'up' ? '上面' : '下面', who: ids, text: part.other?.(o) ?? (on.length ? '在岗位上等着' : '在原地等你') }; }
     if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`;
+    { const near: [string, string][] = []; this.side.keys(near); if (T.tip && !this.side.run && near.some((q) => q[0] === 'E')) T.tip = T.tip.replace(/[，、]?\s*按\s*\[E\][^，。]*$/, ''); } // 手边的 E 是支线的：任务卡只写去哪里，不写 E
     this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); }
   }
 
