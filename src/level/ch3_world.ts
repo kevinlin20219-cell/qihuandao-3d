@@ -5,7 +5,7 @@ import { SLAMPS, WRECK } from './ch3_layout';
 
 type V3 = [number, number, number];
 /** 灯笼杆的灯头在杆子旁边 0.52 米、高 1.72 米（和 veg.py 的 lamp() 一致），yaw 和 bake.py 里摆的一样 */
-const POLES: [number, number, number][] = [[-1.5, 29.2, 3.0], [-9.2, 22.6, 1.2], [10.4, 23.2, .4], [23.2, 17.6, 2.6], [5.2, 17.0, 1.4], [-18.2, -11.0, 1.6], [12.8, -43.3, 2.9], [11.9, -51.2, .6], [16.0, -61.2, .8], [4.4, -61.6, 2.4]];
+const POLES: [number, number, number][] = [[-1.5, 29.2, 3.0], [-9.2, 22.6, 1.2], [10.4, 23.2, .4], [23.2, 17.6, 2.6], [5.2, 17.0, 1.4], [-18.2, -11.0, 1.6], [12.7, -45.2, 2.9], [11.9, -51.2, .6], [16.0, -61.2, .8], [4.4, -61.6, 2.4]];
 const WARM: V3 = [1.55, .80, .30], HOT: V3 = [1.75, .80, .27], TOP: V3 = [1.9, 1.35, .70];
 const lit = (x: number, y: number, z: number, r = 7.5, c = WARM, w = 1): EnvLight => ({ p: [x, y, z], r, c, w });
 /** 灯的编号：程序按名字改亮度 */
@@ -24,12 +24,12 @@ const CFG: EnvCfg = {
   night: { dim: .16, lamp: 3.3, calm: .62, glint: .33, leaf: [.40, .50, .84], wood: [.86, .90, 1] }, lights: LIGHTS,
   look: {
     ambSky: [.155, .245, .43], ambGround: [.085, .115, .135], sun: [.50, .66, .95],
-    grass: [[.026, .078, .060], [.066, .175, .112], [.150, .300, .185]], soil: [[.085, .062, .050], [.245, .185, .135], [.44, .36, .27]], gravel: [[.10, .095, .085], [.29, .28, .26], [.56, .56, .52]], rock: [[.060, .070, .086], [.215, .235, .262], [.44, .47, .50]],
+    grass: [[.026, .078, .060], [.066, .175, .112], [.150, .300, .185]], soil: [[.085, .062, .050], [.245, .185, .135], [.44, .36, .27]], gravel: [[.10, .095, .085], [.29, .28, .26], [.56, .56, .52]], rock: [[.105, .120, .148], [.225, .245, .275], [.44, .47, .50]],
     waterShallow: [.035, .125, .165], waterDeep: [.006, .030, .070], reflect: [[.105, .185, .300], [.022, .055, .150]],
     sky: [[.115, .200, .315], [.036, .082, .195], [.010, .024, .082]], cloud: [[.056, .095, .180], [.140, .195, .310]], cloudAmount: .55,
-    hills: [[.050, .092, .176], [.044, .080, .150], [.036, .066, .118]], haze: [.080, .144, .235],
+    hills: [[.088, .148, .245], [.076, .130, .218], [.062, .108, .182]], haze: [.092, .158, .250],
   },
-  lod: { slab: { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, r: 3, kind: 'rock' }, block: { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, r: 1.7, kind: 'rock' }, /* 崖壁都在 14 米外：不投影子，省绘制 */ pine: { near: ['pine', 'pine_b', 'pine_c'], far: ['pineF', 'pineF_b', 'pineF_c'], lod: 46, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b', 'pineF_c'], max: 400, r: 7, kind: 'leaf' }, fern3: { near: ['fern3'], max: 30, r: .9, kind: 'leaf' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['lampN', 110, 1.5], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
+  lod: { slab: { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, r: 3, kind: 'rock' }, block: { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, r: 1.7, kind: 'rock' }, /* 崖壁都在 14 米外：不投影子，省绘制 */ pine: { near: ['pine_n'], mid: ['pine', 'pine_b', 'pine_c'], midAt: 13, far: ['pineF', 'pineF_b', 'pineF_c'], lod: 36, max: 400, r: 6.5, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b', 'pineF_c'], max: 400, r: 7, kind: 'leaf' }, fern3: { near: ['fern3'], max: 30, r: .9, kind: 'leaf' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['lampN', 110, 1.5], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
 };
 /** 本章自制道具的石头、铜、铸铁原来是纯色块：这里按颜色格加石纹、裂缝、青苔、铜锈和高光 */
 const STONE_HEAD = `

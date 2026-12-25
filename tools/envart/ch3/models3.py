@@ -8,7 +8,7 @@ OUT=os.environ.get('OUT','/home/claude/w3'); rr_=np.random.default_rng
 _lan=lantern
 def lantern(b,c,s=1.): c=np.array(c,float); _lan(b,c,s); log(b,c+[0,.262*s,0],c+[0,.33*s,0],.013*s,.011*s,5,cap=9)   # 顶上的小铁环接上一根短杆，不再浮着
 # ---------- 云杉：四种轮廓。同名的会盖掉共用模型（pine / pineF / pineH / grass…）----------
-def spruce(seed,H,Rm,W,m0,far=False,lop=0.,bare=0.,top=1.,pw=.86):
+def spruce(seed,H,Rm,W,m0,far=False,lop=0.,bare=0.,top=1.,pw=.86,tuft=False):
   """一根根往下垂、枝尖微翘的枝；高低错开，不排成一层层的伞。lop = 偏向一边，bare = 随机缺枝，top<1 = 断顶"""
   r=np.random.default_rng(seed); b=B(); u0,v0,u1,v1=PN; vm=(v0+v1)/2; Hc=H*top; tube(b,[[0,-.4,0],[.04*lop,H*.35,0],[.10*lop,Hc*.97,0]],[.026*H,.013*H,.002*H if top==1 else .012*H],4 if far else 6,BARK,ao=[.92,.70,.55],flare=0 if far else .3); y0=.13*H
   for w in range(W):
@@ -16,6 +16,12 @@ def spruce(seed,H,Rm,W,m0,far=False,lop=0.,bare=0.,top=1.,pw=.86):
     for k in range(m):
       if r.random()<bare: continue
       a=a0+k*6.283/m+r.uniform(-.22,.22); d=np.array([np.cos(a),0,np.sin(a)]); l=L*r.uniform(.78,1.14)*(1+.34*lop*np.cos(a-.8)); s=np.cross(d,[0,1,0]); y=yb+r.uniform(-.42,.42)*(Hc-y0)/(W-1); wd=max(l*(.66 if far else .58),.05*H); dr=r.uniform(.40,.62)*(1-tt*.45); tw=r.uniform(-.25,.25); rnd=r.random()
+      if tuft:                                                                # 近看版：一根细枝 + 一簇簇短针（每簇只有原来三分之一长），不再是一整片大羽毛
+        ax=lambda q: d*l*q+[0,y+.10*l*np.sin(q*2.2)-dr*l*q*q+.16*l*max(0,q-.72),0]; tube(b,[ax(.0),ax(.5),ax(.95)],[.016,.011,.004],3,BARK,ao=[.7,.6,.6],flare=0); nt=9
+        for j in range(nt):
+          q=.05+.95*(j+.5)/nt; sg=1 if j%2 else -1; o=ax(q); t_=nz(ax(min(1,q+.08))-ax(q-.08)); an=np.deg2rad(r.uniform(30,56))*sg*(1-.75*(j==nt-1)); tl=l*(.40-.13*q)*r.uniform(.85,1.2); e=nz(t_*np.cos(an)+s*np.sin(an)+[0,r.uniform(-.34,.02),0]); w_=nz(np.cross(e,[0,1,0]))*tl*.36; dn=np.array([0,-.22*tl,0]); a0=np.clip(.26+.46*q+.22*tt,.12,1); r1=r.random()
+          b.add(np.array([o,o+e*tl*.55-w_+dn*.5,o+e*tl*.55+[0,.05*tl,0],o+e*tl*.55+w_+dn*.5,o+e*tl+dn]),nz(np.array([d*.4+[0,.9,0],d*.4-w_*.8/tl+[0,.7,0],d*.4+[0,1,0],d*.4+w_*.8/tl+[0,.7,0],d*.8+[0,.6,0]])),[(u0,vm),(u0+(u1-u0)*.5,v0+.02),(u0+(u1-u0)*.5,vm),(u0+(u1-u0)*.5,v1-.02),(u1,vm)],[[a0*.6,.2*q,r1,1],[a0*.92,.28*q,r1,1],[a0*1.05,.28*q,r1,1],[a0*.92,.28*q,r1,1],[min(1,a0*1.25),.3*q,r1,1]],[[0,1,2],[0,2,3],[1,4,2],[2,4,3]])
+        continue
       f=lambda q,c_: d*l*q+[0,y+.10*l*np.sin(q*2.2)-dr*l*q*q+.16*l*max(0,q-.72),0]+(s*np.cos(tw)+np.array([0,np.sin(tw),0]))*c_*wd-np.array([0,abs(c_)*.15*l,0])
       Q=[0.,1.] if far else [.0,.52,1.]; P=[];U=[];Cc=[]
       for q in Q:
@@ -33,16 +39,16 @@ def vouss(b,c,n,s,q0,q1,w,dp):
   uv=np.tile(sw(15),(4,1)); v_=.50+.10*((int(q0*20)%3)-1); b.add(F,n,uv,[v_,0,.5,0],[[0,1,2],[0,2,3]])
   for j in range(4):
     k=(j+1)%4; m=nz((K[j]+K[k])/2-o-n*np.dot((K[j]+K[k])/2-o,n)); b.add([F[j],F[k],K[k],K[j]],nz(m+n),uv,[v_*.92,0,.5,0],[[0,1,2],[0,2,3]]); b.add([K[j],K[k],Z[k],Z[j]],m,uv,[[v_*.7,0,.5,0]]*2+[[.18,0,.5,0]]*2,[[0,1,2],[0,2,3]])
-def meadow3(seed,n,L,w,rad,lean=(.25,.8)):
+def meadow3(seed,n,L,w,rad,lean=(.25,.8),lite=False):
   """草丛：每片叶子根部细、中段宽、尖头收细，根埋进土里——根上不再是一排平切口"""
   r=np.random.default_rng(seed); b=B()
   for k in range(n):
-    a=r.random()*6.283; q=rad*np.sqrt(r.random()); d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-d[2],0,d[0]]); o=np.array([np.cos(a*1.7+k)*q,-.025,np.sin(a*1.7+k)*q]); l=L*r.uniform(.55,1.18); ww=w*r.uniform(.8,1.25); le=r.uniform(*lean); rnd=r.random(); P=[];C_=[]
-    for t,wk in((0,.55),(.30,1.),(.68,.66),(1.,0.)):
+    a=r.random()*6.283; q=rad*np.sqrt(r.random()); d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-d[2],0,d[0]]); o=np.array([np.cos(a*1.7+k)*q,-.05,np.sin(a*1.7+k)*q]); l=L*r.uniform(.55,1.18); ww=w*r.uniform(.8,1.25); le=r.uniform(*lean); rnd=r.random(); P=[];C_=[]
+    for t,wk in(((0,.34),(.46,1.),(1.,0.)) if lite else ((0,.34),(.34,1.),(.70,.66),(1.,0.))):
       c=o+d*l*le*t*t+[0,l*(t-.30*le*t*t),0]; col=[.3+.7*t,t*t,rnd,t]
       if wk: P+=[c-s*ww*wk/2,c+s*ww*wk/2]; C_+=[col,col]
       else: P+=[c]; C_+=[col]
-    b.add(P,nz(np.array([d[0]*.35,1,d[2]*.35])),[(0,0)]*7,C_,[[0,1,3],[0,3,2],[2,3,5],[2,5,4],[4,5,6]])
+    b.add(P,nz(np.array([d[0]*.35,1,d[2]*.35])),[(0,0)]*len(P),C_,[[0,1,3],[0,3,2],[2,3,4]] if lite else [[0,1,3],[0,3,2],[2,3,5],[2,5,4],[4,5,6]])
   return b.out()
 def disc(b,c,R,sw_,n=(0,1,0),m=16,ao=1.,glow=.5,dome=0.,r_in=0.):
   """圆片（中心可以鼓起来）；glow=1 时自己发暖光"""
@@ -81,7 +87,7 @@ def pierB():
   for z,h in((-2.85,.80),(-.6,.62),(1.7,.64)):
     for x in(-1.42,1.42): pile(b,x,z,h,r)
   for x in(-1.42,1.42): rope(b,[x,.62,-2.85],[x,.45,-.6],.16); rope(b,[x,.45,-.6],[x,.46,1.7],.16)
-  log(b,[1.42,.7,-2.85],[1.42,2.1,-2.85],.055,.048,6); log(b,[1.44,2.0,-2.85],[.98,2.04,-2.78],.03,.026,5); lantern(b,[1.0,1.80,-2.78],1.15); return b.out()
+  log(b,[1.42,.7,-2.85],[1.42,2.1,-2.85],.055,.048,6); log(b,[1.44,2.0,-2.85],[.98,2.04,-2.78],.03,.026,5); lantern(b,[1.0,1.84,-2.78],.84); return b.out()
 def plat():
   """湖中间的小平台 3×3：两边有扶手，前后是口子"""
   r=rr_(5); b=B(); deck(b,-1.5,1.5,-1.5,1.5,r)
@@ -261,7 +267,7 @@ def tower3():
       for j in range(3): box(b,f(.05,-.30+j*.30,s_*.33),[.22,.27,.17+.03*((j+(s_>0))%2)],11,-a,ao=r.uniform(.8,1.))
     for j in(-1,0,1): box(b,f(.06,.53+(.03 if j==0 else 0),j*.27),[.24,.22,.25],11,-a,ao=r.uniform(.8,1.))
     box(b,f(.10,-.50,0),[.36,.11,.92],11,-a); box(b,f(.12,0,0),[.03,.82,.04],14,-a); box(b,f(.12,.02,0),[.03,.04,.46],14,-a)
-  a=-2.55; d=np.array([np.cos(a),0,np.sin(a)]); s_=np.array([-d[2],0,d[0]]); hs=np.arange(1.7,14.0,.42)    # 外墙铁爬梯
+  a=-2.55; d=np.array([np.cos(a),0,np.sin(a)]); s_=np.array([-d[2],0,d[0]]); hs=np.arange(.95,14.0,.42)    # 外墙铁爬梯
   for w in(-1,1):
     for h0,h1 in zip(hs[:-1:4],list(hs[4::4])+[hs[-1]]): log(b,d*(rr(h0)+.17)+s_*w*.22+[0,h0,0],d*(rr(h1)+.17)+s_*w*.22+[0,h1,0],.024,.024,5,cap=9); log(b,d*(rr(h0)-.02)+s_*w*.22+[0,h0,0],d*(rr(h0)+.17)+s_*w*.22+[0,h0,0],.02,.02,4,cap=9)
   for h in hs: log(b,d*(rr(h)+.17)-s_*.22+[0,h,0],d*(rr(h)+.17)+s_*.22+[0,h,0],.017,.017,4,cap=9)
@@ -274,12 +280,13 @@ def tower3():
   for s_ in(-1,1):
     for j,(w_,d_) in enumerate(((.34,.44),(.30,.34),(.26,.24))): box(b,[s_*.62,.50-j*.17,z0-.02+d_/2-.06],[w_,.165,d_],11,ao=.95-.08*j)                    # 窗台下两叠石头牛腿，一级级收进墙里
     beam(b,[s_*.86,2.02,z0-.05],[s_*.86,2.10,z0+.34],.08,.10,k=2)
-  t=np.linspace(0,np.pi,9); c=np.array([-1.6,.0,2.52])*1.052+[0,.10,0]; n=nz(np.array([-1.6,0,2.52])); s=np.array([n[2],0,-n[0]]); A=[c+n*.06+s*np.cos(q)*.42+np.array([0,1,0])*np.sin(q)*.56 for q in t]; b.add([c+n*.06+[0,.22,0]]+A,n,np.tile(sw(9),(10,1)),[[.02,0,.5,0]]+[[.13,0,.5,0]]*9,[[0,1+j,2+j] for j in range(8)])
+  t=np.linspace(0,np.pi,9); c=np.array([-1.6,.0,2.52])*1.052+[0,.10,0]; n=nz(np.array([-1.6,0,2.52])); s=np.array([n[2],0,-n[0]]); A=[c+n*.06+s*np.cos(q)*.42+np.array([0,1,0])*np.sin(q)*.56 for q in t]; b.add([c+n*.06+[0,.22,0]]+A,n,np.tile(sw(9),(10,1)),[[.02,0,.5,0]]+[[.13,0,.5,0]]*9,[[0,1+j,2+j] for j in range(8)]+[[0,9,1]])
   for q0,q1 in zip(t[:-1],t[1:]): m_=(q0+q1)/2; p=c+n*.06+s*np.cos(m_)*.54+np.array([0,1,0])*np.sin(m_)*.68; vouss(b,c+n*.02,n,s,q0,q1,.24 if abs(m_-np.pi/2)<.2 else .19,.23 if abs(m_-np.pi/2)<.2 else .17)
   for k in(-1,1): box(b,c+n*.02+s*k*.55+[0,-.05,0],[.24,.20,.34],15,np.arctan2(-s[2],s[0]),ao=.48)                                    # 拱脚两块垫石
   box(b,c+n*.10+[0,-.13,0],[1.30,.10,.40],15,np.arctan2(-s[2],s[0]),ao=.46)                                                       # 门槛石
   a=.98; q=2.98; d=np.array([np.cos(a),0,np.sin(a)]); sd_=np.array([-d[2],0,d[0]])
-  for k in range(5): p=d*(q-.02)+sd_*(k-2)*.235; beam(b,p+[0,-.02,0],p+[0,2.0-.10*abs(k-2)**1.6,0],.225,.09,k=k%4,roll=0,ao=.9)
+  for k in range(5): p=d*(q-.02)+sd_*(k-2)*.250; beam(b,p+[0,-.04,0],p+[0,2.08,0],.244,.09,k=(1,2,1,3,1)[k],roll=0,ao=.92-.05*(k%2))
+  beam(b,d*(q-.10)-sd_*.64+np.array([0,1.02,0]),d*(q-.10)+sd_*.64+np.array([0,1.02,0]),.05,2.1,k=0,ao=.12)                              # 门板后面垫一层黑：门缝是暗的，不透光
   for h in(.45,1.45): beam(b,d*(q+.05)-sd_*.55+[0,h,0],d*(q+.05)+sd_*.55+[0,h,0],.05,.11,k=1)
   disc(b,d*(q+.10)+sd_*.38+np.array([0,1.0,0]),.05,10,d,10); box(b,d*(q+.36)+[0,.02,0],[.56,.18,1.62],11,-a,ao=.95); box(b,d*(q+.16)+[0,.13,0],[.40,.20,1.40],11,-a)   # 门前两级石阶
   for k in(-1,1): beam(b,d*(q+.02)+sd_*k*.70+np.array([0,-.1,0]),d*(q+.02)+sd_*k*.70+np.array([0,2.12,0]),.15,.20,k=1)          # 门框 + 门楣 + 门灯
@@ -393,8 +400,8 @@ def fern3():
 def lampN(): b=B(); log(b,[0,-.4,0],[0,2.15,0],.075,.055,8); log(b,[-.06,1.98,0],[.62,2.12,0],.04,.035,6); log(b,[0,1.6,0],[.36,2.04,0],.03,.03,5); rope(b,[.52,2.1,0],[.52,1.92,0],0,.01); lantern(b,[.52,1.74,0],.95); return b.out()
 def gateD(): return ropeGate(24,8)
 def gateL(): return ropeGate(2.7,1)
-ML={'pine':spruce(3,10.2,2.7,20,7),'pine_b':spruce(7,12.6,2.25,23,6,lop=.25),'pine_c':spruce(12,8.4,2.9,16,7,lop=.8,bare=.12,top=.84),'pineF':spruce(3,10.2,2.9,12,5,True),'pineF_b':spruce(7,12.8,2.5,14,5,True,lop=.25),'pineF_c':spruce(12,8.4,3.1,10,6,True,lop=.8,bare=.08,top=.86),'pineH':spruce(9,10.,2.5,6,5,True),
- 'grass':meadow3(1,9,.33,.030,.22),'grass_b':meadow3(2,8,.44,.027,.25,(.35,.95)),'grassT':meadow3(3,11,.86,.030,.18,(.2,.7)),'fern3':None}; ML={k:v for k,v in ML.items() if v is not None}
+ML={'pine_n':spruce(3,10.2,2.7,20,7,tuft=True),'pine':spruce(3,10.2,2.7,18,6),'pine_b':spruce(7,12.6,2.25,20,6,lop=.25),'pine_c':spruce(12,8.4,2.9,16,7,lop=.8,bare=.12,top=.84),'pineF':spruce(3,10.2,2.9,11,5,True),'pineF_b':spruce(7,12.8,2.5,13,4,True,lop=.25),'pineF_c':spruce(12,8.4,3.1,10,6,True,lop=.8,bare=.08,top=.86),'pineH':spruce(9,10.,2.5,6,5,True),
+ 'grass':meadow3(1,11,.33,.030,.22,(.12,.46),lite=True),'grass_b':meadow3(2,10,.44,.027,.25,(.18,.55),lite=True),'grassT':meadow3(3,11,.86,.030,.18,(.2,.7)),'fern3':None}; ML={k:v for k,v in ML.items() if v is not None}
 ML|={f.__name__:f() for f in(lampN,fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3,lanH,towerL,clasp)}
 ML.update(padA=pad(1),padB=pad(2),padC=pad(5)); hd={};bl=[];off=0
 for k,m in ML.items():

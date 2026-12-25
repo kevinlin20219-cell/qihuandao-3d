@@ -57,7 +57,7 @@ v=cv2.GaussianBlur(v,(0,0),1.6).astype(np.float32)[...,None]/255; col=col*(1-v*.
 q=A[3*C:4*C,2*C:3*C].astype(np.float32); b,g,r_=q[...,0],q[...,1],q[...,2]; ye=np.clip((np.minimum(g,r_)-b-6)/30,0,1)[...,None]; ye=cv2.GaussianBlur(cv2.dilate(ye,np.ones((3,3))),(0,0),1.)[...,None]; q[...,:3]=q[...,:3]*(1-ye)+np.array((226,206,250),np.float32)*ye
 lu=q[...,:3].mean(-1,keepdims=True); q[...,:3]=np.where(lu<165,q[...,:3]*(165/np.maximum(lu,40))**.8,q[...,:3]).clip(0,255); A[3*C:4*C,2*C:3*C]=q.astype(np.uint8)
 # ---- 阔叶、灌木：降反差，不再是一团拉花 ----
-for x,y,k in((0,0,.46),(1,0,.46),(2,0,.40),(1,1,.40)):
+for x,y,k in((0,0,.46),(1,0,.46),(2,0,.40),(1,1,.10)):
   q=A[y*C:(y+1)*C,x*C:(x+1)*C].astype(np.float32); w=q[...,3:]/255; bl=cv2.GaussianBlur(q[...,:3]*w,(0,0),17)/(cv2.GaussianBlur(w,(0,0),17)[...,None]+1e-3); q[...,:3]=np.where(w>.02,q[...,:3]*(1-k)+bl*k,q[...,:3]); yy=np.linspace(1.10,.86,C)[:,None,None]; q[...,:3]=(q[...,:3]*yy).clip(0,255); A[y*C:(y+1)*C,x*C:(x+1)*C]=q.astype(np.uint8)
 cv2.imwrite(OUT+'/leaf3.png',A); cv2.imwrite(D+'/leaf.webp',A,[cv2.IMWRITE_WEBP_QUALITY,86])
 # ================= 地面 =================
