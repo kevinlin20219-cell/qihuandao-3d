@@ -13,13 +13,14 @@ const CFG: EnvCfg = {
   id: 'ch1', map: { x0: -112, z0: -142, span: 224 }, level: LV, models: true, water: { boil: { z: -55, at: [-21 * .75, -65.2] } }, // 白沫在瀑布脚下
   lod: {
     elder: { near: ['elder', 'elder_b'], far: ['elderF'], lod: 52, max: 400, shadow: true, r: 9, kind: 'leaf' },
-    young: { near: ['young', 'young_b'], max: 150, shadow: true, r: 5.5, kind: 'leaf' }, broad: { near: ['broad'], max: 260, shadow: true, r: 6.5, kind: 'leaf' },
+    young: { near: ['young'], max: 150, shadow: true, r: 5.5, kind: 'leaf' }, broad: { near: ['broad'], max: 260, shadow: true, r: 6.5, kind: 'leaf' },
     // 外围林子不投影：斜阳要能照进来；影子只由近处的古树和小树投（也省绘制）
     oak: { near: ['oak', 'oak_b'], far: ['oakF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, birch: { near: ['birch', 'birch_b'], max: 150, r: 5.5, kind: 'leaf' }, pine: { near: ['pine'], far: ['pineF'], lod: 62, max: 400, r: 6, kind: 'leaf' },
     ivy: { near: ['ivy'], max: 60, r: 1.8, kind: 'leaf' }, ivyW: { near: ['ivyW'], max: 90, r: 1.3, kind: 'leaf' }, ivyE: { near: ['ivyE'], max: 90, r: 1.4, kind: 'leaf' },
     arch: { near: ['arch'], max: 120, shadow: true, r: 6.5, kind: 'leaf' }, bramble: { near: ['bramble'], max: 90, shadow: true, r: 3, kind: 'leaf' },
     paver0: { near: ['paver0'], max: 60, r: .6, kind: 'rock' }, paver1: { near: ['paver1'], max: 60, r: .6, kind: 'rock' }, paver2: { near: ['paver2'], max: 60, r: .6, kind: 'rock' },
     tstone: { near: ['tstone'], max: 45, r: .6, kind: 'rock' },
+    grass: { near: ['grass'], max: 44, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
     grassT: { near: ['grassT'], max: 40, r: .8, kind: 'grass' }, // 高草画到 40 米（共用设置是 52），远处看不出来，省面
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
     maple: { near: ['maple', 'maple_b'], far: ['mapleF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, mapleF: { near: ['mapleF'], max: 400, r: 7, kind: 'leaf' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
@@ -32,7 +33,7 @@ const CFG: EnvCfg = {
   birds: { x: 4, y: 4, z: -30 }, hills: { x: 0, z: -30, dense: 99 },
   // 下午四点：斜阳是金的，影子里留一点天空的冷色，天边和远山蒙一层金雾
   look: {
-    sun: [1, .73, .34], ambSky: [.345, .355, .385], ambGround: [.235, .180, .090],
+    sun: [1, .73, .34], ambSky: [.262, .365, .432], ambGround: [.195, .185, .115],
     grass: [[.080, .118, .022], [.212, .276, .046], [.42, .455, .10]], soil: [[.148, .080, .035], [.43, .26, .118], [.70, .475, .245]], gravel: [[.15, .11, .066], [.45, .36, .24], [.82, .71, .52]], rock: [[.094, .086, .074], [.35, .31, .245], [.68, .58, .43]],
     sky: [[1.0, .70, .34], [.58, .55, .48], [.12, .27, .50]], cloud: [[.66, .49, .36], [1.0, .80, .48]], cloudAmount: 1,
     hills: [[.60, .51, .40], [.42, .42, .24], [.22, .27, .09]], haze: [.92, .69, .37],
@@ -42,29 +43,70 @@ const CFG: EnvCfg = {
 export class Ch1World extends EnvWorld {
   constructor(base: string, o: WorldOpts) { super(CFG, base, o); this.b1 = base; }
   private b1: string;
-  /** 草木图集换成第一章自己的一份（tools/envart/ch1/tiles1.py）：格子排法和共用那张一样，只把用不到的几格换成了新植物；换完就把共用那张放掉，内存不涨 */
+  /** 草木图集、地面细节图用第一章自己的（tools/envart/ch1/tiles1.py、det1.py）：和共用那两张同样大小、同样排法。
+   *  加载期间把网址直接换掉，共用的那两张就不用下载；第一章装好以后才会去装第二章，不会串 */
   async load() {
-    const [ok, t] = await Promise.all([super.load(), new THREE.TextureLoader().loadAsync(this.b1 + 'leaf1.webp')]); if (!ok) { t.dispose(); return ok; }
-    const old = (this.leafMat as THREE.MeshLambertMaterial).map!; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; this.leaf1 = t;
-    this.group.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const k = m as THREE.MeshLambertMaterial & THREE.ShaderMaterial; if (k.map === old) k.map = t; for (const u of Object.values(k.uniforms ?? {})) if (u.value === old) u.value = t; } });
-    { const c = (n: string, r: number, g: number, b: number) => { const o = this.group.getObjectByName('ch1w_' + n) as THREE.Mesh | undefined; if (o) (o.material as THREE.MeshBasicMaterial).color.multiply(new THREE.Color(r, g, b)); }; c('hillwood', 1.75, 1.02, .42); c('hills', 1.30, 1.02, .70); } // 远山和山脊上的树也调暖
-    for (const m of [this.leafMat, this.woodMat]) (m as THREE.MeshLambertMaterial).map = t; old.dispose(); return ok;
+    const M = THREE.DefaultLoadingManager, swap: Record<string, string> = { 'env_common/leaf.webp': 'leaf1.webp', 'env_common/det0.webp': 'det01.webp' };
+    M.setURLModifier((u) => { for (const k in swap) if (u.endsWith(k)) return this.b1 + swap[k]; return u; });
+    let ok: boolean; try { ok = await super.load(); } finally { M.setURLModifier(undefined as unknown as (u: string) => string); }
+    if (ok) { this.warmHills(); this.ridges(); this.paint(); } return ok;
   }
-  private leaf1: THREE.Texture | null = null;
-  dispose() { super.dispose(); this.leaf1?.dispose(); }
+  private named<T extends THREE.Material>(n: string) { return (this.group.getObjectByName('ch1w_' + n) as THREE.Mesh | undefined)?.material as T | undefined; }
+  /** 远山调暖；山脊上的树画成一层淡淡的剪影，不再像贴上去的绿树 */
+  private warmHills() {
+    const h = this.group.getObjectByName('ch1w_hills') as THREE.Mesh | undefined, c = h?.geometry.attributes.color as THREE.BufferAttribute | undefined, z = [.80, .70, .47];
+    if (c) { const n = c.count / 3; for (let i = 0; i < c.count; i++) { const k = [.80, .70, .58][Math.min(2, Math.floor(i / n))]; c.setXYZ(i, c.getX(i) * 1.15 * (1 - k) + z[0] * k, c.getY(i) * (1 - k) + z[1] * k, c.getZ(i) * .8 * (1 - k) + z[2] * k); } c.needsUpdate = true; }
+    const w = this.named<THREE.MeshBasicMaterial>('hillwood'); if (w) { w.color.set(1, 1, 1); w.onBeforeCompile = (q) => { q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(vec3(.47, .44, .26), vec3(.60, .54, .33), diffuseColor.g * 1.5);'); }; }
+  }
+  /** 石头的亮棱和凹处：按网格算每个点是凸是凹，写进遮蔽通道（凸棱亮、凹缝和底部暗），不加面 */
+  private ridges() {
+    const G = (this as unknown as { geoMap: Map<string, THREE.BufferGeometry> }).geoMap;
+    for (const [k, g] of G) { if (!/^rock\d/.test(k)) continue; const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, v = g.attributes.vcol as THREE.BufferAttribute, I = g.index!.array, id = new Map<string, number>(), of = new Int32Array(p.count); let m = 0;
+      for (let i = 0; i < p.count; i++) { const q = [p.getX(i), p.getY(i), p.getZ(i)].map((x) => Math.round(x * 2000)).join(); if (!id.has(q)) id.set(q, m++); of[i] = id.get(q)!; }
+      const P = new Float32Array(m * 3), A = new Float32Array(m * 3), N = new Float32Array(m * 3), C = new Float32Array(m), E = new Float32Array(m); let top = 0;
+      for (let i = 0; i < p.count; i++) { const o = of[i] * 3; P[o] = p.getX(i); P[o + 1] = p.getY(i); P[o + 2] = p.getZ(i); N[o] += n.getX(i); N[o + 1] += n.getY(i); N[o + 2] += n.getZ(i); top = Math.max(top, P[o + 1]); }
+      for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const a = of[I[t + e]], b = of[I[t + (e + 1) % 3]]; for (const [x, y] of [[a, b], [b, a]]) { for (let c = 0; c < 3; c++) A[x * 3 + c] += P[y * 3 + c]; C[x]++; E[x] += Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]); } }
+      const cv = new Float32Array(m); for (let x = 0; x < m; x++) { const l = Math.hypot(N[x * 3], N[x * 3 + 1], N[x * 3 + 2]) || 1; let d = 0; for (let c = 0; c < 3; c++) d += (P[x * 3 + c] - A[x * 3 + c] / C[x]) * N[x * 3 + c] / l; cv[x] = d / (E[x] / C[x]); }
+      const so = [...cv].sort((a, b) => a - b), lo = so[Math.floor(m * .30)], hi = so[Math.floor(m * .93)];
+      for (let i = 0; i < p.count; i++) { const x = of[i], t = THREE.MathUtils.clamp((cv[x] - lo) / Math.max(hi - lo, 1e-4), 0, 1), h = THREE.MathUtils.clamp(P[x * 3 + 1] / Math.max(top, .1), 0, 1); v.setX(i, THREE.MathUtils.clamp(.34 + .30 * h + .36 * t * t * (.45 + .55 * h), 0, 1)); } v.needsUpdate = true; }
+  }
+  /** 着色补丁：只改第一章这几份材质。公用引擎里对应的那句话改了的话，这里会在控制台提醒一声，画面退回引擎原来的样子 */
+  private paint() {
+    const patch = (m: THREE.Material | null | undefined, V: [string, string][], F: [string, string][]) => { if (!m) return; const f0 = m.onBeforeCompile; const go = (src: string, L: [string, string][]) => { for (const [a, b] of L) { if (!src.includes(a)) console.warn('第一章着色补丁没对上：', a.slice(0, 60)); src = src.replace(a, () => b); } return src; }; m.onBeforeCompile = (s, r) => { f0.call(m, s, r); s.vertexShader = go(s.vertexShader, V); s.fragmentShader = go(s.fragmentShader, F); }; };
+    // 树叶：每片叶子的随机明暗收小；整棵树上下分出两大块：顶上暖亮、底下冷暗；离镜头很近的叶子压暗，当前景
+    const L: [string, string][] = [['mix(vec3(.62, .86, .78), vec3(.96, 1.0, .74), vH) * (.86 + .26 * vC.b)', 'mix(vec3(.74, .92, .84), vec3(1.0, .98, .76), vH) * (.95 + .09 * vC.b) * mix(vec3(.50, .72, .82), vec3(1.20, 1.07, .80), smoothstep(.30, .88, vC.r)) * mix(.62, 1., smoothstep(1.8, 6.5, length(vViewPosition)))']];
+    patch(this.leafMat, [], L); patch(this.woodMat, [], L);
+    // 草：根部接近地面色，只亮草尖；逆光只透草尖；脚边的草压暗
+    patch(this.named('grass'), [['vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.90, 1.09 + vG * .30, t) * (.92 + .16 * vH);', 'float t2 = t * t; vGC = grassCol(tin, mac, mac2, .40 + t2 * (.17 + .10 * vC.b)) * mix(.86, 1.10 + vG * .22, t2) * (.95 + .10 * vH) * mix(.84, 1., smoothstep(2.2, 6.5, distance(instanceMatrix[3].xyz, uCamL)));']],
+      [['vec3(1.0, 1.15, .55) * uSunC * (.04 + .5 * bk) * vC.a', 'vec3(.96, 1.02, .50) * uSunC * (.02 + .50 * bk) * vC.a * vC.a * vC.a']]);
+    // 石头：三档颜色（冷暗的底、暖灰的面、亮棱），朝天的面偏亮；苔藓边缘打碎，不再像盖了块毯子
+    patch(this.rockMat, [], [['rk = .62 + (rk - .62) * .55; vec3 c = mix(vec3(.075, .08, .08), mix(vec3(.45, .435, .39), vec3(.40, .44, .46), vH), clamp(rk * 1.35 - .12, 0., 1.)); c *= .82 + .4 * vC.r;',
+      'float rt = clamp(.50 + (rk - .61) * 1.45 + (nW.y - .35) * .20 + (vC.r - .62) * .95, 0., 1.); vec3 rm3 = mix(vec3(.355, .322, .262), vec3(.290, .310, .302), vH); vec3 c = rt < .5 ? mix(vec3(.150, .172, .182), rm3, rt * 2.) : mix(rm3, vec3(.660, .585, .440), rt * 2. - 1.); c *= mix(vec3(.94, 1.0, 1.04), vec3(1.07, 1.0, .90), mo);'],
+      ['c * vec3(1.40, 1.22, .98)', 'c * vec3(.80, .77, .70)'],
+      ['smoothstep(.60, .74, nW.y * .80 + mo * .55 + (gr - .5) * .22 - .10)', 'smoothstep(.60, .72, nW.y * .58 + (mo - .5) * 1.05 + (gr - .5) * .55 + (rk - .61) * .60 + .26)']]);
+    // 地面（崖壁的遮蔽最暗只到 .6，不再是一道黑口子）：路按 tint 图上色（中间亮、两边潮暗、落叶色块）；土、石、岩加一层细浮雕，斜阳下有手感；岩壁的层理打乱，不再是一条条重复的横纹
+    patch(this.named('terrain'), [], [
+      ['gAO = nao.b;', 'gAO = max(nao.b, mix(.36, .60, smoothstep(.75, .45, gN.y)));'], ['vec3 cb = ramp(', 'cs *= mix(vec3(1.), tin, .92); vec3 cb = ramp('],
+      ['float ly = vP.y * .92 + (mac2 - .5) * 2.6 + (mac - .5) * 1.3 + (rk2 - .6) * .35;', 'float ly = vP.y * .50 + (mac2 - .5) * 3.4 + (mac - .5) * 3.0 + (rk2 - .6) * 1.5;'],
+      ['.35), .85);', '.35), .46);'],
+      ['float rl = .60 + (rk2 - .60) * .55 + (rk - .60) * .22;', 'float rl = .56 + (rk2 - .60) * .95 + (rk - .60) * .50;'],
+      ['cr = mix(cr, cr * vec3(1.10, .98, .84), lh * st * .8);', 'cr *= mix(vec3(.80, .92, 1.02), vec3(1.16, 1.02, .82), smoothstep(.30, .70, mac * .5 + lh * .5)) * mix(1., .72, st * smoothstep(-1., -11., vP.y) * .6);'],
+      ['diffuseColor.rgb = c;', '{ float hh = mix(mix(mix(g * .35, so, wP), pe * .8, wS), rl, max(wR, st)); vec3 r1 = cross(gy3, gN), r2 = cross(gN, gx3); float dt = dot(gx3, r1); vec3 sg = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); gN = normalize(abs(dt) * gN - .055 * smoothstep(26., 6., length(vViewPosition)) * sg); } diffuseColor.rgb = c;'],
+    ]);
+  }
   shafts: THREE.Mesh | null = null;
 }
 
 const CREAM = new THREE.Color(1, .93, .62);
 const SUN = new THREE.Vector3(-33, 19, -19); // 下午四点：方位和第二章一样（左前方），高度从 40° 压到约 26°，影子拉长、光从树干间斜着进来
-/** 林间光柱：几束从树冠缝里斜射下来的淡光，一次绘制；离镜头近了自己淡掉，不糊脸 */
+/** 林间光柱：几束从树冠缝里斜射下来的淡光，一次绘制；离镜头近了自己淡掉，不糊住人物 */
 function lightShafts() {
-  const S: [number, number, number, number, number][] = [[2, 0, 18.6, 1.5, 1], [-1.8, 0, 13.9, 1.1, 0.8], [1.9, 0, 7, 1.3, 0.9], [-8.5, 0, 4, 2, 0.8], [-11.5, 0, -1, 1.5, 0.7], [9.4, 0, -3.2, 1.9, 0.8], [12.5, 0, 6, 1.4, 0.7], [-1.2, 0, -2.5, 1.2, 0.8], [3.9, 0, -11.2, 1.5, 0.8], [1.2, 0.4, -19.8, 1.2, 0.8], [-5.3, 1.5, -25.5, 1.4, 0.8], [2.7, 1.5, -36.9, 1.3, 0.8], [-1.9, 1.5, -43.9, 1.6, 0.7], [5.6, 1.5, -43, 1.5, 0.7], [-4.6, 1.5, -78, 1.7, 0.9], [3.4, 1.5, -80.5, 1.4, 0.8], [-3.7, 1.5, -85, 2, 1], [4.8, 1.5, -90, 1.6, 0.9], [0.2, 1.6, -94.3, 2.2, 1]];
+  const S: [number, number, number, number, number][] = [[2, 0, 18.6, 1.5, 1], [-1.8, 0, 13.9, 1.1, 0.8], [1.9, 0, 7, 1.3, 0.9], [-8.5, 0, 4, 2, 0.8], [-11.5, 0, -1, 1.5, 0.7], [9.4, 0, -3.2, 1.9, 0.8], [12.5, 0, 6, 1.4, 0.7], [-1.2, 0, -2.5, 1.2, 0.8], [3.9, 0, -11.2, 1.5, 0.8], [1.2, 0.4, -19.8, 1.2, 0.8], [-5.3, 1.5, -25.5, 1.4, 0.8], [2.7, 1.5, -36.9, 1.3, 0.8], [-4.6, 1.5, -78, 1.7, 0.9], [3.4, 1.5, -80.5, 1.4, 0.8], [-3.7, 1.5, -85, 2, 1], [4.8, 1.5, -90, 1.6, 0.9], [0.2, 1.6, -94.3, 2.2, 1], [15.5, 4.6, -112.6, 3.0, 1.5], [20, 5, -116.6, 3.6, 1.8], [24.4, 5, -119.4, 2.6, 1.4]];
   const P: number[] = [], U: number[] = [], D: number[] = [], I: number[] = []; const ax = SUN.clone().normalize();
   S.forEach(([x, y, z, w, a], i) => { const n = i * 4; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x + ax.x * v * 15, y + ax.y * v * 15 - .2, z + ax.z * v * 15); U.push(u, v); D.push(w, a); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aD', new THREE.Float32BufferAttribute(D, 2)); g.setIndex(I);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uA: { value: ax } },
-    vertexShader: 'attribute vec2 aD; varying vec2 vU; varying float vA; uniform vec3 uA; uniform float uT; void main(){ vU = uv; vec3 w = (modelMatrix * vec4(position, 1.)).xyz; vec3 b = (modelMatrix * vec4(position - uA * uv.y * 15., 1.)).xyz; vec3 s = normalize(cross(uA, cameraPosition - w)); w += s * uv.x * aD.x * (1. + .35 * uv.y); vA = aD.y * (.8 + .2 * sin(uT * .35 + position.x)) * smoothstep(3.5, 9., distance(cameraPosition.xz, b.xz)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
+    vertexShader: 'attribute vec2 aD; varying vec2 vU; varying float vA; uniform vec3 uA; uniform float uT; void main(){ vU = uv; vec3 w = (modelMatrix * vec4(position, 1.)).xyz; vec3 b = (modelMatrix * vec4(position - uA * uv.y * 15., 1.)).xyz; vec3 s = normalize(cross(uA, cameraPosition - w)); w += s * uv.x * aD.x * (1. + .35 * uv.y); vA = aD.y * (.8 + .2 * sin(uT * .35 + position.x)) * smoothstep(6., 15., distance(cameraPosition.xz, b.xz)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
     fragmentShader: 'varying vec2 vU; varying float vA; void main(){ float e = 1. - vU.x * vU.x; float a = e * e * smoothstep(0., .22, vU.y) * smoothstep(1., .45, vU.y); gl_FragColor = vec4(vec3(1., .68, .26) * a * vA * .34, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   const o = new THREE.Mesh(g, m); o.name = 'ch1w_shafts'; o.frustumCulled = false; o.renderOrder = 9; return o;
 }
@@ -101,6 +143,18 @@ function waterfall(tex: THREE.Texture) {
   return { group: g0, T };
 }
 
+/** 桥头三处机关各一面青绿小旗：满眼金黄里唯一的冷色，远远就知道要去哪三个地方。一次绘制，没有碰撞 */
+function pennants() {
+  const pos: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = []; const quad = (a: number[], b: number[], c: number[], d: number[], k: number[]) => { const n = pos.length / 3; for (const q of [a, b, c, d]) { pos.push(q[0], q[1], q[2]); uv.push(-1, 0); col.push(...k); } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  const pole = (x: number, y0: number, y1: number, z: number) => { const r = .032, k = [.36, .22, .11]; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .6, b = a + Math.PI / 2; quad([x + r * Math.cos(a), y0, z + r * Math.sin(a)], [x + r * Math.cos(b), y0, z + r * Math.sin(b)], [x + r * Math.cos(b), y1, z + r * Math.sin(b)], [x + r * Math.cos(a), y1, z + r * Math.sin(a)], k); } };
+  const flag = (x: number, y: number, z: number, L: number, h: number, dir: number, ph: number) => { const n0 = pos.length / 3, N = 9; for (let i = 0; i <= N; i++) for (let j = 0; j < 3; j++) { const u = i / N, v = j / 2 - .5, w = h * (1 - .62 * u); pos.push(x + dir * L * u, y + v * w - .05 * u * L, z); uv.push(u, ph); const k = u < .14 ? [.86, .62, .22] : [.018, .235, .225]; col.push(k[0], k[1], k[2]); } for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = n0 + i * 3 + j; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } };
+  pole(-6.25, 1.4, 4.0, -47.2); flag(-6.25, 3.72, -47.2, 1.15, .46, 1, 0); pole(5.72, 3.4, 4.45, -47.25); flag(5.72, 4.18, -47.25, 1.15, .46, -1, 2.1); flag(2.6, 3.86, -49.42, 1.0, .42, 1, 4.2);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const T = { value: 0 }, m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); m.defines = { USE_UV: '' };
+  m.onBeforeCompile = (s) => { s.uniforms.uT = T; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT; varying float vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvF = 0.; if (uv.x >= 0.) { float a = uv.x * (.6 + .4 * uv.x); vF = cos(uT * 5.2 - uv.x * 7.5 + uv.y) * uv.x; transformed.z += a * .22 * sin(uT * 5.2 - uv.x * 7.5 + uv.y); transformed.y += a * .07 * sin(uT * 3.1 - uv.x * 4. + uv.y); }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vF;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1. + .38 * vF;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += diffuseColor.rgb * .22;'); };
+  const o = new THREE.Mesh(g, m); o.name = 'ch1w_pennants'; return { o, T };
+}
+
 /** 碰撞：从旧美术里取出来的同一份三角网和树干圆柱（tools/envart/ch1/colpack.py） */
 async function loadCollision(url: string) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.arrayBuffer(), jl = new Uint32Array(b, 0, 1)[0], J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, jl))) as { nv: number; nt: number; cyl: number[][] };
@@ -132,9 +186,9 @@ function applyLook(scene: THREE.Scene, Q: any) {
   for (const p of Q.composer?.passes ?? []) if ('threshold' in p && 'strength' in p) { p.threshold = .95; p.strength = .34; }
   Q.sunOff = SUN.toArray();
   scene.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight;
-    if (l.isDirectionalLight && l.castShadow) { l.shadow.normalBias = .05; l.shadow.radius = 2.2; l.color.setHex(0xffb352); l.intensity = 7.0; }
-    if (h.isHemisphereLight) { h.color.setHex(0xf0dfc4); h.groundColor.setHex(0x9c7a42); h.intensity = 1.0; } });
-  if (f) { f.color.setRGB(.86, .64, .32); f.near = 14; f.far = 215; }
+    if (l.isDirectionalLight && l.castShadow) { l.shadow.normalBias = .05; l.shadow.radius = 2.2; l.color.setHex(0xffb352); l.intensity = 7.8; }
+    if (h.isHemisphereLight) { h.color.setHex(0xc4d8dc); h.groundColor.setHex(0x8a7848); h.intensity = 1.0; } });
+  if (f) { f.color.setRGB(.86, .70, .44); f.near = 13; f.far = 150; }
   r.toneMappingExposure = 1.07;
 }
 
@@ -150,7 +204,7 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
     const zoo = new Ch1Animals(), zooOk = zoo.load(CH1_BASE + 'animals.wasm').then(() => true, (e) => { console.warn('小动物没加载出来，不影响玩', e); return false; });
     if (!(await w.load())) return; bar(60);
     const C = await col; ph.trimesh(C.V, C.I); for (const [x, y, z, r, h] of C.cyl) ph.cylinder({ x, y, z }, r, h * 2); level.roam?.open(ph); bar(20);
-    const fall = waterfall(await wat); dapple(w); w.shafts = lightShafts(); w.group.add(w.shafts, fall.group); w.group.name = 'ch1_world'; const live = await zooOk; if (live) w.group.add(zoo.group);
+    const fall = waterfall(await wat), pen = pennants(); dapple(w); w.shafts = lightShafts(); w.group.add(w.shafts, fall.group, pen.o); w.group.name = 'ch1_world'; const live = await zooOk; if (live) w.group.add(zoo.group);
     await wait(() => W.__qhd && W.__qhd.manifest); const Q = W.__qhd;
     try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
     bar(24);
@@ -159,20 +213,21 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
       // 藤门是玩法道具，模型不换；材质原来按旧灯光配得偏灰，乘亮一点、偏绿一点
       { const done = new Set<THREE.Material>(); level.vine.group.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(1.5, 1.9, 1.0)); } } }); }
       { const done = new Set<THREE.Material>(); level.boulder.mesh.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && m.visible && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(1.75, 1.7, 1.6)); } } }); } // 巨石原来几乎是黑的，和两边的石头接不上
+      { const done = new Set<THREE.Material>(); for (const n of ['env_ch1_winch_v001_0', 'env_ch1_counterweight_v001_0', 'env_ch1_ropeclip_v001_0', 'env_ropeclip_post_0']) scene.getObjectByName(n)?.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (!c || done.has(m)) continue; done.add(m); if (/bronze|flange|ring|eye|binding/.test(o.name)) c.setHex(0xffb443); else if (/rope/.test(o.name)) c.multiplyScalar(1.7); else if (/stone/.test(o.name)) c.multiplyScalar(.86); else c.multiply(new THREE.Color(1.35, 1.18, .95)); } }); } // 三处机关提亮、铜件更亮，和黄土分开
       level.vine.footprints.forEach((p) => { p.position.y = .07; });
       // 站位光圈：新地面上有草、又是暖黄的土，原来的淡黄圈看不清。抬高一点、加亮，外面套一圈深色细边（颜色、亮暗变化还是游戏自己管）
-      gray.traverse((o) => { const r = o as THREE.Mesh, g = r.geometry as THREE.RingGeometry; if (g?.type !== 'RingGeometry' || r.userData.ch1ring) return; const q = g.parameters, edge = new THREE.Mesh(new THREE.RingGeometry(q.innerRadius - .055, q.outerRadius + .055, 40), new THREE.MeshBasicMaterial({ color: 0x2b1503, transparent: true, opacity: .34, depthWrite: false })); edge.userData.ch1ring = r.userData.ch1ring = true; edge.position.z = -.012; r.renderOrder = 7; edge.renderOrder = 6; r.position.y += r.name === 'glow' ? .02 : .065;
-        const m = r.material as THREE.MeshBasicMaterial; r.onBeforeRender = () => { m.opacity = Math.min(1, m.opacity * 1.75); m.color.lerp(CREAM, .18); }; r.add(edge); });
+      gray.traverse((o) => { const r = o as THREE.Mesh, g = r.geometry as THREE.RingGeometry; if (g?.type !== 'RingGeometry' || r.userData.ch1ring) return; const q0 = g.parameters, q = { innerRadius: q0.outerRadius - .11, outerRadius: q0.outerRadius }; r.geometry = new THREE.RingGeometry(q.innerRadius, q.outerRadius, 48); const edge = new THREE.Mesh(new THREE.RingGeometry(q.innerRadius - .055, q.outerRadius + .055, 40), new THREE.MeshBasicMaterial({ color: 0x2b1503, transparent: true, opacity: .34, depthWrite: false })); edge.userData.ch1ring = r.userData.ch1ring = true; edge.position.z = -.012; r.renderOrder = 7; edge.renderOrder = 6; r.position.y += r.name === 'glow' ? .02 : .065;
+        const m = r.material as THREE.MeshBasicMaterial; r.onBeforeRender = () => { m.opacity = Math.min(1, m.opacity * (r.name === 'glow' ? 1.1 : 1.75)); m.color.lerp(CREAM, .18); }; r.add(edge); });
       // 整章偏暖的调色（最后一道后期）：亮部偏金、暗部偏暖棕。第二章不管这几个数，所以按章节来回换
-      const gu = (Q.composer?.passes ?? []).map((p: any) => p.uniforms).find((u: any) => u?.warmDark && u?.gold), g0 = gu && { gold: gu.gold.value.clone(), dark: gu.warmDark.value.clone(), sat: gu.sat.value }; let graded = false;
-      const grade = (on: boolean) => { if (!gu || on === graded) return; graded = on; if (on) { gu.gold.value.set(1.13, 1.03, .78); gu.warmDark.value.set(.040, .020, -.012); gu.sat.value = 1.02; } else { gu.gold.value.copy(g0.gold); gu.warmDark.value.copy(g0.dark); gu.sat.value = g0.sat; } };
+      const gu = (Q.composer?.passes ?? []).map((p: any) => p.uniforms).find((u: any) => u?.warmDark && u?.gold), g0 = gu && { gold: gu.gold.value.clone(), dark: gu.warmDark.value.clone(), sat: gu.sat.value, con: gu.uContrast.value }; let graded = false;
+      const grade = (on: boolean) => { if (!gu || on === graded) return; graded = on; if (on) { gu.gold.value.set(1.12, 1.03, .80); gu.warmDark.value.set(.000, .014, .020); gu.sat.value = 1.03; gu.uContrast.value = 1.08; } else { gu.gold.value.copy(g0.gold); gu.warmDark.value.copy(g0.dark); gu.sat.value = g0.sat; gu.uContrast.value = g0.con; } };
       let seen = -1; const old = scene.onBeforeRender;
       scene.onBeforeRender = function (this: unknown, ...a: any[]) { (old as any).apply(scene, a);
         const on = Q.game.chapter === 'ch1'; w.group.visible = on; level.water.visible = on; grade(on); if (!on) return;
         if (scene.children.length !== seen) { sweep(scene, gray, level, w.group); level.water.visible = true; seen = scene.children.length; } // 有几样是晚一两秒才加进来的
         w.lite = !!W.__qhdLite; if ((a[2] as THREE.PerspectiveCamera).isPerspectiveCamera) w.cull(a[2]);
       } as typeof scene.onBeforeRender;
-      level.env = { tick: (dt) => { w.update(dt, SUN, LV); fall.T.value += dt; (w.shafts!.material as THREE.ShaderMaterial).uniforms.uT.value += dt; if (live) zoo.update(dt, Q.camera.position, Q.game.squad.map((id: string) => Q.game.actors[id]?.pos).filter(Boolean)); } };
+      level.env = { tick: (dt) => { w.update(dt, SUN, LV); fall.T.value += dt; pen.T.value += dt; (w.shafts!.material as THREE.ShaderMaterial).uniforms.uT.value += dt; if (live) zoo.update(dt, Q.camera.position, Q.game.squad.map((id: string) => Q.game.actors[id]?.pos).filter(Boolean)); } };
       Q.ch1env = w.info; Q.ch1zoo = zoo; };
     if (Q.game.chapter === 'ch1') await mount(); else void mount();
   } catch (e) { // 加载不下来：记一笔，重开成旧版

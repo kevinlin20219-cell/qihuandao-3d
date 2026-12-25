@@ -16,6 +16,10 @@ def trunk(b,pts,rad,sides,rep=4,ao=None,wind=None,lobes=0.,ph=0.,buv=BARK):
   for k in range(m-1):
     for j in range(sides): c=k*(sides+1)+j; q=c+sides+1; I+=[[c,q,c+1],[c+1,q,q+1]]
   b.add(np.concatenate(P),np.concatenate(Nn),np.concatenate(U),np.concatenate(Cc),I)
+_tube=tube
+def tube(b,pts,rad,sides,uv,wind=None,ao=None,flare=0,seed=0):
+  if tuple(uv)!=tuple(BARK): return _tube(b,pts,rad,sides,uv,wind,ao,flare,seed)
+  r_=np.asarray(rad,float); trunk(b,pts,r_,sides,rep=2 if r_.max()>.12 else 1,ao=ao,wind=wind,lobes=.10 if flare else 0.,ph=seed*1.7)
 def bole(b,axis,rad,ys,ao,seed,rep=5,spr=6):
   """主干连着板根，一整张网格：截面 5 道棱，到地面张开成 5 条板根；树皮重复 5 次，接缝落在两条根之间的凹槽里。竖向整根一段，不来回翻（翻了会出现「眼睛」和横纹）
   axis(y) 树干中心线，rad(y) 半径。返回每条根的方向和地面半径"""
@@ -41,17 +45,19 @@ def strand(b,o,L,w,a,r,ao=.42):
 def elder(seed,far=False):
   """古树：板根、粗干、五六米处分叉，伞形大冠，枝下挂藤"""
   r=np.random.default_rng(seed); b=B(); lean=np.array([r.uniform(-.35,.35),0,r.uniform(-.35,.35)]); fork=np.array([0,5.2,0])+lean; ph=r.random()*6
-  ax_=lambda y:np.array([np.interp(y,[0,2.4,5.2],[0,-.35*lean[0],lean[0]]),0,np.interp(y,[0,2.4,5.2],[0,-.3*lean[2],lean[2]])]); rad_=lambda y:float(np.interp(y,[-.5,0,.45,1.1,2.2,3.6,5.2],[1.02,.98,.93,.87,.78,.70,.66]))
+  ax_=lambda y:np.array([np.interp(y,[0,2.4,5.2],[0,-.35*lean[0],lean[0]]),0,np.interp(y,[0,2.4,5.2],[0,-.3*lean[2],lean[2]])]); rad_=lambda y:float(np.interp(y,[-.5,0,.45,1.1,2.2,3.6,5.2],[1.02,.98,.93,.86,.75,.66,.60]))
   ys=np.array([-.35,0,.2,.48,.9,1.5,2.4,3.8,5.2]) if not far else np.array([-.5,1.,5.2]); P=np.array([ax_(y)+[0,y,0] for y in ys]); ao_=np.interp(ys,[-.5,0,.5,2,5],[.50,.60,.76,.82,.60])
   if far: trunk(b,P,np.array([1.3,.88,.66]),7,rep=2,ao=ao_)
   else:
     bole(b,ax_,rad_,ys,ao_,seed)
+    top=P[-1]; trunk(b,[top-[0,.25,0],top+[lean[0]*.2,.35,lean[2]*.2],top+[lean[0]*.4,.95,lean[2]*.4],top+[lean[0]*.5,1.35,lean[2]*.5]],[.605,.56,.38,.06],9,rep=3,ao=[.58,.52,.40,.3])   # 树干顶收圆，不再是一刀平
+    for k in range(11): a=k*.571+r.uniform(-.2,.2); d=np.array([np.cos(a),0,np.sin(a)]); y=r.uniform(-.55,.45); card(b,top+d*(.62-.10*max(y,0))+[0,y,0],nz(d+[0,.55,0]+r.normal(0,.2,3)),[0,1,.01],r.uniform(.55,.85),r.uniform(.5,.7),BU[0],nz(d+[0,.7,0]),[.50,.05,r.random(),1],.08)
     for k in range(16):  # 根脚的苔藓叶团
       a=r.random()*6.283; y=r.uniform(.04,.42); d=np.array([np.cos(a),0,np.sin(a)]); q=np.interp(y,[0,.5],[1.50,1.08]); card(b,d*q+[0,y,0],nz(d+r.normal(0,.2,3)+[0,.5,0]),[0,1,.01],.5,.5,BU[0],nz(d+[0,.8,0]),[.62,.05,r.random(),1],.06)
   blobs=[]; nb=7; a0=r.random()*6; tips=[]
   for k in range(nb):
-    a=a0+k*6.283/nb+r.uniform(-.2,.2); L=r.uniform(3.6,5.0); h=r.uniform(7.0,9.2); e=np.array([np.cos(a)*L,h,np.sin(a)*L])+lean; s=P[-1]-[0,r.uniform(0,1.1),0]; q=curve(s,s+(e-s)*[.42,.55,.42],e,3 if far else 6); 
-    if not far or k%2==0: trunk(b,q,np.linspace(.36,.08,len(q)),4 if far else 7,rep=2,ao=np.linspace(.62,.42,len(q)),wind=np.linspace(0,.12,len(q)))
+    a=a0+k*6.283/nb+r.uniform(-.2,.2); L=r.uniform(3.6,5.2); h=r.uniform(6.6,9.4); e=np.array([np.cos(a)*L,h,np.sin(a)*L])+lean; s=P[-1]-[0,r.uniform(-.3,.9),0]-np.array([np.cos(a),0,np.sin(a)])*.12; q=curve(s,s+(e-s)*[.34,.62,.34],e,3 if far else 6); 
+    if not far or k%2==0: trunk(b,q,(.46*(1-np.linspace(0,1,len(q)))**1.3+.08),4 if far else 7,rep=2,ao=np.linspace(.56,.42,len(q)),wind=np.linspace(0,.12,len(q)))
     blobs.append((e+[0,.3,0],r.uniform(1.9,2.4))); tips.append((s,e))
     if not far:  # 二级枝 + 压低的一团叶
       a2=a+r.choice([-1,1])*r.uniform(.45,.7); e2=np.array([np.cos(a2)*L*1.08,h-r.uniform(1.2,2.1),np.sin(a2)*L*1.08])+lean; m=q[3]; q2=curve(m,m+(e2-m)*[.5,.8,.5],e2,4); trunk(b,q2,np.linspace(.15,.04,4),5,rep=1,ao=np.full(4,.45),wind=np.linspace(.04,.2,4)); blobs.append((e2+[0,.15,0],r.uniform(1.15,1.5))); tips.append((m,e2))
@@ -124,6 +130,17 @@ def young(seed):
   """小树：白桦的骨架换成深色树皮，长在大树荫下（白树干伸进深色叶子里会像断头）"""
   global WB,BI
   k=(WB,BI); WB,BI=BARK,OA; m=birch(seed); WB,BI=k; return m
+OA_=[CELL(0,0),CELL(1,0)]
+def oak(seed,far=False,OA=OA_):
+  r=np.random.default_rng(seed*7+3); b=B(); lean=np.array([r.uniform(-.7,.7),0,r.uniform(-.7,.7)]); top=np.array([0,5.6,0])+lean; tp=curve([0,-.35,0],np.array([-.5*lean[0],2.4,-.5*lean[2]]),top,4 if far else 8); rd=np.interp(np.linspace(0,1,len(tp)),[0,.12,.55,1],[.62,.44,.32,.12]); trunk(b,tp,rd,5 if far else 8,rep=2,ao=np.linspace(.66,.42,len(tp)),lobes=.12,ph=seed)
+  blobs=[]; n=5 if far else 7; a0=r.random()*6
+  for k in range(n):
+    a=a0+k*2.4+r.uniform(-.3,.3); u=k/(n-1); L=(2.9-1.5*u)*r.uniform(.85,1.12); h=3.5+3.4*u+r.uniform(-.25,.35); e=np.array([np.cos(a)*L,h,np.sin(a)*L])+lean*.8; s_=tp[int(np.interp(h-1.6,[0,5.6],[1,len(tp)-1]))]
+    if not far or k<3: q=curve(s_,s_+(e-s_)*[.45,.30,.45],e-[0,.25,0],3 if far else 5); trunk(b,q,.21*(1-np.linspace(0,1,len(q)))**1.2+.04,3 if far else 5,rep=1,ao=np.full(len(q),.44),wind=np.linspace(0,.2,len(q)))
+    R1=r.uniform(1.15,1.5)*(1.1-.22*u); blobs+=[(e+[0,.2,0],R1)]
+    if not far: a2=a+r.choice([-1,1])*r.uniform(.7,1.); blobs.append((e+[np.cos(a2)*R1*.95,r.uniform(-.35,.30),np.sin(a2)*R1*.95],R1*.66))
+  blobs+=[(top+[0,1.0,0],1.35),(top+[.5*np.sign(lean[0]+.01),.35,-.5],1.05)]
+  crown(b,blobs,3.0 if far else 11.6,OA,2.7 if far else 1.62,np.array([0,5.2,0])+lean*.7,4.2,2.8,8.4,r,flat=.60,bend=.2,wind=.6,up=.5); return b.out()
 # ---------- 12-25 新增的草木（贴图在 leaf1.png，见 tiles1.py）----------
 Q=lambda x,y,w,h,m=.003:((x+m*2048)/2048,(y+m*2048)/2048,(x+w-m*2048)/2048,(y+h-m*2048)/2048)
 SPK=[Q(512+128*k,1024,128,512) for k in range(4)]; HOST=Q(1024,1024,256,256); BERY=Q(1280,1024,256,256); HYDR=Q(1024,1280,256,256,.006); CLOV=Q(1280,1280,256,256); GOLD=CELL(1,3); POPP=Q(1536,1792,192,192); COSM=Q(1728,1792,192,192); VFLW=Q(1920,1792,128,192)
@@ -148,8 +165,8 @@ def spikes(seed,k,n,h,w,rad,leafy=5):
 def pampas(seed):
   """芒草：一大丛细长叶，上面挑着几支亮穗"""
   r=np.random.default_rng(seed); b=B()
-  for k in range(26): a=r.random()*6.283; blade(b,[r.normal(0,.10),-.03,r.normal(0,.10)],np.array([np.cos(a),0,np.sin(a)]),r.uniform(.8,1.25),.026,r.uniform(.45,1.05),4,sw(3 if k%3 else 12),.35,1.05,r.random(),wind=.9)
-  for k in range(7): a=k*.9+r.random()*.5; spike(b,[np.cos(a)*.07,-.02,np.sin(a)*.07],r.uniform(1.35,1.75),.26,SPK[3],r.random()*3,(r.uniform(.12,.30),a),r,(.40,.70))
+  for k in range(26): a=r.random()*6.283; blade(b,[r.normal(0,.10),-.03,r.normal(0,.10)],np.array([np.cos(a),0,np.sin(a)]),r.uniform(.8,1.3),.026,r.uniform(.45,1.05),4,sw(3 if k%3 else 12),.35,1.05,r.random(),wind=.9)
+  for k in range(6): a=k*1.05+r.random()*.6; spike(b,[np.cos(a)*.06,-.02,np.sin(a)*.06],r.uniform(1.0,1.85),r.uniform(.15,.20),SPK[3],r.random()*3,(r.uniform(.16,.44),a),r,(.40,.78))
   return b.out()
 def treefern(seed):
   """树蕨：毛茸茸的矮树干，顶上一圈大羽叶"""
@@ -226,7 +243,11 @@ def golden(seed,far=False):
   m=oak(seed,far,OA=[GOLD]); m['c'][:,3]=np.where(m['c'][:,3]>.5,.7,m['c'][:,3]); return m
 def soft(m):  # 白花：不走逆光透亮那套，大太阳下不发白
   m['c'][:,3]=np.where(m['c'][:,3]>.9,.7,m['c'][:,3]); m['c'][:,0]*=np.where(m['c'][:,3]>.5,.84,1.); return m
-NEW={'bushA':skirt(bush(1,BU),21),'bushB':skirt(bush(2,FB),22),'flW':soft(flower(1,0,.30,.115,6)),'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':skirt(bush(9,[BERY,BERY,BU[0]],34),23),'hydr':skirt(hydrangea(4),24,.72),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.40,.17,6),'flC':bloomf(10,COSM,.46,.15,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
+def tuft(seed,n,L,w,rad,segs):
+  r=np.random.default_rng(seed); b=B(); a0=r.random()*6.283
+  for k in range(n): a=a0+r.normal(0,.95); q=rad*np.sqrt(r.random()); t=r.random()*6.283; blade(b,[np.cos(t)*q,-.03,np.sin(t)*q],np.array([np.cos(a),0,np.sin(a)]),L*r.uniform(.5,1.18),w*r.uniform(.8,1.25),r.uniform(.45,1.05),segs,(0,0),.25,1,r.random())
+  return b.out()
+NEW={'grass':tuft(1,10,.37,.050,.21,2),'grass_b':tuft(2,10,.42,.046,.24,2),'grassT':tuft(3,9,.80,.050,.17,3),'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'bushA':skirt(bush(1,BU),21),'bushB':skirt(bush(2,FB),22),'flW':soft(flower(1,0,.30,.115,6)),'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':skirt(bush(9,[BERY,BERY,BU[0]],34),23),'hydr':skirt(hydrangea(4),24,.72),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.40,.17,6),'flC':bloomf(10,COSM,.46,.15,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
 ML={**NEW,'broad':oak(7),'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),22,5,(.70,.97)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),14,8,(.66,.95)),'arch':arch(4),'bramble':bramble(6),'tstone':paver(60,.8,12,True),**{f'paver{k}':paver(40+k,a) for k,a in enumerate((.52,.66,.82))}}
 hd={};bl=[];off=0
 for k,m in ML.items():

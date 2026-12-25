@@ -87,8 +87,8 @@ def paint(k):
   for s in(1,-1):
     P=[];C=[];B_=[];Wg=[]; M=9
     for j in range(M+1):
-      t=j/M; x=.030+.205*t; z0=.034-.030*t**1.6+.012*np.sin(t*3.1); ch=.082*(1-.42*t**2.2)*(1+(.14 if j%2 else -.02)*(t>.12)); y=.130+.012*np.sin(t*2.6)
-      for q,(dz,dy) in enumerate(((0,0),(.40,.007),(1.,-.002))): P.append([s*x,y+dy,z0-ch*dz-.016*t*dz*3]); C.append(mix(np.array([wing*(1.25 if q<1 else 1.)]),wing*.62,np.array([(q==2)*.8+.2*t]))[0] if q!=1 else wing*1.18); w=np.clip((x-.095)/.045,0,1); bn=(4,5) if s>0 else (6,7); B_.append([bn[0],bn[1],0,0]); Wg.append([255-int(w*255),int(w*255),0,0])
+      t=j/M; x=.030+.205*t; z0=.034-.030*t**1.6+.012*np.sin(t*3.1); ch=.118*(1-.46*t**2.4)*(1+(.14 if j%2 else -.02)*(t>.12)); y=.130+.020*np.sin(t*2.8)
+      for q,(dz,dy) in enumerate(((0,-.004),(.36,.012),(1.,-.012))): P.append([s*x,y+dy,z0-ch*dz-.016*t*dz*3]); C.append(mix(np.array([wing*(1.25 if q<1 else 1.)]),wing*.62,np.array([(q==2)*.8+.2*t]))[0] if q!=1 else wing*1.18); w=np.clip((x-.095)/.045,0,1); bn=(4,5) if s>0 else (6,7); B_.append([bn[0],bn[1],0,0]); Wg.append([255-int(w*255),int(w*255),0,0])
     I=[]
     for j in range(M):
       for q in(0,1): a=j*3+q; I+=[[a,a+3,a+1],[a+1,a+3,a+4]]
@@ -119,7 +119,7 @@ for tx,tz,box in((-4.52,22.62,(-9,9,16.5,30)),(4.33,-1.51,(1,15,-9,9)),(-4.42,5.
   while len(pts)<7: d=np.min([np.hypot(*(c_-p).T) for p in pts],0)+R.uniform(0,1.6,len(c_)); pts.append(c_[np.argmax(d)])
   a=np.arctan2(pts[0][1]-tz,pts[0][0]-tx); cl=[]
   la=a+q[3]   # 模型自己的角度（绕 y 转 yaw：世界方位角 = 本地 - yaw）
-  for y in np.arange(.15,3.9,.25): rr=trunk_r(var,la,y)*s; cl.append(r3([q[0]+np.cos(a)*rr,q[1]+y*s,q[2]+np.sin(a)*rr]))
+  for y in np.arange(.15,2.5,.25): rr=trunk_r(var,la,y)*s; cl.append(r3([q[0]+np.cos(a)*rr,q[1]+y*s,q[2]+np.sin(a)*rr]))
   b0_=np.array([q[0]+np.cos(a)*(1.75*s),q[2]+np.sin(a)*(1.75*s)]); nodes=[b0_]+pts; rt={}
   for i in range(len(nodes)):
     m=MCP_Geometric(cost); m.find_costs([cell(*nodes[i])])

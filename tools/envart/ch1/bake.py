@@ -36,7 +36,10 @@ for x,y,z,yw,a,b in M['trail']:
 put('mlog',.15,float(hy(.15,32.75)[0])-.04,32.75,1.12,.10)   # 起点背后的路口横着一根倒木，正好在看不见的墙上
 for x,z,y in((-23.6,7.4,1.3),(23.4,10.8,1.8),(13.,27.2,.9),(-12.8,28.8,-.6),(26.8,-12.6,.3),(-15.5,24.5,.8),(-23.4,-12.6,.2)): add('mlog',x,z,R.uniform(.95,1.2),y,dy=-.05)
 for x,z in((12.6,20.8),(-24.5,3.5),(24.,5.),(-12.4,-17.)): add('stump',x,z,1.1)   # 倒木、树桩没有碰撞，只放在走不到的地方
-for x,z,s in((-6.88,-4.37,.95),(-12.6,-4.6,.8),(15.4,-4.35,.9),(-4.9,-4.6,.62),(4.9,-4.6,.62),(-19.9,-4.6,.85),(20.2,-4.7,.85),(12.7,-4.6,.75),(8.9,-11.6,.8),(3.2,-11.5,.6),(7.2,-11.8,.7),(-8.3,-11.2,.9),(-9.43,19.2,.8),(8.75,19.3,.8),(-3.7,18.5,.7),(-16.4,-11.8,1.),(16.8,-11.8,1.),(-19.4,8.,.9),(-16.9,14.6,.8),(19.6,13.3,.9)):
+for x,z in((-4.9,-4.6),(4.9,-4.6)):   # 路口这两处离镜头太近，灌木会露底：换成矮石头，边上几片玉簪
+  rock_as(1 if x<0 else 3,x,z,1.15,.40)
+  for k in range(5): a=k*1.26+x; put('hosta',x+np.cos(a)*.72,float(hy(x+np.cos(a)*.72,z+np.sin(a)*.72)[0]),z+np.sin(a)*.72,R.uniform(.75,1.05))
+for x,z,s in((-6.88,-4.37,.95),(-12.6,-4.6,.8),(15.4,-4.35,.9),(-19.9,-4.6,.85),(20.2,-4.7,.85),(12.7,-4.6,.75),(8.9,-11.6,.8),(3.2,-11.5,.6),(7.2,-11.8,.7),(-8.3,-11.2,.9),(-9.43,19.2,.8),(8.75,19.3,.8),(-3.7,18.5,.7),(-16.4,-11.8,1.),(16.8,-11.8,1.),(-19.4,8.,.9),(-16.9,14.6,.8),(19.6,13.3,.9)):
   add('bushA' if R.random()<.7 else 'bushB',x,z,s*1.15,dy=-.06)   # 旧模型留下的小碰撞（小树根）：上面长一丛灌木，玩家不会撞到看不见的东西
 for cx,cz,rr in((11.6,2.4,1.25),(-8.2,24.6,.95)):
   for k in range(11): a=k*.571; add('mush',cx+np.cos(a)*rr,cz+np.sin(a)*rr*.85,R.uniform(1.2,2.0))
@@ -44,7 +47,8 @@ for cx,cz,rr in((11.6,2.4,1.25),(-8.2,24.6,.95)):
 rimd=u_<-1.6  # 离崖边 1.6 米以外才种大树
 put('elder',-1.6,float(hy(-1.6,-103.5)[0])-.05,-103.5,1.5,.7)   # 鹿林尽头的母树
 for x,z,s_ in((-14.2,-77.5,1.0),(14.4,-83.6,1.05),(-14.4,-96.5,1.12),(13.6,-95.,1.0),(-15.6,-34.,.95),(15.8,-31.5,1.0)): put('elder',x,float(hy(x,z)[0])-.05,z,s_)
-for x,z,s_ in((-11.6,-100.,1.05),(9.6,-101.6,1.0)): add('cherry',x,z,s_,dy=-.12)
+for x,z,s_ in((-11.6,-100.,1.05),(21.5,-123.,1.25)): add('cherry',x,z,s_,dy=-.12)   # 第二棵开在路的尽头，迎着光，是鹿林这一段的目标
+for k,x,z,s_ in((2,11.4,-115.4,1.7),(4,17.6,-113.6,1.9),(0,8.4,-111.6,1.1)): put(f'rock{k}',x,float(hy(x,z)[0])-.2,z,s_)   # 路尽头两块立石，像一道天然的门
 land=(dw>1.6)&(slope<1.05)&(gorge<.02)&rimd&(pdm>1.9)&(cq>1.1)&~((XX<-28)&(np.abs(ZZ+8)<6+.24*np.abs(XX+28))); an=[('cherry',5.5),('elder',5.),('oak',5.),('broad',5.),('birch',2.8),('young',2.6),('pine',3.2)]
 nr=ss(1.6,3.,dw)*ss(30,14,dw); fa=ss(20,30,dw)
 scatter('elder',22,land*ss(5,8,dw)*ss(26,16,dw)*(ZZ<60),.72,1.0,10,against=[('elder',9.5)])
@@ -76,10 +80,10 @@ for sx in(-4.2,4.2):   # 苔花：两处引鹿的花丛（代替原来的小圆�
   for k in range(9): a=k*.698+.3; r_=.16+.34*((k*7)%9)/9; add('flW' if k%3 else 'flY',sx+np.cos(a)*r_,-81.5+np.sin(a)*r_,R.uniform(1.0,1.35))
 # ---- 草 ----
 gsc=lambda x,z:float(.74+.42*at(glade,x,z)+.28*np.clip(at(dw,x,z)/3,0,1))
-green=1-ss(.30,.52,T['litter'])  # 地上是绿的才长草，裸土上不撒
+green=1-ss(.40,.66,T['litter'])  # 地上是绿的才长草，裸土上不撒
 gw=(1-path)*(1-wr)*(slope<1.3)*np.where(inw,1.,ss(15,2,dw)*.75)*green*(.62+.38*glade)*(ZZ<46)*(cq>1.0)*(u_<-.15)
-scatter('grass',52000,gw,.75,1.3,.165,kscale=.6,sfun=gsc)
-scatter('grass',8600,(np.abs(pdm-.14)<.26)*(green>.4)*(u_<-.3)*(ZZ>-93)*(1-wr)*((inw)|(dw<1.5))*(~((np.abs(XX)<1.7)&(ZZ>9.5)&(ZZ<33))),.42,.85,.20,kscale=.6)   # 路边短草，把草地和土路的边打碎
+scatter('grass',56000,gw,.75,1.3,.165,kscale=.6,sfun=gsc)
+nE=gf(E.noise1,2.2); nE/=nE.std(); scatter('grass',7600,(np.abs(pdm-.10-.10*nE)<.30)*ss(-.35,.55,nE)*(green>.4)*(u_<-.3)*(ZZ>-93)*(1-wr)*((inw)|(dw<1.5))*(~((np.abs(XX)<1.7)&(ZZ>9.5)&(ZZ<33))),.36,1.05,.17,kscale=.6)   # 路边短草，把草地和土路的边打碎
 scatter('grassT',3300,gw*(pdm>.45)*(.35*(1-glade)+1.1*ss(.2,-.1,np.abs(glade-.45)-.25)+.7*ss(.1,1.,dw)),.7,1.25,.5,kscale=.95)
 scatter('mush',140,(pdm>.75)*(1-glade*.8)*(dw<5)*(u_<-.5)*(slope<.6),.8,1.4,1.4)
 # ---- 悬崖对岸：崖顶一圈灌木、垂藤，坡上几丛小树 ----
@@ -168,17 +172,16 @@ scatter('tfern',58,nw*(cq>1.06)*ss(1.0,1.8,dw)*ss(17,6,dw)*(pdm>2.2),.80,1.25,2.
 edge=gr*ss(.7,1.5,pdm); sunny=edge*(.35+.65*glade)
 scatter('lupin',200,E.patches(20,1.5,(edge>.4)&(glade>.2))**1.3*edge,.62,1.28,.50,kscale=.9,against=[('bushA',.7),('hydr',.8),('berry',.8)])
 scatter('foxg',120,E.patches(22,1.2,(edge>.4)&(glade<.5)&(pdm>1.2))**1.3*edge*(pdm>1.1),.80,1.15,.40,kscale=.9,against=[('bushA',.6),('hydr',.8),('berry',.8)])
-scatter('goldr',170,E.patches(20,1.7,(edge>.4))**1.3*edge*(pdm>.9),.60,1.25,.55,kscale=.9,against=[('bushA',.6),('lupin',.4),('foxg',.5)])
-scatter('pamp',72,gr*(pdm>1.9)*(.25+ss(.2,2.2,dw)+(ZZ<-37)),.72,1.12,1.5,kscale=1.1,against=[('bushA',.8),('tfern',1.4),('goldr',.6),('foxg',.6)])
-for x,z,s_ in((-7.2,-49.4,1.05),(-8.6,-48.6,.9),(7.4,-49.3,1.1),(9.,-48.3,.92),(-6.4,-74.6,1.),(6.9,-74.9,1.05),(-12.2,-2.6,.85),(13.4,9.2,.95),(-13.9,9.8,.95)): add('pamp',x,z,s_)
+scatter('goldr',130,E.patches(20,1.7,(edge>.4))**1.3*edge*(pdm>.9),.60,1.25,.55,kscale=.9,against=[('bushA',.6),('lupin',.4),('foxg',.5)])
+scatter('pamp',30,gr*(pdm>1.9)*(.25+ss(.2,2.2,dw)+(ZZ<-37)),.72,1.12,1.5,kscale=1.1,against=[('bushA',.8),('tfern',1.4),('goldr',.6),('foxg',.6)])
+for x,z,s_ in((-8.6,-48.6,1.),(9.,-48.3,1.05),(-6.9,-74.4,1.),(13.4,9.2,.95),(-13.9,9.8,.95)): add('pamp',x,z,s_)
 scatter('flO',260,E.patches(16,1.7,fm)**1.2*gr+.8*E.patches(12,1.0,fs)**1.4*gr,.80,1.20,.32,kscale=.7); scatter('flC',260,E.patches(16,1.7,fm)**1.2*gr+.8*E.patches(12,1.0,fs)**1.4*gr,.80,1.20,.32,kscale=.7)
 scatter('clov',330,(pdm>.12)*ss(1.6,.5,pdm)*(green>.35)*(1-path)*(1-wr)*(slope<.5)*(dw<2)*(u_<-.4),.65,1.15,.42,kscale=.8)
 scatter('hosta',60,side*ss(.8,1.6,pdm),.8,1.3,.8,against=[('bushA',.7),('fern',.45),('hydr',.8),('berry',.8)])
 back=(inw<.5)*(gorge<.02)*(slope<1.05)*(cq>1.04)*(u_<-.4)*(1-path)   # 林子后面的坡地：蕨、灌木、高草，不再像光秃的草坪
 bp=.5+E.patches(260,3.4,(back>.4)&(dw>1.5)&(dw<26)); scatter('fern',680,back*bp*ss(28,6,dw)*ss(.6,1.6,dw),.9,1.7,.75,against=[('bushA',.6)]); scatter('bushA',300,back*bp*ss(34,8,dw)*ss(3,6,dw),.9,1.8,1.7,dy=-.2,against=[('elder',1.8),('oak',1.)])
-scatter('grassT',7600,back*bp*ss(32,3,dw),.8,1.5,.42); scatter('goldr',70,back*bp*ss(16,4,dw)*ss(1,3,dw),.9,1.3,.9); scatter('caps',40,back*bp*ss(12,3,dw),1.2,1.9,1.6)
-n2=gf(E.noise1,14); n2/=n2.std(); wp=np.maximum(wp,.80*ss(-.15,.75,n2)*back*ss(1.5,3.5,dw))   # 林下一片片落叶土，和草地交错
-gb=(u_>0)&(np.abs(XX)<90); scatter('reed',90,gb*(np.abs(sd-.25)<.55),.75,1.15,.55); scatter('pamp',40,gb*(slope<.8)*(H>-10.3)*(H<-.5),.8,1.2,1.6)   # 峡谷河边的芦苇和芒草
+scatter('grassT',7600,back*bp*ss(32,3,dw),.8,1.5,.42); scatter('goldr',36,back*bp*ss(16,4,dw)*ss(1,3,dw),.9,1.3,.9); scatter('caps',40,back*bp*ss(12,3,dw),1.2,1.9,1.6)
+gb=(u_>0)&(np.abs(XX)<90); scatter('reed',90,gb*(np.abs(sd-.25)<.55),.75,1.15,.55); scatter('pamp',14,gb*(slope<.8)*(H>-10.3)*(H<-.5),.8,1.2,1.6)   # 峡谷河边的芦苇和芒草
 for x,z,s in BIG:   # 古树干上的层菌：朝着路那一侧
   if R2.random()<.36:
     n_=1; a0=np.arctan2((0 if abs(x)<30 else x)-x,(z+3)-z)
@@ -199,4 +202,13 @@ ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5)
 for x,y,z,sz in((-96,15,-17,13),(-104,44,16,11),(70,56,-120,12),(-46,60,-150,13),(96,60,-30,11)):  # 天上的浮空岛，和第二章同一批；西边悬崖正对着最大的一座
   yw=R.random()*6.28; E.far('isle',x,y,z,sz,yw); E.far('isleV',x,y,z,sz,yw)
   for k in range(int(5+sz*.7)): a=R.random()*6.28; d=sz*.72*np.sqrt(R.random()); E.far('pineF' if R.random()<.45 else 'oakF',x+np.cos(a)*d,y+sz*.09,z+np.sin(a)*d,R.uniform(.55,.95),a)
-E.flow(river,level=-11.,still_level=-11.); E.maps(ao,ws,wr,wp); E.mesh(bed=(sd<-.7)&(u_>0)); E.write()
+# ---- 地面上色（tint 图：草地上乘在草色上，路面上乘在土色上）+ 路面浮雕（只进法线，不改地形网格）----
+fr=lambda q:(lambda a:a/a.std())(gf(E.noise1,q)); n1_,n3_,n9_,n30=fr(1.2),fr(3.2),fr(9.),fr(30.); mx=lambda a,b,t:a+(np.asarray(b,np.float32)-a)*t[...,None]
+co=E.T['col'].astype(np.float32).copy()
+co*=mx(mx(np.ones((N,N,3),np.float32),(1.12,1.01,.78),ss(.15,1.1,n30)),(.80,.98,.94),ss(-.10,-1.1,n30))      # 大块冷暖：一片偏金、一片偏青
+co*=mx(np.ones((N,N,3),np.float32),(.86,.90,.88),ss(.1,1.2,-n9_)*.8)
+lit_=back*ss(1.2,3.,dw)*ss(-.55,.65,.62*n9_+.50*n3_+.38*n1_); co=mx(co,(1.16,.80,.52),lit_*.62)                   # 林下落叶：碎边的暖褐，仍旧是草皮的质感
+dp=-pdm; pm=ss(.16,-.10,pdm)*(1-wr); so=mx(np.ones((N,N,3),np.float32),(.66,.68,.74),ss(.62,.02,dp+.10*n3_)); so=mx(so,(1.17,1.10,.96),ss(.55,1.15,dp+.16*n3_)*.85)  # 路：中间踩亮，两边潮暗
+so=mx(so,(.98,.74,.50),ss(.35,1.0,.75*n9_+.45*n1_)*ss(1.2,.3,dp)*.70); so=mx(so,(.86,.90,.96),ss(.55,1.3,-n9_)*.55); co=mx(co,so,pm)
+rut=np.exp(-((dp-.62-.07*n9_)/.17)**2)*ss(-.9,.3,n9_)*(dp>.1); H0=E.H; E.H=H0+pm*(-.050*rut+.016*n3_+.007*n1_)
+_T=E.T; E.T=dict(H=_T['H'],dw=_T['dw'],pd=_T['pd'],rap=_T['rap'],sd=_T['sd'],inw=_T['inw'],slope=_T['slope'],col=np.clip(co,0,1.98)); E.flow(river,level=-11.,still_level=-11.); E.maps(ao,ws,wr,wp); E.H=H0; E.mesh(bed=(sd<-.7)&(u_>0)); E.write()

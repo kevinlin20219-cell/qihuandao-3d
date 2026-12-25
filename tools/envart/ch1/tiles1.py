@@ -9,6 +9,10 @@ def warm(x,y,w,h,m):  # 只动绿的像素，白花粉花不动
   s=np.s_[y*CL:(y+h)*CL,x*CL:(x+w)*CL]; c=im[s]; g=np.clip((c[...,1]-np.maximum(c[...,0],c[...,2])*.96)*9,0,1)[...,None]; im[s]=np.clip(c*(1-g)+c*np.array(m,np.float32)*g,0,1)
 for q in((0,0,1,1),(1,0,1,1),(1,1,1,1),(3,1,1,1)): warm(*q,(1.20,1.04,.72))
 warm(2,0,1,1,(1.16,1.03,.74)); warm(0,1,1,2,(1.16,1.03,.76)); warm(2,1,1,1,(1.14,1.02,.74)); warm(3,0,1,1,(1.22,1.05,.80))
+def calm(x,y,w,h,k,lift=0.):  # 树冠叶团：叶片之间的明暗差收小，先读到一团一团的体积，再看到叶子
+  s=np.s_[y*CL:(y+h)*CL,x*CL:(x+w)*CL]; m=al[s]>.5; c=im[s]; L=(c*[.3,.59,.11]).sum(-1,keepdims=True).astype(np.float32); mu=float(L[m].mean()); t=(mu+(L-mu)*k+lift)/np.maximum(L,.02); im[s]=np.clip(c*t,0,1)
+for q in((0,0,1,1),(1,0,1,1),(2,0,1,1)): calm(*q,.55,.02)
+calm(1,1,1,1,.70); calm(0,1,1,2,.75); calm(3,0,1,1,.8)
 def clear(x,y,w,h): im[y:y+h,x:x+w]=0; al[y:y+h,x:x+w]=0
 clear(CL,2*CL,2*CL,CL); clear(CL,3*CL,CL,CL); clear(3*CL,3*CL+256,CL,192)
 disc=lambda x,y,rx,ry,c,ox,oy,n=16:poly(np.stack([x+rx*np.cos(np.linspace(0,6.283,n)),y+ry*np.sin(np.linspace(0,6.283,n))],1),np.clip(c,0,1),ox,oy)
@@ -32,17 +36,16 @@ for k in range(17):
     poly([p-q*w*.45,p+q*w*.45,p+d*L*.75+q*w*.85,p+d*L+q*w*1.05,p+d*L-q*w*1.05,p+d*L*.75-q*w*.85],c,ox,oy); e=p+d*L*.96; disc(e[0],e[1],w*.80,w*.40,c*.66,ox,oy,10)
 for a in(-2.7,-.45,-2.2,-.9): leaf(64,492,a,58,24,hexc('#86a94a'),ox,oy,bend=.3)
 ox=CL+256; stem(60,508,60,3.5,'#8a8f3c',ox,oy)   # 一枝黄花：斜枝上一串串金黄小花
-for k in range(13):   # 斜枝一根根往外拱、梢头下垂，枝与枝之间透空
-  t=k/12; y=356-t*318; L=(56*(1-t)**.62+7); sg_=(-1,1) if k%2 else (1,-1)
-  for sg in sg_:
-    y1=y+r.uniform(-7,7)
-    for j in range(13):
-      f=(j+1)/13; x=61+sg*L*f; yy=y1-40*np.sin(f*2.0)*(1-.35*t)+16*f*f; s_=r.uniform(3.8,6.2)*(1.05-.30*f); c=hexc(['#e8a417','#ffcf3d','#f6b922','#d98d10'][r.integers(4)])*r.uniform(.9,1.12); disc(x+r.normal(0,1.6),yy-r.uniform(0,5),s_,s_*.95,c,ox,oy,8)
-      if j%2==0: disc(x,yy+2.5,2.2,2.2,hexc('#8c9238'),ox,oy,6)
+for k in range(9):   # 细枝往两边拱出去、梢头下垂，每根枝上一溜小花，枝间大片透空
+  t=k/8; y=344-t*300; L=54*(1-t)**.5+6
+  for sg in(-1,1):
+    y1=y+r.uniform(-10,10); q_=[(61+sg*L*f,y1-44*np.sin(f*1.9)*(1-.3*t)+20*f*f) for f in np.linspace(0,1,16)]
+    poly(np.concatenate([np.array(q_)+[0,1.1],np.array(q_)[::-1]-[0,1.1]]),hexc('#98933a'),ox,oy)
+    for n_,(x,yy) in enumerate(q_[2:]): s_=r.uniform(2.6,4.6)*(1.1-.35*n_/14); c=hexc(['#e3a11a','#f7c53c','#eeb226','#c98a14'][r.integers(4)])*r.uniform(.88,1.1); disc(x+r.normal(0,1.2),yy-r.uniform(1,5),s_,s_*1.1,c,ox,oy,7)
 for k in range(9): t=k/8; y=486-t*170; sg=1 if k%2 else -1; leaf(60,y,-np.pi/2+sg*1.05,50*(1-.35*t),11,hexc('#87a03f'),ox,oy,bend=-sg*.4)
 ox=CL+384; stem(62,510,120,2.6,'#b79a5a',ox,oy)   # 芒草的穗：细毛往上再往两边散，逆光时发亮
-for k in range(230):
-  t=r.random(); y=372-t*330; sg=r.choice([-1,1]); w=44*np.sin(np.pi*min(1,t*.8+.16))**.8; a=-np.pi/2+sg*r.uniform(.12,.62); L=r.uniform(38,74)*(1-.45*t); x=62+sg*w*r.random()*.25; c=hexc(['#f0dcae','#e3c68c','#fff0cc','#d3b078'][r.integers(4)])*r.uniform(.88,1.06); e=(np.clip(x+np.cos(a)*L,4,124),max(y+np.sin(a)*L,6)); q=np.array([-np.sin(a),np.cos(a)])*2.5; poly([(x-q[0],y-q[1]),(x+q[0],y+q[1]),e],c,ox,oy)
+for k in range(300):   # 细毛，一侧稍重、整体往一边垂，像被风带着
+  t=r.random()**.9; y=356-t*318; bx=62+10*np.sin(t*2.6)*t; sg=1 if r.random()<.62 else -1; a=-np.pi/2+sg*r.uniform(.05,.42)+.16; L=r.uniform(26,58)*(1-.35*t)*(.55+.9*np.sin(np.pi*min(1,t*.85+.12))); c=hexc(['#e9d6a6','#d9bd86','#f6e9c6','#c9a468'][r.integers(4)])*r.uniform(.84,1.04); e=(np.clip(bx+np.cos(a)*L,5,123),max(y+np.sin(a)*L,6)); q=np.array([-np.sin(a),np.cos(a)])*1.35; poly([(bx-q[0],y-q[1]),(bx+q[0],y+q[1]),e],c,ox,oy)
 # ---- 2×2 小格（每格 256）----
 ox,oy=2*CL,2*CL; t=np.linspace(0,1,24); w_=96*np.sin(np.pi*t**.72)**.85; y_=246-t*236; e_=1-t*.0   # 玉簪叶：宽叶、浅黄边、弧形叶脉
 poly(np.concatenate([np.stack([128-w_,y_],1),np.stack([128+w_,y_],1)[::-1]]),hexc('#d7d37c'),ox,oy)

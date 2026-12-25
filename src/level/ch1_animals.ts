@@ -21,7 +21,7 @@ class Beast {
     this.mesh = new THREE.SkinnedMesh(geo, mat); bones.forEach((o, i) => { if (B.parent[i] < 0) this.mesh.add(o); else bones[B.parent[i]].add(o); }); this.mesh.updateMatrixWorld(true); this.mesh.bind(new THREE.Skeleton(bones)); this.mesh.scale.setScalar(size); this.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .2, 0), .5); this.mesh.receiveShadow = true;
   }
   /** 远处不画；影子只在近处投 */
-  lod(cam: THREE.Vector3) { const d = this.mesh.position.distanceTo(cam); this.mesh.visible = d < 42 && d > 1.7; /* 贴到镜头上时不画 */ this.mesh.castShadow = d < 15; return d; }
+  lod(cam: THREE.Vector3) { const d = this.mesh.position.distanceTo(cam); this.mesh.visible = d < 42 && d > 2.5; /* 贴到镜头上时不画 */ this.mesh.castShadow = d < 15; return d; }
 }
 
 class Squirrel extends Beast {
