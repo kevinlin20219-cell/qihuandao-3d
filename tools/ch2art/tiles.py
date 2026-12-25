@@ -155,11 +155,11 @@ im[oy:oy+512,ox+256:ox+512]=wb
 # 木板 (1,3)：竖向木纹，四块拼板，边缘压暗
 ox,oy=CL,3*CL; yy_,xx_=np.mgrid[0:512,0:512].astype(np.float32)
 for k in range(4):
-  gr_=cv2.resize(pn(6,301+k,4,.6,512),(128,2048))[k*300:k*300+512]; gr2=cv2.resize(pn(24,311+k,3,.6,512),(128,3072))[k*200:k*200+512]; b0=hexc(['#a47c54','#b18a60','#97714b','#a98258'][k]); e_=np.minimum(np.arange(128),127-np.arange(128)).astype(np.float32); sh_=(1+.20*gr_+.22*gr2)*(1-.55*np.exp(-(e_/3.5)**2))[None]
+  gr_=cv2.resize(pn(6,301+k,4,.6,512),(128,2048))[k*300:k*300+512]; gr2=cv2.resize(pn(24,311+k,3,.6,512),(128,3072))[k*200:k*200+512]; b0=hexc(['#8a5f3d','#976b46','#7c5535','#8f6540'][k]); e_=np.minimum(np.arange(128),127-np.arange(128)).astype(np.float32); sh_=(1+.20*gr_+.22*gr2)*(1-.55*np.exp(-(e_/3.5)**2))[None]
   im[oy:oy+512,ox+k*128:ox+k*128+128]=np.clip(b0*sh_[...,None],0,1)
 al[oy:oy+512,ox:ox+512]=1
 # 色块：(3,3) 最底下一排
-SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a','#3a2f28','#e8a23c','#8d8a80','#c9a875','#f4b9cc','#5b3b24']; 
+SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a','#3a2f28','#e8a23c','#8d8a80','#c9a875','#f4b9cc','#5b3b24','#c9dde2']; 
 for k,c in enumerate(SW): im[A-32:A,1536+k*32:1536+(k+1)*32]=hexc(c); al[A-32:A,1536+k*32:1536+(k+1)*32]=1
 # 透明处填邻近颜色，避免缩小后发黑边
 f=im.copy(); a=al.copy()[...,None]

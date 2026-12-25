@@ -41,19 +41,15 @@ export function buildTracks(root: THREE.Group): Ch2Tracks {
 
   // 连起来的淡脚印：营火 → 断枝 → 脚印 → 水痕 → 河边（两种大小交替：佑佑大一点，北北小一点）
   const path = [new THREE.Vector2(-13.5, 23), new THREE.Vector2(-12, 15), new THREE.Vector2(-9, 4), new THREE.Vector2(-10, -8), new THREE.Vector2(-6.8, -8)];
-  const trailMats: THREE.MeshBasicMaterial[] = [];
-  const trail = new THREE.Group(); trail.name = 'ch2_trail'; root.add(trail);
+  // 大小两种鞋印各一次实例化绘制（原来每个脚印一个网格一份材质，多出 80 次绘制）
+  const trail = new THREE.Group(); trail.name = 'ch2_trail'; root.add(trail); const pts: THREE.Matrix4[][] = [[], []], ims: THREE.InstancedMesh[] = [];
   for (let s = 0; s < path.length - 1; s++) {
-    const a = path[s], b = path[s + 1], d = b.clone().sub(a), len = d.length(), n = Math.max(2, Math.floor(len / 0.9));
-    const yaw = Math.atan2(d.x, d.y), side = new THREE.Vector2(d.y, -d.x).normalize();
-    for (let i = 0; i < n; i++) {
-      const p = a.clone().addScaledVector(d, (i + 0.5) / n), k = i % 2 ? 1 : -1;
-      for (const [geo, off] of [[footGeo, 0.16], [footSmall, -0.22]] as const) {
-        const m = basic(0x2a1a0e, 0.36, geo === footGeo ? shoeBig : shoeSmall); trailMats.push(m);
-        const fp = new THREE.Mesh(geo, m); fp.position.set(p.x + side.x * off * k, 0.022, p.y + side.y * off * k); fp.rotation.y = yaw; fp.scale.x = k; fp.renderOrder = 2; trail.add(fp);
-      }
-    }
+    const a = path[s], b = path[s + 1], d = b.clone().sub(a), len = d.length(), n = Math.max(2, Math.floor(len / 0.9)), yaw = Math.atan2(d.x, d.y), side = new THREE.Vector2(d.y, -d.x).normalize();
+    for (let i = 0; i < n; i++) { const p = a.clone().addScaledVector(d, (i + 0.5) / n), k = i % 2 ? 1 : -1;
+      [0.16, -0.22].forEach((off, w) => pts[w].push(new THREE.Matrix4().compose(new THREE.Vector3(p.x + side.x * off * k, 0.022, p.y + side.y * off * k), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(k, 1, 1)))); }
   }
+  const trailMats = [basic(0x2a1a0e, 0.42, shoeBig), basic(0x2a1a0e, 0.42, shoeSmall)];
+  pts.forEach((l, w) => { const im = new THREE.InstancedMesh(w ? footSmall : footGeo, trailMats[w], l.length); l.forEach((m, i) => im.setMatrixAt(i, m)); im.renderOrder = 2; im.computeBoundingSphere(); im.name = 'ch2_trail_' + w; trail.add(im); ims.push(im); });
 
   // 三处线索
   const clues: Clue[] = CLUES.map((c) => {
@@ -71,10 +67,10 @@ export function buildTracks(root: THREE.Group): Ch2Tracks {
       }
     } else { // 水痕：一道湿印从岸上拖到河边
       const wet = (() => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 48; const c = cv.getContext('2d')!; let v = 9; const r = () => { v = (v * 16807) % 2147483647; return v / 2147483647; }; for (let i = 0; i < 150; i++) { const u = r(), x = 10 + u * 236, y = 24 + (r() - 0.5) * (10 + 18 * u) + Math.sin(u * 7) * 4, q = 4 + r() * 9; const gr = c.createRadialGradient(x, y, 0, x, y, q); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.beginPath(); c.ellipse(x, y, q * 1.7, q * 0.8, 0, 0, 6.3); c.fill(); } const t = new THREE.CanvasTexture(cv); texs.push(t); return t; })(); // 边缘发虚的湿印
-      const m = basic(0x2f4a52, 0.28, wet); cm.push(m);
+      const m = basic(0x4a3522, 0.55, wet); cm.push(m);
       const sg = g(new THREE.PlaneGeometry(3.4, 1.0, 22, 1)); { const a = sg.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < a.count; i++) { const x = a.getX(i), u = (x + 1.7) / 3.4, w = (0.55 + 0.35 * Math.sin(x * 4.1) + 0.22 * Math.sin(x * 9.7 + 1)) * Math.min(1, u * 5) * (0.55 + 0.6 * u); a.setY(i, a.getY(i) * w + 0.12 * Math.sin(x * 2.2)); } } // 12-25：原来是一条直边长方形 → 弯弯的、宽窄不匀的拖拽湿印
       const streak = new THREE.Mesh(sg, m); streak.rotation.x = -Math.PI / 2; streak.position.set(1.6, 0.023, 0); streak.renderOrder = 2; grp.add(streak);
-      for (let i = 0; i < 5; i++) { const dm = basic(0x2f4a52, 0.28); cm.push(dm); const drop = new THREE.Mesh(g(new THREE.CircleGeometry(0.12 + (i % 3) * 0.04, 8)), dm); drop.rotation.x = -Math.PI / 2; drop.position.set(-0.4 - i * 0.35, 0.013, (i % 2 ? 0.25 : -0.2)); grp.add(drop); }
+      for (const [dx, dz, r0] of [[-0.35, 0.3, 0.16], [-0.8, -0.2, 0.11], [-1.15, 0.22, 0.13], [-1.5, -0.1, 0.08], [0.5, 0.62, 0.1], [1.1, -0.6, 0.13], [2.0, 0.66, 0.09], [2.7, -0.62, 0.11], [3.1, 0.5, 0.07]]) { const dm = basic(0x4a3522, 0.55); cm.push(dm); const drop = new THREE.Mesh(g(new THREE.CircleGeometry(r0, 12)), dm); drop.rotation.x = -Math.PI / 2; drop.scale.set(1.25, 0.8, 1); drop.position.set(dx, 0.022, dz); drop.renderOrder = 2; grp.add(drop); }
     }
     return { id: c.id, local: new THREE.Vector3(c.x, 0, c.z), radius: 2.6, line: c.line, group: grp, mats: cm, found: false };
   });
@@ -86,12 +82,12 @@ export function buildTracks(root: THREE.Group): Ch2Tracks {
       glow += ((observing ? 1 : 0) - glow) * Math.min(1, dt * 6);
       for (const m of trailMats) { m.opacity = 0.42 + glow * 0.5; m.color.setHex(observing ? 0xffd27a : 0x2a1a0e); }
       for (const c of clues) c.mats.forEach((m, i) => {
-        const base = i === 0 ? 0 : (c.id === 'twig' ? 0.15 : c.id === 'prints' ? 0.72 : 0.34);
+        const base = i === 0 ? 0 : (c.id === 'twig' ? 0.15 : c.id === 'prints' ? 0.72 : 0.58);
         const pulse = 0.75 + Math.sin(t * 3 + i) * 0.25;
         if (i === 0) m.opacity = c.found ? 0.25 + glow * 0.35 : glow * 0.8 * pulse; // 光圈：看过的留一点亮
-        else { m.opacity = base + glow * 0.6; m.color.setHex(observing ? 0xffd27a : c.id === 'water' ? 0x2f4a52 : c.id === 'twig' ? 0xe8d3a0 : 0x2a1a0e); }
+        else { m.opacity = base + glow * 0.6; m.color.setHex(observing ? 0xffd27a : c.id === 'water' ? 0x4a3522 : c.id === 'twig' ? 0xe8d3a0 : 0x2a1a0e); }
       });
     },
-    dispose() { for (const x of geos) x.dispose(); for (const m of mats) m.dispose(); for (const t of texs) t.dispose(); },
+    dispose() { for (const x of geos) x.dispose(); for (const m of mats) m.dispose(); for (const t of texs) t.dispose(); for (const im of ims) im.dispose(); },
   };
 }

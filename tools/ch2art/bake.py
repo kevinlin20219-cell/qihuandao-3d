@@ -9,13 +9,15 @@ R=np.random.default_rng(5)
 def at(A,x,z): 
   i=np.clip(((np.asarray(x)-X0)/C).astype(int),0,N-1); j=np.clip(((np.asarray(z)-Z0)/C).astype(int),0,N-1); return A[j,i]
 def hy(x,z): return map_coordinates(H,[(np.atleast_1d(z)-Z0)/C-.5,(np.atleast_1d(x)-X0)/C-.5],order=1,mode='nearest')
-KEEP=[(-12.5,26.5,1.9),(-14,25,1.6),(-12,15,.9),(-9,4,1.6),(-10,-8,.9),(-12,7,1.5),(-13.4,8,1.3),(-7.6,11,2.0),(-7,6,2.4),(-7,-16,1.5),(-5.9,-16,1.2),(7,-16,1.5),(7.2,-8,1.4),(-7,-8,1.6),(-11.2,13.2,1.4),
+KEEP=[(-12.5,26.5,1.9),(-14,25,1.6),(-12,15,.9),(-9,4,1.6),(-10,-8,.9),(-12,7,1.5),(-13.4,8,1.3),(-7.6,11,2.0),(-7,6,2.0),(-7,-16,1.5),(-5.9,-16,1.2),(7,-16,1.5),(7.2,-8,1.4),(-7,-8,1.6),(-11.2,13.2,1.4),
  (30.6,55.5,2.1),(39,50.9,.9),(32.9,56,.9),(43.8,50.9,.9),(31.5,48.6,2.2),(37.6,74,.6),(42.4,74,.6),(-16,-1,.8),(-20,13,.8),(16,4,.8),(11,-13,.8),(-13,-12,.8),(-15.5,-18,.8),(-20,-6,.7),(-19,-14,2.9),(-16.6,-14,1.3),(-7.5,-24,2.6),(7.5,-24,2.6),(39,66,1.6),(39,72,2.0)]
 K=np.array(KEEP)
 def ok(x,z,r=0,scale=1.): return np.all(np.hypot(x-K[:,0],z-K[:,1])>K[:,2]*scale+r)
 P={}
 def add(t,x,z,s,yaw=None,dy=0.):
-  if t[:4]=='rock': dy-=min(float(at(slope,x,z)),1.4)*.42*s  # 坡上的石头埋深一点，不悬空
+  if t[:4]=='rock':  # 石头底（模型 -0.12 处）要低于四周 8 个方向的地面，坡上、岸边都不露圆底
+    a_=np.arange(8)*.785; lo=float(np.min(hy(x+np.cos(a_)*s*.72,z+np.sin(a_)*s*.72))); h0=float(hy(x,z)[0]); dy=max(min(dy,lo-h0+.06*s),-.62*s)
+  if t in('pine','oak','birch','cherry','willow'): dy-=min(float(at(slope,x,z)),1.)*.32*s
   P.setdefault(t,[]).append([x,float(hy(x,z)[0])+dy,z,R.random()*6.283 if yaw is None else yaw,s,R.random()])
 def scatter(t,n,w,smin,smax,mind,r=0,dy=0.,kscale=1.,against=(),clump=None,sfun=None,free=False):
   """按权重图 w 泊松撒点；mind 同类最小间距；against=[(类型,距离)]"""
@@ -121,7 +123,11 @@ for t_,r_ in(('oak',.62),('cherry',.6),('willow',.7),('birch',.3),('pine',.4),('
 # 樱花树下的落花
 for t_ in np.array(P['cherry']):
   for _ in range(11): a=R.random()*6.28; d=4.2*np.sqrt(R.random()); add('petal',t_[0]+np.cos(a)*d+.6,t_[2]+np.sin(a)*d+.4,R.uniform(.9,1.4),dy=.01)
+for t_,x,z,s in(('rock1',26.6,47.4,1.05),('rock3',25.4,48.5,.7),('rock0',27.2,46.4,.45),('rock4',26.0,46.6,.35)): add(t_,x,z,s,dy=-.2*s)
+for x,z in((25.7,47.3),(26.4,48.7),(24.8,47.6)): add('fern',x,z,R.uniform(.9,1.2))
+for x,z in((24.6,48.6),(26.9,49.2)): add('bushA',x,z,.85,dy=-.08)
 add('shelf',-8.55,11,1.,0)
+for t_,x,z,yw in(('dock',-7,6,0),('crate',-12,7,.06),('trough',-7.6,11,0),('mats',-13.35,8,.4)): P[t_]=[[x,0.,z,yw,1.,.5]]
 # ---- 水边 ----
 wet=1.*((sd>-.75)&(sd<.18)&(cl<0)&(XX<60))
 scatter('reed',185,wet*np.where((ZZ>-40)&(ZZ<30)&(np.abs(XX)<7),gap*.9,1)*(1-.9*rap)*(np.sin(ZZ*.55+XX)*.5+.5>.42),.75,1.25,.42,kscale=.9)

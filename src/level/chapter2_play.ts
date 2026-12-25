@@ -378,7 +378,10 @@ export class Ch2Play {
       SEGMENTS.forEach((seg, k) => { const g = this.world!.stepSegment(seg, STONE_TOPS); if (!g) return; g.name = 'ch2_art_stones_' + k; g.position.set(0, 0, STONE_Z); this.root.add(g); A.stones.push(g); });
       for (const gs of A.grayStones) gs.visible = false;
     }
-    if (sluiceM) { const m = this.root.getObjectByName('ch2_sluice_marker'); if (m) m.visible = false; prep(sluiceM); mergeStatic(sluiceM); sluiceM.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && /leaf_sage/.test((m.material as THREE.Material).name)) m.visible = false; }); /* 旧的草叶碎片：黑点状，新草已经盖住 */ sluiceM.position.set(0, 0, -24); sluiceM.name = 'ch2_art_sluice'; this.root.add(sluiceM); }
+    if (sluiceM) { const m = this.root.getObjectByName('ch2_sluice_marker'); if (m) m.visible = false; prep(sluiceM); mergeStatic(sluiceM); sluiceM.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && /leaf_sage/.test((m.material as THREE.Material).name)) m.visible = false; }); /* 旧的草叶碎片：黑点状，新草已经盖住 */
+      { const done = new Set<THREE.Material>(); sluiceM.traverse((c) => { const m = c as THREE.Mesh, t = m.isMesh ? m.material as THREE.MeshStandardMaterial : null; if (t && !done.has(t) && t.name === 'aged_oak_neutral') { done.add(t); t.color.multiply(new THREE.Color(0.80, 0.60, 0.46)); } }); // 导柱、绞盘棚原来灰扑扑，压到和闸门同一个棕
+        const bd = this.mesh(new THREE.BoxGeometry(7.5, 2.45, 0.05), this.std(0x24170e)); bd.position.set(0, 0.36, -0.12); bd.name = 'ch2_gate_back'; sluiceM.add(bd); } // 闸板背后垫一块深色板：板缝不再透出后面的亮水
+      sluiceM.position.set(0, 0, -24); sluiceM.name = 'ch2_art_sluice'; this.root.add(sluiceM); }
     // 浮木：挂到灰盒圆柱上（圆柱长轴是本地 y，模型长轴是 x）
     for (const m of MATS) if ((m.kind === 'dry' && dryM) || (m.kind === 'soaked' && soakM)) {
       const v = prep((m.kind === 'dry' ? dryM! : soakM!).clone()); v.rotation.z = Math.PI / 2; skin(this.pickMeshes.get(m.id)!, v);
@@ -431,6 +434,9 @@ export class Ch2Play {
     // 船屋 v009：屋心 (-19,-14)、门朝东；灰盒墙和碰撞保留（只变透明），开门时播开门动画到 90° 停住
     if (bhG) {
       const o = place(bhG.scene, -19, 0, -14, { s: 1 }); for (const gm of this.bhGray) gm.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) m.material = hide; });
+      // 船屋门：原来是一块平涂米色板 → 换自制木板门，挂在原来的门轴上跟着一起开
+      { const pl = o.getObjectByName('DOOR_plank_00'), dr = this.world?.prop('door'); if (pl?.parent && dr) { const pv = pl.parent; o.traverse((c) => { if (/^DOOR_(plank|hinge)/.test(c.name)) c.visible = false; if (/^FRAME_/.test(c.name) && (c as THREE.Mesh).isMesh) ((c as THREE.Mesh).material as THREE.MeshStandardMaterial).color.setRGB(0.10, 0.055, 0.03); });
+        dr.position.set(-17.2, 1.075, -13.99); dr.rotation.y = Math.PI / 2; this.root.add(dr); dr.updateMatrixWorld(true); pv.updateWorldMatrix(true, false); pv.attach(dr); } }
       const clip = bhG.animations[0];
       if (clip) { const mx = new THREE.AnimationMixer(o), a = mx.clipAction(clip); a.play(); a.paused = true; a.time = 0; mx.update(0); this.artMixers.push(mx);
         const openT = 24 / 24; this.artDoor = { play: () => { a.paused = false; a.time = 0; this.artDoorStop = openT; } }; this.artDoorAction = a;
@@ -438,9 +444,11 @@ export class Ch2Play {
     }
     // 急流的 3 块礁石：ch2_world 里的深青灰湿石（同位置）；倒木用 Codex 模型。碰撞和航线不动
     if (this.world) for (const r of this.rocks) skin(r, new THREE.Object3D());
-    if (rlogG) { const v = prep(rlogG.scene); v.rotation.set(0, 0, Math.PI / 2); v.position.set(0.3, 0, 0); skin(this.log, v); }
+    const mlog = this.world?.prop('mlog');
+    if (mlog) { mlog.rotation.set(0, 0, Math.PI / 2); mlog.position.set(0.2, 0, 0); skin(this.log, mlog); } // 漂木换成自制苔木（原来远看像一截橙色香肠）
+    else if (rlogG) { const v = prep(rlogG.scene); v.rotation.set(0, 0, Math.PI / 2); v.position.set(0.3, 0, 0); skin(this.log, v); }
     {
-      const [fireG, flameG, crateG, matsG, troughG, dockG, braceG, pracG, lvBaseG, lvPoleG, oarG] = await Promise.all(['props_campfire', 'props_flame', 'props_crate', 'props_raft_materials', 'props_trough', 'props_dock', 'brace', 'practice', 'lever_base', 'lever_pole', 'practice_oar'].map((n) => ldG(n + '.wasm')));
+      const [fireG, flameG, braceG, pracG, lvBaseG, lvPoleG, oarG] = await Promise.all(['props_campfire', 'props_flame', 'brace', 'practice', 'lever_base', 'lever_pole', 'practice_oar'].map((n) => ldG(n + '.wasm')));
       if (this.disposed) return;
       const hideMk = (nm: string) => { const m = this.root.getObjectByName(nm); if (m) m.visible = false; };
       const put = (g: { scene: THREE.Object3D } | null, x: number, z: number, ry = 0) => { if (!g) return null; const o = prep(g.scene); o.position.set(x, 0, z); o.rotation.y = ry; this.root.add(o); return o; };
@@ -452,12 +460,10 @@ export class Ch2Play {
         // 火光：一盏不投影的暖色点光，亮度随时间闪动（0432 说好由 Claude 负责）
         this.fireOn = true;
       }
-      { const o = put(crateG, CRATE.x, CRATE.z); if (o) { aged(o); mergeStatic(o); hideMk('ch2_crate_marker'); } }
-      { const o = put(matsG, CRATE.x - 1.35, CRATE.z + 1.0, 0.4); if (o) { aged(o); mergeStatic(o); } } // 只是摆着看的木板和绳子，不是拾取物
-      if (troughG) { const o = put(troughG, COVE.x, COVE.z); if (o) aged(o); if (this.tubMesh) this.tubMesh.visible = false; this.setTubLevel(0.6);
+      if (this.world) hideMk('ch2_crate_marker'); // 12-25：木箱、木料、水槽、码头改成自制的同一套手工木头（在 ch2_world 里）
+      if (this.world) { if (this.tubMesh) this.tubMesh.visible = false; this.setTubLevel(0.6);
         const S = this.sample; for (const m of [S.dry, S.soaked, S.slab]) { m.geometry = sampleGeo; m.castShadow = false; } } // 样品换成圆角块、有木纹 / 石纹，平时搁在小木架上；不再往槽身上投黑影 // 0433：槽口 0.65，水面和样品基准都改 0.60
-      { const o = put(dockG, DOCK.x, DOCK.z); if (o) { aged(o); mergeStatic(o); } }
-      A.props = [fireG, flameG, crateG, matsG, troughG, dockG].filter(Boolean).length;
+      A.props = [fireG, flameG].filter(Boolean).length;
       A.posts = { brace: !!braceG, lever: !!(lvBaseG && lvPoleG), practice: !!pracG, oar: !!oarG, pool: false };
       // 12-19 练习石：Codex practice_v006（石板、两块夹石、圆石）；船桨和垫石还是程序的（换槽时要重新搭）
       let pracStone: THREE.Material | null = null;

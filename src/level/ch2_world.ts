@@ -19,7 +19,7 @@ const LOD: Record<string, { near: string[]; far?: string[]; lod?: number; max: n
   flW: { near: ['flW'], max: 42, r: .5, kind: 'leaf' }, flY: { near: ['flY'], max: 42, r: .5, kind: 'leaf' }, flP: { near: ['flP'], max: 42, r: .5, kind: 'leaf' }, flB: { near: ['flB'], max: 42, r: .5, kind: 'leaf' }, mush: { near: ['mush'], max: 26, r: .3, kind: 'leaf' },
   grass: { near: ['grass', 'grass_b'], max: 44, r: .4, kind: 'grass' }, grassT: { near: ['grassT'], max: 52, r: .8, kind: 'grass' },
 };
-for (const [k, r, max] of [['gate', 4, 200], ['tent', 2.4, 160], ['bench', 1, 70], ['stump', .8, 80], ['mlog', 2, 90], ['sign', 1.4, 90], ['lamp', 1.5, 110]] as const) LOD[k] = { near: [k], max, shadow: true, r, kind: 'leaf' };
+for (const [k, r, max] of [['gate', 4, 200], ['tent', 2.4, 160], ['bench', 1, 70], ['stump', .8, 80], ['mlog', 2, 90], ['sign', 1.4, 90], ['lamp', 1.5, 110], ['dock', 3.2, 120], ['crate', .9, 100], ['trough', 1.6, 100], ['mats', .9, 60]] as const) LOD[k] = { near: [k], max, shadow: true, r, kind: 'leaf' };
 LOD.fence = { near: ['fence', 'fence_b'], max: 85, shadow: true, r: 1.7, kind: 'leaf' }; LOD.cherry = { near: ['cherry'], max: 220, shadow: true, r: 6.5, kind: 'leaf' }; LOD.reef = { near: ['reef'], max: 160, shadow: true, r: 1.5, kind: 'rock' };
 LOD.isle = { near: ['isle'], max: 900, r: 1.2, kind: 'rock' }; LOD.isleV = { near: ['isleV'], max: 900, r: 1.3, kind: 'leaf' }; LOD.pebb = { near: ['pebb'], max: 34, r: .6, kind: 'rock' }; LOD.petal = { near: ['petal'], max: 30, r: .9, kind: 'leaf' }; LOD.shelf = { near: ['shelf'], max: 80, shadow: true, r: 1.3, kind: 'leaf' }; LOD.light = { near: ['light'], max: 900, r: 19, kind: 'leaf' };
 for (let k = 0; k < 5; k++) LOD['rock' + k] = { near: ['rock' + k], mid: [`rock${k}_m`], midAt: 7, far: [`rock${k}_f`], lod: 26, max: 260, shadow: true, r: 1.5, kind: 'rock' };
@@ -27,7 +27,7 @@ for (let k = 0; k < 5; k++) LOD['rock' + k] = { near: ['rock' + k], mid: [`rock$
 /** 草地颜色：地面和草叶共用同一个公式，草根和地面才接得上。lum 0..1 */
 const GL_GRASS = `vec3 grassCol(vec3 tin, float mac, float mac2, float lum) { float g = clamp(lum + (mac - .5) * .30, 0., 1.); vec3 c = (g < .5 ? mix(vec3(.050, .125, .030), vec3(.135, .285, .066), g * 2.) : mix(vec3(.135, .285, .066), vec3(.30, .50, .135), g * 2. - 1.)) * tin; return mix(c, c * vec3(1.14, 1.05, .78), smoothstep(.58, .92, mac2) * .30); }\n`;
 /** 云影：一大片一大片慢慢飘过的明暗，地面、草、树、石头用同一份，草坪不再一片平光 */
-const GL_CLOUD = `float cloudS(sampler2D t, vec2 p, float T) { return mix(.62, 1.06, smoothstep(.38, .60, textureLod(t, p / 88. + vec2(T * .010, T * .006), 3.).g)); }\n`;
+const GL_CLOUD = `float cloudS(sampler2D t, vec2 p, float T) { return mix(.60, 1.06, smoothstep(.32, .44, textureLod(t, p / 44. + vec2(T * .020, T * .012), 2.5).g)); }\n`;
 const GL_AMB = 'uniform vec3 uAmbS, uAmbG;\n';
 /** 环境光：天空色 / 地面反光色按朝向混合，再乘遮蔽；替掉 three 的半球光（那盏灯是给第一章配的） */
 const ambient = (ao: string, cs = 'vCS') => `#include <lights_fragment_end>
@@ -81,8 +81,10 @@ vec3 gN; float gAO, gCS;`)
   float mac = texture2D(tD1, lp / 47.).g, mac2 = texture2D(tD1, rp / 17.).g;
   vec3 d0 = texture2D(tD0, lp / 3.1).rgb; float gB = texture2D(tD0, rp / 7.7).r, sB = texture2D(tD0, rp / 9.3).g;
   float g = mix(d0.r, gB, .42), so = mix(d0.g, sB, .4), pe = texture2D(tD1, rp / 2.3).r;
+  vec3 gG = cross(dFdx(vP), dFdy(vP)); float gl2 = dot(gG, gG); gG = gl2 > 1e-20 ? gG / sqrt(gl2) : gN; if (gG.y < 0.) gG = -gG; vec2 sv = abs(gG.x) > abs(gG.z) ? vec2(vP.z, vP.y * 1.25) : vec2(vP.x, vP.y * 1.25);
+  { vec2 s3 = abs(gN.x) > abs(gN.z) ? vec2(vP.z, vP.y * 1.3) : vec2(vP.x, vP.y * 1.3); pe = mix(pe, texture2D(tD1, s3 / 2.3).r, smoothstep(.12, .34, 1. - gN.y)); } // 砾石坡：陡一点就改用侧向投影，不再被俯视投影拉长
   // 岩石：陡处改用侧向投影，贴图不拉长
-  vec3 gG = cross(dFdx(vP), dFdy(vP)); float gl2 = dot(gG, gG); gG = gl2 > 1e-20 ? gG / sqrt(gl2) : gN; if (gG.y < 0.) gG = -gG; float st = smoothstep(.45, .70, 1. - gG.y); gN = normalize(mix(gN, gG, st * .15)); vec2 sv = abs(gG.x) > abs(gG.z) ? vec2(vP.z, vP.y * 1.25) : vec2(vP.x, vP.y * 1.25);
+  float st = smoothstep(.45, .70, 1. - gG.y); gN = normalize(mix(gN, gG, st * .15));
   float rk = mix(texture2D(tD0, rp / 5.2).b, texture2D(tD0, sv / 6.5).b, st);
   // 高度混合：石子先从土里露出来，草从路边一簇簇盖上去
   float wR = smoothstep(.34, .66, sp.g + (rk - .62) * .55), wP = smoothstep(.32, .68, sp.r + (.45 - g) * .55 + (mac2 - .5) * .25), wS = smoothstep(.30, .70, sp.b + (pe - .42) * .45);
@@ -94,7 +96,7 @@ vec3 gN; float gAO, gCS;`)
   float ly = vP.y * .92 + (mac2 - .5) * 2.6 + (mac - .5) * 1.3 + (rk2 - .6) * .35; float lf = fract(ly), li = floor(ly); float lh = mix(fract(sin(li * 91.7) * 437.5), fract(sin((li + 1.) * 91.7) * 437.5), smoothstep(.86, 1., lf)); float sfw = fwidth(ly) * 1.2; float seam = mix(1., smoothstep(.0, .13, lf) * (1. - smoothstep(.90 - sfw, 1., lf) * .35), .85);
   rl = mix(rl, rl * mix(.78, 1.16, lh) * mix(.62, 1.06, seam) + smoothstep(.72, .90, lf) * (1. - smoothstep(.93, 1., lf)) * .05, st);
   vec3 cr = ramp(vec3(.080, .088, .092), vec3(.30, .305, .285), vec3(.60, .585, .52), clamp(rl * 1.15 - .1 + (mac - .5) * .2, 0., 1.)); cr = mix(cr, cr * vec3(1.10, .98, .84), lh * st * .8);
-  cr = mix(cr, cg * .85, smoothstep(.62, .9, gN.y + (mac2 - .5) * .5) * .75 * (1. - st)); cr = mix(cr, cg * .7, st * smoothstep(.66, .90, lf + (pe - .4) * .25) * smoothstep(.60, .76, texture2D(tD1, sv / 11.).g + (pe - .4) * .25));
+  cr = mix(cr, cg * .85, smoothstep(.62, .9, gN.y + (mac2 - .5) * .5) * .75 * (1. - st)); cr = mix(cr, cg * .7, st * smoothstep(.66, .90, lf + (d0.r - .45) * .35) * smoothstep(.60, .76, texture2D(tD1, sv / 11.).g + (d0.r - .45) * .30));
   vec3 c = mix(cg, cs, wP); c = mix(c, cb, wS * (1. - wP * .35)); c = mix(c, cr, max(wR, st));
   // 水边湿一圈；水下整体压暗偏青，加晃动的光纹
   float wy = vP.y + .35 + uDrop; float wet = smoothstep(.20 + (mac2 - .5) * .35, .02, wy) * step(vP.y, 2.); c *= mix(1., .46, wet);
@@ -141,7 +143,7 @@ vec3 gN; float gAO, gCS;`)
     if (vC.a > .5) { diffuseColor.rgb *= vC.a > .9 ? mix(vec3(.62, .86, .78), vec3(.96, 1.0, .74), vH) * (.86 + .26 * vC.b) : vec3(1.02, .90, 1.0) * (.92 + .14 * vC.b); } }`)
         .replace('#include <normal_fragment_begin>', flatN)
         .replace('#include <lights_fragment_end>', ambient('vC.r * vC.r * 1.15') + `
-  if (vC.a > .5) { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * (vC.a > .9 ? vec3(.95, 1.2, .60) : vec3(1.3, .85, 1.0)) * uSunC * (.10 + .75 * bk) * vC.r * vC.r; } else if (vC.b > .9) totalEmissiveRadiance += diffuseColor.rgb * vec3(.62, .40, .17); // 灯笼的光`);
+  if (vC.a > .5) { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * (vC.a > .9 ? vec3(.95, 1.2, .60) : vec3(1.3, .85, 1.0)) * uSunC * (.10 + .75 * bk) * vC.r * vC.r; } else if (vC.b > .9) totalEmissiveRadiance += diffuseColor.rgb * vec3(.80, .47, .17) * vC.r * vC.r; // 灯笼的光`);
     };
     const gm = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
     gm.customProgramCacheKey = () => 'ch2w_grass';
@@ -225,7 +227,7 @@ vec3 gN; float gAO, gCS;`)
         Object.assign(s.uniforms, T, this.U, { uP: { value: pts }, uPath: { value: this.o.path } });
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vWP; uniform sampler2D tFlow, tWatN, tD1; uniform float uT, uDrop; uniform vec2 uO; uniform vec3 uP[${N}], uSun, uSunC; uniform vec2 uPath[${this.o.path.length}]; ${GL_AMB} vec3 gN; float gF, gS;`)
+varying vec3 vWP; uniform sampler2D tFlow, tWatN, tD1, tCloud; uniform float uT, uDrop; uniform vec2 uO; uniform vec3 uP[${N}], uSun, uSunC; uniform vec2 uPath[${this.o.path.length}]; ${GL_AMB} vec3 gN; float gF, gS;`)
           .replace('#include <map_fragment>', `vec2 lp = vWP.xz - uO, uv = (lp + vec2(100., 104.)) / 224.;
   ${fix === '' ? 'vec4 F = texture2D(tFlow, uv); vec2 v = F.rg * 2. - 1.; float dep = F.b * F.b * 3. - uDrop, rap = F.a; if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) { v = vec2(.12, .04); dep = 3.; rap = 0.; }' : fix === 'up' ? 'vec2 v = vec2(.1, .8); float dep = .55, rap = .25;' : 'vec2 v = vec2(.05, .03); float dep = .75, rap = 0.;'}
   float p0 = fract(uT * .28), p1 = fract(uT * .28 + .5), wk = abs(p0 * 2. - 1.); vec2 wuv = lp / 4.6, vv = v * 1.15;
@@ -234,7 +236,7 @@ varying vec3 vWP; uniform sampler2D tFlow, tWatN, tD1; uniform float uT, uDrop; 
   gN = normalize(vec3(-sl.x * .62, 1., -sl.y * .62)); float h = mix(wv.b, a2.b, .35);
   vec2 vd = v / max(length(v), 1e-3); float clr = 0.; // 踏石上方的水变清：一眼看出水下有一排石头
   // 泡沫：岸边一圈 + 急流 + 石头周围
-  float fo = 0.; ${fix === '' ? `float sh = 1. - smoothstep(0., .42, dep); float shw = texture2D(tD1, lp / 9.).g; fo = sh * smoothstep(.36, .62, h + sh * .42 - .30 + shw * .34 + .07 * sin(uT * 1.1 - dep * 16.)) * .85; float lane = 9.; if (lp.y > 18.) for (int i = 0; i < ${this.o.path.length - 1}; i++) { vec2 a = uPath[i], b = uPath[i + 1], ab = b - a; float k = clamp(dot(lp - a, ab) / dot(ab, ab), 0., 1.); lane = min(lane, length(lp - a - ab * k)); }
+  float fo = 0.; ${fix === '' ? `float sh = (1. - smoothstep(0., .15, dep)) * mix(.45, 1., smoothstep(.40, .56, a2.b)); float shw = texture2D(tD1, lp / 9.).g; fo = sh * smoothstep(.36, .62, h + sh * .42 - .30 + shw * .34 + .07 * sin(uT * 1.1 - dep * 16.)) * .58; float lane = 9.; if (lp.y > 18.) for (int i = 0; i < ${this.o.path.length - 1}; i++) { vec2 a = uPath[i], b = uPath[i + 1], ab = b - a; float k = clamp(dot(lp - a, ab) / dot(ab, ab), 0., 1.); lane = min(lane, length(lp - a - ab * k)); }
   if (rap > .03) { vec2 g1 = dFdx(wuv) * 1.3, g2 = dFdy(wuv) * 1.3, sd = vd * .055, fv = vd * .85; float s0 = 0., s1 = 0.; for (int k = 0; k < 4; k++) { vec2 o = sd * (float(k) - 1.5); s0 += textureGrad(tWatN, wuv * 1.3 + o - fv * p0, g1, g2).b; s1 += textureGrad(tWatN, wuv * 1.3 + .5 + o - fv * p1, g1, g2).b; } float s = mix(s0, s1, wk) * .25; // 顺着流向取平均 → 拉长的水纹；两段交替推进，不会越拉越歪
     fo = max(fo, smoothstep(.55, .66, s + (rap - .7) * .06) * smoothstep(.05, .5, rap) * mix(.14, 1., smoothstep(.5, 1.9, lane)) * mix(.30, 1., smoothstep(.40, .58, a2.b)) * .82); }
   if (lp.y < -45.) fo = max(fo, (1. - smoothstep(1.4, 4.6, distance(lp * vec2(.75, 1.), vec2(2., -56.)))) * smoothstep(.34, .58, h + .16)); // 瀑布脚下一圈白沫
@@ -247,7 +249,7 @@ varying vec3 vWP; uniform sampler2D tFlow, tWatN, tD1; uniform float uT, uDrop; 
           .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   { vec3 V = normalize(cameraPosition - vWP); float nv = clamp(dot(gN, V), 0., 1.); float fr = .035 + .75 * pow(1. - nv, 4.5); vec3 R = reflect(-V, gN); R.y = abs(R.y);
     vec3 sky = mix(vec3(.80, .84, .74), vec3(.22, .45, .72), smoothstep(.02, .55, R.y)); // 天光倒影
-    sky = mix(sky, vec3(.10, .17, .07), smoothstep(.34, .10, R.y) * .55); // 近岸树林的暗绿倒影
+    { float ra = atan(R.z, R.x) / 6.2831853; vec4 rc = textureLod(tCloud, vec2(ra + uT * .00012, 1. - asin(clamp(R.y, 0., 1.)) / 1.0472), 2.5); sky = mix(sky, mix(vec3(.34, .46, .60), vec3(.86, .86, .82), rc.r), rc.g * .75); float tl = .17 + .10 * textureLod(tD1, vec2(ra * 9., .3), 0.).g + .05 * textureLod(tD1, vec2(ra * 31., .7), 0.).g; sky = mix(sky, mix(vec3(.045, .10, .035), vec3(.10, .19, .075), smoothstep(.05, .22, R.y)), smoothstep(tl + .05, tl - .05, R.y) * .72); } // 倒影：云、岸边树林的轮廓
     float sd = max(dot(R, uSun), 0.); vec3 glint = uSunC * (pow(sd, 420.) * 10. + pow(sd, 36.) * .16);
     float lit = clamp(dot(reflectedLight.directDiffuse, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), 1e-3) * .8, .25, 1.);
     reflectedLight.indirectDiffuse = diffuseColor.rgb * uAmbS * 1.15; reflectedLight.directDiffuse *= .75; float k = fr * (1. - gF);
@@ -296,17 +298,20 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(vec3(.
 }` }));
     const s = new THREE.Mesh(g, m); s.name = 'ch2w_sky'; s.frustumCulled = false; s.renderOrder = 8; this.sky = s; this.group.add(s);
     // 远山：三层，越远越淡越蓝；顶上带雪白和林线，顶点色画
-    const pos: number[] = [], col: number[] = [], idx: number[] = []; const rnd = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const pos: number[] = [], col: number[] = [], idx: number[] = [], wood: number[][] = []; const rnd = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const vn = (x: number, k: number, per: number) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return rnd(((i % per) + per) % per, k) * (1 - u) + rnd((((i + 1) % per) + per) % per, k) * u; };
     [[330, 124, 40, 5], [235, 62, 34, 9], [168, 30, 30, 13]].forEach(([R, H, seg0, per], k) => {
       const seg = seg0 * 5, rows = 7, base = pos.length / 3;
       for (let i = 0; i <= seg; i++) { const t = i / seg; const rid = 1 - Math.abs(vn(t * per, k, per) * 2 - 1); const h = H * (.32 + .55 * rid * vn(t * per * 2, k + 7, per * 2) + .30 * vn(t * per * 4, k + 11, per * 4) + .12 * vn(t * per * 11, k + 17, per * 11));
-        for (let j = 0; j < rows; j++) { const u = j / (rows - 1), a = t * Math.PI * 2, wob = (vn(t * per * 9 + j * 1.7, k + 23, per * 9) - .5); const rr = R + u * 34 + wob * 14 * (1 - Math.abs(u - .5)), y = -6 + (h + 6) * Math.pow(u, .82) + wob * h * .10 * (u > 0 && u < 1 ? 1 : 0); pos.push(12 + Math.cos(a) * rr, y, 8 + Math.sin(a) * rr);
-          const sl = vn(t * per * 9 + 1.7 * j + .9, k + 23, per * 9) - vn(t * per * 9 + 1.7 * j - .9, k + 23, per * 9); const lit = .5 - sl * 1.7 + .14 * u; const L0 = THREE.MathUtils.clamp(lit, 0, 1); const c = new THREE.Color(...([[.33, .47, .60], [.255, .42, .345], [.175, .315, .145]] as const)[k]).multiplyScalar(.62 + .76 * L0); if (k === 0) c.lerp(new THREE.Color(.80, .86, .92).multiplyScalar(.62 + .5 * L0), THREE.MathUtils.smoothstep(y / H + wob * .16, .80, .90)); c.lerp(new THREE.Color(.50, .68, .73), (1 - u) * (1 - u) * [.55, .45, .30][k]); col.push(c.r, c.g, c.b); } }
+        for (let j = 0; j < rows; j++) { const u = j / (rows - 1), a = t * Math.PI * 2, wob = (vn(t * per * 9 + j * 1.7, k + 23, per * 9) - .5); const rr = R + u * 34 + wob * 14 * (1 - Math.abs(u - .5)), y = -6 + (h + 6) * Math.pow(u, .82) + wob * h * .10 * (u > 0 && u < 1 ? 1 : 0); pos.push(12 + Math.cos(a) * rr, y, 8 + Math.sin(a) * rr); if (k === 2 && j > 1 && j < rows - 1 && rnd(i * 7 + j, 51) > .52) wood.push([12 + Math.cos(a + .004) * rr, y - .6, 8 + Math.sin(a + .004) * rr, rnd(i + j * 31, 77)]);
+          const sl = vn(t * per * 9 + 1.7 * j + .9, k + 23, per * 9) - vn(t * per * 9 + 1.7 * j - .9, k + 23, per * 9); const lit = .5 - sl * 1.7 + .14 * u; const L0 = THREE.MathUtils.clamp(lit, 0, 1); const c = new THREE.Color(...([[.33, .47, .60], [.255, .42, .345], [.175, .315, .145]] as const)[k]).multiplyScalar(.62 + .76 * L0); if (k > 0) { const pt = vn(t * per * 17 + j * .9, k + 41, per * 17) * .6 + vn(t * per * 43 + j * 2.1, k + 43, per * 43) * .4; c.lerp(new THREE.Color(k === 2 ? .055 : .15, k === 2 ? .145 : .27, k === 2 ? .062 : .20), THREE.MathUtils.smoothstep(pt, .46, .62) * .62); } // 林斑：一片片深色的树林，不再是光滑的薄荷绿
+          if (k === 0) c.lerp(new THREE.Color(.80, .86, .92).multiplyScalar(.62 + .5 * L0), THREE.MathUtils.smoothstep(y / H + wob * .16, .80, .90)); c.lerp(new THREE.Color(.50, .68, .73), (1 - u) * (1 - u) * [.55, .45, .30][k]); col.push(c.r, c.g, c.b); } }
       for (let i = 0; i < seg; i++) for (let j = 0; j < rows - 1; j++) { const a = base + i * rows + j, b = a + rows; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     });
     const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); hg.setIndex(idx); this.geos.push(hg);
     const hm = this.mk(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); const h = new THREE.Mesh(hg, hm); h.name = 'ch2w_hills'; h.frustumCulled = false; h.renderOrder = 6; this.group.add(h); this.info.hills = idx.length / 3;
+    // 近层山坡上种一圈远树，山脊线是毛茸茸的树林而不是光滑的面
+    { const g2 = this.geoMap.get('pineF'); if (g2 && this.leafMat) { const im = new THREE.InstancedMesh(g2, this.leafMat, wood.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); wood.forEach(([x, y, z, r], i) => { const sc = 1.15 + r * .95; m4.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, r * 6.28), new THREE.Vector3(sc * 1.1, sc, sc * 1.1)); im.setMatrixAt(i, m4); }); im.frustumCulled = false; im.name = 'ch2w_hillwood'; this.group.add(im); this.steps.push(im); this.info.hillwood = wood.length; } }
   }
 
   /** 蝴蝶（14 只）和樱花花瓣：一次绘制，全在顶点着色器里动 */
@@ -317,13 +322,15 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(vec3(.
     spots.forEach(([x, z], i) => { const o = i % 2 ? 1 : 0, u = [.752 + o * .125, .752, .872 + o * .125, .872]; const ph = r() * 40; for (const sd of [-1, 1]) quad([x, .75 + r() * .5, z], 0, ph, u, [[0, -.06, sd], [.105, -.06, sd], [.105, .06, sd], [0, .06, sd]]); });
     for (let t = 0; t < trees.length / 5; t++) for (let k = 0; k < 16; k++) { const a = r() * 6.28, d = 3.6 * Math.sqrt(r()), sw = [(1536 + 13 * 32 + 16) / 2048, (2048 - 16) / 2048]; quad([trees[t * 5] + Math.cos(a) * d, trees[t * 5 + 1], trees[t * 5 + 2] + Math.sin(a) * d], 1, r() * 40, [sw[0], sw[1], sw[0], sw[1]], [[-.05, -.03, 0], [.05, -.03, 0], [.05, .03, 0], [-.05, .03, 0]]); }
     for (const [x, z, m] of [[-2.5, 1, 5], [2.5, 12, 5], [1, -15, 4], [0, 21, 4], [29, 43.5, 5], [36.5, 54.5, 3], [41, 57.8, 3]] as const) for (let k = 0; k < m; k++) quad([x, x > 34 ? -.10 : -.33, z], 2, r() * 40, [r(), 0, 1, 1], [[-.27, -.085, 0], [.27, -.085, 0], [.27, .085, 0], [-.27, .085, 0]]); // 小鱼：水面下的暗影，形状在片元里算
+    for (let i = 0; i < 9; i++) { const c = [-30 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.7, 27 + (i % 3) * .5, -40 + Math.ceil(i / 2) * 1.5]; for (const sd of [-1, 1]) quad(c, 3, i * .37, [0, 0, 1, 1], [[0, -.16, sd], [.85, -.02, sd], [.85, .06, sd], [0, .20, sd]]); } // 一小群白鸟，排着队绕山谷飞
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(V, 2)); g.setIndex(I); this.geos.push(g);
     const m = this.mk(new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { tL: { value: leaf }, uT: this.U.uT, uDrop: this.U.uDrop }, vertexShader: `attribute vec3 aC, aK; varying vec2 vU; varying float vL; uniform float uT, uDrop;
 void main(){ vU = uv; vec3 p; float t = uT + aK.y; if (aK.x < .5) { float fl = sin(t * 13.) * 1.05 + .25; float hd = t * .55 + sin(t * .7) * 1.6; vec3 w = vec3(position.x * cos(fl) * aK.z, position.x * sin(fl) + position.y * .35, position.y); float c = cos(hd), s = sin(hd); w = vec3(w.x * c + w.z * s, w.y, -w.x * s + w.z * c);
     p = aC + w + vec3(sin(t * .43) * 1.7 + sin(t * 1.1) * .4, sin(t * .9) * .28 + sin(t * 6.) * .05, cos(t * .37) * 1.6); vL = .85 + .25 * cos(fl); }
+  else if (aK.x > 2.5) { float th = uT * .045; float fl = sin(uT * 5.5 + aK.y * 3.) * .55 * smoothstep(-.3, .6, sin(uT * .5 + aK.y)) + .12; vec2 o = aC.xz + vec2(30., 40.); float hd = -th; float c = cos(hd), s = sin(hd); vec3 w = vec3(position.x * cos(fl) * aK.z, position.x * sin(fl), -position.y); vec3 q = vec3(o.x, 0., o.y) + w; q = vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c); p = vec3(cos(th) * 62. + 4., aC.y + sin(uT * .3) * 1.5, sin(th) * 62. - 14.) + q; vL = 3.; }
   else if (aK.x > 1.5) { float th = t * .32 + sin(t * .21) * 2.; vec2 c0 = vec2(cos(th) * 1.5 + sin(t * .11) * .8, sin(th) * 1.1); vec2 dr = normalize(vec2(-sin(th) * 1.5, cos(th) * 1.1)); p = aC + vec3(c0.x + dr.x * position.x - dr.y * position.y, -uDrop * step(aC.x, 34.) + .03, c0.y + dr.y * position.x + dr.x * position.y); vU = position.xy / vec2(.27, .085); vL = -1. - t; }
   else { float f = fract(t * .055); float c = cos(t * 2.1), s = sin(t * 2.1); vec3 w = vec3(position.x * c, position.x * s + position.y * s, position.y * c); p = aC + w + vec3(sin(t * .8) * .7 + f * 2.2, 5.6 * (1. - f), cos(t * .6) * .6 + f * 1.1); vL = .9; }
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`, fragmentShader: `varying vec2 vU; varying float vL; uniform sampler2D tL; void main(){ if (vL < 0.) { float w = sin(-vL * 7. - vU.x * 2.) * .28 * (.5 - vU.x * .5); float y = abs(vU.y - w), x = vU.x; float bd = x > -.45 ? .62 * sqrt(max(0., 1. - pow((x - .25) / .75, 2.))) : (-.45 - x) * 1.35 + .10; float a = 1. - smoothstep(bd - .45, bd + .12, y); if (a < .04) discard; gl_FragColor = vec4(.010, .060, .072, a * .42); return; }
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`, fragmentShader: `varying vec2 vU; varying float vL; uniform sampler2D tL; void main(){ if (vL > 2.) { gl_FragColor = vec4(mix(vec3(.80, .84, .88), vec3(.30, .34, .40), smoothstep(.55, 1., vU.x)), 1.); return; } if (vL < 0.) { float w = sin(-vL * 7. - vU.x * 2.) * .28 * (.5 - vU.x * .5); float y = abs(vU.y - w), x = vU.x; float bd = x > -.45 ? .62 * sqrt(max(0., 1. - pow((x - .25) / .75, 2.))) : (-.45 - x) * 1.35 + .10; float a = 1. - smoothstep(bd - .45, bd + .12, y); if (a < .04) discard; gl_FragColor = vec4(.010, .060, .072, a * .42); return; }
  vec4 c = texture2D(tL, vU); if (c.a < .5) discard; gl_FragColor = vec4(c.rgb * vL, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

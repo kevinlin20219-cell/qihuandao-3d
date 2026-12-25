@@ -848,6 +848,11 @@ export class Game {
         for (let k = this.crumbs.length - 1; k > 0; k--) { acc += this.crumbs[k].distanceTo(this.crumbs[k - 1]); target = this.crumbs[k - 1]; if (acc > 1.6 * (i + 1)) break; }
         stopDist = 0.45;
         if (ap.distanceTo(lp) < 1.2 + i * 0.8) target = null;
+        // 第二章岸上：两个伙伴一左一右错开跟，不排成一条线挡住主角（离河近、在踏石上时照旧排队走，免得被挤进水里）
+        if (this.chapter === 'ch2' && this.ch2 && Math.abs(lp.x - this.ch2.world(0, 0, 0).x) > 8.5) {
+          const sd = i % 2 ? 1 : -1, y = lead.yaw, fx = Math.sin(y), fz = Math.cos(y), side = new THREE.Vector3(lp.x - fx * (1.05 + i * 0.45) + fz * sd * 1.0, lp.y, lp.z - fz * (1.05 + i * 0.45) - fx * sd * 1.0);
+          if (ap.distanceTo(lp) < 5) { target = side; stopDist = 0.35; if (Math.hypot(ap.x - side.x, ap.z - side.z) < 0.8 && Math.hypot(lead.vel.x, lead.vel.z) < 0.1) target = null; }
+        }
       }
       const wish = new THREE.Vector3();
       if (target) {
@@ -897,7 +902,7 @@ export class Game {
     this.squad.forEach((id, i) => {
       const a = this.actors[id];
       if (a.holding && this.stage === Stage.ThreePoints) return;
-      const off = id === this.active ? new THREE.Vector3() : fwd.clone().multiplyScalar(1.1 + i * 0.6).add(new THREE.Vector3((i - 1) * 0.5, 0, 0));
+      const off = id === this.active ? new THREE.Vector3() : fwd.clone().multiplyScalar(1.1 + i * 0.6).add(new THREE.Vector3(this.chapter === 'ch2' ? (i % 2 ? -1.15 : 1.05) : (i - 1) * 0.5, 0, 0)); // 第二章开场：左右错开，别正好挡在镜头和主角中间
       a.teleport(c.pos.clone().add(off), c.yaw);
     });
     this.crumbs = [];

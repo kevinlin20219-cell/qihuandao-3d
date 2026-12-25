@@ -36,7 +36,7 @@ calm=np.maximum.reduce([1-ss(1.8,4,np.abs(Z+8)),(1-ss(3.5,6,np.abs(Z-6)))*(X<0),
 sh=dr-hw+(n1*.75+n2*.22)*(1-calm)                       # 岸线有符号距离：>0 岸上
 g=(Z<30)&(Z>-41)&(np.abs(X)<12)
 sh=np.where(g,np.maximum(sh,(np.abs(X)-5.95)),sh)       # 可走区一定是陆地
-sh=np.where((Z>43)&(X>26)&(X<54)&(Z<70),np.maximum(sh,(Z-46.05)+.30+.75*np.clip(n1*.55+n2*.35+.45,0,1.5)),sh) # 浅滩北缘
+sh=np.where((Z>43)&(X>26)&(X<54)&(Z<70),np.maximum(sh,(Z-46.05)+.12+1.35*(.5-.5*np.cos((X-30.7)*6.2832/7.6))**1.2*(X>30.7)+.7*np.clip((30.7-X)/2.5,0,1)+.30*np.clip(n1*.5+n2*.5+.3,0,1.2)),sh) # 浅滩北缘
 land=sh>0; sd=np.where(land,edt(land)*C,-edt(~land)*C).astype(np.float32); sd=gf(sd,1.0)
 # ---------- 高度 ----------
 rap=ss(24,31,Z)*(1-ss(27,31,X))*(1-ss(46,50,Z))*ss(-8,-3,X)              # 急流峡谷段
@@ -69,6 +69,7 @@ flat=inw&(sd>.25); H=np.where(inw,H*(1-ss(0,.25,sd))*(sd<.4),H)
 H=np.where(inw&(np.abs(X)>6.05)|((Z>46.25)&inw),0,H)
 rockn=np.abs(noise(3.6,21,2,.5)); steep=np.hypot(*np.gradient(gf(H,2),C))
 H=H+np.where(dw>.6,ss(.7,1.4,steep)*(rockn-.35)*.55*ss(.6,2,dw),0)        # 陡处碎岩起伏
+mk=ss(4.2,1.6,np.hypot(X-26.0,Z-47.6)); H=np.where((dw>.02)&(sd>.3),H*(1-mk)+mk*np.minimum(H,.10),H)  # 上岸处那个光秃土包压平
 H=H.astype(np.float32)
 # ---------- 分层：路 / 岩 / 滩 ----------
 PATHS=[([(-14,33),(-13.8,25),(-12.6,18),(-11.0,12),(-9.6,7),(-9.1,4),(-9.6,0),(-9.4,-6),(-9.8,-13),(-10.6,-19),(-11.2,-25),(-10.6,-33)],1.25),
