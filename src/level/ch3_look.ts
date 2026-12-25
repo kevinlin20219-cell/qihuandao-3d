@@ -20,6 +20,6 @@ export function applyNight(root: THREE.Group): NightLook {
     gr.addColorStop(0, '#0a1430'); gr.addColorStop(0.55, '#1a2f55'); gr.addColorStop(1, '#2c4a6c'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; sc.background = t; if (f) { f.color.setHex(0x223a58); f.near = 18; f.far = 120; } r.toneMappingExposure = 1.15;
     un.push(() => { sc.background = bg; t.dispose(); if (f && fs) { f.color.setHex(fs[0]); f.near = fs[1]; f.far = fs[2]; } r.toneMappingExposure = e; }); }
-  const G = (window as any).__qhdSunGlow as { value: number } | undefined; if (G) { const v = G.value; G.value = 0; un.push(() => { G.value = v; }); }
+  const G = (window as any).__qhdSunGlow as { value: number } | undefined; if (G) { const v = G.value; G.value = 1e-6; /* 设成 0 主循环就不再更新光晕，会留着上一帧的 */ un.push(() => { G.value = v; }); }
   return { lantern, restore: () => { for (const f of un.reverse()) f(); } };
 }

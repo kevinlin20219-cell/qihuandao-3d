@@ -214,7 +214,7 @@ export class Ch3Play {
   }
   finish() {
     if (this.s.stage === 'done') return; this.goto('done'); const m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60);
-    this.panel('第三章 · 小助手与星光湖 完成！', `<p>用时 ${m} 分 ${sec} 秒。八片光之叶都亮了：汤团、涵涵、派派、佑佑、北北、${this.s.leaves.map((id) => CHARS[id].name).join('、')}。</p><p>可是岛中间的大树还是暗的……湖对岸的旧温室里，传来机器的嗡嗡声。（第四章还没做）</p><p><button data-a="notes">看实验笔记</button> <button data-a="ch1">回到第一章</button> <button data-a="again">再玩一次第三章</button></p>`, {
+    this.panel('第三章 · 小助手与星光湖 完成！', `<p>用时 ${m} 分 ${sec} 秒。八片光之叶都亮了：汤团、涵涵、派派、佑佑、北北、${this.s.leaves.map((id) => CHARS[id].name).join('、')}。</p><p>可是岛中间的大树还是暗的……湖对岸的旧温室里，传来机器的嗡嗡声。（第四章还没做）</p><p><button data-a="notes">看实验笔记</button> ${document.documentElement.dataset.ch3solo ? '' : '<button data-a="ch1">回到第一章</button>'} <button data-a="again">再玩一次第三章</button></p>`, {
       notes: () => this.openNotes(), ch1: () => { this.closePanel(); this.g.enterChapter('ch1'); }, again: () => { this.closePanel(); const g = this.g; g.enterChapter('ch1'); writeChapter('ch3', FRESH3() as unknown as Record<string, unknown>); g.enterChapter('ch3'); } });
   }
 
