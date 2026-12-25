@@ -193,7 +193,9 @@ export class UI {
     const k = this.bub ? Math.min(1, dt * 8) : 1;
     this.bub = this.bub ? { x: this.bub.x + (p.x - this.bub.x) * k, y: this.bub.y + (p.y - this.bub.y) * k } : { ...p };
     const w = s.offsetWidth || 300, h = s.offsetHeight || 60, W = innerWidth, M = 14;
-    const y = Math.max(h + 70, Math.min(innerHeight - 120, this.bub.y));
+    const task = document.getElementById('objective'), tr = task && !task.hidden ? task.getBoundingClientRect() : null;
+    const under = tr && this.bub.x - w / 2 < tr.right + 10 && this.bub.y - h < tr.bottom + 8 ? tr.bottom + h + 18 : 0; // 别盖住左上角的任务栏
+    const y = Math.max(h + 70, under, Math.min(innerHeight - 120, this.bub.y));
     const party = document.getElementById('party'), pr = party && !party.hidden ? party.getBoundingClientRect() : null;
     const right = pr && y - h < pr.bottom + 8 ? pr.left - 10 : W - M; // 别压到右上角的角色卡
     const x = Math.max(w / 2 + M, Math.min(right - w / 2, this.bub.x));

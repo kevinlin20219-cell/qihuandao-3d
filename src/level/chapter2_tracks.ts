@@ -26,10 +26,18 @@ export const CLUES: { id: ClueId; x: number; z: number; line: string }[] = [
 
 export function buildTracks(root: THREE.Group): Ch2Tracks {
   const geos: THREE.BufferGeometry[] = [], mats: THREE.Material[] = [];
-  const basic = (c: number, o: number) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }); mats.push(m); return m; };
+  const basic = (c: number, o: number, map: THREE.Texture | null = null) => { const m = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, map, side: THREE.DoubleSide }); mats.push(m); return m; };
+  // 12-25 美术评审：原来是同形的椭圆点，看不出「一大一小两种脚印」→ 画成两种鞋印（大的：横条防滑纹；小的：圆点纹），脚尖朝画布下边（= 模型 +z）
+  const shoe = (big: boolean) => {
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const c = cv.getContext('2d')!; c.fillStyle = '#fff';
+    c.beginPath(); c.ellipse(34, 92, 23, 31, 0.06, 0, 6.3); c.fill(); c.beginPath(); c.ellipse(29, 26, 17, 20, 0, 0, 6.3); c.fill(); c.globalAlpha = 0.55; c.fillRect(20, 40, 22, 28); c.globalAlpha = 1;
+    c.globalCompositeOperation = 'destination-out'; if (big) for (const y of [74, 84, 94, 104, 114, 18, 28]) { c.fillRect(8, y, 50, 3.6); } else { for (let y = 70; y < 122; y += 11) for (let x = 16; x < 58; x += 11) { c.beginPath(); c.arc(x + ((y / 11) % 2 ? 5 : 0), y, 2.8, 0, 6.3); c.fill(); } c.beginPath(); c.arc(29, 26, 7, 0, 6.3); c.fill(); }
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; texs.push(t); return t;
+  };
+  const texs: THREE.Texture[] = [], shoeBig = shoe(true), shoeSmall = shoe(false);
   const g = (x: THREE.BufferGeometry) => { geos.push(x); return x; };
-  const footGeo = g(new THREE.CircleGeometry(0.09, 10)); footGeo.rotateX(-Math.PI / 2); footGeo.scale(0.75, 1, 1.5);
-  const footSmall = g(new THREE.CircleGeometry(0.075, 10)); footSmall.rotateX(-Math.PI / 2); footSmall.scale(0.75, 1, 1.5);
+  const footGeo = g(new THREE.PlaneGeometry(0.17, 0.36)); footGeo.rotateX(-Math.PI / 2);
+  const footSmall = g(new THREE.PlaneGeometry(0.115, 0.235)); footSmall.rotateX(-Math.PI / 2);
 
   // 连起来的淡脚印：营火 → 断枝 → 脚印 → 水痕 → 河边（两种大小交替：佑佑大一点，北北小一点）
   const path = [new THREE.Vector2(-13.5, 23), new THREE.Vector2(-12, 15), new THREE.Vector2(-9, 4), new THREE.Vector2(-10, -8), new THREE.Vector2(-6.8, -8)];
@@ -41,8 +49,8 @@ export function buildTracks(root: THREE.Group): Ch2Tracks {
     for (let i = 0; i < n; i++) {
       const p = a.clone().addScaledVector(d, (i + 0.5) / n), k = i % 2 ? 1 : -1;
       for (const [geo, off] of [[footGeo, 0.16], [footSmall, -0.22]] as const) {
-        const m = basic(0x2a1a0e, 0.36); trailMats.push(m);
-        const fp = new THREE.Mesh(geo, m); fp.position.set(p.x + side.x * off * k, 0.022, p.y + side.y * off * k); fp.rotation.y = yaw; fp.renderOrder = 2; trail.add(fp);
+        const m = basic(0x2a1a0e, 0.36, geo === footGeo ? shoeBig : shoeSmall); trailMats.push(m);
+        const fp = new THREE.Mesh(geo, m); fp.position.set(p.x + side.x * off * k, 0.022, p.y + side.y * off * k); fp.rotation.y = yaw; fp.scale.x = k; fp.renderOrder = 2; trail.add(fp);
       }
     }
   }
@@ -59,11 +67,12 @@ export function buildTracks(root: THREE.Group): Ch2Tracks {
       const snap = new THREE.Mesh(g(new THREE.SphereGeometry(0.06, 6, 4)), basic(0xe8d3a0, 0.15)); snap.position.set(0.35, 0.06, -0.48); grp.add(snap); cm.push(snap.material as THREE.MeshBasicMaterial);
     } else if (c.id === 'prints') { // 一大一小两串清楚的脚印，朝北（上游）
       for (let i = 0; i < 4; i++) for (const [geo, x] of [[footGeo, 0.2], [footSmall, -0.25]] as const) {
-        const m = basic(0x3b2a1a, 0.3); cm.push(m); const fp = new THREE.Mesh(geo, m); fp.position.set(x + (i % 2 ? 0.1 : -0.1), 0.024, 0.6 - i * 0.45); fp.rotation.y = Math.PI; fp.renderOrder = 2; grp.add(fp);
+        const m = basic(0x3b2a1a, 0.3, geo === footGeo ? shoeBig : shoeSmall); cm.push(m); const fp = new THREE.Mesh(geo, m); fp.position.set(x + (i % 2 ? 0.1 : -0.1), 0.024, 0.6 - i * 0.45); fp.rotation.y = Math.PI; fp.scale.x = i % 2 ? 1 : -1; fp.renderOrder = 2; grp.add(fp);
       }
     } else { // 水痕：一道湿印从岸上拖到河边
-      const m = basic(0x2f4a52, 0.28); cm.push(m);
-      const sg = g(new THREE.PlaneGeometry(3.4, 0.55, 22, 1)); { const a = sg.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < a.count; i++) { const x = a.getX(i), u = (x + 1.7) / 3.4, w = (0.55 + 0.35 * Math.sin(x * 4.1) + 0.22 * Math.sin(x * 9.7 + 1)) * Math.min(1, u * 5) * (0.55 + 0.6 * u); a.setY(i, a.getY(i) * w + 0.12 * Math.sin(x * 2.2)); } } // 12-25：原来是一条直边长方形 → 弯弯的、宽窄不匀的拖拽湿印
+      const wet = (() => { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 48; const c = cv.getContext('2d')!; let v = 9; const r = () => { v = (v * 16807) % 2147483647; return v / 2147483647; }; for (let i = 0; i < 150; i++) { const u = r(), x = 10 + u * 236, y = 24 + (r() - 0.5) * (10 + 18 * u) + Math.sin(u * 7) * 4, q = 4 + r() * 9; const gr = c.createRadialGradient(x, y, 0, x, y, q); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.beginPath(); c.ellipse(x, y, q * 1.7, q * 0.8, 0, 0, 6.3); c.fill(); } const t = new THREE.CanvasTexture(cv); texs.push(t); return t; })(); // 边缘发虚的湿印
+      const m = basic(0x2f4a52, 0.28, wet); cm.push(m);
+      const sg = g(new THREE.PlaneGeometry(3.4, 1.0, 22, 1)); { const a = sg.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < a.count; i++) { const x = a.getX(i), u = (x + 1.7) / 3.4, w = (0.55 + 0.35 * Math.sin(x * 4.1) + 0.22 * Math.sin(x * 9.7 + 1)) * Math.min(1, u * 5) * (0.55 + 0.6 * u); a.setY(i, a.getY(i) * w + 0.12 * Math.sin(x * 2.2)); } } // 12-25：原来是一条直边长方形 → 弯弯的、宽窄不匀的拖拽湿印
       const streak = new THREE.Mesh(sg, m); streak.rotation.x = -Math.PI / 2; streak.position.set(1.6, 0.023, 0); streak.renderOrder = 2; grp.add(streak);
       for (let i = 0; i < 5; i++) { const dm = basic(0x2f4a52, 0.28); cm.push(dm); const drop = new THREE.Mesh(g(new THREE.CircleGeometry(0.12 + (i % 3) * 0.04, 8)), dm); drop.rotation.x = -Math.PI / 2; drop.position.set(-0.4 - i * 0.35, 0.013, (i % 2 ? 0.25 : -0.2)); grp.add(drop); }
     }
@@ -75,14 +84,14 @@ export function buildTracks(root: THREE.Group): Ch2Tracks {
     clues,
     update(dt, t, observing) {
       glow += ((observing ? 1 : 0) - glow) * Math.min(1, dt * 6);
-      for (const m of trailMats) { m.opacity = 0.36 + glow * 0.5; m.color.setHex(observing ? 0xffd27a : 0x2a1a0e); }
+      for (const m of trailMats) { m.opacity = 0.42 + glow * 0.5; m.color.setHex(observing ? 0xffd27a : 0x2a1a0e); }
       for (const c of clues) c.mats.forEach((m, i) => {
-        const base = i === 0 ? 0 : (c.id === 'twig' ? 0.15 : c.id === 'prints' ? 0.58 : 0.34);
+        const base = i === 0 ? 0 : (c.id === 'twig' ? 0.15 : c.id === 'prints' ? 0.72 : 0.34);
         const pulse = 0.75 + Math.sin(t * 3 + i) * 0.25;
         if (i === 0) m.opacity = c.found ? 0.25 + glow * 0.35 : glow * 0.8 * pulse; // 光圈：看过的留一点亮
         else { m.opacity = base + glow * 0.6; m.color.setHex(observing ? 0xffd27a : c.id === 'water' ? 0x2f4a52 : c.id === 'twig' ? 0xe8d3a0 : 0x2a1a0e); }
       });
     },
-    dispose() { for (const x of geos) x.dispose(); for (const m of mats) m.dispose(); },
+    dispose() { for (const x of geos) x.dispose(); for (const m of mats) m.dispose(); for (const t of texs) t.dispose(); },
   };
 }

@@ -123,11 +123,11 @@ def grass(seed,n,L,w,rad,segs=2):
   r=np.random.default_rng(seed); b=B()
   for k in range(n): a=r.random()*6.283; q=rad*np.sqrt(r.random()); d=np.array([np.cos(a),0,np.sin(a)]); o=[np.cos(a*1.7+k)*q,-.02,np.sin(a*1.7+k)*q]; blade(b,o,d,L*r.uniform(.6,1.15),w*r.uniform(.8,1.2),r.uniform(.25,.8),segs,(0,0),.3,1,r.random())
   return b.out()
-def reed(seed):
+def reed(seed,tops=3):
   r=np.random.default_rng(seed); b=B()
   for k in range(11): a=r.random()*6.283; d=np.array([np.cos(a),0,np.sin(a)]); blade(b,[r.normal(0,.13),-.55,r.normal(0,.13)],d,r.uniform(1.25,2.1),.045,r.uniform(.12,.5),3,sw(3 if k%3 else 5),.45,1.1,r.random(),wind=.8)
-  for k in range(3):
-    o=np.array([r.normal(0,.12),-.5,r.normal(0,.12)]); h=r.uniform(1.7,2.2); l=np.array([r.uniform(-.15,.15),0,r.uniform(-.15,.15)]); u,v=sw(3); tube(b,[o,o+[0,h*.6,0]+l*.4,o+[0,h,0]+l],[.012,.01,.006],3,(u,v,u,v),wind=np.array([0,.3,.7])); u,v=sw(2); q=o+[0,h*.86,0]+l*.8; tube(b,[q-[0,.13,0],q-[0,.11,0],q+[0,.1,0],q+[0,.13,0]],[.008,.034,.032,.006],5,(u,v,u,v),wind=np.full(4,.6))
+  for k in range(tops):
+    o=np.array([r.normal(0,.12),-.5,r.normal(0,.12)]); h=r.uniform(1.7,2.2); l=np.array([r.uniform(-.15,.15),0,r.uniform(-.15,.15)]); u,v=sw(3); tube(b,[o,o+[0,h*.6,0]+l*.4,o+[0,h,0]+l],[.012,.01,.006],3,(u,v,u,v),wind=np.array([0,.3,.7])); u,v=sw(14); q=o+[0,h*.88,0]+l*.8; tube(b,[q-[0,.095,0],q-[0,.08,0],q+[0,.07,0],q+[0,.095,0]],[.007,.023,.022,.005],5,(u,v,u,v),wind=np.full(4,.6))
   return b.out()
 def lily(seed):
   r=np.random.default_rng(seed); b=B()
@@ -204,12 +204,20 @@ def isleV(seed):
   for t in(0,.12,.5,1): P+=[d*(.98+.10*min(1,t*4))-s*(.045+.02*t)+[0,.05-1.25*t,0],d*(.98+.10*min(1,t*4))+s*(.045+.02*t)*(1-.6*t)+[0,.05-1.25*t,0]]; C_+=[[1,0,.5,0]]*2
   b.add(P,d,np.tile(u,(8,1)),C_,sum([[[2*j,2*j+1,2*j+3],[2*j,2*j+3,2*j+2]] for j in range(3)],[])); return b.out()
 def step(seed):
-  """踏石：顶面平、边缘圆，直径约 0.86 米，顶在 y=0"""
-  m=rock(seed,3,sc=(.47,.5,.45),cuts=9,hard=.8); p=m['p'].copy(); p[:,1]-=p[:,1].max()-.10; k=np.clip((p[:,1]+.02)/.12,0,1); p[:,1]=np.where(p[:,1]>-.02,-.02+.025*k+.006*np.sin(p[:,0]*17+p[:,2]*13),p[:,1]); f=m['i']; fn=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); n=np.zeros_like(p); [np.add.at(n,f[:,j],fn) for j in range(3)]; c=m['c'].copy(); c[:,0]=np.clip(1+p[:,1]*1.1,.35,1); return dict(p=p,n=nz(n),u=m['u'],c=c,i=f)
+  """踏石：粗石柱，顶面平（直径约 0.8 米）、水线处最宽、一直插到水底，顶在 y=0"""
+  r=np.random.default_rng(seed); m=22; ph=r.random(4)*6.28; H=[0,0,-.02,-.07,-.17,-.34,-.55,-.80,-1.1,-1.75]; R=[0,.24,.365,.410,.430,.455,.492,.520,.545,.60]; lv=r.normal(0,.030,(len(H),m)); lv=(lv+np.roll(lv,1,1)+np.roll(lv,-1,1))/1.7; q2=r.random()*6.28; P=[];I=[]
+  for i,(h,q) in enumerate(zip(H,R)):
+    for j in range(m):
+      a=j*6.2832/m; k=1+.055*np.sin(2*a+ph[0])+.045*np.sin(3*a+ph[1])+.022*np.sin(5*a+ph[2])+(.03*np.sin(7*a+ph[3]+h*5)+.05*np.sin(2*a+q2+h*2.6) if i>3 else 0)+(lv[i,j] if i>2 else lv[i,j]*.4); P.append([np.cos(a)*q*k,h+(.008*np.sin(a*2+ph[1]) if 0<i<4 else 0)+(r.normal(0,.012) if i>3 else 0),np.sin(a)*q*k*.95])
+  for i in range(len(H)-1):
+    for j in range(m): a=i*m+j; c=i*m+(j+1)%m; I+=[[a,c,a+m],[c,c+m,a+m]] if i else [[a,c+m,a+m]]
+  P=np.array(P); f=np.array(I); fn=np.cross(P[f[:,1]]-P[f[:,0]],P[f[:,2]]-P[f[:,0]]); 
+  if fn[f[:,0]<m][:,1].mean()<0: f=f[:,::-1]; fn=-fn
+  n=np.zeros_like(P); [np.add.at(n,f[:,j],fn) for j in range(3)]; n[:m]=[0,1,0]; c=np.zeros((len(P),4)); c[:,0]=np.clip(1.02+P[:,1]*.55,.35,1); c[:,3]=.03; return dict(p=P,n=nz(n),u=np.zeros((len(P),2)),c=c,i=f)
 def pebb(seed):
   r=np.random.default_rng(seed); P=[];N_=[];C_=[];F=[];k0=0; v1,f1=ico(0)
   for k in range(6):
-    s=r.uniform(.05,.13)*(1.5 if k==0 else 1); a=r.random()*6.28; d=0 if k==0 else r.uniform(.15,.5); q=v1*(1+.12*np.sin(v1@r.normal(0,2.5,(3,1))))*[s,s*.62,s*r.uniform(.7,1)]; P.append(q+[np.cos(a)*d,s*.3,np.sin(a)*d]); N_.append(v1); C_.append(np.tile([.95,0,0,0],(len(v1),1))); F.append(f1+k0); k0+=len(v1)
+    s=r.uniform(.05,.13)*(1.5 if k==0 else 1); a=r.random()*6.28; d=0 if k==0 else r.uniform(.15,.5); q=v1*(1+.12*np.sin(v1@r.normal(0,2.5,(3,1))))*[s,s*.62,s*r.uniform(.7,1)]; P.append(q+[np.cos(a)*d,s*.12,np.sin(a)*d]); N_.append(v1); C_.append(np.tile([.95,0,.45,0],(len(v1),1))); F.append(f1+k0); k0+=len(v1)
   P=np.concatenate(P); return dict(p=P,n=np.concatenate(N_),u=np.zeros((len(P),2)),c=np.concatenate(C_),i=np.concatenate(F))
 def petals(seed):
   r=np.random.default_rng(seed); b=B(); u=sw(13)
@@ -326,7 +334,7 @@ def mosslog(seed):
   for k in range(15): x=r.uniform(-1.5,1.4); a=r.uniform(-.8,.8); n=np.array([0,np.cos(a),np.sin(a)]); card(b,np.array([x,.25,0])+n*.31,nz(n+r.normal(0,.12,3)),[1,0,.01],.46,.46,BU[0],nz(n+[0,.5,0]),[.8,.05,r.random(),1],.05)
   return b.out()
 RS=[(1,.72,.86),(1.15,.6,.8),(.8,1.0,.78),(1,.55,1),(.9,.8,1.1)]
-ML={'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'birch':birch(3),'birch_b':birch(8),'pine':pine(1),'pineF':pine(2,True),'willow':willow(1),'bushA':bush(1,BU),'bushB':bush(2,FB),'fern':fern(1),'reed':reed(1),'reed_b':reed(5),'lily':lily(1),'lily_b':lily(2),
+ML={'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'birch':birch(3),'birch_b':birch(8),'pine':pine(1),'pineF':pine(2,True),'willow':willow(1),'bushA':bush(1,BU),'bushB':bush(2,FB),'fern':fern(1),'reed':reed(1,2),'reed_b':reed(5,0),'reed_c':reed(9,3),'lily':lily(1),'lily_b':lily(2),
  'flW':flower(1,0,.30,.115,6),'flY':flower(2,1,.26,.10,6),'flP':flower(3,2,.36,.10,7),'flB':flower(4,3,.24,.085,7),'mush':mush(1),'grass':grass(1,12,.36,.036,.20),'grass_b':grass(2,12,.40,.032,.23),'grassT':grass(3,13,.78,.032,.17,3),
  'cherry':oak(6,OA=CH),'gate':gate(),'fence':fence(1),'fence_b':fence(2),'sign':signpost(),'lamp':lamp(),'tent':tent(),'bench':bench(),'stump':stump(3),'mlog':mosslog(4),'reef':dict(rock(9,3,sc=(1.,1.0,.8),cuts=17,hard=.96),dark=1),
  'isle':isle(21),'isleV':isleV(5),'step':step(31),'step_b':step(37),'pebb':pebb(1),'petal':petals(2),'shelf':shelf(),'light':lighthouse(),
@@ -335,7 +343,7 @@ hd={};bl=[];off=0
 ML['isle']['c'][:,3]=1  # 大块：贴图按 1/8 密度
 ML['reef']['c'][:,2]=1
 for k in ML:
-  if k.startswith('rock') or k=='isle': ML[k]['c'][:,2]=0
+  if k.startswith('rock') or k=='isle' or k[:4]=='step': ML[k]['c'][:,2]=0
 for k,m in ML.items():
   p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
   hd[k]=[off,len(m['p']),len(m['i'])*3]; b=p+n+u+c+i; bl.append(b); off+=len(b); print(k,len(m['i']),'tris',len(m['p']),'verts',np.round(m['p'].min(0),2),np.round(m['p'].max(0),2))

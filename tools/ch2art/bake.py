@@ -10,7 +10,7 @@ def at(A,x,z):
   i=np.clip(((np.asarray(x)-X0)/C).astype(int),0,N-1); j=np.clip(((np.asarray(z)-Z0)/C).astype(int),0,N-1); return A[j,i]
 def hy(x,z): return map_coordinates(H,[(np.atleast_1d(z)-Z0)/C-.5,(np.atleast_1d(x)-X0)/C-.5],order=1,mode='nearest')
 KEEP=[(-12.5,26.5,1.9),(-14,25,1.6),(-12,15,.9),(-9,4,1.6),(-10,-8,.9),(-12,7,1.5),(-13.4,8,1.3),(-7.6,11,2.0),(-7,6,2.4),(-7,-16,1.5),(-5.9,-16,1.2),(7,-16,1.5),(7.2,-8,1.4),(-7,-8,1.6),(-11.2,13.2,1.4),
- (30.6,55.5,2.1),(39,50.9,.9),(32.9,56,.9),(45.1,56,.9),(31.5,48.6,2.2),(37.6,74,.6),(42.4,74,.6),(-16,-1,.8),(-20,13,.8),(16,4,.8),(11,-13,.8),(-13,-12,.8),(-15.5,-18,.8),(-20,-6,.7),(-19,-14,2.9),(-16.6,-14,1.3),(-7.5,-24,2.6),(7.5,-24,2.6),(39,66,1.6),(39,72,2.0)]
+ (30.6,55.5,2.1),(39,50.9,.9),(32.9,56,.9),(43.8,50.9,.9),(31.5,48.6,2.2),(37.6,74,.6),(42.4,74,.6),(-16,-1,.8),(-20,13,.8),(16,4,.8),(11,-13,.8),(-13,-12,.8),(-15.5,-18,.8),(-20,-6,.7),(-19,-14,2.9),(-16.6,-14,1.3),(-7.5,-24,2.6),(7.5,-24,2.6),(39,66,1.6),(39,72,2.0)]
 K=np.array(KEEP)
 def ok(x,z,r=0,scale=1.): return np.all(np.hypot(x-K[:,0],z-K[:,1])>K[:,2]*scale+r)
 P={}
@@ -51,14 +51,14 @@ def run(x0,z0,x1,z1):
   L=np.hypot(x1-x0,z1-z0); n=max(1,int(round(L/3.0))); yaw=np.arctan2(-(z1-z0),(x1-x0))
   for i in range(n): t=(i+.5)/n; add('fence',x0+(x1-x0)*t,z0+(z1-z0)*t,L/n/3.0,yaw,dy=-.02)
 for r in [(-22.4,28.5,-22.4,13.5),(-22.4,5,-22.4,-7),(-24.4,-21,-24.4,-36),(-21.5,30.4,-6.8,30.4),(22.4,4,22.4,-5),(-22.4,-7,-22.4,-11.2),(6.3,-40.4,10,-40.4),(-22.5,-40.4,-13.5,-40.4),(10,-40.4,19,-40.4),(22.4,13,22.4,4),(22.4,-5,22.4,-17),(24.4,-23,24.4,-35),
-  (8.5,14.4,20.5,14.4),(27.6,49,27.6,58),(50.4,47.5,50.4,56.5),(50.4,59.5,50.4,67.5),(28.5,68.4,34.8,68.4),(45.2,68.4,49.6,68.4),(35.6,68.4,35.6,74.2),(44.4,68.4,44.4,74.2),(37,45.75,46,45.75),
-  (-6.2,28.5,-6.2,19.5),(-6.2,1.0,-6.2,-4.0),(-6.2,-11.5,-6.2,-14.3),(6.2,-11,6.2,-14),(6.2,-17.8,6.2,-20.8)]: run(*r)
+  (8.5,14.4,20.5,14.4),(27.6,52,27.6,58),(50.4,47.5,50.4,56.5),(50.4,59.5,50.4,67.5),(28.5,68.4,34.8,68.4),(45.2,68.4,49.6,68.4),(35.6,68.4,35.6,74.2),(44.4,68.4,44.4,74.2),(37,45.75,46,45.75),
+  (-6.2,22.8,-6.2,19.6),(6.2,-11,6.2,-14),(6.2,-17.8,6.2,-20.8)]: run(*r)
 for z in np.arange(5.6,13.2,1.0): add('bushA',-22.9+R.uniform(-.2,.3),z,R.uniform(.8,1.2),dy=-.08)
 for z in np.arange(-20.4,-16.4,1.0): add('bushA',-22.9+R.uniform(-.2,.3),z,R.uniform(.8,1.2),dy=-.08)
 add('gate',40,74,1.,0.); add('tent',-19.4,26.9,1.,1.72); add('bench',-12.6,28.9,1.,.12); add('bench',-9.7,26.2,.95,1.45); add('stump',-15.6,28.6,.85,1.)
-for x,z,y in((-6.3,3.4,3.14),(-6.3,-5.4,3.14),(6.3,-5.2,0),(-6.3,-20.6,3.14),(6.35,-22,0),(-6.3,15.6,3.14),(33.3,60.9,2.6),(44.3,60.3,-.8),(-22.2,12.8,0)): add('lamp',x,z,1.,y)
+for x,z,y in((-6.3,3.4,3.14),(-11.9,-5.0,.2),(6.3,-5.2,0),(-11.9,-20.4,.1),(6.35,-22,0),(-6.3,15.6,3.14),(33.3,60.9,2.6),(44.3,60.3,-.8),(-22.2,12.8,0)): add('lamp',x,z,1.,y)
 add('sign',-6.35,8.7,1.,2.9); add('sign',35.5,67.7,1.,-1.2); add('sign',6.4,-6.0,1.,.3)
-for x,z,y in((-23.8,-27.5,1.2),(25.8,-30,.4),(12.5,16.6,.2),(51.9,57.8,1.4),(-24.2,9.2,1.7)): add('mlog',x,z,1.,y,dy=-.05)
+for x,z,y in((-25.6,-27.5,1.2),(25.8,-30,.4),(12.5,16.6,.2),(51.9,57.8,1.4),(-24.2,9.2,1.7)): add('mlog',x,z,1.,y,dy=-.05)
 for x,z in((23.9,9.4),(-25.6,-18.8),(27,62),(-24.3,4.4)): add('stump',x,z,1.1)
 def segd(ax,az,bx,bz): t=np.clip(((XX-ax)*(bx-ax)+(ZZ-az)*(bz-az))/((bx-ax)**2+(bz-az)**2),0,1); return np.hypot(XX-ax-t*(bx-ax),ZZ-az-t*(bz-az))
 view=np.minimum(segd(12,37,39,56),segd(24,43,80,82))>6  # 漂流时看石龟、灯塔的视线走廊：两侧 6 米不种高的
@@ -72,17 +72,17 @@ scatter('pine',60,land*(ss(6,16,dw)*ss(40,20,dw)+.8*((cl>.9)&(cl<6))),.8,1.3,4,a
 scatter('willow',4,land*nearw*(sd<5),.8,1.1,8,against=an,dy=-.12)
 scatter('oakF',230,land*farw*(slope<1),.85,1.5,5.5,dy=-.2); scatter('pineF',330,land*farw,.85,1.6,4,against=[('oakF',4)],dy=-.2)
 # ---- 石头 ----
-_RP=[(-3.2,6),(0,11),(0,26),(6,33),(12,37),(22,42),(27,45),(31.5,47.6)]; rd=np.min([segd(*a,*b) for a,b in zip(_RP[:-1],_RP[1:])],axis=0)
+_RP=[(-3.2,6),(0,11),(0,26),(6,33),(12,37),(22,42),(27,45),(30.4,45.4)]; rd=np.min([segd(*a,*b) for a,b in zip(_RP[:-1],_RP[1:])],axis=0)
 edge=(np.abs(XX)>5.35)&(np.abs(XX)<6.25)&(ZZ>-40)&(ZZ<30)&((XX<0)|(ZZ<15))
 gap=np.ones((N,N)); 
 for z0,z1,side in((-10.4,-5.6,0),(-27.5,-20.5,0),(2.6,9.4,-1)):
   m=(ZZ>z0)&(ZZ<z1)&((side==0)|(np.sign(XX)==side)); gap[m]=0
 for k in range(5):
-  scatter(f'rock{k}',26,edge*gap,smin=.22,smax=.62,mind=.7,free=True,dy=-.08,kscale=.8,against=[(f'rock{j}',.55) for j in range(k)])
-  scatter(f'rock{k}',34,1.*((sd>-1.2)&(sd<.9)&(np.abs(ZZ)<140)&~edge&(dw>.5)&(cl<.3)&(XX<70)&(slope<1.0))*(1+3*rap),.35,1.25,1.3,dy=-.18,against=[(f'rock{j}',.9) for j in range(k)])
+  scatter(f'rock{k}',26,edge*gap,smin=.22,smax=.62,mind=.7,free=True,dy=-.08,kscale=.8,against=[('fence',1.75),('lamp',.8),('sign',.8)]+[(f'rock{j}',.55) for j in range(k)])
+  scatter(f'rock{k}',34,1.*((sd>-1.2)&(sd<.9)&(np.abs(ZZ)<140)&~edge&(dw>.5)&(cl<.3)&(XX<70)&(slope<1.0))*(1+3*rap),.35,1.25,1.3,dy=-.18,against=[('fence',2.0)]+[(f'rock{j}',.9) for j in range(k)])
   if False: scatter(f'rock{k}',22,ss(.5,1.2,dw)*ss(3.2,1.6,dw)*(sd>1.2)*(de>3),.45,1.15,2.2,dy=-.2,against=[('fence',1.6),('lamp',1),('mlog',2),('stump',1.2)]+[(f'rock{j}',1.2) for j in range(k)])
   scatter(f'rock{k}',14,(pd>.18)&(pd<.62),.22,.5,.55,free=True,dy=-.06,kscale=.75,against=[(f'rock{j}',.42) for j in range(k)])
-  scatter(f'rock{k}',14,ss(.6,.9,wr)*(dw>2)*ss(40,20,dw)*(slope<.9),.8,2.0,3,dy=-.4)
+  scatter(f'rock{k}',14,ss(.6,.9,wr)*(dw>2)*ss(40,20,dw)*(slope<.7)*(rap<.12),.7,1.6,3,dy=-.75)
   scatter(f'rock{k}',10,(cl>-.9)&(cl<.05)&(ZZ<-44)&(np.abs(XX-2.6)<22),.7,1.9,1.6,dy=-.35)
 # 草地石头成组：1 大 2 中 4 小，根部围高草
 gm=(ss(.7,1.3,dw)*ss(3.6,2.0,dw)*(sd>1.6)*(de>3)*(slope<.7)).astype(np.float64); gp=gm.ravel().cumsum(); GC=[]; tr=0; H0=[(np.array(P[a])[:,[0,2]],d) for a,d in(('fence',1.3),('lamp',1.2),('mlog',2.2),('stump',1.5),('oak',1.6),('cherry',1.6),('birch',1.),('sign',1.3))]
@@ -97,15 +97,35 @@ while len(GC)<17 and tr<20000:
   for _ in range(9): a=R.random()*6.28; d=big*R.uniform(.75,1.3); add('grassT',x+np.cos(a)*d,z+np.sin(a)*d,R.uniform(.7,1.1))
 # 岸边小石子
 scatter('pebb',230,((np.abs(sd+.05)<.55)&(cl<0)&(XX<62)&(slope<1.3))*1.*(1-.6*rap)+.5*((pd>.1)&(pd<.8)),.7,1.5,.75,kscale=.5)
-scatter('pebb',120,1.*(wp>.25)*(wp<.75)*(dw<1.5),.5,.95,1.1,kscale=.6)
+scatter('pebb',80,1.*(wp>.45)*(wp<.9)*(dw<1.5),.4,.8,1.6,kscale=.6)
+# 东岸草地的小发现：倒木、树桩、蘑菇圈；灌木一簇
+add('mlog',17.2,-8.2,1.,.0,dy=-.05); add('stump',14.6,-9.8,1.,.6)
+for k in range(9): a=k*.698; add('mush',15.9+np.cos(a)*1.25,-11.6+np.sin(a)*1.05,R.uniform(1.1,1.7))
+for x,z,s in((13.1,-14.6,1.05),(14.1,-14.1,.8),(12.6,-15.6,.85),(19.8,-3.6,1.),(20.4,-4.6,.75)): add('bushA',x,z,s,dy=-.08)
+# 道具脚边长草：木箱、水槽、帐篷、船屋、树干……不再像搁在地毯上
+def tuft(x0,z0,x1,z1,step=.42,p=.75,big=.9):
+  for ax,az,bx,bz in((x0,z0,x1,z0),(x1,z0,x1,z1),(x1,z1,x0,z1),(x0,z1,x0,z0)):
+    L=np.hypot(bx-ax,bz-az); n=max(1,int(L/step))
+    for i in range(n):
+      if R.random()>p: continue
+      t=(i+R.random())/n; x=ax+(bx-ax)*t+R.normal(0,.06); z=az+(bz-az)*t+R.normal(0,.06)
+      if at(wp,x,z)<.55: add('grassT',x,z,R.uniform(.45,.8)*big)
+tuft(-12.65,6.35,-11.35,7.65); tuft(-8.4,9.5,-6.8,12.5); tuft(-20.9,25.3,-17.7,28.5); tuft(-21.0,-15.9,-16.95,-12.1,p=.7); tuft(-14.2,7.6,-12.7,9.0,p=.6)
+for t_,r_ in(('oak',.62),('cherry',.6),('willow',.7),('birch',.3),('pine',.4),('stump',.62),('mlog',.0),('lamp',.13),('sign',.13)):
+  for q in P.get(t_,[]):
+    if at(dw,q[0],q[2])>14: continue
+    if t_=='mlog':
+      for k in range(12): u=R.uniform(-1.7,1.7); w=R.choice([-1,1])*R.uniform(.28,.42); add('grassT',q[0]+np.cos(q[3])*u+np.sin(q[3])*w,q[2]-np.sin(q[3])*u+np.cos(q[3])*w,R.uniform(.45,.75))
+    else:
+      for k in range(int(3+r_*9)): a=R.random()*6.28; d=r_*q[4]*R.uniform(.85,1.25); add('grassT',q[0]+np.cos(a)*d,q[2]+np.sin(a)*d,R.uniform(.5,.85))
 # 樱花树下的落花
 for t_ in np.array(P['cherry']):
   for _ in range(11): a=R.random()*6.28; d=4.2*np.sqrt(R.random()); add('petal',t_[0]+np.cos(a)*d+.6,t_[2]+np.sin(a)*d+.4,R.uniform(.9,1.4),dy=.01)
 add('shelf',-8.55,11,1.,0)
 # ---- 水边 ----
 wet=1.*((sd>-.75)&(sd<.18)&(cl<0)&(XX<60))
-scatter('reed',330,wet*np.where((ZZ>-40)&(ZZ<30)&(np.abs(XX)<7),gap*.9,1)*(1-.9*rap)*(np.sin(ZZ*.55+XX)*.5+.5>.42),.75,1.25,.42,kscale=.9)
-scatter('reed',22,(pd>-.35)&(pd<.02)&(np.sin(XX*1.1+ZZ*.7)>.2),.55,.8,.4,kscale=.9)
+scatter('reed',185,wet*np.where((ZZ>-40)&(ZZ<30)&(np.abs(XX)<7),gap*.9,1)*(1-.9*rap)*(np.sin(ZZ*.55+XX)*.5+.5>.42),.75,1.25,.42,kscale=.9)
+scatter('reed',13,(pd>-.35)&(pd<.02)&(np.sin(XX*1.1+ZZ*.7)>.2),.55,.8,.4,kscale=.9)
 lw=1.*((sd<-.45)&(sd>-1.6)&(cl<0))*(1-rap)*((np.abs(XX)>3.4)|(ZZ>44)|(ZZ<-41))*np.where(np.abs(ZZ+8)<2.8,0,1)*np.where((np.abs(ZZ-6)<4.5)&(XX<0),0,1)*(XX<58)*(segd(-3.2,6,0,14)>2.6)*(segd(0,26,12,37)>2.6)*(segd(22,42,31.5,47.6)>2.8)+.8*((pd<-.5)&(pd>-1.5))
 lp_=lw.ravel().cumsum(); LC=[]
 while len(LC)<17:
@@ -118,7 +138,7 @@ gr=(sd>.35)&(pd>.35)&~upr; meadow=gr*(1-wp)*(1-wr)*(1-ws*.9)
 bw=view*ss(.4,1.3,dw)*ss(9,2.5,dw)*(de>2.6)*gr*(slope<1.2)
 scatter('bushA',240,bw,.7,1.45,1.25,dy=-.08,against=[('mlog',1.4),('sign',1)]); scatter('bushB',80,bw,.6,1.1,1.6,against=[('bushA',1.0)],dy=-.08)
 scatter('bushA',60,land*ss(8,14,dw)*ss(26,16,dw),1.,1.8,2.5,dy=-.1)
-scatter('fern',260,gr*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3.2,.8,T['din'])+.6*(sd<2)*(sd>.6)*(dw>.1)),.6,1.15,.75,kscale=.9,against=[('bushA',.6)])
+scatter('fern',260,gr*(slope<.75)*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3.2,.8,T['din'])+.6*(sd<2)*(sd>.6)*(dw>.1)),.6,1.15,.75,kscale=.9,against=[('bushA',.6)])
 def patches(n,rad,mask):
   w=np.zeros((N,N),np.float32); pr=np.where(mask.ravel())[0]
   for q in R.choice(pr,n,replace=False): j,i=divmod(int(q),N); r=rad*(.6+.8*R.random()); d=np.hypot(XX-xs(i),ZZ-zs(j)); w=np.maximum(w,np.exp(-(d/r)**2*1.5))
@@ -128,7 +148,8 @@ fm=(dw<7)&gr&(wp<.1)&(ws<.3)&(sd>.6)
 for t,n,c in(('flW',420,17),('flY',380,15),('flP',340,13),('flB',300,12)): scatter(t,n,patches(c,1.9,fm)**1.5*(meadow*(dw<9)),.75,1.25,.24,kscale=.7)
 gw=meadow*(np.where(inw,1,ss(16,5,dw)))*(.35+.65*ss(.1,.5,1-wp))
 gsc=lambda x,z:float(.72+.5*np.clip(at(dw,x,z)/2.5,0,1)+.25*(1-min(1,max(0,at(sd,x,z))/2)))
-scatter('grass',52000,gw,.75,1.3,.165,kscale=.55,sfun=gsc)
+play=((np.abs(XX)>6)&(np.abs(XX)<22)&(ZZ>-20)&(ZZ<30)); gw=gw*np.where(play,1.5,1)*np.where(dw>9,.6,1)
+scatter('grass',56000,gw,.75,1.3,.165,kscale=.55,sfun=gsc)
 scatter('grassT',2600,gw*(ss(-.4,.6,dw-T['din']*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
 scatter('mush',46,gr*ss(.3,1,dw)*ss(3,1.2,dw)*(1-wp),.7,1.3,1.5)
 print({k:len(v) for k,v in P.items()})
@@ -139,7 +160,7 @@ gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); kd=cKDTree(R
 tg=Rv[ii+1,:2]-Rv[ii-1,:2]; tg/=np.linalg.norm(tg,axis=1,keepdims=True); side=((gx.ravel()-Rv[ii,0])*tg[:,1]-(gz.ravel()-Rv[ii,1])*tg[:,0]).reshape(n,n)
 wat=ds(river)>.5; RK=[(1.0,25.0+6*0,0)]
 def path(d,u=0):
-  Q=np.array([(-3.2,6),(0,11),(0,26),(6,33),(12,37),(22,42),(27,45),(31.5,47.6)],float); 
+  Q=np.array([(-3.2,6),(0,11),(0,26),(6,33),(12,37),(22,42),(27,45),(30.4,45.4)],float); 
   for a,b in zip(Q[:-1],Q[1:]):
     L=np.linalg.norm(b-a)
     if d<=L: t=(b-a)/L; p=a+t*d; return p,t
@@ -173,6 +194,10 @@ def bl(t,r,k):
     v,u=np.mgrid[j0:j1,i0:i1]; b=k*np.exp(-((u+.5-i)**2+(v+.5-j)**2)/(rr*rr)); blob[j0:j1,i0:i1]=1-(1-blob[j0:j1,i0:i1])*(1-b)
 bl('oak',3.2,.42);bl('willow',2.8,.42);bl('birch',1.5,.3);bl('pine',1.6,.45);bl('oakF',3.4,.5);bl('pineF',2.,.55);bl('bushA',.75,.55);bl('bushB',.7,.5)
 for k in range(5): bl(f'rock{k}',.85,.55)
+bl('cherry',3.0,.42)
+for t_,r_,k_ in(('fence',.55,.22),('lamp',.28,.5),('sign',.28,.5),('stump',.62,.55),('mlog',1.0,.5),('bench',.6,.5),('tent',1.7,.5),('shelf',.6,.35),('reef',.8,.3)): bl(t_,r_,k_)
+for x,z in((37.6,74),(42.4,74)): P['_b']=[[x,0,z,0,1,0]]; bl('_b',.45,.55)
+P.pop('_b',None)
 for x,z,r,k in((-19,-14,2.6,.5),(-12,7,.7,.5),(-7.6,11,1.1,.45),(39,56,3,.35),(-8,-24,1.6,.5),(8,-24,1.6,.5)): P.setdefault('_b',[]);P['_b']=[[x,0,z,0,1,0]]; bl('_b',r,k)
 P.pop('_b'); ao=np.clip(ao,0,1)*(1-blob); ao=np.clip(ao,.12,1)
 gz_,gx_=np.gradient(gf(H,1.1),C); nl=np.sqrt(gx_**2+gz_**2+1); nx,nz=ds2(-gx_/nl) if False else cv2.resize((-gx_/nl).astype(np.float32),(m,m),interpolation=cv2.INTER_AREA),cv2.resize((-gz_/nl).astype(np.float32),(m,m),interpolation=cv2.INTER_AREA)

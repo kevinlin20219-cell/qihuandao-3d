@@ -63,7 +63,7 @@ const EXT = 1.26; // 石头几何的最大半径（单位球起伏后），× �
 // 门组：石头外沿和门洞（x 37.5–40.5，往北 1.6 m 的通道）有重叠就归门组，门开时一起藏
 const inGate = (x: number, z: number, w: number) => z + w * EXT > Z1 - 0.05 && z - w * EXT < Z1 + 1.6 && x + w * EXT > GATE[0] && x - w * EXT < GATE[1];
 // 站位：推石龟、看石龟、摸石龟的三个点（和 chapter2_play 里 PUSH_ST / LOOK_ST / TOUCH_ST 一致），1 m 内不放石头（缺口正好告诉孩子站哪儿）
-const STANDS: [number, number][] = [[39, 50.9], [45.1, 56], [32.9, 56]];
+const STANDS: [number, number][] = [[39, 50.9], [43.8, 50.9], [32.9, 56]];
 const nearStand = (x: number, z: number, w: number) => STANDS.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < 1.05 + w * EXT);
 
 export function buildPoolRim(root: THREE.Object3D, stone: THREE.Material, boulder: THREE.Object3D | null) {

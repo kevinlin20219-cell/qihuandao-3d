@@ -159,7 +159,7 @@ for k in range(4):
   im[oy:oy+512,ox+k*128:ox+k*128+128]=np.clip(b0*sh_[...,None],0,1)
 al[oy:oy+512,ox:ox+512]=1
 # 色块：(3,3) 最底下一排
-SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a','#3a2f28','#e8a23c','#8d8a80','#c9a875','#f4b9cc']; 
+SW=['#c0392b','#f3ead8','#7a5533','#6f8f3a','#8a6a44','#3f5a2a','#b98a4a','#ffffff','#ffd98a','#3a2f28','#e8a23c','#8d8a80','#c9a875','#f4b9cc','#5b3b24']; 
 for k,c in enumerate(SW): im[A-32:A,1536+k*32:1536+(k+1)*32]=hexc(c); al[A-32:A,1536+k*32:1536+(k+1)*32]=1
 # 透明处填邻近颜色，避免缩小后发黑边
 f=im.copy(); a=al.copy()[...,None]
@@ -180,9 +180,10 @@ for cx,cy,w_,asp in bank:
       x0,x1=max(0,int(X-rad)),min(W_+600,int(X+rad)+2); y0,y1=max(0,int(y-rad)),min(H_,int(y+rad)+2)
       if x1<=x0 or y1<=y0: continue
       d=rad*rad-(xx[y0:y1,x0:x1]-X)**2-((yy[y0:y1,x0:x1]-y)*1.08)**2; z=np.where(d>0,np.sqrt(np.maximum(d,0)),-1e3); z[(yy[y0:y1,x0:x1]>cy+rad*.18)]=-1e3; hm[y0:y1,x0:x1]=np.maximum(hm[y0:y1,x0:x1],z)
-hm=np.concatenate([hm[:,W_:W_+300],hm[:,300:W_]],1); m_=(hm>-500).astype(np.float32); z=np.where(m_>0,hm,0)
-wx=pn(16,201,4,.6,2048)[:512]*15; wy=pn(16,202,4,.6,2048)[:512]*11; mx,my=np.meshgrid(np.arange(W_,dtype=np.float32),np.arange(H_,dtype=np.float32)); wp_=lambda a:cv2.remap(a,mx+wx,my+wy,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+hm=np.concatenate([np.maximum(hm[:,:600],hm[:,W_:W_+600]),hm[:,600:W_]],1); PD=200; hm=np.concatenate([hm[:,-PD:],hm,hm[:,:PD]],1);  # 两边各多接 200 列再做模糊和扭曲，最后裁回来，左右无缝
+m_=(hm>-500).astype(np.float32); z=np.where(m_>0,hm,0)
+wx,wy=[np.pad(pn(16,q_,4,.6,2048)[:512]*k_,((0,0),(PD,PD)),mode='wrap') for q_,k_ in((201,15),(202,11))]; mx,my=np.meshgrid(np.arange(W_+2*PD,dtype=np.float32),np.arange(H_,dtype=np.float32)); wp_=lambda a:cv2.remap(a,mx+wx,my+wy,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 def lit(s,k): zz=cv2.GaussianBlur(z,(0,0),s); gy,gx=np.gradient(zz); n_=np.sqrt(gx*gx+gy*gy+k); return gy/n_,gx/n_
 g1,h1=lit(2.5,1.2); g2,h2=lit(13,.35); lo_=cv2.GaussianBlur(m_,(0,0),26); up_=np.roll(lo_,-34,0)
-li=np.clip(.50+.20*g1+.34*g2+.10*h2+.28*(up_-lo_)*1.6,0,1); li=wp_(cv2.GaussianBlur(li,(0,0),1.5)); al_=cv2.GaussianBlur(m_,(0,0),3.2); al_=wp_(np.clip(al_*1.5-.28,0,1))
+li=np.clip(.50+.20*g1+.34*g2+.10*h2+.28*(up_-lo_)*1.6,0,1); li=wp_(cv2.GaussianBlur(li,(0,0),1.5)); al_=cv2.GaussianBlur(m_,(0,0),3.2); al_=wp_(np.clip(al_*1.5-.28,0,1)); li=li[:,PD:PD+W_]; al_=al_[:,PD:PD+W_]; print('云接缝',np.abs(li[:,0]-li[:,-1]).mean(),np.abs(al_[:,0]-al_[:,-1]).mean())
 cl=np.stack([u8(li),u8(al_),u8(al_)],-1); cv2.imwrite(OUT+'/cloud.png',cl[...,::-1]); cv2.imwrite(OUT+'/cloud_prev.jpg',(np.clip((al_*(.35+.65*li)+(1-al_)*.25),0,1)*255).astype(np.uint8))

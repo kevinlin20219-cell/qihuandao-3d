@@ -37,13 +37,13 @@ const MATS: { id: string; kind: MatKind; x: number; z: number }[] = [
 const BOATHOUSE = V(-19, -14), BOATHOUSE_DOOR = V(-16.6, -14);
 const CRATE = V(-12, 7), COVE = V(-7.6, 11), DOCK = V(-7, 6); // 试水槽靠河边、南北向放，别挡住 C3 的脚印路
 // ---------- C7 木筏 ----------
-const RAFT_PATH = [V(-3.2, 6), V(0, 11), V(0, 26), V(6, 33), V(12, 37), V(22, 42), V(27, 45), V(31.5, 47.6)];
+const RAFT_PATH = [V(-3.2, 6), V(0, 11), V(0, 26), V(6, 33), V(12, 37), V(22, 42), V(27, 45), V(30.4, 45.4)];
 const SEC_START = [0, 20.5, 46]; // 三段的起点（沿路径的距离，大约）：教学 / 礁石 / 倒木急流
 const ROCKS = [{ d: 25, u: 1.0 }, { d: 31, u: -1.0 }, { d: 37, u: 0.9 }];
 const LOG_D = 51, RAPID_D = 48.5;
 // ---------- C8 石龟 ----------
 const OAR_L = 2.0, OAR_PIV_Y = 0.325, OAR_TIP: [number, number] = [-0.9, 0.17]; // 练习石船桨：桨长、垫石顶上的桨轴高度、桨头（相对练习石）
-const PRACTICE = V(30.6, 55.5), TURTLE = V(39, 56), PUSH_ST = V(39, 50.9), TOUCH_ST = V(32.9, 56), LOOK_ST = V(45.1, 56), EXIT_Z = 72.5;
+const PRACTICE = V(30.6, 55.5), TURTLE = V(39, 56), PUSH_ST = V(39, 50.9), TOUCH_ST = V(32.9, 56), LOOK_ST = V(43.8, 50.9), EXIT_Z = 72.5;
 const LANDING = V(31.5, 48.6);
 
 interface FloatNote { guess: string[] | null; concl: number | null; tries: number }
@@ -222,7 +222,7 @@ export class Ch2Play {
   private buildTurtle() {
     const body = this.root.getObjectByName('ch2_turtle_marker')!;
     const stone = this.mesh(new THREE.DodecahedronGeometry(0.45, 0), this.std(0x9a8a6a)); stone.position.set(TURTLE.x, 1.55, TURTLE.z - 2.2); stone.castShadow = true; this.root.add(stone);
-    const fulcrum = this.mesh(new THREE.ConeGeometry(0.3, 0.4, 4), this.std(0x8f8f8a)); fulcrum.position.set(TURTLE.x, 0.2, 52.6); fulcrum.visible = false; this.root.add(fulcrum);
+    const fulcrum = this.mesh(new THREE.DodecahedronGeometry(0.42, 0), this.std(0x7d8286)); fulcrum.scale.set(1, 0.85, 0.8); fulcrum.position.set(TURTLE.x, 0.02, 52.6); fulcrum.visible = false; this.root.add(fulcrum);
     return { body, stone, fulcrum, heard: false, seen: false, rhythm: null as null | { t: number; beat: number }, pop: 0, calm: 0 };
   }
   private buildHud() {
@@ -351,18 +351,20 @@ export class Ch2Play {
     const ld = (n: string) => ldG(n).then((m) => m?.scene ?? null);
     const hide = new THREE.MeshBasicMaterial({ visible: false }); this.mats.push(hide);
     // 12-25 世界 2.0：连续河谷地形 + 草木石头 + 水 + 天空（全部自制）。加载好了才把灰盒的地面、矮坎、土坡变透明；碰撞一律不动
+    this.loadVeil(true);
     // 营火的点光一开始就建好、亮度 0：灯的数量中途变化会让所有着色器重编一遍（卡一下）
     { const L = new THREE.PointLight(0xffa04a, 0, 7, 1.6); L.position.set(-12.5, 0.9, 26.5); L.name = 'ch2_fire_light'; this.root.add(L); this.fireLight = L; }
-    const first = Promise.all(['stones.wasm', 'sluice.wasm', 'floatwood_dry.wasm', 'floatwood_soaked.wasm'].map((n) => (n === 'stones.wasm' ? Promise.resolve(null) : ld(n)))); // 和世界一起下载
+    const first = Promise.all(['sluice.wasm', 'floatwood_dry.wasm', 'floatwood_soaked.wasm'].map(ld)); // 和世界一起下载
     { const w = this.world = new Ch2World(base + 'w2/', { origin: this.g.ch2!.world(0, 0, 0), water: this.root.getObjectByName('ch2_water') as THREE.Mesh | undefined, foam: this.foamPts().filter((v) => v.z < 2.3), path: RAFT_PATH.map((v) => new THREE.Vector2(v.x, v.z)) });
       try { if (!(await w.load()) || this.disposed) { w.dispose(); return; }
-        const Q = (window as any).__qhd; this.applyWorldLook(); try { await (Q.renderer as THREE.WebGLRenderer).compileAsync(w.group, Q.camera, Q.scene); } catch { /* 编不了就边画边编 */ } if (this.disposed) { w.dispose(); return; }
-        w.attachWater(); this.root.add(w.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { this.world?.cull(c); if (this.world?.lite) { const sh = ((window as any).__qhd.sun as THREE.DirectionalLight).shadow; this.fr2 = !this.fr2; sh.needsUpdate = this.fr2 || !sh.map; } }; // 隔帧更新要在这里（每帧只来一次；逻辑一帧可能走两步）；阴影图还没有时必须画，不然受光的东西全都画不出来
+        const Q = (window as any).__qhd; this.applyWorldLook(); try { // 要按「画到后期缓冲」的版本编（直接上屏的版本用不上）；最多等 6 秒
+          const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ } if (this.disposed) { w.dispose(); return; }
+        this.worldCols(); w.attachWater(); this.root.add(w.group); this.loadVeil(false); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { this.world?.cull(c); if (this.world?.lite) { const sh = ((window as any).__qhd.sun as THREE.DirectionalLight).shadow; this.fr2 = !this.fr2; sh.needsUpdate = this.fr2 || !sh.map; } }; // 隔帧更新要在这里（每帧只来一次；逻辑一帧可能走两步）；阴影图还没有时必须画，不然受光的东西全都画不出来
         const ids = new Set(CH2_WALK.map((r) => 'ch2_' + r.id));
         this.root.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && (ids.has(c.name) || c.name === 'ch2_riverbed' || /^ch2_(berm|river_curb|pool_curb)_/.test(c.name))) { m.material = hide; m.castShadow = false; } }); }
-      catch (e) { console.error('第二章新地形加载失败', e); w.dispose(); this.world = null; this.worldLook?.(); if (!this.disposed) this.buildWater(true); } }
+      catch (e) { this.loadVeil(false); console.error('第二章新地形加载失败', e); w.dispose(); this.world = null; this.worldLook?.(); if (!this.disposed) this.buildWater(true); } }
     if (this.disposed) return;
-    const [, sluiceM, dryM, soakM] = await first;
+    const [sluiceM, dryM, soakM] = await first;
     const [raftG, ttG] = await Promise.all([ldG('raft.wasm'), ldG('ttrow.wasm')]); const raftM = raftG?.scene ?? null;
     if (this.disposed) return;
     const prep = (o: THREE.Object3D) => { this.artObjs.push(o); o.traverse((c) => { if (/^COL_/.test(c.name)) c.visible = false; const m = c as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
@@ -422,7 +424,9 @@ export class Ch2Play {
       const mx = new THREE.AnimationMixer(o), idle = turtleG.animations.find((a) => /idle/i.test(a.name)), tumble = turtleG.animations.find((a) => /tumble/i.test(a.name));
       if (idle) mx.clipAction(idle).play();
       if (tumble) { const a = mx.clipAction(tumble); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; this.artTumble = () => { a.reset().play(); }; if (this.s.turtle) { a.play(); a.time = tumble.duration; mx.update(0); } }
-      this.artMixers.push(mx);
+      this.artMixers.push(mx); this.turtleHead = o.getObjectByName('VIS_turtle_head_separate') ?? null;
+      // 龟壳北面还嵌着一块一样的石头（模型里连在一起，撬不掉）→ 长一丛蕨和小灌木盖住，免得孩子以为没撬出来
+      for (const [n, x, y, z, s0] of [['bushA', 38.4, 1.62, 58.02, 0.52], ['fern', 38.75, 1.5, 58.1, 0.75], ['bushB', 38.0, 1.72, 57.9, 0.36]] as const) { const m = this.world?.prop(n); if (m) { m.position.set(x - T.body.position.x, y - T.body.position.y, z - T.body.position.z); m.scale.setScalar(s0); T.body.add(m); } } if (this.turtleHead) this.turtleHead.userData.q0 = this.turtleHead.quaternion.clone();
     }
     // 船屋 v009：屋心 (-19,-14)、门朝东；灰盒墙和碰撞保留（只变透明），开门时播开门动画到 90° 停住
     if (bhG) {
@@ -471,7 +475,7 @@ export class Ch2Play {
       if (braceG) {
         let wood: THREE.Material | null = null, iron: THREE.Material | null = null;
         braceG.scene.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh) return; if (/pole/i.test(m.name + (m.parent?.name ?? '')) && !wood) wood = m.material as THREE.Material; if (/collar|ring|nail|backplate/i.test(m.name + (m.parent?.name ?? '')) && !iron) iron = m.material as THREE.Material; });
-        this.posts = new Ch2Posts(this.root, wood, iron); prep(braceG.scene); this.posts.setBrace(braceG.scene); this.artObjs.push(this.posts.group);
+        this.posts = new Ch2Posts(this.root, wood, iron); aged(prep(braceG.scene), 0.66, 0.70, 0.74); this.posts.setBrace(braceG.scene); this.artObjs.push(this.posts.group);
         if (this.posts.wood) { this.leverRig.shaft.material = this.posts.wood; this.leverRig.blade.material = this.posts.wood; }
         for (const nm of ['ch2_lever_gray', 'ch2_brace_gray']) { const gq = this.root.getObjectByName(nm); if (gq) for (const c of gq.children) if (c.name !== 'ch2_post_ring') c.visible = false; }
       }
@@ -490,16 +494,41 @@ export class Ch2Play {
     }
     // ======= 12-19 环境评审的布景（只加外观；出口门柱加了碰撞）=======
     try {
+      this.buildExitBars();
       // 出口花门（模型在 ch2_world 里）：这里只加门柱碰撞和「灯塔 →」门牌；营地的帐篷、长凳也加上碰撞
       { const box = (x: number, z: number, w: number, h: number, d: number) => { this.cols.push(this.g.ph.box(this.W(V(x, z), h / 2), { x: w, y: h, z: d })); };
         for (const x of [37.6, 42.4]) box(x, 74, 0.4, 3.2, 0.4);
-        if (this.world) { box(-19.4, 26.9, 3.0, 1.8, 2.6); box(-12.6, 28.9, 1.8, 0.5, 0.45); box(-9.7, 26.2, 0.5, 0.5, 1.7); box(-15.6, 28.6, 0.7, 0.5, 0.7); }
         const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192; const cx = cv.getContext('2d')!; cx.fillStyle = '#b98a5a'; cx.beginPath(); cx.roundRect(4, 4, 504, 184, 40); cx.fill(); cx.strokeStyle = '#6b4a2c'; cx.lineWidth = 12; cx.stroke(); cx.strokeStyle = 'rgba(80,50,25,.25)'; cx.lineWidth = 3; for (let i = 1; i < 6; i++) { cx.beginPath(); cx.moveTo(24, i * 32); cx.bezierCurveTo(160, i * 32 + 8, 330, i * 32 - 9, 488, i * 32 + 3); cx.stroke(); }
         cx.fillStyle = '#fff4d8'; cx.font = 'bold 104px "PingFang SC","Microsoft YaHei",sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 10; cx.strokeStyle = '#5a3a1e'; cx.strokeText('灯塔 →', 256, 102); cx.fillText('灯塔 →', 256, 102);
         const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; this.slotTex.push(tx); const sm = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.9, alphaTest: 0.5 }); this.mats.push(sm);
         const sign = this.mesh(new THREE.PlaneGeometry(1.5, 0.56), sm); sign.position.set(40, 2.62, 73.9); sign.rotation.y = Math.PI; sign.castShadow = true; sign.name = 'ch2_exit_sign'; this.root.add(sign); }
     } catch (e) { console.error('第二章布景失败', e); }
     (window as any).__qhd.ch2art = { world: this.world?.info ?? null, props: A.props ?? 0, posts: A.posts, turtle: !!turtleG, boathouse: !!bhG, kit: !!kitM, stones: A.stones.length, sluice: !!sluiceM, raft: !!raftM, seats: Object.keys(A.seats), floatwood: !!dryM && !!soakM };
+  }
+  /** 新世界里看得见的大件都要有碰撞（评审：绞盘棚、木箱、样品架、营火原来能穿过去）。和画面同时出现；正站在里面的人先挪出来，免得卡死 */
+  private worldCols() {
+    const L: [number, number, number, number, number][] = [ // x, z, 宽, 高, 深
+      [-19.4, 26.9, 3.0, 1.8, 2.6], [-12.6, 28.9, 1.8, 0.5, 0.45], [-9.7, 26.2, 0.5, 0.5, 1.7], [-15.6, 28.6, 0.7, 0.5, 0.7], [-12.5, 26.5, 0.9, 0.4, 0.9], [CRATE.x, CRATE.z, 1.0, 0.8, 1.0], [-8.55, 11, 0.45, 0.9, 2.3],
+      [17.2, -8.2, 3.3, 0.6, 0.6], [14.6, -9.8, 0.7, 0.5, 0.7], [-7.75, -23.0, 2.7, 2.4, 5.4], [7.75, -24.2, 2.7, 2.4, 3.0], [35.5, 67.7, 0.25, 2, 0.25], [33.3, 60.9, 0.2, 2, 0.2], [44.3, 60.3, 0.2, 2, 0.2], [-11.9, -5.0, 0.2, 2, 0.2], [-11.9, -20.4, 0.2, 2, 0.2]];
+    const O = this.g.ch2!.world(0, 0, 0);
+    for (const [x, z, w, h, d] of L) { this.cols.push(this.g.ph.box(this.W(V(x, z), h / 2), { x: w, y: h, z: d }));
+      for (const a of Object.values(this.g.actors)) if (Math.abs(a.pos.x - O.x - x) < w / 2 + 0.35 && Math.abs(a.pos.z - O.z - z) < d / 2 + 0.35 && a.pos.y - O.y < h) a.teleport(this.W(V(x < 0 ? -14 : 31.5, x < 0 ? 25 : 48.6), 0.05)); }
+  }
+  /** 世界还没到之前盖一层纸色的幕（不挡点击），免得第一眼看到灰盒 */
+  private veil: HTMLDivElement | null = null;
+  private loadVeil(on: boolean) {
+    if (on) { const d = document.createElement('div'); d.id = 'ch2veil'; d.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fbf5e2,#dfe8d2 70%,#b9d0c0);transition:opacity .8s;font:700 22px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#2f5a3e;text-align:center'; d.innerHTML = '<div>🍃<br>河谷正在醒来……</div>'; document.body.appendChild(d); this.veil = d; setTimeout(() => this.loadVeil(false), 45000); }
+    else if (this.veil) { const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
+  }
+  // 出口的木栏门：石龟没平静之前关着（和原来那堵看不见的墙同一个位置），平静后往外打开
+  private exitBars: THREE.Group[] = []; private barsOpen = 0; private barHintT = 0;
+  private buildExitBars() {
+    const w = this.world; if (!w) return; for (const sd of [-1, 1]) { const p = new THREE.Group(); p.name = 'ch2_exit_bar'; p.position.set(40 + sd * 4.1, 0, 68.35); for (const k of [0, 1]) { const f = w.prop(k ? 'fence_b' : 'fence'); if (!f) return; f.position.set(-sd * (1.02 + k * 2.05), 0, 0); f.scale.set(0.68, 1, 1); p.add(f); } this.root.add(p); this.exitBars.push(p); }
+    this.barsOpen = this.s.turtle ? 1 : 0;
+  }
+  private updateExitBars(dt: number) {
+    if (!this.exitBars.length) return; this.barsOpen += ((this.s.turtle ? 1 : 0) - this.barsOpen) * Math.min(1, dt * 1.8); this.exitBars.forEach((p, i) => { p.rotation.y = (i ? 1 : -1) * this.barsOpen * 1.75; });
+    this.barHintT -= dt; const l = this.local(); if (!this.s.turtle && this.s.stage === 'turtle' && this.barHintT <= 0 && Math.abs(l.x - 40) < 4.2 && l.z > 65.6) { this.barHintT = 9; this.g.ui.say('hanhan', '木栏门关着。石龟还在害怕，先帮帮它。', 2.6, undefined, true); }
   }
   private updateArt(dt = 0) {
     for (const mx of this.artMixers) mx.update(dt);
@@ -542,7 +571,7 @@ export class Ch2Play {
     const G = (window as any).__qhdSunGlow as { value: number } | undefined; if (G) { const v = G.value; G.value = Math.min(v, 0.16); un.push(() => { G.value = v; }); }
     for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.0; b.strength = 0.3; un.push(() => { b.threshold = a; b.strength = c; }); } // 泛光只留给太阳反光和白沫，天空不再把画面冲白
     const so = q.sunOff; q.sunOff = this.sunV.toArray(); un.push(() => { (window as any).__qhd.sunOff = so; });
-    sc.traverse((o) => { const l = o as THREE.DirectionalLight; if (l.isDirectionalLight && l.castShadow) { const c = l.color.getHex(), i = l.intensity; l.color.setHex(0xffeacb); l.intensity = 4.1; un.push(() => { l.color.setHex(c); l.intensity = i; }); } });
+    sc.traverse((o) => { const l = o as THREE.DirectionalLight; if (l.isDirectionalLight && l.castShadow) { const c = l.color.getHex(), i = l.intensity, nb = l.shadow.normalBias; l.shadow.normalBias = 0.05; un.push(() => { l.shadow.normalBias = nb; }); l.color.setHex(0xffeacb); l.intensity = 4.1; un.push(() => { l.color.setHex(c); l.intensity = i; }); } });
     // 道具（Codex 的 PBR 模型）背光面原来几乎全黑：第二章把半球天光加亮；新地形草木自己算环境光，不受这盏灯影响
     sc.traverse((o) => { const l = o as THREE.HemisphereLight; if (l.isHemisphereLight) { const c = l.color.getHex(), gc = l.groundColor.getHex(), i = l.intensity; l.color.setHex(0xcfe4f5); l.groundColor.setHex(0x7d7a52); l.intensity = 1.25; un.push(() => { l.color.setHex(c); l.groundColor.setHex(gc); l.intensity = i; }); } });
     if (f) { f.color.setRGB(0.47, 0.64, 0.69); f.near = 32; f.far = 360; }
@@ -613,8 +642,8 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
 
   update(dt: number, t: number, camYaw: number) {
     if (this.waterU) this.waterU.uT.value += dt;
-    if (this.world?.ready) { const lite = !!(window as any).__qhdLite; if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
-    this.updateArt(dt); this.refreshBag();
+    if (this.world?.ready) { const lite = !!(window as any).__qhdLite || this.world.lite; /* 降过一次就保持到离开本章，草不会忽疏忽密 */ if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
+    this.updateArt(dt); this.updateExitBars(dt); this.refreshBag(); this.updateTurtleHead(dt, t);
     const g = this.g, inp = g.input, lead = g.leader, s = this.s;
     g.ch2Time += dt;
     const panel = !!this.panelEl;
@@ -1113,13 +1142,20 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     s.turtle = true; if (!quiet) this.artTumble?.(); T.pop = quiet ? 1 : 0.0001; T.calm = quiet ? 1 : 0.0001;
     if (quiet) { T.stone.visible = false; }
     if (this.exitCol) { g.ph.remove(this.exitCol); this.cols.splice(this.cols.indexOf(this.exitCol), 1); this.exitCol = null; }
-    g.ch2!.gates.turtle_rim.setOpen(true);
+    // 12-25：北面池边那个口子不再打开——走进去就掉水，没有玩法用途；出口改成木栏门打开
     if (!quiet) {
       g.ui.say('beibei', '这次听清了。慢一点，一起。', 2.4, undefined, true);
       g.ui.say('youyou', '它把背留给我们了！', 2.2);
       g.ui.say('hanhan', '大家跟上，出口就在北边。', 2.4);
       this.giveLeaf('beibei'); this.save(); this.progress();
     }
+  }
+  /** 石龟的头：孩子走到 11 米内，慢慢朝他偏一点（最多约 14°），像在看他；带一点点点头。只转模型，不影响玩法 */
+  private turtleHead: THREE.Object3D | null = null; private headYaw = 0;
+  private updateTurtleHead(dt: number, t: number) {
+    const h = this.turtleHead; if (!h) return; const l = this.local(), dx = l.x - TURTLE.x, dz = l.z - TURTLE.z, d = Math.hypot(dx, dz);
+    let want = 0; if (d < 11) { let a = Math.atan2(dz, -dx); /* 0 = 正前方（西） */ a = Math.max(-1, Math.min(1, a / 1.2)); want = a * 0.25; }
+    this.headYaw += (want - this.headYaw) * Math.min(1, dt * 1.6); const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 0.9) * 0.025, this.headYaw, 0)); h.quaternion.copy(h.userData.q0 as THREE.Quaternion).multiply(q);
   }
   private updateTurtle(dt: number, t: number) {
     const T = this.turtle, g = this.g;
@@ -1318,7 +1354,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       if (g.active === 'beibei' && s.stage !== 'tracks') k.push(['Q', '触感']);
       if (s.stage !== 'tracks') k.push(['E', '互动'], ['F', '喊口令']);
     }
-    k.push(['H', '提示'], ['N', '笔记']);
+    k.push(['H', '提示']); // 笔记右下角已有带 N 的按钮，这里不再重复
     g.ui.keys(k);
   }
 
@@ -1327,6 +1363,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     this.disposed = true;
     this.restoreLook();
     { this.g.ui.bag([]); const el = document.getElementById('bag'); if (el) el.style.bottom = '20px'; }
+    this.loadVeil(false); for (const p of this.exitBars) p.removeFromParent(); this.exitBars = [];
     if (this.world) { this.world.dispose(); this.world = null; }
     if (this.posts) { this.posts.dispose(); this.posts = null; }
     for (const t of this.slotTex) t.dispose(); this.slotTex = []; for (const m of this.artTexMats) m.dispose(); this.artTexMats = [];
