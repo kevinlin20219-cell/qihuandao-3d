@@ -10,9 +10,9 @@ const CFG: EnvCfg = {
   earth: '(1. - smoothstep(20., 23., lp.y) * smoothstep(52., 49., lp.y) * smoothstep(60., 52., lp.x)) * smoothstep(-43., -40., lp.y)',
   turf: '(smoothstep(31., 35., lp.x) * smoothstep(54., 48., lp.x) * smoothstep(20., 23., lp.y) * smoothstep(36., 33., lp.y))',
   lod: {   // tools/envart/ch2/veg2.py 做的树、藤、动物
-    oak: { near: ['oak', 'oak_b', 'oak_c', 'oak_d'], far: ['oakF', 'oakF_b', 'oakF_c'], lod: 34, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, oakF: { near: ['oakF', 'oakF_b', 'oakF_c'], max: 400, r: 7, kind: 'leaf' },
+    oak: { near: ['oak', 'oak_b', 'oak_c', 'oak_d'], far: ['oakF', 'oakF_b', 'oakF_c'], lod: 32, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, oakF: { near: ['oakF', 'oakF_b', 'oakF_c'], max: 400, r: 7, kind: 'leaf' },
     pine: { near: ['pine', 'pine_b'], far: ['pineF', 'pineF_b'], lod: 25, max: 400, shadow: true, r: 6, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b'], max: 400, r: 7, kind: 'leaf' },
-    cherry: { near: ['cherry', 'cherry_b'], max: 220, shadow: true, r: 6.5, kind: 'leaf' }, fpost: { near: ['fpost'], max: 85, shadow: true, r: .8, kind: 'wood' }, vine: { near: ['vine', 'vine_b'], max: 90, r: 1.6, kind: 'leaf' },
+    cherry: { near: ['cherry', 'cherry_b'], max: 220, shadow: true, r: 6.5, kind: 'leaf' }, fpost: { near: ['fpost'], max: 60, shadow: false, r: .8, kind: 'wood' }, vine: { near: ['vine', 'vine_b'], max: 90, r: 1.6, kind: 'leaf' },
   },
   focus: [[-9.5, 4, 9], [0, -24, 9], [-12.5, 25, 7], [39, 57, 12], [40, 76, 8], [2.5, -53, 11], [12, 37, 8], [14, -4, 8]],
   look: { soil: [[.110, .070, .040], [.345, .236, .142], [.560, .425, .275]] },

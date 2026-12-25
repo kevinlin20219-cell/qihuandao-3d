@@ -6,6 +6,12 @@ import numpy as np, cv2, json, os, shutil, sys
 WHAT=sys.argv[1] if len(sys.argv)>1 else 'ch2'; OUT=os.environ.get('OUT','/home/claude/w'); SITE=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../site/models')
 D=os.path.join(SITE,'env_common' if WHAT=='common' else sys.argv[2] if len(sys.argv)>2 else 'ch2_art_c12/w2' if WHAT=='ch2' else WHAT+'_env'); os.makedirs(D,exist_ok=True)
 w=lambda n,im,q: cv2.imwrite(f'{D}/{n}.webp',im,[cv2.IMWRITE_WEBP_QUALITY,q])
+def ktx(src,dst,*mode):
+  """显卡压缩格式（环境变量 KTX 指到装了 ktx2-encoder 的目录）；原图没变就用上次压好的"""
+  import subprocess,hashlib; f=OUT+'/'+src+'.png'; h=hashlib.md5(open(f,'rb').read()).hexdigest()[:12]; c=f'{OUT}/{dst}_{h}.ktx2'
+  if not os.path.exists(c):
+    i=cv2.cvtColor(cv2.imread(f,-1),cv2.COLOR_BGRA2RGBA); i.tofile('/tmp/k.rgba'); subprocess.check_call(['node',os.path.dirname(os.path.abspath(__file__))+'/ktx.mjs','/tmp/k.rgba',str(i.shape[1]),str(i.shape[0]),c,*mode],stdout=subprocess.DEVNULL)
+  shutil.copy(c,D+'/'+dst+'.wasm')
 if WHAT=='common':
   for n,q in(('det0',82),('det1',86),('leaf',88),('cloud',90),('rockn',90)): w(n,cv2.imread(f'{OUT}/{n}.png',-1),q)
   from PIL import Image; Image.fromarray(cv2.cvtColor(cv2.imread(OUT+'/rockb.png',-1),cv2.COLOR_BGRA2RGBA)).save(D+'/rockb.webp',quality=74,alpha_quality=72,method=6,exact=True)
@@ -20,10 +26,10 @@ else:
   if os.path.exists(OUT+'/own_models.bin'): shutil.copy(OUT+'/own_models.bin',D+'/models.wasm')  # 本章自己的模型（EnvCfg.models=true）
   ex={}
   if os.path.exists(OUT+'/cliff.bin'):   # 整面雕刻的峭壁（cliff.py）
-    from PIL import Image; shutil.copy(OUT+'/cliff.bin',D+'/cliff.wasm'); Image.fromarray(cv2.cvtColor(cv2.imread(OUT+'/cliffn.png',-1),cv2.COLOR_BGRA2RGBA)).save(D+'/cliffn.webp',quality=82,alpha_quality=85,method=6,exact=True)
-  if os.path.exists(OUT+'/leaf2.png'): w('leaf2',cv2.imread(OUT+'/leaf2.png',-1),88); w('det0b',cv2.imread(OUT+'/det0b.png'),84)   # 本章自己的叶片图集（veg2.py）
+    from PIL import Image; shutil.copy(OUT+'/cliff.bin',D+'/cliff.wasm'); Image.fromarray(cv2.cvtColor(cv2.imread(OUT+'/cliffn.png',-1),cv2.COLOR_BGRA2RGBA)).save(D+'/cliffn.webp',quality=82,alpha_quality=85,method=6,exact=True); ktx('cliffn','cliffk','uastc')
+  if os.path.exists(OUT+'/leaf2.png'): w('leaf2',cv2.imread(OUT+'/leaf2.png',-1),88); ktx('leaf2','leafk','etc1s','srgb'); w('det0b',cv2.imread(OUT+'/det0b.png'),84)   # 本章自己的叶片图集（veg2.py）
   if os.path.exists(OUT+'/hills2.png'):   # 离线画好的远山和云（far.py）
-    from PIL import Image; Image.fromarray(cv2.cvtColor(cv2.imread(OUT+'/hills2.png',-1),cv2.COLOR_BGRA2RGBA)).save(D+'/hills2.webp',quality=84,alpha_quality=90,method=6); w('cloud2',cv2.imread(OUT+'/cloud2.png'),90)
+    from PIL import Image; Image.fromarray(cv2.cvtColor(cv2.resize(cv2.imread(OUT+'/hills2.png',-1),(3072,384),interpolation=cv2.INTER_AREA),cv2.COLOR_BGRA2RGBA)).save(D+'/hills2.webp',quality=84,alpha_quality=90,method=6); w('cloud2',cv2.imread(OUT+'/cloud2.png'),90)
   if WHAT=='ch2':  # 崖顶上游小河的左右岸
     H=np.load(OUT+'/terrain.npz')['H']; N=H.shape[0]; C=224/N; up=[]
     for z in np.arange(-103.5,-58.4,1.5):

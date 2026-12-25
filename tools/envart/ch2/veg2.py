@@ -244,7 +244,7 @@ def small(seed):
   return b.out()
 def fpost():
   b=B(); log(b,[0,-.35,0],[.02,1.0,.01],.088,.074,7); return b.out()
-ML={'fpost':fpost(),'grass':grass(1,11,.34,.042,.21),'grass_b':grass(2,11,.38,.039,.24),'pine':pine2(1),'pine_b':pine2(4,0,1.14,.5),'pineF':pine2(2,1),'pineF_b':pine2(6,1,1.18),'pineH':pine2(9,2),'oakH':small(3),'oak':tree(1,'wide'),'oak_b':tree(4,'tall'),'oak_c':tree(7,'lean'),'oak_d':tree(9,'tier'),'oakF':tree(2,'wide',True),'oakF_b':tree(5,'tall',True),'oakF_c':tree(8,'tier',True),
+ML={'fpost':fpost(),'grass':grass(1,10,.34,.044,.21),'grass_b':grass(2,10,.38,.041,.24),'pine':pine2(1),'pine_b':pine2(4,0,1.14,.5),'pineF':pine2(2,1),'pineF_b':pine2(6,1,1.18),'pineH':pine2(9,2),'oakH':small(3),'oak':tree(1,'wide'),'oak_b':tree(4,'tall'),'oak_c':tree(7,'lean'),'oak_d':tree(9,'tier'),'oakF':tree(2,'wide',True),'oakF_b':tree(5,'tall',True),'oakF_c':tree(8,'tier',True),
  'cherry':tree(6,'wide',uvs=CH,den=17,size=1.06),'cherry_b':tree(12,'lean',uvs=CH,den=18,size=1.04),'fern':fern2(1),'dock':dock2(),'sign':sign2(),'isle':isle2(21),'isleV':isleV2(5),'vine':vine(1),'vine_b':vine(2),**AN}
 if __name__=='__main__':
   so_=(al>.93).astype(np.float32); f=im.copy(); a=so_[...,None].copy()

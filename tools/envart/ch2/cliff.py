@@ -104,7 +104,7 @@ if __name__=='__main__':
   # 按 12 米格分段，方便只画看得见的
   hd=[];B=b''
   for w in WALLS:
-    P,Nn,uv,c,ix=w['out']; cen=P[ix].mean(1); cs=13. if w['n']!='falls' else 22.; key=np.floor(cen[:,0]/cs).astype(int)*100+np.floor(cen[:,2]/cs).astype(int)*(w['n']!='falls')
+    P,Nn,uv,c,ix=w['out']; cen=P[ix].mean(1); cs=19. if w['n']!='falls' else 30.; key=np.floor(cen[:,0]/cs).astype(int)*100+np.floor(cen[:,2]/cs).astype(int)*(w['n']!='falls')
     for k in np.unique(key):
       t=ix[key==k]; u,j=np.unique(t,return_inverse=True); j=j.reshape(-1).astype(np.uint16); p=P[u].astype(np.float32); n=np.c_[np.clip(np.round(Nn[u]*127),-127,127),np.zeros(len(u))].astype(np.int8); q=np.clip(np.round(uv[u]*65535),0,65535).astype(np.uint16); cc=np.clip(np.round(c[u]*255),0,255).astype(np.uint8)
       if len(j)%2: j=np.r_[j,j[-1:]]   # 对齐到 4 字节（多一个索引不成面，画的时候不算）
