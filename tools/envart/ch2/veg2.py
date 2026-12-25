@@ -188,7 +188,8 @@ def tree(seed,kind,far=False,uvs=None,den=None,size=None):
   for k,(a,L,h,q) in enumerate(rr):
     e=np.array([np.cos(a+j0)*L,h,np.sin(a+j0)*L])+top*[1,0,1]*.8; ki=len(tp)-1 if far else max(3,len(tp)-1-(k%3)); s=tp[ki]
     if (far and k<3) or (not far and k<6):
-      q2=s+(e-s)*[.86,.80,.86]; dv=(q2-s)*[1,0,1]; sd_=np.array([-dv[2],0,dv[0]])*r.uniform(-.16,.16); n_=3 if far else 7; tt=np.linspace(0,1,n_)[:,None]; c=s*(1-tt)**3+3*(s+dv*.10+[0,(q2-s)[1]*.42+.25,0]+sd_)*tt*(1-tt)**2+3*(s+dv*.62+[0,(q2-s)[1]*.72,0]+sd_)*tt**2*(1-tt)+q2*tt**3; c[0]-=[0,.18,0]; r0_=rd[ki]*(.72 if k<3 else .52); tube(b,c,r0_*(1-np.linspace(0,1,n_))**.8+.012,4 if far else 7,BARK,ao=np.linspace(.74,.50,n_),wind=np.linspace(0,.25,n_),seed=k)
+      q2=s+(e-s)*[.84,.94,.84]; dv=(q2-s)*[1,0,1]; sd_=np.array([-dv[2],0,dv[0]])*r.uniform(-.16,.16); n_=3 if far else 7; tt=np.linspace(0,1,n_)[:,None]; c=s*(1-tt)**3+3*(s+dv*.10+[0,(q2-s)[1]*.42+.25,0]+sd_)*tt*(1-tt)**2+3*(s+dv*.62+[0,(q2-s)[1]*.72,0]+sd_)*tt**2*(1-tt)+q2*tt**3; c[0]-=[0,.18,0]; r0_=rd[ki]*(.72 if k<3 else .52); tube(b,c,r0_*(1-np.linspace(0,1,n_))**.8+.010,4 if far else 7,BARK,ao=np.linspace(.74,.50,n_),wind=np.linspace(0,.25,n_),seed=k)
+      if not far: blobs.append((q2-[0,.10,0],.60))   # 枝梢上包一小团叶子，不露秃尖
     fl=.72 if kind=='tier' else 1.; blobs.append((e+[0,.30,0],q*(1.06 if pk else 1)*r.uniform(.94,1.06)))
     if not far:
       for _ in range(2): a2=r.random()*6.28; blobs.append((e+np.array([np.cos(a2),r.uniform(-.35,.45),np.sin(a2)])*q*.88,q*r.uniform(.40,.56)))   # 大团边上再鼓两小团，轮廓有大有小
@@ -243,7 +244,7 @@ def small(seed):
   return b.out()
 def fpost():
   b=B(); log(b,[0,-.35,0],[.02,1.0,.01],.088,.074,7); return b.out()
-ML={'fpost':fpost(),'grass':grass(1,10,.34,.052,.20),'grass_b':grass(2,10,.38,.047,.23),'pine':pine2(1),'pine_b':pine2(4,0,1.14,.5),'pineF':pine2(2,1),'pineF_b':pine2(6,1,1.18),'pineH':pine2(9,2),'oakH':small(3),'oak':tree(1,'wide'),'oak_b':tree(4,'tall'),'oak_c':tree(7,'lean'),'oak_d':tree(9,'tier'),'oakF':tree(2,'wide',True),'oakF_b':tree(5,'tall',True),'oakF_c':tree(8,'tier',True),
+ML={'fpost':fpost(),'grass':grass(1,11,.34,.042,.21),'grass_b':grass(2,11,.38,.039,.24),'pine':pine2(1),'pine_b':pine2(4,0,1.14,.5),'pineF':pine2(2,1),'pineF_b':pine2(6,1,1.18),'pineH':pine2(9,2),'oakH':small(3),'oak':tree(1,'wide'),'oak_b':tree(4,'tall'),'oak_c':tree(7,'lean'),'oak_d':tree(9,'tier'),'oakF':tree(2,'wide',True),'oakF_b':tree(5,'tall',True),'oakF_c':tree(8,'tier',True),
  'cherry':tree(6,'wide',uvs=CH,den=17,size=1.06),'cherry_b':tree(12,'lean',uvs=CH,den=18,size=1.04),'fern':fern2(1),'dock':dock2(),'sign':sign2(),'isle':isle2(21),'isleV':isleV2(5),'vine':vine(1),'vine_b':vine(2),**AN}
 if __name__=='__main__':
   so_=(al>.93).astype(np.float32); f=im.copy(); a=so_[...,None].copy()

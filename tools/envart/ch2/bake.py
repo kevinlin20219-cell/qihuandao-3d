@@ -352,7 +352,7 @@ for cx_,cz_ in((52.8,62.2),(30.0,71.4)): P['oak']=[q for q in P['oak'] if np.hyp
 _pe=T['pdm']; em=((_pe>-.10)&(_pe<.55)&(sd>.5)&((dw<.4)|(ZZ>70))&(T['wr']<.3))*(ss(.55,-.05,_pe)*.5+.5).astype(np.float64); cp=em.ravel().cumsum(); k=np.searchsorted(cp,RC.random(2600)*cp[-1]); j,i=np.divmod(k,N); x=X0+(i+RC.random(2600))*C; z=Z0+(j+RC.random(2600))*C
 for a in range(2600):
   if not ok(x[a],z[a],0,.6): continue
-  P['grass' if a%4 else 'grassT'].append([x[a],float(hy(x[a],z[a])[0])-.02,z[a],RC.random()*6.28,RC.uniform(.55,1.0) if a%4 else RC.uniform(.42,.72),RC.random()])
+  w_=np.clip((_pe[int((z[a]-Z0)/C),int((x[a]-X0)/C)]+.10)/.45,0,1); P['grass'].append([x[a],float(hy(x[a],z[a])[0])-.055,z[a],RC.random()*6.28,RC.uniform(.38,.62)+.28*w_,RC.random()])
 # 高低不一：一片高、一片矮，中间几块草稀的地方
 _nz=cv2.resize(RC.random((58,58)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)*.6+cv2.resize(RC.random((21,21)).astype(np.float32),(N,N),interpolation=cv2.INTER_CUBIC)*.4
 G_=np.array(P['grass']); w_=at(_nz,G_[:,0],G_[:,2]); G_[:,4]*=np.clip(1.06+(w_-.5)*1.6,.80,1.40); P['grass']=[list(q) for q in G_]
@@ -367,7 +367,8 @@ for k in range(5):
     out.append(q)
   P[f'rock{k}']=out
 print('按实落地的石头',_nf)
-P['fpost']=[[r[2],float(hy(r[2],r[3])[0])-.02,r[3],RC.random()*6.28,1.,RC.random()] for r in [(-22.4,28.5,-22.4,13.5),(-22.4,5,-22.4,-7),(-24.4,-21,-24.4,-36),(-21.5,30.4,-6.8,30.4),(22.4,4,22.4,-5),(-22.4,-7,-22.4,-11.2),(6.3,-40.4,10,-40.4),(-22.5,-40.4,-13.5,-40.4),(10,-40.4,19,-40.4),(22.4,13,22.4,4),(22.4,-5,22.4,-17),(24.4,-23,24.4,-35),  (8.5,14.4,20.5,14.4),(27.6,52,27.6,58),(50.4,47.5,50.4,56.5),(50.4,59.5,50.4,67.5),(28.5,68.4,35.6,68.4),(44.4,68.4,49.6,68.4),(35.6,68.4,35.6,74.2),(44.4,68.4,44.4,74.2),(37,45.75,46,45.75),  (-6.2,22.8,-6.2,19.6),(6.2,-11,6.2,-14),(6.2,-17.8,6.2,-20.8)]]   # 每段栅栏的收尾柱：横杆末端不再悬空
+_f=np.array(P['fence']); _u=np.stack([np.cos(_f[:,3]),-np.sin(_f[:,3])],1); _pp=np.concatenate([_f[:,[0,2]],_f[:,[0,2]]-_u*1.5*_f[:,4:5]]); _e=_f[:,[0,2]]+_u*1.5*_f[:,4:5]   # 每段栅栏自带两根柱子，另一头要靠下一段接上：接不上的补一根收尾柱
+P['fpost']=[[q[0],float(hy(q[0],q[1])[0])-.02,q[1],RC.random()*6.28,1.,RC.random()] for q in _e if np.hypot(*(_pp-q).T).min()>.42]; print('收尾柱',len(P['fpost']))
 # 出口左右两面光坡：原来搭着大石板，改成坐进坡里的石头 + 灌木 + 高草
 def rayhit(o,l,px,py,tm=30):
   o=np.array(o,float); f_=np.array(l,float)-o; f_/=np.linalg.norm(f_); r_=np.cross(f_,[0,1,0]); r_/=np.linalg.norm(r_); u_=np.cross(r_,f_); k=np.tan(np.radians(27.5)); d=f_+r_*(px/1280*2-1)*k*1280/740+u_*(1-py/740*2)*k; d/=np.linalg.norm(d)

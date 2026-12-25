@@ -27,7 +27,7 @@ WALLS=[
 BM=f32(np.where(H>-.3,gf(H,2.2),H)-ss(.9,.0,H)*1.6)
 def build(w):
   t0=time.time(); x0,y0,z0,x1,y1,z1=w['b']; h=w['h']*(1.6 if QUICK else 1); m=w['mask'](); Hm=gf(H,3).astype(np.float32); Hm=np.where(m<1,Hm-(1-m)**1.5*3.2,Hm); Hm=np.where((T['sd']<-.3)&(H<-.3),np.minimum(Hm,-1.2),Hm); Hm=f32(Hm-ss(.95,.35,gf(H,4))*(1-ss(.5,1.1,np.hypot(*np.gradient(gf(H,5),C))))*1.6)   # 水里和矮滩不起岩，留给滩地和散石   # 边上往地里沉，和草坡接上
-  par=f32(w['par']); ex=f32(np.array(lane+list(w['ex']))); w['keep']=(Hm,par,ex); L.setup(pt(Hm),pt(WM),pt(BM),N,fl(X0),fl(Z0),fl(C),pt(par),pt(ex),len(ex))
+  par=f32(w['par']); ex=f32(np.array(lane+list(w['ex']))); wm=f32(np.maximum(WM,np.where(m<.42,(.30-m)*2.2,-9))); w['WM']=wm; w['keep']=(Hm,par,ex); L.setup(pt(Hm),pt(wm),pt(BM),N,fl(X0),fl(Z0),fl(C),pt(par),pt(ex),len(ex))
   L.region(fl(x0),fl(x1),fl(z0),fl(z1)); nx,ny,nz_=[int((b-a)/h)+1 for a,b in((x0,x1),(y0,y1),(z0,z1))]; F=np.zeros((nx,ny,nz_),np.float32); L.grid(fl(x0),fl(y0),fl(z0),fl(h),nx,ny,nz_,pt(F)); print(w['n'],F.shape,'网格',round(time.time()-t0,1),'s',flush=True)
   # 悬空的碎块去掉
   lb,k=label(F<0); cnt=np.bincount(lb.ravel()); cnt[0]=0; F[(F<0)&(lb!=cnt.argmax())]=.05; w['F']=F; w['h_']=h
@@ -35,7 +35,7 @@ def build(w):
   G=gf(F,.7); G[[0,-1]]=1; G[:,[-1]]=1; G[:,:,[0,-1]]=1; v,f,_,_=marching_cubes(G,0.,spacing=(h,)*3); v=v+[x0,y0,z0]; a,b,c=v[f[:,0]],v[f[:,1]],v[f[:,2]]; cen=(a+b+c)/3
   # 埋在草坡下面、朝下埋死、围墙边上、深水里的面不要
   hv=map_coordinates(H,[(cen[:,2]-Z0)/C-.5,(cen[:,0]-X0)/C-.5],order=1); mk=map_coordinates(m,[(cen[:,2]-Z0)/C-.5,(cen[:,0]-X0)/C-.5],order=1); tp=map_coordinates(top,[(cen[:,0]-x0)/h,(cen[:,2]-z0)/h],order=0,mode='nearest')
-  keep=(cen[:,1]>np.where(mk<.98,hv-.35,-9))&(cen[:,1]>-1.0)&~((cen[:,1]<-.24)&(np.abs(nz(np.cross(b-a,c-a))[:,1])>.55))&(mk>.02); f=f[keep]; print('  高模',len(f),flush=True)
+  keep=(cen[:,1]>np.where(mk<.98,hv-np.where(mk>.2,1.5,.35),-9))&(cen[:,1]>-1.0)&~((cen[:,1]<-.24)&(np.abs(nz(np.cross(b-a,c-a))[:,1])>.55))&(mk>.02); f=f[keep]; print('  高模',len(f),flush=True)
   from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
   k,lab=connected_components(coo_matrix((np.ones(len(f)*2),(np.r_[f[:,0],f[:,1]],np.r_[f[:,1],f[:,2]])),shape=(len(v),)*2),directed=False); cn=np.bincount(lab[f[:,0]],minlength=k); f=f[cn[lab[f[:,0]]]>900/(h/.075)**2]
   u,ix=np.unique(f,return_inverse=True); v2,f2=v[u].astype(np.float32),ix.reshape(-1,3).astype(np.int32)
@@ -50,7 +50,7 @@ def build(w):
   k_=lambda y:(F[:,int((y-y0)/h)]<0); w['low']=(k_(.05)&k_(.35)&k_(.7)).astype(np.float32); w['top']=top; return v2,f2   # low：从地面起就是实心的，底下的地形才能删
 def shade(w,p,n0):
   """贴图上每个点：投到雕刻面上，取法线、遮蔽、棱边、裂缝、层色"""
-  Hm,par,ex=w['keep']; L.setup(pt(Hm),pt(WM),pt(BM),N,fl(X0),fl(Z0),fl(C),pt(par),pt(ex),len(ex)); m=len(p)
+  Hm,par,ex=w['keep']; L.setup(pt(Hm),pt(w['WM']),pt(BM),N,fl(X0),fl(Z0),fl(C),pt(par),pt(ex),len(ex)); m=len(p)
   def sd(q,full): o=np.zeros((len(q),4),np.float32); q=f32(q); L.sdf(pt(q),len(q),full,pt(o)); return o
   def grad(q,h,full): k=np.array([[1,-1,-1],[-1,-1,1],[-1,1,-1],[1,1,1]],np.float32); return nz(sum(k[i]*sd(q+k[i]*h,full)[:,:1] for i in range(4)))
   x0,y0,z0=w['b'][:3]; F=w['F']; L.region(fl(w['b'][0]),fl(w['b'][3]),fl(w['b'][2]),fl(w['b'][5])); L.useGrid(pt(F),*F.shape,fl(x0),fl(y0),fl(z0),fl(w['h_']))
