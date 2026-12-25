@@ -156,7 +156,7 @@ export class Side {
   /** 笔记第 3 页用 */
   html() {
     const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${tip}</div></div></div>`;
-    return row('slamp', '小路灯', s.lamps.length, 6, s.lamps.length === 6 ? '全都亮了！' : '湖岸有 4 盏，灯塔岛有 2 盏。') + row('gem', '岛之碎片', n.length, 4, !n.includes(1) ? '樱花树上有一块，欧弟踢球够得着。' : !n.includes(0) ? '湖岸的灯笼旁边有一块。' : !n.includes(2) ? '六盏小路灯都亮了，会出现一块。' : '最后一块在沉船里。') + row('wreck', '沉船', s.wreck ? 1 : 0, 1, s.wreck ? '小鱼围着它。等北北学会新曲子再来。' : '过湖的时候，看看湖面。') + row('star', '甲寻的挑战', s.best !== null ? 1 : 0, 1, s.best !== null ? `最快 ${s.best} 秒，得到星星徽章。` : '找到小红旗，一口气拿全八颗星星。');
+    return row('slamp', '小路灯', s.lamps.length, 6, s.lamps.length === 6 ? '全都亮了！' : '湖岸有 4 盏，灯塔岛有 2 盏。') + row('gem', '岛之碎片', n.length, 4, !n.includes(1) ? '樱花树上有一块，欧弟踢球够得着。' : !n.includes(0) ? '湖岸的灯笼旁边有一块。' : !n.includes(2) ? '六盏小路灯都亮了，会出现一块。' : '最后一块在沉船里。') + row('wreck', '沉船', s.wreck ? 1 : 0, 1, s.wreck ? '小鱼围着它。北北学会新歌，再来看看。' : '过湖的时候，看看湖面。') + row('star', '甲寻的挑战', s.best !== null ? 1 : 0, 1, s.best !== null ? `最快 ${s.best} 秒，得到星星徽章。` : '找到小红旗，一口气拿全 8 颗星星。');
   }
   dispose() { this.race = null; this.line.dispose(); }
 }

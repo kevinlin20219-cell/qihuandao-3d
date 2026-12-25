@@ -453,7 +453,8 @@ export class Game {
 
   /** F：所有机关都有人时开始倒数 */
   startShout(): boolean {
-    if (this.shout || this.cinematic) return false;
+    if (this.shout) { this.interact(); return true; } // 数拍的时候按 F 和按 E 一样算
+    if (this.cinematic) return false;
     const G = this.level.gate, lp = this.leader.pos;
     // v55（用户 2026-11-01）：派伙伴、喊口令这类大家合力的事，只能由涵涵发起
     const wantsTeam = (!G.opening && lp.z > 13.5) || this.stage === Stage.Deer || this.stage === Stage.ThreePoints;
@@ -464,7 +465,7 @@ export class Game {
     }
     if (this.stage === Stage.Deer) { this.postToDeer(); return true; }
     if (this.stage !== Stage.ThreePoints) return false;
-    if (this.level.pads.filter((p) => p.occupant).length < 3) { this.ui.say('hanhan', '还有机关没人守，先派好人再喊。', 2.4, undefined, true); return true; }
+    if (this.level.pads.filter((p) => p.occupant).length < 3) { this.command(new THREE.Vector3()); return true; } // 没站齐时 F = 派人，和石门、苔鹿那里一样（Q 照旧能用）
     this.shout = { t: this.flagLead(), beat: 0, target: 'bridge' };
     return true;
   }

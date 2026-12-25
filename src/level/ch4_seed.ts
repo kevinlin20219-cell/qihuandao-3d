@@ -6,7 +6,7 @@ import { ALIVE, NURSERY, SHADE, TABLE2, TRAYS, UP_Y, type XZ } from './ch4_layou
 import type { Part, Step, Team } from './ch4_state';
 import { sproutTest } from './ch4_tests';
 
-const POTS = ['干裂的土', '湿润松软的土', '泡着水的土'];
+const POTS = ['干裂的土', '湿湿软软的土', '泡在水里的土'];
 export class Seeds implements Part {
   stages: Part['stages'] = ['seed', 'plant'];
   private ring: THREE.Mesh; private ringT = 9; seed: THREE.Mesh; bell: THREE.Mesh; private bellT = -1; plant = new THREE.Group(); private leaf: THREE.MeshStandardMaterial; beam: THREE.Mesh; cloth: THREE.Mesh; private green = 0; light = 0; private carry = 0; cups: THREE.Mesh[] = [];
@@ -26,11 +26,11 @@ export class Seeds implements Part {
     this.beam = P.mesh(new THREE.CylinderGeometry(0.9, 1.3, 6, 20, 1, true), P.track(new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })), NURSERY[0], 3.4, NURSERY[1]); P.keep(this.beam);
   }
   restore() { const P = this.P; if (P.past('plant')) { this.green = this.light = 1; this.carry = 9; } if (P.s.stage === 'plant' && P.s.bell) this.bellT = 9; }
-  private potPanel(msg = '') {
+  private potPanel(msg = '', tried = -1) {
     const P = this.P, ART = ['#c9a878', '#7a5636', '#7a5636'];
-    P.panel('种在哪个花盆里？', `<p class="q">${msg || '想想刚才哪一杯发芽了'}</p><div class="cards">${POTS.map((t, i) => `<button data-a="p${i}"><kbd class="kn">${i + 1}</kbd><svg viewBox="0 0 120 90"><path d="M20 20 L30 84 H90 L100 20Z" fill="#c0683a"/><rect x="18" y="14" width="84" height="12" rx="4" fill="#a85528"/><ellipse cx="60" cy="24" rx="36" ry="8" fill="${ART[i]}"/>${i === 0 ? '<path d="M36 24 l10 -3 l8 6 l12 -5 l10 4" stroke="#7a5a30" stroke-width="2.500" fill="none"/>' : i === 2 ? '<ellipse cx="60" cy="23" rx="35" ry="7" fill="#6fb6d6"/><path d="M42 22h14M62 25h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' : ''}</svg>${t}</button>`).join('')}</div>`, Object.fromEntries(POTS.map((_, i) => ['p' + i, () => {
-      if (i !== 1) { P.err(); this.potPanel(i === 0 ? '土干得裂开了，像刚才哪一杯？' : '积着水，像刚才哪一杯？'); return; }
-      P.s.pot = true; P.save(); P.progress(); P.closePanel(); P.now('beibei', '湿湿的、软软的。小种子，住这里吧。', 2.4); P.then('jiashuo', '罩上玻璃罩，拨一圈就过三天！', 2.4);
+    P.panel('种在哪个花盆里？', `<p class="q">${msg || '想想刚才哪一杯发芽了'}</p><div class="cards">${POTS.map((t, i) => `<button data-a="p${i}" class="${tried === i ? 'tried' : ''}"><kbd class="kn">${i + 1}</kbd><svg viewBox="0 0 120 90"><path d="M20 20 L30 84 H90 L100 20Z" fill="#c0683a"/><rect x="18" y="14" width="84" height="12" rx="4" fill="#a85528"/><ellipse cx="60" cy="24" rx="36" ry="8" fill="${ART[i]}"/>${i === 0 ? '<path d="M36 24 l10 -3 l8 6 l12 -5 l10 4" stroke="#7a5a30" stroke-width="2.500" fill="none"/>' : i === 2 ? '<ellipse cx="60" cy="23" rx="35" ry="7" fill="#6fb6d6"/><path d="M42 22h14M62 25h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' : ''}</svg>${t}</button>`).join('')}</div>`, Object.fromEntries(POTS.map((_, i) => ['p' + i, () => {
+      if (i !== 1) { P.err(); this.potPanel(i === 0 ? '土干得裂开了，像刚才哪一杯？' : '都是水，像刚才哪一杯？', i); return; }
+      P.s.pot = true; P.bag(); P.save(); P.progress(); P.closePanel(); P.now('beibei', '湿湿的、软软的。小种子，住这里吧。', 2.4); P.then('jiashuo', '罩上玻璃罩，拨一圈就过三天！', 2.4);
     }])));
   }
   update(dt: number) { if (this.bellT >= 0 && this.bellT < 5) this.bellT += dt; }

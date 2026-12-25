@@ -82,7 +82,7 @@ export const fontReady = () => Promise.race([Promise.all([document.fonts.load('7
 export interface Task { title: string; tip?: string; list?: { done: boolean; who?: CharId; text: string }[]; n?: [number, number, string]; /** 另一小队在干什么：那边是谁、在做什么 */ side?: { at: string; who: CharId[]; text: string } }
 export function taskHtml(t: Task) {
   return `<div class="tk">${ico('leaf')}${esc(t.title)}</div>`
-    + (t.list ? `<div class="ls">${t.list.map((l) => `<div class="${l.done ? 'ok' : ''}">${l.who ? ava(l.who) : ''}<span>${rich(l.text)}</span><i class="bx">${l.done ? ico('check') : ''}</i></div>`).join('')}</div>` : '')
+    + (t.list ? `<div class="ls">${t.list.map((l) => `<div class="${l.done ? 'ok' : ''}">${l.who ? ava(l.who) : t.list!.some((q) => q.who) ? '<i class="nob"></i>' : ''}<span>${rich(l.text)}</span><i class="bx">${l.done ? ico('check') : ''}</i></div>`).join('')}</div>` : '')
     + (t.tip ? `<div class="tp">${rich(t.tip)}</div>` : '')
     + (t.n ? `<div class="pg">${esc(t.n[2])}${Array.from({ length: t.n[1] }, (_, i) => `<i class="${i < t.n![0] ? 'on' : ''}"></i>`).join('')}${t.n[0]}/${t.n[1]}</div>` : '')
     + (t.side ? `<div class="sd2"><span>${esc(t.side.at)}</span>${t.side.who.map((id) => ava(id)).join('')}<em>${rich(t.side.text)}</em></div>` : '');
@@ -114,7 +114,7 @@ export function hold(who: CharId | null, text: string | null, frac: number, sec:
   el.classList.toggle('on', !!text); if (!text) return;
   const a = el.querySelector('.a') as HTMLElement, k = who ?? ''; if (a.dataset.k !== k) { a.dataset.k = k; a.innerHTML = who ? ava(who) : ''; }
   const set = (q: string, v: string) => { const e = el!.querySelector(q) as HTMLElement; if (e.textContent !== v) e.textContent = v; };
-  set('.t', text); if (sec >= 0) { el.classList.remove('gg', 'now'); (el.querySelector('.s') as HTMLElement).dataset.h = ''; set('.s', String(sec)); } (el.querySelector('.bar i') as HTMLElement).style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%'; el.classList.toggle('last', sec >= 0 && sec <= 3);
+  set('.t', text); if (sec >= 0) { el.classList.remove('gg', 'now', 'rest'); const n = el.querySelector('.s') as HTMLElement, h = `${sec}<small>秒</small>`; if (n.dataset.h !== h) { n.dataset.h = h; n.innerHTML = h; } } (el.querySelector('.bar i') as HTMLElement).style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%'; el.classList.toggle('last', sec >= 0 && sec <= 3);
 }
 
 /** 进度条：抬东西、压泵、哼歌……没有秒数。key 画在右边；now = 就是现在按（整条变红） */
@@ -134,7 +134,7 @@ function burst(n: number, r0: number, r1: number, seed: number, soft: number) {
 const SHAPE = [burst(8, 64, 83, 11, 0.42), burst(10, 66, 95, 29, 0.2), burst(12, 68, 112, 47, 0.09)];
 /** 喊声边上飞出来的小纸条 */
 const SLIVER = [[-62, 104], [-28, 116], [8, 112], [-98, 108], [38, 106], [-128, 104]].map(([a, r], i) => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180), L = 20 + (i % 3) * 7, w = 4.2 + (i % 2) * 1.4, x = 100 + c * r * 1.1, y = 100 + s * r * 1.1; return `<path class="sv v${i}" d="M${(x - s * w).toFixed(1)} ${(y + c * w).toFixed(1)}L${(x + s * w).toFixed(1)} ${(y - c * w).toFixed(1)}L${(x + c * L).toFixed(1)} ${(y + s * L).toFixed(1)}Z"/>`; }).join('');
-export interface Shout { who: CharId; words: string[]; step: number; win: number; key?: string; tip: string; now: string; to?: CharId; low?: boolean }
+export interface Shout { who: CharId; words: string[]; step: number; win: number; key?: string; tip: string; now: string; to?: CharId; low?: boolean; /** 没对上以后要按哪个键重来；不写 = 自己会重来 */ again?: string }
 let hide = 0;
 function cdEl(o: Shout) {
   let el = document.getElementById('cd'); const sig = [o.who, o.words.join(), o.key, o.to].join('|');
@@ -155,8 +155,9 @@ function face(el: HTMLElement, b: number, text: string) {
   n.textContent = text; n.style.setProperty('--ns', text === '再来' ? '64px' : text.length > 1 ? '76px' : ['112px', '126px', '140px'][b]); hit(n); hit(el.querySelector('.burst'));
 }
 /** 喊第 beat 声（0、1、2） */
+let again = '';
 export function shout(o: Shout, beat: number) {
-  const el = cdEl(o); clearTimeout(hide); el.classList.remove('b0', 'b1', 'b2', 'ok', 'miss'); const low = !!o.low || innerHeight < 640; el.classList.toggle('low', low); document.body.classList.toggle('cdlow', low); el.classList.add('on', 'b' + beat);
+  const el = cdEl(o); again = o.again ?? ''; clearTimeout(hide); el.classList.remove('b0', 'b1', 'b2', 'ok', 'miss'); const low = !!o.low || innerHeight < 640; el.classList.toggle('low', low); document.body.classList.toggle('cdlow', low); el.classList.add('on', 'b' + beat);
   el.style.setProperty('--win', o.win + 's');
   face(el, beat, o.words[beat].replace(/[—！!]/g, '')); hit(el.querySelector('.who'));
   el.querySelectorAll('.track .st').forEach((s, i) => s.classList.toggle('lit', i <= beat));
@@ -171,7 +172,7 @@ export function shoutEnd(r?: 'ok' | 'miss') {
   const el = document.getElementById('cd'); if (!el || !el.classList.contains('on')) return; clearTimeout(hide);
   if (!r) { el.classList.remove('on'); document.body.classList.remove('cdlow'); return; }
   el.classList.remove('b0', 'b1', 'b2'); el.classList.add(r); el.querySelector('.ring')?.classList.remove('go');
-  face(el, r === 'ok' ? 2 : 1, r === 'ok' ? '好!' : '再来'); (el.querySelector('.key .tx') as HTMLElement).textContent = r === 'ok' ? '大家一起！' : '没关系，再听一次';
+  face(el, r === 'ok' ? 2 : 1, r === 'ok' ? '好!' : '再来'); (el.querySelector('.key .tx') as HTMLElement).innerHTML = r === 'ok' ? '大家一起！' : again ? `没关系，按<kbd>${again}</kbd>再来` : '没关系，再来一次';
   hide = window.setTimeout(() => { el.classList.remove('on'); document.body.classList.remove('cdlow'); }, r === 'ok' ? 950 : 1300);
 }
 

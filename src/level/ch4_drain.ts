@@ -27,7 +27,7 @@ export class Drain implements Part {
   private get leavesDone() { return this.P.s.piles.length >= PILES.length; }
   private get tool() { return this.P.s.head && this.P.s.pipe === 3; }
   restore() { /* 都从存档里照着画，见 anim */ }
-  private made() { const P = this.P; if (!this.tool) return; P.g.ui.toast('疏通刷做好了！', 3); P.then('beibei', '刷头绑到铁管上……成了一把长长的疏通刷！', 2.8); }
+  private made() { const P = this.P; if (!this.tool) return; P.g.ui.toast('长刷子做好了！', 3); P.then('beibei', '刷头绑到铁管上……成了一把长长的刷子！', 2.8); }
   update(dt: number) {
     const P = this.P, g = P.g, s = P.s, [x0, x1, z0, z1] = BED;
     // 花台底下只有甲溯进得去：别人被挤进来就轻轻推出去
@@ -67,14 +67,15 @@ export class Drain implements Part {
   }
   target(st: Step): XZ | null { return st === 'leaves' ? BED_IN : st === 'rack' ? RACK : st === 'pass' ? GAP : st === 'catch' ? CATCH : DRAIN; }
   task(st: Step): Task {
-    const P = this.P, s = P.s, L: Task['list'] = [{ done: this.leavesDone, who: 'jiashuo', text: `清落叶 ${s.piles.length}/${PILES.length}` }, { done: this.tool, who: 'beibei', text: this.tool ? '做好疏通刷' : s.head ? '还差一根长铁管' : s.pipe ? '还差一个刷子头' : '做一把疏通刷' }, { done: false, text: `捅开排水口 ${s.pokes}/3` }];
-    const pile = P.g.active === 'jiashuo' && PILES.some((p, i) => !s.piles.includes(i) && P.dist(p) < 1.15), tip = { leaves: P.next('jiashuo', this.leavesDone ? '捡起黄色的刷子头，按 [E]' : pile ? '按 [E] 清掉落叶' : '钻进花台底下，找落叶'), rack: P.next('tangtuan', '走到倒下的铁架子旁，按住 [E]'), pass: P.on('up', '走到黄色缺口，按 [E] 递下去'), catch: P.on('down', '站到黄格子上，按 [E] 接住'), brush: P.on('down', '走到排水口旁，按 [E] 捅三下') }[st as 'rack'] ?? '';
+    const P = this.P, s = P.s, L: Task['list'] = P.team === 'up' ? [{ done: s.pipe > 0, who: 'tangtuan', text: '汤团抬起铁架子' }, { done: s.pipe > 1, who: 'tangtuan', text: '把长铁管递下去' }]
+      : [{ done: this.leavesDone, who: 'jiashuo', text: `清落叶 ${s.piles.length}/${PILES.length}` }, { done: this.tool, who: 'jiashuo', text: this.tool ? '长刷子做好了' : s.head ? '还差一根长铁管' : s.pipe === 3 ? '还差一个刷子头' : '做一把长刷子' }, { done: false, text: `通开排水口 ${s.pokes}/3` }];
+    const pile = P.g.active === 'jiashuo' && PILES.some((p, i) => !s.piles.includes(i) && P.dist(p) < 1.15), tip = { leaves: P.next('jiashuo', this.leavesDone ? '捡起黄色的刷子头，按 [E]' : pile ? '按 [E] 清掉落叶' : '钻进花台底下，找落叶'), rack: P.next('tangtuan', '走到倒下的铁架子旁，按住 [E]'), pass: P.on('up', '走到黄色缺口，按 [E] 递下去'), catch: P.on('down', '站到黄格子上，按 [E] 接住'), brush: P.on('down', '走到排水口旁，按 [E] 三下') }[st as 'rack'] ?? '';
     return { title: '让水流走', list: L, tip };
   }
   keys(k: [string, string][]) {
     const P = this.P, s = P.s, w = P.g.active, small = w === 'jiashuo', a = (t: string) => k.push(['E', t]);
-    if (small && PILES.some((p, i) => !s.piles.includes(i) && P.dist(p) < 1.15)) a('清落叶'); else if (small && !s.head && P.dist(HEAD) < 1.1) a('捡起刷子头'); else if (P.dist(DRAIN) < 1.9) a(this.tool && this.leavesDone ? '捅一下' : '看看排水口'); else if (P.dist(RACK) < 2 && s.pipe === 0) a(w === 'tangtuan' ? '抬起来（按住）' : '看看铁架子');
+    if (small && PILES.some((p, i) => !s.piles.includes(i) && P.dist(p) < 1.15)) a('清落叶'); else if (small && !s.head && P.dist(HEAD) < 1.1) a('捡起刷子头'); else if (P.dist(DRAIN) < 1.9) a(this.tool && this.leavesDone ? '通一下' : '看看排水口'); else if (P.dist(RACK) < 2 && s.pipe === 0) a(w === 'tangtuan' ? '抬起来（按住）' : '看看铁架子');
     else if (P.dist(GAP) < 1.5 && s.pipe < 2) a(s.pipe === 1 ? '递下去' : '看看缺口'); else if (P.dist(CATCH) < 1.6 && s.pipe !== 3) a(s.pipe === 2 ? '接住铁管' : '看看上面');
   }
-  other(t: Team) { const s = this.P.s; return t === 'up' ? (s.pipe === 0 ? '旁边有个铁架子' : s.pipe === 1 ? '拿着长铁管' : s.pipe === 2 ? '铁管递下去了，等人接' : null) : this.tool ? '疏通刷做好了' : s.piles.length < 3 ? '花台底下还有落叶' : s.head ? '拿着刷子头在等' : null; }
+  other(t: Team) { const s = this.P.s; return t === 'up' ? (s.pipe === 0 ? '汤团能抬起铁架子' : s.pipe === 1 ? '拿着长铁管' : s.pipe === 2 ? '铁管递下去了，等人接' : null) : this.tool ? '长刷子做好了' : s.piles.length < 3 ? '花台底下还有落叶' : s.head ? '拿着刷子头在等' : null; }
 }

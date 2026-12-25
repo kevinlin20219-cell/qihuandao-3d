@@ -3,6 +3,7 @@
 // 依据：Codex《第二章落地设计 v002》（区域、坐标、状态名）+ Claude《第二章设计与任务单 v0.1》（两个实验、提示、笔记、30 分钟）。
 // 用户已定：分队时西岸由涵涵、东岸由佑佑发起全队动作；木筏上「用力」由佑佑喊；答错不惩罚。
 // 全部东西挂在第二章 shell 的 root 下；离开章节时 dispose() 释放自己建的网格、碰撞、DOM 面板和临时角色。
+import { chapterOpen, Tags, TRIAL } from '../ui2/chapter_ui';
 import { ico, pic, tool, rich, fontReady, Task, openPanel, closePanel, option, finale } from '../ui2/ui2';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -121,7 +122,7 @@ export class Ch2Play {
 
   constructor(g: Game) {
     this.g = g; const sh = g.ch2!; this.root = sh.root; g.ui.theme(true); g.ui.party(g.squad, g.active); // 12-25 界面标准 v1：先在第二章用
-    void fontReady().then(() => { if (!this.disposed) { this.fontOn = true; for (const a of Object.values(g.actors)) a.nameTag(true); for (const d of this.redraw) d(); } });
+    void fontReady().then(() => { if (!this.disposed) { this.fontOn = true; for (const d of this.redraw) d(); } });
     const raw = readChapter('ch2') as any;
     this.s = Object.assign(FRESH(), raw && raw.v === 2 ? raw : {}, raw && raw.v !== 2 && raw ? { time: raw.time || 0, clues: raw.clues || [], stage: raw.stage === 'spotted' ? 'spotted' : 'tracks' } : {});
     this.tracks = buildTracks(this.root);
@@ -235,7 +236,7 @@ export class Ch2Play {
   private buildHud() {
     const d = document.createElement('div'); d.id = 'ch2hud'; d.className = 'qtools';
     d.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:25;display:flex;gap:10px';
-    d.innerHTML = tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"');
+    d.innerHTML = tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + (TRIAL ? tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"') : '');
     d.addEventListener('mousedown', (e) => e.stopPropagation());
     d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b || !b.dataset.h) return; e.stopPropagation(); if (b.dataset.h === 'hint') this.hint(); else if (b.dataset.h === 'jump') this.openJump(); else this.openNotes(); });
     document.body.appendChild(d); const sb = document.getElementById('sndBtn'); if (sb) d.prepend(sb); // 喇叭按钮和这一排放在一起
@@ -538,7 +539,7 @@ export class Ch2Play {
   }
   /** 世界还没到之前盖一层纸色的幕（不挡点击），免得第一眼看到灰盒 */
   private veil: HTMLDivElement | null = null;
-  private veilT = 0;
+  private veilT = 0; private tags = new Tags(() => Object.values(this.g.actors));
   private loadVeil(on: boolean) {
     if (on) { const d = document.createElement('div'); d.id = 'ch2veil'; d.className = 'qveil'; d.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fbf5e2,#dfe8d2 70%,#b9d0c0);transition:opacity .8s;font:700 22px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#2f5a3e;text-align:center'; d.innerHTML = '<div><div class="lf"><i></i><i></i><i></i></div>河谷正在醒来……</div>'; document.body.appendChild(d); this.veil = d; this.veilT = window.setTimeout(() => this.loadVeil(false), 45000); }
     else { clearTimeout(this.veilT); this.veilT = 0; }   // 计时器不取消，离开后整章内容会被它拽住 45 秒
@@ -689,7 +690,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     if (this.yaw0 !== null) { const c = (window as any).__qhd?.cam; if (c) { c.yaw = this.yaw0; this.yaw0 = null; } }
     if (this.waterU) this.waterU.uT.value += dt;
     if (this.world?.ready) { const lite = !!(window as any).__qhdLite || this.world.lite; /* 降过一次就保持到离开本章，草不会忽疏忽密 */ if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
-    if (this.fontOn) { const cp = ((window as any).__qhd?.camera as THREE.PerspectiveCamera | undefined), sp = this.g.ui.current?.who; if (cp) for (const a of Object.values(this.g.actors)) a.tagSize(cp, !this.raft && a.def.id !== sp); } // 木筏上挤在一起不显示；谁在说话，名字已经在气泡上
+    this.tags.tick(this.g.ui.current?.who, !this.raft && !document.body.classList.contains('panel')); // 木筏上挤在一起不显示
     this.updateArt(dt); this.updateExitBars(dt); this.refreshBag(); this.updateTurtleHead(dt, t);
     const g = this.g, inp = g.input, lead = g.leader, s = this.s;
     g.ch2Time += dt;
@@ -1283,7 +1284,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     const T = this.turtle, g = this.g;
     if (T.rhythm) {
       const Rh = T.rhythm; Rh.t += dt;
-      while (Rh.beat < 3 && Rh.t >= Rh.beat * 1.2) { g.ui.shout({ who: 'beibei', words: ['咚', '咚', '压'], step: 1.2, win: this.beatWin(0.8), key: 'E', tip: '数到「压」再按', now: '现在按！' }, Rh.beat); Rh.beat++; }
+      while (Rh.beat < 3 && Rh.t >= Rh.beat * 1.2) { g.ui.shout({ who: 'beibei', words: ['咚', '咚', '压'], step: 1.2, win: this.beatWin(0.8), key: 'E', again: 'E', tip: '数到「压」再按', now: '现在按！' }, Rh.beat); Rh.beat++; }
       if (Rh.t > 2.4 + this.beatWin(0.8)) { this.beatMiss++; g.ui.countEnd('miss'); T.rhythm = null; this.stepErr++; g.ui.say('beibei', '慢了一点……没关系，再来一次（按 E）。', 2.4, undefined, true); }
     }
     const tt = g.actors.tangtuan; if (tt) tt.interWant = T.rhythm ? 'push_stone' : null; // C12：数心跳时汤团推石
@@ -1294,7 +1295,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     const m = Math.floor(g.ch2Time / 60), sec = Math.round(g.ch2Time % 60);
     g.ui.say('hanhan', '大家跟上，灯塔就在前面。', 2.4, undefined, true);
     const result = () => this.panel('第二章完成！', finale('你们漂过了急流，还帮了石龟！', ALL5, [...g.leaves, ...s.leaves], [['stones', '石头路'], ['raft', '木筏'], ['turtle', '石龟']], `湖那边的灯塔一直没有亮……第三章快来了。　用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
-      + '<div class="row" style="justify-content:center"><button data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button><button class="alt" data-a="ch1">回到第一章</button></div>', {
+      + '<div class="row" style="justify-content:center">' + (chapterOpen(3) ? '<button data-a="ch3">去第三章</button><button class="alt" data-a="notes">看实验笔记</button>' : '<button data-a="notes">看实验笔记</button>') + '<button class="alt" data-a="again">再玩一次</button><button class="alt" data-a="ch1">回到第一章</button></div>', { ch3: () => { this.closePanel(); g.enterChapter('ch3'); },
       notes: () => this.openNotes(0, result), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章的进度会从头开始，光之叶也要重新找。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: result, yes: () => { this.closePanel(); writeChapter('ch2', FRESH() as any); g.enterChapter('ch1'); g.enterChapter('ch2'); } }),
     }, 'star');
@@ -1507,7 +1508,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   // ======================= 释放 =======================
   dispose() {
     this.g.ui.theme(false); // 界面标准先只在第二章：离开就换回原来的样式
-    this.disposed = true; clearTimeout(this.veilT); this.raftCamEnd(); for (const a of Object.values(this.g.actors)) a.nameTag(false);
+    this.disposed = true; clearTimeout(this.veilT); this.raftCamEnd(); this.tags.off();
     this.restoreLook();
     { this.g.ui.bag([]); const el = document.getElementById('bag'); if (el) el.style.bottom = '20px'; }
     this.loadVeil(false); for (const p of this.exitBars) p.removeFromParent(); this.exitBars = [];

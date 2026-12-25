@@ -29,9 +29,11 @@ export class Valves implements Part {
   restore() { const n = this.P.s.pond; this.needle.rotation.y = (n - 1) * 1.1; if (this.P.s.level.done) this.fill(0.4, 0.4); }
   update(dt: number) { if (this.back > 0) { this.back -= dt; if (this.back <= 0) this.P.sh.setWater(WATER[2]); } }
   private ready() { const P = this.P; return P.manned('tangtuan') && LOW.every((id) => P.manned(id)); }
-  private gaugePanel() {
-    const P = this.P, u = 150, X = [70, 190, 310], W = [18, 50, 100]; this.seen = true; P.progress();
-    P.panel('水位尺', `<p class="q">哪个地方的水面最低？</p><div class="fig"><svg viewBox="0 0 380 204">${PONDS.map((n, i) => { const h = LEVELS[i] * u; return `<rect x="${X[i] - W[i] / 2}" y="${170 - h}" width="${W[i]}" height="${h}" fill="#6fb6d6"/><path d="M${X[i] - W[i] / 2} ${170 - h}h${W[i]}" stroke="#1f8699" stroke-width="4"/><path d="M${X[i] - W[i] / 2} ${i === 0 ? 14 : 60} V170 H${X[i] + W[i] / 2} V${i === 0 ? 14 : 60}" fill="none" stroke="#4a5a60" stroke-width="3"/><text x="${X[i]}" y="194" font-size="16" font-weight="700" text-anchor="middle" fill="#14342a">${n}</text>`; }).join('')}<path d="M10 ${170 - HERE * u} H370" stroke="#2f7a40" stroke-width="4" stroke-dasharray="9 6"/></svg></div>${seen('绿线是温室里的水面。只看高低，不看水多水少。')}<div class="row end"><button data-a="close">知道了</button></div>`, { close: () => P.closePanel() });
+  private gaugePanel(pick = -1) {
+    const P = this.P, X = [66, 190, 314], W = [22, 56, 104], Y = (h: number) => 196 - h * 176, G = Y(0.34), B = [Y(0.72), G, Y(0) + 8], T = [Y(0.72) - 46, G - 62, G]; this.seen = true; P.progress(); // 水塔架高、水池在地面上、地下水池在地面下
+    const box = PONDS.map((n, i) => { const x = X[i] - W[i] / 2, y = Y(LEVELS[i]); return `<rect x="${x}" y="${y}" width="${W[i]}" height="${B[i] - y}" fill="#6fb6d6"/><path d="M${x} ${y}h${W[i]}" stroke="#14586a" stroke-width="4"/><path d="M${x} ${T[i]}V${B[i]}H${x + W[i]}V${T[i]}" fill="none" stroke="#4a5a60" stroke-width="3.500"/>${i === 0 ? `<path d="M${x + 1} ${B[0] + 2}L${x - 7} ${G}M${x + W[0] - 1} ${B[0] + 2}L${x + W[0] + 7} ${G}M${x - 3} ${(B[0] + G) / 2}h${W[0] + 6}" stroke="#8a5526" stroke-width="4"/>` : ''}`; }).join('');
+    P.panel('水位尺', `<p class="q">${pick < 0 ? '哪个地方的水面最低？' : pick === 2 ? '对！水会往最低的地方流' : '再看看，还有更低的'}</p><div class="fig"><svg viewBox="0 0 380 214"><path d="M0 ${G}H262V214H0z" fill="#e3cfa2"/><path d="M366 ${G}H380V214H366z" fill="#e3cfa2"/><path d="M262 ${B[2]}H366V214H262z" fill="#e3cfa2"/><path d="M0 ${G}H262M366 ${G}H380" stroke="#7fa65a" stroke-width="6"/>${box}<path d="M6 ${Y(HERE)}H374" stroke="#2f7a40" stroke-width="4" stroke-dasharray="9 6"/></svg></div>`
+      + `<div class="cards tx">${PONDS.map((n, i) => `<button data-a="a${i}" class="${pick === i ? 'on' : ''}"><kbd class="kn">${i + 1}</kbd>${n}</button>`).join('')}</div>${seen('绿线是温室里的水面。比谁的水面低，不比谁的水多。')}<div class="row end"><button data-a="close" class="${pick === 2 ? '' : 'alt'}">${pick === 2 ? '去转转盘' : '先不看了'}</button></div>`, { ...Object.fromEntries(PONDS.map((_, i) => ['a' + i, () => { if (i !== 2) P.err(); this.gaugePanel(i); }])), close: () => P.closePanel() }, 'water');
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active;
@@ -60,7 +62,7 @@ export class Valves implements Part {
   private turned() {
     const P = this.P, s = P.s; this.spin = 1.2; P.progress();
     if (!s.round) { s.round = 1; s.vfails = 0; P.save(); P.sh.setWater(WATER[2]); P.now('hanhan', '转动了！水退下去一半！', 2.2); P.then('beibei', '水里露出一个转盘，能选水往哪里流。', 3); P.then('jiaxun', '上面有水位尺，看得见三个地方的水面。', 2.8); P.then('hanhan', '甲寻看尺子，下面的人转转盘。选好了我再喊。', 2.8); return; }
-    if (s.pond === 2) { P.sh.setWater(WATER[3]); P.goto('seed'); P.sh.gates.seed.setOpen(true); P.clearPosts(); P.now('tangtuan', '哗——！水全流走了！', 2.2); P.then('jiaxun', '水窖里水很多，水面却最低。看高低就对了！', 3); P.then('oudi', '那边的门开了！里面全是小抽屉！', 2.4); return; }
+    if (s.pond === 2) { P.sh.setWater(WATER[3]); P.goto('seed'); P.sh.gates.seed.setOpen(true); P.clearPosts(); P.now('tangtuan', '哗——！水全流走了！', 2.2); P.then('jiaxun', '地下水池水很多，水面却最低。看高低就对了！', 3); P.then('oudi', '那边的门开了！里面全是小抽屉！', 2.4); return; }
     s.vfails++; P.save(); P.err();
     if (s.pond === 0) { P.sh.setWater(WATER[2] + 0.07); this.back = 2.6; P.now('jiashuo', '呀！水反而流进来了！', 1.8); P.then('jiaxun', '高水塔水很少，可是水面比我们高。再看看水位尺。', 3); } else { P.now('beibei', '一动也不动……', 1.8); P.then('jiaxun', '门前水池和我们一样高，所以不流。再看看水位尺。', 3); }
   }

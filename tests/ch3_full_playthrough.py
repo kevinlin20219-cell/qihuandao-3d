@@ -87,7 +87,7 @@ async def main():
         await E("__T.walk(14,11.4)"); await E("__T.key('KeyE')"); ck("没做实验不排座位", not await E("__T.P().panelOpen")); await E("__T.route([[14,17.5],[10,20.3],[8.2,20.4]])"); await E("__T.key('KeyE')"); r = []
         for a in ["g0", "t0"]: r.append(await E(f"__T.click('{a}')"))
         await shot("08_test1"); r.append(await E("__T.click('next')")); ck("只试一种不能下一步", r[-1].startswith("disabled"), r)
-        for a in ["t2", "next", "next", "c1", "next", "c0"]: r.append(await E(f"__T.click('{a}')"))
+        for a in ["t2", "next", "next", "c0", "next", "c1"]: r.append(await E(f"__T.click('{a}')"))
         ck("实验一：选错再看一次，最后完成", await E("__T.P().s.balance.done") and all(x == "ok" for i, x in enumerate(r) if i != 2), r); await E("__T.quiet()")
         await E("__T.route([[12,19],[14,17],[14,11.4]])"); await E("__T.key('KeyE')"); r = []
         for a in ["p_tangtuan", "s_left", "p_paipai", "s_right", "p_hanhan", "s_front", "p_jiaxun", "s_back", "go"]: r.append(await E(f"__T.click('{a}')"))

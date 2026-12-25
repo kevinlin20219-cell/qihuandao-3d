@@ -23,7 +23,7 @@ import { HINTS } from './ch3_hints';
 import { notesPage } from './ch3_notes';
 import { jumpList } from './ch3_hud';
 import { closePanel, finale, openPanel, type Task } from '../ui2/ui2';
-import { buildTools, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
+import { buildTools, chapterOpen, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 
 export const SHORE: CharId[] = ['tangtuan', 'hanhan', 'paipai'];
 export const LAKE: CharId[] = ['jiaxun', 'jiashuo'];
@@ -81,7 +81,7 @@ export class Ch3Play {
   /** 进度条：谁在做、做什么、做了多少；key = 要按的键，now = 就是现在按 */
   bar(text: string | null, frac = 0, who: CharId | null = null, key = '', now = false) { this.g.ui.gauge(who, text, frac, key, now); }
   /** 任务卡用：这件事该 id 来做。不在这一队就先换队，不是现在这个人就先换人，就是他就说怎么做 */
-  next(id: CharId, go: string) { const i = this.g.squad.indexOf(id); return this.g.active === id ? go : i < 0 ? `按 [G] 换到${CHARS[id].name}那边` : `按 [${i + 1}] 换${CHARS[id].name}`; }
+  next(id: CharId, go: string) { const i = this.g.squad.indexOf(id); return this.g.active === id ? go : i < 0 ? `按 [G] 换到${this.team === 'lake' ? '岸上' : '湖心'}` : `按 [${i + 1}] 换${CHARS[id].name}`; }
   /** 音效；at = 从哪里传来（局部坐标），n = 第几个（音高往上走） */
   sfx(name: string, o?: SfxOpt) { this.audio.sfx(name, o); }
   /** 口令、短促的喊声：和节拍对齐，不走字幕 */
@@ -238,10 +238,10 @@ export class Ch3Play {
     if (this.s.stage === 'done') return; this.goto('done'); this.sfx('finish'); this.g.ui.clearLines(); this.result();
   }
   private result() {
-    const g = this.g, s = this.s, m = Math.floor(s.time / 60), sec = Math.round(s.time % 60), S = s.side, all: CharId[] = [...SHORE, 'youyou', 'beibei', 'oudi', ...LAKE], solo = document.documentElement.dataset.ch3solo;
-    this.panel('第三章完成！', finale('八片光之叶，全都亮了！', all, [...SHORE, 'youyou', 'beibei', ...s.leaves], [['lily', '叶子路'], ['boat', '过湖'], ['tower', '灯塔']], `小路灯 ${S.lamps.length}/6，岛之碎片 ${S.shards.length}/4。　用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
-      + `<div class="row" style="justify-content:center"><button data-a="stay">继续逛逛</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
-      stay: () => this.closePanel(), notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
+    const n = 5 + this.s.leaves.length, next = chapterOpen(4) && !document.documentElement.dataset.ch3solo, g = this.g, s = this.s, m = Math.floor(s.time / 60), sec = Math.round(s.time % 60), S = s.side, all: CharId[] = [...SHORE, 'youyou', 'beibei', 'oudi', ...LAKE], solo = document.documentElement.dataset.ch3solo;
+    this.panel('第三章完成！', finale(n >= 8 ? '八片光之叶，全都亮了！' : `已经亮了 ${n} 片光之叶！`, all, [...SHORE, 'youyou', 'beibei', ...s.leaves], [['lily', '叶子路'], ['boat', '过湖'], ['tower', '灯塔']], `小路灯 ${S.lamps.length}/6，岛之碎片 ${S.shards.length}/4。　用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
+      + `<div class="row" style="justify-content:center">${next ? '<button data-a="ch4">去第四章</button>' : ''}<button data-a="stay" class="${next ? 'alt' : ''}">继续逛逛</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
+      ch4: () => { this.closePanel(); g.enterChapter('ch4'); }, stay: () => this.closePanel(), notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始，找到的小路灯和碎片也要重新找。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch3', FRESH3() as unknown as Record<string, unknown>); g.enterChapter('ch3'); } }) }, 'fine');
   }
 

@@ -70,7 +70,7 @@ export class Lantern implements Part {
   target(st: Step): XZ | null { const s = this.P.s; return st === 'kit' ? KIT : st === 'flies' ? FIREFLIES.find((_, i) => !s.flies.includes(i)) ?? null : st === 'note' ? [this.P.ball.pos.x, this.P.ball.pos.z] : st === 'follow' ? OUDI : PUMP; }
   task(st: Step): Task {
     const P = this.P, d = P.dist(PUMP);
-    return ({ kit: { title: '点亮提灯', tip: '到营火旁拿瓶子和网，按 [E]' }, flies: { title: '点亮提灯', tip: '找一闪一闪的光点，按 [E]', n: [P.s.flies.length, 3, '萤火虫'] }, note: { title: '这是谁的球？', tip: '走到足球旁边，按 [E]' }, follow: { title: '跟着球走', tip: '球往湖边滚了，快跟上！' },
+    return ({ kit: { title: '捉萤火虫，点亮提灯', tip: '去营火旁拿瓶子和网，按 [E]' }, flies: { title: '捉萤火虫，点亮提灯', tip: '找一闪一闪的光点，按 [E]', n: [P.s.flies.length, 3, '萤火虫'] }, note: { title: '这是谁的球？', tip: '走到足球旁边，按 [E]' }, follow: { title: '跟着球走', tip: '球往湖边滚了，快跟上！' },
       lid: { title: '打开水泵的盖子', tip: P.next('oudi', d > 13 ? '先走近水泵' : d < 1.8 ? '往后退两步' : '对着水泵，按 [Q] 踢球') } } as Partial<Record<Step, Task>>)[st] ?? { title: '点亮提灯' };
   }
   keys(k: [string, string][]) {

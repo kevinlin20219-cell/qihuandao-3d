@@ -44,7 +44,7 @@ export class Tower implements Part {
   private orderPanel(msg = '') {
     const P = this.P, X = (x: number) => 150 + (x + 4) * 11, Y = (z: number) => 34 + (z + 58) * 7.2;
     const map = `<svg viewBox="0 0 340 160"><rect width="340" height="160" rx="12" fill="#2b5f8c"/><path d="M${X(-1)} 160V${Y(-46)}q10-60 70-62h120V160z" fill="#7fb06a"/><circle cx="${X(8)}" cy="${Y(-54)}" r="17" fill="#fffaf0" stroke="#cb3c18" stroke-width="5"/>${[0, 1, 2].map((i) => { const x = X(LAMPS[i][0]), y = Y(LAMPS[i][1]); return `<circle cx="${x}" cy="${y}" r="14" fill="#ffd873" stroke="#8a5a00" stroke-width="3"/><text x="${x}" y="${y + 6}" font-size="17" font-weight="700" text-anchor="middle" fill="#3c2700">${i + 1}</text>`; }).join('')}<g transform="translate(${X(-12.500)} ${Y(-55)})"><path d="M-17 2a17 17 0 0 1 34 0z" fill="#b8f0ff"/><path d="M-11 3v12M-4 3v16M4 3v13M11 3v15" stroke="#b8f0ff" stroke-width="3.500" stroke-linecap="round"/><circle cx="-5" cy="-5" r="2.200" fill="#14342a"/><circle cx="5" cy="-5" r="2.200" fill="#14342a"/><text y="37" font-size="15" text-anchor="middle" fill="#fff">湖灵</text></g><text x="${X(8)}" y="${Y(-54) + 36}" font-size="15" text-anchor="middle" fill="#14342a">灯塔</text></svg>`;
-    P.panel('先点哪一盏？', `<p class="q">${msg || '要把湖灵一步一步引到灯塔来'}</p><div class="fig big">${map}</div><div class="cards tx">${[0, 1, 2].map((i) => `<button data-a="o${i}"><kbd class="kn">${i + 1}</kbd>${i + 1} 号灯</button>`).join('')}</div>`, Object.fromEntries([0, 1, 2].map((i) => ['o' + i, () => {
+    P.panel('把湖灵引回灯塔', `<p class="q">${msg || '湖灵只看得见近的灯。先点哪一盏？'}</p><div class="fig big">${map}</div><div class="cards tx">${[0, 1, 2].map((i) => `<button data-a="o${i}"><kbd class="kn">${i + 1}</kbd>${i + 1} 号灯</button>`).join('')}</div>`, Object.fromEntries([0, 1, 2].map((i) => ['o' + i, () => {
       if (i !== 0) { P.err(); this.orderPanel('这盏太远了，它看不见。哪盏离它最近？'); return; }
       P.s.order = true; P.save(); P.progress(); P.closePanel(); this.guard(); P.now('hanhan', '汤团守 1 号，佑佑守 2 号，北北守 3 号。欧弟开球！', 3); P.then('hanhan', '等大家站好，再按 F，我来喊。', 2.2);
     }])), 'water');
@@ -57,7 +57,7 @@ export class Tower implements Part {
     const P = this.P, s = P.s, R = this.relay; if (this.lost > 0) { this.lost -= dt; if (this.lost <= 0) P.ball.foot(); }
     if (s.stage === 'spirit') { if (P.local().z < EXIT_Z) P.finish(); return; } if (!R) return; R.t += dt;
     if (R.phase === 'count') {
-      while (R.beat < 3 && R.t >= R.beat * 0.8) { P.g.ui.shout({ who: 'hanhan', words: ['3', '2', '开球'], step: 0.8, win: 0.8, to: 'oudi', tip: '看好球往哪里飞', now: '球飞到灯边，按 [F]' }, R.beat); P.sfx(R.beat < 2 ? 'beep' : 'go', { vol: 0.6 }); P.shout('hanhan', ['三', '二', '开球'][R.beat]); R.beat++; }
+      while (R.beat < 3 && R.t >= R.beat * 0.8) { P.g.ui.shout({ who: 'hanhan', words: ['3', '2', '开球'], step: 0.8, win: 0.8, to: 'oudi', tip: '看好球往哪里飞', now: '看球！' }, R.beat); P.sfx(R.beat < 2 ? 'beep' : 'go', { vol: 0.6 }); P.shout('hanhan', ['三', '二', '开球'][R.beat]); R.beat++; }
       if (R.t > 1.9) { P.g.ui.countEnd(); R.first = 0; this.startLeg(0); } return;
     }
     R.first += dt; const D = this.legT, W = this.win; P.bar(R.t < D ? `球飞向${CHARS[LAMP_WHO[R.k]].name}` : '现在按！', R.t < D ? R.t / D : 1 - (R.t - D) / W, LAMP_WHO[R.k], 'F', R.t >= D);
