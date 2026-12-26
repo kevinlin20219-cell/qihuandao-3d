@@ -304,13 +304,13 @@ def floor():
   L=[(3,-1,1.75),(6.25,14.75,0),(2,8,.0)]
   for q,n,rd in((2.15,14,.42),(3.02,20,.45)):                             # 苗床四周两圈石板
     for k in range(n): a=k*2*np.pi/n+q; c=(3+np.cos(a)*q,-1+np.sin(a)*q); poly(b,c,rd,r,.032,n=5); L.append((*c,rd*.9))
-  import lib_terrain as lt
+  import lib_terrain as lt; from plan4 import FLOWERS4; cut=lambda p,rd: any(np.hypot(p[0]-a,p[1]-c)-rd<1.12*s_ for a,c,s_ in FLOWERS4)   # 喷嚏花底下不铺石板，不然石头从花瓣里顶出来
   for P,w in PATHS4+[([(0,54.0),(.3,49),(.4,44),(0,40),(0,36.4)],1.35),([(0,40),(2.4,39.4),(4,39)],.95),([(-5,44),(0,43),(6,44)],.9)]:
     q=lt.catmull([(a,c,0) for a,c in P],.12)[:,:2]
     for it in range(int(len(q)*w*9)):                                      # 先铺大块再用小块填缝，连成一条看得清的路
       p=q[r.integers(len(q))]+r.uniform(-1,1,2)*w*.72; rd=(.46 if it<len(q)*w*3 else .30 if it<len(q)*w*6 else .19)*r.uniform(.88,1.08)
       if near(p,L,rd*.90+.02): continue
-      poly(b,p,rd,r,.030 if p[1]<30 else .050); L.append((p[0],p[1],rd))
-  np.save(os.environ.get('OUT','/home/claude/w4')+'/slabs.npy',np.array(L[3:],float))
+      poly(B() if cut(p,rd) else b,p,rd,r,.030 if p[1]<30 else .050); L.append((p[0],p[1],rd))   # 随机数照样用掉，别的石板一块都不动
+  np.save(os.environ.get('OUT','/home/claude/w4')+'/slabs.npy',np.array(L[3:],float)); np.save(os.environ.get('OUT','/home/claude/w4')+'/slabs_cut.npy',np.array([bool(cut(q,q[2])) for q in L[3:]]))   # 第二个：哪几块没有真的铺
   planks(b,r,14.2,24,-4,8,True,y=.022,rows=3)                             # 种子库：木地板
   return b

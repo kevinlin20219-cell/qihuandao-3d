@@ -393,16 +393,6 @@ def nursP():
   return b
 def bellk(): b=B(); lathe(b,[(.44,-.30),(.46,-.27),(.44,-.24)],20,BRASS); lathe(b,[(.03,.41),(.05,.44),(.075,.49),(.05,.545),(0,.555)],10,BRASS); return b
 def pot4(): b=B(); lathe(b,[(.115,0),(.12,.01),(.16,.17),(.185,.175),(.185,.235),(.155,.235),(.15,.20)],16,TERRA); disc(b,(0,.205,0),(0,1,0),.152,SOIL,14,.9); lathe(b,[(.1565,.10),(.158,.115)],16,WHITE); return b
-def fbase4():
-  """喷嚏花的底座：花盆（宽 2.5 倍、压低）加一圈平铺在地上的长叶子（芭蕉叶贴图），比垂下来的花瓣尖还低，不会戳穿花瓣；大小按花的 size 缩放"""
-  b=pot4(); b.p[:]=[np.asarray(p,float)*np.array([2.5,1.12,2.5]) for p in b.p]; r=rg(77); u0,v0,u1,v1=BAN; Q=(-1.,-.5,0.,.5,1.); N_=8
-  for k in range(9):
-    d=dirv(k*2*np.pi/9+.30+r.normal(0,.09)); sd=V(-d[2],0,d[0]); L=r.uniform(1.14,1.36); W=L*r.uniform(.27,.33); rv=r.uniform(.3,.7); P=[];U=[];C=[];Nn=[]
-    for j in range(N_+1):
-      t=j/N_; x=.14+(L-.14)*t; y=.022+.046*np.sin(np.pi*min(1,t*1.15))*(1-t*.6)+.005*np.sin(t*11+k)
-      for q in Q: P.append(d*x+sd*q*W/2+sd*.05*np.sin(t*2.6+k)*t+V(0,y+.022*abs(q)*np.sin(np.pi*min(1,t*.85+.12)),0)); U.append([u0+(u1-u0)*(q+1)/2,v1+(v0-v1)*t]); C.append([(.40+.34*t)*(.84 if q==0 else 1.),0,rv,0]); Nn.append(nz(V(0,1,0)+d*.10-sd*q*.16))
-    I=[]; [I.extend([[5*j+q,5*j+5+q,5*j+q+1],[5*j+q+1,5*j+5+q,5*j+6+q]]) for j in range(N_) for q in range(4)]; b.add(np.array(P),np.array(Nn),U,C,I)
-  return b
 def lamp4():
   """院子和小路上的灯杆：样子同公用的 lamp，灯顶换成暖棕色（从高处往下看不再是一顶黑帽子）"""
   b=B(); log(b,[0,-.4,0],[0,2.15,0],.075,.055,8); log(b,[-.06,1.98,0],[.62,2.12,0],.04,.035,6); log(b,[0,1.6,0],[.36,2.04,0],.03,.03,5); rope(b,[.52,2.1,0],[.52,1.93,0],0,.01); lantern(b,[.52,1.72,0],1.25)
@@ -696,5 +686,5 @@ if __name__=='__main__':
   for n in('dome','hall','walls'): ML[n+'4'],ML['g'+n]=globals()[n]()
   ML.update(bridge4=bridge(),deck4=deck(),floor4=floor(),step4=step())
   ML.update(monst=monst(1),monst_b=monst(2,9,1.25,.95),banan=banan(3),banan_b=banan(4,1.9,8,1.9),palm=palm(5),palm_b=palm(6,4.2,15,2.3),tfern=tfern(7),tfern_b=tfern(8,1.1,13,1.5),hang=hang(1),hang_b=hang(2,9,2.4,.8),hang_c=hang(9,13,4.2,1.25),garl=garl(3),monF=monF(3),ivyw=ivyw(3),ivyw_b=ivyw(4,1.4,2.5,22),vcol=vcol(5),hibR=hibis(21,0),hibO=hibis(22,1),hibP=hibis(23,2),pebb=pebb4(),lily=lily_(1),lily_b=lily_(2),crot=crot(31),crot_b=crot(32,7),boug=boug(33),boug_b=boug(34,1.1,1.8,15),pitch=pitch(35),litter=litter(36),litter_b=litter(37),debris=debris(38),dvine=cutbox(dvine(),(12.6,18.6),(6.2,9.4),(-21.2,-15.0)),wvine=wvine(),straw4=straw4())
-  for f in(potA,potB,potC,basket,citrus,bed4,bedT,bedP,rack4,pipe4,bhead,brush4,drain4,mark4,gap4,wheel4,vstU,vstD,dial4,need4,sock4,gauge4,tab1,tab2,drawer4,seed4,nurs4,cage4,cageP,nursP,bellk,pot4,fbase4,cloth4,wire4,shade4,cactA,cactB,lant4,handle4,latch4,doorL,doorR,gateS,gateX,stone4,bpost4,btn4,bot4,botP,arm4,lid4,spout4,barrow4,can4,bench4,sacks4): ML[f.__name__]=f()
+  for f in(potA,potB,potC,basket,citrus,bed4,bedT,bedP,rack4,pipe4,bhead,brush4,drain4,mark4,gap4,wheel4,vstU,vstD,dial4,need4,sock4,gauge4,tab1,tab2,drawer4,seed4,nurs4,cage4,cageP,nursP,bellk,pot4,cloth4,wire4,shade4,cactA,cactB,lant4,handle4,latch4,doorL,doorR,gateS,gateX,stone4,bpost4,btn4,bot4,botP,arm4,lid4,spout4,barrow4,can4,bench4,sacks4): ML[f.__name__]=f()
   import tree4 as T4, tree4a as TA; ML['tread4']=grass4(77,7,.150,.034,.055,1); ML['lamp']=lamp4(); ML.update(cherry=TA.tree(11,'tier',uvs=CH,den=13.5),oak=TA.tree(1,'wide'),oak_b=TA.tree(2,'lean'),oak_c=TA.tree(6,'tall',den=13.),oakF=TA.tree(3,'wide',True),bushA=T4.bush4(41,BU),bushB=T4.bush4(42,FB+BU[:1])); ML.update(flW=flower4(1,0,.30,.125,6),flY=flower4(2,1,.26,.11,6),flP=flower4(3,2,.36,.11,6),flB=flower4(4,3,.24,.095,7),grass=grass4(1,13,.20,.032,.20,1),grassT=grass4(5,14,.52,.036,.075,2),grass_b=grass4(2,13,.235,.030,.23,1),mush=mush(1),pine=TA.pine2(1),pineF=TA.pine2(2,1),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); ML={k:(v.out() if hasattr(v,'out') else v) for k,v in ML.items()}; ML={k:(v if k in('oak','oak_b','oak_c','oakF','cherry','pine','pineF','bushA','bushB') else puffize(v)) for k,v in ML.items()}; from bl import ao; ao.apply(ML); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py
