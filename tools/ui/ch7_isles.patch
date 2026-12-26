@@ -1,0 +1,66 @@
+diff --git a/src/level/ch7_fog.ts b/src/level/ch7_fog.ts
+index 3e31f98..a557cb8 100644
+--- a/src/level/ch7_fog.ts
++++ b/src/level/ch7_fog.ts
+@@ -38,8 +38,8 @@ export class FogPart implements Part {
+   step(): Step { return this.dark === 'wheel' ? 'f_wheel' : this.dark === 'cherry' ? 'f_cherry' : 'watch'; }
+   target(st: Step): XZ | null { return st === 'f_wheel' ? ROPE : st === 'f_cherry' ? [HARP[0], HARP[1] - 1.1] : null; }
+   task(st: Step): Task {
+-    const P = this.P, k = this.dark; if (!k || st === 'watch') return { title: '雾醒了', tip: '看它要往哪边吹' }; const list = ISLES.map((q) => ({ done: q !== k, who: TEAM[q][0], text: q === k ? `${ISLE_NAME[q]}：灯灭了` : ISLE_NAME[q] }));
+-    if (P.s.isle !== k) return { title: `${ISLE_NAME[k]}的灯灭了`, tip: `按 [G] 去${ISLE_NAME[k]}`, list }; return k === 'wheel' ? { title: '让水车再转起来', tip: P.next('tangtuan', P.dist(ROPE) < 2.1 ? '按住 [E] 用力拉' : '走到水车前面'), list } : { title: '把樱花叫醒', tip: P.next('beibei', P.dist(HARP) < 2.4 ? '按 [J] 敲三下石琴' : '走到三块石琴旁'), list };
++    const P = this.P, k = this.dark; if (!k || st === 'watch') return { title: '雾醒了', tip: '看它要往哪边吹' };
++    if (P.s.isle !== k) return { title: `${ISLE_NAME[k]}的灯灭了`, tip: `按 [G] 去${ISLE_NAME[k]}` }; return k === 'wheel' ? { title: '让水车再转起来', tip: P.next('tangtuan', P.dist(ROPE) < 2.1 ? '按住 [E] 用力拉' : '走到水车前面') } : { title: '把樱花叫醒', tip: P.next('beibei', P.dist(HARP) < 2.4 ? '按 [J] 敲三下石琴' : '走到三块石琴旁') };
+   }
+   keys(k: [string, string][]) { const P = this.P; if (this.dark === 'wheel' && P.near('tangtuan', ROPE, 2.1)) k.push(['E', '按住拉']); if (this.dark === 'cherry' && P.near('beibei', HARP, 2.4)) k.push(['J K L', '敲']); }
+   help() { const P = this.P; if (this.dark && P.s.isle !== this.dark) P.then('hanhan', `按 G，去${ISLE_NAME[this.dark]}。`, 2.2); }
+diff --git a/src/level/ch7_teams.ts b/src/level/ch7_teams.ts
+index 577d13f..be98a13 100644
+--- a/src/level/ch7_teams.ts
++++ b/src/level/ch7_teams.ts
+@@ -2,6 +2,7 @@
+ import * as THREE from 'three';
+ import type { CharId } from '../data/characters';
+ import type { Task } from '../ui2/ui2';
++import type { IsleMap } from '../ui2/isle_map';
+ import type { Ch7Play } from './chapter7_play';
+ import { BRIDGE, ISLE, ISLE_NAME, ISLES, TEAM, type IsleId, type XZ } from './ch7_layout';
+ import type { Step } from './ch7_state';
+@@ -38,6 +39,8 @@ export class Teams {
+     const P = this.P, s = P.s; s.half[k] = 2; P.save(); P.progress(); P.snd.good(); P.snd.creak({ at: BRIDGE[k].p }); P.sh.isleLight(k, true); P.sh.bridge(k, true); P.sprout.set(P.leavesNow()); P.bag(); const { u, q } = BRIDGE[k], [x, z] = ISLE[k], sd = u[1];
+     P.shot([x + u[0] * 2 + sd * 2.6, 3.6, z + u[1] * 2 - u[0] * 2.6], [x - u[0] * 1.5 + sd * 2.2, 3, z - u[1] * 1.5 - u[0] * 2.2], [q[0] - u[0] * 5, 0.4, q[1] - u[1] * 5], 3.4); P.play([[0.3, () => P.now(TEAM[k][0], '桥绷紧了，灯也亮了！', 2)], [3.5, () => { P.snd.leaf(P.leavesNow() - 1); P.talk([...lines, ['youyou', k === 'glass' ? '小苗又长了一片叶子！' : '（喇叭里）小苗又长了一片叶子！', 2.2]]); if (this.left === 0) P.fogPart.wake(); }]]);
+   }
++  /** 右上角的四岛小图 */
++  map(hot: IsleId | null): IsleMap { const P = this.P, s = P.s, dark = s.stage === 'fog' ? P.fogPart.dark : null; return { at: s.isle, who: P.g.active, hot, list: ISLES.map((k) => ({ id: k, name: ISLE_NAME[k], need: NEED[k], state: s.half[k], got: this.got(k), dim: dark === k })) }; }
+   /** 任务卡上的四座岛：谁在那里、缺什么 */
+   list(): Task['list'] { const s = this.P.s; return ISLES.map((k) => { const h = s.half[k], n = ISLE_NAME[k]; return { done: h === 2, who: TEAM[k][0], text: h === 1 ? (this.got(k) ? `${n}：${NEED[k]}到了` : `${n}：缺${NEED[k]}`) : n }; }); }
+   readonly v = new THREE.Vector3();
+diff --git a/src/level/chapter7_play.ts b/src/level/chapter7_play.ts
+index 9d40558..bb6d677 100644
+--- a/src/level/chapter7_play.ts
++++ b/src/level/chapter7_play.ts
+@@ -32,6 +32,7 @@ import { HINTS } from './ch7_hints';
+ import { notesPage } from './ch7_notes';
+ import { addPics, jumpList, PICS } from './ch7_hud';
+ import { closePanel, finale, openPanel, type Task } from '../ui2/ui2';
++import { isleMap } from '../ui2/isle_map';
+ import { buildTools, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
+ 
+ const NEW: CharId[] = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'], BEAT = 0.95;
+@@ -266,7 +267,7 @@ export class Ch7Play {
+     else if (!this.busy) { if (!part.locked?.()) k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); if (this.s.stage === 'isles' || (this.s.stage === 'fog' && !this.fogPart.quiet)) k.push(['G', '换岛']); part.keys?.(k); }
+     g.ui.keys(hotKeys(k, this.tip, (key) => key !== 'F' || (this.shout ? this.shout.beat >= this.shout.words.length : part.fNow?.() ?? true)));
+   }
+-  private showTask() { const part = this.part(), T: Task = { ...part.task(part.step()) }; if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`; if (this.s.stage === 'isles') T.list = this.teams.list(); this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); } }
++  private showTask() { const part = this.part(), T: Task = { ...part.task(part.step()) }; if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`; isleMap(this.s.stage === 'isles' || this.s.stage === 'fog' ? this.teams.map(this.lastHint?.tier === 3 ? this.teams.nextId() : null) : null); this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); } }
+ 
+   // ======================= 面板 =======================
+   panel(title: string, html: string, acts: Record<string, () => void>, kind: 'leaf' | 'water' | 'fine' = 'leaf') { if (!this.panelEl) { (window as any).__qhdPanel = true; this.g.input.releaseLock?.(); } this.panelEl = openPanel('ch7panel', title, html, acts, kind) as HTMLDivElement; }
+@@ -292,7 +293,7 @@ export class Ch7Play {
+   // ======================= 释放 =======================
+   dispose() {
+     removeEventListener('keydown', this.onL, true); this.unpose(); this.closePanel(); this.unview(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.mist.dispose(); this.snd.dispose(); this.look7.dispose();
+-    const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
++    const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); isleMap(null); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
+     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
+     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉
+       a.root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; m.skeleton?.dispose(); for (const mt of ([] as THREE.Material[]).concat(m.material)) for (const v of Object.values(mt)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); }); a.dispose(g.ph); delete g.actors[a.def.id]; } this.extras = []; this.posts.clear(); this.pins.clear(); this.flights.clear();

@@ -1,0 +1,49 @@
+/* 四岛小图（isle_map.ts）。一张剪纸相框，里面是夜空；亮灯的岛一眼就看得出来 */
+body.ui2 #isles{position:fixed;right:calc(16px*var(--u));top:calc(226px*var(--u));z-index:20;width:calc(280px*var(--u));height:calc(264px*var(--u));box-sizing:content-box;padding:0;pointer-events:none;overflow:visible;
+  border:calc(7*var(--h)) solid #fbeccb;background:radial-gradient(circle at 50% 46%,#3d4a86,#1f2a58 58%,#151b40)!important;
+  box-shadow:inset 0 calc(3*var(--h)) calc(6*var(--h)) rgba(4,6,24,.6),0 0 0 calc(2.5*var(--h)) var(--cut),0 0 0 calc(3.5*var(--h)) rgba(110,80,28,.4),0 calc(3*var(--h)) 0 calc(3*var(--h)) #e3cb95,0 calc(5*var(--h)) 0 calc(3*var(--h)) #a5814a,0 calc(12*var(--h)) calc(12*var(--h)) rgba(8,14,34,.34)}
+#isles>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#isles .halo{opacity:0;transition:opacity .7s}
+#isles .cut{fill:var(--cut);stroke:var(--cut);stroke-width:6;stroke-linejoin:round}
+#isles .side{fill:#8a6430;stroke:#8a6430;stroke-width:6;stroke-linejoin:round}
+#isles .ring{fill:none;stroke:none;stroke-width:13;stroke-linejoin:round}
+#isles .at .ring{fill:var(--sun2);stroke:var(--sun2)}
+#isles .hot .ring{fill:var(--sun2);stroke:var(--sun2);animation:imhot .7s ease-in-out infinite alternate}
+#isles .dusk{fill:#1c2654;stroke:#1c2654;stroke-width:3;stroke-linejoin:round;opacity:.62;transition:opacity .6s}
+#isles .mid .dusk{opacity:.3}
+#isles .lt{opacity:0;transition:opacity .5s .2s}
+#isles .lit .lt,#isles .lit .halo{opacity:1}
+#isles .lit .dusk{opacity:0}
+#isles .cld{opacity:0;transform:translateX(26px);transition:opacity .4s,transform .8s}
+#isles .cld path{fill:#d9d3ea;stroke:var(--cut);stroke-width:2.5;stroke-linejoin:round}
+#isles .dim .cld{opacity:.94;transform:translateX(2px)}
+#isles .br path{fill:none;stroke:#7d6a86;stroke-width:4.5;stroke-linecap:round;stroke-dasharray:1 8;transition:stroke .4s}
+#isles .br circle{fill:#4d5488;stroke:#2a3160;stroke-width:1.2;transition:fill .3s,stroke .3s}
+#isles .br.lit path{stroke:#c98f4e;stroke-dasharray:none}
+#isles .br.lit circle{fill:#ffe27a;stroke:#fff6cf;stroke-width:2;filter:drop-shadow(0 0 3px #ffc838)}
+#isles .g0{fill:var(--cut);stroke:var(--cut);stroke-width:3.5;stroke-linejoin:round}
+#isles .cr{fill:color-mix(in srgb,#ffd049 calc(var(--n,0)*25%),#4c6b57);transition:fill .8s}
+#isles .c2{stroke:color-mix(in srgb,#fff2b8 calc(var(--n,0)*25%),#6f8f76);transition:stroke .8s}
+/* 字：岛名 + 缺什么 */
+#isles .im-t{position:absolute;transform:translate(-50%,0);display:grid;justify-items:center;gap:calc(1px*var(--u));white-space:nowrap;line-height:1}
+#isles .im-t b{font:700 var(--t4)/1.25 var(--f);color:#fff8e2;text-shadow:0 1px 3px #0b1030,0 0 5px #0b1030}
+#isles .im-t[data-m=lit] b{color:#ffe27a}
+#isles .nd{display:inline-flex;align-items:center;gap:.28em;padding:.2em .6em .16em .42em;border-radius:1em;font:700 var(--t4)/1.2 var(--f);background:#efe6cf;color:#4a4030;border:1.5px dashed #8d7a55;box-shadow:0 calc(2*var(--h)) 0 rgba(6,10,34,.5)}
+#isles .nd .ico{width:1.35em;height:1.35em}
+#isles [data-m=got] .nd{background:#e3f4d6;color:#1b5433;border:1.5px solid var(--leaf2)}
+#isles [data-m=lit] .nd{background:linear-gradient(#ffe89a,#ffc838);color:#4a2f00;border:1.5px solid #fff4cc;padding-left:.5em}
+#isles [data-m=dim] .nd{background:#ded8ee;color:#3a3160;border:1.5px solid #8d83b5;padding-left:.6em}
+#isles .im-me{position:absolute;transform:translate(-50%,-50%);width:calc(34px*var(--u));height:calc(34px*var(--u))}
+#isles .im-me .ava{width:100%;height:100%;border:2.5px solid var(--sun2);box-shadow:0 0 0 1.5px #8a5a00,0 calc(3*var(--h)) calc(4*var(--h)) rgba(6,10,34,.5)}
+#isles .im-g{position:absolute;transform:translate(-50%,-50%) scale(0);transition:transform .2s;font-style:normal;font-size:calc(19px*var(--u))}
+#isles .im-g.on{transform:translate(-50%,-50%) scale(1)}
+#isles .im-g kbd{margin:0;background:linear-gradient(#ffe89a,#ffc838)}
+#isles .hop .bd{animation:imhop .75s cubic-bezier(.3,.9,.4,1)}
+#isles .shk .bd{animation:imshk .5s linear}
+#isles .nd.in,#isles .im-me.in{animation:imin .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes imhop{0%{transform:translateY(0) scale(1)}22%{transform:translateY(-13px) scale(1.07)}48%{transform:translateY(0) scale(1.05,.93)}68%{transform:translateY(-5px)}100%{transform:none}}
+@keyframes imshk{0%,100%{transform:none}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@keyframes imin{0%{scale:.3}100%{scale:1}}
+@keyframes imhot{to{stroke-width:21;stroke-opacity:.7}}
+body.ui2.panel #isles,body.ui2:has(.qveil) #isles,body.ui2:has(#observe.on) #isles,body:has(.screen:not([hidden])) #isles{visibility:hidden}
+@media (prefers-reduced-motion:reduce){#isles *{animation-duration:.01s!important}}
