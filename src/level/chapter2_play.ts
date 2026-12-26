@@ -20,6 +20,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { buildRescueKit, type Ch2RescueKit, BRACE, LEVER, SENSE_EAST, SEG_END_X, SEGMENTS, STONE_Z, STONE_TOPS } from './chapter2_rescue_kit';
 import { CH2_SPAWN, CH2_WATER_Y, CH2_WALK } from './chapter2_shell';
 import { paintOver } from './ch2_envfix';
+import { crispChar } from '../char_crisp';
 /** 0413 地面混合图对应的可走区（局部 x0,x1,z0,z1） */
 
 export type Ch2Stage = 'tracks' | 'spotted' | 'reunited' | 'raft' | 'turtle' | 'done';
@@ -408,7 +409,7 @@ export class Ch2Play {
       // 0407 木筏 v022 的划桨动画 + 汤团坐划 v009：整个汤团划桨模型挂在 MK_ch2_seat_tangtuan 下（模型里已含相对座位的变换，不再加别的偏移），两段动画都从 t=0 同时播、同速循环
       const mx = new THREE.AnimationMixer(raftM), clips: THREE.AnimationAction[] = [];
       let rowClip = raftG!.animations.find((a) => a.name === 'ANIM_raft_row'), ttClip: THREE.AnimationClip | undefined;
-      if (ttG && A.seats.tangtuan) { const tt = prep(ttG.scene); tt.visible = false; A.seats.tangtuan.add(tt); this.ttRow = tt;
+      if (ttG && A.seats.tangtuan) { const tt = prep(ttG.scene); crispChar(tt); tt.visible = false; A.seats.tangtuan.add(tt); this.ttRow = tt;
         ttClip = ttG.animations.find((a) => a.name === 'ANIM_tangtuan_raft_row'); if (rowClip && ttClip) [rowClip, ttClip] = this.lowerOar(raftM, rowClip, tt, ttClip);
         const c2 = ttClip; if (c2) { const m2 = new THREE.AnimationMixer(tt); clips.push(m2.clipAction(c2)); this.artMixers.push(m2); } }
       if (rowClip) clips.push(mx.clipAction(rowClip)); for (const a of clips) { a.play(); a.paused = true; } this.artMixers.push(mx); this.rowActs = clips;

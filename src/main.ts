@@ -25,6 +25,7 @@ import { Music } from './music';
 import { Voice, VoiceLines } from './voice';
 import { CHAPTER1_SQUAD } from './data/characters';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { crispChar } from './char_crisp';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -269,7 +270,7 @@ async function boot() {
         return { m, loadGLB };
       }).then(({ m, loadGLB }) => {
         if (game.actors[id] !== who) return; // 下载途中离开又回到章节：这是给上一批角色的，不套（否则同一个人套两次，贴图越积越多）
-        game.actors[id].useModel(m.scene, m.animations);
+        crispChar(m.scene); game.actors[id].useModel(m.scene, m.animations);
         // ?anim_<id>=<另一个人物id>：本人模型没有动作时，借用同一套骨架的人物的动作片段（例如涵涵借汤团的）
         const link = () => {
           for (const [k2, src] of params) {
