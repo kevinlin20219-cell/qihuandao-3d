@@ -60,7 +60,7 @@ export class Ch7Art {
     // 两盏跟着主角走的点光：最近的两盏亮着的灯，照在人身上（场景自己的灯光是烘好的，不受影响）
     if (this.toc.data.lamps) this.lampL = this.arr(this.toc.data.lamps) as Float32Array; for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffb066, 0, 9, 1.6); l.name = 'c7a_lamp'; this.both.add(l); this.pl.push(l); }
     // 辉光：灯、月亮、极光边上化开一点
-    for (const ps of Q7()?.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { ps.threshold = 0.92; ps.strength = 0.34; ps.radius = 0.7; }
+    for (const ps of Q7()?.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { ps.threshold = 1.02; ps.strength = 0.34; ps.radius = 0.7; }
   }
   /** 把灰盒的一件藏起来，换上做好的模型；keep = 里面还要留着的 */
   skin(o: THREE.Object3D, list: [string, string][], keep: (THREE.Object3D | null)[] = []) { const L: THREE.Mesh[] = []; const walk = (q: THREE.Object3D) => { if (keep.includes(q)) return; if ((q as THREE.Mesh).isMesh && !q.name.startsWith('c7a_') && !((q as THREE.Mesh).material as THREE.MeshBasicMaterial).map) (q as THREE.Mesh).material = HIDE; for (const c of q.children) walk(c); }; walk(o); for (const [n, m] of list) if (this.has(n)) L.push(this.mesh(n, m, o)); return L; }

@@ -40,19 +40,19 @@ def tufts(r, q, h=(.2, .36), cell=8, tint=(1, 1, 1), seed=0, y=-.015, asp=1., pl
     n = len(q); s = h[0] + (h[1] - h[0]) * r.random(n); s = s * (q[:, 2] if q.shape[1] > 2 else 1); a = r.random(n) * 3.14; c = np.stack([q[:, 0], np.full(n, y), q[:, 1]], 1); L = []; col = gtint(q[:, 0], q[:, 1], seed, tint) * (.9 + .2 * r.random(n))[:, None] * f32([[1, 1, 1], [1.28, 1.14, .92], [.80, .92, 1.02]])[np.clip((noise(np.stack([q[:, 0], 0 * q[:, 0] + seed + 40, q[:, 1]], 1), .5, 2) * 2.2 + r.normal(size=n) * .5 + 1.2).astype(int), 0, 2)]
     for k in range(planes): b = a + k * 3.1416 / planes; L.append(cards(c, np.stack([np.sin(b), 0 * b, np.cos(b)], 1), s, cell, 0, np.stack([np.sin(b) * .25, 0 * b + 1, np.cos(b) * .25], 1), col, pivot=0, asp=asp))
     m = join(L); m.flag[:] = 4; m.p0 = m.p.copy(); m.p[:, 1] = np.maximum(m.p[:, 1], 0) * .35 + .07; m.n[:] = [0, 1, 0]; return m
-def skirt(r, R, tint=(1, 1, 1), gaps=(), n=130):
-    """岛边垂下来的草、藤和露出来的根：盖住草皮和土崖的接缝"""
-    Le, So = [], []; a = r.random(n) * 6.283; k = np.array([all(abs(np.arctan2(np.sin(x - g), np.cos(x - g))) * R > .8 for g in gaps) for x in a]); a = a[k]; m = len(a); o = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); d = R - .10 + .16 * r.random(m); y = .02 - .05 * r.random(m); hang = unit(o * .75 + np.array([0, -.9, 0]) + r.normal(size=(m, 3)) * .12); nn = unit(o + [0, .45, 0])
+def skirt(r, R, tint=(1, 1, 1), gaps=(), n=130, paths=()):
+    """岛边垂下来的草、藤和露出来的根：盖住草皮和土崖的接缝；路口（paths）不长草"""
+    Le, So = [], []; a = r.random(n) * 6.283; k = np.array([all(abs(np.arctan2(np.sin(x - g), np.cos(x - g))) * R > .8 for g in gaps) for x in a]); a = a[k]; off = lambda b, w=.28: np.min([dseg(np.stack([np.sin(b), np.cos(b)], 1) * (R - .35), A, B) - v for A, B, v in paths], 0) > w if len(paths) else np.ones(len(b), bool); a = a[off(a)]; m = len(a); o = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); d = R - .10 + .16 * r.random(m); y = .02 - .05 * r.random(m); hang = unit(o * .75 + np.array([0, -.9, 0]) + r.normal(size=(m, 3)) * .12); nn = unit(o + [0, .45, 0])
     nn = unit(o * .55 + [0, .85, 0] + r.normal(size=(m, 3)) * .10); g1 = cards(o * d[:, None] + np.stack([0 * a, y, 0 * a], 1), nn, .46 + .36 * r.random(m), 8, 3.1416 + r.normal(size=m) * .35, unit(o * .4 + [0, 1, 0]), f32(tint) * (.95 + .3 * r.random((m, 1))), pivot=0); Le.append(g1)
     kk = noise(np.stack([np.sin(a) * R, 0 * a + 7, np.cos(a) * R], 1), .45, 2) > -.12; g1.t = g1.t.reshape(-1, 2, 3)[kk].reshape(-1, 3)    # 有疏有密，不要一圈排满
-    a5 = r.random(int(20 * R)) * 6.283; R5 = R - .02 - .34 * r.random(len(a5)) ** 1.4; q5 = np.stack([np.sin(a5) * R5, np.cos(a5) * R5], 1); k5 = np.array([all(abs(np.arctan2(np.sin(x - g), np.cos(x - g))) * R > .9 for g in gaps) for x in a5]); Le.append(tufts(r, q5[k5], (.12, .27), 8, f32(tint) * 1.05, 77))
+    a5 = r.random(int(20 * R)) * 6.283; R5 = R - .02 - .34 * r.random(len(a5)) ** 1.4; q5 = np.stack([np.sin(a5) * R5, np.cos(a5) * R5], 1); ok5 = off(a5, .35); a5, R5, q5 = a5[ok5], R5[ok5], q5[ok5]; k5 = np.array([all(abs(np.arctan2(np.sin(x - g), np.cos(x - g))) * R > .9 for g in gaps) for x in a5]); Le.append(tufts(r, q5[k5], (.12, .27), 8, f32(tint) * 1.05, 77))
     a2 = r.random(34) * 6.283; o2 = np.stack([np.sin(a2), 0 * a2, np.cos(a2)], 1); L = 1.25 + .8 * r.random(34); Le.append(cards(o2 * (R + .20) + np.stack([0 * a2, -.12 - L / 2, 0 * a2], 1), unit(o2 + [0, .1, 0]), L, r.choice([11, 13], 34), r.normal(size=34) * .15, unit(o2 * .6 + [0, .8, 0]), f32(tint) * 1.1, asp=.55))
     for i in range(20):
         b = r.random() * 6.283; o3 = np.array([np.sin(b), 0, np.cos(b)]); t = np.array([np.cos(b), 0, -np.sin(b)]) * r.normal() * .35; l = .5 + 1.0 * r.random(); w = .035 + .05 * r.random(); So.append(tube(spline([o3 * (R - .3) + [0, -.28, 0], o3 * (R + .22) + [0, -.34 - .1 * l, 0] + t * .4, o3 * (R + .16) + [0, -.34 - l * .6, 0] + t, o3 * (R + .02) + [0, -.34 - l, 0] + t * 1.5], 9)[0], np.linspace(w, w * .2, 9), 'bark', 6, (1, .7), (1.15, 1.0, .85)))
     return So, Le
 def stone(r, s, sides=9, rings=4):
     """路边圆圆的小石头：压扁的球，随便鼓一鼓"""
-    t = np.linspace(-.35, np.pi / 2, rings + 1); m = lathe([(max(np.cos(b), .001), np.sin(b)) for b in t], 'rock', sides, flag=1, col=f32([.92, .89, .84]) * (.8 + .4 * r.random())); a = np.arctan2(m.p[:, 0], m.p[:, 2]); ph = r.random(3) * 6.28; k = 1 + .14 * np.sin(a * 2 + ph[0]) + .09 * np.sin(a * 3 + ph[1] + m.p[:, 1] * 3); m.p = f32(m.p * np.stack([k * s * 1.25, np.full(len(k), s * .72), k * s * .95], 1)); m.n = normals(m.p, m.t); u = np.round(m.p / (s * .02)).astype(int); _, iv = np.unique(u, axis=0, return_inverse=True); iv = iv.ravel(); q = np.zeros((iv.max() + 1, 3)); np.add.at(q, iv, m.n); m.n = f32(unit(q[iv])); 
+    t = np.linspace(-.35, np.pi / 2, rings + 1); m = lathe([(max(np.cos(b), .001), np.sin(b)) for b in t], 'paint', sides, flag=1, col=f32([.60, .59, .56]) * (.82 + .36 * r.random())); a = np.arctan2(m.p[:, 0], m.p[:, 2]); ph = r.random(3) * 6.28; k = 1 + .14 * np.sin(a * 2 + ph[0]) + .09 * np.sin(a * 3 + ph[1] + m.p[:, 1] * 3); m.p = f32(m.p * np.stack([k * s * 1.25, np.full(len(k), s * .72), k * s * .95], 1)); m.n = normals(m.p, m.t); u = np.round(m.p / (s * .02)).astype(int); _, iv = np.unique(u, axis=0, return_inverse=True); iv = iv.ravel(); q = np.zeros((iv.max() + 1, 3)); np.add.at(q, iv, m.n); m.n = f32(unit(q[iv])); 
     if (m.n * unit(m.p + [0, s * .2, 0])).sum(1).mean() < 0: m.n = -m.n; m.t = m.t[:, ::-1]
     return m
 def pebbles(r, q):
@@ -60,7 +60,7 @@ def pebbles(r, q):
     So = []
     for x, z in q:
         w = r.random() * 6.28
-        for sz, d in ((.13, 0), (.075, .21), (.05, .28), (.036, .17)): t = w + r.random() * 6.28; So.append(stone(r, sz * (.7 + .7 * r.random()), 9 if d == 0 else 6, 4 if d == 0 else 2).move((x + np.sin(t) * d, .0, z + np.cos(t) * d), quat([0, 1, 0], t)))
+        for sz, d in ((.13, 0), (.075, .21), (.05, .28), (.036, .17)): t = w + r.random() * 6.28; So.append(stone(r, sz * (.7 + .7 * r.random()), 9 if d == 0 else 6, 4 if d == 0 else 2).move((x + np.sin(t) * d, -sz * .18, z + np.cos(t) * d), quat([0, 1, 0], t)))
     return So
 def edgeq(r, paths, R, n):
     """路边线上的点"""
