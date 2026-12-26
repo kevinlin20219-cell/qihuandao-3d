@@ -30,14 +30,15 @@ from arch4_paths import PATHS4
 pd_=np.full((N,N),99,np.float32)
 for Q,w in PATHS4: d,_=sdline(catmull([(a,b,0) for a,b in Q])); pd_=np.minimum(pd_,d-w)
 wp=np.where(dome,np.clip(.62+.35*n2+.25*n1,0,1),0); wp=np.where(gard,np.clip(.30+.5*n2+.35*n1+.5*ss(.5,-.3,pd_+.25*n2),0,1),wp); wp=np.where(hall|seed,1,wp); wp=np.where(up,np.clip(.85+.2*n2,0,1),wp)
-yard=np.minimum(np.hypot((X)/1.,(Z-43.2)/.82)-5.2,np.maximum(np.abs(X)-1.7,np.maximum(36-Z,Z-60)))+.30*n2+.22*n1; yard=np.minimum(yard,np.hypot(X-4,Z-39)-2.0+.3*n2); ws=ss(.35,-.25,yard)*out
+yard=np.minimum(np.hypot((X)/1.,(Z-43.2)/.82)-5.2,np.maximum(np.abs(X)-1.7,np.maximum(36-Z,Z-60)))+.30*n2+.22*n1; yard=np.minimum(yard,np.hypot(X-4,Z-39)-2.0+.3*n2); dq_,_=sdline(catmull([(0,52,0),(0,60,0),(-3.5,67,0),(-10,74,0),(-19,82,0),(-31,92,0),(-48,104,0)],.4)); yard=np.minimum(yard,dq_-1.55+.22*n2+.16*n1); ws=ss(.35,-.25,yard)*out
 ws=np.maximum(ws,ss(.4,-.2,dp_-1.5+.3*n2)*out*(X>15)*.9); wr=ss(.75,1.2,slope+.2*n2)*(dw>.5)*out
-wp=np.where(out,ss(.55,.95,n1*.6+n2*.5)*.7*(1-ws),wp)
+wp=np.where(out,ss(.55,.95,n1*.6+n2*.5)*.16*(1-ws),wp)
 # ---- 色调 ----
 t=np.clip(.5+.5*n3+.25*n1,0,1); col=np.ones((N,N,3),np.float32)
 def tint(m,c):
   global col; m=np.clip(m,0,1); col=col*(1-m[...,None])+m[...,None]*col*np.array(c,np.float32)
 tint(ss(.45,.95,t),(1.12,1.05,.84)); tint(ss(.5,.0,t)*.8,(.84,.97,.86)); tint(dome*.6,(.86,1.0,.80)); tint(up*.6,(.72,.80,.76)); tint(ss(30,80,far)*.5,(.90,1.0,.95)); tint(dome*ss(-17,-19.5,X)*.9,(.72,.92,.96)); tint(dome*seed*1.,(1.12,1.0,.86))
+tint(gard*ss(.05,.55,n2)*.85,(.70,.84,.84)); tint(gard*ss(.15,.7,n1)*.55,(1.16,1.05,.70)); tint(gard*ss(5.2,1.0,din+.8*n2)*1.,(.56,.66,.72)); tint(gard*1.,(.93,.95,.95))   # 花圃的草皮：一团深一团浅，不是一整片同样的绿
 json.dump(dict(X0=X0,Z0=Z0,S=S,river=[[-60,-40],[0,-40],[60,-40]]),open(OUT+'/meta.json','w')); f4=lambda a:np.asarray(a).astype(np.float32); z=np.zeros((N,N),np.float32)
 np.savez(OUT+'/terrain.npz',H=H,sd=z+99,dw=dw,din=din,pd=z+9,wp=f4(wp),wr=f4(wr),ws=f4(ws),col=col,slope=f4(slope),inw=inw,rap=z,cl=z-1,on=out,up=up,du=du,rD=f4(rD),dp=f4(dp_),gard=gard,path=f4(pd_))
 print('H',H.min(),H.max(),'可走区',np.abs(H[inw]).max())

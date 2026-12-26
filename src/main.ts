@@ -216,7 +216,7 @@ async function boot() {
     ui.toast?.(on ? '太阳光晕：开（左上角）' : '太阳光晕：关');
   };
   (window as any).__qhdToggleSun = toggleSun;
-  addEventListener('keydown', (e) => { if (e.code === 'KeyL' && !e.repeat) toggleSun(); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyL' && !e.repeat && fpsEl) toggleSun(); }); // 12-26：只有开着 F3 面板时才管用。第五、七章弹石琴也用 L，平时按 L 不能动光晕
   composer.setPixelRatio(prNow); composer.setSize(innerWidth, innerHeight);
   addEventListener('resize', () => { if (gradePass) gradePass.uniforms.uAspect.value = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
@@ -299,8 +299,13 @@ async function boot() {
         });
         // v56 ?flag_<id>=<旗 GLB>&flaglib_<id>=<举旗动作库 GLB>：涵涵右手常持队长旗（Codex 0193）
         const fu = params.get('flag_' + id), fl = params.get('flaglib_' + id);
-        if (fu && fl) Promise.all([loadGLB(fu), loadGLB(fl), import('./scene_manifest')]).then(([pm, lib, sm]) => {
+        if (fu && fl) Promise.all([loadGLB(fu), loadGLB(fl), import('./scene_manifest')]).then(async ([pm, lib, sm]) => {
           pm.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; mesh.castShadow = true; mesh.receiveShadow = false; if (charEnv) for (const mt of ([] as THREE.Material[]).concat(mesh.material)) { const st = mt as THREE.MeshStandardMaterial; if (st.isMeshStandardMaterial) { st.envMap = charEnv; st.envMapIntensity = 0.45; } } });
+          { // 旗杆头和两圈缠带是同一种材质：合成一块，少画两次、少算两次影子
+            const { mergeGeometries } = await import('three/examples/jsm/utils/BufferGeometryUtils.js'); const by = new Map<THREE.Material, THREE.Mesh[]>(); pm.scene.updateMatrixWorld(true);
+            pm.scene.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && !Array.isArray(q.material) && q.name !== 'flag_cloth') by.set(q.material, [...(by.get(q.material) ?? []), q]); });
+            const inv = pm.scene.matrixWorld.clone().invert(); for (const [mt, L] of by) if (L.length > 1) { const G = L.map((q) => { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const a = q.geometry.attributes[k], f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } g.setAttribute(k, new THREE.BufferAttribute(f, 3)); } g.setIndex(q.geometry.index); return g.applyMatrix4(inv.clone().multiply(q.matrixWorld)); }); const one = new THREE.Mesh(mergeGeometries(G), mt); one.name = 'flag_wraps'; for (const q of L) { q.removeFromParent(); q.geometry.dispose(); } pm.scene.add(one); }
+          }
           const wind = sm.applyWind(pm.scene, 0.02);
           const ok = game.actors[id].attachFlag(pm.scene, lib.animations);
           (window as any).__qhd.flag = { ...((window as any).__qhd.flag || {}), [id]: { ok, wind, tris: pm.triangles } };
