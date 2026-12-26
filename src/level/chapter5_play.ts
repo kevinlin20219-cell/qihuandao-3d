@@ -58,7 +58,7 @@ export class Ch5Play {
     this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true)), this.track(new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }))); this.root.add(this.beacon);
     for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 48)); g.actors[id] = a; this.extras.push(a); (g as unknown as { loadCharModel?: (id: string) => void }).loadCharModel?.(id); }
     this.arrive = new Arrive(this); this.bells = new Bells(this); this.gate = new Gate(this); this.pipes = new Pipes(this); this.harp = new Harp(this); this.path = new Path(this); this.isle = new DrumIsle(this); this.tree = new BigTree(this);
-    { const m = bake(this.root, this.stills, 'ch5_stills'); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } this.stills = []; } this.merge(this.ball.mesh);
+    { const m = bake(this.root, this.stills, 'ch5_stills'); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } this.stills = []; }
     this.parts = [this.arrive, this.bells, this.gate, this.pipes, this.harp, this.path, this.isle, this.tree];
     g.ui.theme(true); this.hud = buildTools('ch5hud', { notes: () => this.openNotes(), hint: () => this.hint(), jump: () => this.openJump() }); this.tags = new Tags(() => Object.values(g.actors));
     this.restore(); this.art = Ch5Art.start(this);

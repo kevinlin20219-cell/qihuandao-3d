@@ -42,7 +42,7 @@ def thatch(k,W,D,y0,y1,rx,col='#a58a5c',th=.16,sag=.16):
   """草屋顶：四面坡，檐口厚、屋面微微往里弯；W/D 半宽半深，rx 屋脊半长"""
   def f(u,v,q,lift=0.):   # u 沿檐，v 从檐到脊
     e=[np.array([-W,0,D]),np.array([W,0,D]),np.array([W,0,-D]),np.array([-W,0,-D])]; r_=[np.array([-rx,0,0]),np.array([rx,0,0]),np.array([rx,0,0]),np.array([-rx,0,0])]
-    a=e[q]+(e[(q+1)%4]-e[q])*u; b=r_[q]+(r_[(q+1)%4]-r_[q])*u; p=a+(b-a)*v; p[1]=y0+(y1-y0)*(v-sag*np.sin(pi*v))+lift+.10*(abs(u*2-1)**3)*(1-v)**2+.018*np.sin(u*37+q)*(1-v)*np.sin(u*17.); return p
+    a=e[q]+(e[(q+1)%4]-e[q])*u; b=r_[q]+(r_[(q+1)%4]-r_[q])*u; p=a+(b-a)*v; p[1]=y0+(y1-y0)*(v-sag*np.sin(pi*v))+lift+.10*(abs(u*2-1)**3)*(1-v)**2; return p
   for q in range(4): L=2*(W if q%2==0 else D); k.sheet(lambda u,v:f(1-u,v,q,th*(1-.35*v)) if False else f(u,v,q,th*(1-.35*v)),15,8,THATCH,col,False,size=(1.,1.)); k.u[-1]=np.stack([k.u[-1][:,1]*2.4,k.u[-1][:,0]*L],1); k.sheet(lambda u,v:f(u,v,q,0.),8,4,WOOD,'#7d5f42',False); k.n[-1]*=-1 if k.n[-1][:,1].mean()>0 else 1; i=k.i[-1]; k.i[-1]=i[:,::-1]; k.sheet(lambda u,v:f(u,0,q,th*v),15,2,THATCH,'#8d7448',True); k.u[-1]=np.stack([k.u[-1][:,1]*.2,k.u[-1][:,0]*L],1)
   return k
 # ==================== 茶亭 ====================
@@ -56,7 +56,7 @@ for s in(-1,1): bamb(h,[-.86,4.02-.05,s*.13],[.86,4.02-.05,s*.13],.055,BY,8)
 h.tube([[-.80,4.02,0],[.80,4.02,0]],[.10,.10],THATCH,'#8d7448',8); [ringrope(h,[x,4.0,0],.19,.017,(1,0,0),'#5c4a36',2,12) for x in(-.55,0,.55)]
 for j,(z0,sg) in enumerate(((1.52,1),(-1.52,-1))):     # 门帘：粉底白花，短短一截
   for q in range(4):
-    x0=-1.36+q*.69; h.sheet(lambda u,v:[x0+u*.64,2.40-v*(.40+.03*np.sin(u*6)),z0+sg*(.03*np.sin(u*9+q)*v+.02)],7,5,CLOTH,'#e892aa',True,wind=lambda u,v:v*.5,size=(.64,.42)); blossom(h,[x0+.32,2.19,z0+sg*.035+.02*sg],.13,[0,0,sg],'#fff4f6',CLOTH,0,'#f6d9a0'); blossom(h,[x0+.32,2.19,z0+sg*.02-.02*sg],.13,[0,0,-sg],'#fff4f6',CLOTH,0,'#f6d9a0')
+    x0=-1.36+q*.69; h.sheet(lambda u,v:[x0+u*.64,2.40-v*(.40+.03*np.sin(u*6)),z0+sg*(.03*np.sin(u*9+q)*v+.02)],7,5,CLOTH,'#e892aa',True,wind=lambda u,v:v*.5,size=(.64,.42)); blossom(h,[x0+.32,2.19,z0+sg*.075],.13,[0,0,sg],'#fff4f6',CLOTH,0,'#f6d9a0'); blossom(h,[x0+.32,2.19,z0-sg*.035],.13,[0,0,-sg],'#fff4f6',CLOTH,0,'#f6d9a0')
   bamb(h,[-1.45,2.42,z0+sg*.02],[1.45,2.42,z0+sg*.02],.024,BY,7)
 for q,(a,b) in enumerate(((-.7,.8),(.8,.5),(.4,-.8))):  # 圆木凳加坐垫
   h.cyl([a,.0,b],[a,.32,b],.235,.225,BARK,'#7a5a45',14,capcol=LT,capmat=WOOD); h.lathe([(0,.325),(.215,.325),(.235,.35),(.235,.375),(.21,.40),(0,.405)],CLOTH,['#b8505f','#c9566d','#d8677c','#d8677c','#e0788c','#e0788c'][0],16,(a,0,b))
@@ -84,7 +84,7 @@ for b,(x,z) in enumerate(((-8,30),(9,24),(-4,16.5))):
 f=K(50); f.tube([[0,0,0],[0,-.07,0]],.006,PLAIN,'#6b4f3a',5); f.ball((0,-.065,0),.020,PLAIN,'#c9566d',8); f.tube([[0,-.10,0],[0,-.60,0]],.0045,PLAIN,'#6b4f3a',5); f.ball((0,-.325,0),.026,CHINA,'#ffffff',8)
 f.sheet(lambda u,v:[(u-.5)*.135,-.585-v*.42,.012*np.sin(v*4)],3,6,PAPER,'#f7a9bd',True,wind=lambda u,v:v*.6); [blossom(f,[0.0+dx,-y,s*.010+.006*s],.040,[0,0,s],'#fff3f5',PLAIN,0,'#f0c060') for y,dx in((.68,-.02),(.80,.025),(.91,-.015)) for s in(-1,1)]; ML['furin']=fin(f,None,floor=.86)
 g=K(51); t=np.linspace(.16,1,12); g.lathe([(.172*np.sin(q*1.98)**.85*(1+.03*q),-.075-.255*(1-np.cos(q*1.98))/(1-np.cos(1.98))) for q in t],CHINA,'#cfeef4',24); [blossom(g,np.array([np.cos(a),0,np.sin(a)])*.178+[0,y,0],.055,[np.cos(a),.12,np.sin(a)],'#f28dab') for a,y in((.4,-.22),(1.5,-.17),(2.6,-.24),(3.7,-.18),(5.,-.23))]; ML['furinG']=g.out(); ML['furinG']['c'][:,3]=1
-pb=K(52); pb.box((0,0,0),(.19,.25,.19),PAPER,'#fff0cf',None,.02,glow=1.); ML['bpaper']=pb.out(); ML['bpaper']['c'][:,3]=.95
+pb=K(52); pb.box((0,0,0),(.19,.25,.19),PAPER,'#ffdf9e',None,.02,glow=1.); ML['bpaper']=pb.out(); ML['bpaper']['c'][:,3]=.95
 # ---- 木门、竹篱笆、书架 ----
 for sg,nm in((1,'gleafR'),(-1,'gleafL')):
   k=K(60+sg)
@@ -103,8 +103,13 @@ for q in(-.55,.55): k.beam([q,0,-.16],[q,.92,-.16],.10,.10,WOOD,DK); k.box((q,.0
 k.beam([-.55,.34,-.16],[.55,.34,-.16],.065,.085,WOOD,MD); T=rot(0,.62); C=np.array([0,.98,0]); tp=K(66); tp.box((0,-.05,0),(1.74,.065,1.08),WOOD,'#7c5638',None,.014); tp.box((0,.02,.525),(1.74,.10,.045),WOOD,DK,None,.012); tp.box((0,.002,-.02),(1.62,.045,.95),CLOTH,'#5a3322',None,.02); [tp.lathe([(0,.012),(.018,.008),(.024,0)],BRASS,'#b9954a',9,(x*.80,.022,-.02+z*.42)) for x in(-1,1) for z in(-1,1)]; k.put(tp,C,T); k.tube([[.70,.70,-.42],[.72,.98,-.60],[.74,1.10,-.72]],[.012,.010,.004],PLAIN,'#f4f0e6',6); k.lathe([(0,0),(.05,0),(.055,.05),(.03,.085),(.028,.10)],CHINA,'#3b4a5c',12,(-.70,.60,-.16)); place('mist',k,(3.5,13.1),R=rot(-.16))
 # ==================== 三根音管、大鼓、青苔、实验桌 ====================
 LEN=(3.,2.2,1.5)
+OFF=((-.95,0),(.9,-1e-9),(-.9,-.35))                    # 树干在音管的哪边（和 ch5_pipes.ts 里挂的位置一致）
 for i,L in enumerate(LEN):
-  k=K(70+i); bamb(k,[0,-L,0],[0,0,0],.165,'#a9c06a',16,nodes=4-i if L>2 else 3,glow=1.); k.lathe([(.10,.012),(.155,.012),(.165,-.01)],BAMB,'#d8cf96',16,glow=1.,sharp=(1,)); k.lathe([(0,-.02),(.115,-.02)],PLAIN,'#3b3a22',14); [ringrope(k,[0,-y,0],.178,.016,turns=3) for y in(.34,L-.42)]; ML['pipe%d'%i]=fin(k,None)
+  k=K(70+i); bamb(k,[0,-L,0],[0,0,0],.165,'#d9b658',16,nodes=4-i if L>2 else 3,glow=1.); k.lathe([(.10,.012),(.155,.012),(.165,-.01)],BAMB,'#efe2a8',16,glow=1.,sharp=(1,)); k.lathe([(0,-.02),(.115,-.02)],PLAIN,'#3b3a22',14)
+  d=np.array([OFF[i][0],0,OFF[i][1]]); Ld=np.linalg.norm(d); d=d/Ld
+  for y in(-.34,-L+.42):
+    ringrope(k,[0,y,0],.182,.020,col='#c2453a',turns=4); k.beam(d*.15+[0,y-.05,0],d*(Ld-.10)+[0,y-.12,0],.07,.08,WOOD,DK); ringrope(k,d*Ld+[0,y-.12,0],.36,.024,col='#c2453a',turns=2,sides=16); k.beam(d*(Ld-.36)+[0,y-.62,0],d*.42+[0,y-.12,0],.05,.05,WOOD,MD)
+  k.tube([[0,.0,0],[0,-.0,0]],.001,PLAIN,'#000000',3) if False else None; ML['pipe%d'%i]=fin(k,None)
 k=K(75)
 for j,(n_,R_,y0) in enumerate(((7,.36,-.06),(5,.24,.04))):
   for q in range(n_):
@@ -134,7 +139,7 @@ ML['pipeG']=fin(k)
 k=K(82); [k.box((0,.72,-.265+j*.177),(1.94,.055,.172),WOOD,['#a87f55','#b48b60','#9c744c','#ad845a'][j],None,.012) for j in range(4)]
 for s in(-1,1): k.beam([s*.80,0,-.24],[s*.78,.69,-.22],.075,.075,WOOD,DK); k.beam([s*.80,0,.24],[s*.78,.69,.22],.075,.075,WOOD,DK); k.beam([s*.79,.62,-.28],[s*.79,.62,.28],.06,.07,WOOD,DK); k.beam([s*.79,.20,-.24],[s*.79,.20,.24],.045,.05,WOOD,DK)
 k.beam([-.79,.20,0],[.79,.20,0],.05,.05,WOOD,DK); k.box((0,.770,.02),(1.36,.045,.24),WOOD,MD,None,.01)
-for i,hh in enumerate((.8,.6,.4)): bamb(k,[-.5+i*.5,.78,.02],[-.5+i*.5,.76+hh,.02],.078,'#a9c06a',14,nodes=2 if i<2 else 1); [k.lathe([(.083,y),(.083,y+.02)],PLAIN,c,14,(-.5+i*.5,0,.02)) for y,c in((.86,['#4f7fb8','#3f9a8a','#e0a03a'][i]),)]
+for i,hh in enumerate((.8,.6,.4)): bamb(k,[-.5+i*.5,.78,.02],[-.5+i*.5,.76+hh,.02],.078,'#d9b658',14,nodes=2 if i<2 else 1); [k.lathe([(.083,y),(.083,y+.02)],PLAIN,c,14,(-.5+i*.5,0,.02)) for y,c in((.86,['#4f7fb8','#3f9a8a','#e0a03a'][i]),)]
 k.sheet(lambda u,v:[.62+u*.30,.752+.004*np.sin(u*7),-.26+v*.22],5,3,PAPER,'#f6efdc',True); k.cyl([.60,.762,-.06],[.84,.762,-.10],.008,.008,PLAIN,'#d8803a',7); place('glade',k,(-1,-12.5))
 # 石琴：木架加三块石头
 k=K(84); 
@@ -145,7 +150,7 @@ for i,d in enumerate((.62,.52,.42)): k=K(85+i); rock(k,(0,0,0),(.285,.078,d*.60)
 for j,(x,z) in enumerate(((4.6,-21.5),(12.4,-32.2),(-5.2,-44.2),(-4,-63.2))):
   k=K(90+j); rock(k,(0,.02,0),(.27,.13,.25),seed=j+20); k.tube([[0,0,0],[0,.92,0]],[.075,.062],WOOD,DK,9); k.box((0,.955,0),(.50,.05,.50),WOOD,DK,None,.014); [k.beam([a*.19,.98,b*.19],[a*.20,1.47,b*.20],.032,.032,WOOD,DK,.006) for a in(-1,1) for b in(-1,1)]; [k.beam([a*.195,1.22,-.19],[a*.195,1.22,.19],.016,.016,WOOD,DK,.003) for a in(-1,1)]; [k.beam([-.19,1.22,a*.195],[.19,1.22,a*.195],.016,.016,WOOD,DK,.003) for a in(-1,1)]
   k.lathe([(.50,1.47),(.505,1.50),(.30,1.60),(.13,1.71),(.0,1.75)],WOOD,'#6f5a4a',4,(0,0,0),rot(pi/4),sharp=(1,2,3)); k.ball((0,1.77,0),.036,WOOD,DK,8); place('lake',k,(x,z),R=rot(.2*j))
-p=K(95); p.box((0,1.225,0),(.355,.47,.355),PAPER,'#fff3dc',None,.03,glow=1.); [blossom(p,np.array([np.sin(a)*.1785,1.16+dy,np.cos(a)*.1785])+[np.cos(a)*dx,0,-np.sin(a)*dx],.07,[np.sin(a),0,np.cos(a)],'#f09ab4',PAPER,.6) for a in np.arange(4)*pi/2 for dx,dy in((-.06,-.08),(.07,.12))]; ML['lpaper']=p.out(); ML['lpaper']['c'][:,3]=.95
+p=K(95); p.box((0,1.225,0),(.355,.47,.355),PAPER,'#ffe2a6',None,.03,glow=1.); [blossom(p,np.array([np.sin(a)*.1785,1.16+dy,np.cos(a)*.1785])+[np.cos(a)*dx,0,-np.sin(a)*dx],.07,[np.sin(a),0,np.cos(a)],'#f09ab4',PAPER,.6) for a in np.arange(4)*pi/2 for dx,dy in((-.06,-.08),(.07,.12))]; ML['lpaper']=p.out(); ML['lpaper']['c'][:,3]=.95
 k=K(96); rock(k,(0,.02,0),(.34,.14,.28),seed=31); k.tube([[0,0,0],[0,.45,0],[0,.82,0]],[.085,.07,.075],WOOD,DK,10); [k.beam([0,.40,0],[s*.40,.80,0],.055,.06,WOOD,DK) for s in(-1,1)]; k.box((0,.81,0),(1.02,.07,.16),WOOD,MD,None,.018); place('lake',k,(8.2,-35))
 k=K(97)
 for x,y,w,hh in((0,.5,1.12,.13),(0,-.5,1.12,.13),(-.5,0,.13,.90),(.5,0,.13,.90)): k.box((x,y,0),(w,hh,.12),LACQ,'#8c4a32',None,.022)
@@ -170,9 +175,9 @@ for q,(a,b) in enumerate(RD):
   for j in range(int(L*3)): k.ball((r.uniform(-1.1,1.1),.0,r.uniform(-L/2+.4,L/2-.4)),(r.uniform(.06,.14),.03,r.uniform(.06,.14)),MOSS,'#86aa42',8)
   ML['rb%d'%q]=fin(k,None)
 # ==================== 巨树岛：竹管架、水琴窟、赏花席、刻字石、树枝桥 ====================
-for j,(nm,hh,y0) in enumerate((('bpipeL',2.6,.20),('bpipeR',1.7,.25))): k=K(120+j); bamb(k,[0,y0,0],[0,y0+hh,0],.17,'#a9c06a',16,nodes=4-j,glow=1.); k.lathe([(0,y0+hh-.02),(.115,y0+hh-.02)],PLAIN,'#3b3a22',14); k.lathe([(.11,y0+hh+.012),(.16,y0+hh+.012),(.17,y0+hh-.01)],BAMB,'#d8cf96',16,glow=1.,sharp=(1,)); ML[nm]=fin(k)
+for j,(nm,hh,y0) in enumerate((('bpipeL',2.6,.20),('bpipeR',1.7,.25))): k=K(120+j); bamb(k,[0,y0,0],[0,y0+hh,0],.17,'#d9b658',16,nodes=4-j,glow=1.); k.lathe([(0,y0+hh-.02),(.115,y0+hh-.02)],PLAIN,'#3b3a22',14); k.lathe([(.11,y0+hh+.012),(.16,y0+hh+.012),(.17,y0+hh-.01)],BAMB,'#d8cf96',16,glow=1.,sharp=(1,)); ML[nm]=fin(k)
 for j,(x,z) in enumerate(((-7,-71.5),(7.4,-71.6))):
-  k=K(122+j); k.box((0,.13,0),(.78,.26,.56),WOOD,DK,None,.03); k.box((0,.29,0),(.62,.07,.44),WOOD,MD,None,.015); [k.beam([s*.25,.28,0],[s*.25,1.02,0],.07,.09,WOOD,DK) for s in(-1,1)]; k.beam([-.30,.86,-.02],[.30,.86,-.02],.05,.07,WOOD,MD); ringrope(k,[0,.94,0],.182,.016); [rock(k,(q*.44,.03,.2*q),(.14,.10,.12),seed=q+40) for q in(-1,1)]; place('tree',k,(x,z))
+  k=K(122+j); k.box((0,.13,0),(.78,.26,.56),WOOD,DK,None,.03); k.box((0,.29,0),(.62,.07,.44),WOOD,MD,None,.015); [k.beam([s*.25,.28,0],[s*.25,1.02,0],.07,.09,WOOD,DK) for s in(-1,1)]; k.beam([-.30,.86,-.02],[.30,.86,-.02],.05,.07,WOOD,MD); ringrope(k,[0,.94,0],.188,.020,col='#c2453a',turns=4); [rock(k,(q*.44,.03,.2*q),(.14,.10,.12),seed=q+40) for q in(-1,1)]; place('tree',k,(x,z))
 k=K(125); rock(k,(0,.12,0),(.60,.24,.56),'#8f8f88',16,9,flat=.80); k.lathe([(.40,.318),(.37,.325),(.33,.26),(.18,.20),(0,.19)],STONE,'#6d7270',20,sharp=(1,)); k.lathe([(0,.285),(.352,.285)],CHINA,'#4f8a92',20)
 for q in range(13): a=q*.4833; rock(k,(np.cos(a)*.78,.03,np.sin(a)*.76),(.12,.075,.10),['#b5b0a4','#8f8f88','#c9c4b6'][q%3],8,q+50)
 bamb(k,[.62,-.1,-.05],[.62,.92,-.05],.055,BG,9); bamb(k,[.74,.80,-.05],[.10,.62,.0],.036,BY,9); bamb(k,[-.42,.36,-.30],[.30,.36,.34],.016,BY,7); k.lathe([(0,0),(.055,0),(.058,.085),(.05,.085),(.048,.01),(0,.01)],BAMB,BY,12,(-.40,.345,-.28)); place('tree',k,(-11.5,-65))
@@ -227,9 +232,9 @@ FURC,CRM,CHK=hx('#a5805f'),hx('#f6e8cf'),hx('#e89a8c'); S=lambda a,b,x:(lambda t
 def body(p):
   d=sm(E(p,(0,.41,-.01),(.50,.41,.47)),E(p,(0,.66,.02),(.415,.36,.385)),.22); d=sm(d,E(p,(0,.635,.33),(.135,.095,.10)),.10)
   for s in(-1,1): d=sm(d,E(p,(s*.20,.60,.27),(.13,.11,.12)),.09); d=sm(d,E(p,(s*.25,.075,.27),(.135,.085,.20)),.05); d=sm(d,E(p,(s*.17,.835,.27),(.085,.030,.06)),.05)
-  return sm(d,E(p,(0,.24,-.47),(.12,.11,.11)),.06)
+  return sm(d,E(p,(0,.27,-.50),(.17,.155,.15)),.05)
 def bcol(v,n):
-  b=S(.36,.29,np.hypot(v[:,0]*1.0,(v[:,1]-.36)*1.02))*S(.10,.22,v[:,2]); fc=S(.20,.11,np.hypot(v[:,0]*.82,(v[:,1]-.62)*1.35))*S(.20,.30,v[:,2]); ck=np.maximum(*[S(.085,.03,np.hypot(v[:,0]-s*.265,v[:,1]-.62)) for s in(-1,1)])*S(.15,.22,v[:,2]); rg=np.exp(-((np.hypot(v[:,0],(v[:,1]-.36)*1.02)-.315)/.018)**2)*S(.10,.22,v[:,2]); c=FURC*(1-.18*S(.75,.98,v[:,1]))[:,None]; w=np.maximum(b,fc)[:,None]; c=c*(1-w)+CRM*w; c=c*(1-.35*rg[:,None])+hx('#7a5a40')*.35*rg[:,None]; c=c*(1-.55*ck[:,None])+CHK*.55*ck[:,None]; m=np.zeros((len(v),4)); m[:,0]=FUR/255; m[:,2]=1-.70*np.maximum(np.maximum(b*.6,fc),ck); m[:,1]=0; return c,m
+  b=S(.36,.29,np.hypot(v[:,0]*1.0,(v[:,1]-.36)*1.02))*S(.10,.22,v[:,2]); fc=S(.20,.11,np.hypot(v[:,0]*.82,(v[:,1]-.62)*1.35))*S(.20,.30,v[:,2]); ck=np.maximum(*[S(.085,.03,np.hypot(v[:,0]-s*.265,v[:,1]-.62)) for s in(-1,1)])*S(.15,.22,v[:,2]); rg=np.exp(-((np.hypot(v[:,0],(v[:,1]-.36)*1.02)-.315)/.018)**2)*S(.10,.22,v[:,2]); c=FURC*(1-.18*S(.75,.98,v[:,1]))[:,None]; w=np.maximum(b,fc)[:,None]; c=c*(1-w)+CRM*w; c=c*(1-.35*rg[:,None])+hx('#7a5a40')*.35*rg[:,None]; c=c*(1-.55*ck[:,None])+CHK*.55*ck[:,None]; tl=S(.21,.14,np.linalg.norm((v-[0,.27,-.53])*[1,1,1],axis=1))[:,None]; c=c*(1-tl)+hx('#fbf1dc')*tl; st=sum(np.exp(-((v[:,1]-y_-.05*np.abs(v[:,0])*3)/.030)**2) for y_ in(.52,.66,.80))*S(.06,-.10,v[:,2])*S(.30,.16,np.abs(v[:,0])); c=c*(1-.42*np.clip(st,0,1)[:,None]); m=np.zeros((len(v),4)); m[:,0]=FUR/255; m[:,2]=1-.70*np.maximum(np.maximum(b*.6,fc),ck); m[:,1]=0; return c,m
 sculpt(body,(-.62,-.06,-.66),(.62,1.10,.62),.022,4200,bcol,'bbody')
 paw=lambda p:sm(E(p,(0,0,0),(.115,.10,.125)),E(p,(0,.05,-.16),(.085,.085,.15)),.10); sculpt(paw,(-.16,-.14,-.34),(.16,.2,.16),.014,700,lambda v,n:(np.tile(FURC*.94,(len(v),1)),np.tile([FUR/255,0,.8,0],(len(v),1))),'bpaw',lambda v:1)
 ear=lambda p:np.maximum(sm(E(p,(0,.27,0),(.165,.31,.075)),E(p,(0,.03,0),(.085,.09,.07)),.08),-E(p,(0,.27,.085),(.115,.235,.062)))

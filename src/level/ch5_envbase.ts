@@ -83,7 +83,7 @@ const GL_AMB = 'uniform vec3 uAmbS, uAmbG;\n';
 const TAP = [[0, 0], [1.3, .5], [-1.3, -.5], [.5, -1.3], [-.5, 1.3]];
 const SHADOW_PARS = () => THREE.ShaderChunk.shadowmap_pars_fragment.replace(/vogelDiskSample\( (\d), 5, phi \) \* radius/g, (_, i) => `vec2( ${TAP[+i][0].toFixed(2)}, ${TAP[+i][1].toFixed(2)} ) * texelSize.x`).replace(/return mix\( 1\.0, shadow, shadowIntensity \);/g, 'vec2 sE = min( shadowCoord.xy, 1. - shadowCoord.xy ); return mix( 1.0, shadow, shadowIntensity * smoothstep( 0., .07, min( sE.x, sE.y ) ) );');
 /** 远处的雾：晴天淡淡的紫蓝，起雾时整片都是雾的颜色 */
-const FOG5 = () => THREE.ShaderChunk.fog_fragment.replace(/mix\( fogColor, vec3\([^)]*\), (smoothstep\([^;]*\)) \);/, 'mix( fogColor, vec3( .62, .69, .84 ), $1 * (1. - uFogC.a) );').replace(/mix\( gl_FragColor\.rgb, vec3\([^)]*\), mistF \)/, 'mix( gl_FragColor.rgb, uFogC.rgb, mistF * .8 )');
+const FOG5 = () => THREE.ShaderChunk.fog_fragment.replace(/mix\( fogColor, vec3\([^)]*\), (smoothstep\([^;]*\)) \);/, 'mix( fogColor, vec3( .62, .69, .84 ), $1 * (1. - uFogC.a) );').replace(/mix\( gl_FragColor\.rgb, vec3\([^)]*\), mistF \)/, 'mix( gl_FragColor.rgb, uFogC.rgb, mistF * .8 )').replace(/#endif\s*$/, 'gl_FragColor.rgb += ( fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - .5 ) * .008 * fogFactor;\n#endif\n');
 const softEdge = (s: { fragmentShader: string }, k = 1) => { s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', k === 1 ? SHADOW_PARS() : SHADOW_PARS().replace(/shadowIntensity \* smoothstep/g, `shadowIntensity * ${k} * smoothstep`));  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uFogC;').replace('#include <fog_fragment>', FOG5()); };
 /** 环境光：天空色 / 地面反光色按朝向混合，再乘遮蔽；替掉 three 的半球光（那盏灯是给第一章配的） */
 const ambient = (ao: string, cs = 'vCS') => `#include <lights_fragment_end>
@@ -92,7 +92,7 @@ const ambient = (ao: string, cs = 'vCS') => `#include <lights_fragment_end>
 export class EnvWorld {
   group = new THREE.Group(); ready = false; info: Record<string, number> = {};
   private tex: THREE.Texture[] = []; private mats: THREE.Material[] = []; private geos: THREE.BufferGeometry[] = [];
-  private U = { uT: { value: 0 }, uAmbS: { value: new THREE.Color() }, uAmbG: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(-.6, .6, -.5).normalize() }, uSunC: { value: new THREE.Color() }, uDrop: { value: 0 }, uRaft: { value: new THREE.Vector4(0, 0, 0, 1) }, uRaftV: { value: 0 }, /** 雾：颜色和浓度，天空、远山一起淡进雾里 */ uFogC: { value: new THREE.Vector4(1, 1, 1, 0) }, uO: { value: new THREE.Vector2() }, uCamL: { value: new THREE.Vector3() } };
+  private U = { uT: { value: 0 }, uAmbS: { value: new THREE.Color() }, uAmbG: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(-.6, .6, -.5).normalize() }, uSunC: { value: new THREE.Color() }, uDrop: { value: 0 }, /** 灯：x、z、（空）、亮度 */ uLamp: { value: Array.from({ length: 7 }, () => new THREE.Vector4(9999, 9999, 0, 0)) }, uRaft: { value: new THREE.Vector4(0, 0, 0, 1) }, uRaftV: { value: 0 }, /** 雾：颜色和浓度，天空、远山一起淡进雾里 */ uFogC: { value: new THREE.Vector4(1, 1, 1, 0) }, uO: { value: new THREE.Vector2() }, uCamL: { value: new THREE.Vector3() } };
   /** sh = 排在最前面、要投影子的近处实例数；farA = 投影子的模型里 42 米外的实例先放这里，最后接到后面 */
   private pools = new Map<string, { im: THREE.InstancedMesh; n: number; cap: number; sh: number; farN: number; farA: Float32Array | null }>();
   private srcs: { lod: (typeof LOD)[string]; mat: Float32Array; pos: Float32Array; cells: { x: number; y: number; z: number; r: number; a: number; b: number }[] }[] = [];
@@ -129,12 +129,12 @@ export class EnvWorld {
     const V = new Float32Array(buf.slice(12 + h[0], 12 + h[0] + h[1])), I = new Uint16Array(buf.slice(12 + h[0] + h[1], 12 + h[0] + h[1] + h[2]));
     const m = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff }));
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, T, this.U); softEdge(s, .80);
+      Object.assign(s.uniforms, T, this.U); softEdge(s, .84); s.fragmentShader = s.fragmentShader.replace(/return mix\( 1\.0, shadow,/g, 'shadow = max( shadow, gDap ); return mix( 1.0, shadow,').replace('#include <common>', '#include <common>\nfloat gDap = 0.;');
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vP; uniform sampler2D tNao, tSplat, tTint, tD0, tD1, tRk; uniform float uT, uDrop; uniform vec3 uSun; ${GL_AMB}
 ${this.GRASS}${this.CLOUD}vec3 ramp(vec3 a, vec3 b, vec3 c, float t){ return t < .5 ? mix(a, b, t * 2.) : mix(b, c, t * 2. - 1.); }
-vec3 gN; float gAO, gCS; uniform sampler2D tPetal, tPet; ${this.sak.glB}`)
+uniform vec4 uLamp[7]; vec3 gN; float gAO, gCS; uniform sampler2D tPetal, tPet; ${this.sak.glB}`)
         .replace('#include <map_fragment>', `
   vec2 lp = vP.xz, uv = ${this.UV};
   vec3 nao = texture2D(tNao, uv).rgb; gN = vec3(nao.r * 2. - 1., 0., nao.g * 2. - 1.); gN.y = sqrt(max(1. - dot(gN.xz, gN.xz), .03)); gN = normalize(gN); gAO = mix(nao.b, max(nao.b, .80), smoothstep(.10, -.12, vP.y + ${this.WL} + uDrop)); // 水下不压死黑
@@ -153,7 +153,7 @@ vec3 gN; float gAO, gCS; uniform sampler2D tPetal, tPet; ${this.sak.glB}`)
   float st = smoothstep(.42, .70, 1. - mix(gG.y, gN.y, .85)), st2 = max(st, smoothstep(.12, .30, gSl)); float rk = texture2D(tD0, rp / 5.2).b, rk2 = texture2D(tD0, rp / 13.).b, mossS = 0.;
   if (st2 > 0.) { d0.r = mix(d0.r, SIDE(tD0, 3.1).r, st2); rk = mix(rk, SIDE(tD0, 6.5).b, st2); rk2 = mix(rk2, SIDE(tD0, 15.).b, st2); mossS = SIDE(tD1, 11.).g; }
   // 高度混合：石子先从土里露出来，草从路边一簇簇盖上去
-  float wR = smoothstep(.34, .66, sp.g + (rk - .62) * .55), wP = smoothstep(.32, .68, sp.r + (.45 - g) * .55 + (mac2 - .5) * .25), wS = smoothstep(.30, .70, sp.b + (pe - .42) * .45);
+  float wR = smoothstep(.34, .66, sp.g + (rk - .62) * .55), wP = smoothstep(.43, .57, sp.r + (.45 - g) * .62 + (mac2 - .5) * .30), wS = smoothstep(.30, .70, sp.b + (pe - .42) * .45);
   vec3 cg = grassCol(tin, mac, mac2, .47 + (g - .5) * .60) * mix(.66, 1., smoothstep(5., 34., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
   vec3 cs = ramp(${this.look.soil.map(v3).join(', ')}, clamp(so * 1.1 + (mac - .5) * .3 - .08, 0., 1.));
   pe = mix(.50, pe, .62); vec3 cb = ramp(${this.look.gravel.map(v3).join(', ')}, clamp(pe * 1.05 + (mac2 - .5) * .22, 0., 1.));
@@ -165,7 +165,8 @@ vec3 gN; float gAO, gCS; uniform sampler2D tPetal, tPet; ${this.sak.glB}`)
   cr *= mix(vec3(1.), mix(vec3(.70, .76, .98), vec3(1.16, 1.06, .90), smoothstep(-.10, .62, dot(rN, uSun)) * .75 + .25 * smoothstep(.0, .7, rN.y)), st); 
   ${this.cfg.earth ? `{ float ea = ${this.cfg.earth}; if (ea > 0.) { float e1 = SIDE(tD0, 2.6).g, e2 = SIDE(tD1, 1.9).r; vec3 er = mix(vec3(.175, .115, .062), vec3(.40, .250, .135), smoothstep(.25, .85, e1 * .7 + (mac - .5) * .3 + .14)); er = mix(er, vec3(.40, .36, .28), smoothstep(.62, .74, e2) * .55); er *= mix(.92, 1.10, smoothstep(.0, .55, dot(gN, uSun))); er = mix(er, cg * 1.05, smoothstep(.30, .58, mossS + (d0.r - .45) * .6 + (gN.y - .55) * .9)); cr = mix(cr, er, ea); rN = mix(rN, gN, ea); } }` : ''}
   float nyL = mix(ny0, gG.y, .18), led = smoothstep(.62, .9, nyL + (mac2 - .5) * .5) * .75 * (1. - st) + st * max(smoothstep(.52, .66, nyL + (d0.r - .45) * .34 + (mossS - .5) * .22), smoothstep(.62, .74, mossS + (d0.r - .45) * .55) * smoothstep(.34, .60, nyL) * smoothstep(.1, .9, vP.y) * .62); ${this.cfg.turf ? `led += ${this.cfg.turf} * smoothstep(.36, .56, mossS * .6 + d0.r * .5) * .9; ` : ''}cr = mix(cr, cg * mix(.85, .78, st), clamp(led, 0., 1.)); gN = normalize(mix(rN, gN, led));
-  vec3 c = mix(cg, cs, wP); c = mix(c, cb, wS * (1. - wP * .35)); c = mix(c, cr, max(wR, st));
+  { float gr5 = (1. - wP) * (1. - st) * step(.0, vP.y + .2); vec2 e5 = vec2(.9, 0.), q5 = lp / 13.; float u0 = texture2D(tD1, q5).g, ux = texture2D(tD1, q5 + e5.xy / 13.).g - u0, uz = texture2D(tD1, q5 + e5.yx / 13.).g - u0; gN = normalize(gN - vec3(ux, 0., uz) * 2.6 * gr5); cg *= mix(.88, 1.10, smoothstep(.30, .70, u0)); }
+  float lip5 = smoothstep(.02, .30, wP) * smoothstep(.62, .34, wP); vec3 c = mix(cg, cs, wP) * (1. - .30 * lip5); c = mix(c, cb, wS * (1. - wP * .35)); gDap = texture2D(tPet, uv).r * bloomAt(lp) * smoothstep(.565, .625, texture2D(tD1, lp / 4.1 + vec2(sin(uT * .35), cos(uT * .29)) * .012).g * .6 + texture2D(tD1, rp / 1.9 + vec2(cos(uT * .31), sin(uT * .4)) * .02).g * .4) * .85; c = mix(c, cr, max(wR, st));
   c *= mix(vec3(.44, .52, .40), vec3(1.), smoothstep(.22, .86, gAO)); // 东西脚下、树根：压暗偏深绿，不只减环境光
 ${this.sak.sand(0, -1)}${this.sak.ground(this.cfg.level, 'uv')}  // 水边湿一圈；水下整体压暗偏青，加晃动的光纹
   float wy = vP.y + ${this.WL} + uDrop; float wet = smoothstep(max(.15, .24 + (mac2 - .5) * .30), .10, wy) * step(vP.y, 2.); c *= mix(vec3(1.), vec3(.44, .47, .48), wet); { float fl = (1. - smoothstep(.012, .040 + .03 * pe, wy - .012 * sin(uT * 1.3 + lp.x * 1.7 + lp.y))) * step(-.05, wy) * smoothstep(.18, .5, max(gSl, st)) * smoothstep(.16, .40, 1. - gG.y); c = mix(c, vec3(.78, .86, .86), fl * smoothstep(.40, .55, pe) * .6); }
@@ -173,7 +174,8 @@ ${this.sak.sand(0, -1)}${this.sak.ground(this.cfg.level, 'uv')}  // 水边湿一
   if (wy < 0. && vP.y < .0) { float ca = min(textureGrad(tD1, cuv, cg1, cg2).b, textureGrad(tD1, rp / 5. - vec2(uT * .017, uT * .011), cg1, cg2).b); c = c * mix(vec3(1.05, 1.1, 1.), vec3(.35, .62, .60), smoothstep(0., -1.6, wy)); c += c * smoothstep(.40, .52, ca) * .85 * smoothstep(-2., -.1, wy); }
   diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(gN, 0.)).xyz); vec3 nonPerturbedNormal = normal;')
-        .replace('#include <lights_fragment_end>', ambient('gAO', 'gCS'));
+        .replace('#include <lights_fragment_end>', ambient('gAO', 'gCS') + `
+  for (int i = 0; i < 7; i++) { vec2 d6 = vP.xz - uLamp[i].xy; reflectedLight.indirectDiffuse += (diffuseColor.rgb + .03) * vec3(1.0, .60, .24) * uLamp[i].w * 1.5 * exp(-dot(d6, d6) / 3.6); }`);
     };
     // 小块按 56 米一格并成大块，少画很多次
     const G5 = new Map<string, number[][]>(); for (const c of J.chunks) { const x = V[c[0] * 3], z = V[c[0] * 3 + 2], k = Math.floor((x - this.cfg.map.x0) / 56) + '_' + Math.floor((z - this.cfg.map.z0) / 56); (G5.get(k) ?? G5.set(k, []).get(k)!).push(c); }
@@ -259,7 +261,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH, vCS; varying vec3 vWP; ${GL_AMB} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', `#include <map_fragment>
   bool isFl = vC.a > .9 && vMapUv.x < .25 && vMapUv.y > .75; // 花头：不透光、压一点，白花不再糊成光团
-  { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= 1. + mip * .28; float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5) diffuseColor.a *= smoothstep(16., 7., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
+  { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= 1. + mip * .28; float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5) diffuseColor.a *= smoothstep(9., 4., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
     if (vC.a > .5) { if (vC.a > .9) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .5, .17))) * vec3(1.05, 1.02, .90), diffuseColor.rgb, .72); diffuseColor.rgb *= vC.a > .9 ? mix(vec3(.70, .90, .76), vec3(1.02, 1.0, .74), vH) * (.90 + .20 * vC.b) : vec3(1.04, .94, 1.0) * (.94 + .12 * vC.b);
       float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.70, .68, .64) : mix(vec3(.86, 1.02, .92), vec3(1.72, 1.40, .92), smoothstep(-.35, .85, cy)) : mix(vec3(.80, .62, .82), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); } } 
   if (vC.a > .9) { float lu = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, lu * vec3(.96, 1.06, .92), .26 * smoothstep(16., 55., length(vViewPosition))); } // 一团一团的：顶上黄绿发亮、底下深绿`)
@@ -275,7 +277,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
       // 颜色在顶点算好（按草的位置取一次地面色），片元不再采样
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vGC; varying float vGA; uniform sampler2D tTint, tNao; ${this.GRASS}`).replace('#include <project_vertex>', `#include <project_vertex>
   { vec2 lp = instanceMatrix[3].xz, uv = ${this.UV}; vec3 tin = textureLod(tTint, uv, 0.).rgb * 2.; float mac = textureLod(tD1, lp / 47., 2.).g, mac2 = textureLod(tD1, (mat2(.8, .6, -.6, .8) * lp) / 17., 2.).g; vGA = textureLod(tNao, uv, 0.).b;
-    float t = vC.a; vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.46, 1.08 + vG * .30, smoothstep(.05, 1., t)) * (.92 + .16 * vH) * mix(vec3(.46, .56, .42), vec3(1.), smoothstep(.22, .86, vGA)); }`);
+    float t = vC.a; vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.60, .98 + vG * .26, smoothstep(.05, 1., t)) * (.92 + .16 * vH) * mix(vec3(.46, .56, .42), vec3(1.), smoothstep(.22, .86, vGA)); }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying vec3 vGC; varying float vGA, vCS; ${GL_AMB} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', 'diffuseColor.rgb = clamp(vGC, 0., .9); // 侧对镜头的草叶只有一丝宽，颜色会被外推到几百倍，泛光后变成一个大光球')
         .replace('#include <normal_fragment_begin>', flatN)
@@ -486,8 +488,8 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(${v3(t
   // 高空薄云 + 一圈手绘积云（贴图：R 受光，G 厚度），慢慢往下风漂
   vec2 p = d.xz / (y + .22); float ci = 0.; for (int k = 0; k < 4; k++) { vec2 o = vec2(float(k & 1) - .5, float(k >> 1) - .5) * .0032; ci += texture2D(tD1, p * .10 + uT * .0004 + o, 2.).g * .15 + texture2D(tD1, p * vec2(.31, .16) + .4 + o, 1.).g * .10; } c = mix(c, vec3(.86, .92, .96), smoothstep(.50, .74, ci) * smoothstep(.12, .4, y) * .30);
   float az = atan(d.z, d.x) / 6.2831853, el = asin(clamp(d.y, -1., 1.)) / 1.0472; vec2 gx = dFdx(d.xz), gy = dFdy(d.xz); vec4 cl = textureGrad(tCloud, vec2(az + uT * .00012, 1. - el), gx * .16, gy * .16) * step(0., el);
-  float lt = cl.r; vec3 cc = mix(${v3(this.look.cloud[0])}, ${v3(this.look.cloud[1])}, smoothstep(${this.cfg.far2 ? '.34, .84' : '.36, .93'}, lt)); cc += uSunC * pow(sd, 6.) * .10; cc = mix(cc, ${v3([this.look.sky[0][0], this.look.sky[0][1] - .02, this.look.sky[0][2]])}, .50 * smoothstep(.16, .0, y)); c = mix(c, cc, cl.g * ${f1(.96 * this.look.cloudAmount)});
-  c = mix(c, uFogC.rgb * (1. + .10 * smoothstep(.2, .9, y)), uFogC.a * (1. - .35 * smoothstep(.25, 1., y))); gl_FragColor = vec4(c, 1.);
+  cl.g = smoothstep(.30, .92, cl.g); float lt = cl.r; vec3 cc = mix(${v3(this.look.cloud[0])}, ${v3(this.look.cloud[1])}, smoothstep(${this.cfg.far2 ? '.34, .84' : '.36, .93'}, lt)); cc += uSunC * pow(sd, 6.) * .10; cc = mix(cc, ${v3([this.look.sky[0][0], this.look.sky[0][1] - .02, this.look.sky[0][2]])}, .50 * smoothstep(.16, .0, y)); c = mix(c, cc, cl.g * ${f1(.96 * this.look.cloudAmount)});
+  c = mix(c, uFogC.rgb * (1. + .10 * smoothstep(.2, .9, y)), uFogC.a * (1. - .35 * smoothstep(.25, 1., y))); c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) * .008; gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }` }));
@@ -531,7 +533,7 @@ void main(){ float k = vHh.y, az = atan(vP.z, vP.x) / 6.2831853; vec3 n = normal
       for (const [n, L] of kinds) { const g2 = this.geoMap.get(n); if (!g2 || !L.length) continue; const im = new THREE.InstancedMesh(g2, hw, L.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), cc = new THREE.Color(); L.forEach(([x, y, z, r, i], j) => { const a = rnd(i, 91), sc = n === 'bushB' ? 1.6 + a * 2.6 : n === 'pineH' ? .55 + a * a * 1.05 : .55 + a * .75; cc.setRGB(.72 + .34 * rnd(i, 92), .84 + .26 * rnd(i, 93), .70 + .26 * rnd(i, 94)); im.setColorAt(j, cc); im.setMatrixAt(j, m4.compose(new THREE.Vector3(x, y - (n === 'bushB' ? .3 : 0), z), q.setFromAxisAngle(up, r * 6.28), new THREE.Vector3(sc * 1.12, sc, sc * 1.12))); }); im.frustumCulled = false; im.name = this.pre + 'hillwood_' + n; this.group.add(im); this.steps.push(im); this.info['hillwood_' + n] = L.length; }
       // 远山全景：贴在一个大圆筒上，按仰角取图
       const R = 330, Y0 = 4, e0 = -1.2 * Math.PI / 180, eb = -12 * Math.PI / 180, e1 = 25 * Math.PI / 180, bg = new THREE.CylinderGeometry(R, R, 1, 48, 1, true); this.geos.push(bg); const bm = this.mk(new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, uniforms: { tHl: T.tHl, uFogC: this.U.uFogC } as Record<string, THREE.IUniform>, vertexShader: `varying vec3 vB; void main(){ vB = vec3(position.x, mix(${f1(Math.tan(eb) * R)}, ${f1(Math.tan(e1) * R)}, position.y + .5), position.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(vB, 1.); }`,
-        fragmentShader: `varying vec3 vB; uniform sampler2D tHl; uniform vec4 uFogC; void main(){ vec2 d = vB.xz; float v = min(.992, 1. - (atan(vB.y, length(d)) - (${f1(e0)})) / ${f1(e1 - e0)}); vec2 gx = dFdx(d) / ${f1(R * 6.2831853)}, gy = dFdy(d) / ${f1(R * 6.2831853)}; float u = atan(d.y, d.x) / 6.2831853; vec4 c = textureGrad(tHl, vec2(u, v), vec2(length(gx), dFdx(v)), vec2(length(gy), dFdy(v))); if (c.a < .01) discard; gl_FragColor = vec4(mix(c.rgb, uFogC.rgb, uFogC.a), c.a);
+        fragmentShader: `varying vec3 vB; uniform sampler2D tHl; uniform vec4 uFogC; void main(){ vec2 d = vB.xz; float v = min(.992, 1. - (atan(vB.y, length(d)) - (${f1(e0)})) / ${f1(e1 - e0)}); vec2 gx = dFdx(d) / ${f1(R * 6.2831853)}, gy = dFdy(d) / ${f1(R * 6.2831853)}; float u = atan(d.y, d.x) / 6.2831853; vec4 c = textureGrad(tHl, vec2(u, v), vec2(length(gx), dFdx(v)), vec2(length(gy), dFdy(v))); if (c.a < .01) discard; float lw = smoothstep(.0, -.5, (atan(vB.y, length(d)) - (${f1(e0)})) * 57.3 - .6); c = mix(c, vec4(.40, .52, .42, 1.), lw); gl_FragColor = vec4(mix(c.rgb, uFogC.rgb, uFogC.a), c.a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }` })); const bo = new THREE.Mesh(bg, bm); bo.name = this.pre + 'hills_far'; bo.position.set(hc.x, Y0, hc.z); bo.frustumCulled = false; bo.renderOrder = -1; this.group.add(bo);
@@ -592,6 +594,7 @@ void main(){ vU = uv; vec3 p; float t = uT + aK.y; if (aK.x < .5) { float fl = s
   prop(name: string, kind: 'leaf' | 'rock' | 'wood' = 'leaf') { const g = this.geoMap.get(name), m = kind === 'leaf' ? this.leafMat : kind === 'wood' ? this.woodMat : this.rockMat; if (!g || !m) return null; const im = new THREE.InstancedMesh(g, m, 1); im.setMatrixAt(0, new THREE.Matrix4()); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = this.pre + 'prop_' + name; this.steps.push(im); return im; }
   private steps: THREE.InstancedMesh[] = []; private geoMap = new Map<string, THREE.BufferGeometry>();
 
+  setLamp(i: number, x: number, z: number, k: number) { this.U.uLamp.value[i].set(x, z, 0, k); }
   setFog(c: THREE.Color, k: number) { this.U.uFogC.value.set(c.r, c.g, c.b, k); }
   update(dt: number, sunDir: THREE.Vector3 | null, waterY: number) {
     if (!this.ready) return; const u = this.U; u.uT.value += dt; u.uDrop.value = this.cfg.level - waterY; if (sunDir) u.uSun.value.copy(sunDir).normalize();

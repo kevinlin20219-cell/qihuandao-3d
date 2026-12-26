@@ -10,8 +10,11 @@ import { petalGeo } from './ch5_petals';
 import { Mirror } from './ch5_mirror';
 
 /** 太阳：从左后方照过来，人的脸亮、花瓣边上透光 */
-const SUN5: [number, number, number] = [-21, 26, 10], SUN = new THREE.Vector3(...SUN5).normalize();
+const SUN5: [number, number, number] = [-25, 23, 9], SUN = new THREE.Vector3(...SUN5).normalize();
 const ONE = new THREE.Vector3(1, 1, 1);
+const beamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
+  vertexShader: 'varying vec3 vN, vV, vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = position; vN = normalize(mat3(modelMatrix) * vec3(normal.xy, 0.)); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `varying vec3 vN, vV, vP; uniform float uT; void main() { float f = pow(abs(dot(normalize(vN), normalize(vV))), 2.6), a = atan(vP.y, vP.x); float d = fract(sin(dot(floor(vec2(vP.z * 60. - uT * 1.2, a * 5.)), vec2(12.9898, 78.233))) * 43758.5); float k = f * (.20 + .5 * smoothstep(.965, 1., d)) * smoothstep(0., .08, vP.z) * smoothstep(1., .92, vP.z); gl_FragColor = vec4(vec3(1.0, .82, .42) * k, k); }` });
 export class Ch5Art {
   static start(P: Ch5Play): Ch5Art | null {
     const q = new URLSearchParams(location.search), base = q.get('ch5art') ?? (window as any).__DEFAULT_MODELS?.ch5art; if (!base || base === '0' || q.has('gray')) return null;
@@ -42,15 +45,15 @@ export class Ch5Art {
   private look() {
     const q = (window as any).__qhd, sc = q.scene as THREE.Scene, r = q.renderer as THREE.WebGLRenderer, un = this.un, L = this.P.look5;
     const so = q.sunOff, ex = r.toneMappingExposure; q.sunOff = SUN5.slice(); r.toneMappingExposure = 1.06; un.push(() => { (window as any).__qhd.sunOff = so; r.toneMappingExposure = ex; });
-    L.sky.setRGB(.76, .78, .86); L.mistC.setRGB(.80, .77, .82); L.clear = [34, 300];
+    L.sky.setRGB(.76, .78, .86); L.mistC.setRGB(.81, .765, .815); L.clear = [60, 430];
     for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.15; b.strength = .22; un.push(() => { b.threshold = a; b.strength = c; }); }
-    for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: any }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; const k = ['uFx', 'sat', 'uContrast', 'uVig'].filter((n) => u[n]).map((n) => [n, u[n].value] as const), a = u.warmDark.value.clone(), b = u.gold.value.clone(); if (u.uFx) u.uFx.value = 1; u.sat.value = 1.0; u.uContrast.value = 1.03; u.uVig.value = .88; u.warmDark.value.set(.002, -.004, .010); u.gold.value.set(1.02, 1.005, .985); un.push(() => { for (const [n, v] of k) u[n].value = v; u.warmDark.value.copy(a); u.gold.value.copy(b); }); }
+    for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: any }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; const k = ['uFx', 'sat', 'uContrast', 'uVig'].filter((n) => u[n]).map((n) => [n, u[n].value] as const), a = u.warmDark.value.clone(), b = u.gold.value.clone(); if (u.uFx) u.uFx.value = 1; u.sat.value = 1.06; u.uContrast.value = 1.03; u.uVig.value = .88; u.warmDark.value.set(.002, -.004, .010); u.gold.value.set(1.02, 1.005, .985); un.push(() => { for (const [n, v] of k) u[n].value = v; u.warmDark.value.copy(a); u.gold.value.copy(b); }); }
     (window as any).__qhdMsaa = true; un.push(() => { (window as any).__qhdMsaa = false; });
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight; if (!(l as unknown as THREE.Light).isLight) return; const c0 = l.color.clone(), k0 = l.intensity; un.push(() => { l.color.copy(c0); l.intensity = k0; });
       if (h.isHemisphereLight) { const g0 = h.groundColor.clone(); h.color.setHex(0xe8ecfa); h.groundColor.setHex(0xb09a94); h.intensity = 1.15; un.push(() => h.groundColor.copy(g0)); }
-      else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 1.9; l.color.setHex(0xffeccb); l.intensity = 2.9; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });
+      else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 1.9; l.color.setHex(0xffe1ae); l.intensity = 3.15; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });
   }
-  private track: { k: KitMat; f: () => number }[] = []; private furs: { b: Beast; body: THREE.InstancedMesh; ear: THREE.InstancedMesh; hand: THREE.InstancedMesh; F: KitMat; E: KitMat; paws: THREE.Mesh[]; eye: THREE.Mesh }[] = [];
+  private track: { k: KitMat; f: () => number }[] = []; private furs: { b: Beast; body: THREE.InstancedMesh; ear: THREE.InstancedMesh; hand: THREE.InstancedMesh; F: KitMat; E: KitMat; H: KitMat; paws: THREE.Mesh[]; eye: THREE.Mesh }[] = [];
   /** 灰盒换成正式模型：灰盒零件变透明，正式模型挂在原来的位置上，跟着原来的动作走 */
   private dress() {
     const P = this.P, sh = P.sh, R = P.root, K = this.world!.kit!, H = this.own(new THREE.MeshBasicMaterial({ visible: false })); sh.art = true; sh.rate = .30;
@@ -60,45 +63,52 @@ export class Ch5Art {
     const ids = new Set(['ch5_land', 'ch5_ground', 'ch5_trunks', 'ch5_crowns', 'ch5_big_trunk', 'ch5_weeping', 'ch5_stills', 'ch5_baked']); R.traverse((o) => { if (ids.has(o.name) && o.parent?.name !== 'ch5_ball') hide(o); });
     for (const n of ['path', 'mist', 'glade', 'lake', 'tree']) put('st_' + n);
     // 风铃、小灯
-    const any = (x: unknown) => x as Record<string, any>; for (const b of any(P.bells).g as { all: THREE.Group; swing: THREE.Group; lamp: THREE.MeshStandardMaterial }[]) { const l = b.all.children.find((o) => (o as THREE.Mesh).material === b.lamp)!; off(b.swing); put('furin', b.swing); const g = put('furinG', b.swing, this.glass ??= K.mat({ glass: true }), false); if (g) g.renderOrder = 9; const k = lit(WARM, b.lamp); hide(l); put('bpaper', l, k); }
+    const any = (x: unknown) => x as Record<string, any>; for (const b of any(P.bells).g as { all: THREE.Group; swing: THREE.Group; lamp: THREE.MeshStandardMaterial }[]) { const l = b.all.children.find((o) => (o as THREE.Mesh).material === b.lamp)!; off(b.swing); put('furin', b.swing); const g = put('furinG', b.swing, this.glass ??= K.mat({ glass: true }), false); if (g) g.renderOrder = 9; const k = lit(WARM, b.lamp); this.lampAt.push({ x: b.all.position.x, z: b.all.position.z, f: () => b.lamp.emissiveIntensity * .5 }); hide(l); put('bpaper', l, k); }
     (any(P.gate).leaf as THREE.Group[]).forEach((g, i) => put(i ? 'gleafR' : 'gleafL', g));
     // 三根音管、青苔路、掉在地上的竹管
     { const Q = any(P.pipes); ['leaf', 'moon', 'star'].forEach((id, i) => { const q = Q.pipe[id], k = lit(BAM, q.m, .6); q.g.children.forEach((c: THREE.Object3D) => { if (c !== q.lid) hide(c); }); put('pipe' + i, q.g, k); if (q.lid) { hide(q.lid); put('lidleaf', q.lid); } }); off(Q.moss); const m = K.mat(); m.glow.set(.35, .6, .12, .16); put('mossrow', Q.moss, m, false); put('pipeG', Q.ground); }
     // 石琴
     { const g = P.harp.g, M = any(P.harp).m as THREE.MeshStandardMaterial[]; put('hstand', g); M.forEach((m, i) => { const o = g.children.find((c) => (c as THREE.Mesh).material === m)!; const k = lit([m.emissive.r, m.emissive.g, m.emissive.b], m, .9); hide(o); put('hst' + i, o, k); }); }
     // 湖上的灯、镜子、镜片、树根桥、漂着的花瓣
-    { const Q = any(P.path); (Q.lamps as { m: THREE.MeshStandardMaterial; lid: THREE.Mesh | null }[]).forEach((l, i) => { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === l.m) o = c as THREE.Mesh; }); if (!o) return; const g = (o as THREE.Mesh).parent!; hide(o); const p = put('lpaper', g, lit(WARM, l.m)); if (p) p.rotation.y = .2 * i; if (l.lid) { hide(l.lid); for (let q = 0; q < 3; q++) { const b = this.world!.prop('bushA'); if (b) { b.scale.setScalar(.42); b.position.set((q - 1) * .13, -.34 + (q % 2) * .16, (q % 2) * .1); b.rotation.y = q * 2; l.lid.add(b); } } } });
+    { const Q = any(P.path); (Q.lamps as { m: THREE.MeshStandardMaterial; lid: THREE.Mesh | null }[]).forEach((l, i) => { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === l.m) o = c as THREE.Mesh; }); if (!o) return; const g = (o as THREE.Mesh).parent!; hide(o); this.lampAt.push({ x: g.position.x, z: g.position.z, f: () => l.m.emissiveIntensity * .7 }); const p = put('lpaper', g, lit(WARM, l.m)); if (p) p.rotation.y = .2 * i; if (l.lid) { hide(l.lid); for (let q = 0; q < 3; q++) { const b = this.world!.prop('bushA'); if (b) { b.scale.setScalar(.42); b.position.set((q - 1) * .13, -.34 + (q % 2) * .16, (q % 2) * .1); b.rotation.y = q * 2; l.lid.add(b); } } } });
       const head = R.getObjectByName('head'); if (head) put('mhead', head); (Q.glass as THREE.Mesh[]).forEach((g, i) => { hide(g); const o = put('mgl' + i, g, undefined, false); if (o) o.position.copy(g.position).negate(); }); (Q.shards as THREE.Mesh[]).forEach((g, i) => { const k = K.mat(); k.glow.set(1, 1, 1, .35); hide(g); const o = put('shard' + i, g, k, false); if (o) o.scale.set(1 / 1.2, 1 / .35, 1 / .8); });
-      sh.roots.forEach((g, k) => { off(g); put('rb' + k, g); }); const pg = this.own(petalGeo(.17)); sh.lakeP.geometry = pg; }
+      for (const b of [Q.beamA, Q.beamB] as THREE.Mesh[]) { b.material = this.beam ??= this.own(beamMat()); b.renderOrder = 11; b.geometry.scale(2.1, 2.1, 1); }
+      sh.roots.forEach((g, k) => { off(g); put('rb' + k, g); }); const pg = this.own(petalGeo(.085)); sh.lakeP.geometry = pg; }
     // 小鼓、巨树下的音管、刻字石、花铃、小苗、树枝桥
     { const Q = any(P.isle); put('kdrum', P.isle.drum); hide(Q.skin); const k = put('kskin', Q.skin); if (k) k.scale.set(1, 1, 1); }
     { const Q = any(P.tree); (Q.pm as THREE.MeshStandardMaterial[]).forEach((m, i) => { const g = Q.pipes[i] as THREE.Group, k = lit(BAM, m, .6); off(g); put(i ? 'bpipeR' : 'bpipeL', g, k); }); { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === Q.stoneM) o = c as THREE.Mesh; }); if (o) { const k = lit([1, .74, .28], Q.stoneM, 2.4); hide(o); put('nstone', o, k); } } off(Q.chime); { const k = K.mat(); k.glow.set(1, .5, .68, .30); put('hchime', Q.chime, k)?.scale.setScalar(1.5); } { const t = Q.sprout.getObjectByName('third') as THREE.Mesh; off(Q.sprout); put('spot', Q.sprout); const l = put('sleaf', t); if (l) { l.scale.set(1 / 1.2, 1 / .35, 1 / .7); } } }
     off(sh.exitG); put('exitbr', sh.exitG);
     // 鼓肚兽：一层层的绒毛；睡着时眼睛是两道弯弯的线；耳朵越听越红
     for (const b of P.beasts) { const B = any(b), body = B.body as THREE.Group, big = b.size > 1.2, F = K.mat({ fur: 1 }), E = K.mat({ fur: 1 }), H2 = K.mat({ fur: 2 }); E.glow.set(.62, .10, .05, 0); if (big) for (const k of [F, E, H2]) k.mul.setRGB(.80, .72, .70); off(body);
-      const m = K.fur('bbody', F)!, e = K.fur('bear', E)!, h = K.fur('bpaw', H2, 9, true)!; body.add(m, h); B.earG.add(e); this.furs.push({ b, body: m, ear: e, hand: h, F, E, paws: B.paws, eye: B.eyes[0] }); }
+      const m = K.fur('bbody', F)!, e = K.fur('bear', E)!, h = K.fur('bpaw', H2, 9, true)!; body.add(m, h); B.earG.add(e); this.furs.push({ b, body: m, ear: e, hand: h, F, E, H: H2, paws: B.paws, eye: B.eyes[0] }); }
     this.blobs();
   }
-  private m4 = new THREE.Matrix4(); private q4 = new THREE.Quaternion(); private e4 = new THREE.Euler(); private mir: Mirror | null = null; private glass: KitMat | null = null; private foot: THREE.InstancedMesh | null = null;
+  private beam: THREE.ShaderMaterial | null = null; private m4 = new THREE.Matrix4(); private q4 = new THREE.Quaternion(); private e4 = new THREE.Euler(); private lampAt: { x: number; z: number; f: () => number }[] = []; private mir: Mirror | null = null; private glass: KitMat | null = null; private foot: THREE.InstancedMesh | null = null;
   /** 每个人、小兽和足球脚下一小团影子：站在树荫里也看得出踩在地上 */
   private blobs() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(24,14,18,.80)'); g.addColorStop(.35, 'rgba(24,14,18,.55)'); g.addColorStop(.7, 'rgba(26,16,20,.16)'); g.addColorStop(1, 'rgba(28,18,22,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-    const geo = this.own(new THREE.PlaneGeometry(1, 1)); geo.rotateX(-Math.PI / 2); const m = this.foot = new THREE.InstancedMesh(geo, this.own(new THREE.MeshBasicMaterial({ map: this.own(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 20); m.frustumCulled = false; m.renderOrder = 6; m.name = 'ch5_blobs'; this.P.root.add(m); this.own(m);
+    const geo = this.own(new THREE.PlaneGeometry(1, 1)); geo.rotateX(-Math.PI / 2); const m = this.foot = new THREE.InstancedMesh(geo, this.own(new THREE.MeshBasicMaterial({ map: this.own(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 60); m.frustumCulled = false; m.renderOrder = 6; m.name = 'ch5_blobs'; this.P.root.add(m); this.own(m);
+  }
+  private feet = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
+  /** 每只鞋底下一小块实影：鞋踩在哪影子就在哪，抬脚时变小 */
+  private shoes(a: { model?: THREE.Object3D | null; yaw: number; def: { height: number } }, put: (x: number, y: number, z: number, r: number) => void) {
+    const m = a.model, O = this.P.O; if (!m) return; let f = this.feet.get(m); if (!f) { const F: THREE.Object3D[] = f = []; m.traverse((o) => { if ((o as THREE.Bone).isBone && /(Left|Right)Foot$/.test(o.name)) F.push(o); }); this.feet.set(m, f); }
+    for (const b of f) { const e = b.matrixWorld.elements, h = a.def.height, x = e[12] - O.x + Math.sin(a.yaw) * h * .045, z = e[14] - O.z + Math.cos(a.yaw) * h * .045, y = floorY(x, z), up = Math.max(0, e[13] - y - h * .075), r = h * .20 * Math.max(0, 1 - up * 6); if (r > .02) for (let k = 0; k < 2; k++) put(x, y, z, r * (k ? .72 : 1)); }
   }
   private tickBlobs() {
-    const m = this.foot; if (!m) return; const P = this.P, O = P.O, M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { if (i >= 20) return; const f = floorY(x, z), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .85 * (1 + h * .5)); M.setPosition(x, f + .03, z); if (h > 1.6 || h < -.12) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
-    for (const a of Object.values(P.g.actors)) if (a.root.visible) put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .72); for (const b of P.beasts) put(b.at[0], b.g.position.y, b.at[1], 1.5 * b.size); { const q = P.ball.pos; put(q.x, q.y - .17, q.z, .46); } m.count = i; m.instanceMatrix.needsUpdate = true;
+    const m = this.foot; if (!m) return; const P = this.P, O = P.O, M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { if (i >= 60) return; const f = floorY(x, z), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .85 * (1 + h * .5)); M.setPosition(x, f + .03, z); if (h > 1.6 || h < -.12) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
+    for (const a of Object.values(P.g.actors)) if (a.root.visible) { put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .66); this.shoes(a, put); } for (const b of P.beasts) put(b.at[0], b.g.position.y, b.at[1], 1.5 * b.size); { const q = P.ball.pos; put(q.x, q.y - .17, q.z, .46); } m.count = i; m.instanceMatrix.needsUpdate = true;
   }
   update(dt: number, _t: number) {
     const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05));
-    w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, -.28);
+    w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, -.28); if (this.beam) this.beam.uniforms.uT.value = _t;
     for (const x of this.track) x.k.glow.w = x.f(); const c = (q.camera as THREE.Camera).position, M = this.m4, Q = this.q4, E = this.e4;
     for (const x of this.furs) {
-      const d = Math.hypot(c.x - P.O.x - x.b.at[0], c.z - x.b.at[1]) / x.b.size, n = w.lite ? 3 : d < 7 ? 9 : d < 13 ? 6 : d < 24 ? 3 : 1; x.body.count = x.ear.count = n; x.hand.count = n * 2; x.ear.castShadow = x.hand.castShadow = d < 12;
+      const d = Math.hypot(c.x - P.O.x - x.b.at[0], c.z - x.b.at[1]) / x.b.size, n = w.lite ? 3 : d < 8 ? 9 : d < 16 ? 7 : d < 30 ? 4 : 1; x.F.lay.value = x.E.lay.value = x.H.lay.value = n; x.body.count = x.ear.count = n; x.hand.count = n * 2; x.ear.castShadow = x.hand.castShadow = d < 12;
       x.E.glow.w = x.b.mode === 'sleep' ? Math.min(1, x.b.ear) : 0; x.F.glow.w = x.eye.scale.y < .5 ? 1 : 0;
       x.paws.forEach((p, i) => { M.compose(p.position, Q.setFromEuler(E.set(-.25, i ? .45 : -.45, 0)), ONE); for (let k = 0; k < n; k++) x.hand.setMatrixAt(k * 2 + i, M); }); x.hand.instanceMatrix.needsUpdate = true;
     }
-    this.tickBlobs();
+    this.lampAt.forEach((l, i) => w.setLamp(i, l.x, l.z, l.f())); this.tickBlobs();
   }
   dispose() { this.dead = true; if (this.veil) { clearTimeout(this.veilT); this.veil.remove(); this.veil = null; } for (const f of this.un.reverse()) f(); this.un = []; this.mir?.dispose(); this.mir = null; if (this.world?.ready) this.world.dispose(); this.world = null; for (const r of this.res) r.dispose(); this.res = []; }
 }

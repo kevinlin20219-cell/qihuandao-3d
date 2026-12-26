@@ -24,7 +24,7 @@ export class Petals {
   count = 0;
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private E = new THREE.Euler(); private V = new THREE.Vector3(); private S = new THREE.Vector3(); private C = new THREE.Color();
   constructor(private P: Ch5Play) {
-    const g = petalGeo(0.095).rotateX(Math.PI / 2), m = P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false })), m2 = P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); P.track(g); g.scale(1, 0.7, 1);
+    const g = petalGeo(0.062).rotateX(Math.PI / 2), m = P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false })), m2 = P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); P.track(g); g.scale(1, 0.7, 1);
     const mk = (n: number, mt: THREE.Material, name: string) => { const o = new THREE.InstancedMesh(g, mt, n); o.name = name; o.frustumCulled = false; o.count = 0; P.root.add(o); return o; };
     this.ringM = mk(RN, m, 'ch5_rings'); this.waveM = mk(WN, m, 'ch5_waves'); this.fallM = mk(FN, m2, 'ch5_fall');
     for (let i = 0; i < FN; i++) { this.seed.push([(rnd(i) - 0.5) * 30, rnd(i + 400) * 9, (rnd(i + 800) - 0.5) * 30, 0.5 + rnd(i + 60) * 0.6]); this.fallM.setColorAt(i, this.C.setHSL(0.945, 0.85, 0.76 + rnd(i + 9) * 0.1)); }

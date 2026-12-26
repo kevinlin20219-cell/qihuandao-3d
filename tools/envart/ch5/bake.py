@@ -14,8 +14,9 @@ def row(x0,z0,x1,z1):
   if at(inw,*(m+nr*e)): nr=-nr            # 往可走区外面长
   s=0.; k=0
   while s<L:
-    big=.5+.5*np.sin((x0+d[0]*s)*.55+(z0+d[1]*s)*.8+1.7); sz=.78+.42*big+R.normal(0,.05); o=.52+.12*big+R.normal(0,.05); x,z=np.array([x0,z0])+d*s+nr*o; nz_=np.sin(x*.31+z*.27)+.35*np.sin(x*.9-z*.7); t='azal' if nz_>.62 else 'bushA' if nz_>-.55 else 'bushB'
+    big=.5+.5*np.sin((x0+d[0]*s)*.55+(z0+d[1]*s)*.8+1.7); sz=.62+.62*big*R.uniform(.55,1.15)+R.normal(0,.05); o=.50+.20*big+R.normal(0,.10); x,z=np.array([x0,z0])+d*s+nr*o; nz_=np.sin(x*.31+z*.27)+.35*np.sin(x*.9-z*.7); t='azal' if nz_>.62 else 'bushA' if nz_>-.55 else 'bushB'
     if t=='azal' and k%2: t='azal_b'
+    if R.random()<.13: add('fern',x,z,R.uniform(.8,1.3)); add(f'rock{int(R.integers(5))}',x+nr[0]*.3,z+nr[1]*.3,R.uniform(.45,.85),dy=-.12); s+=R.uniform(.7,1.1); k+=1; continue      # 偶尔空一段，露石头和蕨
     add(t,x,z,sz,dy=-.05)
     if R.random()<.55: x2,z2=np.array([x,z])+nr*R.uniform(.7,1.2)+d*R.normal(0,.25); add('bushA' if R.random()<.86 else 'azal',x2,z2,sz*R.uniform(1.0,1.35),dy=-.05)
     if R.random()<.30: x2,z2=np.array([x0,z0])+d*(s+.4)+nr*.10; add(f'rock{int(R.integers(5))}',x2,z2,R.uniform(.22,.40),dy=-.10)
@@ -35,7 +36,7 @@ for cx,cz,r in((10,-34,3.5),(-8,-46,4.5)):
 bam=ss(.8,2.2,dw)*dry*(((ZZ>9)&(ZZ<36)&(np.abs(XX)>16)&(np.abs(XX)<31))|((np.abs(XX)>21)&(np.abs(XX)<34)&(np.abs(ZZ)<12)&(np.abs(ZZ)>5.5))|((XX>6.5)&(XX<17)&(ZZ>35.5)&(ZZ<46))|((np.abs(XX)>4)&(np.abs(XX)<15)&(ZZ>8.8)&(ZZ<11.4)&False))*(slope<.9)
 scatter('bamboo',46,bam*1.,.85,1.18,1.9); scatter('bamboo_b',34,bam*1.,.8,1.1,1.7,against=[('bamboo',1.3)]); far_b=ss(5,9,dw)*dry*(np.abs(XX)>27)*(np.abs(XX)<52)*(ZZ>2)*(ZZ<42)*(slope<1.0); scatter('bambF',90,far_b*1.,.95,1.3,2.4,against=[('bamboo',2.),('bamboo_b',2.)])
 # ---- 树林：近处阔叶，远处阔叶混松；正北压低，露出巨树和远山 ----
-opn=1-ss(22,9,np.abs(XX-2))*ss(-88,-98,ZZ); wood=ss(6,11,dw)*dry*opn*(slope<1.1); ag=[('bamboo',2.6),('bamboo_b',2.4),('bambF',1.8)]; notb=np.where((ZZ>4)&(ZZ<42)&(np.abs(XX)<50),.12,1.); sk_=ss(3.6,5.2,tw)
+opn=1-ss(22,9,np.abs(XX-2))*ss(-88,-98,ZZ); wood=ss(6,11,dw)*dry*opn*(slope<1.1); ag=[('bamboo',2.6),('bamboo_b',2.4),('bambF',1.8)]; notb=np.where((ZZ>4)&(ZZ<42)&(np.abs(XX)<50),.12,1.); sk_=ss(4.6,6.6,tw)*ss(.62,.40,slope)
 scatter('oak',70,wood*ss(34,16,dw)*notb*sk_,.72,1.08,6.4,against=ag); scatter('pine',34,wood*ss(40,20,dw)*notb*sk_,.75,1.1,5.2,against=ag+[('oak',4.6)])
 scatter('oakF',230,ss(24,34,dw)*dry*opn*notb,.85,1.35,6.2,against=[('oak',5),('pine',4)]); scatter('pineF',210,ss(26,40,dw)*dry*opn,.85,1.4,4.6,against=[('oak',4),('pine',3.4),('oakF',3.4)])
 # ---- 樱花树、回声巨树（树冠和树干各一份，朝向一样）----
@@ -44,7 +45,7 @@ for x,z,s_,zo,t in SK:
 for t in('bigT','bigB','bigC'): add(t,0,-77,1.,yaw=0.)
 # ---- 树下：蕨、灌木、石头 ----
 ag2=[(q,.7) for q in('azal','azal_b','bushA','bushB')]
-scatter('fern',330,dry*ss(.4,1.4,dw)*ss(16,3,dw)*(1+1.4*(ZZ>9)*(ZZ<35)),.7,1.35,.8,against=ag2); scatter('bushA',90,dry*ss(1.6,3,dw)*ss(18,5,dw),.8,1.4,1.7,against=ag2); scatter('azal',46,dry*ss(1.6,3,dw)*ss(10,3,dw),.8,1.3,2.0,against=ag2)
+scatter('fern',330,dry*ss(.4,1.4,dw)*ss(16,3,dw)*(1+1.4*(ZZ>9)*(ZZ<35)),.7,1.35,.8,against=ag2); scatter('bushA',90,dry*ss(1.6,3,dw)*ss(18,5,dw),.7,1.7,1.7,against=ag2); scatter('bushB',60,dry*ss(1.2,2.6,dw)*ss(12,4,dw),.7,1.5,1.9,against=ag2); scatter('azal',46,dry*ss(1.6,3,dw)*ss(10,3,dw),.8,1.3,2.0,against=ag2)
 for k in range(5): scatter(f'rock{k}',26,(dw>1.4)*ss(24,4,dw)*dry,.4,1.5,2.4,dy=-.16)
 for k in range(5): scatter(f'rock{k}',7,((sd<-.1)&(sd>-2.4)&(dw>1.6)).astype(np.float32),.4,1.0,2.2,dy=-.2)
 MISTT=[(t[0],t[1]) for t in SK if 12<t[1]<34 and abs(t[0])<18]
@@ -55,18 +56,21 @@ for x,z in MISTT+[(-20,1),(19,1),(-5,-17.5)]:             # 树根旁边：青�
 # ---- 草地 ----
 walkg=inw*(1-wp)*(1-ss(.2,.5,ws))*dry; near=ss(17,2,dw)*dry; edge=ss(1.7,.15,din)*inw; tuft=E.patches(150,1.25,(walkg>.6))**1.5
 glen=((ZZ<34)&(ZZ>12)&(np.abs(XX)<18)).astype(np.float32); base=walkg*(.20+.55*edge)+tuft*walkg*.85
-scatter('grass',11500,(base*(1-.45*glen)+near*(~inw)*.8)*(1-.8*wp),.55,1.05,.19,kscale=.6); scatter('grassT',820,(walkg*edge*.8+near*(~inw)*.55)*(1-wp),.5,1.0,.55,kscale=.7,against=ag2)
-scatter('grassT',300,ss(.55,.1,np.abs(pdm-.12))*inw*dry,.32,.6,.5,kscale=.8)                     # 小路边上一撮撮草
+scatter('grass',11500,(base*(1-.45*glen)+near*(~inw)*.8)*(1-wp)**2,.55,1.05,.19,kscale=.6); scatter('grassT',820,(walkg*edge*.8+near*(~inw)*.55)*(1-wp),.5,1.0,.55,kscale=.7,against=ag2)
+scatter('grassT',620,ss(.42,.05,np.abs(pdm-.20))*inw*dry*(1-wp)**.5,.24,.50,.30,kscale=.8); scatter('grassT',240,ss(.55,.0,np.abs(sd-.45))*(dw<3),.45,.95,.42,kscale=.8)                     # 小路边上一撮撮草
 fm=(near>.35)&(slope<.7)
 for t_,m_ in(('flW',260),('flY',90),('flB',190),('flP',120)): scatter(t_,m_,E.patches(16,1.7,fm|(walkg>.6))*np.maximum(near*(~inw),walkg*edge)*dry,.75,1.25,.26,kscale=.8)
 lawn=(walkg>.7)*(dw<.01)*ss(.62,.80,E.patches(9,2.2,(walkg>.7)))
 for t_,m_ in(('flW',150),('flB',90),('flY',60)): scatter(t_,m_,lawn*1.,.55,.85,.30,kscale=.8)
-scatter('pebb',150,ss(.5,.0,np.abs(pdm))*inw*dry,.45,1.0,.8,kscale=.7); scatter('reed',70,((sd<.1)&(sd>-.7)&(dw>1.5)&(np.abs(XX)>11)).astype(np.float32),.7,1.05,.7,dy=.05); scatter('lily',34,((sd<-1.2)&(sd>-4.5)&(dw>2.2)&(np.abs(XX)>13)).astype(np.float32),.9,1.4,1.2)
+scatter('pebb',300,ss(.34,.0,np.abs(pdm-.04))*inw*dry,.28,.85,.55,kscale=.8); scatter('reed',70,((sd<.1)&(sd>-.7)&(dw>1.5)&(np.abs(XX)>11)).astype(np.float32),.7,1.05,.7,dy=.05); scatter('lily',34,((sd<-1.2)&(sd>-4.5)&(dw>2.2)&(np.abs(XX)>13)).astype(np.float32),.9,1.4,1.2)
 for q in P['lily']: q[1]=-.27
 for q in P.get('reed',[]): q[1]=max(q[1],-.42)
+# 出口楼梯两边清空；树岛东南角的灌木不压到水上
+def keep_(k,q): x,z,s_=q[0],q[2],q[4]; u=(x-9.5)*.929-(z+82.4)*.371; w=abs((x-9.5)*.371+(z+82.4)*.929); big=k in('bushA','bushB','azal','azal_b','fern','grassT') or k[:4]=='rock' or k[:4]=='bamb'; return not(big and -1.<u<12.5 and w<1.55+.85*s_) and not(k in('oak','pine','oakF','pineF') and -1<u<13 and w<3.4) and not(k in('bushA','bushB','azal','azal_b') and at(sd,x,z)<.55)
+for k in list(P): P[k]=[q for q in P[k] if keep_(k,q)]
 print({k:len(v) for k,v in P.items()})
 E.ground_rocks(wet=-.10,flat=-.10)
 n=512; c5=S/n; ds=lambda A_:cv2.resize(A_.astype(np.float32),(n,n),interpolation=cv2.INTER_AREA); gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz+43,gx); dep=ds(np.clip(-.28-H,0,3)); open(OUT+'/flow.bin','wb').write(np.stack([-np.sin(a)*.10*127+128,np.cos(a)*.10*127+128,np.sqrt(dep/3)*255,dep*0],-1).clip(0,255).astype(np.uint8).tobytes())
 ao=E.shade([('oak',4.6,.42),('pine',1.8,.42),('oakF',3.4,.5),('pineF',2.,.55),('bamboo',1.7,.42),('bamboo_b',1.6,.42),('bambF',1.9,.42),('bushA',.8,.55),('bushB',.75,.5),('azal',.8,.55),('azal_b',.8,.55),*[(f'rock{k}',.9,.55) for k in range(5)]],
-  [*[(t[0],t[1],1.0*t[2],.50) for t in SK],*[(t[0],t[1],3.6*t[2],.26) for t in SK if t[4]!='weep'],(0,-77,3.9,.62),(0,-77,9.,.24)],[(3.6,39.5,4.2,4.2,0,.7,.35),(0,-1,2.2,.8,0,.4,.5),(-11,-5,1.9,1.,0,.4,.5),(3.5,13.1,1.6,.8,-.16,.35,.5)])
+  [*[(t[0],t[1],1.0*t[2],.50) for t in SK],*[(t[0],t[1],3.6*t[2],.26) for t in SK if t[4]!='weep'],(0,-77,3.9,.62),(0,-77,9.,.24)],[(3.6,39.5,4.2,4.2,0,.7,.35),(-11,-5,1.9,1.,0,.4,.5),(3.5,13.1,1.6,.8,-.16,.35,.5)])
 E.maps(ao,ws,wr,wp); E.mesh(bed=(sd<-1.4)&(H<-1.0),max_error=.030); E.write()

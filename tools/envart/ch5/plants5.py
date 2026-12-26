@@ -35,6 +35,7 @@ for x,y,q in cl:
     ell(px+1.5,py+3,s*1.02,s*.9,0,hexc('#33552d'))
     for j in range(5): b=rt+j*1.2566; ell(px+np.cos(b)*s*.52,py+np.sin(b)*s*.52,s*.52,s*.36,b,np.minimum(c*(1.0 if j%2 else .95),1))
     ell(px,py,s*.17,s*.17,0,hexc('#d9718f'))
+for k_,c_ in enumerate(('#86a552','#9db35e','#b3b56e')): y_=2048-32-32; x_=1536+(8+k_)*32; im[y_:y_+32,x_:x_+32]=hexc(c_); al[y_:y_+32,x_:x_+32]=1     # 竹竿的三种颜色
 e=cv2.GaussianBlur(al,(0,0),9); 
 for ox,oy in((CLP,2*CLP),(3*CLP,CLP)):                       # 透明处填上周围的颜色，缩小时边上不发黑
   s=np.s_[oy:oy+CLP,ox:ox+CLP]; w=cv2.GaussianBlur(al[s],(0,0),7)[...,None]+1e-4; bl=cv2.GaussianBlur(im[s]*al[s][...,None],(0,0),7)/w; m=al[s].mean(); im[s]=np.where(al[s][...,None]>.02,im[s],np.where(w>.002,bl,im[s][al[s]>.5].mean(0)))
@@ -43,11 +44,11 @@ BLF=[CELL(1,2)]; AZ=[CELL(3,1)]; GREEN=sw(16+2) if False else None
 def bamboo(seed,n,H,far=False):
   r=np.random.default_rng(seed); b=B(); cen=np.array([0,H*.62,0]); u0=BARK[0]
   for k in range(n):
-    a=k*2.4+r.random(); q=.28+.62*np.sqrt(k/n); o=np.array([np.cos(a)*q,-.25,np.sin(a)*q]); h=H*r.uniform(.80,1.06); d=np.array([np.cos(a),0,np.sin(a)]); lean=r.uniform(.25,.95); m=4 if far else 8; t=np.linspace(0,1,m); P=o+np.stack([d[0]*lean*t**2.4,h*t-.16*lean*t**3,d[2]*lean*t**2.4],1); rd=np.linspace(.062,.014,m)*r.uniform(.85,1.1); g=sw(3 if k%3 else 5)
+    a=k*2.4+r.random(); q=.28+.62*np.sqrt(k/n); o=np.array([np.cos(a)*q,-.25,np.sin(a)*q]); h=H*r.uniform(.80,1.06); d=np.array([np.cos(a),0,np.sin(a)]); lean=r.uniform(.25,.95); m=4 if far else 8; t=np.linspace(0,1,m); P=o+np.stack([d[0]*lean*t**2.4,h*t-.16*lean*t**3,d[2]*lean*t**2.4],1); rd=np.linspace(.062,.014,m)*r.uniform(.85,1.1); g=sw(24+k%3)
     tube(b,P,rd,4 if far else 6,(*g,*g),ao=np.linspace(.62,1.,m),wind=.55*t**2)
     for j in range(3 if far else 10):
       t_=.40+.60*(j+r.random())/(3 if far else 10); i=t_*(m-1); i0=min(int(i),m-2); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); a2=r.random()*6.283; s=(2.3 if far else 1.25)*r.uniform(.8,1.2)*(1.1-.35*t_); e=p+np.array([np.cos(a2),r.uniform(-.25,.1),np.sin(a2)])*s*.42; nr=lambda Q,cen=cen:nz((Q-cen)*[1,.45,1]+[0,1.1,0]); rn=r.random(); ao=np.clip(.40+.6*t_,.3,1)
-      card(b,e,nz(np.array([np.cos(a2+1.2),.25,np.sin(a2+1.2)])),[0,1,.01],s,s,BLF[0],nr,[ao,.35+.45*t_,rn,1],.18*s)
+      card(b,e,nz(np.array([np.cos(a2+1.2),r.uniform(-.2,.7),np.sin(a2+1.2)])),nz(np.array([r.normal(0,.45),1,r.normal(0,.45)])),s,s,BLF[0],nr,[ao,.35+.45*t_,rn,1],.18*s)
   return b.out()
 def azal(seed): r=np.random.default_rng(seed); b=B(); crown(b,[([0,.40,0],.64),([.44,.33,.14],.46),([-.40,.32,-.2],.47),([.05,.3,-.45],.42),([-.1,.32,.44],.42)],42,AZ,.64,[0,.2,0],.98,-.1,1.05,r,flat=.86,bend=.22,wind=.35); return b.out()
 NEW={'bamboo':bamboo(3,9,7.6),'bamboo_b':bamboo(8,7,6.6),'bambF':bamboo(5,6,7.4,True),'azal':azal(4),'azal_b':azal(9)}

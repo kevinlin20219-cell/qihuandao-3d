@@ -5,7 +5,7 @@ type U = Record<string, THREE.IUniform>;
 type Sh = { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> };
 export interface KitEnv { U: U; T: U; cloud: string; amb: string; soft: (s: Sh, k?: number) => void; ambient: (ao: string, cs?: string) => string; sky: [string, string] }
 /** 一份能单独发亮、改色的材质：glow = 颜色和亮度（毛皮上当染色用），mul = 整体乘一个颜色 */
-export interface KitMat { m: THREE.MeshPhongMaterial; glow: THREE.Vector4; mul: THREE.Color }
+export interface KitMat { m: THREE.MeshPhongMaterial; glow: THREE.Vector4; mul: THREE.Color; /** 毛有几层 */ lay: { value: number } }
 
 export class Kit {
   private geo = new Map<string, THREE.BufferGeometry>(); private mats: THREE.Material[] = []; private meshes: THREE.InstancedMesh[] = []; readonly base: KitMat; private furT = { value: 0 };
@@ -19,15 +19,15 @@ export class Kit {
     this.base = this.mat();
   }
   mat(o: { fur?: number; glass?: boolean } = {}): KitMat {
-    const E = this.E, fur = o.fur ?? 0, m = new THREE.MeshPhongMaterial({ color: 0xffffff, ...(o.glass ? { transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide } : {}) }), glow = new THREE.Vector4(1, .72, .38, 0), mul = new THREE.Color(1, 1, 1); this.mats.push(m); m.shadowSide = THREE.BackSide;
+    const E = this.E, fur = o.fur ?? 0, m = new THREE.MeshPhongMaterial({ color: 0xffffff, ...(o.glass ? { transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide } : {}) }), glow = new THREE.Vector4(1, .72, .38, 0), mul = new THREE.Color(1, 1, 1), lay = { value: 9 }; this.mats.push(m); m.shadowSide = THREE.BackSide;
     m.customProgramCacheKey = () => 'ch5kit' + (fur ? 'fur' + fur : '') + (o.glass ? 'g' : '');
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, E.U, E.T, { uGlow: { value: glow }, uMul: { value: mul } }); E.soft(s);
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 kcol, kmat; varying vec4 vK, vM; varying vec3 vWP, vOP, vON; varying vec2 vU; varying float vCS, vSh; uniform sampler2D tD1; uniform float uT; uniform vec2 uO; uniform vec4 uGlow; ${E.cloud}`)
+      Object.assign(s.uniforms, E.U, E.T, { uGlow: { value: glow }, uMul: { value: mul }, uLay: lay }); E.soft(s);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 kcol, kmat; varying vec4 vK, vM; varying vec3 vWP, vOP, vON; varying vec2 vU; varying float vCS, vSh; uniform sampler2D tD1; uniform float uT; uniform vec2 uO; uniform vec4 uGlow; uniform float uLay; ${E.cloud}`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal.xyz;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>\nvK = kcol; vM = kmat; vU = uv * 32.; vOP = position; vON = normal.xyz; vSh = 0.;
   if (kmat.a > .01) { transformed.x += kmat.a * (.05 * sin(uT * 1.7 + position.x * 1.3 + position.z) + .02 * sin(uT * 4.1 + position.y * 5.)); transformed.z += kmat.a * .06 * sin(uT * 1.3 + position.x * 2.1); }
-  ${fur ? `vSh = float(${fur === 2 ? 'gl_InstanceID >> 1' : 'gl_InstanceID'}) / 8.; if (kmat.b > .02 && kmat.b < .1 && (kmat.b > .045) != (uGlow.w > .5)) transformed = vec3(0., .5, 0.); { float fl = .058 * kmat.b; transformed += normal.xyz * fl * vSh + vec3(.010 * sin(uT * 1.1 + position.y * 9.), -.45, 0.) * fl * vSh * vSh; }` : ''}`)
+  ${fur ? `vSh = float(${fur === 2 ? 'gl_InstanceID >> 1' : 'gl_InstanceID'}) / max(1., uLay - 1.); if (kmat.b > .02 && kmat.b < .1 && (kmat.b > .045) != (uGlow.w > .5)) transformed = vec3(0., .5, 0.); { float fl = .058 * kmat.b; transformed += normal.xyz * fl * vSh + vec3(.010 * sin(uT * 1.1 + position.y * 9.), -.45, 0.) * fl * vSh * vSh; }` : ''}`)
         .replace('#include <project_vertex>', `#include <project_vertex>\n{ vec4 w5 = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\n w5 = instanceMatrix * w5;\n#endif\n vWP = (modelMatrix * w5).xyz - vec3(uO.x, 0., uO.y); vCS = cloudS(tD1, vWP.xz, uT); }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vK, vM; varying vec3 vWP, vOP, vON; varying vec2 vU; varying float vCS, vSh; ${E.amb} uniform sampler2D tMat, tD0, tD1; uniform vec3 uSun, uSunC, uMul; uniform vec4 uGlow; float kH = .5, kB = 0., kS = .05, kP = 18.; int kI = 0; vec3 kSC = vec3(1.); vec4 K5, M5;
 float hs3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }`)
@@ -52,13 +52,13 @@ float hs3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz 
         .replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\nmaterial.specularColor = kSC * kS; material.specularShininess = kP; material.specularStrength = 1.;')
         .replace('#include <lights_fragment_end>', E.ambient('K5.a') + `
   { vec3 V = normalize(vViewPosition), sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float nv = clamp(dot(normal, V), 0., 1.), bk = pow(clamp(dot(V, -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directSpecular *= (.35 + .65 * K5.a) * vCS; vec3 R = inverseTransformDirection(reflect(-V, normal), viewMatrix), sk = mix(${E.sky[0]}, ${E.sky[1]}, smoothstep(.0, .6, R.y)); sk = mix(vec3(.20, .24, .16), sk, smoothstep(-.12, .08, R.y));
-    if (kI == 8) { reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * (.16 + .55 * bk); totalEmissiveRadiance += diffuseColor.rgb * uGlow.rgb * (uGlow.a * .42 + .20) * M5.g; }
+    if (kI == 8) { reflectedLight.directDiffuse += diffuseColor.rgb * uSunC * (.16 + .55 * bk); totalEmissiveRadiance += diffuseColor.rgb * uGlow.rgb * (uGlow.a * .30 + .16) * M5.g; }
     else if (kI == 14) { reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1., 1.15, .6) * uSunC * (.10 + .55 * bk); totalEmissiveRadiance += (diffuseColor.rgb + .1) * uGlow.rgb * uGlow.a * M5.g; }
     else if (kI == 11) { reflectedLight.indirectDiffuse *= .25; reflectedLight.directDiffuse *= .15; totalEmissiveRadiance += sk * .92 + vec3(.55, .75, .80) * uGlow.a * M5.g; }
     else if (kI == 9) { reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.1, 1.0, .92) * pow(1. - nv, 2.2) * .55 * (nW.y * .5 + .6); }
     else { totalEmissiveRadiance += (diffuseColor.rgb * .8 + .12) * uGlow.rgb * uGlow.a * M5.g; if (kS > .15) totalEmissiveRadiance += sk * pow(1. - nv, 4.) * kS * .55 * K5.a; } }`);
     };
-    return { m, glow, mul };
+    return { m, glow, mul, lay };
   }
   has(n: string) { return this.geo.has(n); }
   mesh(name: string, k: KitMat = this.base, shadow = true) { const g = this.geo.get(name); if (!g) { console.warn('第五章：没有道具', name); return null; } const o = new THREE.Mesh(g, k.m); o.name = 'k5_' + name; o.castShadow = shadow; o.receiveShadow = true; return o; }
