@@ -125,7 +125,7 @@ export class Ch5Art {
     w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, -.28); if (this.beam) this.beam.uniforms.uT.value = _t;
     for (const x of this.track) x.k.glow.w = x.f(); const c = (q.camera as THREE.Camera).position, M = this.m4, Q = this.q4, E = this.e4;
     for (const x of this.furs) {
-      const d = Math.hypot(c.x - P.O.x - x.b.at[0], c.z - x.b.at[1]) / x.b.size, n = w.lite ? 3 : d < 8 ? 9 : d < 16 ? 7 : d < 30 ? 4 : 1; x.F.lay.value = x.E.lay.value = x.H.lay.value = n; x.body.count = x.ear.count = n; x.hand.count = n * 2; x.ear.castShadow = x.hand.castShadow = d < 12;
+      const d = Math.hypot(c.x - P.O.x - x.b.at[0], c.z - x.b.at[1]) / x.b.size, n = w.lite ? 3 : d < 8 ? 9 : d < 16 ? 6 : d < 26 ? 3 : 1; x.F.lay.value = x.E.lay.value = x.H.lay.value = n; x.body.count = x.ear.count = n; x.hand.count = n * 2; x.ear.castShadow = x.hand.castShadow = d < 12;
       x.E.glow.w = x.b.mode === 'sleep' ? Math.min(1, x.b.ear) : 0; x.F.glow.w = x.eye.scale.y < .5 ? 1 : 0;
       x.paws.forEach((p, i) => { M.compose(p.position, Q.setFromEuler(E.set(-.25, i ? .45 : -.45, 0)), ONE); for (let k = 0; k < n; k++) x.hand.setMatrixAt(k * 2 + i, M); }); x.hand.instanceMatrix.needsUpdate = true;
     }
