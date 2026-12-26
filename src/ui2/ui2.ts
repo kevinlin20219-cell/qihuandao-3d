@@ -204,6 +204,7 @@ const panelKey = (e: KeyboardEvent) => {
   const el = cur; if (!el) return; const d = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
   if (d) { const b = el.querySelectorAll<HTMLElement>('.pick,.cards button,button.opt,.ask button')[+d[1] - 1]; if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) b.click(); }
   else if (e.code === 'Enter' || e.code === 'NumpadEnter') { const f = document.activeElement as HTMLElement | null, b = f && f.tagName === 'BUTTON' && el.contains(f) ? f : el.querySelector<HTMLElement>('.row button:not(.alt):not(.on):not(:disabled)'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) b.click(); }
+  else if (e.code === 'Escape') { /* 面板开着时按 Esc：有「合上、先不、再想想」就按它，不在面板背后弹暂停页 */ e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) [...el.querySelectorAll<HTMLButtonElement>('.row button')].find((b) => !b.disabled && /^(合上|关上|先不|再想想)/.test(b.textContent ?? ''))?.click(); }
 };
 export function openPanel(id: string, title: string, html: string, acts: PanelActs, kind: 'leaf' | 'water' | 'fine' = 'leaf') {
   let el = cur;
