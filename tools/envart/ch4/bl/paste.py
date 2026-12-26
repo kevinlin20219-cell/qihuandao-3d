@@ -3,7 +3,7 @@ import cv2, numpy as np, os, glob
 HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('OUT','/home/claude/w4n'); BL=os.environ.get('BL',OUT+'/bl'); SRC=HERE+'/out'; os.makedirs(SRC,exist_ok=True)
 CELL={'oak0':(0,0,512,512),'oak1':(512,0,512,512),'croton':(1024,0,512,512),'spruce':(1536,0,512,512),'vine':(0,512,512,1024),'bush':(512,512,512,512),'fern':(1024,512,512,512),'fbush':(1536,512,512,512),'mons':(512,1024,512,512),'banana':(1024,1024,192,512),'palm':(1216,1024,192,512),
  **{f'h{k}':(1408,1024+128*k,128,128) for k in range(4)},**{f'w{k}':((k%2)*256,1536+(k//2)*256,256,256) for k in range(4)},'cherry':(1024,1536,512,512)}
-GAIN={'cherry':1.04,'fbush':1.0}
+GAIN={'cherry':1.08,'fbush':1.04,'oak0':1.12,'oak1':1.12,'bush':1.08,'spruce':1.10}
 A=cv2.imread(OUT+'/leaf4.png',-1).astype(np.float32)
 for n,(x,y,w,h) in CELL.items():
   p=f'{BL}/{n}.png'; q=f'{SRC}/{n}.webp'

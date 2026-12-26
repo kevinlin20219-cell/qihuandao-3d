@@ -85,7 +85,7 @@ def gwall(b,g,x0,z0,x1,z1,y=0.,h=2.75,r=None,brk=.08,ends=(1,1),plinth=.45,cap=T
   boxc(b,(p0+p1)/2+V(0,plinth/2-.06,0),(L,plinth+.12,.26),BRK,ry=ry); boxc(b,(p0+p1)/2+V(0,plinth+.03,0),(L+.04,.09,.36),STN,ry=ry)
   for i in range(n+1):
     if (i==0 and not ends[0]) or (i==n and not ends[1]): continue
-    q=p0+d*T[i]; bar(b,q+V(0,plinth,0),q+V(0,h,0),.13,.13,s=s0,up=nrm); blob(b,q+V(0,h+.18,0),(.085,.11,.085),BRASS,1,8,6); boxc(b,q+V(0,plinth+.16,0),(.2,.2,.2),IRON,ry=ry,faces='xXzZ')
+    q=p0+d*T[i]; bar(b,q+V(0,plinth,0),q+V(0,h,0),.13,.13,s=s0,up=nrm); (lathe(b,[(.085,h+.06),(.095,h+.09),(.055,h+.12),(.075,h+.16),(.092,h+.21),(.075,h+.265),(.030,h+.30),(0,h+.345)],10,BRASS,o=(q[0],q[1],q[2])) if i%3==0 else boxc(b,q+V(0,h+.085,0),(.17,.05,.17),IRON,ry=ry)); boxc(b,q+V(0,plinth+.16,0),(.2,.2,.2),IRON,ry=ry,faces='xXzZ')
   for u0,u1 in([(0,n)] if arch is None else [(0,arch),(arch+1,n)]): bar(b,p0+d*T[u0]+V(0,h,0),p0+d*T[u1]+V(0,h,0),.17,.14,s=s0); bar(b,p0+d*T[u0]+V(0,h-.52,0),p0+d*T[u1]+V(0,h-.52,0),.06,.07,s=s1)
   if arch is not None and arcs:                                             # 这一间不要横梁：两根柱子接高，上面一道圆拱，拱顶一颗铜球
     a,c=p0+d*T[arch],p0+d*T[arch+1]; m=(a+c)/2
@@ -197,7 +197,7 @@ def rail(b,r,x0,z0,x1,z1,y=3.):
   for a,c in zip(P,P[1:]): d=nz(c-a); log(b,a+V(0,.93,0)-d*.08,c+V(0,.93,0)+d*.08,.052,.048,7); rope(b,a+V(0,.60,0),c+V(0,.60,0),.07,.020); rope(b,a+V(0,.30,0),c+V(0,.30,0),.06,.020)
 def irail(b,x0,z0,x1,z1,y=3.):
   L=np.hypot(x1-x0,z1-z0); n=max(1,int(round(L/2.2))); P=[V(x0+(x1-x0)*i/n,y,z0+(z1-z0)*i/n) for i in range(n+1)]; d=nz(P[1]-P[0]); s=L/n; nr=V(-d[2],0,d[0])
-  for p in P: bar(b,p-V(0,.3,0),p+V(0,1.2,0),.10,up=nr); blob(b,p+V(0,1.30,0),(.075,.09,.075),BRASS,1,8,6)
+  for p in P: bar(b,p-V(0,.3,0),p+V(0,1.2,0),.10,up=nr); lathe(b,[(.075,1.18),(.082,1.21),(.045,1.24),(.062,1.27),(.074,1.315),(.055,1.36),(.02,1.39),(0,1.42)],10,BRASS,o=(p[0],p[1],p[2]))
   for a,c in zip(P,P[1:]):
     bar(b,a+V(0,1.10,0),c+V(0,1.10,0),.10,.07); bar(b,a+V(0,.92,0),c+V(0,.92,0),.035); bar(b,a+V(0,.12,0),c+V(0,.12,0),.05)
     for j in(1,2,4,5): q=a+d*s*j/6; bar(b,q+V(0,.12,0),q+V(0,.92,0),.034,up=nr,caps=False)
@@ -267,8 +267,8 @@ def medal(b,x,z,y):
   """门厅正中的马赛克：一圈圈小石片，当中一棵两片叶的小苗（种子温室的徽记）"""
   Q=lambda p,*a:quad(b,p if np.cross(p[1]-p[0],p[3]-p[0])[1]>0 else p[::-1],*a)
   r=rg(808); P=lambda q,a,h=0.:V(x+np.cos(a)*q,y+h,z+np.sin(a)*q)
-  disc(b,(x,y-.012,z),(0,1,0),2.08,STONEM,40,.42); disc(b,(x,y+.010,z),(0,1,0),2.42,SOIL,40,.7) if False else None
-  for k in range(40): a0,a1=k*2*np.pi/40,(k+1)*2*np.pi/40; Q([P(2.0,a0,.011),P(2.42,a0,.011),P(2.42,a1,.011),P(2.0,a1,.011)],V(0,1,0),None,SOIL,.75,.5,.45)
+  disc(b,(x,y-.012,z),(0,1,0),2.08,STONEM,40,.80); disc(b,(x,y+.010,z),(0,1,0),2.42,SOIL,40,.7) if False else None
+  for k in range(40): a0,a1=k*2*np.pi/40,(k+1)*2*np.pi/40; Q([P(2.0,a0,.011),P(2.42,a0,.011),P(2.42,a1,.011),P(2.0,a1,.011)],V(0,1,0),None,STONEM,.62,.5,.45)
   for q0,q1,n,C in((1.86,2.04,44,(STONEL,STONEM)),(1.62,1.84,36,(TEALD,VERDD)),(1.46,1.60,34,(CREAM,CLOTHL)),(1.24,1.44,28,(TERRA,TERRAL,BRICK)),(1.12,1.22,30,(CREAM,CLOTHL))):
     for k in range(n):
       a0,a1=(k+.045)*2*np.pi/n,(k+.955)*2*np.pi/n; h=r.normal(0,.0015); Q([P(q0,a0,h),P(q1,a0,h),P(q1,a1,h),P(q0,a1,h)],V(0,1,0),None,C[int(r.integers(len(C)))],r.uniform(.80,1.02),r.random(),.45)

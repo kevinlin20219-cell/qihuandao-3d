@@ -65,7 +65,7 @@ export class Ch4Art {
     const ids = new Set([...WALK.map((r) => 'ch4_' + r.id), 'ch4_posts', 'ch4_legs', 'ch4_dome', 'ch4_ring', 'ch4_bush', 'ch4_ground', 'ch4_under_stairs', 'ch4_planter']);
     P.root.traverse((c) => { if ((ids.has(c.name) || /^ch4_edge_/.test(c.name)) && (c as THREE.Mesh).isMesh) hide(c as THREE.Mesh); }); for (const m of P.gray) if (!P.isKept(m)) hide(m);
     for (const s of sh.stairs.children) { hide(s as THREE.Mesh); put('step4', s); }
-    { const f = (window as any).__qhd.scene.fog as THREE.Fog, pm = this.pond = fx.pond(sh.world(0, 0, 0), this.wet, PLANTERS, f ?? { color: new THREE.Color(), near: 999, far: 1000 }, w.refl); this.mud = fx.mud(sh.world(0, 0, 0), PLANTERS, w.splatU, this.feet, this.ballP, w.refl); fx.halo(w.lamps); for (const m of sh.water) { m.material = pm; m.receiveShadow = false; m.renderOrder = 7; } }
+    { const f = (window as any).__qhd.scene.fog as THREE.Fog, pm = this.pond = fx.pond(sh.world(0, 0, 0), this.wet, PLANTERS, f ?? { color: new THREE.Color(), near: 999, far: 1000 }, w.refl); this.mud = fx.mud(sh.world(0, 0, 0), PLANTERS, w.splatU, w.soilU, this.feet, this.ballP, w.refl); fx.halo(w.lamps); for (const m of sh.water) { m.material = pm; m.receiveShadow = false; m.renderOrder = 7; } }
     // 正门两扇、拦路的藤墙
     for (const [n, x] of [['doorL', -1.5], ['doorR', 1.5]] as const) { const d = put(n, P.root, [x, 0, 36.05]); if (d) this.doors.push(d); }
     { const a = put('gateS', P.root, [14.1, 0, 2], 1, Math.PI / 2, 'leaf'), b = put('gateX', P.root, [8.05, UP_Y, -18], 1, Math.PI / 2, 'leaf'); if (a) this.gates.push({ o: a, k: 1, open: () => sh.gates.seed.open }); if (b) this.gates.push({ o: b, k: 1, open: () => sh.gates.exit.open }); }

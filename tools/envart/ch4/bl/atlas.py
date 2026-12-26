@@ -90,9 +90,9 @@ if want('spruce'):
 if want('vine'):
   reset(); r=np.random.default_rng(81); m=M(); LN=[1.96,1.32,1.86,1.96,1.18,1.74,1.56,1.94]
   for k in range(8):
-    x0=(k+.5)/8; L=LN[k]; n=int(L/.030); P=[V(x0+.012*np.sin(t*L*4.2+k*1.7),1.995-t*L,.02*np.sin(t*7+k)) for t in np.linspace(0,1,60)]; stick(m,P,np.linspace(.0050,.0022,60),hexc('#6d8a3c'),5)
+    x0=(k+.5)/8; L=LN[k]; n=int(L/.027); P=[V(x0+.012*np.sin(t*L*4.2+k*1.7),1.995-t*L,.02*np.sin(t*7+k)) for t in np.linspace(0,1,60)]; stick(m,P,np.linspace(.0050,.0022,60),hexc('#6d8a3c'),5)
     for j in range(n):
-      t=(j+.5)/n; o=V(*[np.interp(t,np.linspace(0,1,60),np.array(P)[:,i]) for i in range(3)]); sg=1 if j%2 else -1; big=(1-.45*t**2)*r.uniform(.85,1.12); d=nz(V(sg*r.uniform(.55,.95),-r.uniform(.55,1.0),r.uniform(.05,.45))); l=min(.056*big,(.058-abs(o[0]-x0))/max(abs(d[0]),.3)); leaf(m,o,d,V(sg*.25,.25,1),l,l*.62,rnd(r,['#5b9a36','#6cab3e','#4d8a32','#82bd4a'][int(r.integers(4))]),prof=OVA,fold=.30,curl=.30,tip=rnd(r,'#a0cf5c'),na=9,nb=7,vein=4)
+      t=(j+.5)/n; o=V(*[np.interp(t,np.linspace(0,1,60),np.array(P)[:,i]) for i in range(3)]); sg=1 if j%2 else -1; big=(1-.45*t**2)*r.uniform(.85,1.12); d=nz(V(sg*r.uniform(.42,.80),-r.uniform(.65,1.0),r.uniform(.05,.45))); l=min(.094*big,(.060-abs(o[0]-x0))/max(abs(d[0]),.3)); leaf(m,o,d,V(sg*.25,.25,1),l,l*.66,rnd(r,['#5b9a36','#6cab3e','#4d8a32','#82bd4a'][int(r.integers(4))]),prof=OVA,fold=.30,curl=.30,tip=rnd(r,'#a0cf5c'),na=9,nb=7,vein=4)
   render('vine',m,res=(1024,2048),scale=2.,center=(.5,1.))
 # ---- 蕨：一片大羽叶 ----
 if want('fern'):
