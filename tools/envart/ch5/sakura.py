@@ -278,7 +278,8 @@ for k5,P in enumerate(LB):
     s5=D_[i5]; a5=np.arctan2(P[-1][2],P[-1][0])+sg*r.uniform(.42,.70); e5=s5+np.array([np.cos(a5)*2.3,2.5-.12*i5,np.sin(a5)*2.3]); q5=curve(s5,s5+(e5-s5)*[.35,.62,.35],e5,8); path(q5,np.linspace(float(lr5(i5/29))*.62,.04,8),.30)
 for a,y,q,s in((.4,2.6,1.7,.55),(2.2,3.6,1.45,.48),(3.5,1.9,1.9,.6),(4.6,4.4,1.3,.42),(5.6,3.1,1.6,.5)): c_=[np.cos(a)*q,y,np.sin(a)*q]; cap(c_,np.array(c_)+[.05,.1,0],s,s*.8,.35)   # 树瘤
 an=np.arctan2(G[...,2],G[...,0]); F+=.045*np.sin(an*17+G[...,1]*1.1+2*np.sin(G[...,1]*.8+an*3))*np.clip(1-(np.hypot(G[...,0],G[...,2])-3.4)/1.5,0,1)   # 顺着树干拧的沟
-v,fa,_,_=measure.marching_cubes(F,0.,spacing=(h_,h_,h_)); v=v+[xs[0],ys[0],xs[0]]; v,fa=fs.simplify(v.astype(np.float32),fa[:,::-1].astype(np.int32),target_count=15000); keep=v[fa][:,:,1].max(1)>-.75; fa=fa[keep]
+v,fa,_,_=measure.marching_cubes(F,0.,spacing=(h_,h_,h_)); v=v+[xs[0],ys[0],xs[0]]; v,fa=fs.simplify(v.astype(np.float32),fa[:,::-1].astype(np.int32),target_count=15000); _fc=v[fa].mean(1); _fr=np.hypot(_fc[:,0],_fc[:,2]); keep=(v[fa][:,:,1].max(1)>-.75)&~((_fc[:,1]>4.)&((_fr>4.9)|(_fc[:,1]>10.4)));   # 藏在花云深处的那一段大枝不要，免得从花缝里冒出一个个枝头
+fa=fa[keep]
 def normals(v,f): fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); n=np.zeros_like(v); [np.add.at(n,f[:,j],fn) for j in range(3)]; return nz(n)
 nn=normals(v,fa); ctr=v*[1,0,1]; 
 if np.mean(np.sum(nn*ctr,1))<0: fa=fa[:,::-1]; nn=-nn
