@@ -5,7 +5,7 @@ from head import hx, mixc, arr, surf, samp
 PPM=4000; SZ=1024; WM=SZ/PPM
 # 单位：x 厘米、y 米。eye=(中心x, 中心y, 半宽cm, 上高mm, 下高mm)，iris=(中心x, y, 半径cm)；左右眼分开写
 FACE=dict(
- tangtuan=dict(y0=1.146,ylo=-.0035,eL=(5.15,1.2825,2.50,20.,18.5),eR=(-5.25,1.2825,2.55,20.,18.5),iL=(4.55,1.2800,1.78),iR=(-4.55,1.2800,1.78),bL=[(2.5,1.3275),(5.6,1.3325),(8.7,1.3165)],bR=[(-2.6,1.3275),(-5.8,1.3325),(-8.8,1.3165)],bw=7.,bc='3d2b20',nos=(1.2,1.2400),mouth='smile',m=[(-5.0,1.2265),(-2.6,1.2165),(0,1.2140),(2.6,1.2160),(4.9,1.2260)],lash=0,iris='6a3d1e'),
+ tangtuan=dict(y0=1.146,ylo=-.0035,eL=(5.15,1.2825,2.50,20.,18.5),eR=(-5.25,1.2825,2.55,20.,18.5),iL=(4.55,1.2800,1.78),iR=(-4.55,1.2800,1.78),own=True,nos=(1.2,1.2400),mouth='smile',m=[(-5.0,1.2265),(-2.6,1.2165),(0,1.2140),(2.6,1.2160),(4.9,1.2260)],lash=0,iris='6a3d1e'),
  hanhan=dict(up=.845,y0=1.120,eL=(5.8,1.2450,2.80,25.,23.5),eR=(-5.4,1.2450,2.80,25.,23.5),iL=(5.25,1.2430,1.98),iR=(-4.85,1.2430,1.98),bL=[(3.1,1.2890),(5.6,1.2985),(9.1,1.2840)],bR=[(-2.9,1.2890),(-5.4,1.2985),(-8.9,1.2840)],bw=5.0,bc='44281a',nos=(.9,1.2020),mouth='smile',m=[(-3.6,1.1870),(-1.9,1.1812),(.1,1.1795),(2.1,1.1812),(3.9,1.1870)],lash=3,iris='6b3b1c'),
  jiaxun=dict(y0=1.018,eL=(5.9,1.1260,2.75,20.5,20.),eR=(-6.0,1.1260,2.80,20.5,20.),iL=(5.15,1.1235,1.88),iR=(-5.25,1.1235,1.88),nos=(.9,1.0850),mouth='open',mx=(-3.7,3.75),my=(1.0705,1.0648,1.0405),lash=1,iris='5c3018',bang=1.182),
  paipai=dict(up=.845,y0=.950,eL=(6.0,1.0820,2.90,24.5,24.),eR=(-6.0,1.0820,2.90,24.5,24.),iL=(5.3,1.0795,2.12),iR=(-5.35,1.0795,2.12),bL=[(2.7,1.1405),(5.4,1.1475),(8.7,1.1340)],bR=[(-2.7,1.1405),(-5.4,1.1475),(-8.7,1.1340)],bw=4.8,bc='53301f',nos=(.85,1.0430),mouth='smile',m=[(-3.6,1.0245),(-1.9,1.0205),(0,1.0192),(1.9,1.0205),(3.6,1.0250)],lash=3,iris='70431f'),
@@ -89,7 +89,7 @@ class Face:
     # ---------- 画 ----------
     def draw(s,c):
         F=s.c; c.set_line_cap(ca.LINE_CAP_ROUND); c.set_line_join(ca.LINE_JOIN_ROUND)
-        for sd,e,i,b in((1,F['eL'],F['iL'],F.get('bL')),(-1,F['eR'],F['iR'],F.get('bR'))): s.eye(c,sd,e,i); b and s.brow(c,sd,b)
+        for sd,e,i,b in((1,F['eL'],F['iL'],F.get('bL')),(-1,F['eR'],F['iR'],F.get('bR'))): (s.eye_own(c,sd,e) if F.get('own') else s.eye(c,sd,e,i)); b and s.brow(c,sd,b)
         for sg in(-1,1):
             x,y=s.cx+sg*F['nos'][0]*.01,F['nos'][1]; c.save(); c.translate(x,y); c.rotate(sg*.35); c.scale(.0032,.0020); g=ca.RadialGradient(0,0,0,0,0,1); g.add_color_stop_rgba(0,.55,.22,.18,.80); g.add_color_stop_rgba(.55,.62,.28,.22,.55); g.add_color_stop_rgba(1,.7,.35,.3,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
         s.smile(c) if F['mouth']=='smile' else s.openm(c)
@@ -123,12 +123,27 @@ class Face:
             j=min(int(t0*(len(up)-1)),len(up)-2); p0=up[j]+nr[j]*th[j]*.5; d=unit(np.r_[nr[j]+[sd*.75,.18+upk*.35]]); tn=np.array([-d[1],d[0]]); q=np.linspace(0,1,9)[:,None]; mid=p0+d*ln*q+np.array([0,1.])*ln*.30*q**2; w=.00125*(1-q)**.8; s.poly(c,np.vstack([mid-tn*w,(mid+tn*w)[::-1]])); c.fill()
         if F['lash']==3: # 双眼皮
             cr=up[6:-7]+nr[6:-7]*(th[6:-7,None]+.0026); c.new_path(); c.move_to(*cr[0]); [c.line_to(*p) for p in cr[1:]]; c.set_line_width(.0008); c.set_source_rgba(.60,.28,.21,.50); c.stroke()
+    def eye_own(s,c,sd,e):
+        "汤团：照原来的眼形描清楚（上眼皮浓、外眼角上挑、下面没有黑框），虹膜往外挪一点，不斗鸡"
+        k=.256e-3; Q=lambda a:np.c_[e[0]*.01+sd*(np.asarray(a,float)[:,0]-689)*k,e[1]-(np.asarray(a,float)[:,1]-420)*k]
+        P=[(593,430),(599,396),(620,365),(655,346),(700,339),(745,352),(775,384),(787,424),(773,455),(746,475),(716,488),(688,495),(655,496),(624,485),(602,461)]; O=Q(cat(np.array([(*p,0) for p in P[-2:]+P+P[:3]],float),190)[:,:2]); O=O[20:171]
+        cx_,cy_=e[0]*.01,e[1]; c.save(); c.translate(cx_,cy_+.004); c.scale(.034,.028); g=ca.RadialGradient(0,0,.55,0,0,1); g.add_color_stop_rgba(0,.72,.38,.28,.30); g.add_color_stop_rgba(1,.80,.45,.36,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
+        c.save(); s.poly(c,O); c.clip(); c.set_source_rgb(.982,.970,.958); c.paint(); (x,y),=Q([(671,430)]); r=64*k; c.save(); c.translate(x,y); c.scale(r,r); g=ca.RadialGradient(0,0,0,0,0,1.03)
+        for t,a in((0,(.30,.18,.11)),(.55,(.33,.20,.12)),(.80,(.36,.22,.14)),(.93,(.15,.075,.05)),(.985,(.11,.055,.04))): g.add_color_stop_rgba(t,*a,1)
+        g.add_color_stop_rgba(1,.11,.055,.04,0); c.set_source(g); c.arc(0,0,1.03,0,7); c.fill(); g=ca.LinearGradient(0,.95,0,-.75); g.add_color_stop_rgba(0,.07,.035,.03,.95); g.add_color_stop_rgba(.55,.07,.035,.03,.75); g.add_color_stop_rgba(1,.07,.035,.03,0); c.set_source(g); c.arc(0,0,.97,0,7); c.fill(); c.arc(0,.04,.60,0,7); c.set_source_rgb(.040,.024,.024); c.fill(); c.restore()
+        g=ca.LinearGradient(0,cy_+.021,0,cy_+.004); g.add_color_stop_rgba(0,.14,.08,.10,.60); g.add_color_stop_rgba(.5,.24,.15,.18,.18); g.add_color_stop_rgba(1,.3,.2,.25,0); c.set_source(g); c.paint()
+        for dx,dy,q,a in((-.40,.30,.155,.97),(.34,.40,.115,.80)): c.arc(x+dx*r,y+dy*r,q*r,0,7); c.set_source_rgba(1,.99,.96,a); c.fill()
+        c.restore(); lo=Q(cat(np.array([(p[0],p[1],0) for p in [(602,461),(624,485),(655,496),(688,495),(716,488),(746,475),(773,455)]],float),40)[:,:2]); c.new_path(); c.move_to(*lo[0]); [c.line_to(*p) for p in lo[1:]]; c.set_line_width(.0008); c.set_source_rgba(.50,.27,.20,.38); c.stroke()
+        U=cat(np.array([(597,408,0),(604,386,0),(622,362,0),(655,344,0),(700,336,0),(746,348,0),(777,382,0),(790,428,0)],float),60)[:,:2]; t=np.linspace(0,1,60); tn=unit(np.c_[np.gradient(U,axis=0),0*t])[:,:2]; nr=np.c_[tn[:,1],-tn[:,0]]; w=(4.+11.5*ss(.0,.45,t)*(1-.55*ss(.82,1.,t))); s.poly(c,Q(np.vstack([U-nr*2.5,(U+nr*w[:,None])[::-1]]))); c.set_source_rgb(.150,.075,.052); c.fill()
     def brow(s,c,sd,b):
         F=s.c; P=np.array(b)*[.01,1]; q=cat(np.c_[P,P[:,:1]*0],30)[:,:2]; t=np.linspace(0,1,30); tn=unit(np.gradient(q,axis=0)); nr=np.c_[-tn[:,1],tn[:,0]]*(1 if tn[0,0]>0 else -1); w=F['bw']*.001*np.sin(np.pi*np.clip(t*.84+.14,0,1))**.6*(1-.42*t); col=hx(F['bc']); a=np.vstack([q-nr*w[:,None]*.95,(q+nr*w[:,None])[::-1]]); s.poly(c,a); c.set_source_rgba(*col,.90); c.fill(); rg=np.random.default_rng(7)
         for _ in range(70):
             j=rg.integers(0,26); u=rg.uniform(-.95,.95); p=q[j]+nr[j]*w[j]*u; d=unit(tn[j]+nr[j]*(.55-.5*t[j])*(1 if u>-.3 else .3)); ln=rg.uniform(.0035,.0065); c.new_path(); c.move_to(*p); c.line_to(*(p+d*ln)); c.set_line_width(.0008); k=rg.uniform(.70,1.35); c.set_source_rgba(*np.clip(col*k,0,1),.55); c.stroke()
     def smile(s,c):
-        P=np.array(s.c['m'])*[.01,1]; q=cat(np.c_[P,P[:,:1]*0],44)[:,:2]; m,h=(q[0,0]+q[-1,0])/2,(q[-1,0]-q[0,0])/2; low=q[:,1].min(); c.save(); c.translate(m,low-.0042); c.scale(h*.56,.0058); g=ca.RadialGradient(0,0,0,0,0,1); al_=.80 if s.c['lash']==3 else .50; g.add_color_stop_rgba(0,.90,.42,.38,al_); g.add_color_stop_rgba(.5,.90,.43,.39,al_*.6); g.add_color_stop_rgba(1,.90,.45,.40,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
+        P=np.array(s.c['m'])*[.01,1]; q=cat(np.c_[P,P[:,:1]*0],44)[:,:2]
+        if s.c.get('own'): # 原来的嘴线很淡，嘴角收细
+            t=np.linspace(-1,1,44); w=.00105*(1-np.abs(t)**3*.75); nr=np.array([0,1.]); s.poly(c,np.vstack([q-nr*w[:,None],(q+nr*w[:,None]*.6)[::-1]])); c.set_source_rgba(.60,.33,.27,.80); c.fill(); return
+        m,h=(q[0,0]+q[-1,0])/2,(q[-1,0]-q[0,0])/2; low=q[:,1].min(); c.save(); c.translate(m,low-.0042); c.scale(h*.56,.0058); g=ca.RadialGradient(0,0,0,0,0,1); al_=.80 if s.c['lash']==3 else .50; g.add_color_stop_rgba(0,.90,.42,.38,al_); g.add_color_stop_rgba(.5,.90,.43,.39,al_*.6); g.add_color_stop_rgba(1,.90,.45,.40,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
         t=np.linspace(-1,1,44); w=.00125*(1-np.abs(t)**5*.55); nr=np.array([0,1.]); s.poly(c,np.vstack([q-nr*w[:,None],(q+nr*w[:,None]*.6)[::-1]])); c.set_source_rgba(.56,.20,.17,.92); c.fill()
         for p in(q[0],q[-1]): c.save(); c.translate(*p); c.scale(.0030,.0030); g=ca.RadialGradient(0,0,0,0,0,1); g.add_color_stop_rgba(0,.60,.24,.20,.65); g.add_color_stop_rgba(1,.75,.4,.35,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
     def openm(s,c):
@@ -159,7 +174,7 @@ class Face:
     def lids(s):
         out=[]
         for k,(sd,e) in enumerate(((-1,s.c['eR']),(1,s.c['eL']))):
-            nu,nv=17,9; t=np.linspace(-1,1,nu); X=e[0]*.01+t*(e[2]*.01+.0030+(.0060 if s.c['lash']==3 else 0)*(t*sd>0)*np.abs(t)**2); p=2.15; f=np.clip(1-np.abs(t/1.012)**p,0,1)**(1/p); top=e[1]+(e[3]*.001*s.c.get('up',.90)+.0048)*f; bot=e[1]-(e[4]*.001+.0006)*f*.96; q=np.linspace(0,1,nv)[:,None]; YC=top+(bot-top)*q; XX=np.broadcast_to(X,YC.shape); YO=np.broadcast_to(top,YC.shape)
+            nu,nv=17,9; t=np.linspace(-1,1,nu); X=e[0]*.01+t*(e[2]*.01+.0030+(.0060 if s.c['lash']==3 else 0)*(t*sd>0)*np.abs(t)**2); p=2.15; f=np.clip(1-np.abs(t/1.012)**p,0,1)**(1/p); top=e[1]+(e[3]*.001*s.c.get('up',.90)+(.0088 if s.c.get('own') else .0048))*f; bot=e[1]-(e[4]*.001+.0006)*f*.96; q=np.linspace(0,1,nv)[:,None]; YC=top+(bot-top)*q; XX=np.broadcast_to(X,YC.shape); YO=np.broadcast_to(top,YC.shape)
             P=lambda Y_,h:np.c_[XX.ravel(),Y_.ravel(),s.at(XX.ravel(),Y_.ravel())+h]; zs=lambda Y_:s.at(XX.ravel(),Y_.ravel()); z0,z1=zs(YO),zs(YC); up_=np.max([zs(YO+(YC-YO)*t_)-(z0+(z1-z0)*t_) for t_ in np.linspace(0,1,11)],0).reshape(YC.shape); up_=np.maximum(cv2.GaussianBlur(np.clip(up_,0,.004).astype(np.float32),(0,0),1.2),up_).ravel()+.0022; cl=P(YC,up_); op=P(YO,up_); # 睁开时收成一条线（面积为零，看不见），合上时一路贴着眼睛外面滑，不穿进去
             n=s.nrm(XX.ravel(),YC.ravel()); i=np.arange(nv-1)[:,None]*nu+np.arange(nu-1)[None]; f=np.concatenate([np.stack([i,i+nu,i+nu+1],-1).reshape(-1,3),np.stack([i,i+nu+1,i+1],-1).reshape(-1,3)]).astype(np.int32); f=fixw(cl.astype(np.float32),f,n); x0=8 if k==0 else SZ-72; uv=np.c_[(x0+4+56*(np.tile(t,nv)*.5+.5))/SZ,(SZ-126+116*np.repeat(q.ravel(),nu))/SZ]; out.append((op.astype(np.float32),n.astype(np.float32),f,uv.astype(np.float32),cl.astype(np.float32)))
         v=np.vstack([a[0] for a in out]); m=np.vstack([a[4] for a in out]); return v,np.vstack([a[1] for a in out]),np.vstack([out[0][2],out[1][2]+len(out[0][0])]),np.vstack([a[3] for a in out]),m
