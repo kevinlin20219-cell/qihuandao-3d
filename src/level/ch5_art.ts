@@ -67,6 +67,7 @@ export class Ch5Art {
   /** 等八位伙伴的模型都套好（最多 12 秒），遮罩拉开时不会先看见灰盒小人 */
   private async people() { const D = (window as any).__DEFAULT_MODELS as Record<string, string> | undefined, A = this.P.g.actors, t0 = performance.now(); while (!this.dead && performance.now() - t0 < 12000 && Object.entries(A).some(([id, a]) => D?.[id] && !a.model)) await new Promise((ok) => setTimeout(ok, 120)); }
   /** 春天上午的光：在 ch5_look.ts 的基础上再调（离开本章时先还原这里，再还原那边） */
+  private sunL: THREE.DirectionalLight | null = null;
   private look() {
     const q = (window as any).__qhd, sc = q.scene as THREE.Scene, r = q.renderer as THREE.WebGLRenderer, un = this.un, L = this.P.look5;
     const so = q.sunOff, ex = r.toneMappingExposure; q.sunOff = SUN5.slice(); r.toneMappingExposure = 1.06; un.push(() => { (window as any).__qhd.sunOff = so; r.toneMappingExposure = ex; });
@@ -76,7 +77,7 @@ export class Ch5Art {
     (window as any).__qhdMsaa = true; /* 多重采样：花、草、栏杆的边不起锯齿。帧数连续 3 秒低于 45，main.ts 会自己关掉 */ un.push(() => { (window as any).__qhdMsaa = false; });
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight; if (!(l as unknown as THREE.Light).isLight) return; const c0 = l.color.clone(), k0 = l.intensity; un.push(() => { l.color.copy(c0); l.intensity = k0; });
       if (h.isHemisphereLight) { const g0 = h.groundColor.clone(); h.color.setHex(0xe8ecfa); h.groundColor.setHex(0xb09a94); h.intensity = 1.15; un.push(() => h.groundColor.copy(g0)); }
-      else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 1.9; l.color.setHex(0xffe1ae); l.intensity = 3.15; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });
+      else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius, si = l.shadow.intensity; this.sunL = l; l.shadow.intensity = .82; /* 树荫里也留一点太阳的暖色，不死黑 */ l.shadow.normalBias = .05; l.shadow.radius = 1.9; l.color.setHex(0xffe1ae); l.intensity = 3.15; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; l.shadow.intensity = si; }); } });
   }
   private track: { k: KitMat; f: () => number }[] = []; private furs: { b: Beast; body: THREE.InstancedMesh; ear: THREE.InstancedMesh; hand: THREE.InstancedMesh; F: KitMat; E: KitMat; H: KitMat; paws: THREE.Mesh[]; eye: THREE.Mesh }[] = [];
   /** 灰盒换成正式模型：灰盒零件变透明，正式模型挂在原来的位置上，跟着原来的动作走 */
@@ -119,9 +120,9 @@ export class Ch5Art {
   private beam: THREE.ShaderMaterial | null = null; private m4 = new THREE.Matrix4(); private q4 = new THREE.Quaternion(); private e4 = new THREE.Euler(); private lampAt: { x: number; z: number; f: () => number }[] = []; private mir: Mirror | null = null; private glass: KitMat | null = null; private foot: THREE.InstancedMesh | null = null; private legs: THREE.InstancedMesh | null = null;
   /** 每个人、小兽和足球脚下一小团影子：站在树荫里也看得出踩在地上 */
   private blobs() {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(14,16,10,.86)'); g.addColorStop(.35, 'rgba(14,16,10,.56)'); g.addColorStop(.7, 'rgba(16,18,11,.13)'); g.addColorStop(1, 'rgba(16,18,11,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-    const geo = this.own(new THREE.PlaneGeometry(1, 1)); geo.rotateX(-Math.PI / 2); const m = this.foot = new THREE.InstancedMesh(geo, this.own(new THREE.MeshBasicMaterial({ map: this.own(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 110); m.frustumCulled = false; m.renderOrder = 6; m.name = 'ch5_blobs'; this.P.root.add(m); this.own(m);
-    const m2 = this.legs = new THREE.InstancedMesh(geo, this.own((m.material as THREE.MeshBasicMaterial).clone()), 10); (m2.material as THREE.MeshBasicMaterial).opacity = .62; m2.frustumCulled = false; m2.renderOrder = 6; m2.name = 'ch5_legs'; this.P.root.add(m2); this.own(m2);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 2, 32, 32, 31); c.fillStyle = '#fff'; c.fillRect(0, 0, 64, 64); g.addColorStop(0, 'rgb(186,182,186)'); g.addColorStop(.35, 'rgb(208,205,208)'); g.addColorStop(.7, 'rgb(243,241,243)'); g.addColorStop(1, 'rgb(255,255,255)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const c2 = cv2.getContext('2d')!, g2 = c2.createRadialGradient(32, 32, 2, 32, 32, 31); g2.addColorStop(0, 'rgb(190,186,190)'); g2.addColorStop(.6, 'rgb(229,226,229)'); g2.addColorStop(1, 'rgb(255,255,255)'); c2.fillStyle = '#fff'; c2.fillRect(0, 0, 64, 64); c2.fillStyle = g2; c2.fillRect(0, 0, 64, 64); const lin = (q: HTMLCanvasElement) => { const t = this.own(new THREE.CanvasTexture(q)); t.colorSpace = THREE.NoColorSpace; return t; }; /* 相乘：只把地面压暗，土路上是暗土、草上是暗草 */
+    const geo = this.own(new THREE.PlaneGeometry(1, 1)); geo.rotateX(-Math.PI / 2); const m = this.foot = new THREE.InstancedMesh(geo, this.own(new THREE.MeshBasicMaterial({ map: lin(cv), transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, toneMapped: false, fog: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 110); m.frustumCulled = false; m.renderOrder = 6; m.name = 'ch5_blobs'; this.P.root.add(m); this.own(m);
+    const m2 = this.legs = new THREE.InstancedMesh(geo, this.own((m.material as THREE.MeshBasicMaterial).clone()), 10); (m2.material as THREE.MeshBasicMaterial).map = lin(cv2); m2.frustumCulled = false; m2.renderOrder = 6; m2.name = 'ch5_legs'; this.P.root.add(m2); this.own(m2);
   }
   /** 灯座、小鼓、石头琴脚下的影子 */ private base5: [number, number, number][] = [];
   private feet = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
@@ -149,7 +150,7 @@ export class Ch5Art {
       if (!this.lidDone.has(m) || !m.userData.ch5tint) { m.userData.ch5tint = true; m.traverse((o) => { const q = (o as THREE.Mesh).material; for (const w of (Array.isArray(q) ? q : q ? [q] : []) as THREE.MeshStandardMaterial[]) if (w.color && !this.tint.has(w)) this.tint.set(w, { c: w.color.clone(), id }); }); }
       this.shadeV[id] = s;
     }
-    for (const [w, t] of this.tint) { const s = this.shadeV[t.id] ?? 0; w.color.setRGB(t.c.r * (1 - .42 * s), t.c.g * (1 - .34 * s), t.c.b * (1 - .37 * s)); }
+    for (const [w, t] of this.tint) { const s = this.shadeV[t.id] ?? 0; w.color.setRGB(t.c.r * (1 - .53 * s), t.c.g * (1 - .45 * s), t.c.b * (1 - .46 * s)); }
   }
   private shadeV: Record<string, number> = {};
   private lidDone = new WeakSet<object>();
@@ -167,7 +168,7 @@ export class Ch5Art {
     for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < s.r + 104; }
   }
   update(dt: number, _t: number) {
-    this.hdt += dt; const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); { const p5 = P.local(); w.sak.lead.set(p5.x, p5.y + 1.05, p5.z, 0); } const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05));
+    this.hdt += dt; const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); { const p5 = P.local(); w.sak.lead.set(p5.x, p5.y + 1.05, p5.z, 0); } const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05)); if (this.sunL) this.sunL.shadow.intensity = .82 - .46 * Math.min(1, L.mist); /* 雾浓的时候影子也淡 */
     w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, -.28); if (this.beam) this.beam.uniforms.uT.value = _t;
     for (const x of this.track) x.k.glow.w = x.f(); const c = (q.camera as THREE.Camera).position, M = this.m4, Q = this.q4, E = this.e4;
     for (const x of this.furs) {

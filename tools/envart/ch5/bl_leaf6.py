@@ -2,10 +2,10 @@
 """绿树和灌木的叶子格子（和 bl_sakura.py 同一套拍法）。python3 bl_leaf6.py [格子名…]  输出 $OUT/bl6/<名>.png
 ls 一小枝（0.80 米，左根右梢）、lc 一团枝（1.5 米）—— 阔叶树；bb 一小把（0.30 米见方）—— 灌木"""
 from bl_sakura import *
-G6=dict(l=dict(L=.078,col=('#4a8c33','#a6d65c'),w=(.31,.38),curl=(.12,.42)),b=dict(L=.044,col=('#47842f','#a2d060'),w=(.33,.42),curl=(.05,.30)))
+G6=dict(w=dict(L=.20,col=('#4f8f38','#b6d86e'),w=(.062,.078),curl=(.10,.40)),l=dict(L=.078,col=('#4a8c33','#a6d65c'),w=(.31,.38),curl=(.12,.42)),b=dict(L=.044,col=('#47842f','#a2d060'),w=(.33,.42),curl=(.05,.30)))
 class Leaf:
   def __init__(s,k,W,seed,asp):
-    s.t0=time.time(); s.s=scene(asp); s.K=G6[k]; s.W=W; s.asp=asp; s.r=np.random.default_rng(seed); s.T=M(); s.n=0; s.ph=s.r.random(3)*6.283; s.tw=mat('tw','#5a4636','#7d6a4a',0.,.85,.05); lf=mat('lf',*s.K['col'],.50,.7,.11,.015); s.LF=[leafm(np.random.default_rng(i+3),[lf,s.tw],s.r.uniform(*s.K['w']),s.r.uniform(.18,.36),s.r.uniform(*s.K['curl']),.03) for i in range(7)]; s.L=s.K['L']/W
+    s.t0=time.time(); s.s=scene(asp); s.K=G6[k]; s.W=W; s.asp=asp; s.r=np.random.default_rng(seed); s.T=M(); s.n=0; s.ph=s.r.random(3)*6.283; s.tw=mat('tw',*(('#5a4636','#7d6a4a') if k!='w' else ('#7d8f45','#9aa85a')),0.,.85,.05); lf=mat('lf',*s.K['col'],.50,.7,.11,.015); s.LF=[leafm(np.random.default_rng(i+3),[lf,s.tw],s.r.uniform(*s.K['w']),s.r.uniform(.18,.36),s.r.uniform(*s.K['curl']),.03) for i in range(7)]; s.L=s.K['L']/W
   def ok(s,p,q):
     for a in(p,q):
       if s.asp==1.:
@@ -46,6 +46,17 @@ def lbush(name,seed,col=None):
     if L>.36: i=int(r.integers(3,6)); d=Q[i]-Q[i-1]; d=d/np.linalg.norm(d)+np.array([-math.sin(a),0,math.cos(a)])*r.choice([-1,1])*.8; c.along(branch(Q[i],d/np.linalg.norm(d),r.uniform(.10,.16),0,r,4,.1),.003,.0016,.34)
   for j in range(13): a=r.random()*6.28; q=r.uniform(.05,.25); p=np.array([math.cos(a)*q,r.uniform(-.20,-.10),math.sin(a)*q]); c.along(np.array([o,p*.6+o*.4,p]),.003,.002,.30,.35)
   c.done(name,512,512)
-JL={'gb0':lambda:lbush('gb0',1101,('#3f7a2c','#93c455')),'gb1':lambda:lbush('gb1',1123,('#5b8a2e','#b4d05e')),**{f'ls{i}':(lambda i=i:lspray(f'ls{i}',900+i*13)) for i in range(4)},**{f'lc{i}':(lambda i=i:lspray(f'lc{i}',960+i*13,1.5,14)) for i in range(2)},**{f'bb{i}':(lambda i=i:lbunch(f'bb{i}',990+i*13)) for i in range(4)}}
+def lbamboo(name,seed,W=1.25):
+  """竹枝：细枝从上头往外下方垂，每个小节一把五六片细长叶子，尖朝下"""
+  c=Leaf('w',W,seed,1.); r=c.r; c.ok=lambda p,q:max(abs(p[0]),abs(p[2]),abs(q[0]),abs(q[2]))<.492; tw=[]
+  for j in range(12):
+    a=(j+.5)/12*2-1+r.normal(0,.05); o=np.array([a*.05,r.uniform(-.02,.05),.47-.05*abs(a)]); e=np.array([a*.44+r.normal(0,.03),r.uniform(-.14,.12),.47-r.uniform(.45,.86)*(1-.30*abs(a))]); m=(o+e)/2+np.array([a*.09,0,.10]); t=np.linspace(0,1,9)[:,None]; Q=(1-t)**2*o+2*t*(1-t)*m+t*t*e; c.T.tube(Q,np.linspace(.0040,.0014,9)/W,0,5); tw.append(Q)
+  for Q in tw:
+    for q in np.arange(.16,1.01,.105):
+      i=min(q*(len(Q)-1),len(Q)-1.001); i0=int(i); p=Q[i0]+(Q[i0+1]-Q[i0])*(i-i0); d0=Q[i0+1]-Q[i0]; d0=d0/np.linalg.norm(d0); sd=r.choice([-1,1])
+      for k in range(int(r.integers(4,7))):
+        an=(k-2.2)*.30+sd*.30+r.normal(0,.08); d=np.array([math.sin(an)*.9+d0[0]*.5,r.uniform(-.45,.25),-math.cos(an)*.95-.15]); c.leaf(p,d,r.uniform(.72,1.12))
+  c.done(name,512,512)
+JL={'wb0':lambda:lbamboo('wb0',1207),'gb0':lambda:lbush('gb0',1101,('#3f7a2c','#93c455')),'gb1':lambda:lbush('gb1',1123,('#5b8a2e','#b4d05e')),**{f'ls{i}':(lambda i=i:lspray(f'ls{i}',900+i*13)) for i in range(4)},**{f'lc{i}':(lambda i=i:lspray(f'lc{i}',960+i*13,1.5,14)) for i in range(2)},**{f'bb{i}':(lambda i=i:lbunch(f'bb{i}',990+i*13)) for i in range(4)}}
 if __name__=='__main__':
   for n in(sys.argv[1:] or JL): JL[n]()

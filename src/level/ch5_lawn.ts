@@ -26,11 +26,11 @@ export class Lawn {
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, E.U, E.T, { tHt: { value: T } }); E.soft(s);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 aR; attribute vec3 aS; varying vec3 vGC; varying float vGA, vCS, vTp; uniform sampler2D tTint, tNao, tSplat, tHt, tPet, tD1; uniform float uT; uniform vec2 uO; uniform vec3 uCamL; ${E.bloom} ${E.cloud} ${E.grass}`)
+attribute vec4 aR; attribute vec3 aS; varying vec3 vGC; varying float vGA, vCS, vTp, vDap; uniform sampler2D tTint, tNao, tSplat, tHt, tPet, tD1; uniform float uT; uniform vec2 uO; uniform vec3 uCamL; ${E.bloom} ${E.cloud} ${E.grass}`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(normal.x, 1.6, normal.z));')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
   { vec2 lp = (instanceMatrix * vec4(aR.x, 0., aR.y, 1.)).xz, uv = ${E.uv}; vec4 ht = textureLod(tHt, (lp - vec2(${X0}., ${Z0}.)) / vec2(${W}., ${H}.), 0.); vec3 nao = textureLod(tNao, uv, 0.).rgb, sp = textureLod(tSplat, uv, 0.).rgb;
-    float d = distance(vec3(lp.x, ht.r, lp.y), uCamL), mac = textureLod(tD1, lp / 47., 2.).g, mac2 = textureLod(tD1, (mat2(.8, .6, -.6, .8) * lp) / 17., 2.).g, rh = fract(aR.z * 7.13 + .37), pet = textureLod(tPet, uv, 0.).r; pet *= pet > .02 ? bloomSoft(lp, vec2(0.)) : 0.;
+    float d = distance(vec3(lp.x, ht.r, lp.y), uCamL), mac = textureLod(tD1, lp / 47., 2.).g, mac2 = textureLod(tD1, (mat2(.8, .6, -.6, .8) * lp) / 17., 2.).g, rh = fract(aR.z * 7.13 + .37), pet = textureLod(tPet, uv, 0.).r; pet *= pet > .02 ? bloomSoft(lp, vec2(0.)) : 0.; vDap = pet < .02 ? 0. : pet * smoothstep(.505, .575, textureLod(tD1, lp / 4.1 + vec2(sin(uT * .35), cos(uT * .29)) * .012, 1.).g * .6 + textureLod(tD1, (mat2(.8, .6, -.6, .8) * lp) / 1.9 + vec2(cos(uT * .31), sin(uT * .4)) * .02, 1.).g * .4) * .92; /* 树底下漏下来的光斑，和地面用同一张图 */
     vec2 nx = nao.rg * 2. - 1.; float up = 1. - dot(nx, nx);
     // 哪里长草：避开小路、沙地、石头、水边、石板；路边参差不齐
     float g = (1. - smoothstep(.30, .56, sp.r + (mac2 - .5) * .30 + (rh - .5) * .22)) * (1. - smoothstep(.16, .42, sp.b + (rh - .5) * .2)) * (1. - smoothstep(.30, .60, sp.g)) * smoothstep(.42, .62, up) * smoothstep(${(E.level + .14).toFixed(2)}, ${(E.level + .30).toFixed(2)}, ht.r) * step(ht.g, .02);
@@ -41,8 +41,8 @@ attribute vec4 aR; attribute vec3 aS; varying vec3 vGC; varying float vGA, vCS, 
     float gw = smoothstep(.1, 1., sin(dot(lp, vec2(.105, .060)) - uT * .85 + sin(lp.y * .09) * .9)) * 1.6 + .25, ph = uT * 1.9 + lp.x * 1.3 + lp.y * .9 + aR.z * 5.; float am = aS.x * aS.x * (.010 + .016 * gw); q.x += am * sin(ph); q.z += am * .7 * cos(ph * .83);
     transformed = vec3(aR.x, 0., aR.y) + q; transformed.y += ht.r - .008; vCS = cloudS(tD1, lp, uT); vGA = nao.b;
     vec3 tin = textureLod(tTint, uv, 0.).rgb * 2.; vGC = grassCol(tin, mac, mac2, .42 + aS.x * (.18 + .20 * aS.y)) * mix(mix(.40, 1.04, smoothstep(.0, .95, aS.x)), mix(.62, 1., smoothstep(3., 10., d)) * (.96 + .14 * aS.x), smoothstep(2.6, 7., d)) * (.90 + .20 * aS.z) * mix(vec3(.50, .58, .46), vec3(1.), smoothstep(.22, .86, vGA)); vGC = mix(vGC, vGC * vec3(1.22, 1.10, .74), step(.86, aS.z) * aS.x * .40 * (1. - smoothstep(3., 9., d)));
-    if (aR.w > .5) vGC = mix(vec3(.74, .42, .52), vec3(.98, .80, .86), aS.y) * mix(.62, 1., smoothstep(.22, .86, vGA)); }`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vGC; varying float vGA, vCS, vTp; ${E.amb} uniform vec3 uSun, uSunC;`)
+    if (aR.w > .5) vGC = mix(vec3(.80, .50, .58), vec3(1., .86, .90), aS.y) * mix(.62, 1., smoothstep(.22, .86, vGA)); }`);
+      s.fragmentShader = s.fragmentShader.replace(/return mix\( 1\.0, shadow,/g, 'shadow = max( shadow, vDap ); return mix( 1.0, shadow,').replace('#include <common>', `#include <common>\nvarying vec3 vGC; varying float vGA, vCS, vTp, vDap; ${E.amb} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', 'diffuseColor.rgb = clamp(vGC, 0., .95);')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); if (dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) < 0.) normal = -normal; vec3 nonPerturbedNormal = normal;')
         .replace('#include <lights_fragment_end>', E.ambient('vGA') + `

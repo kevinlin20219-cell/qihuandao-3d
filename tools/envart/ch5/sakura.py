@@ -59,8 +59,8 @@ def species(k):
   if hang: fx=np.clip(fx*np.clip((3.9-S.P[:,1])/2.2,.15,1),0,1)
   # 花把：近处。老一点的短枝上零星几朵
   rm=.0125 if hang else .017; C,Z,X,K=bunches(S,r,rm,.105 if hang else .135,(.14,.21) if hang else dict(E=(.27,.35),F=(.24,.31)).get(k,(.25,.33)),.03 if hang else .06)
-  if hang: tq=S.tip[K]; m=r.random(len(K))<np.clip(.16+.34*np.clip(tq/1.4,0,1),0,1); C,Z,X,K=C[m],(Z*np.clip(.66+.42*np.clip(tq/1.3,0,1),.6,1.05))[m],X[m],K[m]
-  Cs,Zs,Xs,Ks=sprays(S,r,rm,.62 if not hang else .33,.60 if not hang else .44,.45 if not hang else .10)
+  if hang: tq=S.tip[K]; m=(r.random(len(K))<np.clip(.42+.34*np.clip(tq/1.4,0,1),0,1))&(np.sin(tq*8.6+S.P[K][:,0]*17+S.P[K][:,2]*11)>-.45); C=C+r.normal(0,.030,C.shape)*[1,.4,1]; C,Z,X,K=C[m],(Z*np.clip(.66+.42*np.clip(tq/1.3,0,1),.6,1.05))[m],X[m],K[m]
+  Cs,Zs,Xs,Ks=sprays(S,r,rm,.62 if not hang else .42,.60 if not hang else .33,.45 if not hang else .48)
   if hang: Zs=Zs*np.clip(.60+.46*np.clip(S.tip[Ks]/1.5,0,1),.55,1.05)
   if hang:                                                 # 往上拱的那几根枝上也开满短枝花，不露一截光杆
     Cq,Zq,Xq,Kq=sprays(S,r,.050,.26,.50,.12); m=S.r[Kq]>rm*.9; Cs,Zs,Xs,Ks=np.vstack([Cs,Cq[m]+[0,.03,0]]),np.r_[Zs,Zq[m]],np.vstack([Xs,Xq[m]]),np.r_[Ks,Kq[m]]
@@ -71,13 +71,13 @@ def species(k):
   if len(tk) and not hang: Ct=S.P[tk]+nz(r.normal(0,1,(len(tk),3)))*(S.r[tk]+.035)[:,None]; a,n=shade(D,Ct,cen); L.append(cards(k,Ct,r.uniform(.15,.21,len(tk)),Ct,'b',st['b'],n,a,bloomorder(Ct,D,r),fx[tk]*0,r))
   if not hang: L.append(fill(k,D,C,Z,X,K,r,.60,.98,st['c'],cen,fx))
   join('sk'+k,L)
-  Cm,Zm,Xm,Km=sprays(S,r,rm*1.1,.33 if not hang else .40,.64 if not hang else .42,0. if not hang else .12); Zm=Zm*(np.clip(.60+.44*np.clip(S.tip[Km]/1.5,0,1),.55,1.04) if hang else 1.);
+  Cm,Zm,Xm,Km=sprays(S,r,rm*1.1,.33 if not hang else .36,.64 if not hang else .33,0. if not hang else .42); Zm=Zm*(np.clip(.60+.44*np.clip(S.tip[Km]/1.5,0,1),.55,1.04) if hang else 1.);
   if hang: Cm,Zm,Xm,Km=np.vstack([Cm,Cq[m]+[0,.03,0]]),np.r_[Zm,Zq[m]*1.1],np.vstack([Xm,Xq[m]]),np.r_[Km,Kq[m]]
-  a,n=shade(D,Cm,cen); join('sk'+k+'M',[cards(k,Cm,Zm,Xm,'s',st['s'],n,a,bloomorder(Cm,D,r),fx[Km],r,hang),None if hang else fill(k,D,C,Z,X,K,r,.66,1.05,st['c'],cen,fx)])
+  a,n=shade(D,Cm,cen); join('sk'+k+'M',[cards(k,Cm,Zm,Xm,'s',st['s'],n,a,bloomorder(Cm,D,r),fx[Km],r,hang),cards(k,C[::3],Z[::3]*1.15,X[::3],'b',st['b'],*shade(D,C[::3],cen)[::-1],bloomorder(C[::3],D,r),fx[K[::3]],r,hang) if hang else fill(k,D,C,Z,X,K,r,.66,1.05,st['c'],cen,fx)])
   Cf,Zf,Xf,Kf=clumps(np.vstack([C,Cs]),np.concatenate([Z,Zs*.8]),np.vstack([X,Xs]),np.concatenate([K,Ks]),r,.62 if not hang else .46,1.05 if not hang else .62,np.median(Z**2)*6.); a,n=shade(D,Cf,cen); Xf=nz(Xf+nz(Cf-cen)*.5); join('sk'+k+'F',[cards(k,Cf,Zf,Xf,'c',st['c'],n,a,bloomorder(Cf,D,r),fx[Kf]*.6,r,hang)])
   # 木头：树干主枝一整块，细枝接管子
-  base=S.r.max(); rt=roots(r,6 if k!='H' else 5,base*2.6,base*1.25,base*.46); cut=.045 if k!='H' else .030; m=wood_mesh(S,cut,.036 if k!='G' else .042,[2600,760,230],k=.10,extra=rt,groove=.018 if k!='H' else .006,seed=ord(k),rb=base*1.05); f=lambda i:fx[i]
-  wood('skt'+k,[m[0],tubes(S,cut,0.,lambda r_:7 if r_>.030 else 4 if r_>.014 else 3,f,tol=.013)]); wood('skt'+k+'M',[m[1],tubes(S,cut,.0085,lambda r_:5 if r_>.022 else 3,f,keep=1,minlen=.3,tol=.030)]); wood('skt'+k+'F',[m[2],tubes(S,cut,.019,lambda r_:3,f,keep=1,minlen=.5,tol=.06)])
+  base=S.r.max(); rt=roots(r,6 if k!='H' else 5,base*2.6,base*1.25,base*.46); cut=.045 if k!='H' else .030; m=wood_mesh(S,cut,.036 if k!='G' else .042,[3000 if k!='H' else 1700,700,210],k=.10 if k=='H' else .21,extra=rt,groove=.018 if k!='H' else .006,seed=ord(k),rb=base*1.05); f=lambda i:fx[i]
+  wood('skt'+k,[m[0],tubes(S,cut,0.,lambda r_:6 if r_>.030 else 4 if r_>.018 else 3,f,tol=.0125)]); wood('skt'+k+'M',[m[1],tubes(S,cut,.0085 if not hang else .0046,lambda r_:5 if r_>.022 else 3,f,keep=1,minlen=.3,tol=.030)]); wood('skt'+k+'F',[m[2],tubes(S,cut,.019,lambda r_:3,f,keep=1,minlen=.5,tol=.06)])
   if hasattr(S,'pl'):                                      # 挂竹管的横枝：红绳系在哪、枝有多粗
     x=dict(A=.95/1.45,B=.90/1.45,C=.9657/1.4)[k]; q=np.array(S.pl); q=q[S.P[q][:,1]>2.2]; o=np.argsort(S.P[q][:,0]); X=S.P[q][o]; PIPE[k]=[round(x,4),*[round(float(np.interp(x,X[:,0],v)),4) for v in(X[:,1],X[:,2],S.r[q][o])]]     # 竹管正上方那一点：x、高、偏、半径
   print(k,'%.1f 秒'%(time.time()-t0),flush=True)

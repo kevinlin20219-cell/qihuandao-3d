@@ -23,6 +23,8 @@ export class Beast {
   go(to: XZ, then: BeastMode) { this.to = [...to]; this.then = then; this.mode = 'walk'; this.ear = 0; }
   /** 直接摆在那里 */
   put(at: XZ, mode: BeastMode) { this.at = [...at]; this.to = null; this.mode = mode; this.ear = 0; }
+  /** 转过去朝着那里 */
+  face(p: XZ) { this.yaw = Math.atan2(p[0] - this.at[0], p[1] - this.at[1]); }
   sleep() { this.mode = 'sleep'; this.ear = 0; }
   turnOver() { this.roll = 1; }
   get still() { return this.mode === 'sleep' || this.mode === 'calm'; }

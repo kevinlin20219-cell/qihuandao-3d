@@ -13,7 +13,8 @@ const paint = (c: CanvasRenderingContext2D, i: number, x: number, y: number, s: 
 const card = (c: CanvasRenderingContext2D, w: number, h: number) => { c.fillStyle = '#d8bd8a'; c.beginPath(); c.roundRect(4, 10, w - 8, h - 12, 22); c.fill(); c.fillStyle = '#fdefcd'; c.beginPath(); c.roundRect(4, 4, w - 8, h - 16, 22); c.fill(); };
 /** 树干上亮出来的一页谱子：第几页用花瓣数表示 */
 export function pageSprite(P: Ch5Play, k: number, x: number, y: number, z: number): THREE.Sprite {
-  return P.sign((c) => { card(c, 384, 168); BARS[k].forEach((n, i) => paint(c, n, 40 + i * 82 + (BARS[k].length < 4 ? 34 : 0), 34, 2.9)); c.fillStyle = '#f08ab4'; for (let i = 0; i <= k; i++) { c.beginPath(); c.ellipse(192 + (i - k / 2) * 30, 128, 11, 8, 0, 0, 7); c.fill(); } }, 384, 168, 1.05, x, y, z);
+  const top = (o: THREE.Sprite) => { o.material.depthTest = false; o.renderOrder = 30; return o; }; // 谱子是提示，不让花挡住
+  return top(P.sign((c) => { card(c, 384, 168); BARS[k].forEach((n, i) => paint(c, n, 40 + i * 82 + (BARS[k].length < 4 ? 34 : 0), 34, 2.9)); c.fillStyle = '#f08ab4'; for (let i = 0; i <= k; i++) { c.beginPath(); c.ellipse(192 + (i - k / 2) * 30, 128, 11, 8, 0, 0, 7); c.fill(); } }, 384, 168, 1.05, x, y, z));
 }
 /** 石琴每块石头上方的记号 + 按键 */
 export function stoneSprite(P: Ch5Play, i: number, x: number, y: number, z: number, parent: THREE.Object3D): THREE.Sprite {

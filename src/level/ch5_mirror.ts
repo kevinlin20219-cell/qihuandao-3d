@@ -10,7 +10,7 @@ export class Mirror {
   }
   /** 返回这一帧有没有拍（拍过要让主镜头重新挑一遍草木） */
   shoot(R: THREE.WebGLRenderer, scene: THREE.Scene, c: THREE.PerspectiveCamera, O: THREE.Vector3): boolean {
-    const w = this.w, z = c.position.z - O.z, on = !w.lite && z < 6 && z > -84 && c.position.y > Y + .2; if (!on) { if (!w.lite && z >= 6) { this.n = 0; w.mirror.uMir.value = 0; } if (w.lite) w.mirror.uMir.value = 0; return false; }
+    const w = this.w, z = c.position.z - O.z, on = !w.lite && z < 15 && z > -84 && c.position.y > Y + .2; if (!on) { if (!w.lite && z >= 15) { this.n = 0; w.mirror.uMir.value = 0; } if (w.lite) w.mirror.uMir.value = 0; return false; }
     if (w.mirror.uMir.value > .5 && this.n++ % 2) return false;
     const m = this.cam; m.fov = c.fov + 4; m.aspect = c.aspect; m.near = c.near; m.far = 1200; m.updateProjectionMatrix(); m.position.set(c.position.x, 2 * Y - c.position.y, c.position.z); const d = c.getWorldDirection(new THREE.Vector3()); m.up.set(0, 1, 0); m.lookAt(m.position.x + d.x, m.position.y - d.y, m.position.z + d.z); m.updateMatrixWorld(true);
     // 斜着的近裁面：水面以下的东西不进倒影

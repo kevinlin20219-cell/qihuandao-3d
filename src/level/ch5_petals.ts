@@ -24,10 +24,10 @@ export class Petals {
   count = 0;
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private E = new THREE.Euler(); private V = new THREE.Vector3(); private S = new THREE.Vector3(); private C = new THREE.Color();
   constructor(private P: Ch5Play) {
-    const g = petalGeo(0.062).rotateX(Math.PI / 2), m = P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false })), m2 = P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })); P.track(g); g.scale(1, 0.7, 1);
+    const g = petalGeo(0.062).rotateX(Math.PI / 2), m = P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false })), m2 = P.track(new THREE.MeshBasicMaterial({ color: 0xe9dde2, side: THREE.DoubleSide })); P.track(g); g.scale(1, 0.7, 1);
     const mk = (n: number, mt: THREE.Material, name: string) => { const o = new THREE.InstancedMesh(g, mt, n); o.name = name; o.frustumCulled = false; o.count = 0; P.root.add(o); return o; };
     this.ringM = mk(RN, m, 'ch5_rings'); this.waveM = mk(WN, m, 'ch5_waves'); this.fallM = mk(FN, m2, 'ch5_fall');
-    for (let i = 0; i < FN; i++) { this.seed.push([(rnd(i) - 0.5) * 30, rnd(i + 400) * 9, (rnd(i + 800) - 0.5) * 30, 0.5 + rnd(i + 60) * 0.6]); this.fallM.setColorAt(i, this.C.setHSL(0.945, 0.85, 0.76 + rnd(i + 9) * 0.1)); }
+    for (let i = 0; i < FN; i++) { this.seed.push([(rnd(i) - 0.5) * 30, rnd(i + 400) * 9, (rnd(i + 800) - 0.5) * 30, 0.5 + rnd(i + 60) * 0.6]); this.fallM.setColorAt(i, this.C.setHSL(0.945, 0.62, 0.70 + rnd(i + 9) * 0.13)); }
   }
   /** pitch：0 低 … 2 高 */
   ring(x: number, z: number, pitch: number, o: { y?: number; k?: number; color?: number } = {}) { this.count++; if (this.rings.length > 12) this.rings.shift(); const p = Math.max(0, Math.min(2, pitch)), k = o.k ?? 1; this.rings.push({ x, y: o.y ?? 0.35, z, t: 0, life: 1.9 - p * 0.45, r: (4.4 - p * 1.15) * k, waves: 1 + Math.round(p), color: o.color ?? 0xffb3cb }); }
@@ -47,7 +47,7 @@ export class Petals {
     this.waveM.count = n; this.waveM.instanceMatrix.needsUpdate = true; if (this.waveM.instanceColor) this.waveM.instanceColor.needsUpdate = true;
     // 落花：跟着镜头走，风来了横着飞
     this.gustT = Math.max(0, this.gustT - dt); const G = Math.min(1, this.gustT * 1.4), p = this.P.local(), N = Math.round(FN * Math.min(1, this.density + G)), wrap = (v: number, c: number, h: number) => ((((v - c + h) % (2 * h)) + 2 * h) % (2 * h)) - h + c;
-    for (let i = 0; i < N; i++) { const q = this.seed[i]; q[1] -= dt * (0.55 * q[3] + 0.2) * (1 - G * 0.7); if (q[1] < 0) q[1] += 9; q[0] += dt * (0.35 + this.gustDir[0] * G * 13) ; q[2] += dt * (0.12 + this.gustDir[1] * G * 13); const s = 0.75 + G * 0.7; M.compose(V.set(wrap(q[0], p.x, 15) + Math.sin(t * q[3] + i) * 0.25, q[1], wrap(q[2], p.z, 15)), Q.setFromEuler(E.set(t * q[3] + i, i, t * 0.7)), S.set(s, s, s)); this.fallM.setMatrixAt(i, M); }
+    for (let i = 0; i < N; i++) { const q = this.seed[i]; q[1] -= dt * (0.55 * q[3] + 0.2) * (1 - G * 0.7); if (q[1] < 0) q[1] += 9; q[0] += dt * (0.35 + this.gustDir[0] * G * 13) ; q[2] += dt * (0.12 + this.gustDir[1] * G * 13); let s = (0.42 + 0.34 * rnd(i + 31)) * (1 + G * 0.8); V.set(wrap(q[0], p.x, 15) + Math.sin(t * q[3] + i) * 0.25, q[1], wrap(q[2], p.z, 15)); { const c5 = ((window as any).__qhd?.camera as THREE.Camera | undefined)?.position; if (c5) s *= Math.max(0, Math.min(1, (Math.hypot(V.x + this.P.O.x - c5.x, V.y - c5.y, V.z + this.P.O.z - c5.z) - 1.2) / 2)); } /* 贴着镜头的不画，免得像一块白胶布 */ M.compose(V, Q.setFromEuler(E.set(t * q[3] + i, i, t * 0.7)), S.set(s, s, s)); this.fallM.setMatrixAt(i, M); }
     this.fallM.count = N; this.fallM.instanceMatrix.needsUpdate = true;
   }
   dispose() { this.ringM.dispose(); this.waveM.dispose(); this.fallM.dispose(); }

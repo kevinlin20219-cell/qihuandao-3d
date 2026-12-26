@@ -12,6 +12,8 @@ import { ZONES } from './chapter5_shell';
 const ORDER: CharId[] = ['hanhan', 'beibei', 'oudi', 'paipai'], WHAT: Partial<Record<CharId, string>> = { hanhan: '涵涵敲鼓', beibei: '北北弹琴', oudi: '欧弟吹竹管', paipai: '派派吹竹管' }, Q = 0.75, LAST = [0, 1, 2, 1];
 /** 自己写的「森林之歌」：[第几拍, 频率] */
 const SONG: [number, number][] = [[0, 659.25], [1, 523.25], [1.5, 493.88], [2, 440], [3, 493.88], [4, 523.25], [5, 440], [6, 349.23], [7, 329.63], [8, 440], [9, 493.88], [10, 523.25], [11, 659.25], [12, 493.88], [13, 523.25], [14, 440], [15, 440]];
+/** 唱完歌，鼓肚兽们歇在大树左边的草地上（彼此隔开，不挤在一起） */
+const REST: XZ[] = [[-12.5, -68.4], [-9.8, -69.7], [-7.3, -68.3], [-4.8, -69.6], [-13.2, -71.6], [-10.3, -73.1], [-4.5, -72.0]];
 export class BigTree implements Part {
   stages: Part['stages'] = ['chorus', 'done']; private roots: { g: THREE.Group; p: THREE.Mesh[]; k: number; on: boolean }[]; private pipes: THREE.Group[]; private pm: THREE.MeshStandardMaterial[] = []; private sprout: THREE.Group; /** 正式模型套好以后，花盆由 ch5_hold.ts 放到佑佑手里 */ held = false; private seat: THREE.Mesh; private band = 0; private lastQ = -1; private game: { who: CharId; n: number; fails: number } | null = null; private shake = 0; private carry = false; private song = -1; private songN = 0; private chime: THREE.Group; private stoneM: THREE.MeshStandardMaterial;
   constructor(private P: Ch5Play) {
@@ -90,14 +92,14 @@ export class BigTree implements Part {
   fNow() { const G = this.game; return G ? this.off(G.who) < this.win : !this.cur && this.P.s.root && !this.P.s.sung; }
   // ---------- 花全开了 ----------
   private bloom() {
-    const P = this.P, s = P.s; s.sung = true; P.save(); P.progress(); P.bag(); this.song = 0; this.songN = 0; this.band = 0; this.lastQ = -1; P.g.ui.clearLines(); for (let z = 0; z < ZONES; z++) P.sh.bloom(z, 1); P.fx.gust([0.3, 0.9], 3); for (const id of ALL) P.g.actors[id].playOnce?.('cheer'); [...P.pipes.west, ...P.pipes.east, P.isle.big, P.arrive.beast].forEach((b, i) => { b.hears = false; b.put([-9.5 + i * 2.6 + (i > 2 ? 2.4 : 0), -65.2 - (i % 2) * 0.9], 'dance'); });
+    const P = this.P, s = P.s; s.sung = true; P.save(); P.progress(); P.bag(); this.song = 0; this.songN = 0; this.band = 0; this.lastQ = -1; P.g.ui.clearLines(); for (let z = 0; z < ZONES; z++) P.sh.bloom(z, 1); P.fx.gust([0.3, 0.9], 3); for (const id of ALL) P.g.actors[id].playOnce?.('cheer'); [...P.pipes.west, ...P.pipes.east, P.isle.big, P.arrive.beast].forEach((b, i) => { b.hears = false; b.put([-9.5 + i * 2.6 + (i > 2 ? 2.4 : 0), -65.2 - (i % 2) * 0.9], 'dance'); b.face([0, -56]); });
     P.now(null, '（八个人一起唱起来。鼓肚兽们跟着鼓声拍肚皮。）', 3.4); P.shot([0, 2.2, -61.4], [-9, 9, -58], [0, 6, -77], 6.5);
     P.play([[6.6, () => P.shot([9, 7, -60], [12, 14, -40], [0, 3, -20], 5)], [7, () => P.now('paipai', '花开了……整片林子都开了！', 2.6)], [10, () => P.now('oudi', 'Open！花都 open 了！', 2)], [11.8, () => { this.after(false); P.look(0); P.now('beibei', '大树的歌……找回来了。', 2.4); P.talk([['beibei', '下次……我还想数拍子。', 2.4], ['hanhan', '好呀！', 1.2], ['tangtuan', '先吃团子再走！', 1.8], ['youyou', '你们看，小苗又长出一片叶子！', 2.4], [null, '（大树轻轻唱着：水……被锁在云上了……）', 3.4], ['jiashuo', '哥哥，快看！石头上有字！', 2]]); }]]);
   }
   /** 歌唱完以后大家站在哪里：茶亭四个人在赏花席上，队里四个人在树前 */
   private after(now: boolean) {
     const P = this.P; P.clearPosts(); this.song = now ? -1 : this.song; TEA.forEach((id, i) => P.place(id, [MAT[0] - 1.2 + (i % 2) * 2.4, MAT[1] - 0.8 + (i >> 1) * 1.6], i % 2 ? -1.2 : 1.2)); P.place('beibei', [2.6, -65.2]); (['hanhan', 'oudi', 'paipai'] as const).forEach((id, i) => P.place(id, [[1.2, -64.6], [3.9, -64.5], [5.1, -65]][i] as XZ)); P.setSquad(P.g.squad, 'beibei'); P.sh.openExit(true); this.chime.visible = true;
-    [...P.pipes.west, ...P.pipes.east, P.isle.big, P.arrive.beast].forEach((b, i) => { b.hears = false; b.put([-11.5 + (i % 4) * 2, -69 - (i >> 2) * 2.2 - (i % 2) * 0.8], i % 3 ? 'calm' : 'dance'); });
+    [...P.pipes.west, ...P.pipes.east, P.isle.big, P.arrive.beast].forEach((b, i) => { b.hears = false; b.put(REST[i % REST.length], i % 3 ? 'calm' : 'dance'); b.face([-1, -58]); });
   }
   /** 不挡主线的小东西：水琴窟、笔记石 */
   free() {

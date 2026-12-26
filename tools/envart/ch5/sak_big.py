@@ -4,7 +4,7 @@
 import numpy as np
 from sak_trees import *
 def skeleton(r):
-  S=Skel(.42); S.rng=r; tr=S.path([[0,-.9,0],[.05,1.5,.05],[-.05,3.4,-.05],[.0,5.0,0]]); nt=len(tr); a0=.95; tips=[]
+  S=Skel(.42); S.zigm=.012; S.zig=.10; S.rng=r; tr=S.path([[0,-.9,0],[.05,1.5,.05],[-.05,3.4,-.05],[.0,5.0,0]]); nt=len(tr); a0=.95; tips=[]
   for k in range(5):                                       # 五根大枝，出树干的高低不一样，各自再分两叉
     a=a0+k*1.2566+r.uniform(-.12,.12); d=np.array([np.cos(a),0,np.sin(a)]); st=tr[-1-(k*2)%3]; p=S.P[st]; L=r.uniform(3.3,4.1); h=r.uniform(8.4,10.0) if k%2 else r.uniform(9.6,10.8); m=S.path([p,p+d*L*.30+[0,(h-p[1])*.42,0],p+d*L*.72+[0,(h-p[1])*.78,0]+r.normal(0,.18,3),p*[0,0,0]+d*L+[0,h,0]],st)
     for sg in(-1,1):
@@ -30,7 +30,7 @@ def build(G):
   for k in range(10):
     a=k*.6283+rr.uniform(-.14,.14); L=rr.uniform(3.0,4.6); t=np.linspace(0,1,10); wb=a+.32*np.sin(t*4+k)*t; q=1.0+L*t; y=1.35*(1-t)**2.6-.28*t; P=np.stack([np.cos(wb)*q,y,np.sin(wb)*q],1); line(P,np.linspace(.62,.13,10),.5,'r')
     if k%2==0: a2=wb[5]+.5; line(np.stack([P[5,0]+np.cos(a2)*t*1.6,P[5,1]*(1-t)-.22*t,P[5,2]+np.sin(a2)*t*1.6],1),np.linspace(.26,.09,10),.25,'r')
-  for x_,z_ in((-6.2,3.8),(0,5.1),(6.2,3.8)): t=np.linspace(0,1,11); e=np.array([x_,0,z_]); L_=np.linalg.norm(e); d=e/L_; w_=np.cross([0,1,0],d); q=1.2+(L_-1.2+.35)*t; P=np.outer(q,d)+np.outer(.16*np.sin(t*7+x_),w_); P[:,1]=.95*(1-t)**2.2+.06-.10*t**3+.05*np.sin(t*9+x_); line(P,.60-.20*t-.08*t**4,.45,'r')
+  for x_,z_ in((-6.2,3.8),(0,5.1),(6.2,3.8)): t=np.linspace(0,1.16,14); e=np.array([x_,0,z_]); L_=np.linalg.norm(e); d=e/L_; w_=np.cross([0,1,0],d); q=1.2+(L_-1.2+.35)*t; P=np.outer(q,d)+np.outer(.16*np.sin(t*7+x_),w_); P[:,1]=.95*np.clip(1-t,0,1)**2.2+.06-.10*t**3+.05*np.sin(t*9+x_); sk=ss(.80,1.16,t); P[:,1]-=.34*sk; line(P,(.60-.20*t-.08*np.minimum(t,1)**4)*(1-.80*sk),.45,'r')           # 根梢收尖，钻进土里
   for a,y,q,s in((.4,2.6,1.7,.55),(2.2,3.6,1.45,.48),(3.5,1.9,1.9,.6),(4.6,4.4,1.3,.42),(5.6,3.1,1.6,.5)): c_=np.array([np.cos(a)*q,y,np.sin(a)*q]); X.append((c_,c_+[.05,.1,0],s,s*.8,.35))
   m=wood_mesh(S,.17,.105,[13000,3600],k=.34,extra=X,groove=.045,seed=3,pad=1.2,cut=-.75,rb=1.75); f=lambda i:fx[i]
   wood('bigT',[m[0],tubes(S,.17,0.,lambda r_:10 if r_>.10 else 7 if r_>.05 else 5 if r_>.022 else 3,f,tol=.03)],1.); wood('bigTF',[m[1],tubes(S,.17,.030,lambda r_:6 if r_>.08 else 4,f,keep=1,minlen=.8,tol=.10)],1.)

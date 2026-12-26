@@ -23,7 +23,7 @@ export class Pipes implements Part {
   /** 涵涵：敲对了几下；鼓声还剩几秒 */
   private taps = -1; private tapT = 0; private drumT = 0; private lift = 0; private snoreT = 0; private order: number[] = []; private snapped = false;
   constructor(private P: Ch5Play) {
-    this.west = BEASTS_W.map((h) => new Beast(P, h, 1.1, Math.atan2(h[0] - LEAF_TREE[0], h[1] - LEAF_TREE[1]))); this.east = BEASTS_E.map((h) => new Beast(P, h, 1.05, Math.atan2(h[0] - MOON_TREE[0], h[1] - MOON_TREE[1]))); P.beasts.push(...this.west, ...this.east);
+    this.west = BEASTS_W.map((h) => new Beast(P, h, 1.1, Math.atan2(h[0] - LEAF_TREE[0] + 1.7, h[1] - LEAF_TREE[1]))); this.east = BEASTS_E.map((h) => new Beast(P, h, 1.05, Math.atan2(h[0] - MOON_TREE[0] - 3.4, h[1] - MOON_TREE[1]))); P.beasts.push(...this.west, ...this.east);
     const mk = (id: PipeId, i: number, dx: number, dz: number, y: number) => { const g = new THREE.Group(), [x, z] = AT[id]; g.position.set(x + dx, y, z + dz); P.root.add(g); const m = P.std(0xa9c06a, 0x86a84a, 0) as THREE.MeshStandardMaterial, o = P.mesh(new THREE.CylinderGeometry(0.16, 0.16, LEN[i], 12), m, 0, -LEN[i] / 2, 0, g); for (let k = 1; k < 4; k++) P.mesh(new THREE.TorusGeometry(0.165, 0.02, 6, 14), P.std(0x7f9a4a), 0, -LEN[i] * (k / 4), 0, g).rotation.x = Math.PI / 2; void o; const lid = id === 'star' ? null : P.mesh(new THREE.SphereGeometry(0.26, 10, 6, 0, 6.3, 0, 1.4), P.std(0x4f8a3f), 0, 0.02, 0, g); P.merge(g, lid); const page = pageSprite(P, i, x - Math.sign(dx) * 0.15, 3.05, z + 1.5); return { g, lid, m, page, sing: 0 }; };
     this.pipe = { leaf: mk('leaf', 0, 0.95, 0, 3.7), moon: mk('moon', 1, MOON_LID[0] - MOON_TREE[0], 0, MOON_LID[1]), star: mk('star', 2, 0.9, 0.35, 3.1) };
     // 大鼓

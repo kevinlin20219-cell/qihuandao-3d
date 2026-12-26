@@ -5,14 +5,14 @@ type LD = NonNullable<EnvCfg['lod']>;
 const LOD: LD = {
   bushA: { near: ['bushA'], max: 95, r: 1.2, kind: 'leaf' },
   bushB: { near: ['bushB'], max: 95, r: 1.2, kind: 'leaf' }, bushC: { near: ['bushC'], max: 60, r: 1, kind: 'leaf' }, grL: { near: ['grL'], max: 30, r: 1, kind: 'grass' },
-  grass: { near: ['gr5', 'gr5_b'], far: ['grass', 'grass_b'], lod: 6, max: 26, r: .4, kind: 'grass' }, grassT: { near: ['grT5'], far: ['grassT'], lod: 11, max: 50, r: .8, kind: 'grass' }, fern: { near: ['host5', 'host5_b'], max: 34, r: .8, kind: 'leaf' },
+  grass: { near: ['gr5', 'gr5_b'], far: ['grass', 'grass_b'], lod: 6, max: 26, r: .4, kind: 'grass' }, grassT: { near: ['grT5'], far: ['grassT'], lod: 11, max: 50, r: .8, kind: 'grass' }, fern: { near: ['host5', 'host5_b'], far: ['host5f'], lod: 7, max: 34, r: .8, kind: 'leaf' },
   oak: { near: ['oak', 'oak_b', 'oak_c'], far: ['oakF', 'oakF_b'], lod: 26, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, oakF: { near: ['oakF', 'oakF_b'], max: 400, r: 7, kind: 'leaf' },
   pine: { near: ['pine', 'pine_b'], far: ['pineF', 'pineF_b'], lod: 24, max: 400, shadow: true, r: 6, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b'], max: 400, r: 7, kind: 'leaf' },
   bamboo: { near: ['bamboo'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.6, kind: 'leaf' }, bamboo_b: { near: ['bamboo_b'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.2, kind: 'leaf' }, bambF: { near: ['bambF'], max: 260, r: 4.6, kind: 'leaf' },
   azal: { near: ['azal'], max: 110, r: 1.2, kind: 'leaf' }, azal_b: { near: ['azal_b'], max: 110, r: 1.2, kind: 'leaf' },
   bigT: { near: ['bigT'], far: ['bigTF'], lod: 46, max: 400, shadow: true, r: 13, kind: 'bark' }, bigC: { near: ['bigC'], far: ['bigCF'], lod: 46, max: 400, shadow: true, r: 14, kind: 'sak' },
 };
-for (const k of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) { LOD['sk' + k] = { near: ['sk' + k], mid: ['sk' + k + 'M'], midAt: 8.5, far: ['sk' + k + 'F'], lod: 36, max: 260, shadow: true, r: 4.8, kind: 'sak' }; LOD['skt' + k] = { near: ['skt' + k], mid: ['skt' + k + 'M'], midAt: 8.5, far: ['skt' + k + 'F'], lod: 36, max: 160, shadow: true, r: 4.8, kind: 'bark' }; }
+for (const k of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) { LOD['sk' + k] = { near: ['sk' + k], mid: ['sk' + k + 'M'], midAt: 6.8, far: ['sk' + k + 'F'], lod: 36, max: 260, shadow: true, r: 4.8, kind: 'sak' }; LOD['skt' + k] = { near: ['skt' + k], mid: ['skt' + k + 'M'], midAt: 6.8, far: ['skt' + k + 'F'], lod: 36, max: 160, shadow: true, r: 4.8, kind: 'bark' }; }
 // 绿树：叶子近中远三档；树干两档，再远就画在叶子那一档里
 for (const k of ['K', 'M', 'N']) { LOD['g' + k] = { near: ['g' + k], mid: ['g' + k + 'M'], midAt: 13, far: ['g' + k + 'F'], lod: 50, max: 400, shadow: true, r: 5.2, kind: 'sak' }; LOD['gt' + k] = { near: ['gt' + k], far: ['gt' + k + 'M'], lod: 20, max: 50, shadow: true, r: 5.2, kind: 'bark' }; }
 

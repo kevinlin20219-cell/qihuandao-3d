@@ -17,7 +17,7 @@ def bez(P,n):
   o=np.vstack([*o,P[-1:]]); s=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(o,axis=0),axis=1))]); x=np.linspace(0,s[-1],n); return np.stack([np.interp(x,s,o[:,j]) for j in range(3)],1)
 class Skel:
   """枝条骨架：P 点、par 上一节、r 半径、seq 是不是手给的主干"""
-  def __init__(s,step=.2): s.P=[];s.par=[];s.step=step;s.main=[];s.taper=.26
+  def __init__(s,step=.2): s.P=[];s.par=[];s.step=step;s.main=[];s.taper=.26;s.zig=.13;s.zigm=.10
   def path(s,pts,parent=-1):
     """手给一条枝：按步长切成一节节，返回每一节的编号"""
     L=np.sum(np.linalg.norm(np.diff(np.asarray(pts,float),axis=0),axis=1)); Q=bez(pts,max(3,int(round(L/s.step))+1)); ids=[]
@@ -79,7 +79,12 @@ class Skel:
       for i in range(n):
         if par[i]>=0 and len(ch[i])>=1 and not mn[i]: c=max(ch[i],key=lambda e:rr[e]); Q[i]=.5*P[i]+.25*(P[par[i]]+P[c])
       P=Q
-    dep=np.zeros(n)
+    q9=np.random.default_rng(n)                          # 细枝一节一折，不是一根直棍；越粗越直
+    J=np.zeros_like(P)
+    for i in range(n):
+      if par[i]>=0 and rr[i]<.075:
+        d=nz(P[i]-P[par[i]]); o=q9.normal(0,1,3); o=nz(o-d*(o@d)); J[i]=o*s.step*(s.zigm if mn[i] else s.zig)*ss(.075,.022,rr[i])*q9.uniform(.55,1.)*(1. if ch[i] else .5)
+    P=P+J; dep=np.zeros(n)
     for i in order:
       if par[i]>=0: dep[i]=dep[par[i]]+np.linalg.norm(P[i]-P[par[i]])
     for i0 in [i for i in range(n) if par[i]<0]:           # 树干从脚下到分叉口慢慢收细，不是一截直筒
@@ -177,7 +182,7 @@ def tubes(S,rmax,rmin,sides,flex,keep=1,minlen=0.,tol=.0):
 # ---------------------------------------------------------------- 花
 class Dens:
   """花有多密：用来算明暗（头顶挡了多少）和朝向（往哪边是外面）"""
-  def __init__(s,C,sz,h=.16,sig=.42):
+  def __init__(s,C,sz,h=.16,sig=.32):
     s.h=h; s.lo=C.min(0)-1.6; n=np.ceil((C.max(0)+1.6-s.lo)/h).astype(int)+1; D=np.zeros(n); i=np.floor((C-s.lo)/h).astype(int); np.add.at(D,(i[:,0],i[:,1],i[:,2]),sz**2*.62/h**3); s.D=gaussian_filter(D,1.1); s.B=gaussian_filter(D,sig/h); g=np.gradient(s.B,h); s.G=np.stack(g,-1)
   def at(s,A,p): i=np.clip(np.round((p-s.lo)/s.h).astype(int),0,np.array(A.shape[:3])-1); return A[i[:,0],i[:,1],i[:,2]]
   def sky(s,p,reach=3.,k=.55):
@@ -189,4 +194,4 @@ class Dens:
         for l in np.arange(.22,reach,.22): acc+=s.at(s.D,p+d*l)*.22
         out+=np.exp(-k*acc)*w; W+=w
     return out/W
-  def normal(s,p,c): g=-s.at(s.G,p); g=nz(g); return nz(g*.75+nz(p-c)*.45+[0,.12,0])
+  def normal(s,p,c): g=-s.at(s.G,p); g=nz(g); return nz(g*1.0+nz(p-c)*.28+[0,.10,0])

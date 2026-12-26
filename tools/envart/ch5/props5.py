@@ -44,7 +44,7 @@ def thatch(k,W,D,y0,y1,rx,col='#a58a5c',th=.16,sag=.16):
   def f(u,v,q,lift=0.):   # u 沿檐，v 从檐到脊
     e=[np.array([-W,0,D]),np.array([W,0,D]),np.array([W,0,-D]),np.array([-W,0,-D])]; r_=[np.array([-rx,0,0]),np.array([rx,0,0]),np.array([rx,0,0]),np.array([-rx,0,0])]
     a=e[q]+(e[(q+1)%4]-e[q])*u; b=r_[q]+(r_[(q+1)%4]-r_[q])*u; p=a+(b-a)*v; p[1]=y0+(y1-y0)*(v-sag*np.sin(pi*v))+lift+.10*(abs(u*2-1)**3)*(1-v)**2; return p
-  for q in range(4): L=2*(W if q%2==0 else D); k.sheet(lambda u,v:f(1-u,v,q,th*(1-.35*v)) if False else f(u,v,q,th*(1-.35*v)),15,8,THATCH,col,False,size=(1.,1.)); k.u[-1]=np.stack([k.u[-1][:,1]*2.4,k.u[-1][:,0]*L],1); k.sheet(lambda u,v:f(u,v,q,0.),8,4,WOOD,'#7d5f42',False); k.n[-1]*=-1 if k.n[-1][:,1].mean()>0 else 1; i=k.i[-1]; k.i[-1]=i[:,::-1]; k.sheet(lambda u,v:f(u,0,q,th*v),15,2,THATCH,'#8d7448',True); k.u[-1]=np.stack([k.u[-1][:,1]*.2,k.u[-1][:,0]*L],1)
+  for q in range(4): L=2*(W if q%2==0 else D); k.sheet(lambda u,v:f(1-u,v,q,th*(1-.35*v)) if False else f(u,v,q,th*(1-.35*v)),15,8,THATCH,col,False,size=(1.,1.)); k.u[-1]=np.stack([k.u[-1][:,1]*.5,k.u[-1][:,0]*L*.22],1); k.sheet(lambda u,v:f(u,v,q,0.),8,4,WOOD,'#7d5f42',False); k.n[-1]*=-1 if k.n[-1][:,1].mean()>0 else 1; i=k.i[-1]; k.i[-1]=i[:,::-1]; k.sheet(lambda u,v:f(u,0,q,th*v),15,2,THATCH,'#8d7448',True); k.u[-1]=np.stack([k.u[-1][:,1]*.2,k.u[-1][:,0]*L],1)
   return k
 # ==================== 茶亭 ====================
 h=K(11); 
@@ -82,7 +82,7 @@ for b,(x,z) in enumerate(((-8,30),(9,24),(-4,16.5))):
     for w in(-1,1): k.beam([-.16+q*.105,2.06,w*.105],[-.16+q*.105,2.34,w*.105],.018,.018,WOOD,DK,.004)
   k.box((-.16,2.05,0),(.25,.022,.25),WOOD,DK,None,.004); k.lathe([(.23,2.345),(.21,2.375),(.09,2.42),(0,2.44)],WOOD,MD,4,(-.16,0,0),rot(pi/4),sharp=(1,2)); k.box((-.16,2.34,0),(.25,.02,.25),WOOD,DK,None,.004)
   place('mist',k,(x,z))
-f=K(50); f.tube([[0,0,0],[0,-.07,0]],.006,PLAIN,'#6b4f3a',5); f.ball((0,-.065,0),.020,PLAIN,'#c9566d',8); f.tube([[0,-.10,0],[0,-.60,0]],.0045,PLAIN,'#6b4f3a',5); f.ball((0,-.325,0),.026,CHINA,'#ffffff',8)
+f=K(50); f.tube([[0,.13,0],[0,.02,0],[0,-.07,0]],.0085,PLAIN,'#6b4f3a',5); f.ball((0,-.065,0),.020,PLAIN,'#c9566d',8); f.tube([[0,-.10,0],[0,-.60,0]],.0045,PLAIN,'#6b4f3a',5); f.ball((0,-.325,0),.026,CHINA,'#ffffff',8)
 f.sheet(lambda u,v:[(u-.5)*.135,-.585-v*.42,.012*np.sin(v*4)],3,6,PAPER,'#f7a9bd',True,wind=lambda u,v:v*.6); [blossom(f,[0.0+dx,-y,s*.010+.006*s],.040,[0,0,s],'#fff3f5',PLAIN,0,'#f0c060') for y,dx in((.68,-.02),(.80,.025),(.91,-.015)) for s in(-1,1)]; ML['furin']=fin(f,None,floor=.86)
 g=K(51); t=np.linspace(.16,1,12); g.lathe([(.172*np.sin(q*1.98)**.85*(1+.03*q),-.075-.255*(1-np.cos(q*1.98))/(1-np.cos(1.98))) for q in t],CHINA,'#cfeef4',24); [blossom(g,np.array([np.cos(a),0,np.sin(a)])*.178+[0,y,0],.055,[np.cos(a),.12,np.sin(a)],'#f28dab') for a,y in((.4,-.22),(1.5,-.17),(2.6,-.24),(3.7,-.18),(5.,-.23))]; ML['furinG']=g.out(); ML['furinG']['c'][:,3]=1
 pb=K(52); pb.box((0,0,0),(.19,.25,.19),PAPER,'#ffdf9e',None,.02,glow=1.); ML['bpaper']=pb.out(); ML['bpaper']['c'][:,3]=.95
@@ -245,7 +245,7 @@ def body(p):
 def bcol(v,n):
   b=S(.36,.29,np.hypot(v[:,0]*1.0,(v[:,1]-.36)*1.02))*S(.10,.22,v[:,2]); fc=S(.20,.11,np.hypot(v[:,0]*.82,(v[:,1]-.62)*1.35))*S(.20,.30,v[:,2]); ck=np.maximum(*[S(.085,.03,np.hypot(v[:,0]-s*.265,v[:,1]-.62)) for s in(-1,1)])*S(.15,.22,v[:,2]); rg=np.exp(-((np.hypot(v[:,0],(v[:,1]-.36)*1.02)-.315)/.018)**2)*S(.10,.22,v[:,2]); c=FURC*(1-.18*S(.75,.98,v[:,1]))[:,None]; w=np.maximum(b,fc)[:,None]; c=c*(1-w)+CRM*w; c=c*(1-.35*rg[:,None])+hx('#7a5a40')*.35*rg[:,None]; c=c*(1-.55*ck[:,None])+CHK*.55*ck[:,None]; tl=S(.21,.14,np.linalg.norm((v-[0,.27,-.53])*[1,1,1],axis=1))[:,None]; c=c*(1-tl)+hx('#fbf1dc')*tl; st=sum(np.exp(-((v[:,1]-y_-.05*np.abs(v[:,0])*3)/.030)**2) for y_ in(.52,.66,.80))*S(.06,-.10,v[:,2])*S(.30,.16,np.abs(v[:,0])); c=c*(1-.42*np.clip(st,0,1)[:,None]); m=np.zeros((len(v),4)); m[:,0]=FUR/255; m[:,2]=1-.70*np.maximum(np.maximum(b*.6,fc),ck); m[:,1]=0; return c,m
 sculpt(body,(-.62,-.06,-.66),(.62,1.10,.62),.022,4200,bcol,'bbody')
-paw=lambda p:sm(E(p,(0,0,0),(.115,.10,.125)),E(p,(0,.05,-.16),(.085,.085,.15)),.10); sculpt(paw,(-.16,-.14,-.34),(.16,.2,.16),.014,700,lambda v,n:(np.tile(FURC*.94,(len(v),1)),np.tile([FUR/255,0,.8,0],(len(v),1))),'bpaw',lambda v:1)
+paw=lambda p:sm(E(p,(0,0,0),(.108,.095,.118)),E(p,(0,.045,-.20),(.098,.095,.24)),.12); sculpt(paw,(-.16,-.14,-.50),(.16,.2,.16),.014,700,lambda v,n:(np.tile(FURC*.94,(len(v),1)),np.tile([FUR/255,0,.8,0],(len(v),1))),'bpaw',lambda v:1)
 ear=lambda p:np.maximum(sm(E(p,(0,.27,0),(.165,.31,.075)),E(p,(0,.03,0),(.085,.09,.07)),.08),-E(p,(0,.27,.085),(.115,.235,.062)))
 def ecol(v,n): t=S(.02,.05,.06-E(v,(0,.27,.085),(.115,.235,.062)))*S(-.02,.03,v[:,2]); t=S(.012,-.004,np.abs(E(v,(0,.27,.085),(.115,.235,.062))))*1.; c=FURC*(1-t[:,None])+hx('#f0b3a6')*t[:,None]; m=np.zeros((len(v),4)); m[:,0]=FUR/255; m[:,1]=.35+.65*t; m[:,2]=1-.85*t; return c,m
 sculpt(ear,(-.22,-.10,-.13),(.22,.62,.15),.014,1100,ecol,'bear',lambda v:1)
