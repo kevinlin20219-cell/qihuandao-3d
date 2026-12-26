@@ -104,12 +104,12 @@ class Face:
         # 眼白
         c.save(); s.poly(c,O); c.clip(); c.set_source_rgb(.975,.968,.962); c.paint(); g=ca.LinearGradient(ex-sd*hx_,0,ex+sd*hx_,0); g.add_color_stop_rgba(0,.86,.62,.58,.30); g.add_color_stop_rgba(.16,.9,.8,.78,.0); g.add_color_stop_rgba(.80,.8,.8,.84,.0); g.add_color_stop_rgba(1,.62,.58,.66,.42); c.set_source(g); c.paint()
         # 虹膜：内外眼白 1:1.5，不再往鼻子挤
-        r=i[2]*.01*F.get('ir',1.)*(1. if F.get('up',.9)>=.89 else 1.08); x,y=ex-sd*.2*max(hx_-r,0),min(i[1]+.0012,ey+ht*.86-r*.80) if F.get('up',.9)>=.89 else ey+ht+.0020-r; B=hx(F['iris']); c.save(); c.translate(x,y); c.scale(r,r); g=ca.RadialGradient(0,0,0,0,0,1.035); 
+        r=i[2]*.01*F.get('ir',1.)*(1. if F.get('up',.9)>=.89 else 1.08); x,y=ex-sd*.2*max(hx_-r,0),min(i[1]+.0012,ey+ht*.86-r*.80) if F.get('up',.9)>=.89 else ey+ht+.0020-r; B=hx(F['iris'])*.76; c.save(); c.translate(x,y); c.scale(r,r); g=ca.RadialGradient(0,0,0,0,0,1.035); 
         for t,k,a in((0,.40,1),(.5,.60,1),(.82,.78,1),(.93,.34,1),(.985,.26,1),(1,.26,0)): g.add_color_stop_rgba(t,*(B*k),a)
         c.set_source(g); c.arc(0,0,1.035,0,7); c.fill(); c.arc(0,0,.90,0,7); c.clip(); g=ca.RadialGradient(0,-.95,0,0,-.80,1.05); g.add_color_stop_rgba(0,*np.clip(B*2.05+[.10,.05,.0],0,1),.95); g.add_color_stop_rgba(.55,*np.clip(B*1.35,0,1),.55); g.add_color_stop_rgba(1,*B,0); c.set_source(g); c.paint()
         rg=np.random.default_rng(3)
         for _ in range(44): a=rg.uniform(0,6.28); c.move_to(np.cos(a)*.50,np.sin(a)*.50); c.line_to(np.cos(a)*.86,np.sin(a)*.86); c.set_line_width(.018); c.set_source_rgba(*np.clip(B*2,0,1),.15); c.stroke()
-        c.arc(0,0,.50,0,7); c.set_source_rgb(.050,.032,.032); c.fill(); c.restore()
+        c.arc(0,0,.56,0,7); c.set_source_rgb(.050,.032,.032); c.fill(); c.restore()
         # 上眼皮投影
         g=ca.LinearGradient(0,ey+ht,0,ey+ht*.10); g.add_color_stop_rgba(0,.14,.08,.12,.72); g.add_color_stop_rgba(.45,.24,.15,.20,.26); g.add_color_stop_rgba(1,.3,.2,.25,0); c.set_source(g); c.paint()
         for dx,dy,q,a in((-.30,.36,.20,.97),(.30,-.42,.10,.62),(.36,.30,.075,.70)): c.save(); c.translate(x+dx*r,y+dy*r); c.scale(q*r,q*r*1.08); c.arc(0,0,1,0,7); c.restore(); c.set_source_rgba(1,1,1,a); c.fill()
@@ -128,7 +128,7 @@ class Face:
         for _ in range(70):
             j=rg.integers(0,26); u=rg.uniform(-.95,.95); p=q[j]+nr[j]*w[j]*u; d=unit(tn[j]+nr[j]*(.55-.5*t[j])*(1 if u>-.3 else .3)); ln=rg.uniform(.0035,.0065); c.new_path(); c.move_to(*p); c.line_to(*(p+d*ln)); c.set_line_width(.0008); k=rg.uniform(.70,1.35); c.set_source_rgba(*np.clip(col*k,0,1),.55); c.stroke()
     def smile(s,c):
-        P=np.array(s.c['m'])*[.01,1]; q=cat(np.c_[P,P[:,:1]*0],44)[:,:2]; m,h=(q[0,0]+q[-1,0])/2,(q[-1,0]-q[0,0])/2; low=q[:,1].min(); c.save(); c.translate(m,low-.0042); c.scale(h*.56,.0058); g=ca.RadialGradient(0,0,0,0,0,1); g.add_color_stop_rgba(0,.90,.42,.38,.50); g.add_color_stop_rgba(1,.90,.45,.40,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
+        P=np.array(s.c['m'])*[.01,1]; q=cat(np.c_[P,P[:,:1]*0],44)[:,:2]; m,h=(q[0,0]+q[-1,0])/2,(q[-1,0]-q[0,0])/2; low=q[:,1].min(); c.save(); c.translate(m,low-.0042); c.scale(h*.56,.0058); g=ca.RadialGradient(0,0,0,0,0,1); al_=.80 if s.c['lash']==3 else .50; g.add_color_stop_rgba(0,.90,.42,.38,al_); g.add_color_stop_rgba(.5,.90,.43,.39,al_*.6); g.add_color_stop_rgba(1,.90,.45,.40,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
         t=np.linspace(-1,1,44); w=.00125*(1-np.abs(t)**5*.55); nr=np.array([0,1.]); s.poly(c,np.vstack([q-nr*w[:,None],(q+nr*w[:,None]*.6)[::-1]])); c.set_source_rgba(.56,.20,.17,.92); c.fill()
         for p in(q[0],q[-1]): c.save(); c.translate(*p); c.scale(.0030,.0030); g=ca.RadialGradient(0,0,0,0,0,1); g.add_color_stop_rgba(0,.60,.24,.20,.65); g.add_color_stop_rgba(1,.75,.4,.35,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
     def openm(s,c):

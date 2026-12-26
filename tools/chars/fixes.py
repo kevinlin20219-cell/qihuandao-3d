@@ -422,9 +422,9 @@ def beibei(own=False): # own=True：头发用原来的大波浪，只换衣服
     # 娃娃领：贴着开衫，前面分两片
     top=S(); top.o=list(full.o); top.off(.003); n=61; m=9; rows=[]
     for sg in(1,-1):
-        th=np.linspace(4,178,n); G=[]
+        th=np.linspace(.3 if own else 4,178,n); rd_=8. if own else 14.; G=[]
         for k in range(m):
-            t=k/(m-1); w=.045*np.minimum(1,np.sqrt(np.clip(1-((14-np.minimum(th,14))/14)**2,0,1))*1.0+.10); r=.043+w*t; a=np.radians(th); X=sg*np.sin(a)*r*1.06; Z=.030+np.cos(a)*r*1.02; Y=.915-.34*w*t-.30*ss(.0,1,t)*w-.012*np.cos(a)*t-.008*(np.cos(a)>0)*np.cos(a); q=np.c_[X,Y,Z].astype(np.float32); dd=top.d(q); _,N=top.fit(q,0); q=q+N*np.maximum(.0035-dd,0)[:,None]; G.append(q)
+            t=k/(m-1); w=.045*np.minimum(1,np.sqrt(np.clip(1-((rd_-np.minimum(th,rd_))/rd_)**2,0,1))*1.0+.10); r=.043+w*t; a=np.radians(th); X=sg*np.sin(a)*r*1.06; Z=.030+np.cos(a)*r*1.02; Y=.915-.34*w*t-.30*ss(.0,1,t)*w-.012*np.cos(a)*t-.008*(np.cos(a)>0)*np.cos(a); q=np.c_[X,Y,Z].astype(np.float32); dd=top.d(q); _,N=top.fit(q,0); q=q+N*np.maximum(.0035-dd,0)[:,None]; G.append(q)
         G=np.array(G); nn=unit(np.cross(np.gradient(G,axis=1),np.gradient(G,axis=0))); nn*=np.sign((nn*[0,1,0]+nn*(G-[0,.8,.03])).sum(-1,keepdims=True)); up=G+nn*.0045*(np.sin(np.linspace(.25,1,m)*np.pi)[:,None,None]**.5*.6+.4); full_=np.concatenate([G[::-1]-nn[::-1]*.0002,up],0); v,nv,f,st=grid_mesh(full_,False); ce=full_.reshape(-1,3).mean(0)
         if np.einsum('ij,ij->i',nv,np.repeat(np.concatenate([-nn[::-1],nn]),1,0).reshape(-1,3)).mean()<0: f=f[:,::-1].copy(); nv=-nv
         def cp(q): t=np.clip((q.st[:,0]-.5)*2,0,1); r=np.tile(hx('fbfbfe'),(len(t),1)); r=mixc(r,hx('7f9fee'),ss(.035,.02,np.abs(t-.80))*(q.st[:,0]>.5)); return r,.85
