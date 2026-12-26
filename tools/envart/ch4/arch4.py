@@ -38,7 +38,7 @@ def dome():
           f=lambda u:p0+(p1-p0)*(.5-.5*np.cos(u*np.pi))+V(0,5.15+1.45*np.sin(u*np.pi),0); bar(b,f(j/7),f((j+1)/7),.09,.10,up=dn,caps=False)
         for m in range(3):
           u0,u1=m/3,(m+1)/3; q0,q1=p0+(p1-p0)*u0,p0+(p1-p0)*u1
-          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9))[:2 if k in(40,43) else 3]: pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.20,shard=r.random()<0)
+          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9))[:2 if k in(40,43) else 3]: pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.05,shard=r.random()<0)
     if k in(40,43): qe=p1 if k==40 else p0; bar(b,qe+V(0,1,0),qe+V(0,6.20,0),.14,.16,up=dn); boxc(b,qe+V(0,5.18,0),(.26,.10,.26),IRON,ry=-am,m=2.)
     a0,a1=A[k],A[k+1]; p0,p1=pol(a0,R0),pol(a1,R0)
     if not(inhall(p0)) and k not in(41,42,43): bar(b,p0+V(0,.9,0),p0+V(0,7,0),.24,.24,up=dn); boxc(b,p0+V(0,6.55,0),(.36,.16,.36),IRON,ry=-a0,m=2.); boxc(b,p0+V(0,1.15,0),(.36,.3,.36),IRON,ry=-a0,m=2.)
@@ -115,7 +115,7 @@ def hall():
     for j in range(N): 
       m=cr((j+.5)/N,(Z[i]+Z[i+1])/2)
       if np.hypot(m[0]-CX,m[2]-CZ)<R0-1.5 and m[1]>7.2: pass
-      pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.20,shard=r.random()<.22)
+      pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.05,shard=r.random()<.22)
   for z,s_ in((26,-1),(36.1,1)):                                          # 两头的扇形窗
     [bar(b,(k*Rv,ys,z),(k*1.0-.76,ys,z),.10,.10,s=TEALD) for k in(-1,1)] if s_<0 else None
     y0=ys if s_<0 else 3.95
@@ -193,7 +193,7 @@ def planks(b,r,x0,x1,z0,z1,alongx,y=3.,w=.29,rows=1):
   for i in range(n):
     q=a0+(i+.5)*w; cut=[c0]+[c0+(j+[.28,-.30,.02,-.12,.36][(i*2+j)%5]*r.uniform(.7,1.1))*Lr for j in range(1,rows)]+[c1]   # 板缝错开
     for j in range(rows):
-      s0=cut[j]+(.010 if j else -r.uniform(0,.10)); s1=cut[j+1]-(.010 if j<rows-1 else -r.uniform(0,.10)); h=y-.035+np.clip(r.normal(0,.0022),-.004,.004); t=np.clip(r.normal(0,.002),-.004,.004); P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w-.014,.07,k=int(r.integers(4)),ao=r.uniform(.88,1.04))
+      s0=cut[j]+(.010 if j else -r.uniform(0,.10)); s1=cut[j+1]-(.010 if j<rows-1 else -r.uniform(0,.10)); h=y-.035+np.clip(r.normal(0,.0022),-.004,.004); t=np.clip(r.normal(0,.002),-.004,.004); P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w+.001,.07,k=int(r.integers(4)),ao=r.uniform(.88,1.04))
 def rail(b,r,x0,z0,x1,z1,y=3.):
   L=np.hypot(x1-x0,z1-z0); n=max(1,int(round(L/1.9))); P=[V(x0+(x1-x0)*i/n,y,z0+(z1-z0)*i/n) for i in range(n+1)]
   for p in P: h=1.06+r.uniform(-.02,.05); log(b,p-V(0,.25,0),p+V(r.normal(0,.012),h,r.normal(0,.012)),.075,.068,7,seg=1); ring(b,p+V(0,.88,0),.082,.018)

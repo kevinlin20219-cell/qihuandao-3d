@@ -23,6 +23,30 @@ def pine2(seed,far=0,tall=1.,lean=0.):
   for k in range(3 if not far else 1):   # 树尖
     a=k*2.09+.3; d=np.array([np.cos(a),0,np.sin(a)]); c=tp(H-.42); s=np.cross(d,[0,1,0]); P=[c-s*.15+d*.04,c+s*.15+d*.04,tp(H)+[0,.42,0]+s*.008,tp(H)+[0,.42,0]-s*.008]; b.add(P,nz(d*.6+[0,.8,0]),[(u0+.02,v0+.05),(u0+.02,v1-.05),(u1,vm+.01),(u1,vm-.01)],[[.7,.3,.5,1]]*2+[[1,.35,.5,1]]*2,[[0,1,2],[0,2,3]])
   return b.out()
+def pine3(seed,far=0,tall=1.,lean=0.):
+  """针叶树：五六层圆锥裙子叠起来，锥面是实心的，外面一排排松枝像瓦片一样压着，裙边参差、往外翘一点；层底发暗。远看是一座塔，不是几张斜靠的纸板"""
+  r=np.random.default_rng(seed); b=B(); H=9.6*tall; tp=lambda y:np.array([lean*(y/H)**2*1.2,0,lean*.5*np.sin(y/H*3)*.3]); u0,v0,u1,v1=PN; cu=(1868/2048,332/2048); n=5 if far else 6; m=11 if far else 20
+  tube(b,[[0,-.35,0],[0,1.0,0],tp(H*.4)+[0,H*.4,0]],(.36,.27,.12),5 if far else 8,BARK,ao=(.72,.55,.4),flare=0 if far else .35)
+  for i in range(n):
+    t=i/(n-1); y0=1.15+(H-2.7)*(i/n)**.95; hT=H*(.335-.115*t); Rb=(2.65*(1-t)**.92+.50)*r.uniform(.94,1.06); ph=r.random()*6.28; c0=tp(y0); jag=lambda a:1+.07*np.sin(a*5+ph)+.05*np.sin(a*9+ph*2); th=np.arange(m)*2*np.pi/m+ph
+    prof=[(.02,1.,.72),(.40,.56,.80),(.80,.17,.92),(.97,.0,1.)]; P=[];N_=[];C=[]
+    for k,(q,h,ao) in enumerate(prof):
+      for a in th: j=1+(jag(a)-1)*q; P.append(c0+[np.cos(a)*Rb*q*j,y0+hT*h-(.10*np.sin(a*7+ph)*.6 if k==3 else 0),np.sin(a)*Rb*q*j]); N_.append([np.cos(a)*.78,.62,np.sin(a)*.78]); C.append([ao*(.56+.40*t),.22*q,.5,1])
+    I=[]
+    for k in range(3):
+      for j in range(m): x=k*m+j; y=k*m+(j+1)%m; I+=[[x,y,y+m],[x,y+m,x+m]]
+    b0=len(P); 
+    for a in th: P.append(c0+[np.cos(a)*Rb*.90,y0+.01,np.sin(a)*Rb*.90]); N_.append([np.cos(a)*.3,-.9,np.sin(a)*.3]); C.append([.20,.2,.5,1])
+    P.append(c0+[0,y0+hT*.30,0]); N_.append([0,-1,0]); C.append([.10,0,.5,1]); I+=[[b0+j,b0+m,b0+(j+1)%m] for j in range(m)]
+    b.add(P,nz(np.array(N_,float)),np.tile(cu,(len(P),1)),C,I)
+    for q0,k_ in(((.62,1.05),) if far else ((.20,.8),(.48,.95),(.74,1.12))):
+      cnt=max(5,int((9 if far else 5+13*q0)*(.45+.55*Rb/3.1)*(1.25 if far else 1.)))
+      for j in range(cnt):
+        a=j*2*np.pi/cnt+q0*3+ph+r.normal(0,.05); d=np.array([np.cos(a),0,np.sin(a)]); sd=np.array([-d[2],0,d[0]]); L=Rb*(.44 if not far else .52)*k_*r.uniform(.88,1.12); w=L*(.44 if not far else .60)*r.uniform(.9,1.1); f=lambda e:c0+d*Rb*(q0+e*L/Rb)+[0,y0+hT*np.interp(q0+e*L/Rb*.92,[0,.40,.80,1.0,1.4],[1.,.56,.17,.0,-.10])+.07+.05*e,0]; p0,p1,p2=f(0),f(.55),f(1.); nn=nz(d*.78+np.array([0,.62,0])+sd*r.normal(0,.12)); br=(.60+.36*t)*r.uniform(.86,1.10)
+        Q=[p0-sd*w,p0+sd*w,p1-sd*w-[0,.05,0],p1+sd*w-[0,.05,0],p2-sd*w*.9,p2+sd*w*.9]; U=[(u0,v0),(u0,v1),((u0+u1)/2,v0),((u0+u1)/2,v1),(u1,v0),(u1,v1)]; rn=r.random(); b.add(Q,nn,U,[[br*.62,.2*q0,rn,1]]*2+[[br*.92,.25,rn,1]]*2+[[br*1.08,.35,rn,1]]*2,[[0,1,3],[0,3,2],[2,3,5],[2,5,4]])
+  c=tp(H*.93)+[0,H*.90,0]
+  for k in range(3): a=k*2.09+.3; d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-d[2],0,d[0]]); b.add([c-s*.13+d*.05,c+s*.13+d*.05,c+[0,H*.11,0]+s*.01,c+[0,H*.11,0]-s*.01],nz(d*.6+np.array([0,.8,0])),[cu]*4,[[.75,.3,.5,1]]*2+[[1,.35,.5,1]]*2,[[0,1,2],[0,2,3]])
+  return b.out()
 def puff(b,blobs,den,uvs,size,cen,H0,H1,r,pink=False,flat=.86,wind=.6,core=True,lo=.24):
   """蓬松的叶团：每片叶丛只存中心、大小和朝外的方向，画的时候由着色器转向镜头（ch4_envbase.ts 的 GL_PUFF），到轮廓上也不会被拉成长条。
   顶点色 A 记大小：见 kit4.pz；存成平躺的方片，投影子用。每一团自己亮顶暗底"""
@@ -45,7 +69,7 @@ def tree(seed,kind,far=False,uvs=None,den=None,size=None):
   elif kind=='tall': top,rr=(np.array([-.25,4.6,.2]),[(.4,1.7,4.6,1.15),(1.9,1.9,5.6,1.35),(3.2,1.6,4.9,1.05),(4.6,1.9,6.1,1.35),(5.7,1.6,6.9,1.3),(1.2,1.1,7.7,1.35),(3.6,1.2,8.2,1.25),(5.0,.4,9.3,1.15)])
   elif kind=='lean': top,rr=(np.array([1.3,3.7,-.3]),[(.0,2.5,5.2,1.55),(.9,2.3,6.3,1.5),(5.6,2.2,6.0,1.45),(5.0,2.2,4.7,1.1),(1.9,1.8,5.5,1.15),(2.8,2.3,5.8,1.0),(.3,.9,7.3,1.5)])
   else: top,rr=(np.array([.1,3.9,-.2]),[(.5,2.9,4.5,1.50),(2.5,2.7,5.1,1.02),(4.4,3.1,4.7,1.62),(1.5,2.0,6.3,1.34),(3.6,2.2,6.6,.92),(5.6,2.0,6.7,1.48),(.0,.5,8.0,1.20),(3.4,1.5,5.7,.80),(.9,1.0,7.3,.72)])
-  j0=r.uniform(-.25,.25); tp=curve([0,-.35,0],np.array([-top[0]*.7,1.7,-top[2]*.8]),top,4 if far else 8); rd=np.linspace(.45,.22,len(tp)); rd[0]=.66; tp=np.vstack([tp,top+[top[0]*.10,1.0,top[2]*.10],top+[top[0]*.2,1.9,top[2]*.2]]); rd=np.append(rd,[.13,.02]); tube(b,tp,rd,5 if far else 9,BARK,ao=np.linspace(.84,.74,len(tp)),flare=0 if far else .8,seed=seed); blobs=[]
+  j0=r.uniform(-.25,.25); tp=curve([0,-.35,0],np.array([-top[0]*.7,1.7,-top[2]*.8]),top,4 if far else 8); rd=np.linspace(.45,.22,len(tp)); rd[0]=.66; tp=np.vstack([tp,top+[top[0]*.10,1.0,top[2]*.10],top+[top[0]*.2,1.9,top[2]*.2]]); rd=np.append(rd,[.13,.02]); tube(b,tp,rd,5 if far else 9,BARK,ao=np.linspace(.84,.74,len(tp)),flare=0 if far else .8,seed=seed); blobs=[(top+[top[0]*.1,1.0,top[2]*.1],1.25 if far else 1.05)]   # 主干分叉的地方包一团叶子：不露出锯断似的平头
   for k,(a,L,h,q) in enumerate(rr):
     e=np.array([np.cos(a+j0)*L,h,np.sin(a+j0)*L])+top*[1,0,1]*.8; ki=len(tp)-3 if far else max(3,len(tp)-3-(k%3)); s=tp[ki]
     if (far and k<3) or (not far and k<6):

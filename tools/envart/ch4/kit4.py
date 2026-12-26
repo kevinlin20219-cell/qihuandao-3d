@@ -16,7 +16,7 @@ def puffize(m):
     for i in np.where(hit)[0]:
       a=c[i,3]*255
       if not keep[i] or (a<253 if not pink else abs(a-178.5)>2): continue
-      n5=5 if i+4<N and np.abs(u[i+4]-(k5[0]+k5[2])/2).max()<1e-6 else 4; s=np.linalg.norm(p[i+1]-p[i]); q=float(pq(pink,s*1.04)); z=float(pz(pink,q)); o=p[i:i+4].mean(0); nn=nz(n[i:i+n5].mean(0)); cc=c[i:i+n5].mean(0).copy(); cc[3]=float(pa(pink,q)); keep[i:i+n5]=False; out.append((o,nn,cc,z,k5))
+      iv=not pink and cell is BU[0] and np.linalg.norm(p[i+1]-p[i])<.95; n5=5 if i+4<N and np.abs(u[i+4]-(k5[0]+k5[2])/2).max()<1e-6 else 4; s=np.linalg.norm(p[i+1]-p[i]); q=float(pq(pink,s*1.04)); z=float(pz(pink,q)); o=p[i:i+4].mean(0); nn=nz(n[i:i+n5].mean(0)); cc=c[i:i+n5].mean(0).copy(); cc[3]=float(pa(pink,q)); keep[i:i+n5]=False; out.append((o,nn,cc,z,np.array([(OA[1][0],OA[1][3]),(OA[1][2],OA[1][3]),(OA[1][2],OA[1][1]),(OA[1][0],OA[1][1])]) if iv else k5))   # 爬藤、垂挂的小叶丛统一换成心形藤叶
   if not out: return m
   mp=-np.ones(N,int); mp[keep]=np.arange(keep.sum()); I=I[keep[I].all(1)]; I=mp[I]; P=[p[keep]];M_=[n[keep]];U=[u[keep]];C=[c[keep]];F=[I]; b=int(keep.sum())
   for o,nn,cc,z,k5 in out: P.append(o+np.array([(x*z/2,0,y*z/2) for x,y in PFC])); M_.append(np.tile(nn,(4,1))); U.append(k5); C.append(np.tile(cc,(4,1))); F.append(np.array([[0,1,2],[0,2,3]])+b); b+=4

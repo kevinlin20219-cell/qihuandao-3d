@@ -18,7 +18,7 @@ def fill(x0,x1,z0,z1,big):
   for i in range(int(L*2.6)): x,z=R.uniform(x0+.35,x1-.35),R.uniform(z0+.35,z1-.35); own(['hibR','monst','fern','hibP','bushB','hibO','monst_b','flP','flW'][int(R.integers(9))],x,z,.42,R.random()*6,R.uniform(.42,.72))
 for q,big in zip(PLANTERS,(['banan','palm_b'],['tfern_b','hibO'],['banan_b','tfern_b','hibR'],['tfern_b','banan_b'],['palm_b','banan_b'],['tfern_b','hibP','tfern_b'],['tfern_b','hibR','banan_b'])): fill(*q,big)
 for t,x,z in POTS: own(t,x,z,0,{'barrow4':1.1,'sacks4':-np.pi/2}.get(t,R.random()*6),1.)
-own('can4',-7.6,39.1,0,2.2); own('can4',4.0,28.3,0,1.); own('can4',1.0,7.0-.0,0,.5); own('spout4',-9.75,43.5,0,np.pi/2)
+own('can4',-7.6,39.1,0,2.2); own('can4',4.0,28.3,0,1.); own('spout4',-9.75,43.5,0,np.pi/2)
 # ---- 前院：两边修剪过的绿篱（正好是看不见的墙）、花门、外面的树 ----
 def hedge(x0,z0,x1,z1):
   L=np.hypot(x1-x0,z1-z0); n=int(L/.62); d=np.array([x1-x0,z1-z0])/L
@@ -202,6 +202,8 @@ for _t in('ivyw','garl','hang_b','hang_c'): drop(_t,lambda x,y,z:-17.5<x<24.5 an
 for _t in('vcol','tfern','monst','fern','crot'): drop(_t,lambda x,y,z:np.hypot(x+5.2,z-3)<29.5 and not(-11<x<14 and -9<z<24) and not(-5.4<x<5.4 and z>24) and _cl(x+3,z-5)<-.30)   # 围墙和穹顶之间的大叶子也稀一点
 for _t in('banan','banan_b','palm_b'): drop(_t,lambda x,y,z:(-14.4<x<-10.6 and -12.5<z<19) or (-18.9<x<-16.8 and -13<z<31))      # 栈桥两边：大芭蕉叶会穿过铁栏和玻璃
 drop('hib',lambda x,y,z:abs(x)<6 and 25.2<z<26.8); drop('hib',lambda x,y,z:4.2<x<5.6 and 27<z<29.5)                                  # 从门厅砖墙里戳出来的几簇花
+for _t in('banan','banan_b'): drop(_t,lambda x,y,z:abs(x)<7.6 and 25<z<37)   # 大叶子和花苞从门厅墙里戳出来
+drop('garl',lambda x,y,z:-8.5<x<3.2 and (abs(z-24.1)<.4 or abs(z+9.1)<.4)); drop('ivyw',lambda x,y,z:-4.2<x<2.6 and abs(z-24.1)<.6)   # 门厅正中看机器人的那条线上：花藤让开
 drop('grassT',lambda x,y,z:2.9<y<3.1)                                     # 木板面上不长草
 for _t in('hibR','hibO','hibP','bushA','bushB','monst','monst_b','tfern','tfern_b','banan_b','crot','crot_b','fern'): drop(_t,lambda x,y,z:np.hypot(x+5.2,z-3)<29.0 and not(-11.2<x<14.2 and -9.2<z<24.2) and not(-5.6<x<5.6 and z>24) and _cl(x+1.5,z+2.)<.02 and y<2.)   # 围墙后面：一丛一丛，丛和丛之间留出安静的空地
 for _t in('ivyw','ivyw_b'): drop(_t,lambda x,y,z:-11.4<x<14.4 and -9.4<z<24.4 and _cl(x+2,z)<.12)

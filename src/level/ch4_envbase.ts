@@ -68,7 +68,7 @@ const BK = ['A', 'B', 'C', 'D', 'E', 'F'].map((c) => 'block' + c); const SK = ['
 for (let k = 0; k < 5; k++) LOD['rock' + k] = { near: ['rock' + k], far: [`rock${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' };
 
 /** 草地颜色：地面和草叶共用同一个公式，草根和地面才接得上。lum 0..1 */
-const glGrass = (G: [V3, V3, V3]) => `vec3 grassCol(vec3 tin, float mac, float mac2, float lum) { float g = clamp(lum + (mac - .5) * .30, 0., 1.); vec3 c = (g < .5 ? mix(${v3(G[0])}, ${v3(G[1])}, g * 2.) : mix(${v3(G[1])}, ${v3(G[2])}, g * 2. - 1.)) * tin; c *= mix(.80, 1.10, smoothstep(.34, .66, mac * .6 + mac2 * .4)); return mix(c, c * vec3(1.14, 1.05, .78), smoothstep(.58, .92, mac2) * .30); }\n`;
+const glGrass = (G: [V3, V3, V3]) => `vec3 grassCol(vec3 tin, float mac, float mac2, float lum) { float g = clamp(lum + (mac - .5) * .30, 0., 1.); vec3 c = (g < .5 ? mix(${v3(G[0])}, ${v3(G[1])}, g * 2.) : mix(${v3(G[1])}, ${v3(G[2])}, g * 2. - 1.)) * tin; c *= mix(.64, 1.12, smoothstep(.41, .59, mac * .35 + mac2 * .65)); /* 草地一大块亮、一大块暗 */ return mix(c, c * vec3(1.14, 1.05, .78), smoothstep(.58, .92, mac2) * .30); }\n`;
 /** 云影：一大片一大片慢慢飘过的明暗，地面、草、树、石头用同一份，草坪不再一片平光 */
 const GL_CLOUD = `float cloudS(sampler2D t, vec2 p, float T) { return mix(.47, 1.07, smoothstep(.32, .44, textureLod(t, p / 44. + vec2(T * .020, T * .012), 2.5).g)); }\n`;
 const GL_AMB = 'uniform vec3 uAmbS, uAmbG;\n';
@@ -145,7 +145,7 @@ vec3 gN; float gAO, gCS;`)
   float mb4 = smoothstep(.42, .58, mac2); vec4 So = mix(texture2D(tSo, lp / 3.1), texture2D(tSo, rp / 4.3 + .37), mb4), Tu = mix(texture2D(tTu, lp / 2.6), texture2D(tTu, rp / 3.5 + .21), mb4);
   // 高度混合：石子先从土里露出来，草从路边一簇簇盖上去
   float wR = smoothstep(.34, .66, sp.g + (rk - .62) * .55), wP = smoothstep(.40, .60, sp.r + (So.a - Tu.a) * .40 + (mac2 - .5) * .22 + (.45 - g) * .12), wS = smoothstep(.30, .70, sp.b + (pe - .42) * .45);
-  vec3 cg = grassCol(tin, mac, mac2, .50) * mix(vec3(1.), Tu.rgb * 4., .94) * mix(.86, 1., smoothstep(5., 34., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
+  vec3 cg = grassCol(tin, mac, mac2, .50) * mix(vec3(1.), Tu.rgb * 4., .70) * mix(.86, 1., smoothstep(5., 34., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
   vec3 cs = ramp(${this.look.soil.map(v3).join(', ')}, clamp(.47 + (mac - .5) * .7 + (texture2D(tD1, lp * .19).g - .5) * .35, 0., 1.)) * mix(vec3(1.), So.rgb * 4., .95);
   pe = mix(.50, pe, .62); vec3 cb = ramp(${this.look.gravel.map(v3).join(', ')}, clamp(pe * 1.05 + (mac2 - .5) * .22, 0., 1.));
   // 岩石：裂纹放大、减弱；陡壁是一层层横向岩层，深浅交替，层沿上长草
@@ -279,7 +279,7 @@ vec3 gN; float gAO, gCS;`)
   private wide = new THREE.PerspectiveCamera(); private fr = new THREE.Frustum(); private pm = new THREE.Matrix4();
   /** 镜头挪了 0.7 米或转了约 2 度才重算一次（视锥放宽了一点，中间几帧不会露馅） */
   cull(cam: THREE.PerspectiveCamera) {
-    { const l = this.group.parent?.parent?.getObjectByName('life'); if (l) for (const c of l.children) if (c.visible && c.name.startsWith('life_butterflies')) { c.visible = false; this.lifeBf.push(c); } } // 第一章那群围着领队飞的蝴蝶会贴到镜头上，这一章用自己的（立体蝴蝶可能晚到，每帧看一眼）
+    { const l = this.group.parent?.parent?.getObjectByName('life'); if (l) for (const c of l.children) if (c.visible && (c.name.startsWith('life_butterflies') || c.name === 'life_leaves')) { c.visible = false; this.lifeBf.push(c); } } // 第一章那群围着领队飞的蝴蝶会贴到镜头上，这一章用自己的（立体蝴蝶可能晚到，每帧看一眼）
     if (!this.ready || this.dead) return; const lite = this.lite; if (lite !== this.lastLite || cam.aspect !== this.lastA) { this.lastLite = lite; this.lastA = cam.aspect; this.lastP.set(1e9, 0, 0); }
     this.U.uCamL.value.copy(cam.position).sub(this.o.origin);
     const O = this.o.origin, p = cam.position; if (this.lastP.distanceToSquared(p) < .5 && Math.abs(this.lastQ.dot(cam.quaternion)) > .99985) return; this.lastP.copy(p); this.lastQ.copy(cam.quaternion);
