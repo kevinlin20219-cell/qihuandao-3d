@@ -193,7 +193,7 @@ def planks(b,r,x0,x1,z0,z1,alongx,y=3.,w=.29,rows=1):
   for i in range(n):
     q=a0+(i+.5)*w; cut=[c0]+[c0+(j+[.28,-.30,.02,-.12,.36][(i*2+j)%5]*r.uniform(.7,1.1))*Lr for j in range(1,rows)]+[c1]   # 板缝错开
     for j in range(rows):
-      s0=cut[j]+(.010 if j else -r.uniform(0,.10)); s1=cut[j+1]-(.010 if j<rows-1 else -r.uniform(0,.10)); h=y-.035+np.clip(r.normal(0,.0022),-.004,.004); t=np.clip(r.normal(0,.002),-.004,.004); P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w+.001,.07,k=int(r.integers(4)),ao=r.uniform(.88,1.04))
+      s0=cut[j]+(.0025 if j else -r.uniform(0,.10)); s1=cut[j+1]-(.0025 if j<rows-1 else -r.uniform(0,.10)); h=y-.035+np.clip(r.normal(0,.0022),-.004,.004); t=np.clip(r.normal(0,.002),-.004,.004); P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w+.001,.07,k=int(r.integers(4)),ao=r.uniform(.88,1.04))
 def rail(b,r,x0,z0,x1,z1,y=3.):
   L=np.hypot(x1-x0,z1-z0); n=max(1,int(round(L/1.9))); P=[V(x0+(x1-x0)*i/n,y,z0+(z1-z0)*i/n) for i in range(n+1)]
   for p in P: h=1.06+r.uniform(-.02,.05); log(b,p-V(0,.25,0),p+V(r.normal(0,.012),h,r.normal(0,.012)),.075,.068,7,seg=1); ring(b,p+V(0,.88,0),.082,.018)
