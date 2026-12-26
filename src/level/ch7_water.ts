@@ -31,7 +31,7 @@ void main() {
   vec3 N = normalize(N0 + (F2 > .5 ? vec3(hx, hs * .4, hx) : vec3(hx, 0., hs)) * 1.7 * (.25 + .75 * nk)); float nv = max(dot(N, V), 0.), fr = .04 + .66 * pow(1. - nv, 3.); vec3 R = reflect(-V, N); if (R.y < 0.) R.y = -R.y;
   vec3 amb = uSky * .95 + uSun * .42 + .07, refl = mix(uHor, uMid, smoothstep(.02, .55, R.y)) * .92, body = mix(vec3(.035, .20, .30), vec3(.12, .46, .58), h0 * .7 + .12) * amb, foam = vec3(.84, .93, 1.) * (uSky * .88 + uSun * .60 + .07);
   float st = smoothstep(.56, .84, vn(vec2(x * 34., s * 1.7)) * .62 + vn(vec2(x * 71. + 3., s * 3.9)) * .38) * .42, bank = smoothstep(.062, .004, eb + (vn(vec2(s * 9., vE.x * 1.7 + 3.)) - .42) * .075) * .72;
-  float a = mix(.50, .80, smoothstep(.0, .10, eb)), f = max(bank, st * nk + .10 * (1. - nk)); f = max(f, vE.z * smoothstep(.40, .74, vn(vec2(x * 26., s * 8.)) * .7 + vE.z * .42));
+  float a = mix(.30, .60, smoothstep(.0, .12, eb)), f = max(bank, st * nk + .10 * (1. - nk)); f = max(f, vE.z * smoothstep(.40, .74, vn(vec2(x * 26., s * 8.)) * .7 + vE.z * .42));
   if (F2 > .0) { float q = vn(vec2(x * 38., s * 4.2)) * .6 + vn(vec2(x * 83., s * 9.)) * .4, ed = smoothstep(-.10, .22, (1. - abs(vE.x)) + (q - .62) * .8); f = mix(f, smoothstep(.36, .74, q + vE.w * .22) * .88, F2); a = mix(a, .56, F2) * mix(1., ed, F2); a *= 1. - smoothstep(.70, 1., vE.w) * smoothstep(.66, .34, q) * .8; f *= mix(1., ed, F2); }
   vec3 c = mix(body, refl, fr) + uSun * pow(max(dot(R, uL), 0.), 70.) * 1.5 * nk; float al = mix(a, 1., fr * .6); c = mix(c, foam, f); al = max(al, f * .94);
   gl_FragColor = vec4(fogged(c, vW), al);

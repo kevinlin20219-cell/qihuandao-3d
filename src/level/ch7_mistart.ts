@@ -11,7 +11,7 @@ interface Look { off: number; k: number; t0: number; size: number; face: [number
 function cloud7(U: Uni, o: Look) {
   const core = o.k >= 1; return new THREE.ShaderMaterial({ uniforms: { ...U, uOff: { value: o.off }, uSz: { value: o.size }, uK: { value: o.k }, uT0: { value: o.t0 }, uFace: { value: new THREE.Vector4(...o.face) }, uOp: o.op, uBr: o.br, uMouth: o.mouth }, defines: core ? { CORE: 1 } : {}, transparent: !core, depthWrite: core, alphaToCoverage: core, vertexShader: `
 attribute vec4 aL; uniform float uT, uOff, uSz, uBr; varying vec3 vW, vN, vP, vO; varying vec4 vL; void main() { vP = position / uSz; vO = normal; vL = aL * aL * vec4(1.25, 4., 1.25, 0.); vL.w = floor(aL.w * 255. + .5); float b = uBr - .5; vec3 p = position + normal * uSz * (uOff + .030 * (sin(uT * .7 + vP.x * 1.7 + vP.y * 1.3) + sin(uT * .5 - vP.z * 1.5 + vP.x * .6))); p *= vec3(1. + .045 * b, 1. + .085 * b, 1. + .045 * b); vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `
-uniform vec3 uSky, uGnd, uSun, uLamp, uCl, uClD; uniform vec4 uFace; uniform float uG[32], uT, uOp, uK, uT0, uA2C, uMouth; varying vec3 vW, vN, vP, vO; varying vec4 vL; ${FOG} ${NOISE}
+uniform vec3 uSky, uGnd, uSun, uLamp, uCl, uClD; uniform vec4 uFace; uniform vec4 uSkyK; uniform float uG[32], uT, uOp, uK, uT0, uA2C, uMouth; varying vec3 vW, vN, vP, vO; varying vec4 vL; ${FOG} ${NOISE}
 float arc(vec2 p, float r) { p.y = -p.y; return p.y > 0. ? abs(length(p) - r) : length(vec2(abs(p.x) - r, p.y)); }
 void main() {
   vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float nv = max(dot(N, V), 0.); vec2 dr = vec2(uT * .05, -uT * .035); float n = fb(vP.xy * 2.1 + vP.z * .9 + dr) * .55 + fb(vP.zy * 2.3 - vP.x * .7 + 4.3 + dr) * .45, n2 = vn(vP.xz * 7. + vP.y * 5. + dr * 3.);
@@ -26,11 +26,11 @@ void main() {
   }
   float al; 
 #ifdef CORE
-  al = smoothstep(.0, .26, nv + (n - .5) * .16); if (uA2C < .5) { if (al < .5) discard; } else if (al < .06) discard;
+  al = 1.;
 #else
   al = uK * smoothstep(.02, .78, nv) * smoothstep(uT0, uT0 + .26, n * .72 + n2 * .28) * clamp(uOp * 1.1, 0., 1.); al *= smoothstep(.25, 1.2, length(cameraPosition - vW)); al *= mix(1., smoothstep(-.02, .20, fd), fz * .9); if (al < .004) discard;
 #endif
-  gl_FragColor = vec4(fogged(c, vW), al);
+  c *= mix(1., .66, uSkyK.w); gl_FragColor = vec4(fogged(c, vW), al);
 }` });
 }
 export class MistArt {

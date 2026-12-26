@@ -48,11 +48,11 @@ def tufts(r, q, h=(.2, .36), cell=8, tint=(1, 1, 1), seed=0, y=-.015, asp=1., pl
     n = len(q); s = h[0] + (h[1] - h[0]) * r.random(n); s = s * (q[:, 2] if q.shape[1] > 2 else 1); a = r.random(n) * 3.14; c = np.stack([q[:, 0], np.full(n, y), q[:, 1]], 1); L = []; col = gtint(q[:, 0], q[:, 1], seed, tint) * (.9 + .2 * r.random(n))[:, None] * f32([[1, 1, 1], [1.28, 1.14, .92], [.80, .92, 1.02]])[np.clip((noise(np.stack([q[:, 0], 0 * q[:, 0] + seed + 40, q[:, 1]], 1), .5, 2) * 2.2 + r.normal(size=n) * .5 + 1.2).astype(int), 0, 2)]
     for k in range(planes): b = a + k * 3.1416 / planes; L.append(cards(c, np.stack([np.sin(b), 0 * b, np.cos(b)], 1), s, cell, 0, np.stack([np.sin(b) * .25, 0 * b + 1, np.cos(b) * .25], 1), col, pivot=0, asp=asp))
     m = join(L); m.flag[:] = 4; m.p0 = m.p.copy(); m.p[:, 1] = np.maximum(m.p[:, 1], 0) * .35 + .07; m.n[:] = [0, 1, 0]; return m
-FL = {10: .34, 16: .36, 17: .38, 18: .25, 19: .46, 20: .62, 21: .27}      # 每种花多高
+FL = {10: .34, 16: .36, 17: .38, 18: .25, 19: .46, 20: .40, 21: .27}      # 每种花多高
 def meadow(r, q, seed, kinds=(16, 17, 18, 19, 20, 21, 10), f=.20, mixed=.16, k=1.):
     """野花：每一种自己长一片，边上互相掺一点"""
     if not len(q): return None
-    P = np.stack([q[:, 0], 0 * q[:, 0], q[:, 1]], 1); v = np.stack([noise(P + [0, seed * 3.1 + i * 17.3, 0], f, 2) + mixed * r.random(len(q)) for i in range(len(kinds))], 1); c = np.array(kinds)[v.argmax(1)]; m = tufts(r, np.c_[q, k * np.array([FL[x] for x in c])], (.82, 1.2), c, (1, 1, 1), seed, planes=1); m.c = f32(m.c * .22 + .52); m.flag[:] = 10; m.w[:] = 0      # 10 = 一整丛始终转向镜头（见 sit 里的 bill）
+    P = np.stack([q[:, 0], 0 * q[:, 0], q[:, 1]], 1); v = np.stack([noise(P + [0, seed * 3.1 + i * 17.3, 0], f, 2) + mixed * r.random(len(q)) for i in range(len(kinds))], 1); c = np.array(kinds)[v.argmax(1)]; m = tufts(r, np.c_[q, k * np.array([FL[x] for x in c])], (.62, 1.28), c, (1, 1, 1), seed, planes=1); U_ = m.uv.reshape(-1, 4, 2); fl = r.random(len(U_)) < .5; U_[fl] = U_[fl][:, [1, 0, 3, 2]]; m.c = f32(m.c * .22 + .52); m.flag[:] = 10; m.w[:] = 0      # 10 = 一整丛始终转向镜头（见 sit 里的 bill）
     return m
 def rockR(c, y, R):
     """岩壁在这个方向、这个高低往外伸到哪：露出来的根贴着它走"""
@@ -144,7 +144,7 @@ def litter(r, q, s=(.12, .25), y=.040):
     """落在地上的叶子：一小撮一小撮，黄的褐的，平躺着"""
     q = np.asarray(q); n = len(q)
     if not n: return None
-    a = r.random(n) * 6.283; nn = unit(np.stack([.22 * r.normal(size=n), np.ones(n), .22 * r.normal(size=n)], 1)); col = f32([(1.75, .86, .42), (1.45, 1.02, .50), (1.15, 1.02, .62), (1.9, .62, .36)])[r.choice(4, n, p=[.34, .30, .26, .10])] * (.62 + .30 * r.random((n, 1))); return cards(np.stack([q[:, 0], np.full(n, y) + .012 * r.random(n), q[:, 1]], 1), nn, s[0] + (s[1] - s[0]) * r.random(n), r.integers(0, 2, n), a, np.tile([0, 1., 0], (n, 1)), col)
+    s = (s[0] * .8, s[1] * .8); a = r.random(n) * 6.283; nn = unit(np.stack([.22 * r.normal(size=n), np.ones(n), .22 * r.normal(size=n)], 1)); col = f32([(1.75, .86, .42), (1.45, 1.02, .50), (1.15, 1.02, .62), (1.9, .62, .36)])[r.choice(4, n, p=[.34, .30, .26, .10])] * (.62 + .30 * r.random((n, 1))); return cards(np.stack([q[:, 0], np.full(n, y) + .012 * r.random(n), q[:, 1]], 1), nn, s[0] + (s[1] - s[0]) * r.random(n), r.integers(0, 2, n), a, np.tile([0, 1., 0], (n, 1)), col)
 def verge(r, paths, R, n, tint, seed):
     """路边：矮矮的草尖挨着泥地，夹几片落叶。返回两样"""
-    d = lambda q: np.min([dseg(q, A, B) - w for A, B, w in paths], 0); q = scatter(r, R - .25, 9000, lambda q: (d(q) > -.10) & (d(q) < .34)); r.shuffle(q); return tufts(r, q[:n], (.07, .17), 8, tint, seed), litter(r, np.r_[q[n:n + n // 4], scatter(r, R - .3, n // 2, lambda q: d(q) < .3)])
+    d = lambda q: np.min([dseg(q, A, B) - w for A, B, w in paths], 0); q = scatter(r, R - .25, 9000, lambda q: (d(q) > -.10) & (d(q) < .34)); r.shuffle(q); return tufts(r, q[:n], (.07, .17), 8, tint, seed), litter(r, np.r_[q[n:n + n // 9], scatter(r, R - .3, n // 14, lambda q: d(q) < .1)])

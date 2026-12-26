@@ -83,7 +83,7 @@ def path():
     x, z = TRAIL[3][0]; So += [trough((x + .6, z - 2.9), (x + .6, z - .9), .62, .34, 'block', (.95, 1, 1.05)), trough((x + .75, z - .7), (x + 1.35, z - .15), .6, .22, 'block', (.95, 1, 1.05)), rock(7601, (.4, .3, .35), 1., tris=500).move((x + .2, -.05, z - .55)), rock(7602, (.3, .22, .3), 1., tris=400).move((x + 1.3, -.05, z + .3)), rock(7603, (.6, .5, .5), 1., tris=700).move((x + .7, -.1, z - 3.1))]
     x, z = TRAIL[6][0]; So.append(hedgehog((x - .5, z - .8))); Le.append(bush(r, (x - 1.25, 0, z - 1.4), .5, 7)); x, z = TRAIL[9][0]; So += [mush(r, (x + np.sin(a) * 1.15, 0, z + np.cos(a) * 1.15), .20 + .06 * r.random()) for a in np.arange(11) / 11 * 6.283]
     q = np.stack([-22 + 44 * r.random(9000), 86 + 72 * r.random(9000)], 1); e = droom(q); Le.append(litter(r, q[(e > -.6) & (e < .7) & (r.random(len(q)) < np.clip(.75 + e * 1.3, .06, .9))][:1500], (.10, .26)))
-    q = np.stack([-22 + 44 * r.random(16000), 86 + 72 * r.random(16000)], 1); e = droom(q); k = (e < -.1) & (noise(np.c_[q[:, 0], 0 * q[:, 0] + 3, q[:, 1]], .55, 3) + .25 * r.normal(size=len(q)) > .12) & (r.random(len(q)) < .5); Le.append(litter(r, q[k][:1300], (.10, .24), .034)); n = 0
+    q = np.stack([-22 + 44 * r.random(16000), 86 + 72 * r.random(16000)], 1); e = droom(q); k = (e < -.1) & (noise(np.c_[q[:, 0], 0 * q[:, 0] + 3, q[:, 1]], .55, 3) + .25 * r.normal(size=len(q)) > .12) & (r.random(len(q)) < .5); Le.append(litter(r, q[k][:520], (.10, .24), .034)); n = 0
     for i in range(4000):   # 从路边拱过来的树根：一半埋在土里
         x, z = -20 + 40 * r.random(), 88 + 68 * r.random(); e = droom([[x, z]])[0]
         if n > 26 or abs(e - .1) > .15: continue
