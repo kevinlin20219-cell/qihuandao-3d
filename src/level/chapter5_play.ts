@@ -91,7 +91,7 @@ export class Ch5Play {
   /** 进度条：谁在做、做什么、做了多少；key = 要按的键，now = 就是现在按 */
   bar(text: string | null, frac = 0, who: CharId | null = null, key = '', now = false) { this.barOn = !!text; this.g.ui.gauge(who, text, Math.max(0, Math.min(1, frac)), key, now); } private barOn = false;
   /** 任务卡用：这件事该 id 来做。不是现在这个人就先换人，就是他就说怎么做 */
-  next(id: CharId, go: string) { const i = this.g.squad.indexOf(id); return this.g.active === id || i < 0 ? go : `按 [${i + 1}] 换${CHARS[id].name}`; }
+  next(id: CharId, go: string) { const i = this.g.squad.indexOf(id); return this.g.active === id || i < 0 ? CHARS[id].name + go : `按 [${i + 1}] 换${CHARS[id].name}`; }
   err() { this.errs++; }
   progress() { this.tier = 0; this.idle = 0; this.errs = 0; }
   look(yaw: number) { this.yaw0 = yaw; }
@@ -110,7 +110,7 @@ export class Ch5Play {
   /** 北北敲石头数拍子 */
   call(who: CharId, words: string[], win: number, ok: () => void, miss: (early: boolean) => void) { this.g.ui.clearLines(); this.shout = { t: -0.5, beat: 0, words, win, who, ok, miss }; }
   /** 背包：从存档算出来，全队共用 */
-  bag() { const s = this.s, L: { icon: string; name: string; pic: string; n?: number }[] = [], add = (pic: string, name: string, n?: number) => L.push({ icon: '', name, pic, n }); if (s.pipes.length && !this.past('play')) add('c5score', '谱子', s.pipes.length); if (s.shards.length && !s.mirror) add('c5shard', '镜片', s.shards.length); if (s.sung) add('c5chime', '花铃'); this.g.ui.bag(L); }
+  bag() { const s = this.s, L: { icon: string; name: string; pic: string; n?: number }[] = [], add = (pic: string, name: string, n?: number) => L.push({ icon: '', name, pic, n }); if (s.pipes.length && !this.past('play')) add('c5score', '谱子', s.pipes.length); if (s.shards.length && !s.mirror) add('c5shard', '镜子碎片', s.shards.length); if (s.sung) add('c5chime', '花铃'); this.g.ui.bag(L); }
   /** 看见的提示和听见的声音一起来：低音圈大又慢，高音圈小又密 */
   /** 已经过了湖的伙伴：换到北北去弹琴时，他们在岛上等，不跟着跑回来 */
   waits(id: CharId) { return this.holdBack.has(id) || (this.g.active === 'beibei' && this.s.roads > 0 && this.s.roads < 3 && this.local(this.g.actors[id]).z < -26); } holdBack = new Set<CharId>();
@@ -215,7 +215,7 @@ export class Ch5Play {
     lead.pose = lp && !moving ? lp.pose : 'idle'; lead.interWant = null; lead.lockYaw = false; lead.pushMoving = false;
     wish.multiplyScalar(locked ? 0 : speed); if (lp && !moving) { const p = this.W(...lp.at), dx = p.x - lead.pos.x, dz = p.z - lead.pos.z, d = Math.hypot(dx, dz); if (d > 0.1) wish.set(dx / d, 0, dz / d).multiplyScalar(Math.min(lead.def.walk, d * 5)); else if (lp.look) lead.faceTo(this.W(...lp.look)); }
     if (!this.flights.has(g.active)) lead.move(dt, wish, this.jumped);
-    if (moving && lp && this.dist(lp.at) > 1.3) { this.unpost(g.active); this.now(g.active, '我先离开一下。', 1.4); }
+    if (moving && lp && this.dist(lp.at) > 1.3) { this.unpost(g.active); this.now(g.active, '我等一会儿再来。', 1.4); }
     this.follow.update(dt);
     for (const [id, a] of Object.entries(g.actors) as [CharId, Actor][]) {
       if (a === lead) continue; a.interWant = null; const p = this.posts.get(id);
@@ -227,7 +227,7 @@ export class Ch5Play {
   private checkFalls() { for (const [id, a] of Object.entries(this.g.actors) as [CharId, Actor][]) if (!this.flights.has(id)) { const p = this.local(a); if (p.y < -0.45 && this.path.inLake(id)) continue; if (p.y < -3 || (p.y < -0.45 && !roomsAt(p.x, p.z).length)) this.place(id, this.safe()); } }
   safe(): XZ { const st = this.s.stage; return st === 'arrive' ? [0, 43] : st === 'bells' ? [0, 32.5] : st === 'gate' ? [0, 14.5] : st === 'chorus' || st === 'done' ? [0, -64.4] : this.s.roads === 0 ? [0, 5.4] : this.s.roads === 1 ? [10, -34] : [-8, -46]; }
   private plainQ() {
-    const T: Partial<Record<CharId, string>> = { hanhan: '在这里不能喊，我就用鼓说话。', beibei: '我摸摸看……这里没有动静。', oudi: '这里没有要踢的东西。', paipai: '我看看……这里没有特别的。' };
+    const T: Partial<Record<CharId, string>> = { hanhan: '在这里不能喊，我就用鼓说话。', beibei: '我摸摸看……这里静静的。', oudi: '这里没东西可以踢呀。', paipai: '我看看……没有闪光的东西。' };
     this.now(this.g.active, T[this.g.active] ?? '我看看……', 2);
   }
 
@@ -270,7 +270,7 @@ export class Ch5Play {
   finish() { if (this.s.stage === 'done' && this.panelEl) return; this.goto('done'); this.g.ui.clearLines(); this.result(); }
   private result() {
     const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch5solo;
-    this.panel('第五章完成！', finale('大树要的「歌声」，找到了！', ['beibei', 'hanhan', 'oudi', 'paipai', 'tangtuan', 'youyou', 'jiaxun', 'jiashuo'], [], [['c5harp', '石琴'], ['c5drum', '大鼓'], ['c5sakura', '樱花开了']], `巨树的歌里唱着：水被锁在云上了……<br>用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
+    this.panel('第五章完成！', finale('大树的歌，找回来了！', ['beibei', 'hanhan', 'oudi', 'paipai', 'tangtuan', 'youyou', 'jiaxun', 'jiashuo'], [], [['c5harp', '石头琴'], ['c5drum', '大鼓'], ['c5sakura', '樱花开了']], `大树唱着：水被锁在云上了……<br>用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
       + `<div class="row" style="justify-content:center"><button data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
       notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始，花也要重新开。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch5', FRESH5() as unknown as Record<string, unknown>); g.enterChapter('ch5'); } }) }, 'fine');

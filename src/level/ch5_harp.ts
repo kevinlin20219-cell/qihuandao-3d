@@ -40,7 +40,7 @@ export class Harp implements Part {
   note(i: number): boolean {
     const P = this.P, S = this.seq; if (!S || P.g.active !== 'beibei') { return false; } if (S.mode !== 'input') return true; S.idle = 0; this.strike(i);
     if (S.bar[S.i] === i) { if (++S.i >= S.bar.length) { S.mode = 'wait'; S.t = 0; P.progress(); } return true; }
-    S.fails++; S.i = 0; S.mode = 'show'; S.t = -1.3; S.k = 0; P.err(); P.snd.soft(); P.now(S.fails % 2 ? 'beibei' : 'paipai', S.fails % 2 ? '不是这个……再听一次。' : '没关系，我陪着你，慢慢来。', 1.8); return true;
+    S.fails++; S.i = 0; S.mode = 'show'; S.t = -1.3; S.k = 0; P.err(); P.snd.soft(); P.now(S.fails % 2 ? 'beibei' : 'paipai', S.fails % 2 ? '不是这个……再听一次。' : '没关系，慢慢来。', 1.8); return true;
   }
   tick(dt: number) {
     const S = this.seq; if (!S) return; S.t += dt;
@@ -51,21 +51,21 @@ export class Harp implements Part {
   // ---------- 独奏这一段 ----------
   private sit() {
     const P = this.P, s = P.s; this.seated = true; P.post('beibei', { at: HARP_ST, pose: 'hold', look: HARP }); P.holdBack.clear(); for (const [id, p] of [['paipai', [1.7, 0.7]], ['hanhan', [-2, 2]], ['oudi', [2.6, 2.2]]] as ['paipai' | 'hanhan' | 'oudi', XZ][]) P.post(id, { at: p, pose: 'hold', look: HARP }); P.look(0);
-    P.g.ui.clearLines(); if (s.bars === 0) { P.now(null, '（北北的手在发抖。）', 1.6); P.talk([['beibei', '大家都看着我……', 2], ['paipai', '我也害怕。我陪着你。', 2.4], ['beibei', '……嗯。', 1.2]]); P.play([[7, () => this.bar()]]); } else this.bar();
+    P.g.ui.clearLines(); if (s.bars === 0) { P.now(null, '（北北的手在发抖。）', 1.6); P.talk([['beibei', '大家都看着我……', 2], ['paipai', '我也会害怕。我陪着你。', 2.4], ['beibei', '……嗯。', 1.2]]); P.play([[7, () => this.bar()]]); } else this.bar();
   }
   private bar() {
     const P = this.P, s = P.s, k = s.bars; if (P.s.stage !== 'play') return; P.then('paipai', ['石头亮了，看好顺序，照着敲。', '第二页！', '最后一页，有四下。'][k], 2.2);
-    this.begin(BARS[k], () => { s.bars++; P.save(); P.progress(); P.snd.good(); if (s.bars === 1) P.now('beibei', '我弹出来了……', 1.8); if (s.bars === 2) P.now('oudi', '咦，这两句是一样的！', 2); if (s.bars < 3) { P.play([[1.5, () => this.bar()]]); return; } this.answer(); });
+    this.begin(BARS[k], () => { s.bars++; P.save(); P.progress(); P.snd.good(); if (s.bars === 1) P.now('beibei', '我弹出来了……', 1.8); if (s.bars === 2) P.now('oudi', '咦，这两页是一样的！', 2); if (s.bars < 3) { P.play([[1.5, () => this.bar()]]); return; } this.answer(); });
   }
   /** 巨树应了一声，把第四句接上 */
   private answer() {
     const P = this.P, T: [number, number][] = [[0, 0], [0.75, 1], [1.12, 0], [1.5, 3]]; this.seated = false; P.g.ui.clearLines(); P.now(null, '（……远处，有声音应了一声。）', 2.2); P.shot([0.6, 2.6, 5.4], [1.6, 4.6, -6], [2, 0, -40], 6.6);
-    P.play([...T.map(([t, i]) => [1 + t, () => { P.snd.stone(i < 3 ? STONES[i] / 2 : F4 / 2, { at: BIGTREE, far: 200, vol: 1.2 }); P.fx.from(BIGTREE[0], BIGTREE[1]); }] as [number, () => void]), [3.6, () => { for (const id of ['paipai', 'hanhan', 'oudi'] as const) P.unpost(id); this.clock = 0; this.n = 0; P.goto('path1'); P.setSquad(P.g.squad, 'paipai'); P.now('paipai', '是那棵大树！它把第四句接上了！', 2.6); P.talk([['beibei', '我一弹，湖上的花瓣就动了。', 2.4], ['beibei', '我留在这里弹，你们快走。', 2.4]]); }], [6.5, () => P.look(-0.25)]]);
+    P.play([...T.map(([t, i]) => [1 + t, () => { P.snd.stone(i < 3 ? STONES[i] / 2 : F4 / 2, { at: BIGTREE, far: 200, vol: 1.2 }); P.fx.from(BIGTREE[0], BIGTREE[1]); }] as [number, () => void]), [3.6, () => { for (const id of ['paipai', 'hanhan', 'oudi'] as const) P.unpost(id); this.clock = 0; this.n = 0; P.goto('path1'); P.setSquad(P.g.squad, 'paipai'); P.now('paipai', '是那棵大树！它接着往下唱了！', 2.6); P.talk([['beibei', '我一弹，湖上的花瓣就动了。', 2.4], ['beibei', '我留在这里弹，你们快走。', 2.4]]); }], [6.5, () => P.look(-0.25)]]);
   }
   update() { const P = this.P; if (this.seated && !P.posts.has('beibei')) this.stop(); }
   locked() { return this.seated && this.P.g.active === 'beibei'; }
   e() {
-    const P = this.P, w = P.g.active; if (this.seated && w === 'beibei') { if (P.busy) return true; this.stop(); for (const id of P.g.squad) P.unpost(id); P.now('beibei', '我先站起来。', 1.4); return true; } if (P.dist(this.at) > 2.6) return false;
+    const P = this.P, w = P.g.active; if (this.seated && w === 'beibei') { if (P.busy) return true; this.stop(); for (const id of P.g.squad) P.unpost(id); P.now('beibei', '我先歇一歇。', 1.4); return true; } if (P.dist(this.at) > 2.6) return false;
     if (w !== 'beibei') { P.now(w, '我不会弹。北北会！', 1.8); P.err(); return true; } this.sit(); return true;
   }
   /** 花瓣路那几段：北北走开过，再坐回来 */

@@ -27,7 +27,7 @@ export class Path implements Part {
   private drift() {
     const P = this.P, k = Math.max(0, this.k >= 0 ? this.k : Math.min(2, P.s.roads)); let wet = 0;
     P.g.squad.forEach((id, i) => { if (P.isFlying(id) || !this.inLake(id) || P.local(P.g.actors[id]).y > -0.24) return; const b = BANK[k]; P.float(id, [b[0] + (i % 2 ? 0.7 : -0.6), b[1] + (i > 1 ? 0.6 : 0)], 1.7, 0.45, undefined, 'idle'); if (id === P.g.active) wet = 2; else wet ||= 1; });
-    if (wet) { P.snd.splash(); if (wet === 2) { P.err(); P.now(P.g.active, '花瓣像小船一样，把我漂回来了！', 2.2); P.then('youyou', '等琴声再响，一口气走过去！', 2.2, 'again' + k); } }
+    if (wet) { P.snd.splash(); if (wet === 2) { P.err(); P.now(P.g.active, '花瓣像小船一样，把我送回来了！', 2.2); P.then('hanhan', '等琴声再响，一口气走过去！', 2.2, 'again' + k); } }
   }
   // ---------- 每一帧 ----------
   update(dt: number) {
@@ -37,18 +37,18 @@ export class Path implements Part {
     if (k === 1 && here && q.u > 0.48 && !P.busy) { this.drown(); return; }
     if (here && (q.u > 0.975 || roomsAt(p.x, p.z, 0).includes(NEXT[k])) && p.y > -0.2) this.fix(k);
   }
-  private greet(st: string) { const P = this.P; if (st === 'path1') { P.then('youyou', '花瓣聚起来就走，变黄了就快上岸！', 2.8, 'p1'); P.then('oudi', '琴声停了，就 wait in silence！', 2.6, 'p1b'); } }
+  private greet(st: string) { const P = this.P; if (st === 'path1') { P.then('paipai', '花瓣聚起来就走，变黄了就快上岸！', 2.8, 'p1'); P.then('oudi', '琴声停了就安静地等。Silence！', 2.6, 'p1b'); } }
   /** 走完一段：树根伸过来，永远固定 */
   private fix(k: number) {
     const P = this.P, s = P.s; s.roads = k + 1; P.sh.road(k, 'root'); P.sh.petals(k, 1, false); P.bar(null); this.gather = 0; const b = ROADS[k].b; P.fx.ring(b[0], b[1], 1, { k: 1.5 }); P.snd.good(); P.g.ui.clearLines();
-    if (k === 0) { P.goto('mirror'); P.now('oudi', '树根伸过来了！这一段再也不会散啦！', 2.6); P.talk([['paipai', '灯笼的光照到这里就断了……镜子碎了。', 3]]); }
+    if (k === 0) { P.goto('mirror'); P.now('oudi', '树根伸过来了！这一段再也不会散啦！', 2.6); P.talk([['paipai', '这盏灯笼的光，到这里就断了……镜子碎了。', 3]]); }
     if (k === 1) P.goto('drum'); if (k === 2) { P.goto('chorus'); P.tree.arrive(); }
   }
   /** 第二段走到一半：前面的咚咚声盖住琴声，花瓣散开，把人漂到小岛二（剧情，不用重来） */
   private drown() {
     const P = this.P, s = P.s, big = P.isle.big; P.harp.covered = true; big.mode = 'thump'; P.bar(null); P.g.ui.clearLines(); P.now(null, '（咚！咚！咚！）', 1.4); P.snd.drum({ at: big.at });
     P.play([[0.7, () => { P.sh.petals(1, 0.25, false); this.gather = 0; P.now('hanhan', '鼓声把琴声盖住了！', 1.8); }], [1.2, () => { P.snd.splash(); P.fx.gust([-0.6, -0.8], 1.2); P.g.squad.forEach((id, i) => { if (id === 'beibei') return; P.float(id, [-6.4 - (i % 3) * 0.9, -44.4 - (i % 2) * 0.8], 2.2, 0.5, undefined, 'idle'); }); }],
-      [3.7, () => { s.roads = 2; P.sh.road(1, 'root'); P.sh.petals(1, 1, false); P.goto('drum'); P.now('oudi', '呼……漂过来了！', 1.6); P.talk([['paipai', '好大一只！它一直在拍肚皮……', 2.6], ['hanhan', '它停不下来，眼圈都黑了。', 2.4]]); }]]);
+      [3.7, () => { s.roads = 2; P.sh.road(1, 'root'); P.sh.petals(1, 1, false); P.goto('drum'); P.now('oudi', '呼……漂到岸边了！', 1.6); P.talk([['paipai', '好大一只噪音兽！它一直在拍肚皮……', 2.6], ['hanhan', '它停不下来，眼圈都黑了。', 2.4]]); }]]);
   }
   // ---------- 小岛一：镜子 ----------
   private get near() { return this.P.dist(MIRROR) < 2; }
@@ -56,7 +56,7 @@ export class Path implements Part {
     const P = this.P, s = P.s, w = P.g.active; if (P.harp.resume()) return true; if (s.stage !== 'mirror') return false;
     const i = SHARDS.findIndex((q, k) => s.spied && !s.shards.includes(k) && P.dist(q) < 1.3); if (i >= 0) { s.shards.push(i); P.save(); P.progress(); P.bag(); P.snd.glint({ at: SHARDS[i] }); P.fx.ring(SHARDS[i][0], SHARDS[i][1], 2, { color: 0xbfeaf2 }); P.now(w, s.shards.length < 3 ? '捡到一块镜子！' : '三块都找到了！', 1.6); return true; }
     if (!this.near) return false;
-    if (s.mirror === 0) { if (s.shards.length < 3) { P.now(w, s.spied ? `还差 ${3 - s.shards.length} 块碎片。` : '木框空了，镜子掉到哪里去了？', 2); P.err(); return true; } s.mirror = 1; P.save(); P.progress(); P.bag(); P.snd.glint({ at: MIRROR }); P.now(w, '拼好了！光照过来啦！', 2); P.then('jiaxun', '转一转镜子，让光照到对面的灯笼！', 2.8); return true; }
+    if (s.mirror === 0) { if (s.shards.length < 3) { P.now(w, s.spied ? `还差${['', '一', '两', '三'][3 - s.shards.length]}块碎片。` : '木框空了，镜子掉到哪里去了？', 2); P.err(); return true; } s.mirror = 1; P.save(); P.progress(); P.bag(); P.snd.glint({ at: MIRROR }); P.now(w, '拼好了！光照过来啦！', 2); P.then('hanhan', '转一转镜子，让光照到对面的灯笼！', 2.8); return true; }
     if (s.mirror === 1) { this.aim = (this.aim + 1) % AIMS.length; P.snd.mute(); if (this.aim === RIGHT) { s.mirror = 2; P.save(); P.progress(); P.snd.good(); P.now(w, '照到对面的灯笼了！', 1.8); P.then('oudi', '可是灯笼盖着盖子……看我的！', 2.4); } else P.now(w, ['照到水里去了。', '照到远处的大树了。', '', '照回来啦，不是这边。'][this.aim], 1.6); return true; }
     if (!s.lantern) { P.now(w, '光照对了。灯笼的盖子还没打开。', 2); return true; } return false;
   }
@@ -78,7 +78,7 @@ export class Path implements Part {
   task(st: Step): Task {
     const P = this.P, s = P.s, k = this.k, title = '走过花瓣路';
     if (st === 'road') { const on = P.harp.on && this.gather > 0.6, p = P.local(), q = onRoad(Math.max(0, k), p.x, p.z), w = P.g.active; return { title, tip: w === 'beibei' ? P.next('paipai', '') : q.u > 0.02 && q.u < 1 && q.off < 1.6 ? '琴声没停，快走！' : on && P.harp.left > 6 ? '花瓣聚好了，走上去' : '走到花瓣路口，等琴声响', n: [s.roads, 3, '走过'] }; }
-    return ({ back: { title: '琴声停了', tip: P.next('beibei', '回到石头琴旁，按 [E]') }, spy: { title: '找镜子碎片', tip: P.next('paipai', '按 [Q] 找反光') }, shards: { title: '找镜子碎片', tip: '走到发亮的碎片旁，按 [E]', n: [s.shards.length, 3, '捡到'] }, fix: { title: '拼好镜子', tip: this.near ? '按 [E]，把碎片放回木框' : '走到空木框旁边' }, turn: { title: '转镜子', tip: this.near ? '按 [E]，让光照到对面灯笼' : '走到镜子旁边' }, lantern: { title: '打开灯笼盖', tip: P.next('oudi', '按 [Q]，把球踢过去') } } as Partial<Record<Step, Task>>)[st] ?? { title };
+    return ({ back: { title: '琴声停了', tip: P.next('beibei', '回到石头琴旁，按 [E]') }, spy: { title: '找镜子碎片', tip: P.next('paipai', '按 [Q] 找反光') }, shards: { title: '找镜子碎片', tip: '走到发亮的碎片旁，按 [E]', n: [s.shards.length, 3, '捡到'] }, fix: { title: '拼好镜子', tip: this.near ? '按 [E]，把碎片放回木框' : '走到空木框旁边' }, turn: { title: '转镜子', tip: this.near ? '按 [E]，让光照到对面的灯笼' : '走到镜子旁边' }, lantern: { title: '打开灯笼盖', tip: P.next('oudi', '按 [Q]，把球踢过去') } } as Partial<Record<Step, Task>>)[st] ?? { title };
   }
   keys(k: [string, string][]) { const P = this.P, s = P.s, w = P.g.active; if (!P.posts.has('beibei') && w === 'beibei' && P.dist([0, 0.3]) < 2.2) k.push(['E', '弹琴']); if (s.stage !== 'mirror') return; if (w === 'paipai' && !s.spied) k.push(['Q', '找反光']); if (w === 'oudi' && s.mirror === 2) k.push(['Q', '踢球']); if (s.spied && SHARDS.some((q, i) => !s.shards.includes(i) && P.dist(q) < 1.3)) k.push(['E', '捡碎片']); else if (this.near && s.shards.length === 3 && s.mirror === 0) k.push(['E', '拼镜子']); else if (this.near && s.mirror === 1) k.push(['E', '转镜子']); }
 }

@@ -26,7 +26,7 @@ export class DrumIsle implements Part {
   }
   private quiet() {
     const P = this.P, s = P.s; this.hold = 0; P.bar(null); s.calm = true; this.big.mode = 'calm'; P.harp.covered = false; P.snd.mute({ at: BIG }); P.g.ui.clearLines(); P.save(); P.progress(); P.shot([-9.8, 1.9, -44.9], [-9, 1.6, -45.4], [-5.3, 0.9, -47.6], 5.2);
-    P.now(null, '（咚咚声越来越小……停了。）', 2.2); P.play([[2.2, () => { P.snd.yawn({ at: BIG }); P.now(null, '（它打了一个大哈欠，靠着派派睡着了。）', 2.4); }], [4.9, () => { P.goto('path3'); P.now('paipai', '它不是要吵我们，是停不下来。', 2.6); P.talk([['paipai', '别叫它噪音兽了，叫「鼓肚兽」吧。', 2.8], ['hanhan', '派派，你刚才好勇敢。', 2], ['oudi', '听！琴声又听得见了！', 2]]); }]]);
+    P.now(null, '（咚咚声越来越小……停了。）', 2.2); P.play([[2.2, () => { P.snd.yawn({ at: BIG }); P.now(null, '（它打了一个大哈欠，靠着派派睡着了。）', 2.4); }], [4.9, () => { P.goto('path3'); P.now('paipai', '它不是要吵我们，是停不下来。', 2.6); P.talk([['paipai', '别叫它噪音兽了，叫「鼓肚兽」吧。', 2.8], ['hanhan', '派派，你刚才好勇敢。', 2], ['oudi', 'Listen！琴声又听得见了！', 2]]); }]]);
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (P.harp.resume()) return true;
@@ -34,7 +34,7 @@ export class DrumIsle implements Part {
     if (P.dist(HUG) < 1.9) { if (!s.skin.done) { P.now(w, '它自己也停不下来。先看看那面小鼓吧。', 2.6); P.err(); } else if (w !== 'paipai') { P.now(w, w === 'hanhan' ? '派派说她想试试，让她来。' : '派派的手最轻，让她来吧。', 2.2); P.err(); } return true; } return false;
   }
   /** 别的阶段里，走到它旁边按 E */
-  free() { const P = this.P; if (!P.s.calm || P.past('path3') || P.dist(BIG) > 2) return false; P.now(P.g.active, '嘘……它睡得好香。', 1.8); return true; }
+  free() { const P = this.P; if (!P.s.calm || P.past('path3') || P.dist(BIG) > 2) return false; P.now(P.g.active, '嘘……它 sleeping 了。', 1.8); return true; }
   freeKeys(_k: [string, string][]) { /* 睡着的鼓肚兽只是看看，不写进按键条 */ }
   anim(dt: number) { this.hop = Math.max(0, this.hop - dt); const u = this.hop > 0 ? Math.abs(Math.sin(this.hop * 16)) * this.hopK : 0; this.petals.forEach((p, i) => { p.position.y = 0.85 + u * (0.6 + (i % 4) * 0.15); }); this.skin.position.y = 0.82 + Math.sin(this.hop * 60) * 0.012 * Math.min(1, this.hop * 5); }
   step(): Step { const s = this.P.s; return s.calm ? 'watch' : s.skin.done ? 'hug' : 'skin'; }

@@ -47,12 +47,12 @@ export class Pipes implements Part {
   }
   private open(id: PipeId) {
     const P = this.P, s = P.s, i = IDS.indexOf(id), [x, z] = AT[id]; s.pipes.push(id); P.save(); P.progress(); P.bag(); P.bar(null); this.pipe[id].sing = 2.4; P.snd.pipe(PIPES[i], 2.2, { at: AT[id], vol: 1.2 }); P.fx.ring(x, z, i, { k: 1.8, y: 1 }); P.fx.ring(x, z, i, { k: 1.2, y: 2.4 }); P.sh.bloom(4 + i, 1); P.snd.bloom({ at: AT[id] }); P.holdBack.clear();
-    P.g.ui.clearLines(); const say: Record<PipeId, [Parameters<Ch5Play['now']>[0], string, number][]> = { leaf: [['beibei', '呜——好低、好低的声音。', 2.4], ['paipai', '树干上亮出字了！一片叶子、一片叶子、一个月亮。', 3.4]], moon: [['oudi', '进啦！它们一点也没听见！', 2.2], ['paipai', '这棵树上也有一页谱子。', 2.2]], star: [['beibei', '最短的那根，声音最高。', 2.4], ['paipai', '又亮出一页谱子！', 2]] }; P.talk(say[id]);
-    if (s.pipes.length >= 3) { P.then('paipai', '三页都齐了！这是石头琴的谱子！', 2.6); P.goto('play'); } else P.then('hanhan', `还差 ${3 - s.pipes.length} 根竹管，去别的树看看。`, 2.4);
+    P.g.ui.clearLines(); const page: [Parameters<Ch5Play['now']>[0], string, number] = ['paipai', ['树干上亮出图案了！……是谱子！', '这棵树上也有一页谱子！', '又亮出一页谱子！'][s.pipes.length - 1], 2.6]; const say: Record<PipeId, [Parameters<Ch5Play['now']>[0], string, number][]> = { leaf: [['beibei', '呜——好低、好低的声音。', 2.4], page], moon: [['oudi', '进啦！它们一点也没听见！', 2.2], page], star: [['beibei', '最短的那根，声音最高。', 2.4], page] }; P.talk(say[id]);
+    if (s.pipes.length >= 3) { P.then('paipai', '三页都齐了！这是石头琴的谱子！', 2.6); P.goto('play'); } else P.then('hanhan', `还差${['', '一', '两'][3 - s.pipes.length]}棵竹管树，去看看！`, 2.4);
   }
   // ---------- 叶管 ----------
   private stopDrum(back = true) { const P = this.P; this.taps = -1; this.drumT = 0; this.lift = 0; if (back) this.west.forEach((b, i) => b.go(BEASTS_W[i], 'sleep')); this.fence(true); P.holdBack.clear(); }
-  private missed(why: string) { const P = this.P, s = P.s; this.stopDrum(); s.lfails++; P.err(); P.now(P.g.active, why, 2.4); const p = P.local(); if (Math.hypot(p.x - LEAF_TREE[0], p.z - LEAF_TREE[1]) < RING + 0.6) P.gustBack(STOP_W, () => P.then('hanhan', '我歇一下，再来！', 1.6)); if (s.lfails >= 3 && !s.moss) { s.moss = true; this.moss.visible = true; this.fence(false); this.fence(true); P.then('paipai', '地上有一条软软的苔藓路！踩上去没有声音。', 3); P.then('beibei', '我从它们背后绕过去。', 2); } P.save(); }
+  private missed(why: string) { const P = this.P, s = P.s; this.stopDrum(); s.lfails++; P.err(); P.now(P.g.active, why, 2.4); const p = P.local(); if (Math.hypot(p.x - LEAF_TREE[0], p.z - LEAF_TREE[1]) < RING + 0.6) P.gustBack(STOP_W, () => P.then('hanhan', '我歇一下，再来！', 1.6)); if (s.lfails >= 3 && !s.moss) { s.moss = true; this.moss.visible = true; this.fence(false); this.fence(true); P.then('paipai', '地上有一条软软的青苔路！踩上去没有声音。', 3); P.then('beibei', '我从它们背后绕过去。', 2); } P.save(); }
   private leaf(dt: number) {
     const P = this.P, w = P.g.active, p = P.local(), dT = Math.hypot(p.x - LEAF_TREE[0], p.z - LEAF_TREE[1]); if (this.has('leaf')) return;
     if (this.taps >= 0) { if (!P.manned('hanhan') && w === 'hanhan' && !P.posts.has('hanhan')) { this.taps = -1; P.bar(null); return; } this.tapT += dt; if (w === 'hanhan') { const c = this.tapT % TAP; P.bar(this.tapNow ? '敲！' : '跟着拍子……', c / TAP, 'hanhan', 'F', this.tapNow); } else P.bar(null); return; }
@@ -61,7 +61,7 @@ export class Pipes implements Part {
       if (!P.posts.has('hanhan')) { this.missed('鼓声停了，它们回来了！'); return; }
       if (this.lift <= 0) P.bar(this.drumT < 3 ? '快没力气了！' : '涵涵在敲鼓，快去开盖子', this.drumT / DRUM_T, 'hanhan'); if (dT < 4.6 && w !== 'beibei' && w !== 'hanhan') { this.missed('咔嚓！踩到树枝了……要脚步最轻的人来。'); return; } if (this.drumT <= 0) { this.missed('涵涵没力气了，它们回来了！'); return; }
     }
-    const inR = dT < RING + 0.4, away = this.drumT > 0 || P.s.moss; if (w === 'beibei' && inR && away) { const on = P.g.input.down('KeyE') && !P.busy; if (on || this.lift > 0) { this.lift = Math.max(0, this.lift + (on ? dt : -dt)); P.bar(on ? '北北在开叶盖' : '按住，继续开', this.lift / 2, 'beibei', 'E', !on); if (this.lift >= 2) { this.lift = 0; this.drumT = 0; this.taps = -1; P.unpost('hanhan'); this.fence(false); this.west.forEach((b) => { b.hears = false; const c = b.mode !== 'sleep'; if (c) b.go([b.at[0] - 0.4, b.at[1] + 0.5], 'calm'); else b.mode = 'calm'; }); this.moss.visible = false; this.open('leaf'); } } }
+    const inR = dT < RING + 0.4, away = this.drumT > 0 || P.s.moss; if (w === 'beibei' && inR && away) { const on = P.g.input.down('KeyE') && !P.busy; if (on || this.lift > 0) { this.lift = Math.max(0, this.lift + (on ? dt : -dt)); P.bar(on ? '北北在开叶子盖' : '按住，继续开', this.lift / 2, 'beibei', 'E', !on); if (this.lift >= 2) { this.lift = 0; this.drumT = 0; this.taps = -1; P.unpost('hanhan'); this.fence(false); this.west.forEach((b) => { b.hears = false; const c = b.mode !== 'sleep'; if (c) b.go([b.at[0] - 0.4, b.at[1] + 0.5], 'calm'); else b.mode = 'calm'; }); this.moss.visible = false; this.open('leaf'); } } }
     // 北北往里走时，别人在外面等
     P.holdBack.clear(); if (p.x < -13.5 || this.drumT > 0) for (const id of P.g.squad) if (id !== w) P.holdBack.add(id); if (w !== 'beibei' && !this.snapped && dT < RING + 1.2 && this.drumT <= 0) { this.snapped = true; P.then(w, '围得紧紧的，谁也挤不进去。', 2.2); }
   }
@@ -74,7 +74,7 @@ export class Pipes implements Part {
   private greet(z: PipeId) { const P = this.P; if (z === 'leaf') { P.then('paipai', '三只小兽围着树睡觉，中间有一根长竹管。', 3, 'in_leaf'); P.then('hanhan', '那边有一面大鼓。它们最爱跟着鼓点拍肚皮！', 3.2, 'in_leaf2'); } else if (z === 'moon') { P.then('oudi', '竹管的盖子好高！我一脚就能踢开。', 2.6, 'in_moon'); P.then('beibei', '可是球一响，它们就醒了……', 2.4, 'in_moon2'); } else { P.then('paipai', '三根竹管都掉在地上了，记号也磨掉了。', 3, 'in_star'); P.then('beibei', '哪一根的声音最高呢？架子上有三根小的，试试看。', 3.2, 'in_star2'); } }
   e() {
     const P = this.P, w = P.g.active;
-    if (!this.has('leaf') && P.dist(DRUM_ST) < 1.9) { if (w !== 'hanhan') { P.now(w, '这面鼓好大。涵涵最会敲鼓，让她来！', 2.4); P.err(); return true; } if (this.taps >= 0 || this.drumT > 0) return true; P.post('hanhan', { at: DRUM_ST, pose: 'hold', look: DRUM }); this.taps = 0; this.tapT = 0; P.progress(); P.now('hanhan', '看横条，变红就敲一下。敲三下！', 2.2); return true; }
+    if (!this.has('leaf') && P.dist(DRUM_ST) < 1.9) { if (w !== 'hanhan') { P.now(w, '这面鼓好大。涵涵最会敲鼓，让她来！', 2.4); P.err(); return true; } if (this.taps >= 0 || this.drumT > 0) return true; P.post('hanhan', { at: DRUM_ST, pose: 'hold', look: DRUM }); this.taps = 0; this.tapT = 0; P.progress(); P.now('hanhan', '横条一变红就敲。一共敲三次！', 2.2); return true; }
     if (!this.has('leaf') && P.dist(LEAF_TREE) < RING + 0.5) { if (w !== 'beibei') P.now(w, '我一走近，它们的耳朵就动。北北脚步最轻。', 2.6); else if (this.drumT <= 0 && !P.s.moss) P.now(w, '它们围着树，我挤不进去。', 2); return true; }
     if (!this.has('star') && P.dist(TABLE1) < 2 && !P.s.pitch.done) { pitchTest(P, (i) => { P.snd.pipe([329.63, 440, 659.25][i], 1.2); P.fx.ring(TABLE1[0], TABLE1[1], i); }, () => { P.snd.good(); P.now('beibei', '我懂了！管子越短，声音越高。', 2.4); P.then('paipai', '那边树上有三个钩子，把竹管挂回去吧。', 2.6); }); return true; }
     if (!this.has('star') && P.dist(STAR_TREE) < 2.7) { if (!P.s.pitch.done) { P.now(w, '记号都磨掉了，不知道哪根挂哪里。先去架子那边试试。', 3); P.err(); return true; } this.order = []; this.hang(); return true; }
@@ -82,7 +82,7 @@ export class Pipes implements Part {
   }
   /** 把三根竹管挂回叶、月、星三个钩子 */
   private hang(oops = false) {
-    const P = this.P, k = this.order.length, want = ['声音最低', '声音在中间', '声音最高'][k], L = [1, 2, 0].filter((i) => !this.order.includes(i)), len = ['最长的', '不长不短的', '最短的'];
+    const P = this.P, k = this.order.length, want = ['声音最低', '声音不高也不低', '声音最高'][k], L = [1, 2, 0].filter((i) => !this.order.includes(i)), len = ['最长的', '不长不短的', '最短的'];
     P.panel('把竹管挂回去', `<p class="q">${oops ? '呜？声音不对。再想想刚才的三根管子。' : `${['叶子', '月亮', '星星'][k]}钩子：要${want}的。挂哪一根？`}</p><div class="fig">${hookSvg(this.order, k)}</div>` + L.map((i, n) => option('h' + i, n + 1, `${len[i]}竹管`)).join('') + '<div class="row end"><button class="alt" data-a="close">先不挂</button></div>', { close: () => P.closePanel(), ...Object.fromEntries(L.map((i) => ['h' + i, () => {
       P.snd.pipe(PIPES[i], 1, {}); if (i !== k) { P.err(); this.hang(true); return; } this.order.push(i); if (this.order.length < 2) { this.hang(); return; } this.order.push([0, 1, 2].find((q) => !this.order.includes(q))!); P.closePanel(); this.open('star');
     }])) });
@@ -107,12 +107,12 @@ export class Pipes implements Part {
   target(st: Step): XZ | null { return st === 'trees' ? AT[IDS.find((i) => !this.has(i)) ?? 'leaf'] : st === 'drum' || st === 'beat' ? DRUM_ST : st === 'sneak' ? (this.P.s.moss ? MOSS[4] : LEAF_TREE) : st === 'moon' ? MOON_TREE : st === 'pitch' ? TABLE1 : STAR_TREE; }
   help(st: Step) { if (st === 'moon') this.P.s.mfails = Math.max(3, this.P.s.mfails); }
   task(st: Step): Task {
-    const P = this.P, list = IDS.map((id) => ({ done: this.has(id), text: { leaf: '小兽围着的长竹管', moon: '盖子很高的竹管', star: '掉在地上的竹管' }[id] })), near = P.dist(LEAF_TREE) < RING + 0.4;
-    return ({ trees: { title: '让三根竹管唱歌', tip: '三棵大树，先去哪棵都行', list }, drum: { title: '把小兽引开', tip: P.next('hanhan', P.dist(DRUM_ST) < 1.9 ? '按 [E] 站到大鼓前' : '走到大鼓旁边') }, beat: { title: '把小兽引开', tip: P.next('hanhan', '横条变红，按 [F] 敲鼓'), n: [Math.max(0, this.taps), 3, '敲对'] },
-      sneak: { title: '打开叶子盖', tip: P.next('beibei', near ? '按住 [E]，打开叶盖' : P.s.moss ? '踩着苔藓，绕到树背后' : '快走到大树下面') }, moon: { title: '踢开高处的盖子', tip: P.next('oudi', P.dist(KICK) > 7.5 ? '走近一点' : '呼噜最响的时候，按 [Q]') }, pitch: { title: '哪根声音最高', tip: P.dist(TABLE1) < 2 ? '按 [E] 试试三根竹管' : '走到竹架旁边' }, hang: { title: '把竹管挂回去', tip: P.dist(STAR_TREE) < 2.7 ? '按 [E] 挂竹管' : '走到大树下面' } } as Partial<Record<Step, Task>>)[st] ?? { title: '' };
+    const P = this.P, list = IDS.map((id) => ({ done: this.has(id), text: { leaf: '小兽围着的竹管树', moon: '盖子很高的竹管树', star: '竹管掉下来的竹管树' }[id] })), near = P.dist(LEAF_TREE) < RING + 0.4;
+    return ({ trees: { title: '让三棵竹管树唱歌', tip: '三棵竹管树，先去哪棵都行', list }, drum: { title: '把小兽引开', tip: P.next('hanhan', P.dist(DRUM_ST) < 1.9 ? '按 [E] 站到大鼓前' : '走到大鼓旁边') }, beat: { title: '把小兽引开', tip: P.next('hanhan', '等横条变红，按 [F] 敲鼓'), n: [Math.max(0, this.taps), 3, '敲对'] },
+      sneak: { title: '打开叶子盖', tip: P.next('beibei', near ? '按住 [E]，打开叶子盖' : P.s.moss ? '踩着青苔，绕到树背后' : '快走到竹管树下面') }, moon: { title: '踢开高处的盖子', tip: P.next('oudi', P.dist(KICK) > 7.5 ? '走近一点' : '等呼噜最响，按 [Q]') }, pitch: { title: '哪根声音最高', tip: P.dist(TABLE1) < 2 ? '按 [E] 试试三根竹管' : '走到竹架旁边' }, hang: { title: '把竹管挂回去', tip: P.dist(STAR_TREE) < 2.7 ? '按 [E] 挂竹管' : '走到竹管树下面' } } as Partial<Record<Step, Task>>)[st] ?? { title: '' };
   }
   keys(k: [string, string][]) {
-    const P = this.P, w = P.g.active; if (this.taps >= 0 && w === 'hanhan') { k.push(['F', '敲鼓']); return; } if (!this.has('leaf') && w === 'hanhan' && P.dist(DRUM_ST) < 1.9 && this.drumT <= 0) k.push(['E', '敲大鼓']); if (!this.has('leaf') && w === 'beibei' && P.dist(LEAF_TREE) < RING + 0.4 && (this.drumT > 0 || P.s.moss)) k.push(['E', '打开叶盖']);
+    const P = this.P, w = P.g.active; if (this.taps >= 0 && w === 'hanhan') { k.push(['F', '敲鼓']); return; } if (!this.has('leaf') && w === 'hanhan' && P.dist(DRUM_ST) < 1.9 && this.drumT <= 0) k.push(['E', '敲大鼓']); if (!this.has('leaf') && w === 'beibei' && P.dist(LEAF_TREE) < RING + 0.4 && (this.drumT > 0 || P.s.moss)) k.push(['E', '打开叶子盖']);
     if (!this.has('moon') && w === 'oudi' && P.local().x > 8 && P.dist(KICK) < 7.5) k.push(['Q', '踢球']); if (!this.has('star')) { if (P.dist(TABLE1) < 2 && !P.s.pitch.done) k.push(['E', '做实验']); else if (P.s.pitch.done && P.dist(STAR_TREE) < 2.7) k.push(['E', '挂竹管']); }
   }
 }

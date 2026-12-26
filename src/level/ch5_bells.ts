@@ -29,7 +29,7 @@ export class Bells implements Part {
   }
   e() {
     const P = this.P, s = P.s, k = this.k, b = BELLS[k]; if (!b || P.dist(b) > 2) return false; s.bells++; P.save(); P.progress(); this.near = false; this.g[k].amp = 2.2; this.ringT = 3.2; P.snd.bell({ at: b, vol: 1.3 }); P.snd.bloom({ at: b }); for (const [i, r] of [2, 1, 0].entries()) P.fx.ring(b[0], b[1], r, { y: 1.2, k: 1 + i * 0.5 }); P.sh.bloom(k + 1, 1);
-    const L: [Parameters<Ch5Play['now']>[0], string, number][][] = [[['beibei', '雾散开了……花也开了！', 2.4], ['paipai', '一个声音回来，就开一片花！', 2.6], ['youyou', '铃铛下面有小纸条，风一吹就摆！', 2.6]], [['oudi', '第二只！还有一只，听！', 2.2]], [['hanhan', '三只都响了！雾全散了！', 2.4], ['paipai', '前面有一扇木门，关着呢。', 2.4]]];
+    const L: [Parameters<Ch5Play['now']>[0], string, number][][] = [[['beibei', '雾散开了……花也开了！', 2.4], ['paipai', '一个声音回来，就开一片花！', 2.6], ['paipai', '风铃下面有小纸条，风一吹就摆！', 2.6]], [['oudi', '第二只！还有一只，听！', 2.2]], [['hanhan', '三只都响了！雾全散了！', 2.4], ['paipai', '前面有一扇木门，关着呢。', 2.4]]];
     P.g.ui.clearLines(); P.talk(L[k]); if (s.bells >= 3) { P.arrive.beast.hears = false; P.goto('gate'); } return true;
   }
   anim(dt: number, t: number) { this.g.forEach((b, i) => { const on = i < this.k; b.amp = Math.max(on ? 0.25 : 0.06, b.amp - dt * 0.7); b.swing.rotation.z = Math.sin(t * 5 + i) * 0.3 * b.amp; b.swing.rotation.x = Math.sin(t * 4.1 + i * 2) * 0.2 * b.amp; b.lamp.emissiveIntensity = on ? 1.6 : i === this.k && this.P.s.stage === 'bells' ? 0.35 + 0.5 * Math.min(1, b.amp) : 0; }); }

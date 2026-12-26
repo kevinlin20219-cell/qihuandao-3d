@@ -25,7 +25,7 @@ export const HOLE_N = HOLES.length;
 /** 碎纸片：五片对的，两片别处掉来的 */
 const SCRAPS = ['silver', 'open', 'listen', 'late', 'sleeping', 'lost', 'silence'];
 const MEAN: Record<string, string> = { lost: '丢了', open: '打开', sleeping: '在睡觉', silence: '安静', listen: '听', silver: '银色的', late: '迟到' };
-const ODD: Record<string, string> = { '0late': '歌又不会迟到！', '0open': '那花怎么还合着？', '1late': '花又不用上学！', '2silence': '有点像，可是读不通。', '3silver': '字很像，意思不对。', '4silver': '我们又不是银色的！' };
+const ODD: Record<string, string> = { '0late': '歌又不会迟到！', '0open': '那花怎么还合着？', '1late': '花又不用上学！', '2silence': '有点像，可是读不通。', '3silver': '字长得真像！再想想意思。', '4silver': '我们又不是银色的！' };
 /** 放错了：先告诉你这个词是什么意思，再说哪里不对（洞的大小、读不通） */
 const why = (k: number, w: string) => { const d = w.length - HOLES[k].word.length; return `${w} 是「${MEAN[w]}」。${d >= 2 ? '洞太小，放不下。' : d <= -2 ? '洞太大，会掉出来。' : ODD[k + w] ?? '放在这里读不通。'}`; };
 
@@ -86,7 +86,7 @@ export class Gate implements Part {
     const P = this.P, s = P.s, w = P.g.active; if (P.busy || P.panelOpen) return;
     if (s.words < HOLE_N) { if (this.nearDoor || P.dist(BOOK) < 4) P.then(w, '门关着。旁边放着一本好旧的书！', 2.8, 'gate0'); return; }
     if (!this.n) return; this.t += dt; const v = Math.hypot(P.g.leader.vel.x, P.g.leader.vel.z); if (P.running) return this.again('羊皮书上写着：不要跑！');
-    if (this.n < 3) { if (this.t > 3.5) this.again(`才敲了 ${this.n} 下。从头再敲。`); return; }
+    if (this.n < 3) { if (this.t > 3.5) this.again(`才敲了${['', '一', '两'][this.n]}下。从头再敲。`); return; }
     if (this.t > 0.5 && v > 0.4) return this.again('差一点！安静地等，别走开。'); P.bar('嘘……安静地等', this.t / 2.4, w); if (this.t > 2.4) this.answer();
   }
   private again(t: string) { const P = this.P; this.n = 0; this.t = 0; P.bar(null); P.err(); P.snd.soft(); P.now(P.g.active, t, 2.2); }
@@ -94,14 +94,14 @@ export class Gate implements Part {
   /** 门里也敲三下，然后打开 */
   private answer() {
     const P = this.P, tap = () => { P.snd.knock({ at: [DOOR[0], DOOR[1] - 1.5], vol: 0.8 }); P.fx.ring(DOOR[0], DOOR[1] - 0.6, 0, { y: 1.1 }); }; this.n = 0; P.bar(null); P.g.ui.clearLines(); P.now(null, '（咚，咚，咚。门里也敲了三下！）', 2.2);
-    P.play([[0.3, tap], [0.85, tap], [1.4, tap], [2.4, () => { P.goto('pipes'); this.shut(); P.snd.good(); P.snd.door({ at: DOOR }); P.fx.gust([0, -1], 1.6); P.now('oudi', '门开了！羊皮书说得对！', 2); P.talk([['paipai', '门里的人是谁呀？……没有人。', 2.4], ['hanhan', '前面有块空地，中间有一座石头琴。', 2.8]]); }]]);
+    P.play([[0.3, tap], [0.85, tap], [1.4, tap], [2.4, () => { P.goto('pipes'); this.shut(); P.snd.good(); P.snd.door({ at: DOOR }); P.fx.gust([0, -1], 1.6); P.now('oudi', '门开了！羊皮书说得对！', 2); P.talk([['paipai', '门里的人是谁呀？……没有人。', 2.4], ['beibei', '会不会是大树在回答我们？', 2.4], ['hanhan', '前面有块空地，中间有一座石头琴。', 2.8], ['paipai', '旁边三棵竹管树，也没有声音了。', 2.6]]); }]]);
   }
   // ---------- 读羊皮书 ----------
   private read(msg = '', done = false) {
     const P = this.P, s = P.s, i = s.words, close = () => P.closePanel(), say = (t: string) => seen(`<b>欧弟：</b>${t}`);
     P.snd.page();
     if (i >= HOLE_N) {
-      P.panel('羊皮书', letterSvg(HOLE_N) + say((msg ? msg + '<br>' : '') + LETTER_ZH) + '<div class="row end"><button data-a="go">照着做</button></div>', { go: () => { close(); if (done) P.talk([['oudi', '最后写着：一个比你们先来的人。', 2.6], ['beibei', '大树的歌丢了……我们帮它找回来。', 2.8], ['hanhan', '欧弟，你怎么看得懂英文？', 2.2], ['oudi', '看球赛学的呀！', 2]]); } }); return;
+      P.panel('羊皮书', letterSvg(HOLE_N) + say((msg ? msg + '<br>' : '') + LETTER_ZH) + '<div class="row end"><button data-a="go">照着做</button></div>', { go: () => { close(); if (done) P.talk([['oudi', '羊皮书没写名字，只写：比你们先来的人。', 2.6], ['beibei', '大树的歌丢了……我们帮它找回来。', 2.8], ['hanhan', '欧弟，你怎么看得懂英文？', 2.2], ['oudi', '看球赛学的呀！', 2]]); } }); return;
     }
     const H = HOLES[i], left = SCRAPS.filter((w) => !HOLES.slice(0, i).some((h) => h.word === w));
     P.panel(`羊皮书 · ${i + 1}/${HOLE_N} 哪片碎纸能补上这个洞`, letterSvg(i, i) + say(`${msg ? msg + '<br>' : ''}<span style="letter-spacing:.02em">${H.en}</span>${msg && this.wrong.length ? '' : `<br>${H.ask}`}`) + `<div class="cards tx" style="--n:4">${left.map((w, k) => `<button data-a="w${SCRAPS.indexOf(w)}"${this.wrong.includes(w) ? ' disabled' : ''}><kbd class="kn">${k + 1}</kbd><span style="font:400 1.5em/1 ${INK},cursive;color:#5a2c10;margin:0 -10px 0 -8px;white-space:nowrap">${w}</span></button>`).join('')}<button data-a="close"><kbd class="kn">${left.length + 1}</kbd>先不读</button></div>`, { close, ...Object.fromEntries(left.map((w) => ['w' + SCRAPS.indexOf(w), () => {
@@ -111,7 +111,7 @@ export class Gate implements Part {
   e() {
     const P = this.P, s = P.s, w = P.g.active;
     if (this.nearBook) { if (w === 'oudi' || s.words >= HOLE_N) { this.read(); return true; } P.now(w, ({ hanhan: '是手写的英文，弯弯的。欧弟看得懂！', beibei: '纸又黄又脆……让欧弟来看看。', paipai: '书破了五个洞。英文要问欧弟！' } as Partial<Record<CharId, string>>)[w] ?? '是英文。让欧弟来看看。', 2.6); return true; }
-    if (!this.nearDoor) return false; if (s.words < HOLE_N) { P.now(w, '推不开。先看看旁边那本旧书。', 2.2); P.err(); return true; } this.knock(); return true;
+    if (!this.nearDoor) return false; if (s.words < HOLE_N) { P.now(w, '推不开。先看看旁边的书架。', 2.2); P.err(); return true; } this.knock(); return true;
   }
   /** 还在找风铃的时候就走到门这里来了 */
   free() { const P = this.P; if (P.s.stage !== 'bells' || !(this.nearDoor || this.nearBook)) return false; P.now(P.g.active, '雾太浓了，先把风铃都找到。', 2.2); return true; }
@@ -119,7 +119,7 @@ export class Gate implements Part {
   step(): Step { return this.P.s.words < HOLE_N ? 'read' : 'knock'; }
   target(st: Step): XZ | null { return st === 'read' ? [BOOK[0], BOOK[1] + 1] : [DOOR[0], DOOR[1] + 1]; }
   task(st: Step): Task {
-    const P = this.P, s = P.s; if (st === 'read') return { title: '读懂羊皮书', tip: this.nearBook ? P.next('oudi', '按 [E] 读羊皮书') : '走到木门旁边的旧书架', n: [s.words, HOLE_N, '补好'] };
+    const P = this.P, s = P.s; if (st === 'read') return { title: '读懂羊皮书', tip: this.nearBook ? P.next('oudi', '按 [E] 读羊皮书') : '走到木门旁边的书架', n: [s.words, HOLE_N, '补好'] };
     return { title: '照羊皮书说的做', tip: this.n >= 3 ? '安静地等，别走开' : this.nearDoor ? '按 [E] 敲门' : '走到木门前面', list: DO.map((text, i) => ({ done: i === 1 && this.n >= 3, text })) };
   }
   keys(k: [string, string][]) { if (this.nearBook) k.push(['E', '读羊皮书']); else if (this.nearDoor) k.push(['E', this.P.s.words < HOLE_N ? '推门' : '敲门']); }

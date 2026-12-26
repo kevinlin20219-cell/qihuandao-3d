@@ -38,7 +38,7 @@ export class BigTree implements Part {
   arrive() {
     const P = this.P; P.unpost('beibei'); P.clearPosts(); P.harp.stop(); P.harp.covered = false; P.g.ui.clearLines(); P.g.ui.fade(true); P.sh.bloom(7, 1);
     P.play([[0.5, () => { this.lift(); P.g.squad.forEach((id, i) => P.place(id, [-2.6 + (i % 2) * 1.2, -64 - Math.floor(i / 2) * 1.1])); TEA.forEach((id, i) => P.place(id, [-5.4 + (i % 2) * 1.1, -63.6 - Math.floor(i / 2) * 1.2])); P.setSquad(P.g.squad, 'beibei'); P.look(0); }],
-      [1, () => { P.g.ui.fade(false); P.shot([-3, 2.4, -61.6], [3, 5.6, -61], [0, 6.5, -77], 5.6); P.now('tangtuan', '石头琴我背来了！好沉……', 2.2); P.talk([['paipai', '这棵树好大……可是一朵花都没开。', 2.8], ['jiaxun', '小心，树枝在乱甩！', 2]]); }],
+      [1, () => { P.g.ui.fade(false); P.shot([-3, 2.4, -61.6], [3, 5.6, -61], [0, 6.5, -77], 5.6); P.now('tangtuan', '石头琴背来了，好沉……北北也来啦！', 2.8); P.talk([['paipai', '这棵树好大……可是一朵花都没开。', 2.8], ['jiaxun', '我们也来啦！小心，树枝在乱甩！', 2.4]]); }],
       [6.8, () => { P.now('beibei', '树根在抖。它想唱，只是忘了怎么开头。', 3); P.talk([['hanhan', '哪条树根里还有声音？撒把花瓣看看！', 3]]); }]]);
   }
   private show(i: number) { this.roots[i].on = true; this.roots[i].p.forEach((o) => { o.visible = true; }); }
@@ -48,7 +48,7 @@ export class BigTree implements Part {
   private feel(i: number) {
     const P = this.P, s = P.s, [x, z] = ROOTS[i]; this.show(i); P.snd.leaves({ at: ROOTS[i] }); if (i !== LIVE_ROOT) { P.now(P.g.active, '花瓣一动也不动。', 1.8); return; }
     s.root = true; P.save(); P.progress(); P.snd.pipe(PIPES[0], 1.6, { at: ROOTS[i] }); P.fx.ring(x, z, 0, { k: 1.4 }); P.g.ui.clearLines(); P.now(P.g.active, '花瓣在跳！声音在这条树根里！', 2.4); P.send('tangtuan', [HARP2[0] + 0.4, HARP2[1] + 1.8]);
-    P.play([[2.4, () => { this.carry = false; P.harp.put(HARP2); P.isle.drum.position.set(DRUM2[0], 0, DRUM2[1]); P.snd.drum({ at: HARP2, vol: 0.6 }); P.g.squad.forEach((id, i) => { const a = P.g.actors[id]; if (P.dist(DRUM2, a) < 1.3 || P.dist(HARP2, a) < 1.7) P.float(id, [0.6 + i * 1.1, -67.4], 0.7, 0.4, undefined, 'idle'); }); P.send('tangtuan', [-3.4, -65.2]); P.now('tangtuan', '石头琴放这里！', 1.6); P.talk([['hanhan', '我先敲鼓打底，你们一个一个加进来。', 3]]); }]]);
+    P.play([[2.4, () => { this.carry = false; P.harp.put(HARP2); P.isle.drum.position.set(DRUM2[0], 0, DRUM2[1]); P.snd.drum({ at: HARP2, vol: 0.6 }); P.g.squad.forEach((id, i) => { const a = P.g.actors[id]; if (P.dist(DRUM2, a) < 1.3 || P.dist(HARP2, a) < 1.7) P.float(id, [0.6 + i * 1.1, -67.4], 0.7, 0.4, undefined, 'idle'); }); P.send('tangtuan', [-3.4, -65.2]); P.now('tangtuan', '石头琴放这里！', 1.6); P.talk([['hanhan', '我先敲鼓，你们一个一个加进来。', 3]]); }]]);
   }
   // ---------- 四个声部 ----------
   private phase(id: CharId) { return id === 'hanhan' ? [2 * Q, 0] : id === 'oudi' ? [4 * Q, 0] : [4 * Q, 2 * Q]; }
@@ -58,7 +58,7 @@ export class BigTree implements Part {
   private join(id: CharId) {
     const P = this.P, s = P.s; s.voices.push(id); this.game = null; P.save(); P.progress(); P.bar(null); P.snd.good(); this.stand(id); const c = this.cur; P.g.ui.clearLines();
     P.now(id, { hanhan: '鼓声稳住了！', beibei: '……我也加进来了。', oudi: '呜——！我是最低的那根！', paipai: '呜！我是最高的那根！' }[id as 'hanhan'], 2); if (c) P.then('hanhan', { beibei: '下一个，北北的石头琴。', oudi: '下一个，欧弟的竹管。', paipai: '最后，派派的竹管。' }[c as 'beibei'], 2);
-    else P.talk([['hanhan', '四个声音都有了！大家准备——', 2.2], [null, '（大家都看着涵涵，等她起拍。涵涵把鼓槌放低了。）', 3], ['hanhan', '北北，这次听你的。', 2.2], ['beibei', '……好。我来数。', 1.8]]);
+    else P.talk([['hanhan', '四个声音都有了！大家准备——', 2.2], [null, '（大家都看着涵涵。涵涵转过头，看着北北。）', 3], ['hanhan', '北北，这次听你的。', 2.2], ['beibei', '……好。我来数。', 1.8]]);
   }
   private strike(id: CharId, vol = 0.8) { const P = this.P; if (id === 'hanhan') { P.snd.drum({ at: DRUM2, vol }); P.fx.ring(DRUM2[0], DRUM2[1], 0, { k: 0.6, y: 0.9 }); } else { const i = id === 'oudi' ? 0 : 1, at = i ? PIPE_R : PIPE_L; P.snd.pipe(i ? PIPES[2] : PIPES[0], 1.1, { at, vol }); P.fx.ring(at[0], at[1], i ? 2 : 0, { k: 0.8, y: i ? 2 : 2.8 }); this.pm[i].emissiveIntensity = 1.2; } }
   /** 已经加进来的声部跟着拍子自己响 */
@@ -77,13 +77,13 @@ export class BigTree implements Part {
     const P = this.P, s = P.s, w = P.g.active, c = this.cur; if (s.sung) return false;
     if (!s.root) { const i = ROOTS.findIndex((r) => P.dist(r) < 2.3); if (i >= 0) { this.feel(i); return true; } return false; }
     if (this.game) return true; if (!c) return false; const at = ORDER.find((id) => P.dist(SEATS[id]!) < 1.7); if (!at) return false;
-    if (at !== c) { P.now(w, s.voices.includes(at) ? '这里已经有人了。' : '先等等，还没轮到这里。', 1.8); return true; } if (w !== c) { P.now(w, `这里是${WHAT[c]!.slice(0, 2)}的位置。`, 1.8); P.err(); return true; }
+    if (at !== c) { P.now(w, s.voices.includes(at) ? '这里已经有人了。' : '先等等，还没轮到这里。', 1.8); return true; } if (w !== c) { P.now(w, `这个圈是${WHAT[c]!.slice(0, 2)}的。`, 1.8); P.err(); return true; }
     this.stand(c); P.progress(); if (c === 'beibei') { P.now('beibei', '叶、月、星、月……', 1.6); P.harp.begin(LAST, () => this.join('beibei')); } else { this.game = { who: c, n: 0, fails: 0 }; P.now(c, c === 'hanhan' ? '横条变红就敲，敲两下！' : '横条变红就吹，吹两下！', 1.8); } return true;
   }
-  q() { const P = this.P; if (P.g.active !== 'beibei' || P.s.root) return false; const i = ROOTS.findIndex((r) => P.dist(r) < 2.3); if (i < 0) return false; P.now('beibei', i === LIVE_ROOT ? '这一条……里面有一点点在动。' : '这一条很安静。', 2.2); return true; }
+  q() { const P = this.P; if (P.g.active !== 'beibei' || P.s.root) return false; const i = ROOTS.findIndex((r) => P.dist(r) < 2.3); if (i < 0) return false; P.now('beibei', i === LIVE_ROOT ? '这一条……里面有一点点动静。' : '这一条很安静。', 2.2); return true; }
   f() {
     const P = this.P, s = P.s, G = this.game, w = P.g.active;
-    if (G) { const d = this.off(G.who); this.strike(G.who, 1); if (d > this.win) { G.fails++; this.shake = 1; P.err(); P.now(G.who, G.fails === 3 ? '我跟着涵涵的鼓，慢一点。' : '错了一拍，没关系，再听一听。', 1.8); return true; } if (++G.n >= 2) this.join(G.who); return true; }
+    if (G) { const d = this.off(G.who); this.strike(G.who, 1); if (d > this.win) { G.fails++; this.shake = 1; P.err(); P.now(G.who, G.fails === 3 ? '我跟着涵涵的鼓，慢一点。' : '没关系，再听一听鼓声。', 1.8); return true; } if (++G.n >= 2) this.join(G.who); return true; }
     if (s.sung || this.cur || !s.root) return false; if (w !== 'beibei') { P.now(w, '这次听北北的。', 1.6); return true; } if (P.shout) return true;
     P.call('beibei', ['3', '2', '1'], s.cfails >= 3 ? 1.1 : 0.8, () => this.bloom(), (early) => { s.cfails++; this.shake = 1; P.save(); P.err(); P.now('beibei', s.cfails === 3 ? '我数慢一点。再来。' : early ? '早了一点点。再来一次。' : '慢了一点点。再来一次。', 2); }); return true;
   }
@@ -92,7 +92,7 @@ export class BigTree implements Part {
   private bloom() {
     const P = this.P, s = P.s; s.sung = true; P.save(); P.progress(); P.bag(); this.song = 0; this.songN = 0; this.band = 0; this.lastQ = -1; P.g.ui.clearLines(); for (let z = 0; z < ZONES; z++) P.sh.bloom(z, 1); P.fx.gust([0.3, 0.9], 3); for (const id of ALL) P.g.actors[id].playOnce?.('cheer'); [...P.pipes.west, ...P.pipes.east, P.isle.big, P.arrive.beast].forEach((b, i) => { b.hears = false; b.put([-9.5 + i * 2.6 + (i > 2 ? 2.4 : 0), -65.2 - (i % 2) * 0.9], 'dance'); });
     P.now(null, '（八个人一起唱起来。鼓肚兽们跟着鼓声拍肚皮。）', 3.4); P.shot([0, 2.2, -61.4], [-9, 9, -58], [0, 6, -77], 6.5);
-    P.play([[6.6, () => P.shot([9, 7, -60], [12, 14, -40], [0, 3, -20], 5)], [7, () => P.now('paipai', '花开了……整片林子都开了！', 2.6)], [10, () => P.now('jiaxun', '噪音变成鼓点了！', 2)], [11.8, () => { this.after(false); P.look(0); P.now('beibei', '下次……我来数拍子。', 2.4); P.talk([['hanhan', '好呀！', 1.2], ['tangtuan', '先吃团子再走！', 1.8], ['youyou', '你们看，小苗又长出一片叶子！', 2.4], [null, '（巨树轻轻唱着：水……被锁在云上了……）', 3.4], ['jiashuo', '旁边那块石头上有字！', 2]]); }]]);
+    P.play([[6.6, () => P.shot([9, 7, -60], [12, 14, -40], [0, 3, -20], 5)], [7, () => P.now('paipai', '花开了……整片林子都开了！', 2.6)], [10, () => P.now('oudi', 'Open！花都 open 了！', 2)], [11.8, () => { this.after(false); P.look(0); P.now('beibei', '大树的歌……找回来了。', 2.4); P.talk([['beibei', '下次……我还想数拍子。', 2.4], ['hanhan', '好呀！', 1.2], ['tangtuan', '先吃团子再走！', 1.8], ['youyou', '你们看，小苗又长出一片叶子！', 2.4], [null, '（大树轻轻唱着：水……被锁在云上了……）', 3.4], ['jiashuo', '哥哥，快看！石头上有字！', 2]]); }]]);
   }
   /** 歌唱完以后大家站在哪里：茶亭四个人在赏花席上，队里四个人在树前 */
   private after(now: boolean) {
@@ -102,8 +102,8 @@ export class BigTree implements Part {
   /** 不挡主线的小东西：水琴窟、笔记石 */
   free() {
     const P = this.P, s = P.s; if (!P.past('path3')) return false;
-    if (P.dist(STONE) < 2 && s.sung) { s.stone = true; P.save(); P.progress(); P.snd.good(); P.g.ui.clearLines(); P.now('jiaxun', '石头上写着：', 1.4); P.talk([[null, '「她不太说话。可是她一弹琴，我们就能一起走。」', 5], ['youyou', '树枝弯下来，搭成一座桥了！', 2.2]]); return true; }
-    if (P.dist(SUIKIN) < 1.8) { P.now(P.g.active, '地下埋着一个瓦缸，滴水会像弹琴一样响。', 3); P.then('beibei', '可是现在没有声音……里面没有水了。', 2.8); return true; } return false;
+    if (P.dist(STONE) < 2 && s.sung) { s.stone = true; P.save(); P.progress(); P.snd.good(); P.g.ui.clearLines(); P.now('jiaxun', '石头上写着：', 1.4); P.talk([[null, '「她不太说话。可是她一弹琴，我们就能一起走。」', 5], ['paipai', '北北，跟你好像呀。', 2.2], ['youyou', '树下开出一朵会响的花！叫它花铃吧！', 2.8], ['youyou', '树枝弯下来，搭成一座桥了！', 2.2]]); return true; }
+    if (P.dist(SUIKIN) < 1.8) { P.now(P.g.active, '地下埋着一个大瓦缸。', 2); P.then('youyou', '水滴进去，叮咚叮咚，像弹琴！', 2.4); P.then('beibei', '可是现在没有声音……里面没有水了。', 2.8); return true; } return false;
   }
   freeKeys(k: [string, string][]) { const P = this.P; if (!P.past('path3')) return; if (P.s.sung && P.dist(STONE) < 2) k.push(['E', '看石头上的字']); else if (P.dist(SUIKIN) < 1.8) k.push(['E', '听一听']); }
   anim(dt: number, t: number) {
