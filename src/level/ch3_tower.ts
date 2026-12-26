@@ -92,7 +92,7 @@ export class Tower implements Part {
   anim(dt: number, t: number) {
     const s = this.P.s; this.lamps.forEach((l) => { l.bowl.visible = s.backs; l.beam.visible = l.on > 0; const m = l.bulb.material as THREE.MeshStandardMaterial; m.emissiveIntensity = l.on ? 1.6 : 0.05; (l.beam.material as THREE.MeshBasicMaterial).opacity = 0.14 + Math.sin(t * 2) * 0.03; });
     const P0 = this.P, g = this.spirit, bob = Math.sin(t * 1.2) * 0.18; if (this.relay) P0.direct([10.9, 6.5, -45.3], [-1.9, 0.5, -47.7]); if (this.sT >= 0 && this.sT < 8.6) P0.direct([g.position.x - 7.9, 2.5, g.position.z - 5.3], [g.position.x + 1.5, 1.6, g.position.z - 0.1]); /* 从湖面上看：湖灵在前，灯、灯塔在后 */ if (this.sT >= 0 && this.sT < 90) { this.sT += dt; if (this.sT > 9) { this.sT = 99; this.openRoad(); this.frame([8, -100], 5.4, 0.30); this.P.progress(); } }
-    if (this.sT < 0) g.position.set(-16.6 + Math.sin(t * 0.8) * 2.2, 0.72 + bob, -55 + Math.sin(t * 0.37) * 2); // 看不见路，一下一下撞向岸边
+    if (this.sT < 0) g.position.set(-18.4 + Math.sin(t * 0.8) * 1.5, 0.72 + bob, -55 + Math.sin(t * 0.37) * 2); // 看不见路，一下一下撞向岸边
     else { const u = Math.min(1, this.sT / 8) * (SPIRIT.length - 1), i = Math.min(SPIRIT.length - 2, Math.floor(u)), f = u - i; g.position.set(SPIRIT[i][0] + (SPIRIT[i + 1][0] - SPIRIT[i][0]) * f, 0.5 + bob - Math.max(0, u - 2) * 3.4, SPIRIT[i][1] + (SPIRIT[i + 1][1] - SPIRIT[i][1]) * f); }
     g.scale.set(1 + Math.sin(t * 2.4) * 0.05, 1 - Math.sin(t * 2.4) * 0.06, 1 + Math.sin(t * 2.4) * 0.05); g.visible = this.sT < 90;
   }

@@ -1,7 +1,7 @@
 // 灯塔底座迷宫的样子：砂岩石板地、砖墙、墙顶上的黄铜大齿轮和铜管。全部在着色器里画，光只有甲溯身边一圈 + 修好的齿轮四周（看得多远和灰盒时一样，难度不变）。
 import * as THREE from 'three';
 
-export interface MazeLook { mat(kind: 'floor' | 'wall' | 'brass' | 'gate' | 'base' | 'far' | 'pipe'): THREE.ShaderMaterial; light(px: number, pz: number, gears: ([number, number] | null)[], t: number): void; gear(r: number, teeth: number, h: number): THREE.BufferGeometry; arrow(): { g: THREE.BufferGeometry; m: THREE.ShaderMaterial }; ember(): { g: THREE.BufferGeometry; m: THREE.ShaderMaterial }; dispose(): void }
+export interface MazeLook { mat(kind: 'floor' | 'wall' | 'brass' | 'gate' | 'base' | 'far' | 'pipe' | 'rub'): THREE.ShaderMaterial; light(px: number, pz: number, gears: ([number, number] | null)[], t: number): void; gear(r: number, teeth: number, h: number): THREE.BufferGeometry; arrow(): { g: THREE.BufferGeometry; m: THREE.ShaderMaterial }; ember(): { g: THREE.BufferGeometry; m: THREE.ShaderMaterial }; dispose(): void }
 const FS = `varying vec3 vW, vN, vC; uniform vec4 uL[4]; uniform float uT; uniform int uK; uniform sampler2D uG; uniform vec3 uGO; uniform vec2 uGN; uniform vec3 uGr[15]; uniform vec2 uTo[5];
 float openAt(vec2 c) { return texture2D(uG, (c + .5) / uGN).r; }
 /** 离最近的「过道 / 墙」交界多远（米）；want = 要找的是过道(1)还是墙(0) */
@@ -25,6 +25,7 @@ void main() {
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     return; }
+  else if (uK == 7) { /* 散落的旧砖：每块颜色不同，边角磨白，沾着灰浆 */ vec3 a = abs(vC) / vec3(.12, .0425, .065); float hi = max(a.x, max(a.y, a.z)), lo = min(a.x, min(a.y, a.z)), md = a.x + a.y + a.z - hi - lo; float id = h2(floor(q * 5.3)); vec2 t = vC.xz * 26. + vC.y * 17. + id * 40.; float gr = vn(t) * .55 + vn(t * 2.7) * .45; c = mix(vec3(.235, .118, .072), vec3(.400, .225, .140), id) * (.62 + .70 * gr); c = mix(c, vec3(.47, .40, .33) * (.7 + .5 * gr), smoothstep(.86, .99, md + (gr - .5) * .16) * .75); c = mix(c, vec3(.42, .38, .33), smoothstep(.66, .80, vn(t * .45 + 9.)) * .55); c = mix(c, vec3(.10, .14, .06), smoothstep(.62, .85, vn(t * .3 + 3.)) * .5); }
   else if (uK == 2 || uK == 6) { c = mix(vec3(.36, .205, .070), vec3(.66, .42, .15), .30 + .5 * up) * (.66 + .5 * vn(q * 9.)) * (.86 + .2 * vn(q * 34.)); c = mix(c, vec3(.12, .30, .24), smoothstep(.62, .84, vn(q * 4.3 + 7.)) * .45); spec = uK == 6 ? .35 : 1.; if (uK == 6) c *= .50; }
   else { vec2 p = up > .5 ? q : vec2(abs(n.x) > .5 ? vW.z : vW.x, vW.y); float pl = abs(fract(p.x * 3.6) - .5); { float wn = vn(vec2(p.x * 34., p.y * 2.2 + h2(vec2(floor(p.x * 3.6), 5.)) * 9.)) * .6 + vn(vec2(p.x * 9., p.y * 1.1)) * .4; c = mix(vec3(.170, .092, .042), vec3(.360, .212, .105), wn) * (.78 + .4 * h2(vec2(floor(p.x * 3.6), 1.))) * (.8 + .4 * dirt); } c *= mix(.42, 1., smoothstep(.49, .43, pl)); /* 和栈桥一样的木板 */ vec2 f = abs(fract((p - .0) / vec2(1.1, .8)) - .5); if (up < .5 && abs(f.y - .30) < .055) c = vec3(.085, .088, .100) * (.8 + .5 * dirt); if (up > .5) { vec2 z = fract(q / 1.1 + .5) - .5; float x = min(abs(z.x - z.y), abs(z.x + z.y)); vec3 bw = mix(vec3(.215, .122, .056), vec3(.420, .262, .138), vn(vec2((z.x + z.y) * 6., (z.x - z.y) * 26.))); c *= mix(.45, 1., smoothstep(.060, .13, x)); c = mix(bw * mix(.62, 1., smoothstep(.062, .040, x)), c, smoothstep(.058, .070, x)); } }
   if (uK <= 3) { vec3 dx = dFdx(vW), dy = dFdy(vW), r1 = cross(dy, n), r2 = cross(n, dx); float dt = dot(dx, r1); vec3 gr = sign(dt) * (dFdx(hgt) * r1 + dFdy(hgt) * r2); n = normalize(abs(dt) * n - clamp(gr, -abs(dt) * 1.1, abs(dt) * 1.1)); } /* 砖面鼓、砖缝凹：灯从哪边来，哪边就亮 */
@@ -54,7 +55,7 @@ export function mazeLook(origin: THREE.Vector3, grid: string[], at: [number, num
         }` }); res.push(m); return { g, m };
     },
     mat(kind) {
-      const m = new THREE.ShaderMaterial({ uniforms: { uGr, uTo, uL, uT, uG, uGO, uGN, uO: O, uK: { value: ['floor', 'wall', 'brass', 'gate', 'base', 'far', 'pipe'].indexOf(kind) } }, vertexShader: 'varying vec3 vW, vN, vC; uniform vec3 uO; void main() { mat4 M = modelMatrix;\n#ifdef USE_INSTANCING\n  M = modelMatrix * instanceMatrix;\n#endif\n  vec4 w = M * vec4(position, 1.); vW = w.xyz - uO; vN = normalize(mat3(M) * normal); vC = position; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FS }); res.push(m); return m;
+      const m = new THREE.ShaderMaterial({ uniforms: { uGr, uTo, uL, uT, uG, uGO, uGN, uO: O, uK: { value: ['floor', 'wall', 'brass', 'gate', 'base', 'far', 'pipe', 'rub'].indexOf(kind) } }, vertexShader: 'varying vec3 vW, vN, vC; uniform vec3 uO; void main() { mat4 M = modelMatrix;\n#ifdef USE_INSTANCING\n  M = modelMatrix * instanceMatrix;\n#endif\n  vec4 w = M * vec4(position, 1.); vW = w.xyz - uO; vN = normalize(mat3(M) * normal); vC = position; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: FS }); res.push(m); return m;
     },
     light(px, pz, gears, t) { uL.value[0].set(px, 1.0, pz, 1); gears.forEach((g, i) => uL.value[i + 1].set(g ? g[0] : 0, .9, g ? g[1] : 0, g ? 1 : 0)); uT.value = t; },
     /** 甲寻放的箭头：荧光粉笔画在石板上，边上毛一点、往外透一圈光 */

@@ -96,7 +96,7 @@ own('flag3',-4.5,25); own('wreck3',-8.5,-22,y=-.35,yaw=-.80)
 from scipy.ndimage import gaussian_filter as gf_
 RB=np.random.default_rng(303); gz_,gx_=np.gradient(gf_(H,2),C); st_=np.hypot(gx_,gz_); B0=[]; BX=np.array([(a,b,c) for a in(-.95,0,.95) for b in(-.6,0,.6) for c in(-.55,0,.55)]); SX=np.array([(a,b,c) for a in(-1.6,0,1.6) for b in(-1.1,0,1.1) for c in(-.45,0,.45)])
 wall=(slope>.95)&(H>-.3)&(sd>.2)&(sd<34)&(dw>14)&on
-for kind,Q_,em_,L_ in(('slab',SX,.42,((60,2.3,3.7),(56,1.4,2.2))),('block',BX,.68,((60,2.1,3.5),(110,1.3,2.1)))):
+for kind,Q_,em_,L_ in(('slab',SX,.42,((60,2.5,3.9),)),):
   for n_k,s0,s1 in L_:
     w_=wall*np.clip(st_,0,2.5)*np.sqrt(1+st_**2)*ss(40,18,np.minimum(dw,40)-14+8); w_=wall*np.clip(st_,0,2.5); cp=w_.ravel().cumsum(); k=0
     if cp[-1]<=0: break
@@ -105,6 +105,7 @@ for kind,Q_,em_,L_ in(('slab',SX,.42,((60,2.3,3.7),(56,1.4,2.2))),('block',BX,.6
       j,i=divmod(int(np.searchsorted(cp,RB.random()*cp[-1])),N); x,z=X0+(i+.5)*C,Z0+(j+.5)*C; s_=RB.uniform(s0,s1); g=np.array([-float(at(gx_,x,z)),-float(at(gz_,x,z))]); g/=np.hypot(*g)+1e-6; y=float(hy(x,z)[0])
       if at(dw,x,z)<8+1.5*s_ or any((x-a)**2+(z-b)**2+(y-c)**2<((.70 if kind=='slab' else .56)*(s_+d))**2 for a,b,c,d in B0): continue
       yw=np.arctan2(g[0],g[1])+RB.normal(0,.16 if kind=='slab' else .26); em=em_*s_; cx,cy,cz=x-g[0]*em,y-.08*s_,z-g[1]*em; q=Q_*s_; wx=cx+q[:,0]*np.cos(yw)+q[:,2]*np.sin(yw); wz=cz-q[:,0]*np.sin(yw)+q[:,2]*np.cos(yw); ins=hy(wx,wz)>cy+q[:,1]
+      if y<3.2: continue
       if not .56<ins.mean()<.92 or ins[q[:,1]<0].mean()<.90: continue
       k+=1; B0.append((x,z,y,s_)); P.setdefault(kind,[]).append([cx,cy,cz,yw,s_,RB.random()])
 foot=(sd>-1.2)&(sd<3.4)&(dw>14)&on&(gf_((slope>1.0).astype(np.float32),14)>.10); cp=foot.ravel().cumsum(); k=0                      # 崖脚崩落的石堆
@@ -152,7 +153,13 @@ for j,x in enumerate(np.linspace(5.6,10.6,9)): P['pebb'].append([float(x),float(
 P['pebb']=[q for q in P['pebb'] if not(5.4<q[0]<10.8 and -42.6<q[2]<-41.6)]
 for x,s_ in((5.7,.42),(6.5,.30),(7.7,.36),(8.9,.28),(9.6,.40),(10.5,.46)): z=-42.05+.18*np.sin(x*7); P['grassT'].append([x,float(hy(x,z)[0])-.04,z,RB.random()*6.28,s_,RB.random()])       # 上岸口水边几丛矮草，盖住那条直边
 scatter('scree',420,(wp>.35)*(dw<1.2)*1.,.75,1.35,.55,kscale=.5,dy=-.012)
+SQ_=np.array([(q[0],q[2],q[4]) for k in range(5) for q in P[f'rock{k}'] if q[4]>.12 and q[1]<.4])
+for t_ in('scree','litter'): P[t_]=[q for q in P[t_] if float(hy(q[0],q[2])[0])>-.045 and min(float(np.min(hy(q[0]+.55*np.cos(A0),q[2]+.55*np.sin(A0)))) for A0 in(np.arange(8)*.7854,))>-.09 and not np.any((SQ_[:,0]-q[0])**2+(SQ_[:,1]-q[2])**2<(SQ_[:,2]*1.0+.45)**2)]           # 小石子和落叶：只在干地上，不粘在大石头侧面
+BI_=[q for q in P['oakF'] if q[2]>12]; BI_=[BI_[k] for k in range(0,len(BI_),3)][:20]
+for q in BI_: P['oakF'].remove(q); P['birch'].append([q[0],q[1],q[2],q[3],RB.uniform(1.0,1.45),q[5]])           # 再插进一些瘦高的白桦
 for t_ in('rock0','rock1','rock2','rock3','rock4'): P[t_]=[q for q in P[t_] if not(float(at(st_,q[0],q[2]))>1.05 and q[1]>.8)]           # 圆石头不粘在陡壁上
+for t_ in('rock0','rock1','rock2','rock3','rock4'): P[t_]=[q for q in P[t_] if not(11.9-.6*q[4]<q[0]<16.1+.6*q[4] and 9.6<q[2]<16.6+.6*q[4]) and not(-22.6-.6*q[4]<q[0]<-17.4+.6*q[4] and 9.<q[2]<16.2+.6*q[4])]           # 石头不顶穿码头
+P['rock2'].append([-11.7,-.55,-84.1,1.1,1.65,.5])           # 小岛石头堆里的黑窟窿：补一块
 SR_=np.array([(q[0],q[2],q[4]) for k in range(5) for q in P[f'rock{k}'] if q[4]>.2 and q[1]<.4])
 for t_ in('grass','grassT','weed'): P[t_]=[q for q in P[t_] if float(hy(q[0],q[2])[0])>-.13 and not np.any((SR_[:,0]-q[0])**2+(SR_[:,1]-q[2])**2<(SR_[:,2]*.80)**2)]           # 石头上、水里不长草
 for t_ in('bushA','bushB'): P[t_]=[q for q in P[t_] if float(at(st_,q[0],q[2]))<1.45 or q[1]<.6]           # 陡壁中间不挂灌木团

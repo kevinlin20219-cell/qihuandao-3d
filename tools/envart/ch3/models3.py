@@ -86,11 +86,11 @@ def vouss(b,c,n,s,q0,q1,w,dp):
   for j in range(4):
     k=(j+1)%4; m=nz((K[j]+K[k])/2-o-n*np.dot((K[j]+K[k])/2-o,n)); b.add([F[j],F[k],K[k],K[j]],nz(m+n),uv,[v_*.92,0,.5,0],[[0,1,2],[0,2,3]]); b.add([K[j],K[k],Z[k],Z[j]],m,uv,[[v_*.7,0,.5,0]]*2+[[.18,0,.5,0]]*2,[[0,1,2],[0,2,3]])
 def meadow3(seed,n,L,w,rad,lean=(.25,.8),lite=False):
-  """草丛：每片叶子根部细、中段宽、尖头收细，根埋进土里——根上不再是一排平切口"""
+  """草丛：每片叶子根部稍窄、中段宽、尖头收细，根埋进土里——根上不再是一排平切口"""
   r=np.random.default_rng(seed); b=B()
   for k in range(n):
     a=r.random()*6.283; q=rad*np.sqrt(r.random()); d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-d[2],0,d[0]]); o=np.array([np.cos(a*1.7+k)*q,-.05,np.sin(a*1.7+k)*q]); l=L*r.uniform(.55,1.18); ww=w*r.uniform(.8,1.25); le=r.uniform(*lean); rnd=r.random(); P=[];C_=[]
-    for t,wk in(((0,.34),(.46,1.),(1.,0.)) if lite else ((0,.34),(.34,1.),(.70,.66),(1.,0.))):
+    for t,wk in(((0,.70),(.40,1.),(1.,0.)) if lite else ((0,.66),(.30,1.),(.68,.66),(1.,0.))):
       c=o+d*l*le*t*t+[0,l*(t-.30*le*t*t),0]; col=[.3+.7*t,t*t,rnd,t]
       if wk: P+=[c-s*ww*wk/2,c+s*ww*wk/2]; C_+=[col,col]
       else: P+=[c]; C_+=[col]
@@ -177,15 +177,15 @@ def pumpL():
   disc(b,[0,0,.098],.40,12,(0,0,1),20,dome=.012,ao=.62); disc(b,[0,0,.114],.29,0,(0,0,1),20,dome=.010,ao=.50); disc(b,[0,0,.128],.185,12,(0,0,1),18,dome=.008,ao=.66); disc(b,[0,0,.140],.085,0,(0,0,1),14,dome=.006,ao=.52); disc(b,[0,0,-.07],.50,9,(0,0,-1),18); return b.out()
 def pad(seed,R=.86):
   """能站人的大浮叶：边缘翘起一圈，叶脉、缺口在贴图里"""
-  r=rr_(seed); b=B(); u0,v0,u1,v1=LILY; uc,vc=(u0+u1)/2,(v0+v1)/2; m=26; rings=[0,.35,.7,.93,1.0]; hh=[.030,.026,.028,.036,.068]; P=[];U=[];Cc=[]; I=[]
+  r=rr_(seed); b=B(); u0,v0,u1,v1=LILY; uc,vc=(u0+u1)/2,(v0+v1)/2; m=26; rings=[0,.35,.7,.93,1.0]; hh=[.030,.026,.027,.030,.050]; P=[];U=[];Cc=[]; I=[]
   for k,(q,h) in enumerate(zip(rings,hh)):
-    for j in range(m): a=j*6.28318/m; w=1+.025*np.sin(a*5+seed); P.append([np.cos(a)*R*q*w,h+.008*np.sin(a*7+seed)*q+(.017*np.sin(a*4+seed*1.7) if q==1 else 0),np.sin(a)*R*q*w]); e=.455*min(q,.965); U.append([uc+np.cos(a)*(u1-u0)*e,vc+np.sin(a)*(v1-v0)*e]); Cc.append([(.80+.2*q if q<1 else 1.)*(1.,.80,.90)[int(seed)%3],0,.5,0])
+    for j in range(m): a=j*6.28318/m; w=1+.025*np.sin(a*5+seed); P.append([np.cos(a)*R*q*w,h+.008*np.sin(a*7+seed)*q+(.013*np.sin(a*4+seed*1.7) if q==1 else 0),np.sin(a)*R*q*w]); e=.455*min(q,.965); U.append([uc+np.cos(a)*(u1-u0)*e,vc+np.sin(a)*(v1-v0)*e]); Cc.append([(.80+.2*q if q<1 else 1.)*(1.,.80,.90)[int(seed)%3],0,.5,0])
   for k in range(len(rings)-1):
     for j in range(m): a,c=k*m+j,k*m+(j+1)%m; I+=[[a,a+m,c],[c,a+m,c+m]]
   P=np.array(P); b.add(P,nz(np.stack([-P[:,0]*.35,np.full(len(P),1.),-P[:,2]*.35],1)),U,Cc,I)
   u,v=sw(5); O=[];I2=[]
-  for h,q in((.066,1.0),(.036,.985),(.010,.80)):
-    for j in range(m): a=j*6.28318/m; w=1+.025*np.sin(a*5+seed); O.append([np.cos(a)*R*q*w,h+(.017*np.sin(a*4+seed*1.7) if q>.98 else 0),np.sin(a)*R*q*w])
+  for h,q in((.049,1.0),(.030,.985),(.012,.80)):
+    for j in range(m): a=j*6.28318/m; w=1+.025*np.sin(a*5+seed); O.append([np.cos(a)*R*q*w,h+(.013*np.sin(a*4+seed*1.7) if q>.98 else 0),np.sin(a)*R*q*w])
   for k in range(2):
     for j in range(m): a,c=k*m+j,k*m+(j+1)%m; I2+=[[a,c,a+m],[c,c+m,a+m]]
   O=np.array(O); b.add(O,nz(O*[1,0,1]+[0,-.15,0]),np.tile([u,v],(len(O),1)),[.8,0,.5,0],I2)
