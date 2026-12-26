@@ -266,7 +266,7 @@ export class Actor {
   }
   private baseW = { idle: 1, walk: 0, run: 0 };
   /** 眨眼：模型带 blink 形态键（models/v2）时，每隔 2.2～5.5 秒眨一次，偶尔连眨两下；没有这个键的模型不受影响 */
-  private lids: { m: THREE.Mesh; i: number }[] = [];
+  private lids: { m: THREE.Mesh; i: number; drawn?: boolean }[] = [];
   private blinkT = 1 + Math.random() * 3;
   private updateBlink(dt: number) {
     if (!this.lids.length) return;
@@ -275,7 +275,7 @@ export class Actor {
     let v = 0;
     if (t >= D) this.blinkT = Math.random() < 0.18 ? 0.12 : 2.2 + Math.random() * 3.3;
     else if (t > 0) v = t < 0.06 ? t / 0.06 : 1 - (t - 0.06) / (D - 0.06);
-    for (const { m, i } of this.lids) { m.morphTargetInfluences![i] = v; }
+    for (const l of this.lids) { l.m.morphTargetInfluences![l.i] = v; l.m.visible = v > 0 || !l.drawn; } // 睁着眼时不画眼皮（先画过一次，着色器早点编好，免得第一次眨眼卡一下）
   }
 
   // ---- v58 涵涵队长旗（Codex 0193 旗 + 0199 动作库 v002；用户 11-02：平时插在书包上，派活 / 喊口令时才拿到右手，正手握）
@@ -305,8 +305,8 @@ export class Actor {
     hand.add(sock);
     // 背包挂点（合同 flag_socket_back，父级 Spine2，已含 0.72 缩放和朝向；旗在它下面用单位变换）
     const back = new THREE.Object3D(); back.name = 'flag_socket_back';
-    back.position.set(-0.3642311692237854, -0.04223053529858589, 0.10660739243030548);
-    back.quaternion.set(0.13462375104427338, 0.7395113706588745, -0.03369166702032089, 0.658683717250824);
+    back.position.set(-0.279072, -0.010682, 0.050104); // 12-26：原来的位置在新模型上离背包右侧还有 8 厘米，悬在空中；挪到背包右后角，杆子略往后仰
+    back.quaternion.set(0.084933, 0.744545, -0.010924, 0.662057);
     back.scale.setScalar(0.72);
     spine.add(back);
     prop.name = 'prop_hanhan_flag';
@@ -501,7 +501,7 @@ export class Actor {
     model.name = 'model_' + this.def.id;
     model.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false; });
     this.root.add(model);
-    this.lids = []; model.traverse((o) => { const m = o as THREE.Mesh, i = m.morphTargetDictionary?.blink; if (m.isMesh && i !== undefined) this.lids.push({ m, i }); });
+    this.lids = []; model.traverse((o) => { const m = o as THREE.Mesh, i = m.morphTargetDictionary?.blink; if (m.isMesh && i !== undefined) { const l: { m: THREE.Mesh; i: number; drawn?: boolean } = { m, i }; m.castShadow = false; m.onAfterRender = () => { l.drawn = true; }; this.lids.push(l); } });
     this.model = model; this.clips = clips;
     this.modelAttached = true;
     this.setClips(clips, this.def.walk, this.def.run, this.def.id);
