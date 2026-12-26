@@ -864,7 +864,9 @@ export class Game {
         let acc = 0; target = lp;
         for (let k = this.crumbs.length - 1; k > 0; k--) { acc += this.crumbs[k].distanceTo(this.crumbs[k - 1]); target = this.crumbs[k - 1]; if (acc > 1.6 * (i + 1)) break; }
         stopDist = 0.45;
-        if (ap.distanceTo(lp) < 1.2 + i * 0.8) target = null;
+        if (ap.distanceTo(lp) < (this.chapter === 'ch1' ? 1.35 : 1.2) + i * 0.8) target = null;
+        // 第一章路宽：两个伙伴一左一右错开半步，从侧面看脸不会叠在一起。吊桥和桥头照旧排成一队
+        if (target && target !== lp && this.chapter === 'ch1' && this.stage !== Stage.Bridge && lp.z > -46 && !onBridge(ap)) { const d = lp.clone().sub(target), l = Math.hypot(d.x, d.z), sd = i % 2 ? 1 : -1; if (l > 0.3) target = new THREE.Vector3(target.x + d.z / l * sd * 0.55, target.y, target.z - d.x / l * sd * 0.55); }
         // 第二章岸上：两个伙伴一左一右错开跟，不排成一条线挡住主角（离河近、在踏石上时照旧排队走，免得被挤进水里）
         if (this.chapter === 'ch2' && this.ch2 && Math.abs(lp.x - this.ch2.world(0, 0, 0).x) > 8.5) {
           const sd = i % 2 ? 1 : -1, y = lead.yaw, fx = Math.sin(y), fz = Math.cos(y), side = new THREE.Vector3(lp.x - fx * (1.05 + i * 0.45) + fz * sd * 1.0, lp.y, lp.z - fz * (1.05 + i * 0.45) - fx * sd * 1.0);
@@ -881,6 +883,7 @@ export class Game {
       }
       // 掉队太远：瞬移到身后
       if (!a.goal && ap.distanceTo(lp) > 16 && !onBridge(lp)) { const back = this.crumbs[Math.max(0, this.crumbs.length - 6 - i * 3)] || lp; a.teleport(back.clone().add(new THREE.Vector3(0, 0.05, 0))); }
+      if (!a.goal) this.keepApart(a, i, wish, onBridge(ap));
       if (gust && onBridge(ap)) wish.set(0, 0, 0);
       a.pose = a.holding ? 'hold' : gust && onBridge(ap) ? 'brace' : 'idle';
       // 0137：守在踏石 / 苔花上 = 踩踏板等待（左脚踩下的位置在脚尖前 18 cm，仍在踏石内）；陪苔鹿的派派不做
@@ -888,6 +891,20 @@ export class Game {
       if (this.gripRail(a, gust && onBridge(ap), dt)) a.pose = 'idle';
       a.move(dt, wish, false);
     });
+  }
+
+  /** 不贴脸（12-26 用户：同伴跟得太近）：离主角或别的伙伴太近就让开。主角迎面走来时提前往旁边让，不从身上穿过去。桥上只前后让，不往两边挤 */
+  private keepApart(a: Actor, i: number, wish: THREE.Vector3, bridge: boolean) {
+    const p = a.pos, L = this.leader, q = L.pos, top = a.def.run, sp = Math.hypot(L.vel.x, L.vel.z);
+    if (sp > 0.4 && !bridge && Math.abs(p.y - q.y) < 1) { // 主角正朝他走来：让到旁边一米
+      const fx = L.vel.x / sp, fz = L.vel.z / sp, rx = p.x - q.x, rz = p.z - q.z, f = rx * fx + rz * fz, lat = rx * fz - rz * fx;
+      if (f > -0.1 && f < 2.3 && Math.abs(lat) < 1) { const sd = Math.abs(lat) > 0.12 ? Math.sign(lat) : i % 2 ? 1 : -1, v = Math.min(top, sp * 1.15), k = f < 1.1 ? sp * 0.5 : 0; wish.set(fz * sd * v + fx * k, 0, -fx * sd * v + fz * k); }
+    }
+    for (const o of Object.values(this.actors)) {
+      if (o === a) continue; const r = o.pos, dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz), min = o === L ? 0.95 : 0.85; if (d >= min || Math.abs(p.y - r.y) > 1) continue;
+      const k = (min - d) * 9, ux = d > 0.02 ? dx / d : i % 2 ? 1 : -1, uz = d > 0.02 ? dz / d : 0; if (!bridge) wish.x += ux * k; wish.z += (bridge ? Math.sign(uz || 1) : uz) * k;
+    }
+    const v = Math.hypot(wish.x, wish.z); if (v > top) wish.multiplyScalar(top / v);
   }
 
   // ---------- 风 ----------
