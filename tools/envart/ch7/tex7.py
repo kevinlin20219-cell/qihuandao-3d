@@ -63,7 +63,7 @@ def litter():
     def cols(t, h, r): x = np.clip(t * 3, 0, 2.99); i = int(x); c = g[i] * (1 - x + i) + g[i + 1] * (x - i); c = c * (.55 if r.random() < .25 else 1) + (hx('4f6b30') * .45 if r.random() < .22 else 0); return c * (1 + h * np.array([.12, .02, -.1]))
     c, h = strokes(13, 9000, 34, 1.9, cols, 0, 2.2, b); c2, h2 = strokes(14, 420, 26, 8, lambda t, h, r: [hx('8a6a35'), hx('9b7a3a'), hx('6d5a2c'), hx('7c7a3a')][r.integers(4)] * (.8 + .4 * r.random()), 0, 3, c, seg=5); out('litter', c2, np.maximum(h * .7, h2), 3)
 def dirt():
-    h = noise(21, 4, 5, .55) * .6; d, e, i = cells(22, 700, 1.); r = rng(23); on = r.random(900)[i]; size = r.random(900)[i]; peb = np.clip(1 - d / (.008 + .011 * size), 0, 1) ** .5 * (on < .15); H = nz(h) * .6 + peb * .45; c = ramp(nz(h + noise(24, 14, 3) * .35), [(0, '5f4a33'), (.45, '7f6747'), (1, 'a08760')]); c = tone(c, noise(25, 2, 2), .07); c = c + (noise(27, 120, 3, .7)[..., None] * .035 + np.clip(noise(28, 60, 2) - .55, 0, 1)[..., None] * .10); pc = np.stack([hx('84745a'), hx('75674f'), hx('8d7a5a'), hx('7b6d57')])[(on * 97).astype(int) % 4]; m = np.clip(peb * 3, 0, 1)[..., None]; c = c * (1 - m) + pc * m; c = c * (1 + cavity(H, 5)[..., None] * 1.1) + shade(H + noise(27, 120, 3, .7) * .03, 2.6, .8)[..., None] * .6; out('dirt', c, H, 2)
+    h = noise(21, 4, 5, .55) * .6; d, e, i = cells(22, 700, 1.); r = rng(23); on = r.random(900)[i]; size = r.random(900)[i]; peb = np.clip(1 - d / (.008 + .011 * size), 0, 1) ** .5 * (on < .16) * np.clip(noise(29, 4, 2) * 5 - .6, 0, 1); H = nz(h) * .6 + peb * .45; c = ramp(nz(h + noise(24, 14, 3) * .35), [(0, '6d543a'), (.45, '836a4a'), (1, '98805c')]); c = tone(c, noise(25, 2, 2), .07); c = c + (noise(27, 120, 3, .7)[..., None] * .035 + np.clip(noise(28, 60, 2) - .55, 0, 1)[..., None] * .10); pc = np.stack([hx('84745a'), hx('75674f'), hx('8d7a5a'), hx('7b6d57')])[(on * 97).astype(int) % 4]; m = np.clip(peb * 3, 0, 1)[..., None]; c = c * (1 - m) + pc * m; c = c * (1 + cavity(H, 5)[..., None] * 1.1) + shade(H + noise(27, 120, 3, .7) * .03, 2.6, .8)[..., None] * .6; out('dirt', c, H, 2)
 def facet(seed, n, tilt, wob=.012):
     w = (noise(seed + 1, 5, 3) * wob, noise(seed + 2, 5, 3) * wob); d, e, i = cells(seed, n, 1., warp=w); r = rng(seed + 3); a = r.random(4000) * 6.28; k = r.random(4000); g = r.random(4000); g1 = int(round(n ** .5)); Y, X = np.mgrid[0:N, 0:N].astype(np.float32) / N; return (g[i] * .8 + tilt * d * g1 * np.cos(np.arctan2(noise(seed + 7, 2, 1), noise(seed + 8, 2, 1)) + a[i]) * (.5 + k[i])), e * g1
 def rock():
@@ -75,7 +75,7 @@ def wood():
     """木板：木纹顺着 u；一张里 4 条，深浅不一"""
     Y, X = np.mgrid[0:N, 0:N].astype(np.float32) / N; r = rng(61); H = np.zeros((N, N), np.float32); C = np.zeros((N, N, 3), np.float32); g = noise(62, 3, 3, .5, .3, 1); 
     for k in range(4):
-        m = (Y * 4).astype(int) == k; cy = r.random() * .1 + .06; kx = r.random(); ky = (k + .3 + .4 * r.random()) / 4; dx = (X - kx + .5) % 1 - .5; dy = Y - ky; knot = np.exp(-((dx / .035) ** 2 + (dy / .022) ** 2)); f = (Y + g * .012 + knot * .03 * np.sign(dy)) * (62 + 20 * r.random()) + noise(63 + k, 2, 2, .5, .25, 1) * .8; ln = .5 + .5 * np.sin(f * 6.283); fine = noise(70 + k, 70, 2, .5, .05, 1); h = ln * .3 + fine * .12 + .5 - knot * .25; v = .86 + .28 * r.random(); c = ramp(nz(h + noise(75 + k, 3, 2, .5, .4, 1) * .25), [(0, '6b4a2d'), (.4, '8f6840'), (1, 'b98f5f')]) * v; c = c * (1 - knot[..., None] * .45); H[m] = h[m]; C[m] = c[m]
+        m = (Y * 4).astype(int) == k; cy = r.random() * .1 + .06; kx = r.random(); ky = (k + .3 + .4 * r.random()) / 4; dx = (X - kx + .5) % 1 - .5; dy = Y - ky; knot = np.exp(-((dx / .035) ** 2 + (dy / .022) ** 2)); f = (Y + g * .012 + knot * .03 * np.sign(dy)) * (22 + 8 * r.random()) + noise(63 + k, 2, 2, .5, .25, 1) * .8; ln = .5 + .5 * np.sin(f * 6.283); fine = noise(70 + k, 70, 2, .5, .05, 1); h = ln * .26 + fine * .04 + .5 - knot * .25; v = .86 + .28 * r.random(); c = ramp(nz(h + noise(75 + k, 3, 2, .5, .4, 1) * .25), [(0, '6b4a2d'), (.4, '8f6840'), (1, 'b98f5f')]) * v; c = c * (1 - knot[..., None] * .45); H[m] = h[m]; C[m] = c[m]
     C = C + shade(H, 1.4, 1)[..., None] * .3; out('wood', tone(C, noise(79, 2, 2), .05), H, 3)
 def moss():
     b = ramp(nz(noise(81, 6)), [(0, '34491f'), (1, '4c6528')]); g = [hx('435d24'), hx('5f7d2f'), hx('7f9c3d'), hx('a3b956')]
@@ -98,7 +98,7 @@ def petal():
     def cols(q, h, r): return g[min(3, int(q * 3 + r.random()))] * (.92 + .1 * r.random())
     c, h = strokes(112, 6400, 19, 7.6, cols, 0, 3.1, t, seg=4); out('petal', c, h0 * .4 + h * .6, 2)
 def metal():
-    f = noise(121, 50, 3, .6, .08, 1); p = noise(122, 4, 4, .6); H = f * .2 + p * .3; c = ramp(nz(H), [(0, '6d4c1d'), (.5, 'a87c33'), (1, 'e2bd6a')]); v = np.clip(noise(123, 5, 4) * 1.7 - 1.05, 0, 1)[..., None]; c = c * (1 - v * .6) + hx('4f8f7c') * v * .6; out('metal', c, H, 4)
+    f = noise(121, 14, 3, .5); p = noise(122, 3, 3, .5); H = f * .10 + p * .3; c = ramp(nz(H), [(0, '86602a'), (.5, 'ad8238'), (1, 'cfa355')]); v = np.clip(noise(123, 5, 4) * 1.7 - 1.05, 0, 1)[..., None]; c = c * (1 - v * .6) + hx('4f8f7c') * v * .6; out('metal', c, H, 4)
 def cbark():
     """樱花树皮：横着的皮孔"""
     H = noise(131, 5, 4, .5, .35, 1) * .35; r = rng(132); L = np.zeros((N, N), np.float32)
@@ -116,7 +116,7 @@ def rope():
     Y, X = np.mgrid[0:N, 0:N].astype(np.float32) / N; f = (X * 8 + Y * 8) % 1; H = np.sin(f * np.pi) ** .7 + noise(151, 60, 2, .5, 1, 1) * .06; g = np.sin((X * 40 - Y * 24) * 6.283) * .06; c = ramp(nz(H + g), [(0, '59412a'), (.5, '9b7b4e'), (1, 'd0b27d')]); out('rope', c, H, 3)
 def paint():
     """刷了漆的木头：近白，刷痕、边上磨掉一点"""
-    f = noise(161, 45, 3, .6, .06, 1); p = noise(162, 3, 3); c = ramp(nz(f * .4 + p * .6), [(0, 'c4c3b8'), (.5, 'dedccf'), (1, 'f3f0e4')]); w = np.clip(noise(163, 9, 3, .6, .4, 1) * 2 - 1.75, 0, 1)[..., None]; c = c * (1 - w * .4) + hx('b59a78') * w * .4; out('paint', c, f * .4 + p * .3, 4)
+    f = noise(161, 7, 3, .5); p = noise(162, 3, 3); c = ramp(nz(f * .4 + p * .6), [(0, 'c4c3b8'), (.5, 'dedccf'), (1, 'f3f0e4')]); w = np.clip(noise(163, 9, 3, .6, .4, 1) * 2 - 1.75, 0, 1)[..., None]; c = c * (1 - w * .4) + hx('b59a78') * w * .4; out('paint', c, f * .4 + p * .3, 4)
 def ice():
     d, e, i = cells(171, 30, 1.); p = noise(172, 4, 4); c = ramp(nz(p + e * 2), [(0, '5f9cc4'), (.5, '8fc4e0'), (1, 'd6f0fa')]); out('ice', c + np.clip(1 - e / .02, 0, 1)[..., None] * .25, p, 5)
 if __name__ == '__main__':

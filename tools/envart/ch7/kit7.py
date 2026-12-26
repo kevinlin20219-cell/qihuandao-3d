@@ -85,7 +85,7 @@ def grid(nu, nv, wrap=False):
     i, j = np.meshgrid(np.arange(nu - 1), np.arange(nv - 1), indexing='ij'); a = (i * nv + j).ravel(); return i32(np.stack([a, a + nv, a + nv + 1, a, a + nv + 1, a + 1], 1).reshape(-1, 3))
 def rbox(sx, sy, sz, r=.02, layer='wood', col=(1, 1, 1), seed=0, wob=0., uv=.5, along=None, seg=1, **kw):
     """圆角木料：六个面加一圈倒角，稍微歪一点；木纹顺着最长的方向"""
-    R = np.random.default_rng(seed + 991); h = np.array([sx, sy, sz]) / 2; r = min(r, h.min() * .9); ax = int(np.argmax(h)) if along is None else along; P = []; N = []; T = []; U = []; ou = R.random(2) * 7
+    R = np.random.default_rng(seed + 991); h = np.array([sx, sy, sz]) / 2; r = min(r, h.min() * .9); ew = []; ax = int(np.argmax(h)) if along is None else along; P = []; N = []; T = []; U = []; ou = R.random(2) * 7
     for a in range(3):
         for s in (1, -1):
             b, c = (a + 1) % 3, (a + 2) % 3; u = np.array([-h[b], -h[b] + r, h[b] - r, h[b]]); w = np.array([-h[c], -h[c] + r, h[c] - r, h[c]]); 
@@ -96,11 +96,11 @@ def rbox(sx, sy, sz, r=.02, layer='wood', col=(1, 1, 1), seed=0, wob=0., uv=.5, 
             o = len(P)
             for i, x in enumerate(u):
                 for j, y in enumerate(w):
-                    ei = i in (0, len(u) - 1); ej = j in (0, len(w) - 1); p = np.zeros(3); p[b] = x; p[c] = y; p[a] = s * (h[a] - (r * .42 if ei or ej else 0) - (r * .25 if ei and ej else 0)); n = np.zeros(3); n[a] = s; n[b] = np.sign(x) * .75 * ei; n[c] = np.sign(y) * .75 * ej; P.append(p); N.append(n); U.append(((p[ax] if ax in (b, c) else p[b]) * uv + ou[0], (p[c if b == ax else b] if ax in (b, c) else p[c]) * uv + ou[1] + a * .37))
+                    ei = i in (0, len(u) - 1); ej = j in (0, len(w) - 1); p = np.zeros(3); p[b] = x; p[c] = y; p[a] = s * (h[a] - (r * .42 if ei or ej else 0) - (r * .25 if ei and ej else 0)); n = np.zeros(3); n[a] = s; n[b] = np.sign(x) * .75 * ei; n[c] = np.sign(y) * .75 * ej; P.append(p); N.append(n); ew.append(float(ei or ej)); U.append(((p[ax] if ax in (b, c) else p[b]) * uv + ou[0], (p[c if b == ax else b] if ax in (b, c) else p[c]) * uv + ou[1] + a * .37))
             g = grid(len(u), len(w)) + o; T.append(g if s > 0 else g[:, ::-1])
     P = np.array(P); 
     if wob: P = P + np.stack([noise(P * [1, 1, 1] + seed * 3.1 + k * 9, 1.1 / max(h.min() * 4, .2), 2) for k in range(3)], 1) * wob
-    m = Mesh(P, np.concatenate(T), unit(N), U, layer, col=col, **kw); return m
+    m = Mesh(P, np.concatenate(T), unit(N), U, layer, col=col, **kw); m.c = m.c * (1 + (.34 if layer in ('wood', 'metal') else .16) * f32(ew)[:, None] - .04); return m    # 棱边磨亮一点
 def tube(pts, rad, layer='bark', sides=8, uvs=(1., .5), col=(1, 1, 1), cap=True, twist=0., flat=1., **kw):
     """沿着一条线拉出来的圆管（树枝、绳子、藤、栏杆）"""
     P = f32(pts); n = len(P); rad = np.broadcast_to(f32(rad), n); T = np.gradient(P, axis=0); T = unit(T); u = unit(np.cross(T[0], [0, 1, 0] if abs(T[0][1]) < .9 else [1, 0, 0])); V = []; Nn = []; U = []; ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]

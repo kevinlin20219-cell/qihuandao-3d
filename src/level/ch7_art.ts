@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { veil } from '../ui2/chapter_ui';
 import type { Ch7Play } from './chapter7_play';
-import { dress, live } from './ch7_dress';
+import { dress, live, shafts } from './ch7_dress';
 import { beam7, far7, glass7, mat7, mist7, sky7, SUN7, toneTo, uniforms7, water7, type Uni } from './ch7_mat';
 
 type Rng = [number, number, string]; interface MeshToc { us: number; c: number[]; q: number; n: number; p: Rng; nr: Rng; uv: Rng; m: Rng; col: Rng; l: Rng; i: Rng }
@@ -17,7 +17,7 @@ export class Ch7Art {
     const q = new URLSearchParams(location.search), base = q.get('ch7art') ?? (window as any).__DEFAULT_MODELS?.ch7art; if (!base || base === '0' || q.has('gray')) return null;
     const a = new Ch7Art(P, base); void a.load(); return a;
   }
-  ready = false; loaded = false; U: Uni; sky = new THREE.Group(); land = new THREE.Group(); both = new THREE.Group(); private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private res: { dispose(): void }[] = []; private toc!: Toc; private buf!: ArrayBuffer; private b0 = 0; M: Record<string, THREE.ShaderMaterial> = {}; mistOp = { value: 0.5 }; clod: THREE.Object3D | null = null; puffOp = { value: 0.5 }; private lampL: Float32Array | null = null; private pl: THREE.PointLight[] = []; lampAt: [number, number, number, number, number][] = []; private feet = new THREE.Vector3();
+  ready = false; loaded = false; U: Uni; sky = new THREE.Group(); land = new THREE.Group(); both = new THREE.Group(); private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private res: { dispose(): void }[] = []; private toc!: Toc; private buf!: ArrayBuffer; private b0 = 0; M: Record<string, THREE.ShaderMaterial> = {}; mistOp = { value: 0.5 }; clod: THREE.Object3D | null = null; pre: THREE.Object3D | null = null; fall: THREE.Object3D | null = null; shaft: THREE.Object3D | null = null; puffOp = { value: 0.5 }; private lampL: Float32Array | null = null; private pl: THREE.PointLight[] = []; lampAt: [number, number, number, number, number][] = []; private feet = new THREE.Vector3();
   constructor(private P: Ch7Play, private base: string) { this.U = uniforms7(P.sh.world(0, 0, 0)); this.sky.name = 'c7a_sky'; this.land.name = 'c7a_land'; this.both.name = 'c7a_both'; }
 
   private cover(on: boolean) {
@@ -66,7 +66,7 @@ export class Ch7Art {
   skin(o: THREE.Object3D, list: [string, string][], keep: (THREE.Object3D | null)[] = []) { const L: THREE.Mesh[] = []; const walk = (q: THREE.Object3D) => { if (keep.includes(q)) return; if ((q as THREE.Mesh).isMesh && !q.name.startsWith('c7a_') && !((q as THREE.Mesh).material as THREE.MeshBasicMaterial).map) (q as THREE.Mesh).material = HIDE; for (const c of q.children) walk(c); }; walk(o); for (const [n, m] of list) if (this.has(n)) L.push(this.mesh(n, m, o)); return L; }
   hide(...L: (THREE.Object3D | null | undefined)[]) { for (const o of L) if (o) this.skin(o, []); }
   /** 灰盒里被换掉的东西藏起来 */
-  private root0() { const P = this.P; P.root.traverse((q) => { if (/^(ch7_)?ch7_(sky|ground|props_sky|props_land|aurora)$/.test(q.name) && (q as THREE.Mesh).isMesh) (q as THREE.Mesh).material = HIDE; }); this.hide(...P.sh.lumps); dress(this, P); }
+  private root0() { const P = this.P; P.root.traverse((q) => { if (/^(ch7_)?ch7_(sky|ground|props_sky|props_land|aurora)$/.test(q.name) && (q as THREE.Mesh).isMesh) (q as THREE.Mesh).material = HIDE; }); this.hide(...P.sh.lumps); dress(this, P); this.shaft = shafts(this, P); }
   tone(now = false, dt = 0) { const P = this.P, L = P.look7; toneTo(this.U, L.sky, now || L.jump ? 1 : Math.min(1, dt * 0.8), L.thin); }
   update(dt: number, t: number) {
     if (!this.ready) return; const U = this.U, P = this.P; U.uT.value = t; this.tone(false, dt); live(this, P, dt, t); this.near(dt); if (Q7()) Q7().sunOff = [SUN7.x * 38, SUN7.y * 38, SUN7.z * 38]; const s = P.sh.place === 'sky'; this.sky.visible = s; this.land.visible = !s; U.uCloudY.value = s ? -24 : -3; let i = 0; for (const a of Object.values(P.g.actors)) if (i < 8 && a.root.visible) { a.root.getWorldPosition(this.feet); U.uFeet.value[i++].set(this.feet.x, this.feet.y, this.feet.z, 1); } for (; i < 8; i++) U.uFeet.value[i].y = -99;
