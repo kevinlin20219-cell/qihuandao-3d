@@ -51,7 +51,7 @@ export const LAMPS: XZ[] = [[-4, -55], [-3, -45], [3, -43.8]];
 export const LAMP_ST: XZ[] = [[-2.9, -55], [-1.9, -45.4], [3.2, -45]]; // 守灯的人站哪里
 export const LAMP_WHO: CharId[] = ['tangtuan', 'youyou', 'beibei'];
 export const KICK_ST: XZ = [3, -52];
-export const SPIRIT: XZ[] = [[-14, -55], [-10, -44], [-1, -34], [-6, -28]];
+export const SPIRIT: XZ[] = [[-15.6, -55], [-10, -44], [-1, -34], [-6, -28]];
 export const STONE: XZ = [11, -65.9], EXIT_Z = -73.5;
 // 灯塔底座里的迷宫：单独一间，放在很远的地方（湖区的地形、树、水都够不着）
 export const MAZE_AT: XZ = [600, 600], CELL = 1.1;
