@@ -366,7 +366,7 @@ for x,z in((-4.2,-81.5),(4.2,-81.5)): wp=np.maximum(wp,.92*np.exp(-(np.hypot(XX-
 print('植物种类与数量',{k:len(v) for k,v in P.items() if k not in('grass','grassT') and not k.startswith(('rock','paver','isle','tstone'))})
 ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5),('hosta',.5,.22),('mapleF',3.6,.5),('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('willow',3.4,.36),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.95,.62) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.56,.24) for q in M['pave']]+[(q[0],q[2],.62,.16) if q[1]-float(hy(q[0],q[2])[0])>.105 else (q[0],q[2],.55,.26) for q in M['trail']]+[(0,-30,1.25,.42),(-4.6,-42.2,1.15,.55)]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
 # 天上的浮空岛这一章不放：林子里只从树冠缝里露出一个底，看着像穿帮（12-26 评审）
-P['mush']=[q for q in P['mush'] if at(pdm,q[0],q[2])>.30]; P['caps']=[q for q in P['caps'] if at(pdm,q[0],q[2])>.30]   # 蘑菇只长在草里，不立在路面上
+for t_ in('mush','caps'): P[t_]=[q for q in P[t_] if at(pdm,q[0],q[2])>.30 and at(wp,q[0],q[2])<.30]   # 蘑菇只长在草里，不立在路面上
 P.pop('pamp',None)   # 芒草远看只剩几根浅色秃杆，像插着的筷子
 for i,q in enumerate(P['young']):
   if np.hypot(q[0]-5.5,q[2]+87.5)<.6: P['young'].pop(i); P['birch'].append([*q[:4],1.05,q[5]]); break   # 鹿旁边那棵圆球树换成白桦，不压住后面的石头
