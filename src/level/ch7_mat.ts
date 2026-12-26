@@ -131,7 +131,7 @@ void main() {
 #endif
 #ifdef RECV
   sh = shade7(); for (int i = 0; i < 8; i++) { vec3 q = vW - uFeet[i].xyz; float d2 = dot(q.xz, q.xz), o = exp(-d2 * 8.) * .42 * smoothstep(.5, .0, abs(q.y)); al *= 1. - o; }
-  for (int i = 0; i < 16; i++) { vec3 q = vW - uSole[i].xyz; if (abs(q.x) + abs(q.z) < .55 && abs(q.y) < .4) { float cs = cos(uSole[i].w), sn = sin(uSole[i].w), u = q.x * cs - q.z * sn, v = q.x * sn + q.z * cs; float ft = smoothstep(.13, .01, -q.y); al *= (1. - .42 * exp(-(u * u * 55. + v * v * 19.)) * ft) * (1. - .70 * exp(-(u * u * 190. + v * v * 58.)) * ft); } } LT.x *= mix(.62, 1., sh);
+  for (int i = 0; i < 16; i++) { vec3 q = vW - uSole[i].xyz; if (abs(q.x) + abs(q.z) < .55 && abs(q.y) < .4) { float cs = cos(uSole[i].w), sn = sin(uSole[i].w), u = q.x * cs - q.z * sn, v = q.x * sn + q.z * cs; float ft = smoothstep(.17, .03, -q.y); al *= (1. - .50 * exp(-(u * u * 24. + v * v * 10.)) * ft) * (1. - .72 * exp(-(u * u * 74. + v * v * 27.)) * ft); } } LT.x *= mix(.54, 1., sh);
 #endif
   float ng = max(dot(normalize(vN), uL), .22), S = LT.z * mix(1., clamp(dot(N, uL) / ng, .25, 1.7), .8) * sh;
   #ifdef LEAF
