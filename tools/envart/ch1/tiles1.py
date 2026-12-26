@@ -8,7 +8,7 @@ base=cv2.imread(OUT+'/leaf.png',-1).astype(np.float32)/255; im[:]=base[...,2::-1
 def warm(x,y,w,h,m):  # 只动绿的像素，白花粉花不动
   s=np.s_[y*CL:(y+h)*CL,x*CL:(x+w)*CL]; c=im[s]; g=np.clip((c[...,1]-np.maximum(c[...,0],c[...,2])*.96)*9,0,1)[...,None]; im[s]=np.clip(c*(1-g)+c*np.array(m,np.float32)*g,0,1)
 for q in((0,0,1,1),(1,0,1,1),(1,1,1,1),(3,1,1,1)): warm(*q,(1.20,1.04,.72))
-warm(2,0,1,1,(1.16,1.03,.74)); warm(0,1,1,2,(1.16,1.03,.76)); warm(2,1,1,1,(1.14,1.02,.74)); warm(3,0,1,1,(1.22,1.05,.80))
+warm(2,0,1,1,(1.0,1.03,.78)); warm(0,1,1,2,(1.16,1.03,.76)); warm(2,1,1,1,(1.14,1.02,.74)); warm(3,0,1,1,(1.22,1.05,.80))
 def calm(x,y,w,h,k,lift=0.):  # 树冠叶团：叶片之间的明暗差收小，先读到一团一团的体积，再看到叶子
   s=np.s_[y*CL:(y+h)*CL,x*CL:(x+w)*CL]; m=al[s]>.5; c=im[s]; L=(c*[.3,.59,.11]).sum(-1,keepdims=True).astype(np.float32); mu=float(L[m].mean()); t=(mu+(L-mu)*k+lift)/np.maximum(L,.02); im[s]=np.clip(c*t,0,1)
 for q in((0,0,1,1),(1,0,1,1),(2,0,1,1)): calm(*q,.55,.02)
@@ -94,7 +94,30 @@ for x,y,s in((40,52,30),(86,44,31),(64,96,34),(36,136,28),(90,142,30)): bloom(x,
 # ---- 落叶单片（草地上散落用）：1632..2016 × 1984..2016，每片 32 像素，褐、赭、黄、暗橙 ----
 ox,oy=1632,1984; r=np.random.default_rng(88); clear(1632,1984,384,32)
 for k,h in enumerate(('#a8743a','#c98f35','#7d5430','#d9a63e','#b5602a','#8c6238','#c47a2c','#9a8a3e','#6f4a2c','#d08a34','#a85a2c','#b89440')): maple(16+32*k,17,-1.57+r.uniform(-.5,.5),r.uniform(12.2,13.4),hexc(h)*r.uniform(.92,1.04))
+# ---- 树冠叶团：叶片缩小到六成，一团里叠更多小叶；近处不再像一片片折纸 ----
+rs=np.random.default_rng(626)
+for cx,cy,sc,n1_ in((0,0,.57,9),(1,0,.57,8),(1,3,.66,7)):
+  s_=np.s_[cy*CL:(cy+1)*CL,cx*CL:(cx+1)*CL]; S0=im[s_].copy(); A0=al[s_].copy(); C1=np.zeros_like(S0); A1=np.zeros_like(A0); M0=cv2.GaussianBlur((A0>.5).astype(np.float32),(0,0),22)
+  pts=[]; 
+  while len(pts)<n1_:
+    a=rs.random()*6.283; d=CL*.5*np.sqrt(rs.random())*(.40 if sc<.6 else .31); x,y=CL/2+np.cos(a)*d,CL/2+np.sin(a)*d
+    if all((x-u)**2+(y-v)**2>(CL*.13)**2 for u,v in pts) or rs.random()<.02: pts.append((x,y))
+  pts.sort(key=lambda q:-((q[0]-CL/2)**2+(q[1]-CL/2)**2))
+  for x,y in pts:
+    T=cv2.getRotationMatrix2D((CL/2,CL/2),float(rs.uniform(-55,55)),sc*float(rs.uniform(.92,1.08))); T[:,2]+=[x-CL/2,y-CL/2]; pm=S0*A0[...,None]; I1=cv2.warpAffine(pm,T,(CL,CL),flags=cv2.INTER_AREA); a1=cv2.warpAffine(A0,T,(CL,CL),flags=cv2.INTER_AREA)[...,None]; sh=cv2.GaussianBlur(a1[...,0],(0,0),7)[...,None]*.30; g=float(rs.uniform(.90,1.12))
+    C1=C1*(1-sh*(1-a1)*A1[...,None]); C1=I1*g+C1*(1-a1); A1=(a1+A1[...,None]*(1-a1))[...,0]
+  im[s_]=np.clip(C1/np.maximum(A1,1e-3)[...,None],0,1); al[s_]=np.where(A1>.5,np.maximum(A1,.95),A1)
 # 透明处填邻近颜色（只重算改过的几格，其余沿用原图）
+# 金枫的叶团：借橡树那一格的叶子形状，只换成柔和的橙褐色；明暗只来自叶片，不再是中间一块亮、边上一圈红
+_s=np.s_[0:512,0:512]; _d=np.s_[1536:2048,512:1024]; _I=im[_s][:,::-1]; _A=al[_s][:,::-1]; _L=(_I@np.array([.30,.59,.11],np.float32)); _m=_A>.5; _lo,_hi=np.percentile(_L[_m],[4,96]); _t=np.clip((_L-_lo)/(_hi-_lo),0,1)[...,None]; _C=lambda *c:np.array(c,np.float32)
+im[_d]=np.where(_t<.5,_C(.44,.28,.12)+(_C(.70,.49,.21)-_C(.44,.28,.12))*_t*2,_C(.70,.49,.21)+(_C(.85,.67,.35)-_C(.70,.49,.21))*(_t*2-1)); al[_d]=_A
+# 柳条：叶子之间的小缝用深一点的绿垫实，远看不再是一排黑色小方孔
+_a=al[512:1536,0:512]; _c=cv2.morphologyEx((_a>.5).astype(np.uint8),cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,33)))*(_a<=.5); _w=cv2.GaussianBlur((_a>.5).astype(np.float32),(0,0),9)[...,None]+1e-4; _b=cv2.GaussianBlur(im[512:1536,0:512]*(_a>.5)[...,None].astype(np.float32),(0,0),9)/_w; _c=_c[...,None]>0; im[512:1536,0:512]=np.where(_c,_b*.70,im[512:1536,0:512]); al[512:1536,0:512]=np.where(_c[...,0],1.,_a)
+# 叶团换成 Blender 渲的立体叶片（blender/leaves.py）：叶子大、有空隙、上亮下暗。整格的平均颜色对齐原来那格，着色器里的调色不用改
+for nm_,cx,cy in(('oak0',0,0),('oak1',1,0),('birch0',2,0),('bush0',1,1),('maple0',1,3)):
+  q_=cv2.imread(OUT+'/bl/'+nm_+'.png',-1); 
+  if q_ is None: print('缺',nm_); continue
+  s_=np.s_[cy*CL:(cy+1)*CL,cx*CL:(cx+1)*CL]; q_=cv2.resize(q_,(CL,CL),interpolation=cv2.INTER_AREA).astype(np.float32)/255; A_=q_[...,3]; I_=q_[...,2::-1]; m_=al[s_]>.5; m2=A_>.6; g_=np.clip(im[s_][m_].mean(0)/I_[m2].mean(0),.72,1.35); I_=np.clip(I_*g_,0,1); I_=np.clip(I_.mean((0,1))*0+(I_-I_[m2].mean(0))*1.06+I_[m2].mean(0),0,1); im[s_]=I_; al[s_]=np.where(A_>.5,np.maximum(A_,.95),A_); print(nm_,'调色',g_.round(2))
 so_=(al>.93).astype(np.float32); f=im.copy(); a=so_.copy()[...,None]
 for s in(1,2,4,8,16,40): w=cv2.GaussianBlur(so_,(0,0),s)[...,None]+1e-5; b=cv2.GaussianBlur(im*so_[...,None],(0,0),s)/w; f=np.where(a>.5,f,b); a=np.maximum(a,(w>.02)*1.)
 o=np.concatenate([np.clip(f,0,1)[...,::-1],al[...,None]],-1); cv2.imwrite(OUT+'/leaf1.png',(o*255+.5).astype(np.uint8))
