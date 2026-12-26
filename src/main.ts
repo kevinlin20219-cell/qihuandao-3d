@@ -246,8 +246,6 @@ async function boot() {
   if (defaults && !params.has('gray') && ![...params.keys()].some((k) => k.startsWith('model_'))) {
     for (const [k, v] of Object.entries(defaults)) { const k2 = k.startsWith('anim_') || k.startsWith('prop_') || k.startsWith('env_') || k.startsWith('fix_') || k.startsWith('flag') || k.startsWith('griplib_') || k === 'butterflies' ? k : 'model_' + k; if (!params.has(k2)) params.set(k2, v); } // 地址里已有的（如 env_manifest 对比旧版）优先
   }
-  // ?chars=v2：八个人换成修过的模型（site/models/v2），其余设置不变；不加这个参数时和原来完全一样
-  if (params.get('chars') === 'v2') for (const [k] of [...params]) if (k.startsWith('model_') && ['tangtuan', 'hanhan', 'jiaxun', 'paipai', 'beibei', 'youyou', 'oudi', 'jiashuo'].includes(k.slice(6))) params.set(k, `models/v2/${k.slice(6)}.wasm`);
   // C12：第二章的佑佑、北北是进章节时才创建的，留一个入口给 Ch2Play 在创建后再套模型
   const loadChar = (id: string, v: string) => {
     const who = game.actors[id]; if (!who) return;
