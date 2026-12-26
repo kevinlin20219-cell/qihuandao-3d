@@ -291,7 +291,7 @@ def giant():
     put(R_,_bould(107,(.56,.50,.56),640),rotm(0,s*.5,s*.2),(s*1.05,2.56,0),st*1.02,moss=.5)
   g=fuse(R_,.055,9000); fb=noise3(96,4)
   def cb(P,N): a=ss(.20,.72,N[:,1]+.50*f(P*1.7)-.15+.25*ss(1.2,.3,P[:,1])); q=st*(1+.12*fb(P*2.2))[:,None]*(.78+.22*ss(-.7,.4,N[:,1]))[:,None]; return q*(1-a[:,None]*.85)+mo*(1+.18*f(P*5))[:,None]*a[:,None]*.85
-  add_org(B,g,cb,BOULD,.10); snowcap(B,g,.13,.70,seed=5)
+  add_org(B,g,cb,BOULD,lambda P,N:.30*ss(1.9,2.4,P[:,1]))
   K=Mesh(); runes(K,(0,1.62,0),np.eye(3),.92,.92,3,0x4f9cc4); [box(K,(np.cos(k*np.pi/6)*.54,1.62+np.sin(k*np.pi/6)*.54,0),(.17,.045,.03),hexc(0x4f9cc4),STONE,rotm(0,0,k*np.pi/6+np.pi/2),bev=.012) for k in range(12)]; B.join(onto(K,B))
   sp=spruce(7,1.05,1); B.join(sp,rotm(.10,0,-.22),(-1.10,2.92,-.12)); [B.join(tuft(i),rotm(0,0,0),(x,yy,zz),.9) for i,(x,yy,zz) in enumerate(((.86,2.95,.22),(.30,2.88,.42),(-.4,2.95,-.1)))]
   H=Mesh(); R_=Mesh(); put(R_,_bould(111,(.66,.60,.60),900),None,(0,.32,0),st*1.05); put(R_,_bould(112,(.70,.30,.62),520),rotm(0,.4,0),(0,.70,-.04),st); put(R_,_bould(113,(.17,.24,.20),260),rotm(.15,0,0),(0,.24,.62),st); put(R_,_bould(114,(.40,.20,.24),320),rotm(.1,0,0),(0,-.06,.44),st)
@@ -365,7 +365,7 @@ def runestone(m,p,h,r,seed=0,plate=True):
 ICELAMP=[(-9.6,-88.0),(-11.6,-95.4),(-6.6,-102.2),(6.9,-102.0),(11.7,-94.8),(9.4,-87.6)]
 def icelamp(m,x,y,z):
   """岸边的冰灯：冰碗里点着蜡烛"""
-  lathe(m,[(.20,0),(.25,.10),(.26,.30),(.22,.33),(.20,.28)],hexc(0xa9d8f0),ICE,14,(x,y,z)); lathe(m,[(.19,.27),(.10,.31),(.01,.33)],warm*1.1,EMIT,12,(x,y,z)); LAMPS.append((x,y+.55,z,1.)); mound(m,(x,y,z),.5,.10,int(abs(x*3)))
+  P=[(.21,0,1.),(.265,.10,.95),(.275,.24,.62),(.25,.34,.42),(.20,.35,.60),(.10,.33,1.05),(.01,.34,1.15)]; th=np.arange(15)*2*np.pi/14; grid(m,np.stack([np.stack([x+a*np.sin(th),np.full(15,y+b),z+a*np.cos(th)],-1) for a,b,_ in P]),np.stack([np.broadcast_to(np.array([1.,.52+.10*c,.16+.12*c])*c,(15,3)) for *_,c in P]),EMIT,None,0,True,flip=True); [box(m,(x+.27*math.cos(a),y+.06,z+.27*math.sin(a)),(.09,.14,.09),hexc(0xb9e0f3),ICE,rotm(0,a,0),bev=.02) for a in np.arange(7)*.9]; LAMPS.append((x,y+.55,z,1.)); mound(m,(x,y,z),.5,.10,int(abs(x*3)))
 def pool(m):
   """山顶水池：石头围边、冰沿、后面一道冻住的瀑布崖"""
   r=rg(87); cx,cz,A,B=0,-94.,12.5,10.75; y=Y2-.5

@@ -7,13 +7,13 @@ def put(m,o,t=(0,0,0),ry=0.,k=1.,R=None): return m.join(o,R if R is not None els
 def lamps_from(n,off=(0,0,0)):
   for i in range(n,len(props_a.LAMPS)): x,y,z,k=props_a.LAMPS[i]; props_a.LAMPS[i]=(x+off[0],y+off[1],z+off[2],k)
 # ---------- 雪地上的三种脚印（谜题要用，压痕必须看得清先后）----------
-PITS7=[(-13,34.5),(-10.7,31.5),(-8.3,28.5),(-6.15,25.75),(-4.,23.),(-2.,20.5),(0,18.)]
+PITS7=[(-13,34.5),(-10.7,31.5),(-8.3,28.5),(-5.75,26.05),(-4.,23.),(-2.,20.5),(0,18.)]
 def tracks(m):
   """石巨人的大脚印：雪地真的陷下去，一圈软软的边"""
   blue=hexc(0xd3e2f1); f=noise2(9)
   for i,(x,z) in enumerate(PITS7):
-    th=np.arange(37)*2*np.pi/36; w=1+.045*f(np.sin(th)*1.3+i,np.cos(th)*1.3); w[-1]=w[0]; pr=[(.02,-.045),(.40,-.043),(.58,-.036),(.67,-.004),(.75,.044),(.86,.056),(1.04,.030),(1.28,-.014)]
-    P=np.stack([np.stack([x+k*w*np.sin(th),h+(.016*f(np.sin(th)*2,np.cos(th)*2+i) if h>.02 else 0*th),z+k*w*np.cos(th)],-1) for k,h in pr]); P[:,-1]=P[:,0]; C=np.stack([np.broadcast_to(blue*k if k<1 else np.ones(3),(37,3)) for k in(.95,.93,.88,.92,.98,1,1,1)]); grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,True,flip=False)
+    th=np.arange(37)*2*np.pi/36; w=1+.045*f(np.sin(th)*1.3+i,np.cos(th)*1.3); w[-1]=w[0]; pr=[(.62,-.050),(.68,-.020),(.74,.012),(.84,.046),(.97,.044),(1.20,.020),(1.40,-.03)]
+    P=np.stack([np.stack([x+k*w*np.sin(th),h+(.016*f(np.sin(th)*2,np.cos(th)*2+i) if h>.03 else 0*th)+(np.array([gy(x+k*w_*a_,z+k*w_*b_) for w_,a_,b_ in zip(w,np.sin(th),np.cos(th))]) if k>1.1 else 0),z+k*w*np.cos(th)],-1) for k,h in pr]); P[:,-1]=P[:,0]; C=np.stack([np.broadcast_to(blue*k if k<1 else np.ones(3),(37,3)) for k in(.90,.94,.98,1,1,1,1)]); Pq=P.copy(); Pq[...,1]=np.maximum(Pq[...,1],.05)+(np.array(pr)[:,0]>1)[:,None]*.05; grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,True,flip=False,Q=Pq); Q=np.stack([np.stack([x+k*w*np.sin(th),np.full(37,h),z+k*w*np.cos(th)],-1) for k,h in((.02,-.052),(.42,-.050),(.66,-.040))]); Q[:,-1]=Q[:,0]; grid(m,Q,np.stack([np.broadcast_to(hexc(c),(37,3)) for c in(0x9ecbe4,0xabd3e9,0xc9e2f0)]),ICE,Q[...,[0,2]].reshape(-1,2)/SCALE[ICE],np.array([.12,.15,.42])[:,None].repeat(37,1),True)
 def decals():
   """贴在雪面上的压痕：[x,y,z,朝向,宽,长]；line 雪橇印、hoof 鹿蹄、boot 靴子、hare 兔子"""
   D={'line':[],'hoof':[],'boot':[],'hare':[]}; inpit=lambda x,z,q:any((x-u)**2+(z-v)**2<q*q for u,v in PITS7)
@@ -26,7 +26,7 @@ def decals():
 def snowman(m,p,ry):
   M=Mesh(); ball=lambda y,R,sq,lo=-1.,hi=1.:lathe(M,[(R*math.sqrt(max(0,1-t*t)),y+R*sq*t) for t in np.linspace(lo,hi,11)],(1,1,1),SNOW,26); ball(.34,.47,.88,-.92,.86); ball(.80,.345,.86,-.8,.85); ball(1.14,.235,.92,-.8,1.)
   N=Mesh(); lathe(N,[(.034,0),(.022,.10),(.003,.22)],hexc(0xe0782a),FINE,7); M.join(N,rotm(math.pi/2,0,0),(0,1.14,.21)); [lathe(M,[(.003,-.022),(.022,0),(.003,.022)],hexc(0x23262a),FINE,7,q) for q in((-.075,1.21,.205),(.075,1.21,.205),(0,.86,.345),(0,.74,.342),(0,.36,.472))]
-  tube(M,[(.21*np.sin(a),.985+.02*np.cos(a),.21*np.cos(a)) for a in np.linspace(0,6.283,17)],.045,hexc(0xb7352a),WOOL,7,0,False); box(M,(.10,.86,.345),(.10,.24,.03),hexc(0xb7352a),WOOL,rotm(-.05,.28,.08),bev=.012); lathe(M,[(.22,1.27),(.22,1.30),(.15,1.31),(.145,1.48),(.13,1.50),(.01,1.50)],hexc(0x33485a),WOOL,14); tube(M,[(.148*np.sin(a),1.335,.148*np.cos(a)) for a in np.linspace(0,6.283,13)],.016,hexc(0xb7352a),WOOL,5,0,False)
+  tube(M,[(.21*np.sin(a),.985+.02*np.cos(a),.21*np.cos(a)) for a in np.linspace(0,6.283,17)],.045,hexc(0xb7352a),WOOL,7,0,False); box(M,(.095,.93,.275),(.10,.16,.035),hexc(0xb7352a),WOOL,rotm(-.62,.28,.05),bev=.012); box(M,(.11,.79,.345),(.10,.18,.032),hexc(0xb7352a),WOOL,rotm(.02,.28,.08),bev=.012); box(M,(.113,.715,.350),(.104,.035,.036),hexc(0xf0e6d4),WOOL,rotm(.02,.28,.08),bev=.008); lathe(M,[(.22,1.27),(.22,1.30),(.15,1.31),(.145,1.48),(.13,1.50),(.01,1.50)],hexc(0x33485a),WOOL,14); tube(M,[(.148*np.sin(a),1.335,.148*np.cos(a)) for a in np.linspace(0,6.283,13)],.016,hexc(0xb7352a),WOOL,5,0,False)
   for s in(-1,1): q=[V(s*.29,.80,0),V(s*.52,.98,.03),V(s*.70,1.16,.08)]; tube(M,q,[.018,.014,.008],hexc(0x6e4a38),WOOD,5,.4); tube(M,[q[1],V(s*.64,.98,.10)],[.010,.005],hexc(0x6e4a38),WOOD,4)
   put(m,M,p,ry)
 def bench(m,x,z,ry,r):
@@ -59,7 +59,7 @@ def statics():
   m=S['way']=Mesh(); broken(m); D=DRIFT; drifts(m,D)
   c=ROAD[0]; 
   for i in range(6,len(c)-8,9): d=nz(c[i+1]-c[i]); s=V(d[2],0,-d[0]); [stake(m,c[i][0]+s[0]*q*2.35,c[i][2]+s[2]*q*2.35,r) for q in(-1,1) if (i//9)%2==(q>0)]
-  for k,(x,z) in enumerate(((-29.5,23.4),(-30.1,20.9),(-29.8,18.4))): put(m,spruce(90+k,(5.0,5.6,4.8)[k],0),(x,gy(x,z),z),k)
+  for k,(x,z) in enumerate(((-29.9,21.2),(-30.7,18.9),(-30.4,16.5))): put(m,spruce(90+k,(3.7,4.3,3.5)[k],1),(x,gy(x,z),z),k)
   return S,legs
 def foxhole(m):
   """狐狸塔前的矮木洞：原木框、草皮和雪的圆顶（顶只有 1.14 米高）"""
@@ -109,13 +109,14 @@ def natures():
   N['birch0']=rowan(31,5.2,True); N['birch1']=rowan(33,4.6,True)
   for i in range(5): N[f'rock{i}']=rock(i)
   N['crag0']=crag(1); N['crag1']=crag(2); N['crag0_1']=crag(1,True); N['crag1_1']=crag(2,True); N['bush']=bush(5); N['tuft']=tuft(2); N['clod0']=clods(1); N['clod1']=clods(2); N['litter']=litter(4); N['hare']=prints(3); N['boot']=boots(1); return N
+def seg(x,z,a,b,c,d): L=(c-a)**2+(d-b)**2; t=max(0,min(1,((x-a)*(c-a)+(z-b)*(d-b))/L)); return math.hypot(x-a-t*(c-a),z-b-t*(d-b))
 def scatter():
   """树：木屋背后和两侧成林，往山上越来越稀；中间留出望见大门的口子"""
   d=_T['d']; rk=_T['rockm']; go=_T['go']; D=lambda M,x,z:float(M[int(np.clip((z-_Z0)/_ST,0,M.shape[0]-1)),int(np.clip((x-_X0)/_ST,0,M.shape[1]-1))]); r=np.random.default_rng(77); f=noise2(51,3); out={k:[] for k in('spruce0','spruce1','spruce2','birch0','birch1','rock0','rock1','rock2','rock3','rock4','crag0','crag1','bush','tuft','clod0','clod1','litter','hare','boot')}; T=[]
   def slope(x,z): return math.hypot(gy(x+.6,z)-gy(x-.6,z),gy(x,z+.6)-gy(x,z-.6))/1.2
   for _ in range(9000):
     x,z=r.uniform(-74,60),r.uniform(-128,66); q=D(d,x,z); y=gy(x,z)
-    if q<2.0 or D(go,x,z)>.05 or y<-3.5 or y>15 or slope(x,z)>.95 or math.hypot(x/14.5,(z+93.5)/13)<1 or (abs(x)<13 and -117<z<-98): continue
+    if q<2.0 or D(go,x,z)>.05 or y<-3.5 or y>15 or slope(x,z)>.95 or math.hypot(x/14.5,(z+93.5)/13)<1 or (abs(x)<13 and -117<z<-98) or any(seg(x,z,0,14,a_,-8.5)<2.9 for a_ in(-15,4.5,15)) or seg(x,z,-23.7,40.5,-27.6,29.)<6.8: continue
     if math.hypot(x+29.8,z-21)<5.5: continue
     dens=(.95 if z>30 else .62 if z>-25 else .42 if z>-60 else .30)*(1 if q<20 else .55)*np.clip(.55+1.1*f(x*.06,z*.06),0.05,1.3)
     if abs(x)<16 and 50<z<56: dens*=.35                      # 出生点背后别挡镜头
@@ -135,11 +136,11 @@ def scatter():
     if .38<slope(x,z)<1.0 and q>3 and r.random()<.10 and D(go,x,z)<.02 and not(abs(x)<14 and z<-82) and f(x*.05+3,z*.05)>.10 and all((a-x)**2+(b-z)**2>5 for a,b,_ in T): s=r.choice([.7,1.1,2.1])*r.uniform(.85,1.15); out['crag%d'%r.integers(2)].append((x,y-.10*s,z,r.uniform(0,6.28),s,r.uniform(.88,1.08))); n+=1
     elif q<9 and r.random()<.11 and slope(x,z)<.7 and D(go,x,z)<.02 and all((a-x)**2+(b-z)**2>1.6 for a,b,_ in T): s=r.uniform(.22,.85)*(1 if q>2 else .6); out['rock%d'%r.integers(5)].append((x,y+s*.02,z,r.uniform(0,6.28),s,r.uniform(.88,1.10))); n+=1
     if n>230: break
-  for _ in range(4000):
+  for _ in range(7000):
     x,z=r.uniform(-46,27),r.uniform(-80,58); q=D(d,x,z)
-    if q>.35 and q<5 and D(go,x,z)<.05 and f(x*.35,z*.35)>.02: out['tuft'].append((x,gy(x,z)-.03,z,r.uniform(0,6.28),r.uniform(.8,1.5),r.uniform(.85,1.1)))
+    if q>.12 and q<5 and D(go,x,z)<.05 and f(x*.35,z*.35)>.02-.12*(q<1.2): out['tuft'].append((x,gy(x,z)-.03,z,r.uniform(0,6.28),r.uniform(.8,1.5),r.uniform(.85,1.1)))
     if q>1.0 and q<6 and D(go,x,z)<.05 and r.random()<.03: out['bush'].append((x,gy(x,z)-.03,z,r.uniform(0,6.28),r.uniform(.8,1.3),1.))
-    if len(out['tuft'])>520: break
+    if len(out['tuft'])>680: break
   # 地上的小东西：雪块沿着路边和坡脚，枯枝松果在树底下，兔子脚印在没人走的地方
   for _ in range(9000):
     x,z=r.uniform(-44,27),r.uniform(-80,56); q=D(d,x,z)
@@ -147,6 +148,11 @@ def scatter():
       e=np.exp(-abs(q-.35)/.8) if q>0 else .10
       if r.random()<e*.55 and q>.05: out['clod%d'%r.integers(2)].append((x,gy(x,z)+.002,z,r.uniform(0,6.28),r.uniform(.7,1.7),1.))
     if len(out['clod0'])+len(out['clod1'])>230: break
+  n=0
+  for _ in range(6000):
+    x,z=r.uniform(-34,24),r.uniform(-78,52); q=D(d,x,z)
+    if .1<q<2.2 and D(go,x,z)<.03 and f(x*.22+9,z*.22)>.28 and slope(x,z)<.6: s=r.choice([.16,.26,.42]); out['rock%d'%r.integers(5)].append((x,gy(x,z)-.02*s,z,r.uniform(0,6.28),s*r.uniform(.8,1.2),r.uniform(.9,1.1))); n+=1
+    if n>70: break
   for x,z,g in T:
     for _ in range(2):
       if r.random()<.5: a=r.uniform(0,6.28); k=r.uniform(.5,1.5); X,Z=x+np.sin(a)*k,z+np.cos(a)*k; D(go,X,Z)<.03 and out['litter'].append((X,gy(X,Z)+.004,Z,r.uniform(0,6.28),r.uniform(.8,1.3),1.))

@@ -25,7 +25,7 @@ const PN = 220;
 /** 走过的雪地上留下脚印；后来的压在先来的上面 */
 /** 画一只靴子印（前掌、后跟、中间收窄），软边；画在白底上，用“正片叠底”贴到雪面 */
 export function bootTex(c: CanvasRenderingContext2D, x: number, y: number, k: number, flip = 1) {
-  const sole = (dx: number, dy: number) => { c.beginPath(); c.ellipse(x + flip * 1.5 * k + dx, y - 21 * k + dy, 14 * k, 23 * k, flip * 0.10, 0, 7); c.ellipse(x - flip * 1 * k + dx, y + 27 * k + dy, 10.5 * k, 13 * k, 0, 0, 7); c.rect(x - 7.5 * k + dx, y - 4 * k + dy, 15 * k, 22 * k); c.fill(); };
+  const sole = (dx: number, dy: number) => { const X = (v: number) => x + flip * v * k + dx, Y = (v: number) => y + v * k + dy; c.beginPath(); c.moveTo(X(-2), Y(-45)); c.bezierCurveTo(X(12), Y(-46), X(17), Y(-26), X(14), Y(-12)); c.bezierCurveTo(X(11), Y(0), X(8), Y(8), X(10), Y(22)); c.bezierCurveTo(X(12), Y(36), X(5), Y(42), X(-1), Y(42)); c.bezierCurveTo(X(-10), Y(42), X(-12), Y(34), X(-10), Y(22)); c.bezierCurveTo(X(-8), Y(8), X(-13), Y(-2), X(-14), Y(-16)); c.bezierCurveTo(X(-15), Y(-34), X(-10), Y(-45), X(-2), Y(-45)); c.fill(); };
   c.save(); c.shadowColor = '#a9c2e2'; c.shadowBlur = 7 * k; c.fillStyle = '#b7cce8'; sole(0, 0); c.restore(); c.save(); c.shadowColor = '#8fadd6'; c.shadowBlur = 5 * k; c.fillStyle = '#9fbade'; c.globalAlpha = 0.55; sole(-2.2 * k, 1.5 * k); c.restore(); c.save(); c.shadowColor = '#dfeaf7'; c.shadowBlur = 5 * k; c.fillStyle = '#d3e1f2'; c.globalAlpha = 0.8; c.beginPath(); c.ellipse(x + flip * 1.5 * k + 5 * k, y - 23 * k, 6 * k, 16 * k, 0.1, 0, 7); c.fill(); c.restore();
 }
 export class Prints {

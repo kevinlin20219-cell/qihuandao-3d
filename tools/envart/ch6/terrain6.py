@@ -27,8 +27,8 @@ R=np.concatenate(ROAD); dd,ii=cKDTree(R[:,[0,2]]).query(np.stack([X.ravel(),Z.ra
 D=np.array(D); Y=np.array(Y); d=D.min(0); W=1/(D**2.6+.02); W=np.where(D<=1e-6,1e9,W); yb=(W*Y).sum(0)/W.sum(0); yb=np.where(d<=1e-6,Y[D.argmin(0),np.arange(X.shape[0])[:,None],np.arange(X.shape[1])[None]],yb)
 # ---- 外面的雪坡 ----
 n1=fbm(26,1,5); n2=fbm(9,2,4); n3=fbm(3.2,3,3); rg=fbm(34,4,5,.48,True,7.); wind=fbm(5.5,5,3,.5,False,1.2,1.,2.7)
-berm=ss(0,.95,d)*(.42+.20*n2+.10*n3)*(1-.55*ss(1.6,3.4,d)); road=ss(.6,2.2,D[-1])         # 路边一道圆圆的雪棱
-rise=np.maximum(0,d-3.1); hill=9.5*(1-np.exp(-rise*.052))*(1+.38*n1)+ss(4,26,d)*(3.0*rg+1.1*n2)+ss(3,9,d)*.34*wind+ss(16,60,d)*7*np.maximum(rg,0)**1.5
+dw=np.maximum(0,d+(.75*fbm(4.2,61,2)+.45*fbm(9,62,2))*ss(0,.9,d)); berm=ss(0,.95,dw)*(.42+.20*n2+.10*n3)*(1-.55*ss(1.6,3.4,dw)); road=ss(.6,2.2,D[-1])         # 路边一道圆圆的雪棱
+rise=np.maximum(0,dw-3.1); hill=9.5*(1-np.exp(-rise*.052))*(1+.38*n1)+ss(4,26,d)*(3.0*rg+1.1*n2)+ss(3,9,d)*.34*wind+ss(16,60,d)*7*np.maximum(rg,0)**1.5
 H=yb+berm+hill
 # 大石门两边的山肩：把云桥夹成一道山口
 ax=np.abs(X-.5); sh=ss(12.6,18.5,ax)*ss(-49,-60,Z)*ss(-101,-84,Z)*ss(60,30,ax); wall_=ss(13.0,15.2,ax+n3*.5)*ss(-55.5,-59.5,Z+n2*.9)*ss(-84,-77,Z); lee=np.where(X>0,1.,.36); H=H+(sh*(6.2+3.4*n1+2.6*rg)+wall_*(1.7+.7*n2))*lee
@@ -50,12 +50,12 @@ def poly(ps):
   b=np.full(X.shape,99.)
   for (a,c),(e,f) in zip(ps,ps[1:]): L=(e-a)**2+(f-c)**2; t=np.clip(((X-a)*(e-a)+(Z-c)*(f-c))/L,0,1); b=np.minimum(b,np.hypot(X-a-t*(e-a),Z-c-t*(f-c)))
   return b
-dt=np.min([poly(p) for p in TR],0)+.22*n3+.12*fbm(.9,41,2); trail=ss(.95,.35,dt); walk=ss(.5,0,d); H=H+walk*(.018+.012*n3+.010*n2)-walk*trail*.030+walk*np.exp(-((dt-1.18)/.22)**2)*.034*(1-ss(.35,.0,np.min([rect(RECTS[k]) for k in('court','ramp1','ramp2','bridge')],0))*0)
+dt=np.min([poly(p) for p in TR],0)+.22*n3+.12*fbm(.9,41,2); trail=ss(.95,.35,dt); walk=ss(.5,0,d); H=H+walk*(.018+.012*n3+.010*n2)-walk*trail*.036+walk*np.exp(-((dt-1.16)/.24)**2)*.040*(1-ss(.35,.0,np.min([rect(RECTS[k]) for k in('court','ramp1','ramp2','bridge')],0))*0)
 court=ss(.02,.0,rect(RECTS['court'])); H=np.where(court>.5,Y1-.10,H); yard=rect(RECTS['yard'])
 for q in STEPS: H=np.where((X>q[0]-.02)&(X<q[1]+.02)&(Z>q[2]-.02)&(Z<q[3]+.02),-.08,H)
 # 大圆坑：雪地真的陷下去（模型在上面盖一层坑壁）
-PIT=[(-13,34.5),(-10.7,31.5),(-8.3,28.5),(-6.15,25.75),(-4.,23.),(-2.,20.5),(0,18.)]
-for a_,c_ in PIT: H=H-.42*ss(1.16,.80,np.hypot(X-a_,Z-c_))*(H>-.12)
+PIT=[(-13,34.5),(-10.7,31.5),(-8.3,28.5),(-5.75,26.05),(-4.,23.),(-2.,20.5),(0,18.)]
+for a_,c_ in PIT: q_=np.hypot(X-a_,Z-c_)*(1+.05*n3); H=H-.42*ss(1.12,.80,q_)*(H>-.12)
 ex=ss(60,73,X+4*n2)+ss(-81,-93,X+4*n2)+ss(-137,-149,Z+3*n2); ex=np.clip(ex,0,1); H=H*(1-ex)+(-17+3*n3)*ex+ex*(1-ex)*3.*fbm(4,44,4)
 # 云桥：桥头前后，地面藏到桥板底下
 br=(np.abs(X)<2.75)&(Z>-57)&(Z<-25); H=np.where(br,np.minimum(H,Y2-.55),H)

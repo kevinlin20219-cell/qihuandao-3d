@@ -54,6 +54,24 @@ h=spec(6,60,1.2,seed=71)*.8+spec(60,255,.5,1,.1,72)*.45; ru=ss(.9,2.,spec(4,50,1
 Y,X=np.mgrid[0:N,0:N].astype(float); k=16; u=(X/N*k)%1; s=np.where(u<.5,u*2,2-u*2); ph=(Y/N*k*1.0+s*.55)%1; h=np.sin(np.pi*s)**.6*2.2+np.sin(np.pi*ph)**.7*3.2; layer(h,g3(.74+.26*n01(h)+.03*spec(60,250,.3,seed=81)),np.full((N,N),.95),.42)
 # 9 细腻表面
 h=spec(3,40,1.4,seed=91)*.9+spec(60,250,.6,seed=92)*.35; c=1+.03*spec(2,20,1.3,seed=93)+.02*spec(60,250,.4,seed=94); layer(h,g3(c),.78+.04*spec(5,60,1,seed=95),.4)
+# 10 松枝：中间一根枝，两边斜着长小枝，小枝上密密的针叶（v=.5 是枝的中线）
+def frond():
+  r=np.random.default_rng(77); M=N*2; W=M*3; c=np.full((M,W),.46,np.float32); h=np.zeros((M,W),np.float32); S=[]
+  for k in range(3):
+    if k==0: r0=[(s,(i+.5*(s>0)+r.normal()*.10)*M/9,r.uniform(50,62),r.uniform(.92,1.08),r.uniform(.85,1.12)) for s in(-1,1) for i in range(9)]
+    S+=[(s,x+k*M,a,l,b) for s,x,a,l,b in r0]
+  def nd(p,ang,l,b,z,w): q=(p[0]+math.cos(ang)*l,p[1]+math.sin(ang)*l); A=tuple(int(v*8) for v in p); B=tuple(int(v*8) for v in q); cv2.line(c,A,B,float(b),w,cv2.LINE_AA,3); cv2.line(h,A,B,float(z),w,cv2.LINE_AA,3)
+  import math; seeds=[r.normal(size=(2,90,3)) for _ in range(18)]
+  for j in r.permutation(len(S)//3).tolist():
+    for k in range(3):
+      s,x,a,l,b=S[j+k*18]; an=math.radians(a)*s; L_=M*.55*l/abs(math.sin(an))*.96; n=40
+      for i in range(n):
+        t=i/n; bend=an*(1-.16*t); p=(x+math.cos(bend)*L_*t,M/2+math.sin(bend)*L_*t); ln=M*.098*(1-.45*t)
+        for u in(0,1): e=seeds[j][u,i]; nd(p,bend+(1 if u else -1)*(.72+.16*e[0]),ln*(1+.18*e[1]),b*(.70+.34*t+.09*e[2]),2+3*t,8)
+      cv2.line(c,(int(x*8),M*4),(int((x+math.cos(an)*L_*.9)*8),int((M/2+math.sin(an)*L_*.9)*8)),.58,4,cv2.LINE_AA,3)
+  for i in range(300): x=i/300*W; e=np.random.default_rng(i%100).normal(size=3); nd((x,M/2+e[2]*4),(.55+.2*e[0])*(1 if i%2 else -1),M*.075,.84+.10*e[1],5.5,8)
+  f=lambda v:cv2.resize(v[:,M:2*M],(N,N),interpolation=cv2.INTER_AREA); return f(c),f(h)
+c,h=frond(); c=cv2.GaussianBlur(c,(0,0),.8); h=cv2.GaussianBlur(h,(0,0),1.); c=c/c.mean()*.98; layer(h*1.0,np.dstack([c*.98,c*1.02,c*.96]),np.full((N,N),.88),.50,np.clip(.35+h*.16,0,1))
 A=np.concatenate([a for a,_ in L]); B=np.concatenate([b for _,b in L]); to=lambda a:(np.clip(a,0,1)*255+.5).astype(np.uint8)
 # 三通道 webp 比带透明的小很多：粗糙度和高度另存一张（R=粗糙度 G=高度 B=凹缝）
 cv2.imwrite(OUT+'/alb.webp',to(A[...,2::-1]),[cv2.IMWRITE_WEBP_QUALITY,84]); cv2.imwrite(OUT+'/nrm.webp',to(np.dstack([B[...,0]*0+.5,B[...,1],B[...,0]])),[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(OUT+'/orh.webp',to(np.dstack([B[...,2],B[...,3],A[...,3]])),[cv2.IMWRITE_WEBP_QUALITY,82])

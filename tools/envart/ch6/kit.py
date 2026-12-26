@@ -9,7 +9,8 @@ def hexc(h):
   """0xRRGGBB → 线性颜色"""
   c=np.array([(h>>16)&255,(h>>8)&255,h&255],float)/255; return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 SNOW,ROCK,WOOD,PAINT,STONE,ICE,LEAF,IRON,WOOL,FINE=range(10)
-SCALE=[1.6,2.6,1.1,1.1,1.4,1.7,.9,.8,.42,1.2,1.,1.6]   # 一张贴图盖多少米
+NEEDLE=12   # 松枝：贴图第 10 层，其余当 LEAF 处理
+SCALE=[1.6,2.6,1.1,1.1,1.4,1.7,.9,.8,.42,1.2,1.,1.6,1.]   # 一张贴图盖多少米
 def rotm(rx=0,ry=0,rz=0,order='YXZ'):
   cx,sx,cy,sy,cz,sz=math.cos(rx),math.sin(rx),math.cos(ry),math.sin(ry),math.cos(rz),math.sin(rz)
   X=np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]]); Y=np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]]); Z=np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]]); M=dict(X=X,Y=Y,Z=Z); return M[order[0]]@M[order[1]]@M[order[2]]
