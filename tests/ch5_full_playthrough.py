@@ -61,12 +61,12 @@ async def main():
         await E("__T.step(40)"); ck("雾散了", await E("__T.P().look5.sight>100") and (await st())["stage"] == "gate"); await mark("三只风铃")
 
         # ---- 羊皮书和木门 ----
-        await E("__T.who('beibei')"); await E("__T.route([[-1,13.6],[0,11.6]])"); await E("__T.quiet()"); await E("__T.key('KeyE')"); s = await st(); ck("没读羊皮书，门推不开", "旧书" in say(s) and s["stage"] == "gate", s); await E("__T.walk(0,7,4)"); p = await E("__T.loc()"); ck("走不过木门", p[2] > 10, p); await E("__T.quiet()")
+        await E("__T.who('beibei')"); await E("__T.route([[-1,13.6],[0,11.6]])"); await E("__T.quiet()"); await E("__T.key('KeyE')"); s = await st(); ck("没读羊皮书，门推不开", "书架" in say(s) and s["stage"] == "gate", s); await E("__T.walk(0,7,4)"); p = await E("__T.loc()"); ck("走不过木门", p[2] > 10, p); await E("__T.quiet()")
         await E("__T.route([[1.5,13.8],[3.3,14.7]])"); await E("__T.key('KeyE')"); ck("别人看不懂英文，要换欧弟", not await E("__T.P().panelOpen") and "欧弟" in say(await st()), await st()); await E("__T.quiet()"); await E("__T.who('oudi')"); await E("__T.walk(3.3,14.7)"); await E("__T.key('KeyE')"); await asyncio.sleep(1); await shot("05_book"); r = [await E(f"__T.click('w{i}')") for i in (3, 3, 0)]; a = await E("__T.txt()"); ck("选错：告诉你这个词的意思，不扣东西", r == ["ok", "disabled:w3", "ok"] and "银色的" in a and await E("__T.P().s.words===0"), [r, a]); r = [await E(f"__T.click('w{i}')") for i in (5, 1)]; ck("补好两个洞", r == ["ok", "ok"] and await E("__T.P().s.words===2"), r); await E("__T.click('close')")
         await E("__qhdChapter('ch1')"); await E("__T.step(3)"); await E("__qhdChapter('ch5')"); await asyncio.sleep(3); await E("__T.step(4)"); s = await st(); ck("读到一半退出再进：补好的洞还在", s["stage"] == "gate" and await E("__T.P().s.words===2"), s); await E("__T.quiet()")
         await E("__T.who('oudi')"); await E("__T.walk(3.3,14.7)"); await E("__T.key('KeyE')"); r = [await E(f"__T.click('w{i}')") for i in (6, 4, 0, 6, 2)]; await shot("05_book2"); a = await E("__T.txt()"); r.append(await E("__T.click('go')")); ck("五个洞都补好，读出整封信的中文", all(x == "ok" for x in r) and "敲三下，安静地等" in a, [r, a]); await E("__T.quiet()")
         G = "__T.P().gate.n"; kn = "(()=>{__T.key('KeyE');__T.step(4)})()"
-        await E("__T.route([[1.5,13.8],[0,11.6]])"); await E(kn); await E(kn); await E("__T.step(40)"); ck("只敲两下：从头再敲", await E(G + "===0") and "2下" in say(await st()), await st()); await E("__T.quiet()")
+        await E("__T.route([[1.5,13.8],[0,11.6]])"); await E(kn); await E(kn); await E("__T.step(40)"); ck("只敲两下：从头再敲", await E(G + "===0") and "两下" in say(await st()), await st()); await E("__T.quiet()")
         for _ in range(4): await E(kn)
         ck("多敲一下：没有声音", await E(G + "===0") and "多敲" in say(await st()), await st()); await E("__T.quiet()")
         for _ in range(3): await E(kn)

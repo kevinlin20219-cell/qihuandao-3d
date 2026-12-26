@@ -184,6 +184,10 @@ for k in range(90):                                      # 树干顶上、几根
 for k in range(80):                                      # 树干正面最上头再压一层花，大枝伸进花里那一段也裹上
   a=r.random()*6.283; q_=r.uniform(1.25,2.0); put(bc,[np.cos(a)*q_,r.uniform(7.7,9.2),np.sin(a)*q_],r.uniform(.8,1.25),PUF[int(r.integers(3))],dome(np.array([np.cos(a)*q_,8.6,np.sin(a)*q_])),r.uniform(.40,.62),r.uniform(.1,.5),r.random()*.46)
 for P in LB:
+  for t in np.linspace(.16,.62,12):                     # 大枝从树干出来、往上拱的那一段正面也盖住，不从花缝里露一小截
+    c0=P[int(t*13)]; q_=np.hypot(c0[0],c0[2])
+    if c0[1]>8.6:
+      for j in range(5): d_=nz(np.array([c0[0],-1.2,c0[2]])/max(q_,.3)); p=c0+d_*r.uniform(.45,.75)+r.normal(0,1,3)*[.30,.20,.30]; put(bc,p,r.uniform(.8,1.2),PUF[int(r.integers(2))],dome(p),r.uniform(.42,.62),r.uniform(.1,.5),r.random()*.46)
   for t in np.linspace(.30,.80,9):
     c0=P[0]+(P[-1]-P[0])*0+P[int(t*13)]; q_=np.hypot(c0[0],c0[2])
     if 2.4<q_<7.4 and c0[1]<11:

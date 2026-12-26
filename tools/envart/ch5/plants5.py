@@ -59,7 +59,7 @@ def blade5(b,o,d,L,w,lean,segs,rnd,r,uv=(0,0),ao0=.32,ao1=1.,wind=1.,a1=None):
   I=[]; [I.extend([[2*j,2*j+1,2*j+3],[2*j,2*j+3,2*j+2]]) for j in range(segs)]; b.add(P,nz(np.array([d[0]*.35,1,d[2]*.35])),U,Cc,I); return P[-1]
 def gr5(seed,n,L,w,rad,segs=3):
   r=np.random.default_rng(seed); b=B()
-  for k in range(n): a=r.random()*6.283; q=rad*np.sqrt(r.random()); d=np.array([np.cos(a),0,np.sin(a)]); blade5(b,[np.cos(a*1.7+k)*q,-.05,np.sin(a*1.7+k)*q],d,L*r.uniform(.45,1.12),w*r.uniform(.7,1.25),r.uniform(.25,.95),segs,r.random(),r)
+  for k in range(n): a=r.random()*6.283; q=rad*np.sqrt(r.random()); d=np.array([np.cos(a),0,np.sin(a)]); blade5(b,[np.cos(a*1.7+k)*q,-.08,np.sin(a*1.7+k)*q],d,L*r.uniform(.45,1.12),w*r.uniform(.7,1.25),r.uniform(.25,.95),segs,r.random(),r)
   return b.out()
 def fl5(seed,cx,h,s,n):
   r=np.random.default_rng(seed); b=B()
@@ -70,16 +70,16 @@ def fl5(seed,cx,h,s,n):
   return b.out()
 def host5(seed,n=11):
   """玉簪：一丛圆圆的大叶子，中间绿、边上一圈浅色"""
-  r=np.random.default_rng(seed); b=B(); g0,g1=sw(27),sw(28); du=g1[0]-g0[0]
+  r=np.random.default_rng(seed); b=B(); g0,g1=sw(27),sw(28); ue=(g0[0]+g1[0])/2
   for k in range(n):
     a=k*2.4+r.uniform(-.2,.2); d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-d[2],0,d[0]]); inn=k/n; L=r.uniform(.34,.44)*(1.05-.35*inn); W=L*r.uniform(.56,.68); r0=.10+.16*(1-inn); up=.16+.26*inn; P=[];Nn=[];U=[];Cc=[]; rn=r.random()
-    base=d*r0*.5+[0,up*.55,0]; nu=3; nv=5; tlt=.25+.75*inn
+    base=d*r0*.5+[0,up*.55,0]; nu=5; nv=5; tlt=.25+.75*inn
     for i in range(nv):
       t=i/(nv-1); c=base+d*(r0*.5+L*t)+[0,up*.45+L*(tlt*t*.55-.62*t*t),0]; hw=W*.5*np.sin(np.pi*np.clip(t*.93+.05,0,1)**.72)
       for j in range(nu):
-        u=j/(nu-1)*2-1; P.append(c+s*hw*u+[0,.10*hw*abs(u)+.012*np.sin(t*9+k)*abs(u),0]); Nn.append(nz(d*(.1+.5*t)+s*u*-.22+[0,1,0])); U.append((g0[0]+du*(abs(u)*2.0),g0[1])); Cc.append([np.clip(.42+.42*inn+.22*t,0,1),.10+.3*t,rn,1])
+        u=j/(nu-1)*2-1; P.append(c+s*hw*u+[0,.10*hw*abs(u)+.012*np.sin(t*9+k)*abs(u),0]); Nn.append(nz(d*(.1+.5*t)+s*u*-.22+[0,1,0])); U.append((ue+(abs(u)-.72)*.011,g0[1]+(t-.5)*.011)); Cc.append([np.clip(.42+.42*inn+.22*t,0,1),.10+.3*t,rn,.95])
     I=[]; [I.extend([[i*nu+j,(i+1)*nu+j,i*nu+j+1],[i*nu+j+1,(i+1)*nu+j,(i+1)*nu+j+1]]) for i in range(nv-1) for j in range(nu-1)]; b.add(P,np.array(Nn),U,Cc,I)
-    st=[P[2]-0*d,base*.5+[0,.03,0],np.array([0,-.05,0])]; tube(b,[st[2],st[1],st[0]],[.012,.010,.007],3,(*g0,*g0),ao=[.4,.5,.6],wind=[0,.05,.1])
+    st=[P[2]-0*d,base*.5+[0,.03,0],np.array([0,-.05,0])]; tube(b,[st[2],st[1],st[0]],[.012,.010,.007],3,(*g0,*g0),ao=[.75,.85,.9],wind=[0,.05,.1])
   return b.out()
 def mush5(seed):
   """蘑菇：圆圆的红帽子、白点是圆的、脚下一圈褶"""

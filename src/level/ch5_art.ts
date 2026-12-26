@@ -69,7 +69,7 @@ export class Ch5Art {
     const any = (x: unknown) => x as Record<string, any>; for (const b of any(P.bells).g as { all: THREE.Group; swing: THREE.Group; lamp: THREE.MeshStandardMaterial }[]) { const l = b.all.children.find((o) => (o as THREE.Mesh).material === b.lamp)!; off(b.swing); put('furin', b.swing); const g = put('furinG', b.swing, this.glass ??= K.mat({ glass: true }), false); if (g) g.renderOrder = 9; const k = lit(WARM, b.lamp); this.lampAt.push({ x: b.all.position.x, z: b.all.position.z, f: () => b.lamp.emissiveIntensity * .5 }); hide(l); put('bpaper', l, k); }
     (any(P.gate).leaf as THREE.Group[]).forEach((g, i) => put(i ? 'gleafR' : 'gleafL', g));
     // 三根音管、青苔路、掉在地上的竹管
-    { const Q = any(P.pipes); ['leaf', 'moon', 'star'].forEach((id, i) => { const q = Q.pipe[id], k = lit(BAM, q.m, .6); q.g.children.forEach((c: THREE.Object3D) => { if (c !== q.lid) hide(c); }); put('pipe' + i, q.g, k); if (q.lid) { hide(q.lid); put('lidleaf', q.lid); } }); off(Q.moss); const m = K.mat(); m.glow.set(.35, .6, .12, .16); put('mossrow', Q.moss, m, false); put('pipeG', Q.ground); }
+    { const Q = any(P.pipes); ['leaf', 'moon', 'star'].forEach((id, i) => { const q = Q.pipe[id], k = lit(BAM, q.m, .6); q.g.children.forEach((c: THREE.Object3D) => { if (c !== q.lid) hide(c); }); { const p5 = put('pipe' + i, q.g, k); if (p5) p5.castShadow = false; } if (q.lid) { hide(q.lid); put('lidleaf', q.lid); } }); off(Q.moss); const m = K.mat(); m.glow.set(.35, .6, .12, .16); put('mossrow', Q.moss, m, false); put('pipeG', Q.ground); }
     // 石琴
     { const g = P.harp.g, M = any(P.harp).m as THREE.MeshStandardMaterial[]; put('hstand', g); M.forEach((m, i) => { const o = g.children.find((c) => (c as THREE.Mesh).material === m)!; const k = lit([m.emissive.r, m.emissive.g, m.emissive.b], m, .9); hide(o); put('hst' + i, o, k); }); }
     // 湖上的灯、镜子、镜片、树根桥、漂着的花瓣
@@ -116,7 +116,7 @@ export class Ch5Art {
   private thin(c: THREE.PerspectiveCamera) {
     const P = this.P, O = P.O; this.fru.setFromProjectionMatrix(this.m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (x: number, y: number, z: number, r: number, near: number) => { this.sph.center.set(x, y, z); this.sph.radius = r; return Math.hypot(c.position.x - x, c.position.z - z) < near || this.fru.intersectsSphere(this.sph); };
     for (const a of Object.values(P.g.actors)) if (a.model) a.model.visible = see(a.pos.x, a.pos.y + .7, a.pos.z, 2.4, 6);
-    for (const x of this.furs) { const s = x.b.size, v = see(O.x + x.b.at[0], .6 * s, O.z + x.b.at[1], 2.2 * s, 5 * s) && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < 84 * s; x.body.visible = x.ear.visible = x.hand.visible = v; }
+    for (const x of this.furs) { const s = x.b.size, v = see(O.x + x.b.at[0], .6 * s, O.z + x.b.at[1], 2.2 * s, 5 * s) && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < (c.position.y < 6 ? 58 : 100) * s; x.body.visible = x.ear.visible = x.hand.visible = v; }
     for (const s of this.tiny) { s.o.getWorldPosition(this.sph.center); s.o.layers.mask = this.sph.center.distanceTo(c.position) < 13 ? 1 : 0; }
     for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < s.r + 104; }
   }

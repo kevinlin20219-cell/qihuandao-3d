@@ -44,7 +44,7 @@ for x,z,s_,zo,t in SK:
   yw=R.random()*6.283; K=t.upper(); PD={(-20,1):0.,(19,1):np.pi,(-5,-17.5):.37}.get((x,z)); L5=json.load(open(OUT+'/limb.json'))[t]
   if PD is not None: yw=L5[0]+(int(L5[1]/2)+.5)*6.2832/L5[1]-PD                          # 挂竹管的树转一转：竹管正好在两根大枝中间，不夹在树杈里
   add('sk'+K,x,z,s_,yaw=yw,dy=-.05); add('skt'+K,x,z,s_,yaw=yw,dy=-.05)
-for t in('bigT','bigB','bigC'): add(t,0,-77,1.,yaw=0.)
+for t in('bigT','bigC'): add(t,0,-77,1.,yaw=0.)
 # ---- 树下：蕨、灌木、石头 ----
 ag2=[(q,.7) for q in('azal','azal_b','bushA','bushB')]
 scatter('fern',330,dry*ss(.4,1.4,dw)*ss(16,3,dw)*(1+1.4*(ZZ>9)*(ZZ<35)),.7,1.35,.8,against=ag2); scatter('bushA',90,dry*ss(1.6,3,dw)*ss(18,5,dw),.7,1.7,1.7,against=ag2); scatter('bushB',60,dry*ss(1.2,2.6,dw)*ss(12,4,dw),.7,1.5,1.9,against=ag2); scatter('azal',46,dry*ss(1.6,3,dw)*ss(10,3,dw),.8,1.3,2.0,against=ag2)
