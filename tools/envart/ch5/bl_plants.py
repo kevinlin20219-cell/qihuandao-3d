@@ -79,14 +79,14 @@ KIND=dict(                                                # 花瓣根、尖；�
   somei=dict(pet=('#f0a6bd','#fdeef3'),r=.047,n=(4,7),leaf=('#a9b765','#c9c77a'),lk=.0,kind='five'),
   yama=dict(pet=('#f6c9d4','#fffafa'),r=.043,n=(3,5),leaf=('#b0603f','#d99a66'),lk=.62,kind='five'),
   yae=dict(pet=('#ec86a8','#fdd3e0'),r=.066,n=(4,6),leaf=('#8f7a3c','#b9a04c'),lk=.30,kind='yae'),
-  shida=dict(pet=('#eda3b9','#fddbe5'),r=.037,n=(3,5),leaf=('#a9b765','#c9c77a'),lk=.0,kind='five'))
+  shida=dict(pet=('#eda3b9','#fddbe5'),r=.041,n=(5,8),leaf=('#a9b765','#c9c77a'),lk=.0,kind='five'))
 def cell(name,K,shape,seed,open_=True):
   t0=time.time(); s=reset(); k=KIND[K]; r=np.random.default_rng(seed); rb=np.random.default_rng(seed+99)
   mp=mat('pet',k['pet'][0],k['pet'][1],.30,.6,.045); cen=mat('cen','#b7485f','#d8788a',.1); fil=mat('fil','#f7c9d4','#fdf2f2',.2); ant=mat('ant','#e9b23c','#ffe08a',.0); tw=mat('tw','#4d372e' if open_ else '#7a5a4c','#6a4c40' if open_ else '#9a7666',.0,.8,.08); lf=mat('lf',k['leaf'][0],k['leaf'][1],.35,.4,.10,.06); stm=mat('stm','#93a055','#a8b064',.2); bp=mat('bp','#ea94ae','#f9cdd9',.2,.6,.06); cx=mat('cx','#a5605a','#9a8a50',.1)
   FL=[blossom(np.random.default_rng(i+5),k['kind'],[mp,cen,fil,ant]) for i in range(7)]; BD=[budm(np.random.default_rng(i),[bp,cx]) for i in range(3)]; LF=[leafm(np.random.default_rng(i),[lf,tw],r.uniform(.28,.36),.35,r.uniform(.1,.4),.03) for i in range(4)]
   T=M(); nodes=[]                                         # 枝节：位置、往外的方向、是不是边上
   if shape=='strand':
-    n=11; ys=np.linspace(-.62,.62,40); f=lambda y:np.array([.035*math.sin((y+.5)*6.283),.02*math.cos((y+.5)*6.283),y]); T.tube([f(y) for y in ys],.0065 if open_ else .0085,0,6)
+    n=15; ys=np.linspace(-.62,.62,40); f=lambda y:np.array([.035*math.sin((y+.5)*6.283),.02*math.cos((y+.5)*6.283),y]); T.tube([f(y) for y in ys],.0065 if open_ else .0085,0,6)
     for q in(-1,0,1):
       rr=np.random.default_rng(seed)
       for i in range(n):

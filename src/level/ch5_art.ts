@@ -51,10 +51,15 @@ export class Ch5Art {
       // 2. 贴图：四张一组地传
       const T = new Set<THREE.Texture>(); S.traverse((o) => { const m = (o as THREE.Mesh).material; for (const k of Array.isArray(m) ? m : m ? [m] : []) for (const v of Object.values(k)) if ((v as THREE.Texture)?.isTexture && ((v as THREE.Texture).image || (v as THREE.CompressedTexture).mipmaps?.length)) T.add(v as THREE.Texture); });
       let n = 0; for (const t of T) { if (!(R.properties.get(t) as { __webglTexture?: unknown }).__webglTexture) { R.initTexture(t); if (++n % 4 === 0) { await next(); if (this.dead) return; } } }
-      // 3. 在一张很小的画布上把每样东西都画一次：网格上传、影子用的着色器也编好
-      const rt = this.own(new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: Q.composer?.readBuffer?.samples ?? 0 })), L: { o: THREE.Object3D; f: boolean; v: boolean; m: number }[] = []; for (const r of [P.root, ...Object.values(P.g.actors).map((a) => a.root)]) r.traverse((o) => { L.push({ o, f: o.frustumCulled, v: o.visible, m: o.layers.mask }); });
-      const parts = 6; for (let k = 0; k < parts; k++) { if (this.dead) return; for (const q of L) q.o.frustumCulled = true; const M = L.filter((q) => (q.o as THREE.Mesh).isMesh || (q.o as THREE.Sprite).isSprite); M.forEach((q, i) => { q.o.frustumCulled = i % parts !== k; q.o.layers.mask = i % parts === k ? 1 : 0; }); if (sun?.shadow) sun.shadow.needsUpdate = true; this.world!.group.visible = true; R.setRenderTarget(rt); R.render(S, cam); R.setRenderTarget(old); await next(); }
-      for (const q of L) { q.o.frustumCulled = q.f; q.o.visible = q.v; q.o.layers.mask = q.m; }
+      // 3. 在一张很小的画布上把每样东西都画一次：网格上传、影子用的着色器也编好。本来就藏着的零件（图层关掉的）不碰；不管成不成，最后一定还原，不然会有人缺胳膊少腿
+      const rt = this.own(new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: Q.composer?.readBuffer?.samples ?? 0 })), L: { o: THREE.Object3D; f: boolean; m: number }[] = [], parts = 6; for (const r of [P.root, ...Object.values(P.g.actors).map((a) => a.root)]) r.traverse((o) => { if (((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite) && o.layers.mask & 1) L.push({ o, f: o.frustumCulled, m: o.layers.mask }); });
+      const life = S.getObjectByName('life'), lv = life?.visible ?? false; // 第一章那群蝴蝶不归这一章管，画它会报错
+      const V: { o: THREE.Object3D; v: boolean; n: number }[] = []; P.root.traverse((o) => { V.push({ o, v: o.visible, n: (o as THREE.InstancedMesh).count ?? -1 }); }); // 现在还没轮到出场的（光带、还没入镜的树）也一起备好
+      for (let k = 0; k < parts; k++) {
+        try { if (life) life.visible = false; for (const q of V) { q.o.visible = true; if (q.n === 0) (q.o as THREE.InstancedMesh).count = 1; } L.forEach((q, i) => { q.o.frustumCulled = i % parts !== k; q.o.layers.mask = i % parts === k ? 1 : 0; }); if (sun?.shadow) sun.shadow.needsUpdate = true; R.setRenderTarget(rt); R.render(S, cam); } catch (e) { console.warn('第五章预热：有一样东西没备好', e); }
+        finally { for (const q of L) { q.o.frustumCulled = q.f; q.o.layers.mask = q.m; } for (const q of V) { q.o.visible = q.v; if (q.n === 0) (q.o as THREE.InstancedMesh).count = 0; } if (life) life.visible = lv; R.setRenderTarget(old); }
+        await next(); if (this.dead) return;
+      }
     } catch (e) { console.warn('第五章预热没做完，边玩边准备', e); R.setRenderTarget(old); }
     (window as any).__qhd.ch5warm = Math.round(performance.now() - t0);
   }

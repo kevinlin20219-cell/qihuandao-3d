@@ -196,7 +196,7 @@ def shidare(seed):
       for j in range(3): ST.append(p+np.array([-d[2],0,d[0]])*r.uniform(-.55,.55)+d*r.uniform(-.1,.35)+[0,-.05,0])
   C=np.array([0,4.6,0]); BL.append((np.array([.05,5.5,0]),.62)); fill(c,f,BL,r,PUF[:2],PUF[2],.55,2.4,5.2,.8,.86)
   for n_s,p in enumerate(ST):
-    lo=r.uniform(.95,2.5); L=p[1]-lo; wd=r.uniform(.44,.66); hs=wd*1.5; m=max(2,int(np.ceil(L/(hs*.86)))); ph=r.random()*6; out_=nz(np.array([p[0],0,p[2]])+1e-6)
+    lo=r.uniform(1.85,3.1); L=p[1]-lo; wd=r.uniform(.44,.66); hs=wd*1.5; m=max(2,int(np.ceil(L/(hs*.86)))); ph=r.random()*6; out_=nz(np.array([p[0],0,p[2]])+1e-6)
     for i in range(m):
       y=p[1]-hs*.45-i*L/m; tt=(p[1]-y)/max(L,.1); sw=np.sin(tt*2.4+ph)*.07; pos=[p[0]+sw+out_[0]*.18*tt,y,p[2]+sw*.6+out_[2]*.18*tt]; n_=nz(out_*.9+[0,.35,0]); ao=np.clip(.46+.22*tt+.12*r.random(),0,1); op=np.clip(.30+.62*tt,0,1); put(c,pos,wd*(1.05-.55*tt**1.3),STR[(i+n_s)%2],n_,ao,op,.62+.3*r.random())
       if n_s%2==0: put(f,pos,wd*1.5*(1.05-.55*tt**1.3),STR[(i+n_s)%2],n_,ao,op,.62+.3*r.random())
@@ -204,6 +204,10 @@ def shidare(seed):
 ML2={}; 
 for k,(sd_,kw) in {'A':(3,dict(limbs=4,lean=.5)),'B':(11,dict(limbs=5,lean=-.35,R=3.45,H=5.3)),'C':(24,dict(limbs=3,lean=.8,H=6.1,R=3.1))}.items(): t,c,f=tree(sd_,**kw); ML2['skt'+k]=t; ML2['sk'+k]=c; ML2['sk'+k+'F']=f
 for k,fn,sd_ in(('D',shidare,5),('E',yae,7),('F',yama,9),('G',old,13),('H',young,17)): t,c,f=fn(sd_); ML2['skt'+k]=t; ML2['sk'+k]=c; ML2['sk'+k+'F']=f
+from scipy.spatial import cKDTree as KD5
+for k in 'ABCDEFGH':                                     # 去掉孤零零飘在外面的花团
+  for q5 in('sk'+k,'sk'+k+'F'):
+    o5=ML2[q5]; c5=o5['p'][::4]; h5=o5['c'][::4,3]>.5; nb=np.array([len(x_) for x_ in KD5(c5).query_ball_point(c5,.85 if q5[-1]!='F' else 1.15)]); kp=h5|(nb>=(6 if q5[-1]!='F' else 3)); v5=np.repeat(kp,4); m5=np.cumsum(v5)-1; f5=o5['i'][v5[o5['i'][:,0]]]; ML2[q5]=dict(p=o5['p'][v5],n=o5['n'][v5],u=o5['u'][v5],c=o5['c'][v5],i=m5[f5]); print(q5,'去掉',int((~kp).sum()),'剩',int(kp.sum()))
 print({k:len(m['i']) for k,m in ML2.items()})
 json.dump({'a':LIMB[3],'b':LIMB[11],'c':LIMB[24]},open(OUT+'/limb.json','w'))
 # ---- 回声巨树：几股拧在一起的老树干（距离场），拱出去的大枝，一条条垂下来的花帘 ----
