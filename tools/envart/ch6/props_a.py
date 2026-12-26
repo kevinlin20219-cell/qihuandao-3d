@@ -12,7 +12,7 @@ def lantern(m,p,rng=None,post=None,hang=False,k=1.):
   x,y,z=p; ir=hexc(0x3c444b)
   if post:
     r=rng or rg(int(abs(x*7+z*13))); tube(m,[(x,y-.1,z),(x+.012,y+post*.5,z),(x,y+post,z)],[.062,.056,.05],hexc(DARK),WOOD,8,.4); box(m,(x+.17,y+post-.07,z),(.44,.055,.055),hexc(DARK),WOOD,bev=.012,snow=.8); tube(m,[(x+.02,y+post-.34,z),(x+.26,y+post-.10,z)],.018,hexc(DARK),WOOD,6); pillow(m,.46,.09,.055,c=(x+.17,y+post-.045,z),seed=int(x*10)%9,nu=7,nv=5,lip=.015); lathe(m,[(.10,0),(.085,.05),(.03,.085)],(1,1,1),SNOW,8,(x,y+post-.01,z)); mound(m,(x,y,z),.42,.16,int(abs(x*3+z))); x+=.33; y=y+post-.50
-  LAMPS.append((x,y+.17*k,z,1.*k)); h=.27*k; w=.095*k; box(m,(x,y+.02,z),(w*2.3,.03,w*2.3),ir,IRON,bev=.008); box(m,(x,y+h,z),(w*2.3,.025,w*2.3),ir,IRON,bev=.008); lathe(m,[(w*1.35,0),(w*.9,.05*k),(w*.25,.09*k),(w*.2,.12*k)],ir,IRON,4,(x,y+h+.01,z)); pillow(m,w*2.1,w*2.1,.035,c=(x,y+h+.055*k,z),nu=5,nv=5,lip=.004)
+  LAMPS.append((x,y+.17*k,z,1.*min(k,1.2))); h=.27*k; w=.095*k; box(m,(x,y+.02,z),(w*2.3,.03,w*2.3),ir,IRON,bev=.008); box(m,(x,y+h,z),(w*2.3,.025,w*2.3),ir,IRON,bev=.008); lathe(m,[(w*1.35,0),(w*.9,.05*k),(w*.25,.09*k),(w*.2,.12*k)],ir,IRON,4,(x,y+h+.01,z)); pillow(m,w*2.1,w*2.1,.035,c=(x,y+h+.055*k,z),nu=5,nv=5,lip=.004)
   for a in(-1,1):
     for b in(-1,1): box(m,(x+a*w,y+h/2+.01,z+b*w),(.016,h,.016),ir,IRON,bev=.003)
   lathe(m,[(w*.80,0),(w*.86,h*.5),(w*.78,h*.93)],warm*1.0,EMIT,8,(x,y+.03,z)); tube(m,[(x,y+h+.10*k,z),(x,y+h+.21*k,z)],.008,ir,IRON,5)
@@ -55,18 +55,18 @@ def blade(m,P,c,snow=0.):
   """细叶子：正反两面，隔开一点点"""
   P=np.asarray(P,float); n=nz(np.cross(P[1,0]-P[0,0],P[0,1]-P[0,0]))*.003; grid(m,P+n,c,FINE,None,snow,N=np.broadcast_to(n/.003,(P.shape[0]*2,3)),flip=False); grid(m,P-n,c*.8,FINE,None,0,N=np.broadcast_to(-n/.003,(P.shape[0]*2,3)),flip=True)
 # ---------- 雪松 ----------
-def spruce(seed,H,lod):
+def spruce(seed,H,lod,fat=1.):
   """一根根枝子绕着树干螺旋长上去（不是一层层的塔），枝上压雪，枝尖露绿"""
-  m=Mesh(); r=rg(seed); g0=hexc(0x2f6d5f); g1=hexc(0x5c9a72); nb=(66,34,19)[lod]; tr=.030*H+.03; nu,nv=((6,5),(4,3),(3,3))[lod]
+  m=Mesh(); r=rg(seed); g0=hexc(0x2f6d5f); g1=hexc(0x5c9a72); nb=(66,34,19)[lod]; tr=.030*H+.03; nu,nv=((6,7),(4,3),(3,3))[lod]
   tube(m,[(0,-.4,0),(0,H*.35,0),(0,H*.95,0)],[tr*1.15,tr*.75,.02],hexc(0x5b4334),WOOD,(8,5,4)[lod],0,False)
-  if lod: lathe(m,[(H*.13,H*.13),(H*.115,H*.24),(H*.05,H*.68),(.01,H*.95)],g0*.62,LEAF,(6,5)[lod-1],(0,0,0),.12)
+  lathe(m,[(H*.03*fat,H*.13),(H*.092*fat,H*.20),(H*.082*fat,H*.32),(H*.040*fat,H*.68),(.01,H*.95)],g0*.40,LEAF,(9,6,5)[lod],(0,0,0),.45)
   for j in range(nb):
-    t=j/(nb-1); a=j*2.39996+r.normal()*.16; y0=H*(.125+.80*t**.94)+r.normal()*.012*H; L=H*(.262*(1-t)**.86+.040)*r.uniform(.80,1.16)*(1.10 if lod else 1); W=L*r.uniform(.58,.76)*(1.+.30*t)*(1.45 if lod==2 else 1.14 if lod else 1); dr=L*r.uniform(.30,.52)*(1-.45*t); up=L*.16*(1-t)
-    u=np.linspace(0,1,nu); v=np.linspace(-1,1,nv); A,B=np.meshgrid(u,v,indexing='ij'); prof=lambda A:np.sin(np.pi*np.clip(A*.80+.14,0,1))**.75; w=W/2*prof(A)*(1+.17*np.where((np.arange(nu)[:,None]+np.arange(nv)[None])%2,1,-1)*(np.abs(B)>.9)); cy=lambda A,B,w:up*np.sin(np.pi*A*.8)-dr*A**1.5+dr*.40*A**4-.32*np.abs(B)**1.8*w*.9
-    dv=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); T=lambda X_,Y_,S_:V(0,y0,0)+dv*X_[...,None]+V(0,1,0)*Y_[...,None]+sd*S_[...,None]; k=1+r.normal()*.10; c=(g0+(g1-g0)*(A**1.6)[...,None])*k*(.55+.45*A)[...,None]; y1=cy(A,B,w); sn=.22 if lod<2 else .80-.75*ss(.72,1.,A)
-    grid(m,T(A*L,y1,B*w),c,LEAF,np.stack([A*L,B*w],-1).reshape(-1,2)/SCALE[LEAF],sn); q=slice(None,None,max(1,(nv-1)//2)); grid(m,T(A*L*.985,y1-(.055*L+.03)*np.sin(np.pi*np.clip(A,0,1))*(1-np.abs(B))-.012,B*w*.97)[:,q],c[:,q]*.50,LEAF,None,0,flip=True)
+    t=j/(nb-1); a=j*2.39996+r.normal()*.16; y0=H*(.125+.80*t**.94)+r.normal()*.012*H; L=H*(.262*fat*(1-t)**.86+.040)*r.uniform(.74,1.20)*(1.10 if lod else 1); W=L*r.uniform(.70,.92)*(1.+.30*t)*(1.35 if lod==2 else 1.10 if lod else 1); dr=L*r.uniform(.42,.70)*(1-.45*t); up=L*.20*(1-t)
+    u=np.linspace(0,1,nu); v=np.linspace(-1,1,nv); A,B=np.meshgrid(u,v,indexing='ij'); prof=lambda A:np.sin(np.pi*np.clip(A*.80+.14,0,1))**.75; w=W/2*prof(A)*(1.12 if lod<2 else 1)*(1+(.10 if lod==0 else .17)*np.where((np.arange(nu)[:,None]+np.arange(nv)[None])%2,1,-1)*(np.abs(B)>.9)); cy=lambda A,B,w:up*np.sin(np.pi*A*.8)-dr*A**1.5+dr*.40*A**4-.32*np.abs(B)**1.8*w*.9
+    dv=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); T=lambda X_,Y_,S_:V(0,y0,0)+dv*X_[...,None]+V(0,1,0)*Y_[...,None]+sd*S_[...,None]; k=1+r.normal()*.10; c=(g0+(g1-g0)*(A**1.6)[...,None])*k*(.55+.45*A)[...,None]; y1=cy(A,B,w); sn=.30*np.clip(np.minimum((1-np.abs(B))*1.9,(1-A)*3.2),0,1) if lod<2 else .62-.60*ss(.55,.9,A)
+    grid(m,T(A*L,y1,B*w),c,LEAF,np.stack([A*L,B*w],-1).reshape(-1,2)/SCALE[LEAF],sn); q=slice(None,None,max(1,(nv-1)//2)); grid(m,T(A*L*.985,y1-(.055*L+.03)*np.sin(np.pi*np.clip(A,0,1))*(1-np.abs(B))-.012,B*w*.97)[:,q],c[:,q]*.50,LEAF,(np.stack([A*L,B*w],-1)/SCALE[LEAF])[:,q].reshape(-1,2),np.asarray(sn+0*A)[:,q] if lod<2 else 0,flip=True)
     if lod<2 and r.random()<.90:
-      n2=nu; u2=np.linspace(.08,.84,n2); v2=np.linspace(-1,1,(5,3)[lod]); A2,B2=np.meshgrid(u2,v2,indexing='ij'); w2=W/2*prof(A2)*r.uniform(.50,.72)*(1+.16*np.where((np.arange(n2)[:,None]+np.arange(len(v2))[None])%2,1,-1)); e=np.sin(np.pi*np.clip((A2-.08)/.76,0,1))**.5*np.clip(1-np.abs(B2)**2.6,0,1)**.5; th=(.120*L+.026)*r.uniform(.7,1.35); grid(m,T(A2*L,cy(A2,B2,w2)+th*e-.012,B2*w2),(1,1,1),SNOW,None,0)
+      n2=nu; u2=np.linspace(.08,.84,n2); v2=np.linspace(-1,1,(6,3)[lod]); A2,B2=np.meshgrid(u2,v2,indexing='ij'); w2=W/2*prof(A2)*r.uniform(.42,.64)*(1+.16*np.where((np.arange(n2)[:,None]+np.arange(len(v2))[None])%2,1,-1)); e=np.sin(np.pi*np.clip((A2-.08)/.76,0,1))**.5*np.clip(1-np.abs(B2)**2.6,0,1)**.5; th=(.120*L+.026)*r.uniform(.7,1.35); grid(m,T(A2*L,cy(A2,B2,w2)+th*e-.012,B2*w2),(1,1,1),SNOW,None,0)
   lathe(m,[(.030*H,0),(.024*H,.03*H),(.010*H,.062*H),(.002,.078*H)],(1,1,1),SNOW,(7,6,5)[lod],(0,H*.930,0)); return m
 def rowan(seed,H=3.1,birch=False):
   """花楸：光枝子，压着雪，一串串红果"""
@@ -97,7 +97,7 @@ def tuft(seed):
 def clods(seed):
   """雪面上滚落的小雪块"""
   m=Mesh(); r=rg(seed)
-  for i in range(8): a=r.uniform(0,6.28); d=r.uniform(.05,.85)**1.2; q=r.uniform(.022,.075)*(1.2-d*.5); lathe(m,[(q*.9,-q*.3),(q*1.05,q*.25),(q*.62,q*.75),(q*.05,q*.92)],(1,1,1),SNOW,6,(np.sin(a)*d,0,np.cos(a)*d),wob=.18,rng=r)
+  for i in range(6): a=r.uniform(0,6.28); d=r.uniform(.05,.9)**1.2; q=r.uniform(.02,.06)*(1.2-d*.5); lathe(m,[(q*2.0,-q*.25),(q*1.35,q*.10),(q*1.0,q*.42),(q*.5,q*.66),(q*.04,q*.72)],(1,1,1),SNOW,6,(np.sin(a)*d,0,np.cos(a)*d),wob=.18,rng=r)
   return m
 def litter(seed):
   """树底下的枯枝、松果、几根松针枝"""
@@ -114,6 +114,13 @@ def prints(seed):
     z=-1.6+i*.80; x=.22*math.sin(i*1.1+seed)
     for dx,dz,rx,rz in((-.055,-.10,.022,.050),(.055,-.09,.022,.050),(-.018,.055,.018,.022),(.020,.115,.018,.022)):
       th=np.arange(9)*2*np.pi/8; pr=[(.05,.006,.5),(.80,.007,.6),(1.15,.016,1.),(1.6,-.006,1.)]; P=np.stack([np.stack([x+dx+rx*k*np.sin(th),np.full(9,h),z+dz+rz*k*np.cos(th)],-1) for k,h,_ in pr]); C=np.stack([np.broadcast_to(blue if c<1 else np.ones(3),(9,3)) for *_,c in pr]); grid(m,P,C,SNOW,None,0,True)
+  return m
+def boots(seed):
+  """四个靴子印：一左一右踩过去"""
+  m=Mesh(); r=rg(seed); blue=hexc(0x93b2d2)
+  for i in range(3):
+    x=(.085 if i%2 else -.085)+r.normal()*.015; z=-.42+i*.42; th=np.arange(13)*2*np.pi/12; wx=.052*(1-.22*np.cos(th*1.)*0); pr=[(.05,.005,.55),(.86,.005,.62),(1.08,.011,.98),(1.45,.008,1.),(1.95,-.007,1.)]
+    P=np.stack([np.stack([x+(.050*(1+.16*np.cos(th)))*np.sin(th)*(k if k<1.2 else 1+(k-1)*1.1),np.full(13,h),z-.115*np.cos(th)*(k if k<1.2 else 1+(k-1)*.5)],-1) for k,h,_ in pr]); C=np.stack([np.broadcast_to(blue*.82 if c<.9 else np.ones(3)*c,(13,3)) for *_,c in pr]); grid(m,P,C,SNOW,None,0,True,flip=True)
   return m
 # ---------- 岩石 ----------
 ROCKS=[rock_mesh(s,(1,.72,.88),t,strata=q,cuts=c) for s,t,q,c in((11,420,.05,15),(12,420,.0,13),(13,420,.06,17),(14,620,.10,16),(15,620,.08,18))]
@@ -150,7 +157,7 @@ def cabin(m):
     icicles(m,T(s*(L/2+.03),-.02,-zl/2+.3),T(s*(L/2+.03),-.02,zl/2-.3),15,r,.10,.42)
   pillow(m,.9,zl-.18,.20,c=X(0,H+rise+.29,0),seed=9,nu=9,nv=26,lip=.06,droop=.10)
   # 烟囱
-  stonewall(m,V(*X(-1.0,H+.9,-.7)),.62,1.55,.62,r,None,(.30,.17),0x9a9184,.14,.6); box(m,X(-1.0,H+2.50,-.7),(.80,.12,.80),hexc(0x8d8b86),STONE,bev=.03,snow=.8); pillow(m,.80,.80,.13,c=X(-1.0,H+2.55,-.7),seed=5,nu=8,nv=8,lip=.03)
+  stonewall(m,V(*X(-1.0,H+.9,-.7)),.66,2.25,.66,r,None,(.30,.17),0x9a9184,.14,.35); box(m,X(-1.0,H+3.20,-.7),(.80,.12,.80),hexc(0x8d8b86),STONE,bev=.03,snow=.8); pillow(m,.80,.80,.13,c=X(-1.0,H+3.25,-.7),seed=5,nu=8,nv=8,lip=.03)
   # 南边山墙的大窗、阁楼小窗、花箱
   window(m,X(-.35,1.42,Dp/2-.055),S_,1.05,.86,r); window(m,X(0,2.95,Dp/2-.055),S_,.46,.46,r,.9); window(m,X(1.55,1.42,Dp/2-.055),S_,.55,.86,r,.95)
   box(m,X(-.35,.80,Dp/2+.10),(1.15,.17,.22),wh*.9,PAINT,bev=.02,snow=.4)
@@ -161,8 +168,8 @@ def cabin(m):
   for y in(.62,1.95): box(m,T(0,y,.095),(.03,.12,.86),hexc(0x2f5c57),PAINT,bev=.01)
   for a in(-1,1): box(m,T(a*.55,1.32,.06),(.10,2.02,.13),wh,PAINT,bev=.014)
   box(m,T(0,2.36,.06),(.12,.13,1.30),wh,PAINT,bev=.014,snow=.5); lathe(m,[(.012,-.05),(.03,0),(.012,.05)],hexc(0xd8a13c),IRON,8,T(.30,1.22,.12)); tube(m,[V(*T(0,1.72,.10))+V(.02,.13*np.cos(t),.13*np.sin(t)) for t in np.linspace(0,2*np.pi,15)],.035,hexc(0x3d7059),LEAF,6,.5,False); [lathe(m,[(.003,-.018),(.02,0),(.003,.018)],hexc(0xc92a1c),FINE,5,V(*T(0,1.72,.14))+V(.03,.13*np.cos(t),.13*np.sin(t))) for t in np.linspace(.3,6.3,7)]
-  R=rotm(0,0,-.30); box(m,T(0,2.64,.42),(1.05,.05,1.62),hexc(RAW),WOOD,R,bev=.012,grain=2); pillow(m,1.02,1.62,.17,R,T(0,2.685,.42),seed=17,nu=9,nv=13,lip=.045,droop=.05); icicles(m,T(-.75,2.46,.93),T(.75,2.46,.93),8,r,.08,.28)
-  for a in(-1,1): box(m,T(a*.70,2.28,.36),(.07,.78,.07),wh,PAINT,rotm(0,0,.85),bev=.012)
+  for a in(-1,1): box(m,T(a*.80,.98,.44),(.11,1.94,.11),wh,PAINT,bev=.02,snow=.2); mound(m,T(a*.80,-.01,.44),.26,.11,int(a)+4)
+  box(m,T(0,1.99,.44),(.12,.11,1.78),wh,PAINT,bev=.02)
   for i,(w,y,o) in enumerate(((1.25,.10,.62),(1.12,.22,.36))): box(m,T(0,y,o),(.42,.22,w),hexc(0x8d959b),STONE,bev=.035,jit=.012,rng=r,snow=.55)
   lantern(m,T(-.78,1.52,.20),k=1.15); box(m,T(-.78,1.93,.10),(.22,.03,.03),hexc(0x3c444b),IRON,bev=.006)
   # 放推理本的小木架
@@ -170,14 +177,14 @@ def cabin(m):
   # 柴堆：带个小棚顶
   for i in range(8):
     for j in range(5):
-      if r.random()<.96: q=X(W/2+.62+r.normal()*.02,.11+j*.185+r.normal()*.008,-2.0+i*.175+(j%2)*.085); a=r.uniform(.080,.098); log(m,V(*q)-V(.52,0,0),V(*q)+V(.52,0,0),a,r,[0x9a7350,0x8b6a4d,0xa98662][r.integers(3)],.1,True,8)
+      if r.random()<.96: q=X(W/2+.62+r.normal()*.03,.10+j*.158+r.normal()*.004,-2.0+i*.182+(j%2)*.091); a=r.uniform(.090,.100); log(m,V(*q)-V(.52,0,0),V(*q)+V(.52,0,0),a,r,[0x9a7350,0x8b6a4d,0xa98662][r.integers(3)],.1,True,8)
   for a in(-1,1): box(m,X(W/2+.62+a*.52,.62,-2.10),(.07,1.24,.07),hexc(DARK),WOOD,bev=.012); box(m,X(W/2+.62+a*.52,.62,-.58),(.07,1.24,.07),hexc(DARK),WOOD,bev=.012)
   box(m,X(W/2+.62,1.27,-1.34),(1.30,.05,1.72),hexc(RAW)*.9,WOOD,rotm(0,0,-.10),bev=.012); pillow(m,1.32,1.74,.17,rotm(0,0,-.10),X(W/2+.62,1.315,-1.34),seed=12,nu=11,nv=13,lip=.05,droop=.06); icicles(m,X(W/2+1.26,1.18,-2.1),X(W/2+1.26,1.18,-.6),7,r,.06,.20)
   # 墙根的雪
   drift(m,X(-W/2-.05,0,Dp/2),X(W/2-.2,0,Dp/2),.62,.34,1); drift(m,X(-W/2,0,-Dp/2-.1),X(-W/2,0,Dp/2+.1),.7,.46,2); drift(m,X(W/2,0,Dp/2+.05),X(W/2,0,1.55),.5,.26,4,6)
   # 门边靠着的雪铲、滑雪板
   tube(m,[X(W/2+.32,.02,1.62),X(W/2+.10,1.35,1.52)],.018,hexc(RAW),WOOD,6); box(m,X(W/2+.32,.14,1.62),(.05,.34,.30),hexc(0xb8432f),PAINT,rotm(0,0,.17),bev=.012)
-  for i in range(2): box(m,X(1.02+i*.13,1.02,Dp/2+.16),(.085,1.95,.022),hexc([0x3b6f96,0x3b6f96][i]),PAINT,rotm(-.08,0,.05-i*.02),bev=.008); 
+  for i in range(2): box(m,X(1.02+i*.13,.90,Dp/2+.16),(.085,1.95,.022),hexc([0x3b6f96,0x3b6f96][i]),PAINT,rotm(-.08,0,.05-i*.02),bev=.008); 
 def mill(m):
   """冻住的水车：木架、石座、上头来水的木槽、挂满冰"""
   x,z=8.5,43.; r=rg(3)
@@ -219,10 +226,10 @@ def railfence(m,x0,x1,z,y,r,h=.92,ry=None,end=True):
   for i in range(k):
     x=x0+(i+.5)*(x1-x0)/k; g=y if ry is None else ry(x); a=.50+r.normal()*.03; L=min(1.72,(h-.10)/math.sin(a)); cx=min(max(x,x0+.45),x1-.45); box(m,(cx,g+h*.47,z+r.normal()*.012),(L,.075,.04),hexc(RAW)*(.80+.3*r.random()),WOOD,rotm(0,0,a),bev=.013,jit=.006,rng=r,snow=.75)
     (i%2==0) and pillow(m,L*.8,.045,.035,rotm(0,0,a),(cx,g+h*.47+.045,z),seed=i%9,nu=9,nv=4,lip=.006)
-def gate_pal(x0,x1,h,seed,col=DARK):
+def gate_pal(x0,x1,h,seed,col=DARK,paint=None):
   """会沉下去的木栅门（原点在中间、门脚）：竖木桩、两道横梁、铁箍、中间一块圆盾木牌"""
   m=Mesh(); r=rg(seed); w=x1-x0; n=max(3,round(w/.30)); q=w/n
-  for i in range(n): x=-w/2+(i+.5)*q; H=h*(1+.10*math.cos(x/w*math.pi*1.0))+r.uniform(-.03,.03); log(m,(x,-.05,0),(x,H,0),q*.40,r,RAW,.3,False,8); lathe(m,[(q*.40,0),(q*.24,.10),(.01,.17)],hexc(RAW)*.9,WOOD,8,(x,H,0)); lathe(m,[(q*.31,.055),(q*.19,.13),(.01,.185)],(1,1,1),SNOW,7,(x,H,0))
+  for i in range(n): x=-w/2+(i+.5)*q; H=h*(1+.10*math.cos(x/w*math.pi*1.0))+r.uniform(-.03,.03); log(m,(x,-.05,0),(x,H,0),q*.40,r,paint or RAW,.3,False,8); lathe(m,[(q*.40,0),(q*.24,.10),(.01,.17)],hexc(paint or RAW)*.9 if not paint or i%2 else wh*.95,WOOD,8,(x,H,0)); lathe(m,[(q*.31,.055),(q*.19,.13),(.01,.185)],(1,1,1),SNOW,7,(x,H,0))
   for y in(.34,h-.32): box(m,(0,y,.13),(w-.06,.14,.10),hexc(col)*1.2,WOOD,bev=.02,snow=.6); pillow(m,w-.14,.09,.05,c=(0,y+.07,.135),seed=seed,nu=int(w/.2)+4,nv=5,lip=.012); [lathe(m,[(.028,0),(.02,.018),(.004,.022)],hexc(0x59646c),IRON,6,(0,0,0)) if 0 else None for _ in range(0)]
   return m
 # ---------- 雪原 ----------
@@ -237,7 +244,7 @@ def pipe_burst(m):
     for s in(-1,1): u=np.linspace(0,1,5); L=r.uniform(.22,.34); wd=.085*(1-u*.75)+.012; c=np.stack([s*(.31-.20*u-.02*u**3),.235+L*u**1.6,0*u],-1); B=np.stack([np.stack([c[:,0],c[:,1],c[:,2]+q*wd*(.235+L*u**1.6)/.235*.9],-1) for q in(-1,0,1)],1); B[:,1,1]+=.012; Rr=rotm(a,0,0); Pp=B@Rr.T+V(x,.3,z); grid(m,Pp,ir*1.05,IRON,None,.3,flip=s>0); grid(m,Pp*1.0+(-(B@Rr.T)*V(0,1,1)*.045),ir*.55,IRON,None,0,flip=s<0)
   for i in range(16): a=r.uniform(0,6.28); t=r.uniform(.3,1); d=nz(V(r.normal()*.55,np.sin(a),np.cos(a))); L=r.uniform(.14,.34)*(1.2 if d[1]>0 else .7); Q=frame(d); N=Mesh(); lathe(N,[(.055,0),(.062,L*.55),(.004,L)],hexc(0xc6e6f7)*r.uniform(.9,1.08),ICE,6,wob=.10,rng=r); m.join(N,np.stack([Q[:,0],Q[:,2],-Q[:,1]],1),V(x,.3,z)+d*.10)
   mound(m,(x,-.02,z+.1),.95,.10,3,16)
-def jars_table(m): table(m,(3.4,0,30.6),1.95,.84,.76,rg(6)); mound(m,(2.6,0,30.95),.4,.10,2); mound(m,(4.25,0,30.3),.34,.09,3)
+def jars_table(m): table(m,(3.4,0,30.6),1.95,.84,.76,rg(6)); mound(m,(2.56,0,30.92),.30,.09,2); mound(m,(4.245,0,30.28),.26,.08,3)
 def waterhouse(m):
   """石水房：大块石头砌的矮房，三扇小窗的石框，屋顶边一圈石檐和积雪，侧面石阶"""
   x,z=10.,22.; S=3.2; H=1.5; r=rg(7); b=S/2
@@ -255,7 +262,7 @@ def waterhouse(m):
   for a,c,e,f,h in STEPS:
     n=2 if f-e<1 else 3
     for k in range(n): w=(c-a)/n; q=(a+(k+.5)*w,h-.09,(e+f)/2); box(m,q,(w-.014,.18,f-e+.03),hexc(0x98a1a9)*(1+r.normal()*.07),STONE,bev=.03,jit=.006,rng=r,snow=.35)
-    stonewall(m,V((a+c)/2,-.05,(e+f)/2),c-a-.05,h-.10,f-e-.02,r,None,(.4,.2),0x7f8992,.1,.2) if h>.35 else None
+    stonewall(m,V((a+c)/2,-.10,(e+f)/2),c-a-.05,h-.06,f-e-.02,r,None,(.4,.2),0x7f8992,.1,.2)
   drift(m,(x-b,0,z+b),(x+b+.1,0,z+b),.45,.20,21); drift(m,(x+b,0,z+b+.1),(x+b,0,z-b),.5,.26,22); mound(m,(x+b+.1,-.02,z+b+.1),.6,.3,5)
   # 房子后面来水的木槽
   trough(m,[(x+.6,1.95,z-1.2),(x+3.4,2.9,z-6.4)],r,legs=[.45],ground=.4,ice=True)
@@ -270,7 +277,7 @@ def mould_table(m):
 def shed(m):
   a,b=-10.5,20.4; r=rg(9); R=rotm(.16,0,0)
   for p,q in((-1.7,-1.2),(1.7,-1.2),(-1.7,1.2),(1.7,1.2)): y=2.45-.16*q-.1; log(m,(a+p,-.1,b+q),(a+p,y,b+q),.095,r,DARK,.2,False,9); mound(m,(a+p,0,b+q),.34,.14,int(p*3+q*5)+20)
-  planks(m,(a,0.02,b-1.26),3.42,2.35,r,None,.21,.05,RED,snow=.2); planks(m,(a-1.76,.02,b-.55),1.35,2.2,r,rotm(0,-math.pi/2,0),.21,.05,RED,snow=.2)
+  box(m,(a,1.18,b-1.30),(3.36,2.30,.03),hexc(RED)*.55,PAINT,bev=.004); box(m,(a-1.80,1.10,b-.55),(.03,2.15,1.33),hexc(RED)*.55,PAINT,bev=.004); planks(m,(a,0.02,b-1.26),3.42,2.35,r,None,.21,.05,RED,snow=.2); planks(m,(a-1.76,.02,b-.55),1.35,2.2,r,rotm(0,-math.pi/2,0),.21,.05,RED,snow=.2)
   for q in(-1.2,1.2): log(m,(a-1.95,2.34-.16*q,b+q),(a+1.95,2.34-.16*q,b+q),.085,r,DARK,.3,True,9)
   for i in range(16): box(m,(a-2.1+(i+.5)*4.2/16,2.46,b),(.255,.05,3.35),hexc(RED)*(1+r.normal()*.07),PAINT,R,bev=.012,grain=2)
   box(m,(a,2.46-.16*1.68,b+1.68),(4.24,.14,.05),wh,PAINT,R,bev=.014); [box(m,(a+s*2.12,2.46,b),(.05,.14,3.36),wh,PAINT,R,bev=.014) for s in(-1,1)]
@@ -285,7 +292,7 @@ def shed(m):
   for i in range(3):
     for s in(-1,1): box(m,(A+s*.62,.85,B-.27+i*.27),(.085,.19,.095),hexc(DARK),WOOD,bev=.014)
   for i in range(7): add_org(m,ROCKS[i%3],hexc(0x7e8891),ROCK,.2,rotm(0,i,0),(A+.80+r.normal()*.07,.80+.045*(i%2),B-.1+r.normal()*.13),.062)
-  mound(m,(A-.9,0,B+.4),.36,.1,6); mound(m,(A+.95,0,B-.35),.34,.09,7)
+  mound(m,(A-.895,0,B+.37),.30,.09,6); mound(m,(A+.895,0,B-.37),.28,.08,7)
   # 水桶
   X,Z=-10.2,22.4; n=16
   for i in range(n): t=i*2*np.pi/n; R2=rotm(0,t,0)@rotm(.105,0,0); box(m,V(X,.385,Z)+rotm(0,t,0)@V(0,0,.455),(.186,.78,.045),hexc(RAW)*(1+r.normal()*.08),WOOD,R2,bev=.012,snow=.3)

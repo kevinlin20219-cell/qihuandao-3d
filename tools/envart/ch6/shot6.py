@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 PORT=int(os.environ.get('SPORT','9346')); URLF='/tmp/shot6_url' if PORT==9346 else f'/tmp/shot6_url_{PORT}'
 FL=["--headless=new","--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--mute-audio","--autoplay-policy=no-user-gesture-required",f"--remote-debugging-port={PORT}",f"--user-data-dir=/tmp/shot6_prof_{PORT}","--js-flags=--expose-gc","--hide-scrollbars"]
 async def conn(pw):
-  b=await pw.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}",timeout=600000); pg=b.contexts[0].pages[0]; pg.set_default_timeout(900000); return b,pg
+  b=await pw.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}",timeout=600000); pg=b.contexts[0].pages[0]; pg.set_default_timeout(900000); w,h=(open(URLF+'.wh').read().split() if os.path.exists(URLF+'.wh') else (1280,800)); await pg.set_viewport_size({'width':int(w),'height':int(h)}); await asyncio.sleep(.6); return b,pg   # 每次重连都要重设窗口大小，不然会退回浏览器自己的高度
 SAVE=os.environ.get("SAVE","")
 async def load(pg,url):
   t=time.time(); errs=[]; pg.on("pageerror",lambda e: errs.append(str(e)[:300])); pg.on("console",lambda m: errs.append(m.text[:300]) if m.type=="error" else None)
@@ -29,6 +29,7 @@ async def main():
     async with async_playwright() as pw: exe=pw.chromium.executable_path
     subprocess.run(["pkill","-f",f"remote-debugging-port={PORT}"]); time.sleep(1)
     subprocess.Popen([exe]+FL+[f"--window-size={w},{h}","about:blank"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); time.sleep(4)
+  if cmd=='start': open(URLF+'.wh','w').write(f'{w} {h}')
   async with async_playwright() as pw:
     if cmd=="stop": subprocess.run(["pkill","-f",f"remote-debugging-port={PORT}"]); return
     b,pg=await conn(pw)
@@ -44,7 +45,7 @@ async def main():
         t=time.time(); await cam(pg,c)
         if cmd=="shots":
           os.makedirs(sys.argv[3],exist_ok=True)
-          d=await pg.evaluate("()=>{__qhdStep(); return __qhd.renderer.domElement.toDataURL('image/jpeg',0.92)}"); open(f"{sys.argv[3]}/{c['n']}.jpg","wb").write(base64.b64decode(d.split(",")[1]))
+          d=await pg.evaluate("()=>{__qhdStep(); return __qhd.renderer.domElement.toDataURL('image/jpeg',0.95)}"); open(f"{sys.argv[3]}/{c['n']}.jpg","wb").write(base64.b64decode(d.split(",")[1]))
         if cmd=="shots": print(c["n"],await pg.evaluate("__qhd.frameStats"),"%.1fs"%(time.time()-t),flush=True); continue
         r=await pg.evaluate("""()=>{const R=__qhd.renderer,i=R.info; const ar=i.autoReset; i.autoReset=false; i.reset(); const gl=R.getContext(); const px=new Uint8Array(4); __qhdStep(); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); const ts=[]; for(let k=0;k<3;k++){const t=performance.now(); __qhdStep(); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px); ts.push(performance.now()-t);} const o={calls:Math.round(i.render.calls/4),tris:Math.round(i.render.triangles/4),tex:i.memory.textures,geo:i.memory.geometries,prog:i.programs.length,ms:Math.round(Math.min(...ts))}; i.autoReset=ar; return o}""")
         print(c["n"],r,"%.1fs"%(time.time()-t),flush=True)

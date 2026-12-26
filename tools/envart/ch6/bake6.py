@@ -52,6 +52,8 @@ for k in OB:
 G.hide_render=False; NG.hide_render=True
 def pb(k,direct=False):
   if k=='ground': return bake(OB[k],direct)
+  if direct:      # 灯光变化快：在顶点原处取样（只往里挪一点点），砖和砖之间才连得上
+    m=S.get(k) or M[k]; P_,N_,*_=m.arrays(); o=probes(P_*.86+m.probe()*.14+V(*HOMES.get(k,(0,0,0))),nz(N_),'l_'+k); v=pbake(o,True); bpy.data.objects.remove(o); return v
   PR[k].hide_render=False; v=pbake(PR[k],direct); PR[k].hide_render=True; return v
 for k in OB: sky[k]=pb(k); say('天光',k,round(float(sky[k].mean()),3))
 NG.hide_render=False; G.hide_render=True; sky['near']=bake(NG); say('天光 near',round(float(sky['near'].mean()),3))

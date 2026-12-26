@@ -4,8 +4,8 @@ import * as THREE from 'three';
 export type Sky = 'day' | 'gold' | 'storm' | 'dusk' | 'night';
 interface Tone { sky: number; fog: [number, number]; sun: number; sunK: number; hi: number; lo: number; hemi: number; ex: number; aurora: number }
 const T: Record<Sky, Tone> = {
-  day: { sky: 0xaed3ee, fog: [60, 240], sun: 0xfff3e2, sunK: 2.5, hi: 0xe8f2ff, lo: 0xb7c6d8, hemi: 1.15, ex: 0.98, aurora: 0 },
-  gold: { sky: 0xd9d3cf, fog: [55, 220], sun: 0xffdca6, sunK: 2.6, hi: 0xf4ecec, lo: 0xb9bfd2, hemi: 1.05, ex: 0.98, aurora: 0 },
+  day: { sky: 0xaed3ee, fog: [60, 240], sun: 0xfff3e2, sunK: 2.5, hi: 0xe8f2ff, lo: 0xb7c6d8, hemi: 1.15, ex: 0.92, aurora: 0 },
+  gold: { sky: 0xd9d3cf, fog: [55, 220], sun: 0xffdca6, sunK: 2.6, hi: 0xf4ecec, lo: 0xb9bfd2, hemi: 1.05, ex: 0.94, aurora: 0 },
   storm: { sky: 0x9fb0c2, fog: [7, 46], sun: 0xdfe8f4, sunK: 1.0, hi: 0xdbe6f2, lo: 0x9dadc0, hemi: 1.2, ex: 0.92, aurora: 0 },
   dusk: { sky: 0xd9b7c9, fog: [50, 210], sun: 0xffc3a6, sunK: 2.0, hi: 0xe9dcf0, lo: 0xa9a7c8, hemi: 1.1, ex: 0.98, aurora: 0 },
   night: { sky: 0x1d3358, fog: [45, 230], sun: 0xbcd4ff, sunK: 1.15, hi: 0x8fb0dc, lo: 0x54709a, hemi: 1.15, ex: 1.12, aurora: 1 },

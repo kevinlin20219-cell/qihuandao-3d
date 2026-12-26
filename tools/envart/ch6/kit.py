@@ -176,5 +176,9 @@ def snowcap(m,g,t=.12,lo=.42,R=None,tr=(0,0,0),k=1.,seed=0,col=(1,1,1),keep=.55)
   if R is not None: P=P@R.T; N=N@R.T
   w=ss(lo,lo+.35,N[:,1]+.10*noise3(seed,3)(P*2.4)); use=(w[F]>.22).all(1); 
   if use.sum()<6: return m
-  F=F[use]; u,i=np.unique(F,return_inverse=True); F=i.reshape(-1,3); q=P[u]; n=nz(N[u]*V(.6,1,.6)); a=w[u]; q=q+n*(t*np.clip((a-.22)/.78,0,1)**.55-.014)[:,None]; fn=np.cross(q[F[:,1]]-q[F[:,0]],q[F[:,2]]-q[F[:,0]]); NN=np.zeros_like(q); [np.add.at(NN,F[:,j],fn) for j in range(3)]; NN=nz(nz(NN)*.55+V(0,1,0)*.45*a[:,None]+N[u]*.2)
+  # 只留连成片的大块，零碎的小片不要
+  import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
+  f0=F[use]; g_=sp.coo_matrix((np.ones(len(f0)*2),(np.concatenate([f0[:,0],f0[:,1]]),np.concatenate([f0[:,1],f0[:,2]]))),shape=(len(P),len(P))); _,cc=connected_components(g_,False); cn=np.bincount(cc[f0[:,0]]); ok=cn[cc[F[:,0]].clip(0,len(cn)-1)]>=max(8,.22*cn.max()); use=use&ok
+  if use.sum()<6: return m
+  F=F[use]; u,i=np.unique(F,return_inverse=True); F=i.reshape(-1,3); q=P[u]; n=nz(N[u]*V(.6,1,.6)); a=w[u]; e=np.sort(np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1); ue,ec=np.unique(e,axis=0,return_counts=True); rim=np.zeros(len(q),bool); rim[ue[ec==1].ravel()]=True; a=np.where(rim,.22,a); q=q+n*(t*np.clip((a-.22)/.78,0,1)**.55-np.where(rim,.022,.010))[:,None]; fn=np.cross(q[F[:,1]]-q[F[:,0]],q[F[:,2]]-q[F[:,0]]); NN=np.zeros_like(q); [np.add.at(NN,F[:,j],fn) for j in range(3)]; NN=nz(nz(NN)*.55+V(0,1,0)*.45*a[:,None]+N[u]*.2)
   q=q+V(*tr); return m.add(q,NN,q[:,[0,2]]/SCALE[SNOW],F,col,SNOW)

@@ -56,7 +56,7 @@
    0.9,
    22.6
   ],
-  "pre": "p.row([7.9,26.6],'paipai')",
+  "pre": "p.row([8.4,24.9],'paipai')",
   "n_steps": 4
  },
  {
@@ -71,7 +71,7 @@
    1.1,
    21.4
   ],
-  "pre": "p.look6.set('gold',true);p.art.snap();p.look6.update(0,true);p.row([-6.9,26.1],'tangtuan')",
+  "pre": "p.look6.set('gold',true);p.art.snap();p.look6.update(0,true);p.row([-8.6,26.0],'tangtuan')",
   "n_steps": 4
  },
  {
@@ -131,7 +131,7 @@
    3.9,
    -38
   ],
-  "pre": "p.look6.set('storm',true);p.art.snap();p.look6.update(0,true);p.row([1.2,-30.5],'jiaxun')",
+  "pre": "p.look6.set('storm',true);p.art.snap();p.look6.update(0,true);p.row([0.95,-30.3],'jiaxun')",
   "n_steps": 4
  },
  {

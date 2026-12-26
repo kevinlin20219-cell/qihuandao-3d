@@ -8,24 +8,23 @@ def lamps_from(n,off=(0,0,0)):
   for i in range(n,len(props_a.LAMPS)): x,y,z,k=props_a.LAMPS[i]; props_a.LAMPS[i]=(x+off[0],y+off[1],z+off[2],k)
 # ---------- 雪地上的三种脚印（谜题要用，压痕必须看得清先后）----------
 def tracks(m):
-  PA,PB,n=(-13,34.5),(0,18),9; at=[(PA[0]+(PB[0]-PA[0])*i/(n-1),PA[1]+(PB[1]-PA[1])*i/(n-1)) for i in range(n)]; blue=hexc(0xb4d0e8); f=noise2(9)
+  PA,PB,n=(-13,34.5),(0,18),9; at=[(PA[0]+(PB[0]-PA[0])*i/(n-1),PA[1]+(PB[1]-PA[1])*i/(n-1)) for i in range(n)]; blue=hexc(0xd3e2f1); f=noise2(9)
   a,b=V(-15.4,0,25),V(3.6,0,34.3); d=nz(b-a); s=np.cross(V(0,1,0),d); L=np.linalg.norm(b-a); t=np.linspace(0,1,110)
   PT=[q for i,q in enumerate(at+[(-8.3,28.5),(-4.,23.)]) if not(i<9 and min(math.hypot(q[0]+8.3,q[1]-28.5),math.hypot(q[0]+4,q[1]-23))<.9)]; cl=(a+(b-a)*t[:,None])[:,[0,2]]; sink=np.zeros(110)
-  for q in PT: sink=np.maximum(sink,ss(1.05,.80,np.hypot(cl[:,0]-q[0],cl[:,1]-q[1])))      # 大圆坑踩断了雪橇印：坑里的那一截沉下去
+  for q in PT: sink=np.maximum(sink,ss(1.45,1.12,np.hypot(cl[:,0]-q[0],cl[:,1]-q[1])))      # 大圆坑踩断了雪橇印：坑里的那一截沉下去
   for o in(-.28,.28):
-    pr=[(-.17,-.012,1.),(-.115,.030,1.),(-.062,.042,1.),(-.045,.010,.55),(.045,.010,.55),(.062,.042,1.),(.115,.030,1.),(.17,-.012,1.)]
+    pr=[(-.20,-.012,1.),(-.12,.020,1.),(-.066,.026,1.),(-.040,.016,.55),(.040,.016,.55),(.066,.026,1.),(.12,.020,1.),(.20,-.012,1.)]
     P=np.stack([a+(b-a)*t[:,None]+s*(o+u)+V(0,1,0)*(h+.008*(h>.02)*f(t*L*2+u*9,t*0+o)[:]+0*t)[:,None]+V(0,1,0)*(np.array([gy(*q) for q in (a+(b-a)*t[:,None])[:,[0,2]]])-.14*sink)[:,None] for u,h,c in pr],1); C=np.stack([np.broadcast_to(np.ones(3) if c==1 else blue,(110,3)) for *_,c in pr],1); grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,flip=False)
   for i,(x,z) in enumerate(at+[(-8.3,28.5),(-4.,23.)]):
     if i<9 and min(math.hypot(x+8.3,z-28.5),math.hypot(x+4,z-23))<.9: continue
-    th=np.arange(33)*2*np.pi/32; w=1+.035*f(np.sin(th)*2+i,np.cos(th)*2); pr=[(.02,.030),(.36,.032),(.54,.040),(.62,.075),(.71,.135),(.80,.125),(.92,.06),(1.04,-.015)]; y=gy(x,z)
-    P=np.stack([np.stack([x+k*w*np.sin(th),y+h+(.018*f(np.sin(th)*3,np.cos(th)*3+i) if h>.05 else 0*th),z+k*w*np.cos(th)],-1) for k,h in pr]); P[:,-1]=P[:,0]; C=np.stack([np.broadcast_to(blue*k if k<1 else np.ones(3),(33,3)) for k in(.86,.88,.92,.97,1,1,1,1)]); grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,True,flip=False)
-    for k in range(4): a2=k*1.57+.5; g=P[4,int(a2/6.283*32)]; lathe(m,[(.10,-.02),(.07,.04),(.01,.06)],(1,1,1),SNOW,6,g+V(np.sin(a2)*.2,-.05,np.cos(a2)*.2))
+    th=np.arange(33)*2*np.pi/32; w=1+.035*f(np.sin(th)*2+i,np.cos(th)*2); pr=[(.02,-.045),(.40,-.043),(.58,-.036),(.67,-.004),(.75,.048),(.86,.062),(1.06,.034),(1.42,-.014)]; y=0.
+    P=np.stack([np.stack([x+k*w*np.sin(th),y+h+(.018*f(np.sin(th)*3,np.cos(th)*3+i) if h>.05 else 0*th),z+k*w*np.cos(th)],-1) for k,h in pr]); P[:,-1]=P[:,0]; C=np.stack([np.broadcast_to(blue*k if k<1 else np.ones(3),(33,3)) for k in(.95,.93,.88,.92,.98,1,1,1)]); grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,True,flip=False)
   a,b=V(6,0,26.6),V(-8,0,21.6); d=nz(b-a); s=np.cross(V(0,1,0),d); Q=frame(d)
-  H=[(a+(b-a)*i/21+s*(.13 if i%2 else -.13),.0) for i in range(22)]; H=[(p,.034 if math.hypot(p[0]+4,p[2]-23)<.62 else 0) for p,_ in H]+[(V(-4,0,23),.036)]
+  H=[(a+(b-a)*i/21+s*(.13 if i%2 else -.13),.0) for i in range(22)]; H=[(p,-.040 if math.hypot(p[0]+4,p[2]-23)<.60 else .004) for p,_ in H]+[(V(-4,0,23),-.038)]
   for p,h in H:
-    y=gy(p[0],p[2])+h
+    y=(0. if h<0 else gy(p[0],p[2]))+h
     for k in(-1,1):
-      th=np.arange(13)*2*np.pi/12; pr=[(.02,.004,.42),(.62,.004,.42),(.86,.020,.8),(1.25,.024,1),(1.75,-.008,1)]; P=np.stack([p+s*(k*.060)[None] if 0 else (p+s*k*.060)+np.outer(np.sin(th)*q*.043,s)+np.outer(np.cos(th)*q*.088,d)+V(0,y+hh,0) for q,hh,c in pr]); C=np.stack([np.broadcast_to(hexc(0x7d94ad) if c<.5 else np.ones(3)*(.85 if c<1 else 1),(13,3)) for *_,c in pr]); grid(m,P,C,SNOW,None,0,True,flip=True)
+      th=np.arange(13)*2*np.pi/12; pr=[(.02,.004,.42),(.62,.004,.42),(.86,.020,.8),(1.25,.024,1),(1.75,-.008,1)]; P=np.stack([p+s*(k*.060)[None] if 0 else (p+s*k*.060)+np.outer(np.sin(th)*q*.043,s)+np.outer(np.cos(th)*q*.088,d)+V(0,y+hh,0) for q,hh,c in pr]); C=np.stack([np.broadcast_to(hexc(0x9fb9d3) if c<.5 else np.ones(3)*(.85 if c<1 else 1),(13,3)) for *_,c in pr]); grid(m,P,C,SNOW,None,0,True,flip=True)
 def snowman(m,p,ry):
   M=Mesh(); lathe(M,[(.18,-.05),(.40,.05),(.46,.26),(.40,.48),(.24,.60)],(1,1,1),SNOW,18); lathe(M,[(.22,.52),(.31,.62),(.33,.78),(.27,.93),(.16,1.00)],(1,1,1),SNOW,16); lathe(M,[(.14,.95),(.215,1.05),(.23,1.17),(.17,1.31),(.01,1.36)],(1,1,1),SNOW,16)
   N=Mesh(); lathe(N,[(.034,0),(.022,.10),(.003,.22)],hexc(0xe0782a),FINE,7); M.join(N,rotm(math.pi/2,0,0),(0,1.14,.21)); [lathe(M,[(.003,-.022),(.022,0),(.003,.022)],hexc(0x23262a),FINE,7,q) for q in((-.075,1.21,.205),(.075,1.21,.205),(0,.84,.325),(0,.72,.335),(0,.34,.455))]
@@ -38,7 +37,7 @@ def bench(m,x,z,ry,r):
 def statics():
   S={}; r=rg(500)
   m=S['camp']=Mesh(); cabin(m); mill(m); snowman(m,(-2.6,0,46.9),.5) ; put(m,rowan(3),(-10.2,0,46.6)); put(m,rowan(8,3.4),(10.1,0,47.6),1.); put(m,rowan(12,3.0),(-9.9,0,38.0),2.); bench(m,4.3,48.7,math.pi+.25,r)
-  for x,z in((2.3,45.9),(-1.9,37.2),(1.9,37.2),(-10.6,43.6),(-10.6,47.4)): lantern(m,(x,gy(x,z),z),r,1.75,k=1.15)
+  for x,z in((6.3,47.6),(-1.9,37.2),(1.9,37.2),(-10.6,43.6),(-10.6,47.4)): lantern(m,(x,gy(x,z),z),r,1.75,k=1.15)
   for x,z,q in((-1.0,49.4,1),(6.6,49.3,2),(10.3,41.2,3),(-9.9,40.2,4),(9.9,37.0,5)): put(m,bush(q),(x,gy(x,z),z),q)
   for i,(x,z,q) in enumerate(((5.4,46.2,.34),(6.1,46.5,.22),(10.4,45.2,.5),(-10.3,36.9,.45),(10.2,36.9,.42))): g=ROCKS[i]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.10,.45,rotm(0,i,0),t,q,seed=i)
   m=S['snow']=Mesh(); pipe_burst(m); jars_table(m); waterhouse(m); mould_table(m); shed(m); tracks(m)
@@ -54,12 +53,7 @@ def statics():
   for i,(x,z,q) in enumerate(((-18.8,-17.9,.9),(-17.6,-18.7,.5),(18.8,-17.6,.85),(17.5,-18.8,.5),(-18.9,-1.5,.6),(18.7,-1.3,.6),(-7.6,-18.6,.55),(8.4,-18.4,.6),(9.4,-18.9,.35))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i)
   for i,(x,z) in enumerate(((-19,-12.4),(19,-13),(-11.6,-18.8),(12.8,-1.2),(-12.4,-1.4),(7.4,-1.4))): put(m,bush(40+i),(x,gy(x,z),z),i)
   m=S['bridge']=Mesh(); bridge(m)
-  # 谷口两边一根根岩柱：把云桥夹出来，也遮住平平的谷壁
-  q=rg(91)
-  for side,z0 in((1,-25.6),(-1,-56.4)):
-    for x in list(np.arange(-21,-4.2,2.5))+list(np.arange(4.6,24,2.6)):
-      k=q.uniform(1.15,1.9)*(1.15 if abs(x)>8 else .85); x=x+q.normal()*.5; z=z0-side*q.uniform(.6,1.9); y=gy(x,z0+side*1.4); g=ROCKS[3+q.integers(2)]; R=rotm(q.normal()*.06,q.uniform(0,6),q.normal()*.06); c=hexc([0x76818b,0x6d7780,0x828d96][q.integers(3)])
-      for j,(dy,f) in enumerate(((-.55,1.),(-2.6,1.22))): T=(x+q.normal()*.25,y+dy*1.05,z-side*j*.35); K=(k*f,k*1.25*f,k*.95*f); add_org(m,g,c*(1+q.normal()*.05),ROCK,.65,R,T,K); (j==0) and snowcap(m,g,.20,.48,R,T,K,seed=int(x)+40)
+  m=S['cliff']=Mesh(); cliffs(m)
   m=S['gate']=Mesh(); gatewall(m); locks(m); runestone(m,(10.5,Y2,-60.5),1.62,r)
   for x,z in((-3.6,-58.6),(3.6,-58.6),(-11.6,-66.5),(11.6,-67.5),(-11.4,-58.4)): post_stone(m,(x,gy(x,z)-.1,z),1.25,r)
   for i,(x,z,q) in enumerate(((-11.8,-73.4,.8),(-10.7,-74.0,.45),(11.9,-73.6,.75),(12.0,-58.6,.6),(-11.9,-70.,.42),(12.1,-64.2,.5))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i)
@@ -74,10 +68,10 @@ def foxhole(m):
   r=rg(77); x0,x1,z0,z1=13.9,16.1,-7.5,-5.7; cx=(x0+x1)/2; y=Y1; LOW=1.14
   for s,x in((-1,x0),(1,x1)): 
     for k in range(6): z=z0+(k+.5)*(z1-z0)/6; log(m,(x,y-.1,z),(x,y+LOW,z),.145,r,RAW,.1,False,9)
-    pillow(m,1.7,z1-z0+.2,.85,c=(x+s*.55,y-.10,(z0+z1)/2),seed=7+s,nu=12,nv=12,lip=.02,pw=2.2)
+    pillow(m,.85,z1-z0+.05,.70,c=(x+s*.30,y-.10,(z0+z1)/2-.05),seed=7+s,nu=10,nv=12,lip=.02,pw=2.4)
   for k in range(8): z=z0+(k+.5)*(z1-z0)/8; log(m,(x0-.32,y+LOW+.13,z),(x1+.32,y+LOW+.13,z),.125,r,DARK,.2,True,9)
-  pillow(m,x1-x0+.7,z1-z0+.12,.46,c=(cx,y+LOW+.22,(z0+z1)/2),seed=17,nu=18,nv=14,lip=.05,droop=.14,pw=2.6); icicles(m,(x0+.2,y+LOW+.04,z1+.08),(x1-.2,y+LOW+.04,z1+.08),7,r,.05,.13,.02)
-  box(m,(cx,y+LOW+.42,z1+.10),(.62,.40,.06),hexc(0x3f73a0),PAINT,rotm(0,0,.04),bev=.02,snow=.5); H=head('fox'); put(m,H,(cx,y+LOW+.44,z1+.18),0,.42)
+  pillow(m,x1-x0+.74,z1-z0+.16,.42,c=(cx,y+LOW+.30,(z0+z1)/2),seed=17,nu=20,nv=16,lip=.06,droop=.16,pw=3.4,lump=.10); icicles(m,(x0+.2,y+LOW+.04,z1+.08),(x1-.2,y+LOW+.04,z1+.08),7,r,.05,.13,.02)
+  box(m,(cx,y+LOW+.30,z1+.34),(.62,.42,.06),hexc(0x3f73a0),PAINT,bev=.02,snow=.5); [box(m,(cx+a_*.24,y+LOW+.45,z1+.20),(.04,.04,.30),hexc(DARK),WOOD,bev=.008) for a_ in(-1,1)]; H=head('fox'); put(m,H,(cx,y+LOW+.31,z1+.42),0,.42)
 def _drift():
   """和 ch6_sled.ts 里的雪堆同一批位置"""
   c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); L=l[-1]; F_=[]
@@ -88,9 +82,9 @@ def _drift():
 DRIFT=_drift()
 # ---------- 会动的零件：各自的原点和游戏里的组一样 ----------
 def movers():
-  M={}; m=M['gate_yard']=Mesh(); railfence(m,-11,11,0,0,rg(3)); M['gate_w1']=gate_pal(-2.5,2.5,1.75,1); M['gate_w2']=gate_pal(-2.5,2.5,1.75,2); M['gate_court']=gate_pal(-.9,.9,1.5,3,RED); M['gate_bridge']=gate_pal(-2.5,2.5,1.35,4)
+  M={}; m=M['gate_yard']=Mesh(); railfence(m,-11,11,0,0,rg(3)); M['gate_w1']=gate_pal(-2.5,2.5,1.75,1); M['gate_w2']=gate_pal(-2.5,2.5,1.75,2,BLUE,0x4f86b3); M['gate_court']=gate_pal(-.9,.9,1.5,3,RED,0xb8432f); M['gate_bridge']=gate_pal(-2.5,2.5,1.35,4)
   for k in('gate_w1','gate_w2'): H=Mesh(); lathe3(H,(0,0,0),[(.40,-.03),(.40,.04),(.33,.055),(.0,.055)],[hexc(RED),hexc(RED),wh,wh],20); [box(H,(0,0,.07),(.52,.06,.03),hexc(RED),PAINT,rotm(0,0,a*np.pi/3),bev=.01) for a in range(3)]; M[k].join(H,None,(0,1.0,.20))
-  M['door']=door(); M['mill']=millwheel(); [M.__setitem__(f'valve{i}',valve(q,c)) for i,(q,c) in enumerate(((.36,0xc8402c),(.52,0xc8402c),(.27,0xc8402c)))]; M['pole']=flagpole()
+  M['reins']=reins(); M['door']=door(); M['mill']=millwheel(); [M.__setitem__(f'valve{i}',valve(q,c)) for i,(q,c) in enumerate(((.36,0xc8402c),(.52,0xc8402c),(.27,0xc8402c)))]; M['pole']=flagpole()
   B,H,A=giant(); M['giantB'],M['giantH'],M['giantA']=B,H,A; M['sled']=sled(); M['deer']=deer(); M['tile']=tile()
   m=M['book']=Mesh(); box(m,(0,0,0),(.085,.40,.31),hexc(0x2c5f8c),WOOL,bev=.014); box(m,(-.004,0,.006),(.062,.375,.305),hexc(0xf3ead2),FINE,bev=.006); box(m,(.046,.04,0),(.012,.20,.17),hexc(0xf3ead2),PAINT,bev=.004); box(m,(.05,-.12,0),(.012,.03,.20),hexc(GOLD),IRON,bev=.003); box(m,(0,0,-.10),(.092,.41,.022),hexc(0xb7352a),WOOL,bev=.004)
   m=M['lever']=Mesh(); box(m,(0,.0,0),(.055,.72,.055),hexc(0x59646c),IRON,bev=.012); lathe(m,[(.01,.29),(.065,.32),(.075,.37),(.05,.43),(.008,.45)],(1,1,1),PAINT,12)      # 圆头的颜色在游戏里给
@@ -113,22 +107,22 @@ def movers():
 # ---------- 树、石头、草 ----------
 def natures():
   N={}
-  for i,(s,H) in enumerate(((11,5.6),(12,4.5),(13,6.6))): [N.__setitem__(f'spruce{i}_{l}',spruce(s,H,l)) for l in(0,1,2)]
+  for i,(s,H,ft) in enumerate(((11,5.6,1.02),(12,4.4,1.28),(13,6.8,.82))): [N.__setitem__(f'spruce{i}_{l}',spruce(s,H,l,ft)) for l in(0,1,2)]
   N['birch0']=rowan(31,5.2,True); N['birch1']=rowan(33,4.6,True)
   for i in range(5): N[f'rock{i}']=rock(i)
-  N['crag0']=crag(1); N['crag1']=crag(2); N['crag0_1']=crag(1,True); N['crag1_1']=crag(2,True); N['bush']=bush(5); N['tuft']=tuft(2); N['clod0']=clods(1); N['clod1']=clods(2); N['litter']=litter(4); N['hare']=prints(3); return N
+  N['crag0']=crag(1); N['crag1']=crag(2); N['crag0_1']=crag(1,True); N['crag1_1']=crag(2,True); N['bush']=bush(5); N['tuft']=tuft(2); N['clod0']=clods(1); N['clod1']=clods(2); N['litter']=litter(4); N['hare']=prints(3); N['boot']=boots(1); return N
 def scatter():
   """树：木屋背后和两侧成林，往山上越来越稀；中间留出望见大门的口子"""
-  d=_T['d']; rk=_T['rockm']; go=_T['go']; D=lambda M,x,z:float(M[int(np.clip((z-_Z0)/_ST,0,M.shape[0]-1)),int(np.clip((x-_X0)/_ST,0,M.shape[1]-1))]); r=np.random.default_rng(77); f=noise2(51,3); out={k:[] for k in('spruce0','spruce1','spruce2','birch0','birch1','rock0','rock1','rock2','rock3','rock4','crag0','crag1','bush','tuft','clod0','clod1','litter','hare')}; T=[]
+  d=_T['d']; rk=_T['rockm']; go=_T['go']; D=lambda M,x,z:float(M[int(np.clip((z-_Z0)/_ST,0,M.shape[0]-1)),int(np.clip((x-_X0)/_ST,0,M.shape[1]-1))]); r=np.random.default_rng(77); f=noise2(51,3); out={k:[] for k in('spruce0','spruce1','spruce2','birch0','birch1','rock0','rock1','rock2','rock3','rock4','crag0','crag1','bush','tuft','clod0','clod1','litter','hare','boot')}; T=[]
   def slope(x,z): return math.hypot(gy(x+.6,z)-gy(x-.6,z),gy(x,z+.6)-gy(x,z-.6))/1.2
   for _ in range(9000):
     x,z=r.uniform(-74,60),r.uniform(-128,66); q=D(d,x,z); y=gy(x,z)
-    if q<2.0 or D(go,x,z)>.05 or y<-3.5 or y>15 or slope(x,z)>.95 or math.hypot(x/14.5,(z+93.5)/13)<1: continue
+    if q<2.0 or D(go,x,z)>.05 or y<-3.5 or y>15 or slope(x,z)>.95 or math.hypot(x/14.5,(z+93.5)/13)<1 or (abs(x)<13 and -117<z<-98): continue
     if math.hypot(x+29.8,z-21)<5.5: continue
     dens=(.95 if z>30 else .62 if z>-25 else .42 if z>-60 else .30)*(1 if q<20 else .55)*np.clip(.55+1.1*f(x*.06,z*.06),0.05,1.3)
     if abs(x)<16 and 50<z<56: dens*=.35                      # 出生点背后别挡镜头
     if r.random()>dens: continue
-    s=r.uniform(.72,1.22)*(1.12 if q>8 else 1); g=2.35*s*(1.0 if z>25 else 1.25)
+    s=r.choice([r.uniform(.55,.8),r.uniform(.85,1.15),r.uniform(1.15,1.45)],p=[.28,.47,.25])*(1.08 if q>8 else 1); g=2.35*s*(1.0 if z>25 else 1.25)
     if any((a-x)**2+(b-z)**2<((g+c)*.5)**2*2.2 for a,b,c in T): continue
     T.append((x,z,g)); k='spruce%d'%r.integers(3) if r.random()<.90 else 'birch%d'%r.integers(2); out[k].append((x,y-.05,z,r.uniform(0,6.28),s,r.uniform(.84,1.12)))
     if len(T)>=330: break
@@ -140,8 +134,8 @@ def scatter():
     x,z=r.uniform(-70,58),r.uniform(-125,64); q=D(d,x,z); y=gy(x,z)
     if q<.9 or y<-6: continue
     st=D(rk,x,z)
-    if st>.45 and q>3 and r.random()<.35 and D(go,x,z)<.6: s=r.uniform(.9,1.9); out['crag%d'%r.integers(2)].append((x,y+.12*s,z,r.uniform(0,6.28),s,r.uniform(.88,1.08))); n+=1
-    elif q<9 and r.random()<.11: s=r.uniform(.22,.85)*(1 if q>2 else .6); out['rock%d'%r.integers(5)].append((x,y+s*.12,z,r.uniform(0,6.28),s,r.uniform(.88,1.10))); n+=1
+    if .38<slope(x,z)<1.0 and q>3 and r.random()<.10 and D(go,x,z)<.02 and not(abs(x)<14 and z<-82): s=r.uniform(.9,1.9); out['crag%d'%r.integers(2)].append((x,y-.10*s,z,r.uniform(0,6.28),s,r.uniform(.88,1.08))); n+=1
+    elif q<9 and r.random()<.11 and slope(x,z)<.7 and D(go,x,z)<.02: s=r.uniform(.22,.85)*(1 if q>2 else .6); out['rock%d'%r.integers(5)].append((x,y+s*.02,z,r.uniform(0,6.28),s,r.uniform(.88,1.10))); n+=1
     if n>230: break
   for _ in range(4000):
     x,z=r.uniform(-46,27),r.uniform(-80,58); q=D(d,x,z)
@@ -153,11 +147,17 @@ def scatter():
     x,z=r.uniform(-44,27),r.uniform(-80,56); q=D(d,x,z)
     if D(go,x,z)<.03 and q<7 and not(abs(x)<5.8 and -.5<z<11.5) and not(abs(x)<2.8 and -57<z<-25) and D(_T['rockm'],x,z)<.2:
       e=np.exp(-abs(q-.35)/.8) if q>0 else .10
-      if r.random()<e*.55: out['clod%d'%r.integers(2)].append((x,gy(x,z)+.002,z,r.uniform(0,6.28),r.uniform(.7,1.7),1.))
-    if len(out['clod0'])+len(out['clod1'])>640: break
+      if r.random()<e*.55 and q>.05: out['clod%d'%r.integers(2)].append((x,gy(x,z)+.002,z,r.uniform(0,6.28),r.uniform(.7,1.7),1.))
+    if len(out['clod0'])+len(out['clod1'])>230: break
   for x,z,g in T:
     for _ in range(2):
       if r.random()<.5: a=r.uniform(0,6.28); k=r.uniform(.5,1.5); X,Z=x+np.sin(a)*k,z+np.cos(a)*k; D(go,X,Z)<.03 and out['litter'].append((X,gy(X,Z)+.004,Z,r.uniform(0,6.28),r.uniform(.8,1.3),1.))
+  TR=[[(0,50),(.2,44),(0,37)],[(-.4,43.6),(-3.2,41.8)],[(0,35),(1.2,30),(.4,22),(0,16.5)],[(1.2,30),(4.4,29.0)],[(8.6,26.2),(12.9,24.2),(13,21.6)],[(5,26),(3.4,22.8)],[(.8,26),(-4.6,26.2),(-8.8,23.4)],[(2.2,-.6),(1.2,-3),(0,-6),(0,-19)],[(0,-6),(-6,-6.6),(-13.4,-6.6)],[(0,-9),(3,-11.8)],[(0,-6),(7,-5.6),(13.2,-5.2)],[(0,-58),(0,-68)],[(0,-66),(-4,-70.4),(-7.2,-71.6)],[(0,-66),(5,-70.2),(8.2,-72.2)],[(0,-68),(1.8,-73)],[(-11.6,-61),(-6,-62),(0,-63)]]
+  for ps in TR:
+    for (a,c),(e,g) in zip(ps,ps[1:]):
+      L=math.hypot(e-a,g-c); ang=math.atan2(e-a,g-c)
+      for k in range(max(1,int(L/1.25))):
+        for w in(-1,1) if r.random()<.6 else(1,): t=(k+r.uniform(.1,.9))*1.25/L; o=r.normal()*.42; x,z=a+(e-a)*t+math.cos(ang)*o,c+(g-c)*t-math.sin(ang)*o; all((x-u)**2+(z-v)**2>1.9 for u,v in [(-13+13*i/8,34.5-16.5*i/8) for i in range(9)]) and out['boot'].append((x,gy(x,z)+.004,z,ang+r.normal()*.14+(math.pi if r.random()<.3 else 0),r.uniform(.72,.94),1.))
   n=0
   for _ in range(3000):
     x,z=r.uniform(-40,26),r.uniform(-78,54); q=D(d,x,z)

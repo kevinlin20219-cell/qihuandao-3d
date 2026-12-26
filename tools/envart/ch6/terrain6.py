@@ -53,6 +53,9 @@ def poly(ps):
 dt=np.min([poly(p) for p in TR],0)+.22*n3+.12*fbm(.9,41,2); trail=ss(.95,.35,dt); walk=ss(.5,0,d); H=H+walk*(.018+.012*n3+.010*n2)-walk*trail*.012
 court=ss(.02,.0,rect(RECTS['court'])); H=np.where(court>.5,Y1-.10,H); yard=rect(RECTS['yard'])
 for q in STEPS: H=np.where((X>q[0]-.02)&(X<q[1]+.02)&(Z>q[2]-.02)&(Z<q[3]+.02),-.08,H)
+# 大圆坑：雪地真的陷下去（模型在上面盖一层坑壁）
+PIT=[(-13+13*i/8,34.5-16.5*i/8) for i in range(9)]+[(-8.3,28.5),(-4.,23.)]
+for a_,c_ in PIT: H=H-.17*ss(1.10,.62,np.hypot(X-a_,Z-c_))*(H>-.12)
 # 云桥：桥头前后，地面藏到桥板底下
 br=(np.abs(X)<2.75)&(Z>-57)&(Z<-25); H=np.where(br,np.minimum(H,Y2-.55),H)
 rail=ss(.34,.16,np.abs(dr-.62))*ss(2.2,1.2,dr); H=H-.05*rail*ss(.4,0,D[-1])                       # 雪橇道上两道浅槽
@@ -68,7 +71,7 @@ fn=np.cross(Q[F[:,1]]-Q[F[:,0]],Q[F[:,2]]-Q[F[:,0]]); F=np.where((fn[:,1]<0)[:,N
 Hs=gaussian_filter(H,1.0); nx,nz_=-np.gradient(Hs,ST,axis=1),-np.gradient(Hs,ST,axis=0); N=nz(np.stack([smp(nx,Q),np.ones(len(Q)),smp(nz_,Q)],1))
 # ---- 近处的法线图：雪波、脚窝、小路边 ----
 BX,BZ=(-48.,28.),(-112.,56.); TW,TH=1024,2048; u=(np.arange(TW)+.5)/TW*(BX[1]-BX[0])+BX[0]; w=(np.arange(TH)+.5)/TH*(BZ[1]-BZ[0])+BZ[0]; UX,UZ=np.meshgrid(u,w); S=lambda M,o=1:map_coordinates(M,[(UZ-Z0)/ST,(UX-X0)/ST],order=o,mode='nearest')
-base=S(gaussian_filter(H,1.),3); t=S(trail)*S(walk); r=np.random.default_rng(8); ph=UX*.75+UZ*.62+1.1*S(n2)+.55*S(n3); rip=(np.sin(ph*5.6+.8*S(n3))*.5+.5)**1.7*.030*(1-t)*np.clip(.35+.8*S(n1)+.5*S(n2),0,1.2)*(1-S(rock)); lum=np.zeros((TH,TW),np.float32)
+base=S(gaussian_filter(H,1.),3); t=S(trail)*S(walk); r=np.random.default_rng(8); ph=UX*.75+UZ*.62+1.1*S(n2)+.55*S(n3); rip=(np.sin(ph*5.6+.8*S(n3))*.5+.5)**1.7*.030*(1-t)*np.clip(1.3*S(n1)+.9*S(n2)-.10,0,1.)*(1-S(rock)); lum=np.zeros((TH,TW),np.float32)
 tt=np.argwhere(t>.45); 
 for j in r.choice(len(tt),2600): cy,cx=tt[j]; a=r.uniform(0,180); cv2.ellipse(lum,(int(cx),int(cy)),(int(r.integers(1,3)),int(r.integers(2,4))),a,0,360,float(-r.uniform(.4,1)),-1)
 lum=gaussian_filter(lum,.75)*.034; h2=base+rip+lum; sx=(BX[1]-BX[0])/TW; sz=(BZ[1]-BZ[0])/TH; gx=np.gradient(h2,sx,axis=1); gz=np.gradient(h2,sz,axis=0); bx=np.gradient(base,sx,axis=1); bz=np.gradient(base,sz,axis=0)
