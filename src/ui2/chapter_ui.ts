@@ -7,7 +7,7 @@ import { ico, option, rich, tool, type PanelActs } from './ui2';
 /** 试玩用的「跳段」按钮：只在试玩页（构建时 VITE_TRIAL=1）或网址带 ?jump 时出现，正式版不显示 */
 export const TRIAL = (import.meta as any).env?.VITE_TRIAL === '1' || new URLSearchParams(location.search).has('jump');
 /** 第三、四章现在让不让进（和开始画面的入口同一个开关），结算页「去下一章」用 */
-export const chapterOpen = (n: 2 | 3 | 4) => n === 2 || (import.meta as any).env?.['VITE_CH' + n] === '1';
+export const chapterOpen = (n: 2 | 3 | 4 | 6) => n === 2 || (import.meta as any).env?.['VITE_CH' + n] === '1';
 
 /** 右下角一排：声音、笔记、提示、跳段 */
 export function buildTools(id: string, on: { notes(): void; hint(): void; jump(): void }) {

@@ -3,8 +3,8 @@
 // 这样「重新开始」清掉新档后，旧档不会又被迁回来）。任何解析或校验失败都当作没有存档（返回 null），不抛错。
 export const SAVE_V2 = 'qhd3d_save_v2';
 export const LEGACY_CH1 = 'qhd3d_ch1_slice_v1';
-export type ChapterId = 'ch1' | 'ch2' | 'ch3' | 'ch4';
-const LATER: string[] = ['ch2', 'ch3', 'ch4']; // 第一章以外的章节：存档内容由各章自己校验
+export type ChapterId = 'ch1' | 'ch2' | 'ch3' | 'ch4' | 'ch6';
+const LATER: string[] = ['ch2', 'ch3', 'ch4', 'ch6']; // 第一章以外的章节：存档内容由各章自己校验
 export interface SaveFile { v: 2; current: ChapterId; chapters: Partial<Record<ChapterId, Record<string, unknown>>>; migrated: boolean; updated: number }
 
 const store = (): Storage | null => { try { return localStorage; } catch { return null; } };

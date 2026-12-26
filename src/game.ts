@@ -6,6 +6,8 @@ import { buildChapter3Shell, type Ch3Shell } from './level/chapter3_shell';
 import { Ch3Play } from './level/chapter3_play';
 import { buildChapter4Shell, type Ch4Shell } from './level/chapter4_shell';
 import { Ch4Play } from './level/chapter4_play';
+import { buildChapter6Shell, type Ch6Shell } from './level/chapter6_shell';
+import { Ch6Play } from './level/chapter6_play';
 import { alignBridgeGrip, bridgeRailPoint } from './codex/bridge_grip_ik';
 import { setVineProgress } from './scene_manifest';
 import * as THREE from 'three';
@@ -143,6 +145,9 @@ export class Game {
   /** 第四章：灰盒地图和整章玩法，见 level/chapter4_play.ts */
   ch4: Ch4Shell | null = null;
   ch4Play: Ch4Play | null = null;
+  /** 第六章：灰盒地图和整章玩法，见 level/chapter6_play.ts */
+  ch6: Ch6Shell | null = null;
+  ch6Play: Ch6Play | null = null;
   /** 测试和旧代码用：第二章进度、线索、对岸伙伴 */
   get ch2Stage() { return this.ch2Play?.s.stage ?? 'tracks'; }
   get ch2Tracks(): Ch2Tracks | null { return this.ch2Play?.tracks ?? null; }
@@ -169,6 +174,7 @@ export class Game {
     if (this.chapter === 'ch2') { this.ch2Play?.save(); return; } // 第二章独立存档段，不碰第一章的
     if (this.chapter === 'ch3') { this.ch3Play?.save(); return; }
     if (this.chapter === 'ch4') { this.ch4Play?.save(); return; }
+    if (this.chapter === 'ch6') { this.ch6Play?.save(); return; }
     writeChapter('ch1', { stage: this.stage, cp: this.cp, leaves: this.leaves, time: this.time, falls: this.falls, gate: this.gateOpen, bag: this.bag, got: this.level.pickups.filter((pk) => pk.taken).map((pk) => pk.id), rope: this.level.ropeclipFix.fixed } satisfies Save as unknown as Record<string, unknown>); // B1：版本化存档（runtime/chapter_save.ts）
   }
   /** 只清当前章节的存档段：在第二章里「从头再玩」不能把第一章的进度清掉 */
@@ -208,7 +214,12 @@ export class Game {
     this.ui.clearLines(); this.ui.countEnd(); this.ui.hold(null, 0); this.ui.xray(null); this.ui.warn(false); this.ui.observe(false); this.ui.crosshair(false);
     for (const a of Object.values(this.actors)) { a.goal = null; a.holding = false; }
     this.leaveChapter(); if (id !== 'ch1') this.hud1.hide(); // 第一章自己的按钮收起来，喇叭还给页面
-    if (id === 'ch4') {
+    if (id === 'ch6') {
+      this.ch6 = buildChapter6Shell(this.scene, this.ph);
+      this.chapter = 'ch6';
+      this.ch6Play = new Ch6Play(this);
+      this.save();
+    } else if (id === 'ch4') {
       this.ch4 = buildChapter4Shell(this.scene, this.ph);
       this.chapter = 'ch4';
       this.ch4Play = new Ch4Play(this);
@@ -240,6 +251,7 @@ export class Game {
     this.ch2Play?.save(); this.ch2Play?.dispose(); this.ch2Play = null; this.ch2?.dispose(); this.ch2 = null;
     this.ch3Play?.save(); this.ch3Play?.dispose(); this.ch3Play = null; this.ch3?.dispose(); this.ch3 = null;
     this.ch4Play?.save(); this.ch4Play?.dispose(); this.ch4Play = null; this.ch4?.dispose(); this.ch4 = null;
+    this.ch6Play?.save(); this.ch6Play?.dispose(); this.ch6Play = null; this.ch6?.dispose(); this.ch6 = null;
     this.squad = CHAPTER1_SQUAD.slice(); if (!this.squad.includes(this.active)) this.active = this.squad[0];
   }
 
@@ -255,6 +267,7 @@ export class Game {
     if (this.chapter === 'ch2') return this.updateCh2(dt, t, camYaw);
     if (this.chapter === 'ch3') { this.ch3Play?.update(dt, t, camYaw); this.ch3?.update(dt, t); return; }
     if (this.chapter === 'ch4') { this.ch4Play?.update(dt, t, camYaw); this.ch4?.update(dt, t); return; }
+    if (this.chapter === 'ch6') { this.ch6Play?.update(dt, t, camYaw); this.ch6?.update(dt, t); return; }
     this.time += dt; this.stageT += dt;
     if (this.stage >= Stage.Inspect) this.level.roam?.releaseBoulder(this.ph); // 巨石推走以后，坡两侧可以走
     const inp = this.input;
