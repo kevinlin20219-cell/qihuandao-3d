@@ -51,6 +51,8 @@ def crown(L, tips):
     for i, (p, rr, b, ro, y1) in enumerate(L): k = [1.06, .98, .9][i % 3]; pads.append((p[-1] + [0, .4, 0], np.array([3.6, 1.35, 3.6]) * k * (.92 + .2 * r.random()), i % 3))
     for q in tips[np.arange(len(tips)) % 4 != 3]: 
         if r.random() < .7: pads.append((q + [0, .2, 0], np.array([2.1, .85, 2.1]) * (.85 + .35 * r.random()), 1))
+    for i, (p, rr, b, ro, y1) in enumerate(L):
+        if i % 3 == 2: j = 47; o = p[j]; pads.append((o + np.array([np.sin(b), 0, np.cos(b)]) * .9 + [0, .1, 0], np.array([2.0, .85, 2.0]) * (.9 + .25 * r.random()), 1))
     pads += [(np.array([.4, 23.4, -.2]), np.array([3.2, 1.8, 3.2]), 2), (np.array([-2.2, 22.2, 1.6]), np.array([2.6, 1.4, 2.6]), 2), (np.array([2.4, 22.6, -1.9]), np.array([2.6, 1.4, 2.6]), 2)]
     C = []; N = []; Z = []; K = []; cell = []; ctr = np.array([0, 15.5, 0])
     for c, s, lv in pads:

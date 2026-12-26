@@ -16,7 +16,7 @@ export const TONES: Record<'haze' | 'night' | 'white' | 'dawn' | 'gold', Tone7> 
 };
 const C = (h: number) => new THREE.Color(h);
 export function uniforms7(origin: THREE.Vector3): Uni {
-  const T = TONES.night; return { tT: { value: null }, tF: { value: null }, tS: { value: null }, tP: { value: null }, tQ: { value: null }, uFar: { value: new THREE.Vector2(0, 0) }, uO: { value: origin.clone() }, uL: { value: SUN7.clone() }, uSky: { value: C(T.sky) }, uGnd: { value: C(T.gnd) }, uSun: { value: C(T.sun) }, uLamp: { value: C(T.lamp) }, uFog: { value: C(T.fog) }, uFogM: { value: C(T.fogM) }, uFog2: { value: new THREE.Vector2(...T.fog2) }, uMist: { value: 0 }, uZen: { value: C(T.zen) }, uHor: { value: C(T.hor) }, uMid: { value: C(T.mid) }, uLow: { value: C(T.low) }, uSkyK: { value: new THREE.Vector4(1, 1, 1, 0) }, uCl: { value: C(T.cloud) }, uClD: { value: C(T.cloudD) }, uRim: { value: T.rim }, uG: { value: new Float32Array(32) }, uT: { value: 0 }, uGold: { value: 0 }, uFeet: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uCloudY: { value: -24 }, uDown: { value: 0 }, uMe: { value: new THREE.Vector4(0, -99, 0, 0) } };
+  const T = TONES.night; return { tT: { value: null }, tF: { value: null }, tS: { value: null }, tP: { value: null }, tQ: { value: null }, uFar: { value: new THREE.Vector2(0, 0) }, uO: { value: origin.clone() }, uL: { value: SUN7.clone() }, uSky: { value: C(T.sky) }, uGnd: { value: C(T.gnd) }, uSun: { value: C(T.sun) }, uLamp: { value: C(T.lamp) }, uFog: { value: C(T.fog) }, uFogM: { value: C(T.fogM) }, uFog2: { value: new THREE.Vector2(...T.fog2) }, uMist: { value: 0 }, uZen: { value: C(T.zen) }, uHor: { value: C(T.hor) }, uMid: { value: C(T.mid) }, uLow: { value: C(T.low) }, uSkyK: { value: new THREE.Vector4(1, 1, 1, 0) }, uCl: { value: C(T.cloud) }, uClD: { value: C(T.cloudD) }, uRim: { value: T.rim }, uG: { value: new Float32Array(32) }, uT: { value: 0 }, uGold: { value: 0 }, uFeet: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uSole: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uA2C: { value: 0 }, uCloudY: { value: -24 }, uDown: { value: 0 }, uMe: { value: new THREE.Vector4(0, -99, 0, 0) } };
 }
 /** 每帧往这种天色靠一点。u=1 就是马上变过去 */
 export function toneTo(U: Uni, k: keyof typeof TONES, u: number, thin = 0) {
@@ -25,7 +25,7 @@ export function toneTo(U: Uni, k: keyof typeof TONES, u: number, thin = 0) {
   const f = U.uFog2.value as THREE.Vector2; f.x = go(f.x, T.fog2[0]); f.y = go(f.y, T.fog2[1] + (k === 'white' ? thin * 22 : 0)); U.uMist.value = go(U.uMist.value, T.mist); U.uRim.value = go(U.uRim.value, T.rim); const s = U.uSkyK.value as THREE.Vector4; s.set(go(s.x, T.stars), go(s.y, T.aurora), go(s.z, T.moon), go(s.w, k === 'gold' ? 1 : k === 'dawn' ? 0.5 : 0));
 }
 
-const FOG = `
+export const FOG = `
 uniform vec3 uFog, uFogM, uL; uniform vec2 uFog2; uniform float uMist, uCloudY;
 vec3 fogged(vec3 c, vec3 wp) { vec3 v = wp - cameraPosition; float d = length(v); v /= d; float f = clamp((d - uFog2.x) / (uFog2.y - uFog2.x), 0., 1.); f = 1. - pow(1. - f, 1.7); f = max(f, uMist * smoothstep(1.6, -.2, wp.y) * smoothstep(3., 16., d) * .8); vec3 fc = mix(uFog, uFogM, pow(max(dot(v, uL), 0.), 5.) * .75 + .12 * max(v.y, 0.)); return clamp(mix(c, fc, f), 0., 40.); }`;
 const VERT = `
@@ -56,12 +56,12 @@ void main() {
   #include <shadowmap_vertex>
   gl_Position = projectionMatrix * viewMatrix * worldPosition;
 }`;
-const NOISE = `
+export const NOISE = `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + vec2(1., 1.)), f.x), f.y); }
 float fb(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 7.1; a *= .5; } return s; }`;
 const FRAG = `
-precision highp sampler2DArray; uniform sampler2DArray tT; uniform sampler2D tF; uniform vec3 uSky, uGnd, uSun, uLamp, uO; uniform float uG[32], uRim, uGold, uT, uDown; uniform vec4 uMe; uniform vec4 uFeet[8];
+precision highp sampler2DArray; uniform sampler2DArray tT; uniform sampler2D tF; uniform vec3 uSky, uGnd, uSun, uLamp, uO; uniform float uG[32], uRim, uGold, uT, uDown, uA2C; uniform vec4 uMe; uniform vec4 uFeet[8], uSole[16];
 varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB;
 #include <common>
 #include <packing>
@@ -72,24 +72,46 @@ ${FOG}
 ${NOISE}
 float K(float l) { return l < .5 ? .42 : l < 1.5 ? .46 : l < 2.5 ? .27 : l < 5.5 ? .7 : l < 6.5 ? .22 : l < 8.5 ? .5 : .4; }
 vec4 tri(float l) { float k = K(l); vec3 q = vP * k, b = pow(abs(vN), vec3(5.)); b /= b.x + b.y + b.z; vec3 dx = dFdx(q) * .72, dy = dFdy(q) * .72; vec4 c = vec4(0.); if (b.y > .04) c += b.y * textureGrad(tT, vec3(q.xz, l), dx.xz, dy.xz); if (b.x > .04) c += b.x * textureGrad(tT, vec3(q.zy * vec2(1., -1.), l), dx.zy, dy.zy); if (b.z > .04) c += b.z * textureGrad(tT, vec3(q.xy * vec2(1., -1.), l), dx.xy, dy.xy); return c / (step(.04, b.x) * b.x + step(.04, b.y) * b.y + step(.04, b.z) * b.z); }
+/* 人影：十二个固定的点一起取，边上软、没有网点 */
+float shade7() {
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
+  if (!receiveShadow) return 1.; DirectionalLightShadow d = directionalLightShadows[0]; vec3 s = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; s.z += d.shadowBias; if (s.x < 0. || s.y < 0. || s.x > 1. || s.y > 1. || s.z > 1.) return 1.; float r = 2.4 / d.shadowMapSize.x, a = 0.;
+  for (int i = 0; i < 12; i++) a += texture(directionalShadowMap[0], vec3(s.xy + vogelDiskSample(i, 12, .7) * r, s.z)); return a / 12.;
+#else
+  return getShadowMask();
+#endif
+}
+/* 石子：散在泥地上。lo = 多稀，R = 最大多大（格子里的比例）。返回：法线往哪歪 xy、盖住多少、深浅（没盖住时是石头四周压暗多少） */
+vec4 grit(vec2 p, float lo, float R) { vec2 i = floor(p), f = fract(p); vec4 o = vec4(0.); float ring = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); float k = h21(i + g + 2.7); if (k < lo) continue; vec2 c = g + .5 + (vec2(h21(i + g), h21(i + g + 9.1)) - .5) * .8 - f; float an = k * 40., a2 = atan(c.y, c.x), r = R * (.28 + .72 * h21(i + g + 5.3) * h21(i + g + 1.9)) * (1. + .13 * sin(a2 * 3. + an) + .08 * sin(a2 * 5. - an)); vec2 q = vec2(c.x * cos(an) + c.y * sin(an), (c.y * cos(an) - c.x * sin(an)) * 1.45); float d = length(q) / r; if (d < 1.) o = vec4(-c / r * smoothstep(.30, 1., d), smoothstep(1., .90, d), .7 + .6 * h21(i + g + 7.7)); ring = max(ring, smoothstep(1.45, .95, d)); } if (o.z < .01) o.w = ring; return o; }
 float vBn; vec3 bump(vec3 N, float h, float k) { vec3 sx = dFdx(vW), sy = dFdy(vW), r1 = cross(sy, N), r2 = cross(N, sx); float d = dot(sx, r1), hx = dFdx(h), hy = dFdy(h); vec3 g = sign(d) * (hx * r1 + hy * r2); return abs(d) < 1e-9 ? N : normalize(abs(d) * N - g * k); }
 void main() {
-  float A = vM.x, B = vM.y, F = vM.w; vec3 N = normalize(vN), V = normalize(cameraPosition - vW); vec3 al; float h = .5, gl = vC.a; vBn = vB; if (F > .5 && vB > .003) { float bn = vn(vP.xz * 2.1) * .55 + vn(vP.xz * 6.3) * .3 + vn(vP.xz * 15.) * .15 - .5; vBn = clamp(vB + bn * 1.5 * min(1., 4. * vB * (1. - vB) + .05), 0., 1.); }
+  float A = vM.x, B = vM.y, F = vM.w; vec3 N = normalize(vN), V = normalize(cameraPosition - vW); vec3 al; float h = .5, gl = vC.a, cover = 1.; vBn = vB; if (F > .5 && vB > .003) { float bn = vn(vP.xz * 2.1) * .55 + vn(vP.xz * 6.3) * .3 + vn(vP.xz * 15.) * .15 - .5; vBn = clamp(vB + bn * 1.5 * min(1., 4. * vB * (1. - vB) + .05), 0., 1.); }
 #ifdef LEAF
-  vec4 t = texture2D(tF, vU); vec2 fw = fwidth(vU) * 2048.; float lod = max(0., .5 * log2(dot(fw, fw) * .5)); vec3 fn = normalize(cross(dFdx(vW), dFdy(vW))); float edge = F > 7. ? smoothstep(.06, .34, abs(dot(fn, V))) : 1.; if (t.a * (1. + lod * .28) * edge < .45) discard; al = pow(t.rgb, vec3(2.2)) * vC.rgb;
+  vec4 t = texture2D(tF, vU); vec2 fw = fwidth(vU) * 2048.; float lod = max(0., .5 * log2(dot(fw, fw) * .5)); vec3 fn = normalize(cross(dFdx(vW), dFdy(vW))); float edge = F > 7. ? smoothstep(.06, .34, abs(dot(fn, V))) : 1.; { float q = t.a * (1. + lod * .28) * edge; if (uA2C > .5) { cover = clamp((q - .45) / max(fwidth(q), .02) + .5, 0., 1.); if (cover < .06) discard; } else if (q < .45) discard; } al = pow(t.rgb, vec3(2.2)) * vC.rgb;
   if (!gl_FrontFacing) al *= .9;
 #else
+  float wB = 0., dv = length(cameraPosition - vW), dk = 1. - smoothstep(3., 13., dv);
   if (F < .5) { vec4 a = texture(tT, vec3(vU, A)); al = a.rgb; h = a.a; if (vB > .003) { vec4 b = tri(B); float w = smoothstep(.0, .35, vB * 1.35 - .35 + (b.a - a.a) * .35 + .17); al = mix(a.rgb, b.rgb, w); h = mix(a.a, b.a, w); } }
-  else { vec4 a = tri(A); al = a.rgb; h = a.a; if (vB > .003 && A != B) { vec4 b = tri(B); float w = smoothstep(.0, .3, vBn * 1.3 - .3 + (b.a - a.a) * .45 + .15); al = mix(a.rgb, b.rgb, w); h = mix(a.a, b.a, w); } }
+  else { vec4 a = tri(A); al = a.rgb; h = a.a; if (vB > .003 && A != B) { vec4 b = tri(B); float w = smoothstep(.0, .3, vBn * 1.3 - .3 + (b.a - a.a) * .45 + .15); al = mix(a.rgb, b.rgb, w); h = mix(a.a, b.a, w); wB = w; } }
   al = al * al * (al * .305306011 + .682171111) + al * .012522878; al *= vC.rgb;
-  vec2 tx = F < .5 ? fwidth(vU) : fwidth(vP.xz + vP.y) * K(A); float near = (1. - smoothstep(6., 26., length(cameraPosition - vW))) * (1. - smoothstep(.7, 1.7, max(tx.x, tx.y) * 1024.)); if (near > .01) N = bump(N, h, .035 * near);
+  vec2 tx = F < .5 ? fwidth(vU) : fwidth(vP.xz + vP.y) * K(A); float near = (1. - smoothstep(6., 26., dv)) * (1. - smoothstep(.7, 1.7, max(tx.x, tx.y) * 1024.));
+#ifdef RECV
+  float lay = wB > .5 ? B : A; if (dk > .01) { float dt = texture(tT, vec3(vP.xz * K(lay) * 4.3 + 3.1, lay)).a - .5, d2 = texture(tT, vec3(vP.zx * K(lay) * 9.7, lay)).a - .5; al *= 1. + (dt * .62 + d2 * .34) * dk; h += (dt * .42 + d2 * .22) * dk; }
+  if (lay == 1.) { float in1 = smoothstep(.45, .85, A == 1. ? 1. : wB), dm = 1. - smoothstep(16., 34., dv), big = textureLod(tT, vec3(vP.xz * .031 + .3, 1.), 3.6).a, mid = textureLod(tT, vec3(vP.zx * .11 + .7, 1.), 3.).a, wet = smoothstep(.50, .60, big + (mid - .5) * .35); al *= mix(1., mix(1.16, .70, wet) * (.72 + .56 * mid), in1 * dm);
+    if (dm > .01) { vec4 g = grit(vP.xz * 1.9 + 3.3, .74, .40); float gk = g.z * dm * in1; al = mix(al * (1. - .42 * g.w * (1. - g.z) * dm * in1), vec3(.215, .20, .18) * g.w * (.80 + .5 * h), gk * .92); N = normalize(N + vec3(g.x, 0., g.y) * gk * .62); }
+    if (dk > .01) { vec4 g = grit(vP.xz * 7., .66, .36); float gk = g.z * dk * in1; al = mix(al * (1. - .25 * g.w * (1. - g.z) * dk * in1), vec3(.16, .15, .145) * g.w * 1.5, gk * .85); N = normalize(N + vec3(g.x, 0., g.y) * gk * .75); } }
+  if (A == 6. && B == 1.) { h += (1. - wB) * 1.5; al *= 1. - .34 * smoothstep(.45, .75, wB) * smoothstep(1., .8, wB); }
+  if (lay == 6. && dk > .01) { float sp = h21(floor(vP.xz * 130.)); al *= 1. + step(.985, sp) * dk * .55; }
+#endif
+  if (near > .01) N = bump(N, h, .035 * near);
 #endif
   float lampK = uG[int(vG + .5) & 31], sh = 1.; vec4 LT = vL;
 #ifdef TREE
   gl = 0.; LT.z *= mix(1., vC.a, uDown); LT.x *= mix(1., .62 + .38 * vC.a, uDown);
 #endif
 #ifdef RECV
-  sh = getShadowMask(); for (int i = 0; i < 8; i++) { vec3 q = vW - uFeet[i].xyz; float d2 = dot(q.xz, q.xz), o = (exp(-d2 * 7.) * .40 + exp(-d2 * 24.) * .42) * smoothstep(.5, .0, abs(q.y)); al *= 1. - o; } LT.x *= mix(.62, 1., sh);
+  sh = shade7(); for (int i = 0; i < 8; i++) { vec3 q = vW - uFeet[i].xyz; float d2 = dot(q.xz, q.xz), o = exp(-d2 * 8.) * .42 * smoothstep(.5, .0, abs(q.y)); al *= 1. - o; }
+  for (int i = 0; i < 16; i++) { vec3 q = vW - uSole[i].xyz; if (abs(q.x) + abs(q.z) < .55 && abs(q.y) < .4) { float cs = cos(uSole[i].w), sn = sin(uSole[i].w), u = q.x * cs - q.z * sn, v = q.x * sn + q.z * cs; al *= 1. - .72 * exp(-(u * u * 92. + v * v * 31.)) * smoothstep(.13, .01, -q.y); } } LT.x *= mix(.62, 1., sh);
 #endif
   float ng = max(dot(normalize(vN), uL), .22), S = LT.z * mix(1., clamp(dot(N, uL) / ng, .25, 1.7), .8) * sh;
   #ifdef LEAF
@@ -102,15 +124,15 @@ void main() {
   { vec3 q = uMe.xyz - vW; float d2 = dot(q, q); c += mix(uLamp, vec3(1.35), .35) * uMe.w * exp(-d2 * .17) * (.45 + .55 * max(dot(N, q) / sqrt(d2 + .01), 0.)); }
   c *= al; float fr = pow(clamp(1. - dot(N, V), 0., 1.), 4.); c += mix(uSky, uSun * .5, step(1., uRim) * .6) * fr * uRim * LT.x * (.35 + gl * .8) * (1. - .9 * smoothstep(.45, .92, N.y));
   if (gl > .02) { vec3 H = normalize(V + uL); c += uSun * sh * LT.z * gl * pow(max(dot(N, H), 0.), 48.) * 1.2; c += uLamp * al * pow(max(LT.y, 0.), .82) * lampK * gl * 7. * pow(max(dot(N, normalize(V + vec3(0., .55, .35))), 0.), 22.); }
-  if (F == 2.) c = vC.rgb * uLamp * (.012 + 1.95 * lampK) * (.42 + .72 * max(dot(N, V), 0.)) + al * (uSky * vL.x + uSun * vL.z) * .16;
+  if (F == 2.) c = vC.rgb * uLamp * (.010 + 1.40 * lampK) * (.34 + .66 * max(dot(N, V), 0.)) * (.84 - .40 * N.y) + al * (uSky * vL.x + uSun * vL.z) * .16;
   if (F == 8.) { float g = uGold; vec3 y = al * vec3(3.4, 1.75, .42); c = mix(c, y * (LT.x * .9 + LT.z * .7 + .22) * 1.5, g * .8); }
   if (F == 16.) c = al * 2.2;
   if (!(c.r + c.g + c.b < 1e4)) c = uFog;
-  gl_FragColor = vec4(fogged(c, vW), 1.);
+  gl_FragColor = vec4(fogged(c, vW), cover);
 }`;
 export function mat7(U: Uni, o: { leaf?: boolean; inst?: boolean; recv?: boolean; tree?: boolean; sway?: number } = {}) {
   const defines: Record<string, any> = {}; if (o.leaf) { defines.LEAF = 1; defines.SWAY = (o.sway ?? 0.02).toFixed(4); } if (o.inst) defines.INST = 1; if (o.recv) defines.RECV = 1; if (o.tree) defines.TREE = 1;
-  return new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...U }, defines, vertexShader: VERT, fragmentShader: FRAG, lights: true, side: o.leaf ? THREE.DoubleSide : THREE.FrontSide });
+  return new THREE.ShaderMaterial({ uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...U }, defines, vertexShader: VERT, fragmentShader: FRAG, lights: true, side: o.leaf ? THREE.DoubleSide : THREE.FrontSide, alphaToCoverage: !!o.leaf });
 }
 
 /** 天空：渐变、星星、月亮（或太阳）、极光、几层薄云 */
@@ -129,12 +151,6 @@ void main() {
   { vec2 g = d.xz / (abs(y) + .16); float n = fb(g * vec2(.9, 2.1) + vec2(uT * .004, 0.)); float m2 = smoothstep(.52, .78, n) * smoothstep(.03, .2, y) * smoothstep(.95, .35, y) * .55; c = mix(c, mix(uClD, uCl, .35 + .65 * pow(md, 2.)), m2 * (.35 + .4 * uSkyK.w) * uSkyClr); }
   gl_FragColor = vec4(c, 1.);
 }` }); const o = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), m); o.frustumCulled = false; o.renderOrder = 5; return o;
-}
-/** 水：顺着沟流，亮纹一条条往前跑 */
-export function water7(U: Uni) {
-  return new THREE.ShaderMaterial({ uniforms: U, transparent: true, vertexShader: 'varying vec3 vW, vN; void main(){ vec4 p = vec4(position, 1.); vec3 n = normal;\n#ifdef USE_INSTANCING\n p = instanceMatrix * p; n = mat3(instanceMatrix) * n;\n#endif\n vec4 w = modelMatrix * p; vW = w.xyz; vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
-uniform vec3 uSky, uSun, uO, uHor; uniform float uT; varying vec3 vW, vN; ${FOG} ${NOISE}
-void main() { vec3 V = normalize(cameraPosition - vW), p = vW - uO; vec2 q = abs(vN.y) > .5 ? p.xz : vec2(p.x + p.z, p.y); float a = vn(q * vec2(5., 5.) + vec2(uT * 1.1, uT * 1.7)), b = vn(q * vec2(9., 9.) - vec2(uT * 1.9, uT * .8)), r = pow(clamp(1. - abs(a - b), 0., 1.), 22.); float fr = pow(clamp(1. - dot(normalize(vN), V), 0., 1.), 3.); vec3 c = mix(vec3(.04, .17, .26), vec3(.12, .36, .48), a * .7 + .15) * (uSky * .9 + uSun * .5 + .12); c = mix(c, uHor * 1.1, fr * .6); c += (uSky * .5 + uSun * .7 + .1) * r * .30 * clamp(uSun.g * 1.1, 0., 1.); gl_FragColor = vec4(fogged(c, vW), .93); }` });
 }
 /** 玻璃：正面几乎看不见，斜着看映一点天光，有几道斜斜的亮痕；里面的灯把它照暖 */
 export function glass7(U: Uni) {
@@ -168,7 +184,7 @@ void main() { vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float 
 export function shaft7(U: Uni) {
   return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vW, vN; varying vec2 vU; void main(){ vU = uv; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; mat3 m = mat3(instanceMatrix); vN = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])))); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
 uniform vec3 uSun; uniform vec4 uSkyK; uniform float uT; varying vec3 vW, vN; varying vec2 vU; ${NOISE}
-void main() { vec3 V = normalize(cameraPosition - vW); float nv = abs(dot(normalize(vN), V)), a = pow(nv, 3.4) * smoothstep(0., .35, vU.y) * smoothstep(1., .7, vU.y) * smoothstep(1., 5., length(cameraPosition - vW)) * (.6 + .5 * vn(vec2(vU.x * 7., uT * .15))); gl_FragColor = vec4(mix(uSun, vec3(2.3, 2.1, 1.7), .6) * a * .040 * uSkyK.w, 1.); }` });
+void main() { vec3 V = normalize(cameraPosition - vW); float nv = abs(dot(normalize(vN), V)), a = pow(nv, 3.4) * smoothstep(0., .35, vU.y) * smoothstep(1., .7, vU.y) * smoothstep(1., 5., length(cameraPosition - vW)) * (.6 + .5 * vn(vec2(vU.x * 7., uT * .15))); gl_FragColor = vec4(mix(uSun, vec3(2.3, 1.75, 1.0), .5) * a * smoothstep(.86, .30, vU.y) * .046 * uSkyK.w, 1.); }` });
 }
 
 /** 云海：一层小团云平铺到天边。贴图里存好了高低、受光、透气。近处沿着视线一步步走进云里，边上是软的；远处直接铺，越远叠上越大的起伏，一直到天边 */
@@ -189,9 +205,9 @@ void main() {
   float glow = pow(max(dot(normalize(d.xz + 1e-5), normalize(uL.xz)), 0.), 2.5), wf = smoothstep(${steps > 20 ? '290., 520.' : '140., 300.'}, t0), dist = t0 + 20.;
   vec3 lit = uCl * 1.08 + uSun * .05 + uCl * vec3(.10, .035, -.02) * glow, shd = mix(uClD, uCl, .16), deep = mix(uClD, uMid, .40) * .70, C = vec3(0.);
   if (wf < 1.) {
-    float ts = t0 + (t1 - t0) * .16, seg = min(t1 - ts, 150.), dt = seg / float(${steps}), jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), A = 0., pa = max(length(dFdx(d)), length(dFdy(d)));
+    float ts = t0 + (t1 - t0) * .16, seg = min(t1 - ts, 150.), dt = seg / float(${steps}), jit = (mod(floor(gl_FragCoord.x), 2.) * 2. + mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.)) * .25 + .125 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy * .5), vec2(.06711056, .00583715)))), A = 0., pa = max(length(dFdx(d)), length(dFdy(d)));
     for (int i = 0; i < ${steps}; i++) { float t = ts + (float(i) + jit) * dt; vec3 p = o + d * t; float y = (p.y - TOP) / HH + 1.; vec3 q = tapL(p.xz + dr, log2(max(t * pa * 1.2, dt * .22) * 6.827)); float e = q.r - y; if (e > -.05) { float dn = clamp((e + .05) * 6., 0., 1.), al = 1. - exp(-dn * dn * dt * .62); float L = q.g * mix(1., .40, clamp(e * 3., 0., 1.)), k = clamp(L * 1.20 - .10, 0., 1.); vec3 c = mix(shd, lit, k * (.34 + .66 * smoothstep(.10, .62, y))); c *= .76 + .28 * q.b; c = mix(c, deep * 1.25, (1. - smoothstep(.0, .44, y)) * .8); C += c * al * (1. - A); A += al * (1. - A); if (A > .985) break; } }
-    C += mix(deep, uMid * .82, .2) * (1. - A);
+    C += mix(deep, uMid * .82, .2) * (1. - A); C += (.5 - mod(floor(gl_FragCoord.x), 2.)) * dFdx(C); C += (.5 - mod(floor(gl_FragCoord.y), 2.)) * dFdy(C);
   }
   if (wf > 0.) { vec3 q = tap(pm), q3 = far3(pm, 1. / 1130., vec2(.13, .71)), q4 = far3(pm, 1. / 3900., vec2(.53, .27)); float w3 = smoothstep(200., 700., t0), w4 = smoothstep(700., 2200., t0), h = q.r + (q3.r - .42) * .48 * w3 + (q4.r - .42) * .42 * w4, L = q.g * .80 + mix(.12, q3.g * .20, w3); L = mix(L, L * .72 + q4.g * .26, w4);
     vec3 c = mix(shd, lit, clamp(L * 1.45 - .16, 0., 1.) * (.42 + .58 * smoothstep(.16, .50, h))); c = mix(c, deep * 1.25, (1. - smoothstep(.04, .36, h)) * .85); C = mix(C, c, wf); }
@@ -204,12 +220,12 @@ export function peak7(U: Uni) {
   return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'attribute vec2 aQ, aH; attribute vec4 aK; varying vec2 vU, vQ, vH; varying vec4 vK; varying vec3 vW; void main(){ vU = uv; vQ = aQ; vK = aK; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vH = aH; vec4 p = projectionMatrix * viewMatrix * w; p.z = min(p.z, p.w * .99998); gl_Position = p; }', fragmentShader: `
 uniform sampler2D tP, tQ; uniform vec3 uSky, uSun, uCl, uClD, uHor, uMid, uFog, uL, uO; uniform vec4 uSkyK; uniform vec2 uFog2, uFar; uniform float uT, uCloudY; varying vec2 vU, vQ, vH; varying vec4 vK; varying vec3 vW; ${SEAFN}
 void main() {
-  vec4 a = texture2D(tP, vU), q = texture2D(tQ, vU); vec3 v = normalize(vW - cameraPosition); float y = vW.y - uO.y - uCloudY - 24., hz = vK.x, sd = vK.y, sc = vK.z, lx = (vQ.x - .5) * vK.w, u = vQ.x * vK.w; vec3 al = a.rgb * a.rgb; al = max(mix(vec3(dot(al, vec3(.3, .5, .2))), al, 1.28), 0.);
+  vec4 a = texture2D(tP, vU), q = texture2D(tQ, vU); vec3 v = normalize(vW - cameraPosition); float y = vW.y - uO.y - uCloudY - 24., hz = vK.x, sd = vK.y, sc = vK.z, lx = (vQ.x - .5) * vK.w, u = vQ.x * vK.w; vec3 al = a.rgb * a.rgb; float ld = step(-10., uCloudY) * uSkyK.x; al = max(mix(vec3(dot(al, vec3(.3, .5, .2))) * mix(vec3(1.), vec3(.80, .94, 1.22), ld), al, mix(1.28, .30, ld)), 0.);
   float glow = pow(max(dot(normalize(v.xz), normalize(uL.xz)), 0.), 2.5); vec3 lit = uCl * 1.08 + uSun * .05 + uCl * vec3(.10, .035, -.02) * glow;
   vec3 amb = mix(mix(uClD, uCl, .55) * .62, uSky * .95, q.z), c = al * (amb * q.y * 1.25 + uSun * q.x * 2.2 / (1. + .55 * max(uSun.r - .5, 0.)));
   vec3 air = mix(uHor, uMid, smoothstep(-.02, .24, v.y)) * vec3(.70, .77, .90); c = mix(c, air, hz);
   float n1 = texture2D(tS, vec2(u / 95. + sd, sd * 3.7 + uT * .0016), 3.2).r, n2 = texture2D(tS, vec2(u / 210. - uT * .0030 + sd * 5.1, y / 62. + sd), 1.5).r, n3 = texture2D(tS, vec2(u / 74. - uT * .0052 + sd * 2.3, y / 25. - sd), 1.).r;
-  float foot = y - (TOP - 5. + 7.5 * n1) , fade = smoothstep(0., 3.5, foot), veil = exp(-max(foot, 0.) / (9. + 9. * n2));
+  float foot = y - (TOP - 5. + 7.5 * n1) , fade = smoothstep(0., 3.5, foot), veil = exp(-max(foot, 0.) / (13. + 11. * n2));
   float edge = smoothstep(0., .16, vQ.x) * smoothstep(1., .84, vQ.x), band = 0.; for (int i = 0; i < 2; i++) { float yb = TOP + (15. + 25. * float(i) + 9. * sin(sd * 40. + float(i) * 2.)) * sc + (n2 - .45) * 22. * sc, th = (5. - 1.5 * float(i)) * sc; band = max(band, exp(-pow((y - yb) / th, 2.)) * smoothstep(.34, .66, n2 * .50 + n3 * .50 + .08 * sin(uT * .05 + sd * 9.)) * (.66 - .16 * float(i))); } band *= edge;
   vec3 cl = mix(mix(uClD, lit, .80), air * 1.25, hz * .35); c = mix(c, cl, clamp(veil * .92, 0., 1.)); float top = smoothstep(.62, .9, a.a); c += vec3(2.6, 1.75, .80) * (min(a.a, .45) * (1. - top) * 1.2 + top * uFar.x) * (1. - .4 * hz); if (vH.y < -1500.) c += (al * vec3(1.0, .74, .46) * (.25 + .75 * q.x) - c * .10) * .75 * uFar.y * (1. - .5 * hz);
   float A = q.a * fade, B = band * fade * .8, al2 = A + B * (1. - A); vec3 rgb = (mix(c, cl, B) * A + cl * B * (1. - A)) / max(al2, 1e-3);
@@ -219,14 +235,14 @@ void main() {
 }
 /** 立牌怎么摆：[第几组, 从场景中间往外看的方向（度，0 = z 正方向，90 = x 正方向）, 多远, 放大, 左右翻, 化进天边多少]。平时镜头朝 180 度，天上那一片留空，只放矮的、远的，好看见云海一直到天边；月亮那边（300 度上下）也空着 */
 type Peak7 = [number, number, number, number, number, number];
-/** peak7.py 里算好的几组，顺序要一样：L 灯塔、S 雪山、H 矮石头 */
-const [A, B, C2, D, E, F, G, L, S, H] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+/** peak7.py 里算好的几组，顺序要一样：L 灯塔、S 雪山、K0…K7 远处专用的八组、M 中景一组、H 矮石头。同一个方向看出去，不会有两组一样的 */
+const [A, B, C2, D, E, F, G, L, S, K0, K1, K2, K3, K4, K5, K6, K7, M, H] = Array.from({ length: 19 }, (_, i) => i);
 export const PEAKS_SKY: Peak7[] = [
   [A, 121, 385, 1, 1, .30], [B, 250, 350, 1, 1, .30], [C2, 72, 330, 1, 1, .28], [D, 350, 360, 1, 1, .32], [F, 270, 440, 1, 1, .40], [G, 99, 420, 1, -1, .36], [H, 90, 240, .9, -1, .22], [L, 18, 285, 1.1, 1, .26], [H, 41, 300, 1, 1, .22],
-  [H, 138, 330, .9, 1, .30], [B, 208, 660, 1, -1, .50], [E, 220, 560, .9, 1, .44], [A, 152, 860, 1, -1, .58], [C2, 161, 1020, .95, 1, .64], [D, 192, 1300, 1, 1, .72], [E, 172, 1700, 1.2, -1, .80],
-  [C2, 56, 900, 1.3, -1, .62], [E, 3, 950, 1.5, 1, .66], [F, 328, 1000, 1.3, -1, .70], [D, 238, 1050, 1.2, -1, .66], [E, 105, 980, 1.4, -1, .66],
+  [K5, 139, 560, .85, -1, .40], [M, 208, 660, 1, 1, .50], [E, 221, 560, .9, 1, .44], [K0, 152, 860, 1.1, 1, .58], [K1, 164, 1020, 1, 1, .64], [K2, 193, 1300, 1.1, 1, .72], [K3, 176, 1700, 1.25, 1, .80],
+  [K4, 55, 900, 1.25, 1, .62], [K5, 3, 950, 1.35, 1, .66], [K6, 328, 1000, 1.3, 1, .70], [K7, 238, 1050, 1.25, 1, .66], [K6, 106, 980, 1.2, -1, .66],
 ], PEAKS_LAND: Peak7[] = [   // 片尾从高处看过去（朝 175 度上下）：左边石峰，中间第六章的雪山，右边灯塔
-  [A, 192, 370, .95, 1, .40], [L, 159, 335, .9, 1, .30], [S, 177, 820, 1.5, 1, .46], [C2, 209, 430, 1, -1, .44], [B, 141, 380, 1.1, -1, .42], [D, 246, 420, 1.05, 1, .46], [C2, 20, 380, 1.05, 1, .42], [F, 346, 400, 1.1, 1, .44], [D, 326, 430, 1, -1, .46], [B, 60, 420, 1.2, 1, .46], [G, 96, 400, 1, 1, .44], [H, 118, 330, 1.2, 1, .38], [G, 268, 440, 1, -1, .48], [A, 224, 900, 1.6, -1, .68], [E, 336, 900, 2, 1, .70], [C2, 40, 900, 1.6, 1, .70],
+  [A, 192, 370, .95, 1, .40], [L, 159, 335, .9, 1, .30], [S, 177, 820, 1.5, 1, .46], [C2, 209, 430, 1, -1, .44], [B, 141, 380, 1.1, -1, .42], [D, 246, 420, 1.05, 1, .46], [M, 20, 380, 1.05, 1, .42], [F, 346, 400, 1.1, 1, .44], [E, 326, 430, 1, -1, .46], [B, 60, 420, 1.2, 1, .46], [G, 96, 400, 1, 1, .44], [H, 118, 330, 1.2, 1, .38], [G, 268, 440, 1, -1, .48], [K0, 224, 900, 1.6, 1, .68], [K2, 336, 900, 1.7, 1, .70], [K4, 40, 900, 1.6, 1, .70],
 ];
 /** foot：山脚的高低（云面、林子后面） */
 export function peakGeo(T: Float32Array, list: Peak7[], cx: number, cz: number, foot: number) {

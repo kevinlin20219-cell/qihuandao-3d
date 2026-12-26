@@ -5,7 +5,9 @@ import { veil } from '../ui2/chapter_ui';
 import type { Ch7Play } from './chapter7_play';
 import { dress, live, shafts } from './ch7_dress';
 import { PIT } from './ch7_layout';
-import { beam7, glass7, mat7, mist7, peak7, peakGeo, PEAKS_LAND, PEAKS_SKY, sea7, sky7, SUN7, toneTo, uniforms7, water7, type Uni } from './ch7_mat';
+import { beam7, glass7, mat7, mist7, peak7, peakGeo, PEAKS_LAND, PEAKS_SKY, sea7, sky7, SUN7, toneTo, uniforms7, type Uni } from './ch7_mat';
+import type { MistArt } from './ch7_mistart';
+import { water7, type WheelWater } from './ch7_water';
 
 type Rng = [number, number, string]; interface MeshToc { us: number; c: number[]; q: number; n: number; p: Rng; nr: Rng; uv: Rng; m: Rng; col: Rng; l: Rng; i: Rng }
 interface Toc { meshes: Record<string, MeshToc>; inst: Record<string, any>; data: Record<string, Rng> }
@@ -18,7 +20,7 @@ export class Ch7Art {
     const q = new URLSearchParams(location.search), base = q.get('ch7art') ?? (window as any).__DEFAULT_MODELS?.ch7art; if (!base || base === '0' || q.has('gray')) return null;
     const a = new Ch7Art(P, base); void a.load(); return a;
   }
-  ready = false; loaded = false; U: Uni; sky = new THREE.Group(); land = new THREE.Group(); both = new THREE.Group(); private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private res: { dispose(): void }[] = []; private toc!: Toc; private buf!: ArrayBuffer; private b0 = 0; M: Record<string, THREE.ShaderMaterial> = {}; mistOp = { value: 0.5 }; clod: THREE.Object3D | null = null; pre: THREE.Object3D | null = null; fall: THREE.Object3D | null = null; shaft: THREE.Object3D | null = null; puffOp = { value: 0.5 }; private lampL: Float32Array | null = null; private pl: THREE.PointLight[] = []; lampAt: [number, number, number, number, number][] = []; private feet = new THREE.Vector3();
+  ready = false; loaded = false; U: Uni; sky = new THREE.Group(); land = new THREE.Group(); both = new THREE.Group(); private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private res: { dispose(): void }[] = []; private un: (() => void)[] = []; private toc!: Toc; private buf!: ArrayBuffer; private b0 = 0; M: Record<string, THREE.ShaderMaterial> = {}; mistOp = { value: 0.5 }; clod: THREE.Object3D | null = null; pre: THREE.Object3D | null = null; fog: MistArt | null = null; wet: WheelWater | null = null; shaft: THREE.Object3D | null = null; puffOp = { value: 0.5 }; private lampL: Float32Array | null = null; private pl: THREE.PointLight[] = []; lampAt: [number, number, number, number, number][] = []; private feet = new THREE.Vector3();
   constructor(private P: Ch7Play, private base: string) { this.U = uniforms7(P.sh.world(0, 0, 0)); this.sky.name = 'c7a_sky'; this.land.name = 'c7a_land'; this.both.name = 'c7a_both'; }
 
   private cover(on: boolean) {
@@ -74,6 +76,8 @@ export class Ch7Art {
     if (this.toc.data.lamps) this.lampL = this.arr(this.toc.data.lamps) as Float32Array; for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffb066, 0, 9, 1.6); l.name = 'c7a_lamp'; this.both.add(l); this.pl.push(l); }
     // 辉光：灯、月亮、极光边上化开一点
     for (const ps of Q7()?.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { ps.threshold = 1.02; ps.strength = 0.34; ps.radius = 0.7; }
+    // 边缘平滑：第二、四章用的同一个公用开关，帧数不够时公用那边会先关它
+    const w = window as any; w.__qhdMsaa = true; this.un.push(() => { w.__qhdMsaa = false; }); for (const ps of Q7()?.composer?.passes ?? []) { const u = ps.uniforms; if (u?.uFx) { const v = u.uFx.value; u.uFx.value = 1; this.un.push(() => { u.uFx.value = v; }); } }
   }
   /** 把灰盒的一件藏起来，换上做好的模型；keep = 里面还要留着的 */
   skin(o: THREE.Object3D, list: [string, string][], keep: (THREE.Object3D | null)[] = []) { const L: THREE.Mesh[] = []; const walk = (q: THREE.Object3D) => { if (keep.includes(q)) return; if ((q as THREE.Mesh).isMesh && !q.name.startsWith('c7a_') && !((q as THREE.Mesh).material as THREE.MeshBasicMaterial).map) (q as THREE.Mesh).material = HIDE; for (const c of q.children) walk(c); }; walk(o); for (const [n, m] of list) if (this.has(n)) L.push(this.mesh(n, m, o)); return L; }
@@ -82,7 +86,13 @@ export class Ch7Art {
   private root0() { const P = this.P; P.root.traverse((q) => { if (/^(ch7_)?ch7_(sky|ground|props_sky|props_land|aurora)$/.test(q.name) && (q as THREE.Mesh).isMesh) (q as THREE.Mesh).material = HIDE; }); this.hide(...P.sh.lumps); dress(this, P); this.shaft = shafts(this, P); }
   tone(now = false, dt = 0) { const P = this.P, L = P.look7; toneTo(this.U, L.sky, now || L.jump ? 1 : Math.min(1, dt * 0.8), L.thin); }
   update(dt: number, t: number) {
-    if (!this.ready) return; const U = this.U, P = this.P; U.uT.value = t; this.tone(false, dt); live(this, P, dt, t); this.near(dt); if (Q7()) Q7().sunOff = [SUN7.x * 38, SUN7.y * 38, SUN7.z * 38]; const s = P.sh.place === 'sky'; this.sky.visible = s; this.land.visible = !s; U.uCloudY.value = s ? -24 : -3; let i = 0; for (const a of Object.values(P.g.actors)) if (i < 8 && a.root.visible) { a.root.getWorldPosition(this.feet); U.uFeet.value[i++].set(this.feet.x, this.feet.y, this.feet.z, 1); } for (; i < 8; i++) U.uFeet.value[i].y = -99;
+    if (!this.ready) return; const U = this.U, P = this.P; U.uT.value = t; this.tone(false, dt); live(this, P, dt, t); this.near(dt); if (Q7()) Q7().sunOff = [SUN7.x * 38, SUN7.y * 38, SUN7.z * 38]; const s = P.sh.place === 'sky'; this.sky.visible = s; this.land.visible = !s; U.uCloudY.value = s ? -24 : -3; let i = 0; for (const a of Object.values(P.g.actors)) if (i < 8 && a.root.visible) { a.root.getWorldPosition(this.feet); U.uFeet.value[i++].set(this.feet.x, this.feet.y, this.feet.z, 1); this.sole(a.root, U.uSole.value, i - 1); } for (; i < 8; i++) { U.uFeet.value[i].y = -99; U.uSole.value[i * 2].y = U.uSole.value[i * 2 + 1].y = -99; } U.uA2C.value = Q7()?.composer?.readBuffer?.samples > 0 ? 1 : 0;
+  }
+  private bones = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
+  /** 两只脚各在哪、朝哪：脚底下单独压一块影子 */
+  private sole(root: THREE.Object3D, out: THREE.Vector4[], k: number) {
+    let b = this.bones.get(root); if (!b) { b = []; for (const s of ['Left', 'Right']) for (const n of ['Foot', 'Toe_End']) { const o = root.getObjectByName(s + n); if (o) b.push(o); } if (b.length === 4) this.bones.set(root, b); else return void (out[k * 2].y = out[k * 2 + 1].y = -99); }
+    for (let i = 0; i < 2; i++) { const p = b[i * 2].matrixWorld.elements, q = b[i * 2 + 1].matrixWorld.elements; out[k * 2 + i].set((p[12] + q[12]) / 2, q[13] - 0.04, (p[14] + q[14]) / 2, Math.atan2(q[12] - p[12], q[14] - p[14])); }
   }
   /** 离主角最近的两盏亮着的灯 */
   private near(dt: number) {
@@ -91,5 +101,5 @@ export class Ch7Art {
   }
   /** 一组灯亮不亮：0 平台 1–4 四座岛 5–8 四座桥 9–11 路灯 12 石座 13 大圆坑 … */
   lamp(i: number, k: number) { this.U.uG.value[i] = k; }
-  dispose() { this.dead = true; this.cover(false); this.veil?.remove(); for (const g of [this.sky, this.land, this.both]) g.removeFromParent(); for (const r of this.res) r.dispose(); this.res = []; }
+  dispose() { this.dead = true; for (const f of this.un.reverse()) f(); this.un = []; this.cover(false); this.veil?.remove(); for (const g of [this.sky, this.land, this.both]) g.removeFromParent(); for (const r of this.res) r.dispose(); this.res = []; }
 }

@@ -16,6 +16,7 @@ for i, k in enumerate(('glass', 'wheel', 'cherry', 'gear')):
         if k == 'cherry':
             for j, m in enumerate(d['harp']): P.mesh(f'harp{j}', gid(m, 20 + j))
             P.mesh('pulse', d['pulse']); [(P.mesh(f'twig{j}', a), P.mesh(f'twig{j}_leaf', b)) for j, (a, b) in enumerate(d['twigs'])]
+if have('mist'): [P.mesh(n, m) for n, m in z('mist')['items'].items()]
 if have('pipe'): d = z('pipe'); P.mesh('sky.solid_pipe', d['solid']); P.mesh('sky.leaf_pipe', d['leaf'])
 def cutz(m, z0):
     """按 z 切成两半：离大圆坑近的、林子深处的"""
