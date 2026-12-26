@@ -12,7 +12,7 @@ export const TONES: Record<'haze' | 'night' | 'white' | 'dawn' | 'gold', Tone7> 
   night: { sky: 0x506eba, gnd: 0x2c3964, sun: 0xaac4ff, sunK: .56, lamp: 0xffb45e, fog: 0x4a6394, fogM: 0x9db2dc, fog2: [30, 420], mist: 0, zen: 0x122250, mid: 0x3b62aa, hor: 0x9fb0d2, low: 0x52699a, stars: 1, aurora: 0.8, moon: 1, cloud: 0xdccbd4, cloudD: 0x4a62a2, rim: 0.4 },
   white: { sky: 0xe6edf6, gnd: 0xb9c4d4, sun: 0xffffff, sunK: 0.5, lamp: 0xffd9a0, fog: 0xdfe6ee, fogM: 0xf2f5fa, fog2: [0.6, 6.5], mist: 0, zen: 0xdfe6ee, mid: 0xdfe6ee, hor: 0xdfe6ee, low: 0xdfe6ee, stars: 0, aurora: 0, moon: 0, cloud: 0xdfe6ee, cloudD: 0xdfe6ee, rim: 0 },
   dawn: { sky: 0xc9b6dc, gnd: 0x8c7288, sun: 0xffb48a, sunK: 1.9, lamp: 0xffb45e, fog: 0xc8a4b8, fogM: 0xffc79c, fog2: [22, 260], mist: 0, zen: 0x6f86c4, mid: 0xc7a3cc, hor: 0xffc3a0, low: 0xd9a5b0, stars: 0.12, aurora: 0.12, moon: 1.4, cloud: 0xffd2bd, cloudD: 0x9a86b4, rim: 0.6 },
-  gold: { sky: 0xb4c8ee, gnd: 0xb3a283, sun: 0xffc878, sunK: 2.75, lamp: 0xffb45e, fog: 0xe0d3b4, fogM: 0xffe3a6, fog2: [45, 460], mist: 0, zen: 0x3a86dc, mid: 0x7fbdf2, hor: 0xffdc98, low: 0xf0d6a4, stars: 0, aurora: 0, moon: 2.6, cloud: 0xfff0d2, cloudD: 0xa9b8d8, rim: 1.1 },
+  gold: { sky: 0xb4c8ee, gnd: 0xb3a283, sun: 0xffc878, sunK: 2.75, lamp: 0xffb45e, fog: 0xe6cba6, fogM: 0xffd794, fog2: [45, 460], mist: 0, zen: 0x2f78d8, mid: 0x78b2f4, hor: 0xffc07a, low: 0xf6bf86, stars: 0, aurora: 0, moon: 2.6, cloud: 0xffdcae, cloudD: 0xc49fb4, rim: 1.1 },
 };
 const C = (h: number) => new THREE.Color(h);
 export function uniforms7(origin: THREE.Vector3): Uni {
@@ -202,10 +202,15 @@ void main() { vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float 
   g0.dispose(); const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o;
 }
 /** 天亮时从树缝里斜斜照下来的光 */
+export function pit7(U: Uni) {
+  return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec3 vW; varying vec2 vU; void main(){ vU = uv * 2. - 1.; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
+uniform vec3 uSky, uO; uniform float uT; varying vec3 vW; varying vec2 vU; ${NOISE}
+void main() { float d = length(vU), dn = clamp((uO.y - vW.y) / 4., 0., 1.), n = fb(vW.xz * .55 + vec2(uT * .05 + vW.y * 3., -uT * .035)); float a = smoothstep(1., .35, d) * smoothstep(.22, .78, n + .12) * (.16 + .34 * dn); vec3 c = mix(uSky * .75, vec3(.20, .62, .95), .55) * (.55 + 1.15 * dn * smoothstep(1., .0, d)); gl_FragColor = vec4(c, a); }` });
+}
 export function shaft7(U: Uni) {
   return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vW, vN; varying vec2 vU; void main(){ vU = uv; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; mat3 m = mat3(instanceMatrix); vN = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])))); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
 uniform vec3 uSun; uniform vec4 uSkyK; uniform float uT; varying vec3 vW, vN; varying vec2 vU; ${NOISE}
-void main() { vec3 V = normalize(cameraPosition - vW); float nv = abs(dot(normalize(vN), V)), a = pow(nv, 3.4) * smoothstep(0., .35, vU.y) * smoothstep(1., .7, vU.y) * smoothstep(1., 5., length(cameraPosition - vW)) * (.6 + .5 * vn(vec2(vU.x * 7., uT * .15))); gl_FragColor = vec4(mix(uSun, vec3(2.3, 1.75, 1.0), .5) * a * smoothstep(.86, .30, vU.y) * .046 * uSkyK.w, 1.); }` });
+void main() { vec3 V = normalize(cameraPosition - vW); float nv = abs(dot(normalize(vN), V)), a = pow(nv, 3.4) * smoothstep(.02, .62, vU.y) * smoothstep(1., .72, vU.y) * smoothstep(1., 5., length(cameraPosition - vW)) * (.6 + .5 * vn(vec2(vU.x * 7., uT * .15))); gl_FragColor = vec4(mix(uSun, vec3(2.3, 1.75, 1.0), .5) * a * smoothstep(.95, .45, vU.y) * .040 * uSkyK.w, 1.); }` });
 }
 
 /** 云海：一层小团云平铺到天边。贴图里存好了高低、受光、透气。近处沿着视线一步步走进云里，边上是软的；远处直接铺，越远叠上越大的起伏，一直到天边 */

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Ch7Art } from './ch7_art';
 import type { Ch7Play } from './chapter7_play';
 import { ISLES, PIT, RACK, RACK_DX, SIGN, slab, TREE, WHEEL, type XZ } from './ch7_layout';
-import { drops7, shaft7, SUN7 } from './ch7_mat';
+import { drops7, pit7, shaft7, SUN7 } from './ch7_mat';
 import { MistArt } from './ch7_mistart';
 import { pool, stream, WheelWater } from './ch7_water';
 
@@ -61,6 +61,10 @@ export function dress(A: Ch7Art, P: Ch7Play) {
     for (const o of P.sky.children) { const q = o as THREE.Mesh, m = q.material as THREE.MeshBasicMaterial; if (q.isMesh && q.geometry.type === 'CircleGeometry' && Math.abs(q.position.y - 0.025) < 1e-4 && m.transparent) { m.map = spot; m.opacity = 0.6; m.needsUpdate = true; } } }
 }
 /** 天亮的光柱：从大圆坑四周的树缝里照下来 */
+/** 大圆坑底下的冷光和薄雾：几层圆片叠着，越往下越亮，边上化开 */
+export function pitGlow(A: Ch7Art, P: Ch7Play) {
+  const G = new THREE.Group(), m = P.track(pit7(A.U)); G.name = 'c7a_pitglow'; [[5.3, -1.5], [4.9, -2.3], [4.4, -3.1], [3.6, -3.8]].forEach(([r, y], i) => { const o = new THREE.Mesh(P.track(new THREE.CircleGeometry(r, 40)), m); o.rotation.x = -Math.PI / 2; o.position.set(PIT[0], y, PIT[1]); o.renderOrder = 4 - i * 0.1; o.name = 'c7a_pitglow' + i; G.add(o); }); A.land.add(G); return G;
+}
 export function shafts(A: Ch7Art, P: Ch7Play) {
   const g = P.track(new THREE.CylinderGeometry(0.4, 1.35, 1, 16, 1, true)), m = P.track(shaft7(A.U)), n = 13, o = new THREE.InstancedMesh(g, m, n), M = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), SUN7), C = new THREE.Vector3(), S = new THREE.Vector3(); for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + Math.sin(i * 7) * 0.2, r = 13.5 + ((i * 37) % 11) * 0.8, L = 17 + ((i * 5) % 7), k = 0.8 + ((i * 13) % 9) * 0.09; C.set(PIT[0] + Math.sin(a) * r, 0, PIT[1] + Math.cos(a) * r).addScaledVector(SUN7, L / 2 - 1); o.setMatrixAt(i, M.compose(C, Q, S.set(k, L, k))); } o.frustumCulled = false; o.renderOrder = 5; o.name = 'c7a_shafts'; A.land.add(o); return o;
 }
