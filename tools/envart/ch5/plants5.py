@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""第五章给环境引擎用的草木：在第二章 leaf2 图集上换两格（莲花格 → 竹叶、花灌木格 → 杜鹃），加竹丛、杜鹃丛；挑出要用的模型写 own_models.bin 和 leaf5.png。先跑 tiles.py、rocks_hi.py、veg.py、ch2/veg2.py。"""
+import numpy as np, cv2, json, os, struct, sys
+D=os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('OUT','/home/claude/e5'); exec(open(D+'/../veg.py').read().split("RS=[(1,")[0])
+A,CLP,SH,F=2048,512,4,16; _i=cv2.imread(OUT+'/leaf2.png',-1).astype(np.float32)/255; im=_i[...,2::-1].copy(); al=_i[...,3].copy(); hexc=lambda h:np.array([int(h[i:i+2],16) for i in(1,3,5)],np.float32)/255
+def poly(P,col,a=1.):
+  P=np.asarray(P,float); x0,y0=np.maximum(np.floor(P.min(0)).astype(int)-1,0); x1,y1=np.minimum(np.ceil(P.max(0)).astype(int)+2,A)
+  if x1<=x0 or y1<=y0: return
+  m=np.zeros((y1-y0,x1-x0),np.uint8); cv2.fillPoly(m,[np.round((P-[x0,y0])*F).astype(np.int32)],255,cv2.LINE_AA,SH); m=m.astype(np.float32)/255*a; k=m[...,None]; im[y0:y1,x0:x1]=im[y0:y1,x0:x1]*(1-k)+k*np.asarray(col,np.float32); al[y0:y1,x0:x1]=np.maximum(al[y0:y1,x0:x1],m)
+def clear(x,y): al[y:y+CLP,x:x+CLP]=0
+def blade_(x,y,a,L,w,c,ox,oy):
+  t=np.linspace(0,1,9); b=.35*np.sin(a); cx=x+np.cos(a)*L*t+0*t; cy=y+np.sin(a)*L*t+b*0*t+L*.10*t*t; hw=w*np.sin(np.pi*np.clip(t*.9+.08,0,1))**.8*(1-t*.35); hw[-1]=.4; nx,ny=-np.sin(a),np.cos(a); P1=np.stack([cx+nx*hw,cy+ny*hw],1); P2=np.stack([cx-nx*hw,cy-ny*hw],1); M=np.stack([cx,cy],1); Q=np.vstack([P1,P2])
+  if Q[:,0].min()<ox+5 or Q[:,0].max()>ox+CLP-5 or Q[:,1].min()<oy+5 or Q[:,1].max()>oy+CLP-5: return
+  poly(np.vstack([P1,M[::-1]]),c*1.08); poly(np.vstack([P2,M[::-1]]),c*.90)
+# —— 竹叶：几根细枝，枝头一把把细长的叶子往下垂
+r=np.random.default_rng(5); ox,oy=CLP,2*CLP; clear(ox,oy); tw=[]
+for k in range(17): a=r.uniform(0,6.283); q=np.sqrt(r.random())*190; tw.append((ox+256+np.cos(a)*q,oy+216+np.sin(a)*q*.88,a))
+for x,y,a in tw: poly([(ox+256-1.6,oy+226),(ox+256+1.6,oy+226),(x+1.2,y),(x-1.2,y)],hexc('#6f7f3a'))
+for pas in range(3):
+  for x,y,a in tw:
+    for k in range((6,6,4)[pas]):
+      b=np.pi/2+(np.cos(a)*-.75)+r.normal(0,.62); c=[hexc('#4f7a2c'),hexc('#6f9c38'),hexc('#9cc254')][pas]*r.uniform(.88,1.12); blade_(x+r.normal(0,9),y+r.normal(0,7),b,r.uniform(70,118),r.uniform(6.5,9.5),c,ox,oy)
+# —— 杜鹃：小叶子垫底，上面一团团五瓣花
+r=np.random.default_rng(9); ox,oy=3*CLP,CLP; clear(ox,oy)
+def ell(x,y,rx,ry,a,col,n=12): t=np.arange(n)*6.2832/n; c,s=np.cos(a),np.sin(a); u,v=rx*np.cos(t),ry*np.sin(t); poly(np.stack([x+u*c-v*s,y+u*s+v*c],1),col)
+for pas in range(3):
+  for k in range(190):
+    a=r.random()*6.283; q=np.sqrt(r.random())*222*(1+.06*np.sin(a*5)); x,y=ox+256+np.cos(a)*q,oy+256+np.sin(a)*q*.94; c=[hexc('#2f5a2c'),hexc('#44792f'),hexc('#6a9c3e')][pas]*r.uniform(.86,1.14); L=r.uniform(20,30); b=r.random()*6.283
+    if abs(x-ox-256)+L<248 and abs(y-oy-256)+L<248: t=np.linspace(0,1,7); hw=7.5*np.sin(np.pi*np.clip(t*.92+.05,0,1)); nx,ny=-np.sin(b),np.cos(b); cx,cy=x+np.cos(b)*L*(t-.5),y+np.sin(b)*L*(t-.5); poly(np.vstack([np.stack([cx+nx*hw,cy+ny*hw],1),np.stack([cx-nx*hw,cy-ny*hw],1)[::-1]]),c)
+cl=[(ox+256+np.cos(k*2.4)*np.sqrt((k+.4)/13)*188,oy+256+np.sin(k*2.4)*np.sqrt((k+.4)/13)*178,r.uniform(34,50)) for k in range(13)]
+for x,y,q in cl:
+  for k in range(15):
+    a=r.random()*6.283; d=q*np.sqrt(r.random()); px,py=x+np.cos(a)*d,y+np.sin(a)*d*.9; s=r.uniform(12,17); c=hexc(['#f4eef2','#ffffff','#f6dfe9'][k%3])*r.uniform(.95,1.02); rt=r.random()*6
+    if not(ox+22<px<ox+490 and oy+22<py<oy+490): continue
+    ell(px+1.5,py+3,s*1.02,s*.9,0,hexc('#33552d'))
+    for j in range(5): b=rt+j*1.2566; ell(px+np.cos(b)*s*.52,py+np.sin(b)*s*.52,s*.52,s*.36,b,np.minimum(c*(1.0 if j%2 else .95),1))
+    ell(px,py,s*.17,s*.17,0,hexc('#d9718f'))
+e=cv2.GaussianBlur(al,(0,0),9); 
+for ox,oy in((CLP,2*CLP),(3*CLP,CLP)):                       # 透明处填上周围的颜色，缩小时边上不发黑
+  s=np.s_[oy:oy+CLP,ox:ox+CLP]; w=cv2.GaussianBlur(al[s],(0,0),7)[...,None]+1e-4; bl=cv2.GaussianBlur(im[s]*al[s][...,None],(0,0),7)/w; m=al[s].mean(); im[s]=np.where(al[s][...,None]>.02,im[s],np.where(w>.002,bl,im[s][al[s]>.5].mean(0)))
+cv2.imwrite(OUT+'/leaf5.png',np.clip(np.dstack([im[...,::-1],al])*255+.5,0,255).astype(np.uint8))
+BLF=[CELL(1,2)]; AZ=[CELL(3,1)]; GREEN=sw(16+2) if False else None
+def bamboo(seed,n,H,far=False):
+  r=np.random.default_rng(seed); b=B(); cen=np.array([0,H*.62,0]); u0=BARK[0]
+  for k in range(n):
+    a=k*2.4+r.random(); q=.28+.62*np.sqrt(k/n); o=np.array([np.cos(a)*q,-.25,np.sin(a)*q]); h=H*r.uniform(.80,1.06); d=np.array([np.cos(a),0,np.sin(a)]); lean=r.uniform(.25,.95); m=4 if far else 8; t=np.linspace(0,1,m); P=o+np.stack([d[0]*lean*t**2.4,h*t-.16*lean*t**3,d[2]*lean*t**2.4],1); rd=np.linspace(.062,.014,m)*r.uniform(.85,1.1); g=sw(3 if k%3 else 5)
+    tube(b,P,rd,4 if far else 6,(*g,*g),ao=np.linspace(.62,1.,m),wind=.55*t**2)
+    for j in range(3 if far else 10):
+      t_=.40+.60*(j+r.random())/(3 if far else 10); i=t_*(m-1); i0=min(int(i),m-2); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); a2=r.random()*6.283; s=(2.3 if far else 1.25)*r.uniform(.8,1.2)*(1.1-.35*t_); e=p+np.array([np.cos(a2),r.uniform(-.25,.1),np.sin(a2)])*s*.42; nr=lambda Q,cen=cen:nz((Q-cen)*[1,.45,1]+[0,1.1,0]); rn=r.random(); ao=np.clip(.40+.6*t_,.3,1)
+      card(b,e,nz(np.array([np.cos(a2+1.2),.25,np.sin(a2+1.2)])),[0,1,.01],s,s,BLF[0],nr,[ao,.35+.45*t_,rn,1],.18*s)
+  return b.out()
+def azal(seed): r=np.random.default_rng(seed); b=B(); crown(b,[([0,.40,0],.64),([.44,.33,.14],.46),([-.40,.32,-.2],.47),([.05,.3,-.45],.42),([-.1,.32,.44],.42)],42,AZ,.64,[0,.2,0],.98,-.1,1.05,r,flat=.86,bend=.22,wind=.35); return b.out()
+NEW={'bamboo':bamboo(3,9,7.6),'bamboo_b':bamboo(8,7,6.6),'bambF':bamboo(5,6,7.4,True),'azal':azal(4),'azal_b':azal(9)}
+rd=open(OUT+'/own_models.bin','rb').read(); hl=struct.unpack('<I',rd[:4])[0]; J=json.loads(rd[4:4+hl]); body=rd[4+hl:]; keep=['oak','oak_b','oak_c','oakF','oakF_b','pine','pine_b','pineF','pineF_b','fern','fence','fence_b','oak_d']; hd={}; bl=[]; off=0; ks=list(J); o_=sorted((v[0],k) for k,v in J.items()); nxt={k:(o_[i+1][0] if i+1<len(o_) else len(body)) for i,(_,k) in enumerate(o_)}
+for k in keep:
+  if k not in J: print('没有',k); continue
+  q=body[J[k][0]:nxt[k]]; hd[k]=[off,*J[k][1:]]; bl.append(q); off+=len(q)
+for k,m in NEW.items():
+  p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4); q=p+n+u+c+i; hd[k]=[off,len(m['p']),len(m['i'])*3]; bl.append(q); off+=len(q); print(k,len(m['i']),'tris')
+j=json.dumps(hd).encode(); j+=b' '*(-len(j)%4); open(OUT+'/own5.bin','wb').write(struct.pack('<I',len(j))+j+b''.join(bl)); print('own5.bin',off//1024,'KB',list(hd))

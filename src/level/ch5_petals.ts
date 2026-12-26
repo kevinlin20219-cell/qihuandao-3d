@@ -9,6 +9,13 @@ interface Wave { x: number; z: number; dx: number; dz: number; t: number; color:
 const RN = 560, WN = 90, FN = 260;
 const rnd = (i: number) => { const v = Math.sin(i * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
 
+/** 一片花瓣：根细、肩宽、顶上有个小缺口，两边微微翘起来；平放在地上，长 2r */
+export function petalGeo(r: number) {
+  const T: [number, number][] = [[-1, .10], [-.55, .42], [0, .70], [.5, .74], [.86, .50], [.97, .22]], pos: number[] = [], idx: number[] = []; for (const [x, w] of T) { const c = x > .9 ? -.14 : 0; pos.push(x * r, .10 * r, -w * r, (x + c) * r, 0, 0, x * r, .10 * r, w * r); }
+  for (let i = 0; i < T.length - 1; i++) for (const j of [0, 1]) { const a = i * 3 + j; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+
 export class Petals {
   private rings: Ring[] = []; private waves: Wave[] = []; private ringM: THREE.InstancedMesh; private waveM: THREE.InstancedMesh; private fallM: THREE.InstancedMesh; private seed: number[][] = [];
   /** 花瓣风还剩几秒、往哪边吹；雪一样的花瓣有多密（0–1） */

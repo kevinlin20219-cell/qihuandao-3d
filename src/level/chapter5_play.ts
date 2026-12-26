@@ -15,6 +15,7 @@ import { Ch5Sound } from './ch5_sound';
 import { Beast } from './ch5_beast';
 import { Ball } from './ch5_ball';
 import { Follow } from './ch5_follow';
+import { Ch5Art } from './ch5_art';
 import { bake, bakeGroup } from './ch5_bake';
 import { Arrive } from './ch5_arrive';
 import { Bells } from './ch5_bells';
@@ -60,8 +61,9 @@ export class Ch5Play {
     { const m = bake(this.root, this.stills, 'ch5_stills'); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } this.stills = []; } this.merge(this.ball.mesh);
     this.parts = [this.arrive, this.bells, this.gate, this.pipes, this.harp, this.path, this.isle, this.tree];
     g.ui.theme(true); this.hud = buildTools('ch5hud', { notes: () => this.openNotes(), hint: () => this.hint(), jump: () => this.openJump() }); this.tags = new Tags(() => Object.values(g.actors));
-    this.restore();
+    this.restore(); this.art = Ch5Art.start(this);
   }
+  /** 正式美术（没有素材或 ?ch5art=0 时是灰盒） */ art: Ch5Art | null = null;
 
   // ======================= 给各段用的小工具 =======================
   track<T extends THREE.BufferGeometry | THREE.Material | THREE.Texture>(x: T): T { if ((x as THREE.Material).isMaterial) this.mats.add(x as THREE.Material); else if ((x as THREE.Texture).isTexture) this.texs.add(x as THREE.Texture); else this.geos.add(x as THREE.BufferGeometry); return x; }
@@ -184,7 +186,7 @@ export class Ch5Play {
     this.jumped = !locked && !this.shout && inp.pressed('Space'); this.walk(dt, camYaw, locked || !!this.shout); this.listen(dt); this.tickFlights(dt); this.checkFalls();
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
-    for (const p of this.parts) p.anim(dt, t); for (const b of this.beasts) b.update(dt, t); this.ball.update(dt); this.fx.density = 0.12 + 0.5 * (this.sh.blooms.reduce((a, b) => a + b, 0) / this.sh.blooms.length) + (this.s.sung ? 0.4 : 0); this.fx.update(dt, t); this.snd.update(dt); this.look5.update(dt, this.mist());
+    for (const p of this.parts) p.anim(dt, t); for (const b of this.beasts) b.update(dt, t); this.ball.update(dt); this.fx.density = 0.12 + 0.5 * (this.sh.blooms.reduce((a, b) => a + b, 0) / this.sh.blooms.length) + (this.s.sung ? 0.4 : 0); this.fx.update(dt, t); this.snd.update(dt); this.look5.update(dt, this.mist()); this.art?.update(dt, t);
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.4, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen);
   }
@@ -276,7 +278,7 @@ export class Ch5Play {
 
   // ======================= 释放 =======================
   dispose() {
-    this.closePanel(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.snd.dispose(); this.look5.dispose();
+    this.art?.dispose(); this.art = null; this.closePanel(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.snd.dispose(); this.look5.dispose();
     const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); g.ui.fade(false); g.ui.theme(false); g.cinematic = null;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉

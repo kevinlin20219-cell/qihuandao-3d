@@ -4,6 +4,7 @@ import * as THREE from 'three';
 const SKY = new THREE.Color(0xd3e6ee), MIST = new THREE.Color(0xe6e4ea);
 export class SakuraLook {
   private un: (() => void)[] = []; private sc?: THREE.Scene; private bg = SKY.clone(); private f: THREE.Fog | null = null; private near = 45; private far = 150;
+  /** 正式美术会改这几个：晴天的雾色、雾林的雾色、晴天从多远开始有雾、多远看不见；大晴天算几成雾 */ sky = SKY.clone(); mistC = MIST.clone(); clear: [number, number] = [45, 150]; /** 雾有几成（0 晴 … 1 浓） */ mist = 0;
   /** 现在看得清多远（米，从镜头算起） */
   get sight() { return this.far; }
   constructor() {
@@ -21,8 +22,8 @@ export class SakuraLook {
   }
   /** mist：0 = 晴天，1 = 浓雾 */
   update(dt: number, mist: number, now = false) {
-    const k = now ? 1 : Math.min(1, dt * 1.6), n = mist > 0 ? 45 + (2.5 - 45) * mist : 45, fr = 150 + (12.5 - 150) * mist; this.near += (n - this.near) * k; this.far += (fr - this.far) * k;
-    const m = Math.max(0, Math.min(1, (150 - this.far) / 137.5)); this.bg.copy(SKY).lerp(MIST, m); if (this.f) { this.f.color.copy(this.bg); this.f.near = this.near; this.f.far = this.far; }
+    const [c0, c1] = this.clear, k = now ? 1 : Math.min(1, dt * 1.6), n = c0 + (2.5 - c0) * mist, fr = c1 + (12.5 - c1) * mist; this.near += (n - this.near) * k; this.far += (fr - this.far) * k;
+    const m = this.mist = Math.max(0, Math.min(1, (c1 - this.far) / (c1 - 12.5))); this.bg.copy(this.sky).lerp(this.mistC, m); if (this.f) { this.f.color.copy(this.bg); this.f.near = this.near; this.f.far = this.far; }
   }
   dispose() { for (const f of this.un.reverse()) f(); this.un = []; }
 }

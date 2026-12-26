@@ -1,0 +1,32 @@
+// 第五章「听见旋律的森林」的环境配置（春天上午）。引擎是 ch5_envbase.ts（env_world.ts 的本章一份），樱花在 ch5_sakura.ts，地形和布点由 tools/envart/ch5/ 生成。
+import { EnvWorld, type EnvCfg, type WorldOpts } from './ch5_envbase';
+
+type LD = NonNullable<EnvCfg['lod']>;
+const LOD: LD = {
+  oak: { near: ['oak', 'oak_b', 'oak_c'], far: ['oakF', 'oakF_b'], lod: 26, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, oakF: { near: ['oakF', 'oakF_b'], max: 400, r: 7, kind: 'leaf' },
+  pine: { near: ['pine', 'pine_b'], far: ['pineF', 'pineF_b'], lod: 24, max: 400, shadow: true, r: 6, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b'], max: 400, r: 7, kind: 'leaf' },
+  bamboo: { near: ['bamboo'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.6, kind: 'leaf' }, bamboo_b: { near: ['bamboo_b'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.2, kind: 'leaf' }, bambF: { near: ['bambF'], max: 260, r: 4.6, kind: 'leaf' },
+  azal: { near: ['azal'], max: 110, shadow: true, r: 1.2, kind: 'leaf' }, azal_b: { near: ['azal_b'], max: 110, shadow: true, r: 1.2, kind: 'leaf' },
+  bigT: { near: ['bigT'], max: 400, shadow: true, r: 13, kind: 'bark' }, bigB: { near: ['bigB'], max: 400, shadow: true, r: 13, kind: 'bark' }, bigC: { near: ['bigC'], max: 400, shadow: true, r: 14, kind: 'sak' },
+};
+for (const k of ['A', 'B', 'C']) { LOD['sk' + k] = { near: ['sk' + k], far: ['sk' + k + 'F'], lod: 30, max: 260, shadow: true, r: 4.6, kind: 'sak' }; LOD['skt' + k] = { near: ['skt' + k], max: 120, shadow: true, r: 4.2, kind: 'bark' }; }
+
+const CFG: EnvCfg = {
+  id: 'ch5', map: { x0: -112, z0: -128, span: 224 }, level: -.28, models: true, leaf: 'leaf5', far2: true, hills: { x: 0, z: -20, dense: 99 },
+  water: { probes: [[0, .1, -29], [-1, .1, -40], [9, .1, -52]] },
+  butterflies: [[-3, 45], [4, 47], [-2, 3], [3, -3], [-12, 3], [-15, -4], [12, 4], [16, -3], [-4, -12], [5, -15], [-6, -66], [6, -67], [10, -72], [-10, -74]],
+  fish: [[-2, -.62, -30, 5], [4, -.62, -42, 5], [-14, -.62, -38, 4], [2, -.62, -54, 5], [16, -.62, -48, 4]],
+  turf: '.62',   // 陡坡也长草，不露一大片糊的岩面
+  birds: { x: 6, y: 4, z: -50 },
+  focus: [[0, 44, 9], [0, 0, 9], [-18, 1, 7], [17, 1, 7], [-1, -14, 7], [10, -34, 7], [-8, -46, 7], [0, -72, 13]],
+  lod: LOD,
+  // 春天上午：太阳偏暖，影子里带一点花映出来的粉紫
+  look: {
+    sun: [1.16, 1.0, .80], ambSky: [.455, .470, .550], ambGround: [.290, .225, .205],
+    grass: [[.072, .125, .030], [.215, .315, .070], [.44, .53, .150]], soil: [[.110, .078, .055], [.330, .245, .170], [.62, .49, .36]], gravel: [[.30, .27, .235], [.62, .585, .53], [.90, .87, .81]], rock: [[.105, .100, .098], [.35, .335, .315], [.63, .605, .56]],
+    waterShallow: [.115, .215, .185], waterDeep: [.030, .082, .092], reflect: [[.90, .82, .82], [.42, .60, .80]],
+    sky: [[.88, .84, .86], [.50, .70, .90], [.16, .42, .76]], cloud: [[.66, .70, .86], [1.06, 1.02, .99]], cloudAmount: .82,
+    haze: [.84, .82, .87],
+  },
+};
+export class Ch5World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } }

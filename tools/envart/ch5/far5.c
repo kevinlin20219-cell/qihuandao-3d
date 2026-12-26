@@ -1,0 +1,29 @@
+// 远山全景：从湖中央往外，一圈圈地走高度图，挡住的不画（和第二章 far.c 同样的思路，参数换成春天的缓山）
+#include <math.h>
+#include <stdlib.h>
+static unsigned hs(int x,int y,int s){unsigned h=x*374761393u+y*668265263u+s*2246822519u;h=(h^(h>>13))*1274126177u;return h^(h>>16);}
+static float vn(float x,float y,int s){int i=floorf(x),j=floorf(y);float f=x-i,g=y-j;f=f*f*f*(f*(f*6-15)+10);g=g*g*g*(g*(g*6-15)+10);float a=hs(i,j,s)/4294967296.f,b=hs(i+1,j,s)/4294967296.f,c=hs(i,j+1,s)/4294967296.f,d=hs(i+1,j+1,s)/4294967296.f;return a+(b-a)*f+(c-a)*g+(a-b-c+d)*f*g;}
+static float fb(float x,float y,int s,int o){float a=0,w=.5f;for(int k=0;k<o;k++){a+=w*vn(x,y,s+k);float t=x*1.62f+y*1.18f;y=-x*1.18f+y*1.62f;x=t;w*=.5f;}return a;}
+static float rg(float x,float y,int s,int o){float a=0,w=.5f,p=1;for(int k=0;k<o;k++){float n=1-fabsf(vn(x,y,s+k)*2-1);n*=n;a+=w*n*p;p=n*.75f+.25f;float t=x*1.62f+y*1.18f;y=-x*1.18f+y*1.62f;x=t;w*=.5f;}return a;}
+static float gs(float x,float z,float cx,float cz,float r){float d=((x-cx)*(x-cx)+(z-cz)*(z-cz))/(r*r);return expf(-d);}
+static float hgt(float x,float z){float d=sqrtf(x*x+z*z);float wx=(fb(x/700,z/700,3,3)-.5f)*420,wz=(fb(x/700+9,z/700,5,3)-.5f)*420;float a=rg((x+wx)/760,(z+wz)/760,11,7),b=fb(x/420,z/420,31,4);
+ float ramp=fminf(1,fmaxf(0,(d-260)/900));float h=ramp*(18+b*85+a*95);
+ float m=gs(x,z,900,-3300,1050)+.62f*gs(x,z,-900,-3900,1000)+.50f*gs(x,z,2500,-2700,900)+.55f*gs(x,z,-3300,-1500,1000)+.5f*gs(x,z,3500,900,1100)+.5f*gs(x,z,-1500,3300,1200);
+ h+=m*(210+560*rg((x+wx*1.6f)/1500,(z+wz*1.6f)/1500,51,8)+120*b);return h;}
+static float cl(float v){return v<0?0:v>1?1:v;}static float ss(float a,float b,float v){v=cl((v-a)/(b-a));return v*v*(3-2*v);}
+void far(int W,int H,float e0,float e1,float*o){float L[3]={-.62f,.62f,.42f};
+#pragma omp parallel for schedule(dynamic,32)
+ for(int i=0;i<W;i++){float az=(i+.5f)/W*6.2831853f,ca=cosf(az),sa=sinf(az);int top=H;float d=230;
+  while(d<6400&&top>0){float st=d*.0022f+.35f;d+=st;float x=ca*d,z=sa*d,h=hgt(x,z);float tr=0;
+   if(d<2600){float q=vn(x/5.5f,z/5.5f,77);tr=9.f*q*ss(2600,1400,d);h+=tr;}
+   float el=atan2f(h-6,d);int y=(int)((e1-el)/(e1-e0)*H);if(y<0)y=0;if(y>=top)continue;
+   float e=fmaxf(6,d*.006f);float hx=(hgt(x+e,z)-hgt(x-e,z))/(2*e),hz=(hgt(x,z+e)-hgt(x,z-e))/(2*e);float n=1/sqrtf(1+hx*hx+hz*hz);float l=cl((-hx*L[0]+L[1]-hz*L[2])*n);float ny=n;
+   float gr=fb(x/60,z/60,91,3),pk=ss(.58f,.66f,vn(x/16,z/16,101)*.55f+fb(x/210,z/210,103,3)*.62f)*ss(3300,1500,d);
+   float c[3]={.215f+.17f*gr,.335f+.20f*gr,.185f+.06f*gr};float k=vn(x/5.5f,z/5.5f,77);for(int q=0;q<3;q++)c[q]*=.70f+.55f*k;
+   float pc[3]={.93f,.70f,.78f};for(int q=0;q<3;q++)c[q]+=(pc[q]*(.80f+.25f*k)-c[q])*pk*.70f;
+   float rk=ss(.86f,.70f,ny)*ss(240,380,h);float rc[3]={.45f,.46f,.50f};for(int q=0;q<3;q++)c[q]+=(rc[q]-c[q])*rk;
+   float sn=ss(330,470,h+(gr-.5f)*260+(ny-.8f)*240)*ss(.50f,.70f,ny);float sc[3]={.97f,.96f,.98f};for(int q=0;q<3;q++)c[q]+=(sc[q]-c[q])*sn;
+   float li[3]={.42f+.74f*l,.47f+.66f*l,.62f+.46f*l};float fg=1-expf(-powf(d/2900,1.2f)),vf=(1-expf(-d/900))*expf(-fmaxf(h,0)/75)*.72f;float f=1-(1-fg*.82f)*(1-vf);float hz_[3]={.79f,.81f,.89f};
+   for(int q=0;q<3;q++)c[q]=c[q]*li[q]*(1-f)+hz_[q]*f;
+   for(int r=y;r<top;r++){float*p=o+(r*W+i)*4;p[0]=cl(c[0]);p[1]=cl(c[1]);p[2]=cl(c[2]);p[3]=1;}top=y;}}
+}

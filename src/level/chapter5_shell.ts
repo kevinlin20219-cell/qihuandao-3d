@@ -21,6 +21,8 @@ export interface Ch5Shell {
   /** 花瓣聚起来几成（0 散 … 1 成路）、快停了没有（变黄） */
   petals(k: number, gather: number, warn: boolean): void;
   openExit(v: boolean): void;
+  /** 正式美术用：灰盒里要换掉的零件、湖面、花瓣；开花的快慢（每秒几成）；art = 树冠不用再上色 */
+  water: THREE.Mesh; lakeP: THREE.InstancedMesh; exitG: THREE.Group; roots: THREE.Group[]; rate: number; art: boolean;
   update(dt: number, t: number): void; dispose(): void;
 }
 const rnd = (i: number) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
@@ -43,7 +45,7 @@ export function buildChapter5Shell(scene: THREE.Scene, ph: Physics): Ch5Shell {
   for (const s of ISLES) { add(s.id, new THREE.CylinderGeometry(s.r, s.r + 0.5, 1, 28), mat(0xb8b08c), s.at[0], -0.5, s.at[1]); keep(ph.cylinder(world(s.at[0], -0.5, s.at[1]), s.r, 1)); }
   { const [x0, x1, z0, z1] = LAKE; keep(ph.box(world((x0 + x1) / 2, -1.8, (z0 + z1) / 2), { x: x1 - x0 + 8, y: 1, z: z1 - z0 })); }                                   // 湖底：掉下去也有地方落脚，随后被花瓣漂回岸边
   { const g = add('ground', new THREE.PlaneGeometry(260, 260), mat(0x8f9d74), 0, -0.62, -18); g.rotation.x = -Math.PI / 2; }
-  const waterM = mat(0x8cc3d8, { transparent: true, opacity: 0.86, roughness: 0.35 }); { const [x0, x1, z0, z1] = LAKE, w = add('water', new THREE.PlaneGeometry(x1 - x0, z1 - z0), waterM, (x0 + x1) / 2, WATER_Y, (z0 + z1) / 2); w.rotation.x = -Math.PI / 2; }
+  const waterM = mat(0x8cc3d8, { transparent: true, opacity: 0.86, roughness: 0.35 }); let water!: THREE.Mesh; { const [x0, x1, z0, z1] = LAKE, w = water = add('water', new THREE.PlaneGeometry(x1 - x0, z1 - z0), waterM, (x0 + x1) / 2, WATER_Y, (z0 + z1) / 2); w.rotation.x = -Math.PI / 2; }
   { const m = mat(0x7f9a64), [x0, x1, z0, z1] = LAKE; for (const s of [-1, 1]) add('bank', new THREE.BoxGeometry(3, 0.8, z1 - z0 + 6), m, s < 0 ? x0 - 1.4 : x1 + 1.4, -0.36, (z0 + z1) / 2); }
 
   // ---- 挡人的边：一条线段一堵矮树篱 ----
@@ -113,7 +115,7 @@ export function buildChapter5Shell(scene: THREE.Scene, ph: Physics): Ch5Shell {
   const WN = 46, WB = 5, weep = inst('weeping', new THREE.IcosahedronGeometry(0.85, 1), crownM, WN * WB + 26, true);
   const zoneOf = new Array<number>(ZONES).fill(0), wantZ = new Array<number>(ZONES).fill(0), bud = new THREE.Color(0xa8968c), c2 = new THREE.Color();
   const paint = (zone: number) => {
-    const k = zoneOf[zone], e = k * k * (3 - 2 * k);
+    if (api?.art) return; const k = zoneOf[zone], e = k * k * (3 - 2 * k);
     T.forEach((t, i) => { if (t.zone !== zone) return; for (let b = 0; b < BL; b++) { const a = b * 2.5 + i, r = b ? 1.15 : 0, s = t.s * (0.66 + 0.4 * e) * (b ? 0.86 + rnd(i * 5 + b) * 0.3 : 1.15); crown.setMatrixAt(i * BL + b, M.compose(V.set(t.x + Math.cos(a) * r * t.s, (3.5 + (b % 2) * 0.5 + (b ? 0 : 0.6)) * t.s - 0.3, t.z + Math.sin(a) * r * t.s), Q.setFromEuler(E.set(a, a * 2, 0)), S.set(s, s * 0.8, s))); crown.setColorAt(i * BL + b, c2.copy(bud).lerp(pink(i * 5 + b), e)); } });
     crown.instanceMatrix.needsUpdate = true; if (crown.instanceColor) crown.instanceColor.needsUpdate = true;
     if (zone === 8) {
@@ -122,7 +124,7 @@ export function buildChapter5Shell(scene: THREE.Scene, ph: Physics): Ch5Shell {
       weep.instanceMatrix.needsUpdate = true; if (weep.instanceColor) weep.instanceColor.needsUpdate = true;
     }
   };
-  for (let z = 0; z < ZONES; z++) paint(z);
+  let api: Ch5Shell | null = null; for (let z = 0; z < ZONES; z++) paint(z);
 
   // ---- 茶亭：四根柱子一个屋顶，三张小凳 ----
   { const [x, z] = HUT, wood = mat(0x8a6446), roof = mat(0x5e6f78); for (const [a, b] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) { add('hut', new THREE.BoxGeometry(0.16, 2.6, 0.16), wood, x + a, 1.3, z + b, true); wall(x + a, z + b, 0.2, 0.2); } const o = add('hut_roof', new THREE.ConeGeometry(3, 1.1, 4), roof, x, 3.1, z, true); o.rotation.y = Math.PI / 4; for (const [a, b] of [[-0.7, 0.8], [0.8, 0.5], [0.4, -0.8]]) add('stool', new THREE.CylinderGeometry(0.24, 0.24, 0.36, 10), wood, x + a, 0.18, z + b, true); }
@@ -134,7 +136,8 @@ export function buildChapter5Shell(scene: THREE.Scene, ph: Physics): Ch5Shell {
   { const L = root.children.filter((o) => (o as THREE.Mesh).isMesh && !(o as THREE.InstancedMesh).isInstancedMesh && !['ch5_water', 'ch5_ground', 'ch5_big_trunk'].includes(o.name)) as THREE.Mesh[], m = bake(root, L, 'ch5_land'); if (m) { geos.push(m.geometry); mats.push(m.material as THREE.Material); meshes += 1 - L.length; } }
 
   let time = 0;
-  return {
+  api = {
+    water, lakeP, exitG, roots: roads.map((r) => r.bridge), rate: 0.5, art: false,
     root, world, spawn: { pos: world(SPAWN[0], 0.05, SPAWN[1]), yaw: Math.PI }, stats: { regions: RECTS.length + ISLES.length, colliders: cols.size, meshes },
     blooms: zoneOf, bloom(z, k, now = false) { wantZ[z] = k; if (now) { zoneOf[z] = k; paint(z); } },
     road: setRoad, roadState: (k) => roads[k].state,
@@ -145,10 +148,11 @@ export function buildChapter5Shell(scene: THREE.Scene, ph: Physics): Ch5Shell {
       const nx = Math.cos(rot), nz = -Math.sin(rot); for (const s of [-1, 1]) { const c = ph.box(world((a[0] + b[0]) / 2 + nx * s * 1.2, 2.4, (a[1] + b[1]) / 2 + nz * s * 1.2), { x: 0.2, y: 5, z: L }, rot); c.setCollisionGroups(NO_CAM); keep(c); } wall(b[0], b[1], 2.6, 0.2, rot);
     },
     update(dt, t) {
-      time = t; for (let z = 0; z < ZONES; z++) if (Math.abs(zoneOf[z] - wantZ[z]) > 1e-3) { zoneOf[z] += Math.max(-dt * 0.5, Math.min(dt * 0.5, wantZ[z] - zoneOf[z])); paint(z); }
+      time = t; for (let z = 0; z < ZONES; z++) if (Math.abs(zoneOf[z] - wantZ[z]) > 1e-3) { zoneOf[z] += Math.max(-dt * api!.rate, Math.min(dt * api!.rate, wantZ[z] - zoneOf[z])); paint(z); }
       roads.forEach((r, k) => { if (r.state === 'root' && r.grow < 1) { r.grow = Math.min(1, r.grow + dt * 0.9); const e = r.grow * r.grow * (3 - 2 * r.grow); r.bridge.scale.set(1, 1, Math.max(0.02, e)); r.bridge.position.y = -0.5 * (1 - e); } if (r.dirty) { r.dirty = false; drawRoad(k); } });
       lakeP.position.y = Math.sin(time * 1.1) * 0.006;
     },
     dispose() { for (const c of cols) ph.remove(c); cols.clear(); scene.remove(root); for (const i of insts) i.dispose(); for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); },
   };
+  return api;
 }
