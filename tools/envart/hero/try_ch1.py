@@ -60,10 +60,12 @@ def main(old):
       v=P[k]; q=xyz(v); s_=v['p'][:,3:4]/3000.; w=v['y'][:,None]/255*2*np.pi; c,s1=np.cos(w),np.sin(w); H=[]
       for n in((k,) if k in M else [k+c_ for c_ in'012']): p=M[n]['p']; H.append((q[:,1:2]+p[None,:,1]*s_-tw.hy(q[:,:1]+(p[None,:,0]*c+p[None,:,2]*s1)*s_,q[:,2:3]+(-p[None,:,0]*s1+p[None,:,2]*c)*s_)).max(1))
       m=np.median(H,0)>.004; print('踏脚石',k,len(v),'旧的看得见',int(m.sum())); return v[m]
-    v=np.concatenate([seen(k) for k in('tstone','paver0','paver1','paver2') if k in P]); [P.pop(k,None) for k in('tstone','paver0','paver1','paver2')]; q=xyz(v); s_=v['p'][:,3]/3000.; g=tw.hy(q[:,0],q[:,2])-q[:,1]
-    y=np.maximum(q[:,1]-.012*s_,q[:,1]+g+.050-.035*s_); v['p'][:,1]=np.round((y+256)*128).astype('u2'); v['y'][:]=np.random.default_rng(12).integers(0,256,len(v)); v=v[g<.03]   # 要么整块露出地面两厘米多，要么不要：半埋的只露一角，像碎玻璃片
-    j=np.random.default_rng(9).integers(0,6,len(v))
-    for i,c in enumerate('ABCDEF'): P['step'+c]=v[j==i]
+    v=np.concatenate([seen(k) for k in('tstone','paver0','paver1','paver2') if k in P]); [P.pop(k,None) for k in('tstone','paver0','paver1','paver2')]; q=xyz(v); v=v[tw.hy(q[:,0],q[:,2])-q[:,1]<.03]; v['y'][:]=np.random.default_rng(12).integers(0,256,len(v)); j=np.random.default_rng(9).integers(0,6,len(v))
+    for i,c in enumerate('ABCDEF'):   # 每块按自己的顶面和脚下的地算高低：只抬到整块刚好露出来（顶面九成四高出地面一厘米多）。半埋的像碎玻璃片，抬太高人走上去鞋会陷进石头
+      m=M['step'+c]; p=m['p'].astype(float); t_=p[m['i'].astype(int)]; n=np.cross(t_[:,1]-t_[:,0],t_[:,2]-t_[:,0]); a=np.linalg.norm(n,axis=1); k=(n[:,1]/(a+1e-12)>.80)&(t_[:,:,1].mean(1)>p[:,1].max()-.07); t_,a=t_[k].mean(1),a[k]; P['step'+c]=w_=v[j==i]
+      for u,(x,y,z),s_,w in zip(range(len(w_)),xyz(w_),w_['p'][:,3]/3000.,w_['y']/255*2*np.pi):
+        co,si=np.cos(w),np.sin(w); d=t_[:,1]*s_-tw.hy(x+(t_[:,0]*co+t_[:,2]*si)*s_,z+(-t_[:,0]*si+t_[:,2]*co)*s_); o=np.argsort(d); h=.012-d[o][np.searchsorted(np.cumsum(a[o])/a.sum(),.06)]
+        w_['p'][u,1]=np.ceil(((h if abs(h-y)<.09 else y)+256)*128)   # 坡上高低差太大的，照旧石头的高度
   # 人走得到的地方，大石头脚下补一圈草和小蕨：底边不是一刀切平插在地上
   import try_wall as tw; r=np.random.default_rng(31); n=0
   for k in('rockB','rockC','rockD','rockE','rockF'):
