@@ -1,0 +1,144 @@
+"""第七章地面：林间小路（path）、大圆坑（pit）、远处（landfar）。大树落下来以后草地上的树影另外烘一份，存在颜色的透明度里。"""
+import sys, pickle
+from sky7 import *
+TRAIL = [((0, 152), 4), ((0, 140), 3.1), ((-9, 131), 3.3), ((8.5, 132.5), 2.4), ((-8, 119.5), 3.1), ((1.5, 111.5), 3.3), ((-16, 112.5), 2.4), ((3, 101), 3.8), ((-5, 93), 3.3), ((4.6, 89.8), 2.2), ((13, 96.4), 2.4)]; ED = [(0, 1), (1, 2), (1, 3), (2, 4), (4, 5), (4, 6), (5, 7), (7, 8), (7, 9), (7, 10), (8, -1)]; END = lambda i: np.array((0, 84.1) if i < 0 else TRAIL[i][0], float); LEGL = [2, 5, 8]; LOFF = [(-1.9, -.9), (1.9, .9), (-1.9, .6)]
+PIT = np.array([0, 62.]); PIT_R, RING_R = 6, 9.2; GX = (-18, 18, 42, 84)
+def droom(q):
+    """离小路（空地和路）多远；负的就是在路上"""
+    q = np.asarray(q, float).reshape(-1, 2); return np.min([np.hypot(*(q - np.array(c)).T) - r for c, r in TRAIL] + [dseg(q, END(a), END(b)) - 1.2 for a, b in ED], 0)
+def gridmesh(x0, x1, z0, z1, s, keep, layer, under, tint, seed):
+    X, Z = np.meshgrid(np.arange(x0, x1 + s, s), np.arange(z0, z1 + s, s), indexing='ij'); q = np.stack([X.ravel(), Z.ravel()], 1); g = grid(*X.shape); m = Mesh(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], g, np.tile([0, 1, 0], (len(q), 1)), None, layer, under, col=tint, flag=1)
+    if np.cross(m.p[g[0, 1]] - m.p[g[0, 0]], m.p[g[0, 2]] - m.p[g[0, 0]])[1] < 0: m.t = m.t[:, ::-1]
+    k = keep(q); m.t = m.t[k[m.t].all(1)]; m.q = q; P3 = np.stack([q[:, 0], 0 * q[:, 0] + seed, q[:, 1]], 1); hue = noise(P3 + 30, .25, 3); m.c = f32(tint) * (1 + hue[:, None] * f32([.16, .05, -.10])); m.P3 = P3; return m
+def trim(m):
+    u, inv = np.unique(m.t, return_inverse=True); 
+    for k in Mesh.K: setattr(m, k, getattr(m, k)[u])
+    if m.lit is not None: m.lit = m.lit[u]
+    m.t = inv.reshape(-1, 3).astype(np.int32); return m
+def tallpine(r, h, base=.3, tint=(1, 1, 1)):
+    a, b = pine(r, h, int(6 + h * .35), 0, tint, .23); k = base; b.p[:, 1] = b.p[:, 1] * (1 - k) + h * k * (1 - b.p[:, 1] / h * .0) ; b.p[:, 1] = np.minimum(b.p[:, 1], h * 1.02); return a, b
+def oak(r, h, tint=(1, 1, 1), cell=(0, 1), dens=1., sz=1.):
+    """阔叶树：树干分三四根大枝，枝头各顶一团扁云"""
+    So = []; Le = []; ln = np.array([r.normal() * .25, 0, r.normal() * .25]) * h * .1; tk = np.array([[0, -.3, 0], ln * .4 + [0, h * .2, 0], ln + [0, h * .42, 0]]); So.append(tube(spline(tk, 9)[0], np.linspace(h * .052, h * .032, 9), 'bark', 9, (2, .35), (.98, .93, .86))); 
+    for a in np.arange(5) * 1.257 + r.random(): So.append(tube(spline([(np.sin(a) * h * .03, h * .07, np.cos(a) * h * .03), (np.sin(a) * h * .065, h * .012, np.cos(a) * h * .065), (np.sin(a) * h * .13, -.12, np.cos(a) * h * .13)], 6)[0], np.linspace(h * .03, h * .008, 6), 'bark', 6, (1, .4), (.92, .88, .8)))
+    n = 4 + int(r.integers(2)); T = []
+    for i in range(n): a = i / n * 6.283 + r.normal() * .25; ro = h * (.20 + .10 * r.random()); y = h * (.58 + .22 * r.random()); e = ln + [np.sin(a) * ro, y, np.cos(a) * ro]; s0 = tk[-1] - [0, h * .04, 0]; So.append(tube(spline([s0, (s0 + e) / 2 + [np.sin(a) * h * .03, -h * .02, np.cos(a) * h * .03], e], 8)[0], np.linspace(h * .026, h * .007, 8), 'bark', 7, (1, .4), (.95, .9, .82))); T.append((e, np.array([.21, .115, .21]) * h * (.9 + .3 * r.random())))
+    T.append((ln * 1.1 + [0, h * .88, 0], np.array([.2, .12, .2]) * h)); ctr = np.array([0, h * .66, 0])
+    for c, s in T: m = int(34 * dens); u = unit(r.normal(size=(m, 3))); u[:, 1] = np.where(u[:, 1] < -.3, -u[:, 1], u[:, 1]); q = c + u * s * (.78 + .3 * r.random((m, 1))); Le.append(cards(q, unit(unit(u / s) + r.normal(size=(m, 3)) * .36), h * .135 * sz * (.85 + .4 * r.random(m)), np.array(cell)[r.integers(len(cell), size=m)], r.random(m) * 6.28, unit(unit(u / s) + unit(q - ctr) * .4 + [0, .25, 0]), f32(tint) * (.86 + .26 * r.random((m, 1)))))
+    return join(So), join(Le)
+def mush(r, p, s, col=(1.15, .32, .24)):
+    """红伞白点的蘑菇"""
+    a = lathe([(.30, 0), (.20, .25), (.17, .7), (.20, .9)], 'paint', 9, col=(1.05, 1, .88)); b = lathe([(.20, .78), (.62, .80), (.66, .90), (.55, 1.12), (.30, 1.30), (.001, 1.36)], 'paint', 12, col=col, gloss=.2); d = [lathe([(.09, 0), (.06, .035), (.001, .05)], 'paint', 6, col=(1.2, 1.15, 1.05)).move(q=quat([np.cos(t), 0, -np.sin(t)], e)).move((np.sin(t) * .62 * np.sin(e) * .92, .80 + .50 * np.cos(e) ** .8, np.cos(t) * .62 * np.sin(e) * .92)) for t, e in zip(np.arange(6) * 1.05 + r.random(), (.55, .95, .6, 1.0, .5, .9))]; return join([a, b, *d]).move(k=s).move(q=euler(r.normal() * .1, r.random() * 6, r.normal() * .1)).move(p)
+def lamppost(p, grp):
+    """路灯：石座、铁杆、挂着一盏玻璃灯"""
+    x, z = p; M = [lathe([(.34, -.1), (.32, .10), (.24, .16), (.22, .34), (.15, .40), (.001, .40)], 'block', 10, (2, .7), col=(1, 1, 1.02)), lathe([(.075, .38), (.06, .6), (.05, 1.2), (.075, 1.24), (.05, 1.28), (.045, 2.12), (.10, 2.18), (.12, 2.24), (.001, 2.25)], 'metal', 10, (1, .6), col=(.42, .46, .5), gloss=.3)]
+    M += [lathe([(.13, 2.25), (.20, 2.62)], 'paint', 6, col=(1.9, 1.5, .85), flag=2), lathe([(.30, 2.60), (.27, 2.66), (.10, 2.82), (.04, 2.86), (.05, 2.92), (.001, 2.97)], 'metal', 6, (2, .8), col=(.42, .46, .5), gloss=.3)]; M += [tube([(np.sin(a) * .135, 2.24, np.cos(a) * .135), (np.sin(a) * .21, 2.63, np.cos(a) * .21)], .014, 'metal', 5, col=(.4, .44, .48)) for a in np.arange(6) * 1.0472]; return join(M).move((x, 0, z)), (x, 2.45, z, 6.5, .16, grp)
+def hedgehog(p):
+    """睡着的刺猬"""
+    r = np.random.default_rng(8); b = Sculpt(.006, 8); b.ell((0, .17, 0), (.30, .22, .24), .05); b.ell((.27, .10, 0), (.14, .10, .11), .06); b.cap((.34, .09, 0), (.43, .075, 0), .05, .022, .03); v, t = b.mesh(.022, 1500); n, _ = b.grad(v, .004); fc = v[:, 0] > .17; m = Mesh(v, t, n, None, 'cbark', 'cbark', flag=1, col=(1, 1, 1)); m.c = f32(np.where(fc[:, None], [[2.3, 1.95, 1.7]], [[1.0, .9, .8]])); L = [m, lathe([(.001, .02), (.018, .01), (.02, 0)], 'paint', 7, col=(.1, .1, .1), up=True).move(q=quat([0, 0, 1], -1.4)).move((.45, .08, 0))]
+    for i in range(170): u = unit(r.normal(size=3)); u[1] = abs(u[1]); q = u * [.30, .22, .24] + [0, .17, 0]; 
+    for i in range(190):
+        u = unit(r.normal(size=3)); u[1] = abs(u[1]) * .9 + .05; u = unit(u)
+        if u[0] > .62: continue
+        q = u * [.29, .21, .23] + [0, .16, 0]; d = unit(u + [-.55, .1, 0]); L.append(tube([q, q + d * .06, q + d * .13], [.014, .010, .001], 'cbark', 4, col=np.array([1.7, 1.45, 1.2]) * (.7 + .6 * r.random()), cap=False))
+    for s in (-1, 1): L.append(lathe([(.05, 0), (.045, .02), (.001, .035)], 'cbark', 8, col=(1.9, 1.5, 1.3)).move(q=euler(0, 0, -.9)).move((.20, .20, s * .09))); L.append(tube([(.33, .115, s * .062), (.36, .108, s * .058), (.385, .115, s * .048)], .006, 'paint', 4, col=(.12, .1, .1)))
+    return join(L).move((p[0], 0, p[1]))
+def path():
+    r = np.random.default_rng(700); to = gridmesh(-27, 25, 83.2, 160, .27, lambda q: droom(q) < 7.5, 'litter', 'dirt', (1.25, 1.22, 1.1), 71); d = droom(to.q); n1 = noise(to.P3, .8, 3); n2 = noise(to.P3, 2.6, 2); to.w = f32(np.clip(.62 - (d + .25 + n1 * .30 + n2 * .1) * 1.6, 0, 1)); mo = (d > .05) & (to.w < .02); mw = np.clip((noise(to.P3 + 9, .45, 3) - .02) * 2.6, 0, .9) * np.clip((d - .35) * 2.2, 0, 1); to.B[mo] = TI['moss']; to.w = np.where(mo, f32(mw), to.w); to.p[:, 1] = f32(n1 * .03 * np.clip(d, 0, 1) + np.clip(d - 1.2, 0, 4) * .10 + np.clip(d - .2, 0, 1.2) * .04 + noise(to.P3, .35, 2) * .25 * np.clip((d - 1.5) / 3, 0, 1) - .012 * (d < 0)); to.n = normals(to.p, to.t); to.n[to.n[:, 1] < 0] *= -1; to.c *= (1 + n1 * .08)[:, None]
+    H = lambda x, z: float(np.clip(droom([[x, z]])[0] - 1.2, 0, 4) * .10) - .04; So, Le, La = [], [], []; T = []
+    for i in range(9000):
+        x, z = -27 + 52 * r.random(), 85 + 75 * r.random(); e = droom([[x, z]])[0]
+        if e < 1.45 or e > 8.5 or len(T) > 175 or any((x - a) ** 2 + (z - b) ** 2 < (1.75 if e < 4 else 2.3) ** 2 for a, b in T): continue
+        T.append((x, z)); h = 9 + 5 * r.random(); k = r.random()
+        if e < 3.2 or k < .75: a, b = tallpine(r, h, .30 if e < 4.5 else .12, f32([1, 1, 1]) * (.85 + .3 * r.random()))
+        else: a, b = oak(r, h * .8, (.7, .85, .8), dens=.8)
+        q = quat([0, 1, 0], r.random() * 6); So.append(a.move(q=q).move((x, H(x, z), z))); Le.append(b.move(q=q).move((x, H(x, z), z)))
+        if e < 4.5:   # 树脚的根
+            for w in np.arange(4) * 1.57 + r.random(): So.append(tube(spline([(x + np.sin(w) * h * .02, .35 + H(x, z), z + np.cos(w) * h * .02), (x + np.sin(w) * h * .05, .10 + H(x, z), z + np.cos(w) * h * .05), (x + np.sin(w + .3) * h * .10, -.12 + H(x, z), z + np.cos(w + .3) * h * .10)], 6)[0], np.linspace(h * .024, h * .006, 6), 'bark', 6, (1, .5), (.8, .76, .7)))
+    print('树', len(T)); free = lambda x, z, g: all((x - a) ** 2 + (z - b) ** 2 > g * g for a, b in T); lp = [np.array(TRAIL[n][0]) + LOFF[i] for i, n in enumerate(LEGL)]; n = 0
+    for i in range(6000):
+        x, z = -25 + 48 * r.random(), 85 + 74 * r.random(); e = droom([[x, z]])[0]
+        if e < .32 or e > 3.2 or not free(x, z, .55) or n > 300 or min(np.hypot(x - a, z - b) for a, b in lp) < .7: continue
+        n += 1; k = r.random(); y = H(x, z) if e > 1.2 else -.02
+        if k < .30: Le.append(bush(r, (x, y, z), .32 + .34 * r.random() * min(1, e), 6, (.82, .95, .9), dense=.8))
+        elif k < .62: q = np.array([[x, z]]) + r.normal(size=(2, 2)) * .2; Le.append(tufts(r, q, (.45, .75), 7, (.95, 1.08, .95), 71, y - .02, planes=3))
+        elif k < .80: s = .22 + .42 * r.random() ** 1.6; So.append(rock(7000 + n, (s * 1.25, s * .85, s), 1., tris=380, cracks=0).move((x, y - .08 + s * .08, z), quat([0, 1, 0], r.random() * 6)))
+        elif k < .90: So += [mush(r, (x + r.normal() * .12, y, z + r.normal() * .12), .10 + .09 * r.random(), [(1.15, .32, .24), (1.2, .85, .5)][int(r.random() < .5)]) for _ in range(3)]
+        else: b, l = bell(r, x, z, y, .6 + .3 * r.random(), 13, r.random() * 6, .9); So.append(b); La.append((*l[:3], .9, .07, 13))
+    q = np.stack([-25 + 48 * r.random(16000), 85 + 74 * r.random(16000)], 1); e = droom(q); q = q[(e > .06) & (e < 3.2) & (r.random(len(q)) < np.clip(1.15 - e * .3, .2, 1))]; q = q[noise(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], .5, 2) > -.35]; Le.append(tufts(r, q, (.14, .30), 8, (1.0, 1.1, 1.05), 71))
+    for i, p in enumerate(lp): m, l = lamppost(p, 9 + i); So.append(m); La.append(l); So.append(rock(7500 + i, (.4, .26, .34), 1., tris=360, cracks=0).move((p[0] - .35, -.1, p[1] - .3)))
+    # 死路上的小东西
+    x, z = TRAIL[3][0]; So += [trough((x + .6, z - 2.9), (x + .6, z - .9), .62, .34, 'block', (.95, 1, 1.05)), trough((x + .75, z - .7), (x + 1.35, z - .15), .6, .22, 'block', (.95, 1, 1.05)), rock(7601, (.4, .3, .35), 1., tris=500).move((x + .2, -.05, z - .55)), rock(7602, (.3, .22, .3), 1., tris=400).move((x + 1.3, -.05, z + .3)), rock(7603, (.6, .5, .5), 1., tris=700).move((x + .7, -.1, z - 3.1))]
+    x, z = TRAIL[6][0]; So.append(hedgehog((x - .5, z - .8))); Le.append(bush(r, (x - 1.25, 0, z - 1.4), .5, 7)); x, z = TRAIL[9][0]; So += [mush(r, (x + np.sin(a) * 1.15, 0, z + np.cos(a) * 1.15), .20 + .06 * r.random()) for a in np.arange(11) / 11 * 6.283]
+    L = LEAFY(Le); G = GRASS(Le); bake([to, *So, L], La, free=[G], rays=72, up=1.15); L = join([L, sit(G)]); so = join(So); print('路', len(so.t), len(L.t)); save('path', dict(ground=trim(to), solid=so, leaf=L, lamps=La))
+def leafseat(i):
+    """叶子形的石座：雕成一片厚叶子，叶尖翘一点，叶脉刻进去，会亮"""
+    r = np.random.default_rng(900 + i); S = Sculpt(.012, 2.4, 3); t = np.linspace(0, 1, 23); w = (np.sin(np.pi * np.clip(t * .97 + .015, 0, 1) ** .82) ** .85) * .74; w[-3:] *= [.8, .55, .12]; y = -.98 + 2.08 * t; lift = .06 * t ** 3
+    for k in range(22): S.box((0, .16 + lift[k] * .5, (y[k] + y[k + 1]) / 2), ((w[k] + w[k + 1]) / 2 + .01, .22 + lift[k] * .5, (y[k + 1] - y[k]) * .75), .07, .06)
+    S.cap((0, .10, -.95), (.10, .06, -1.30), .10, .05, .08); V2 = [((0, -.86), (0, .92))] + [((0, -.62 + k * .34), (s * (.60 - .10 * k), -.22 + k * .34)) for k in range(4) for s in (-1, 1)]; hi = lambda z: .385 + .06 * np.clip((z + .98) / 2.08, 0, 1) ** 3
+    for q, (a, b) in enumerate(V2): S.cap((a[0], hi(a[1]) + .012, a[1]), (b[0], hi(b[1]) + .012, b[1]), .045 if q == 0 else .034, .018, .03, op=1)
+    for _ in range(2): a = r.random() * 6.283; S.hull((np.sin(a) * .72, .30, np.cos(a) * .95), (.16, .2, .16), rockplanes(r), bev=.02, k=.03, op=1)
+    S.box((0, -.55, 0), (3, .5, 3), .001, .01, op=1); v, t2 = S.mesh(.034, 4200); m = paint_rock(S, v, t2, f32([1.10, 1.10, 1.02]) * (.92 + .16 * r.random()), .9, .05, i, scale=.7); m.w = f32(np.clip(m.w * 1.0 + np.clip(noise(v + i * 5, 1.4, 3) - .2, 0, 1) * (m.n[:, 1] > .5) * 1.2, 0, .95)); L = [m]
+    for q, (a, b) in enumerate(V2): wd = .05 if q == 0 else .036; L.append(tube([(a[0], hi(a[1]) - .012, a[1]), ((a[0] + b[0]) / 2, hi((a[1] + b[1]) / 2) - .012, (a[1] + b[1]) / 2), (b[0], hi(b[1]) - .008, b[1])], np.array([wd * .6, wd * .5, .008]), 'paint', 6, flat=.5, col=(1.9, 1.45, .75), flag=2))
+    return join(L)
+def gshade(ms, nolit):
+    """有树和没树两次烘焙的比值，存进光泽那一栏"""
+    for m, a in zip(ms, nolit): m.g = f32(np.clip((m.lit[:, 2] + .012) / (a[:, 2] + .012), 0, 1)); m.g2 = m.lit[:, 0] / np.maximum(a[:, 0], .02); m.lit = a
+def pit():
+    r = np.random.default_rng(800); T0 = tree(); at0 = np.array([PIT[0], 0, PIT[1]]); rp = lambda q: np.hypot(*(q - PIT).T); inb = lambda q: np.maximum(np.abs(q[:, 0]) - 18, np.maximum(42 - q[:, 1], q[:, 1] - 84))
+    to = gridmesh(-34, 34, 28, 88, .30, lambda q: (rp(q) > 5.6) & ((droom(q) > .2) | (q[:, 1] < 84.6)), 'turf', 'dirt', (1.0, 1.0, .9), 81); q = to.q; d = rp(q); n1 = noise(to.P3, .8, 3); n2 = noise(to.P3, 2.6, 2); ringp = np.clip(1 - np.abs(d - 8.2 - n1 * .3) / 1.0, 0, 1) * .75; way = np.clip(.8 - dseg(q, (0, 85), (0, 70)) + n1 * .3, 0, 1); way2 = np.clip(.6 - dseg(q, (0, 54), (0, 47)) + n1 * .3, 0, 1); rim = np.clip(1 - (d - 6) / .75 - n1 * .3, 0, 1); to.w = f32(np.clip(np.maximum.reduce([ringp, way, way2, rim * 1.2, np.clip((noise(to.P3, .33, 3) - .5) * 2, 0, .6)]), 0, 1)); out = np.clip(inb(q), 0, None); to.p[:, 1] = f32(n1 * .028 * np.clip((d - 7) / 1, 0, 1) - .02 * to.w + rim * .10 * (d > 6.1) - np.clip(6.2 - d, 0, 1) * .5 + np.clip(out - 1.2, 0, 30) ** 1.25 * .13 * (.7 + .5 * noise(to.P3, .12, 2))); to.n = normals(to.p, to.t); to.n[to.n[:, 1] < 0] *= -1; HH = lambda x, z: float(np.clip(max(abs(x) - 18, 42 - z, z - 84) - 1.2, 0, 30) ** 1.25 * .10) - .05
+    So, Le, La = [], [], []; pr = [(6.35, .05), (6.05, -.02), (5.8, -.35), (5.5, -.9), (4.9, -1.6), (4.0, -2.3), (2.6, -2.8), (1.2, -3.0), (.01, -3.05)]; hb = []; ns, nn = 72, len(pr) * 3 - 2; u = np.linspace(0, len(pr) - 1, nn); PR = np.array(pr); R0 = np.interp(u, np.arange(len(pr)), PR[:, 0]); Y0 = np.interp(u, np.arange(len(pr)), PR[:, 1]); a = np.linspace(0, 6.283185, ns + 1); V = np.stack([np.sin(a)[None] * R0[:, None], np.repeat(Y0[:, None], ns + 1, 1), np.cos(a)[None] * R0[:, None]], -1).reshape(-1, 3); nz = noise(V, .9, 3); V2 = V.copy(); rr = np.hypot(V[:, 0], V[:, 2]); k = np.clip((6.0 - rr) / .5, 0, 1); V2[:, 0] += V[:, 0] / (rr + .1) * nz * .42 * k; V2[:, 2] += V[:, 2] / (rr + .1) * nz * .42 * k; V2[:, 1] += nz * .22 * k; bowl = Mesh(V2 + at0, grid(nn, ns + 1), None, None, 'dirt', 'rock', flag=1, col=(.86, .8, .74)); 
+    if bowl.n[:, 1].mean() < 0: bowl.t = bowl.t[:, ::-1]; bowl.n = -bowl.n
+    bowl.w = f32(np.clip((noise(V, .7, 3) - .1) * 2.4, 0, 1)); So.append(bowl)
+    for i in range(26):    # 扯断的根，从坑壁上支出来
+        w = r.random() * 6.283; y = -.35 - 1.5 * r.random(); R1 = 5.95 - .5 * (-y); o = np.array([np.sin(w), 0, np.cos(w)]); p = [o * (R1 + .3) + [0, y, 0], o * (R1 - .5) + [0, y - .05 + r.normal() * .1, 0], o * (R1 - 1.1 - .6 * r.random()) + [r.normal() * .3, y - .3 - .5 * r.random(), r.normal() * .3]]; s = .06 + .10 * r.random(); So.append(tube(spline(p, 8)[0] + at0, np.linspace(s, s * .35, 8), 'bark', 7, (1, .5), (1.0, .9, .78)))
+    for i in range(30): w = r.random() * 6.283; R1 = 3.0 + 2.6 * r.random(); y = np.interp(R1, PR[::-1, 0], PR[::-1, 1]); s = .18 + .4 * r.random(); So.append(rock(8000 + i, (s * 1.2, s, s), .3, tris=360, cracks=0).move(at0 + [np.sin(w) * R1, y - .1, np.cos(w) * R1], euler(r.normal() * .4, r.random() * 6, r.normal() * .4)))
+    for i in range(34): w = (i + r.random() * .6) / 34 * 6.283; s = .16 + .24 * r.random(); So.append(rock(8100 + i, (s * 1.3, s * .8, s), .7, tris=300, cracks=0).move(at0 + [np.sin(w) * 6.15, -.06, np.cos(w) * 6.15], quat([0, 1, 0], r.random() * 6)))
+    seats = []
+    for i in range(8): w = np.radians(22.5 + 45 * i); p = PIT + RING_R * np.array([np.sin(w), np.cos(w)]); m = leafseat(i).move(q=quat([0, 1, 0], float(np.arctan2(PIT[0] - p[0], PIT[1] - p[1]) + np.pi))).move((p[0], 0, p[1])); seats.append(m); La.append((p[0], .75, p[1], 1.1, .2, 23 + i))
+    # 石碑、笔记石、放掌机的石头
+    st = join([stone_slab(820, 1.15, 1.85, .40, (1.05, 1.05, 1.0), .9), poly(sym(0, .26), .12, .20, (1.7, 1.45, .85)).move((0, 1.18, 0)), *[rbox(.62 - .1 * (k % 2), .035, .03, .008, 'rock', (.35, .35, .36), k).move((0, .84 - k * .12, .185)) for k in range(4)]]); st.flag[(st.flag == 16)] = 2; So.append(st.move(q=quat([0, 1, 0], -.5 + 0)).move((6.5, 0, 76))); So.append(rock(830, (.72, .52, .56), .8, tris=1300).move((0, -.02, 51.2))); So.append(lathe([(.72, -.1), (.68, .08), (.56, .16), (.52, .56), (.62, .66), (.60, .75), (.001, .75)], 'rock', 14, (3, .7), col=(1.08, 1.08, 1.02)).move((9.6, 0, 46.6)))
+    # 水渠：从涵洞里出来，到坑边断了
+    So += [trough((-6, 79.4), (-6, 87.4), 1.7, .36, 'block', (.95, 1, 1.05)), *[rock(840 + i, s, .9, tris=500).move(p) for i, (s, p) in enumerate((((.5, .35, .4), (-6.6, -.05, 79.1)), ((.4, .28, .35), (-5.3, -.05, 79.0)), ((.9, .8, .7), (-7.2, -.1, 88.2)), ((.8, .7, .7), (-4.8, -.1, 88.3)), ((1.1, .6, .7), (-6.0, .55, 88.6))))]]
+    # 四周的树：近处阔叶，后面一层层松树
+    T = []
+    for i in range(6000):
+        x, z = -46 + 92 * r.random(), 14 + 82 * r.random(); o = max(abs(x) - 18, 42 - z, z - 84)
+        if o < 1.6 or o > 24 or len(T) > 150 or (z > 80 and droom([[x, z]])[0] < 3) or (z < 42 and abs(x) < 7.5 and z > 26): continue
+        if any((x - a) ** 2 + (z - b) ** 2 < (3.1 if o < 6 else 3.6) ** 2 for a, b in T): continue
+        T.append((x, z)); h = (6.5 + 3.5 * r.random()) * (1 + o * .02)
+        if r.random() < (.74 if o < 9 else .35): a, b = oak(r, h, f32([1.0, 1.02, .92]) * (.86 + .26 * r.random()) * ([1.12, 1.05, .8] if r.random() < .3 else [1, 1, 1]), dens=1. if o < 9 else .6, sz=1. if o < 9 else 1.3)
+        else: a, b = tallpine(r, h * 1.35, .08, f32([1, 1, 1]) * (.9 + .25 * r.random()))
+        w = quat([0, 1, 0], r.random() * 6); So.append(a.move(q=w).move((x, HH(x, z), z))); Le.append(b.move(q=w).move((x, HH(x, z), z)))
+    print('树', len(T)); n = 0
+    for i in range(3000):
+        w = r.random(); x, z = [(-18 - r.random() * 2, 42 + 42 * r.random()), (18 + r.random() * 2, 42 + 42 * r.random()), (-18 + 36 * r.random(), 42 - r.random() * 2), (-18 + 36 * r.random(), 84 + r.random() * 1.4)][int(w * 4)]
+        if n > 120 or (z > 83 and abs(x) < 2.6) or (z > 83 and -8 < x < -4) or any((x - a) ** 2 + (z - b) ** 2 < .5 for a, b in T): continue
+        n += 1; k = r.random()
+        if k < .55: Le.append(bush(r, (x, -.05, z), .42 + .4 * r.random(), [6, 6, 0][int(r.integers(3))], (1.05, 1.08, .92)))
+        elif k < .78: Le.append(tufts(r, np.array([[x, z]]) + r.normal(size=(3, 2)) * .3, (.5, .8), 7, (1.1, 1.15, .95), 81, -.05, planes=3))
+        else: s = .3 + .5 * r.random() ** 1.5; So.append(rock(8300 + n, (s * 1.3, s * .8, s), .9, tris=480, cracks=1).move((x, -.08, z), quat([0, 1, 0], r.random() * 6)))
+    for i in range(16): w = i / 16 * 6.283 + .2; p = PIT + np.array([np.sin(w), np.cos(w)]) * [16.6, 19.6]; b, l = bell(r, p[0], p[1], 0, .85 + .3 * r.random(), 31, r.random() * 6, 1.05); So.append(b); La.append((*l[:3], 1.6, .07, 31))
+    ok = lambda q: (rp(q) > 6.7) & (np.min([np.hypot(*(q - (PIT + RING_R * np.array([np.sin(np.radians(22.5 + 45 * i)), np.cos(np.radians(22.5 + 45 * i))]))).T) for i in range(8)], 0) > 1.05) & (dseg(q, (0, 85), (0, 70)) > .75) & (np.abs(rp(q) - 8.2) > .55) & (dseg(q, (-6, 79.3), (-6, 90)) > 1.) & (inb(q) < 5); q = np.stack([-23 + 46 * r.random(17000), 37 + 49 * r.random(17000)], 1); q = q[ok(q)]; Le.append(tufts(r, q, (.15, .32), 8, (1.36, 1.3, 1.1), 81)); q = np.stack([-20 + 40 * r.random(2600), 40 + 45 * r.random(2600)], 1); q = q[ok(q) & (noise(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], .3, 2) > .05)]; Le.append(tufts(r, q, (.28, .44), 10, (1.3, 1.25, 1.2), 81)); q = np.stack([-20 + 40 * r.random(700), 40 + 45 * r.random(700)], 1); q = q[ok(q) & (noise(np.c_[q[:, 0], 0 * q[:, 0] + 5, q[:, 1]], .25, 2) > .2)]; Le.append(tufts(r, q, (.45, .7), 9, (1.3, 1.25, 1.1), 81))
+    sm = join(seats); L = LEAFY(Le); G = GRASS(Le); so = join(So); tk, cr = T0['trunk'].copy().move(at0), T0['crown'].copy().move(at0); bake([to, so, sm, L], La, free=[G], rays=72); n0 = [m.lit.copy() for m in (to, so, sm, L, G)]; bake([to, so, sm, L], La, [tk, cr], free=[G], rays=48); gshade([to, so, sm, L, G], n0); L = join([L, sit(G)]); k = 0
+    for i in range(8): e = len(seats[i].p); s = np.arange(k, k + e); sm.lit[s[sm.flag[s] == 2], 3] = 23 + i; k += e
+    so.lit[so.flag == 2, 3] = 31
+    # 大树底下的土坨和根（树在天上时看得见），垂下来的根（一米长一根，游戏里拉长）
+    S = Sculpt(.14, .7, 3); S.hull((0, -1.0, 0), (5.3, 1.3, 5.3), rockplanes(r, 8, 14, .85), bev=.3, k=.3); S.hull((0, -2.4, 0), (3.6, 1.6, 3.6), rockplanes(r, 6, 10, .85), bev=.3, k=.4); [S.hull((np.sin(w) * 3.6, -1.5 - r.random(), np.cos(w) * 3.6), (1.2, 1.1, 1.2), rockplanes(r), bev=.12, k=.2) for w in np.arange(9) * .698]; S.box((0, 5, 0), (9, 5.02, 9), .001, .06, op=1); v, t = S.mesh(.14, 9000); cl = paint_rock(S, v, t, (.92, .84, .74), .5, .2, 5, 'dirt', 'rock', scale=2); cl.w = f32(np.clip((noise(v, .5, 3)) * 2, 0, .8)); gr = disc(5.7, .0, 14, 60, 'dirt', flag=1, col=(1, .96, .9)); gr.B[:] = TI['turf']; gr.w = f32(np.clip((noise(gr.p, .6, 3) + .25) * 2, 0, 1)); gr.p[:, 1] = -.05 + .10 * np.clip(1 - np.hypot(gr.p[:, 0], gr.p[:, 2]) / 5.7, 0, 1) + noise(gr.p, 1.1, 2) * .05; gr.n = normals(gr.p, gr.t); gr.n[gr.n[:, 1] < 0] *= -1; C = [cl, gr]
+    for i in range(30): w = r.random() * 6.283; R1 = 1.2 + 3.4 * r.random(); y = -1.5 - 1.6 * (1 - R1 / 5); o = np.array([np.sin(w), 0, np.cos(w)]); L1 = 1.5 + 3 * r.random(); s = .10 + .14 * r.random(); C.append(tube(spline([o * R1 + [0, y + .6, 0], o * (R1 * 1.05) + [0, y - L1 * .4, 0], o * R1 * (.9 + .3 * r.random()) + [r.normal() * .4, y - L1, r.normal() * .4]], 10)[0], np.linspace(s, s * .15, 10), 'bark', 7, (1, .5), (1.05, .95, .85)))
+    cl = join(C); bake([cl], (), (), rays=64); hr = join([tube(np.stack([np.cos(np.linspace(0, 9, 24) + ph) * .055, np.linspace(-.5, .5, 24), np.sin(np.linspace(0, 9, 24) + ph) * .055], 1), np.linspace(.11, .065, 24) * k, 'bark', 7, (1, 9), (2.1, 1.85, 1.55)) for ph, k in ((0, 1), (2.1, .8), (4.2, .7))]); bake([hr], (), (), rays=48)
+    items = dict(clod=cl, hangroot=hr); save('pit', dict(ground=trim(to), solid=so, seats=sm, leaf=L, lamps=La, items=items))
+def landfar():
+    r = np.random.default_rng(850); X, Z = np.meshgrid(np.arange(-150, 151, 4.), np.arange(-70, 215, 4.), indexing='ij'); x, z = X.ravel(), Z.ravel(); o = np.maximum(np.abs(x) - 26, np.maximum(28 - z, z - 164)); P3 = np.c_[x, 0 * x + 9, z]; y = -.9 + np.clip(o - 2, 0, 60) * .17 * (1 + .6 * noise(P3, .03, 3)) + noise(P3, .05, 2) * np.clip(o / 20, 0, 1) * 3; hill = Mesh(np.c_[x, y, z], grid(*X.shape), None, None, 'litter', 'moss', flag=1, col=(.9, 1.05, .8)); hill.w = f32(np.clip(noise(P3, .06, 3) + .5, 0, 1))
+    if hill.n[:, 1].mean() < 0: hill.t = hill.t[:, ::-1]; hill.n = -hill.n
+    from scipy.interpolate import RegularGridInterpolator as RG; f = RG((X[:, 0], Z[0]), y.reshape(X.shape)); So, Le = [], []; cc = hill.p[hill.t].mean(1); hill.t = hill.t[~((np.abs(cc[:, 0]) < 30) & (cc[:, 2] > 32) & (cc[:, 2] < 85))]
+    for i in range(3000):
+        a, b = -130 + 260 * r.random(), -55 + 260 * r.random(); e = max(abs(a) - 26, 28 - b, b - 164)
+        if e < 1 or len(So) > 330 or e > 70 or (abs(a - -9 * 0) < 14 and b < 28 and b > -20 and r.random() < .6): continue
+        h = 8 + 6 * r.random(); m, l = tallpine(r, h, .06, f32([.9, 1, .95]) * (.85 + .3 * r.random())) if r.random() < .62 else oak(r, h * .95, f32([1, 1.03, .9]) * (.8 + .3 * r.random()), dens=.35, sz=1.75); yy = float(f((a, b))[()] if np.ndim(f((a, b))) == 0 else f((a, b))[0]) - .3; So.append(m.move((a, yy, b))); Le.append(l.move((a, yy, b)))
+    li = []
+    for (a, b, n, sp) in ((-62, 8, 9, 9), (44, -30, 8, 10), (74, 60, 8, 9), (-80, 70, 7, 9)):
+        for _ in range(n): p = np.array([a, b]) + r.normal(size=2) * sp; li.append(lathe([(.001, .5), (.35, .35), (.5, 0), (.35, -.35), (.001, -.5)], 'paint', 7, col=(1.9, 1.5, .85), flag=2).move((p[0], float(f(p)[0]) + 4 + 7 * r.random(), p[1])))
+    lh = lighthouse((98, 10), -3.); li.append(lathe([(1.56, 23.7), (1.56, 26.2)], 'paint', 12, col=(1.9, 1.6, 1.0), flag=2).move((98, 0, 10))); so = join([hill, *So, *li]); L = join(Le); bake([so, L], (), (), rays=48); so.lit[so.flag == 2, 3] = 18; mt = mountains(-3., 60.); cu = [cumulus(r, (np.sin(a) * d, y0, 60 - np.cos(a) * d), s) for a, d, y0, s in ((-1.0, 250, 34, 30), (-.45, 320, 62, 44), (.38, 330, 58, 46), (.92, 250, 30, 32), (1.6, 240, 26, 30), (-1.7, 240, 24, 30), (2.7, 260, 26, 36), (-2.6, 260, 28, 34))]; bakefar([mt, *cu, lh], [1] + [0] * len(cu) + [2]); save('landfar', dict(solid=so, leaf=L, far=join([mt, *cu, lh])))
+if __name__ == '__main__':
+    for n in [a for a in sys.argv[1:] if a in ('path', 'pit', 'landfar')] or ['path', 'pit', 'landfar']: globals()[n]()

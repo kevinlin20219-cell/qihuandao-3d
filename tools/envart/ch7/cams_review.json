@@ -1,0 +1,195 @@
+[
+{
+"n": "01_trail",
+"save": 0,
+"step": 95
+},
+{
+"n": "02_fork3",
+"save": 1,
+"step": 10,
+"walk": [
+[
+2.2,
+105.5
+],
+[
+2.9,
+101.8
+]
+]
+},
+{
+"n": "03_lamp",
+"save": 1,
+"js": "__T.P().s.leg=1; __T.P().lead.restore()",
+"step": 10
+},
+{
+"n": "04_pit",
+"save": 2,
+"step": 10,
+"walk": [
+[
+0,
+78
+]
+]
+},
+{
+"n": "05_pitlow",
+"pos": [
+-8.5,
+1.9,
+74.5
+],
+"look": [
+2,
+1.0,
+60
+]
+},
+{
+"n": "06_plat",
+"save": 3,
+"step": 60
+},
+{
+"n": "07_glass",
+"save": 4,
+"step": 12
+},
+{
+"n": "08_wheel",
+"save": 4,
+"patch": {
+"isle": "wheel"
+},
+"step": 12
+},
+{
+"n": "09_cherry",
+"save": 4,
+"patch": {
+"isle": "cherry"
+},
+"step": 12
+},
+{
+"n": "10_gear",
+"save": 4,
+"patch": {
+"isle": "gear"
+},
+"step": 12
+},
+{
+"n": "11_cave",
+"save": 4,
+"patch": {
+"isle": "gear",
+"drum": true
+},
+"js": "__T.P().isle.gear.inside='cave'; __T.P().place('jiashuo',[301.6,0]); __T.who&&__T.who('jiashuo')",
+"step": 10
+},
+{
+"n": "12_vista",
+"save": 6,
+"patch": {
+"isle": "cherry"
+},
+"step": 10,
+"pos": [
+24.5,
+2.3,
+-6.5
+],
+"look": [
+-4,
+4.5,
+-34
+]
+},
+{
+"n": "13_all",
+"pos": [
+-36,
+15,
+18
+],
+"look": [
+1,
+4,
+-36
+]
+},
+{
+"n": "14_rock",
+"save": 2,
+"step": 10,
+"walk": [
+[
+2.2,
+73.4
+]
+],
+"pos": [
+5.6,
+1.15,
+74.4
+],
+"look": [
+2.4,
+0.4,
+69.6
+]
+},
+{
+"n": "15_water",
+"save": 5,
+"patch": {
+"isle": "wheel"
+},
+"step": 12,
+"pos": [
+-15.4,
+2.5,
+-46.6
+],
+"look": [
+-19.4,
+1.0,
+-51.6
+]
+},
+{
+"n": "16_bed",
+"save": 9,
+"step": 30
+},
+{
+"n": "17_dawn",
+"save": 12,
+"step": 200,
+"walk": [
+[
+7.5,
+53.5
+]
+]
+},
+{
+"n": "18_photo",
+"pos": [
+9.4,
+1.7,
+42.8
+],
+"look": [
+-2.5,
+4.6,
+64
+]
+}
+]

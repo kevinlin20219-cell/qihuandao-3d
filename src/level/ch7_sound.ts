@@ -37,6 +37,8 @@ export class Ch7Sound {
   /** 雾的呼吸：k = 现在多大声（0…1），out = 正在呼气 */
   breath(k: number, out: boolean, pan = 0) { this.gale = k * (out ? 1 : 0.55); this.from = pan; this.exhale = out; }
   puff(o: Snd = {}) { const D = this.dest('puff', o); if (!D) return; this.hiss(D, 700, 0.2, 0.5, 0.6, 0.05, 0, 420); }
+  /** 跺脚：咚的一下，带一点土 */
+  stomp(o: Snd = {}) { const D = this.dest('stomp', o); if (!D) return; this.osc(D, 128, 0.7, 0.16, 'sine', 0.002, 54); this.hiss(D, 300, 0.3, 0.12, 0.8, 0.004, 0, 190); }
   water(o: Snd = {}) { const D = this.dest('water', { far: 70, ...o }); if (!D) return; this.hiss(D, 700, 0.3, 1.8, 0.6, 0.3, 0, 1100); for (let i = 0; i < 5; i++) this.osc(D, 420 + i * 90, 0.05, 0.12, 'sine', 0.01, 640 + i * 60, i * 0.22); }
   tick(o: Snd = {}) { const D = this.dest('tick', o); if (!D) return; this.osc(D, 1400, 0.12, 0.05, 'triangle', 0.002, 1100); }
   /** 三块石琴：叶、月、星（音高和第五章一样由低到高） */

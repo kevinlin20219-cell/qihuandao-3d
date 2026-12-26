@@ -18,6 +18,7 @@ import { Mist, Sprout } from './ch7_mist';
 import { STAND, Teams } from './ch7_teams';
 import { bake, bakeGroup } from './ch7_bake';
 import { squat } from './ch3_pose';
+import { Ch7Art } from './ch7_art';
 import { Lead } from './ch7_lead';
 import { Pit } from './ch7_pit';
 import { Pairs } from './ch7_pairs';
@@ -58,7 +59,7 @@ export class Ch7Play {
   private extras: Actor[] = []; private geos = new Set<THREE.BufferGeometry>(); private mats = new Set<THREE.Material>(); private texs = new Set<THREE.Texture>(); private cols = new Set<RAPIER.Collider>();
   private hud: HTMLElement; private tip = ''; private tags: Tags; private panelEl: HTMLDivElement | null = null; private beacon: THREE.Mesh; private beaconT = 0; private over = false; private viewYaw: number | null = null; private viewSet = false; private pinT = 0;
   private stepNow: Step = 'walk'; private tier = 0; private idle = 0; private errs = 0; private lastObj = ''; private yaw0: number | null = 0; private jumped = false; running = false;
-  lastHint: { step: Step; tier: number } | null = null;
+  lastHint: { step: Step; tier: number } | null = null; /** 正式美术；没有时就是灰盒 */ art: Ch7Art | null = null;
 
   constructor(public g: Game) {
     this.sh = g.ch7!; this.root = this.sh.root; this.O = this.sh.world(0, 0, 0);
@@ -70,7 +71,7 @@ export class Ch7Play {
     for (const [k, L] of Object.entries(this.stills)) { const m = bake(this.group(k as 'sky' | 'land'), L, 'ch7_props_' + k); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } } this.stills = { sky: [], land: [] }; this.merge(this.ball.mesh);
     this.parts = [this.lead, this.pit, this.pairs, this.isle.glass, this.isle.wheel, this.isle.cherry, this.isle.gear, this.fogPart, this.mistWalk, this.plant, this.ring, this.pull, this.dawn];
     g.ui.theme(true); this.hud = buildTools('ch7hud', { notes: () => this.openNotes(), hint: () => this.hint(), jump: () => this.openJump() }); this.tags = new Tags(() => Object.values(g.actors));
-    addEventListener('keydown', this.onL, true); this.restore();
+    addEventListener('keydown', this.onL, true); this.restore(); this.art = Ch7Art.start(this);
   }
 
   // ======================= 给各段用的小工具 =======================
@@ -196,7 +197,7 @@ export class Ch7Play {
     this.unpose(); for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
     this.mist.update(dt); for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) this.keepPose(id), squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1);
-    this.ball.update(dt); this.ball.mesh.visible = !this.gone.has('oudi'); this.holdSprout(dt, t); this.snd.update(dt); this.look7.update(dt); if (!this.viewSet) this.unview();
+    this.ball.update(dt); this.ball.mesh.visible = !this.gone.has('oudi'); this.holdSprout(dt, t); this.snd.update(dt); this.look7.update(dt); this.art?.update(dt, t); if (!this.viewSet) this.unview();
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.42, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.lKey = false; this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
   }
@@ -301,7 +302,7 @@ export class Ch7Play {
 
   // ======================= 释放 =======================
   dispose() {
-    removeEventListener('keydown', this.onL, true); this.unpose(); this.closePanel(); this.unview(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.mist.dispose(); this.snd.dispose(); this.look7.dispose();
+    removeEventListener('keydown', this.onL, true); this.unpose(); this.closePanel(); this.unview(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.mist.dispose(); this.snd.dispose(); this.art?.dispose(); this.look7.dispose();
     const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); isleMap(null); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉

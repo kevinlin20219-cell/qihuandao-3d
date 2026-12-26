@@ -1,0 +1,82 @@
+// 第七章正式美术：把环境装进来，灰盒的地面、方块道具收起来，会动的零件挂到原来的位置上。
+// 只管外观：碰撞、坐标、流程一律不动。网址带 ?ch7art=0（或没有美术资源）时就是原来的灰盒。
+import * as THREE from 'three';
+import { veil } from '../ui2/chapter_ui';
+import type { Ch7Play } from './chapter7_play';
+import { dress, live } from './ch7_dress';
+import { beam7, far7, glass7, mat7, mist7, sky7, SUN7, toneTo, uniforms7, water7, type Uni } from './ch7_mat';
+
+type Rng = [number, number, string]; interface MeshToc { us: number; c: number[]; q: number; n: number; p: Rng; nr: Rng; uv: Rng; m: Rng; col: Rng; l: Rng; i: Rng }
+interface Toc { meshes: Record<string, MeshToc>; inst: Record<string, any>; data: Record<string, Rng> }
+const TYPES: Record<string, any> = { i1: Int8Array, u1: Uint8Array, i2: Int16Array, u2: Uint16Array, u4: Uint32Array, f4: Float32Array };
+const Q7 = () => (window as any).__qhd;
+const HIDE = new THREE.MeshBasicMaterial({ visible: false });
+
+export class Ch7Art {
+  static start(P: Ch7Play): Ch7Art | null {
+    const q = new URLSearchParams(location.search), base = q.get('ch7art') ?? (window as any).__DEFAULT_MODELS?.ch7art; if (!base || base === '0' || q.has('gray')) return null;
+    const a = new Ch7Art(P, base); void a.load(); return a;
+  }
+  ready = false; loaded = false; U: Uni; sky = new THREE.Group(); land = new THREE.Group(); both = new THREE.Group(); private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private res: { dispose(): void }[] = []; private toc!: Toc; private buf!: ArrayBuffer; private b0 = 0; M: Record<string, THREE.ShaderMaterial> = {}; mistOp = { value: 0.5 }; clod: THREE.Object3D | null = null; puffOp = { value: 0.5 }; private lampL: Float32Array | null = null; private pl: THREE.PointLight[] = []; lampAt: [number, number, number, number, number][] = []; private feet = new THREE.Vector3();
+  constructor(private P: Ch7Play, private base: string) { this.U = uniforms7(P.sh.world(0, 0, 0)); this.sky.name = 'c7a_sky'; this.land.name = 'c7a_land'; this.both.name = 'c7a_both'; }
+
+  private cover(on: boolean) {
+    if (on) { this.veil = veil('ch7veil', '雾慢慢散开……', 'theme'); this.veilT = window.setTimeout(() => this.cover(false), 45000); }
+    else if (this.veil) { clearTimeout(this.veilT); const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
+  }
+  private async load() {
+    const P = this.P, Q = (window as any).__qhd; this.cover(true);
+    try {
+      const img = (f: string) => fetch(this.base + f).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.blob(); }).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+      const data = async () => { const r = await fetch(this.base + 'ch7.wasm'); if (!r.ok) throw new Error('ch7.wasm ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); return b[0] === 0x1f && b[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b.buffer; };
+      const [raw, col, hgt, leaf, mtn, mta] = await Promise.all([data(), img('tiles.webp'), img('tiles_h.webp'), img('leaf.webp'), img('mtn.webp'), img('mtn_a.webp')]); if (this.dead) return;
+      const h = new Uint32Array(raw, 0, 2); if (h[0] !== 0x37484351) throw new Error('ch7.wasm 不是第七章的模型包'); this.buf = raw; this.b0 = 8 + h[1]; this.toc = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, h[1])));
+      this.textures(col, hgt, leaf, mtn, mta); this.build(); this.tone(true); P.root.add(this.sky, this.land, this.both); this.root0(); this.ready = true; this.buf = null as unknown as ArrayBuffer;
+      try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(P.root, Q.camera, Q.scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
+    } catch (e) { console.error('第七章美术加载失败，先用灰盒', e); if (!this.ready) for (const g of [this.sky, this.land, this.both]) g.removeFromParent(); }
+    this.loaded = true; this.cover(false);
+  }
+  private own<T extends { dispose(): void }>(x: T) { this.res.push(x); return x; }
+  private textures(col: ImageBitmap, hgt: ImageBitmap, leaf: ImageBitmap, mtn: ImageBitmap, mta: ImageBitmap) {
+    const px = (b: ImageBitmap, k: number, h: number) => { const c = document.createElement('canvas'); c.width = c.height = h; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, (k % 4) * h, (k >> 2) * h, h, h, 0, 0, h, h); return x.getImageData(0, 0, h, h).data; }, w = col.width / 4, n = 16, d = new Uint8Array(w * w * n * 4);
+    for (let k = 0; k < n; k++) { const a = px(col, k, w), b = px(hgt, k, w), o = k * w * w * 4; for (let i = 0; i < a.length; i += 4) { d[o + i] = a[i]; d[o + i + 1] = a[i + 1]; d[o + i + 2] = a[i + 2]; d[o + i + 3] = b[i]; } } col.close(); hgt.close();
+    const an = Math.min(8, (window as any).__qhd?.renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), t = this.own(new THREE.DataArrayTexture(d, w, w, n)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; this.U.tT.value = t; t.onUpdate = () => { (t.image as { data: any }).data = null; };
+    const f = this.own(new THREE.Texture(leaf as unknown as HTMLImageElement)); f.flipY = false; f.premultiplyAlpha = false; f.magFilter = THREE.LinearFilter; f.minFilter = THREE.LinearMipmapLinearFilter; f.generateMipmaps = true; f.anisotropy = Math.min(4, an); f.needsUpdate = true; this.U.tF.value = f;
+    { const W = mtn.width, H = mtn.height, rd = (b: ImageBitmap) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0, W, H); b.close(); return x.getImageData(0, 0, W, H).data; }, a = rd(mtn), b = rd(mta), m = new Uint8Array(W * H * 4); for (let i = 0; i < m.length; i += 4) { m[i] = a[i]; m[i + 1] = a[i + 1]; m[i + 2] = a[i + 2]; m[i + 3] = b[i]; } const q = this.own(new THREE.DataTexture(m, W, H)); q.magFilter = THREE.LinearFilter; q.minFilter = THREE.LinearMipmapLinearFilter; q.generateMipmaps = true; q.needsUpdate = true; this.U.tM.value = q; }
+  }
+  private arr(r: Rng) { const T = TYPES[r[2]]; return new T(this.buf.slice(this.b0 + r[0], this.b0 + r[0] + r[1] * T.BYTES_PER_ELEMENT)); }
+  has(n: string) { return !!this.toc.meshes[n]; }
+  geo(name: string) {
+    const t = this.toc.meshes[name]; if (!t) throw new Error('没有这件模型：' + name); const g = this.own(new THREE.BufferGeometry()), d = this.arr(t.i) as Uint32Array; for (let i = 1; i < d.length; i++) d[i] = (d[i] + d[i - 1]) >>> 0; g.setIndex(new THREE.BufferAttribute(t.n < 65536 ? Uint16Array.from(d) : d, 1));
+    const p = this.arr(t.p) as Int16Array, f = new Float32Array(t.n * 3); for (let i = 0; i < t.n; i++) for (let k = 0; k < 3; k++) f[i * 3 + k] = (p[i * 4 + k] / 32767) * t.q + t.c[k]; g.setAttribute('position', new THREE.BufferAttribute(f, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.arr(t.nr), 4, true)); { const u = this.arr(t.uv) as Int16Array, k = t.us / 32767, v = new Float32Array(u.length); for (let i = 0; i < u.length; i++) v[i] = u[i] * k; g.setAttribute('aU', new THREE.BufferAttribute(v, 2)); } g.setAttribute('aM', new THREE.BufferAttribute(this.arr(t.m), 4)); g.setAttribute('aC', new THREE.BufferAttribute(this.arr(t.col), 4, true)); g.setAttribute('aL', new THREE.BufferAttribute(this.arr(t.l), 4, true)); g.computeBoundingSphere(); return g;
+  }
+  /** 做好的一件：solid 实心、ground 能接住人物影子的地面、leaf 叶子 */
+  mesh(name: string, m: string, parent?: THREE.Object3D) { const o = new THREE.Mesh(this.geo(name), this.M[m]); o.name = 'c7a_' + name; o.receiveShadow = m.startsWith('ground'); if (m === 'glass') o.renderOrder = 2; o.castShadow = false; parent?.add(o); return o; }
+  private build() {
+    const U = this.U; this.M = { solid: this.own(mat7(U)), ground: this.own(mat7(U, { recv: true })), leaf: this.own(mat7(U, { leaf: true, sway: 0.018 })), crown: this.own(mat7(U, { leaf: true, sway: 0.05 })), solidT: this.own(mat7(U, { tree: true })), groundT: this.own(mat7(U, { recv: true, tree: true })), leafT: this.own(mat7(U, { leaf: true, sway: 0.018, tree: true })), far: this.own(far7(U)), water: this.own(water7(U)), beam: this.own(beam7(U)), glass: this.own(glass7(U)), mist: this.own(mist7(U, this.mistOp)), puff: this.own(mist7(U, this.puffOp)) };
+    const s = sky7(U); this.own(s.geometry); this.own(s.material as THREE.Material); this.both.add(s);
+    for (const n of Object.keys(this.toc.meshes)) { const [z, k] = n.split('.'); if (!k) continue; this.mesh(n, k.split('_')[0] + (k.includes('_pit') ? 'T' : ''), z.startsWith('land') ? this.land : z.startsWith('all') ? this.both : this.sky); }
+    // 两盏跟着主角走的点光：最近的两盏亮着的灯，照在人身上（场景自己的灯光是烘好的，不受影响）
+    if (this.toc.data.lamps) this.lampL = this.arr(this.toc.data.lamps) as Float32Array; for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffb066, 0, 9, 1.6); l.name = 'c7a_lamp'; this.both.add(l); this.pl.push(l); }
+    // 辉光：灯、月亮、极光边上化开一点
+    for (const ps of Q7()?.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { ps.threshold = 0.92; ps.strength = 0.34; ps.radius = 0.7; }
+  }
+  /** 把灰盒的一件藏起来，换上做好的模型；keep = 里面还要留着的 */
+  skin(o: THREE.Object3D, list: [string, string][], keep: (THREE.Object3D | null)[] = []) { const L: THREE.Mesh[] = []; const walk = (q: THREE.Object3D) => { if (keep.includes(q)) return; if ((q as THREE.Mesh).isMesh && !q.name.startsWith('c7a_') && !((q as THREE.Mesh).material as THREE.MeshBasicMaterial).map) (q as THREE.Mesh).material = HIDE; for (const c of q.children) walk(c); }; walk(o); for (const [n, m] of list) if (this.has(n)) L.push(this.mesh(n, m, o)); return L; }
+  hide(...L: (THREE.Object3D | null | undefined)[]) { for (const o of L) if (o) this.skin(o, []); }
+  /** 灰盒里被换掉的东西藏起来 */
+  private root0() { const P = this.P; P.root.traverse((q) => { if (/^(ch7_)?ch7_(sky|ground|props_sky|props_land|aurora)$/.test(q.name) && (q as THREE.Mesh).isMesh) (q as THREE.Mesh).material = HIDE; }); this.hide(...P.sh.lumps); dress(this, P); }
+  tone(now = false, dt = 0) { const P = this.P, L = P.look7; toneTo(this.U, L.sky, now || L.jump ? 1 : Math.min(1, dt * 0.8), L.thin); }
+  update(dt: number, t: number) {
+    if (!this.ready) return; const U = this.U, P = this.P; U.uT.value = t; this.tone(false, dt); live(this, P, dt, t); this.near(dt); if (Q7()) Q7().sunOff = [SUN7.x * 38, SUN7.y * 38, SUN7.z * 38]; const s = P.sh.place === 'sky'; this.sky.visible = s; this.land.visible = !s; U.uCloudY.value = s ? -24 : -3; let i = 0; for (const a of Object.values(P.g.actors)) if (i < 8 && a.root.visible) { a.root.getWorldPosition(this.feet); U.uFeet.value[i++].set(this.feet.x, this.feet.y, this.feet.z, 1); } for (; i < 8; i++) U.uFeet.value[i].y = -99;
+  }
+  /** 离主角最近的两盏亮着的灯 */
+  private near(dt: number) {
+    const L = this.lampL; if (!L) return; const p = this.P.local(), G = this.U.uG.value as Float32Array, B: { d: number; i: number }[] = [{ d: 1e9, i: -1 }, { d: 1e9, i: -1 }], N = L.length / 5; for (let i = 0; i < N; i++) { const g = G[L[i * 5 + 4]]; if (g < 0.3) continue; const d = ((L[i * 5] - p.x) ** 2 + (L[i * 5 + 1] - p.y - 0.8) ** 2 + (L[i * 5 + 2] - p.z) ** 2 + 0.4) / (L[i * 5 + 3] * g); if (d < B[0].d) { B[1] = B[0]; B[0] = { d, i }; } else if (d < B[1].d) B[1] = { d, i }; }
+    B.forEach((b, k) => { const l = this.pl[k], on = b.i >= 0 && b.d < 40, to = on ? L[b.i * 5 + 3] * G[L[b.i * 5 + 4]] * 4.2 : 0; if (on && l.userData.i !== b.i) { if (l.intensity < 0.15) { l.position.set(L[b.i * 5], L[b.i * 5 + 1], L[b.i * 5 + 2]); l.userData.i = b.i; } else l.intensity += (0 - l.intensity) * Math.min(1, dt * 9); } else l.intensity += (to - l.intensity) * Math.min(1, dt * 5); });
+  }
+  /** 一组灯亮不亮：0 平台 1–4 四座岛 5–8 四座桥 9–11 路灯 12 石座 13 大圆坑 … */
+  lamp(i: number, k: number) { this.U.uG.value[i] = k; }
+  dispose() { this.dead = true; this.cover(false); this.veil?.remove(); for (const g of [this.sky, this.land, this.both]) g.removeFromParent(); for (const r of this.res) r.dispose(); this.res = []; }
+}

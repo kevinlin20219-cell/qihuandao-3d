@@ -12,7 +12,7 @@ const T: Record<Sky, Tone> = {
 };
 export class SkyLook {
   private un: (() => void)[] = []; private f: THREE.Fog | null = null; private bg = new THREE.Color(T.night.sky); private sun: THREE.DirectionalLight | null = null; private hemi: THREE.HemisphereLight | null = null; private r?: THREE.WebGLRenderer;
-  private aur: THREE.Mesh[] = []; private c = new THREE.Color(); private k = 0; private t = 0; sky: Sky = 'night'; /** 大雾散开多少：0 只看得见几米 … 1 看得见整个平台 */ thin = 0;
+  private aur: THREE.Mesh[] = []; private c = new THREE.Color(); private k = 0; private t = 0; sky: Sky = 'night'; /** 这一帧是不是直接跳到新的天色 */ jump = false; /** 大雾散开多少：0 只看得见几米 … 1 看得见整个平台 */ thin = 0;
   constructor(root: THREE.Group) {
     const q = (window as any).__qhd, sc = q?.scene as THREE.Scene | undefined; if (!sc) return;
     for (const n of ['backdrop', 'sun_rays']) { const o = sc.getObjectByName(n); if (o) { const v = o.visible; o.visible = false; this.un.push(() => { o.visible = v; }); } }
@@ -29,7 +29,7 @@ export class SkyLook {
   }
   set(s: Sky, now = false) { this.sky = s; if (now) this.k = 1; }
   update(dt: number, now = false) {
-    const to = T[this.sky], u = now || this.k === 1 ? 1 : Math.min(1, dt * 0.8); this.k = 0; this.t += dt; const mix = (c: THREE.Color, h: number) => c.lerp(this.c.setHex(h), u), go = (a: number, b: number) => a + (b - a) * u;
+    const to = T[this.sky], u = now || this.k === 1 ? 1 : Math.min(1, dt * 0.8); this.jump = u === 1; this.k = 0; this.t += dt; const mix = (c: THREE.Color, h: number) => c.lerp(this.c.setHex(h), u), go = (a: number, b: number) => a + (b - a) * u;
     mix(this.bg, to.sky); if (this.f) { this.f.color.copy(this.bg); this.f.near = go(this.f.near, to.fog[0]); this.f.far = go(this.f.far, to.fog[1] + (this.sky === 'white' ? this.thin * 22 : 0)); }
     if (this.sun) { mix(this.sun.color, to.sun); this.sun.intensity = go(this.sun.intensity, to.sunK); } if (this.hemi) { mix(this.hemi.color, to.hi); mix(this.hemi.groundColor, to.lo); this.hemi.intensity = go(this.hemi.intensity, to.hemi); } if (this.r) this.r.toneMappingExposure = go(this.r.toneMappingExposure, to.ex);
     this.aur.forEach((o, i) => { const m = o.material as THREE.MeshBasicMaterial; m.opacity = go(m.opacity, to.aurora * (0.72 + Math.sin(this.t * 0.7 + i * 2) * 0.22)); o.visible = m.opacity > 0.01; o.position.x = Math.sin(this.t * 0.13 + i) * 5; });

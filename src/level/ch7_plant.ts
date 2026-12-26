@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { CharId } from '../data/characters';
 import type { Task } from '../ui2/ui2';
 import type { Ch7Play } from './chapter7_play';
-import { ALL, BED, LATE, ROUND, TREE, type XZ } from './ch7_layout';
+import { ALL, BED, LATE, ROUND, SIGN, TREE, type XZ } from './ch7_layout';
 import type { Part, Step } from './ch7_state';
 
 const CN = '一二三四五六七八'; /** 数人的先后；佑佑自己最后数 */
@@ -17,11 +17,12 @@ export class Plant implements Part {
     this.hole = P.mesh(new THREE.CircleGeometry(0.4, 22), P.glow(0x2f2118), x, 0.1, z); this.hole.rotation.x = -Math.PI / 2; this.mound = P.mesh(new THREE.SphereGeometry(0.52, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), P.std(0x7a5638), x, 0.08, z); this.ringM = P.mesh((() => { const g = new THREE.RingGeometry(1.35, 1.52, 40); g.rotateX(-Math.PI / 2); return g; })(), P.glow(0xffb020, 0.8), x, 0.04, z);
     // 甲溯抱着的水壶
     this.pot = new THREE.Group(); P.root.add(this.pot); P.mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.24, 12), P.std(0x3f9ad4), 0, 0.12, 0, this.pot); P.mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 14), P.std(0x59656e), 0, 0.26, 0, this.pot);
+    this.wetM = new THREE.InstancedMesh(P.track(new THREE.SphereGeometry(0.028, 7, 5)), P.std(0x8fd0f2, 0x3f9ad4, 0.5), 18); this.wetM.frustumCulled = false; this.wetM.visible = false; P.root.add(this.wetM);
     // 小苗的根连到大树：几道光
     for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.24, L = 4.4, o = P.mesh(new THREE.BoxGeometry(0.1, 0.05, L), P.glow(0xffd257, 0.95), x + Math.sin(a) * L * 0.5, 0.06, z - Math.cos(a) * L * 0.5); o.rotation.y = -a; this.veins.push(o); }
   }
   restore() {
-    const P = this.P, s = P.s; this.dig = this.wet = 0; this.full = false; this.vein = P.past('plant') ? 1 : 0; if (s.stage !== 'plant') return; if (s.pstep === 2) s.pstep = 1; P.world('sky'); P.clearPosts(); P.g.ui.clearLines(); for (const id of ALL) P.g.actors[id].goal = null;
+    const P = this.P, s = P.s; this.dig = this.wet = 0; this.huff = -1; this.drops = []; { const m = P.g.actors.jiashuo?.root.getObjectByName('model_jiashuo'); if (m) m.position.y = 0; } this.full = false; this.vein = P.past('plant') ? 1 : 0; if (s.stage !== 'plant') return; if (s.pstep === 2) s.pstep = 1; P.world('sky'); P.clearPosts(); P.g.ui.clearLines(); for (const id of ALL) P.g.actors[id].goal = null;
     P.gather(ALL, ROUND); if (s.pstep < 3) P.place('jiashuo', LATE, -0.8); P.place('youyou', ROUND.youyou, Math.PI); P.sproutAt = s.pstep >= 5 ? 'bed' : 'arms'; P.sprout.bare(s.pstep >= 5); P.sprout.set(P.leavesNow(), true); P.setSquad(['youyou'], 'youyou'); P.resetCam(); for (const id of ALL) if (id !== 'youyou' && (id !== 'jiashuo' || s.pstep >= 3)) P.g.actors[id].faceTo(P.W(...BED));
     if (s.pstep === 0) P.then('youyou', '这里有一个圆圆的苗床！', 2);
   }
@@ -40,9 +41,27 @@ export class Plant implements Part {
     const P = this.P, s = P.s, [id, t] = SOIL[s.soil], a = P.g.actors[id]; a.faceTo(P.W(...BED)); P.g.ui.clearLines(); this.scooper = id; P.play([[0.1, () => { P.snd.puff(); P.now(id, t, 2.1); }], [0.9, () => { s.soil++; P.save(); P.progress(); }], [2, () => { this.scooper = null; if (s.soil >= 8) { s.pstep = 6; P.save(); P.progress(); P.then('jiashuo', '水来了！我抱稳了！', 1.8); } }]]);
   }
   private scooper: CharId | null = null;
+  /** 用户 12-26 19:14 加：「哼，你们太坏了！」是甲溯的口头禅，念得最响，边说边跺脚。放在这里：大家数到七才发现少了他，他抱着满满一壶水，又急又委屈。
+   *  跺脚把水晃出来了，后面他才会说「哥哥，我洒了一点点……」。跺脚的做法和第四章 ch4_robot.ts 的 stamp 一样 */
+  private grump() {
+    const P = this.P, J = P.g.actors.jiashuo, Y = P.g.actors.youyou, a = P.local(J), b = P.local(Y), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; P.g.ui.clearLines(); J.goal = null; J.faceTo(Y.pos); Y.faceTo(J.pos);
+    let dx = -(b.z - a.z), dz = b.x - a.x; const L = Math.hypot(dx, dz) || 1, tx = (b.x - a.x) / L, tz = (b.z - a.z) / L; dx /= L; dz /= L; const [sx, sz] = SIGN.gear; if (dx * (sx - mx) + dz * (sz - mz) > 0) { dx = -dx; dz = -dz; } // 镜头站在没有路牌的那一边，偏向佑佑，好看见甲溯的脸
+    const at = (d: number, k: number, y: number): [number, number, number] => [mx + dx * d + tx * k, y, mz + dz * d + tz * k]; P.shot(at(2.7, 1.1, 1.3), at(2.3, 0.95, 1.15), [mx, 0.74, mz], 5.6);
+    P.play([[0.35, () => { this.huff = 0; P.now('jiashuo', '哼，你们太坏了！', 2.6); }], [3, () => P.now('youyou', '没有你，我们才不种呢。', 2.1)], [5.2, () => { P.now('jiashuo', '……水壶好重，我走得慢。', 2); P.then('youyou', '不急。我们一起提。', 1.8); }]]);
+  }
+  /** 甲溯跺脚：从 0 秒数起，连跺三下；-1 = 没在跺 */
+  private huff = -1; private drops: { p: THREE.Vector3; v: THREE.Vector3; t: number }[] = []; private wetM: THREE.InstancedMesh; private o3 = new THREE.Object3D();
+  private stamp(dt: number) {
+    const P = this.P, J = P.g.actors.jiashuo, N = 3, B = 0.4; if (this.huff >= 0 && J) {
+      const m = J.root.getObjectByName('model_jiashuo'), k0 = Math.floor(this.huff / B); this.huff += dt; const k = Math.floor(this.huff / B), c = P.local(J);
+      if (k > k0 && k0 < N) { P.snd.stomp({ at: [c.x, c.z] }); for (let i = 0; i < 6; i++) { const a = J.yaw + (Math.random() - 0.5) * 2.4, s = 0.5 + Math.random() * 0.6; this.drops.push({ p: new THREE.Vector3(c.x + Math.sin(J.yaw) * 0.25, c.y + J.def.height * 0.36 + 0.26, c.z + Math.cos(J.yaw) * 0.25), v: new THREE.Vector3(Math.sin(a) * s, 1.5 + Math.random() * 0.9, Math.cos(a) * s), t: 0 }); } }
+      if (k >= N) { this.huff = -1; if (m) m.position.y = 0; } else if (m) m.position.y = Math.sin((this.huff / B - k) * Math.PI) * 0.12;
+    }
+    this.drops = this.drops.filter((d) => { d.t += dt; d.v.y -= 7.5 * dt; d.p.addScaledVector(d.v, dt); return d.p.y > 0.02 && d.t < 1.5; }); this.wetM.visible = this.drops.length > 0; if (this.wetM.visible) { for (let i = 0; i < 18; i++) { const d = this.drops[i]; if (d) this.o3.position.copy(d.p); this.o3.scale.setScalar(d ? 1 : 0); this.o3.updateMatrix(); this.wetM.setMatrixAt(i, this.o3.matrix); } this.wetM.instanceMatrix.needsUpdate = true; }
+  }
   update(dt: number) {
     const P = this.P, s = P.s; if (P.busy || P.panelOpen) return;
-    if (s.pstep === 1 && P.dist([P.local(P.g.actors.jiashuo).x, P.local(P.g.actors.jiashuo).z]) < 1.8) { s.pstep = 2; P.progress(); P.snd.good(); P.setSquad(['youyou', 'jiashuo'], 'youyou'); P.talk([['jiashuo', '水壶好重，我走得慢……', 2], ['youyou', '不急。我们一起提。', 1.8]]); return; }
+    if (s.pstep === 1 && P.dist([P.local(P.g.actors.jiashuo).x, P.local(P.g.actors.jiashuo).z]) < 1.8) { s.pstep = 2; P.progress(); P.snd.good(); P.setSquad(['youyou', 'jiashuo'], 'youyou'); this.grump(); return; }
     if (s.pstep === 2 && this.at() && P.dist(BED, P.g.actors.jiashuo) < 4.4) { this.eight(); return; }
     if (s.pstep === 3 && this.at()) { const on = P.down('KeyE') && P.g.active === 'youyou'; if (on) { this.dig += dt / 1.7; if (Math.floor(this.dig * 5) !== Math.floor((this.dig - dt / 1.7) * 5)) P.snd.puff(); } if (this.dig > 0.01) { P.bar('挖一个小坑', this.dig, 'youyou', 'E'); this.shown = true; } if (this.dig >= 1) { this.off(); s.pstep = 4; P.save(); P.progress(); P.now('youyou', '挖好了，刚刚好。', 1.6); } }
     if (s.pstep === 6 && this.at()) { const on = P.down('KeyE') && P.g.active === 'youyou' && !this.full; if (on) { this.wet = Math.min(1, this.wet + dt * 0.3); if ((this.wetT -= dt) <= 0) { this.wetT = 1.1; P.snd.water({ at: BED, vol: 0.5 }); } } const good = this.wet >= 0.55 && this.wet <= 0.85; if (this.full) { this.wet = Math.max(0.42, this.wet - dt * 0.25); if (this.wet <= 0.44) this.full = false; }
@@ -58,10 +77,12 @@ export class Plant implements Part {
   }
   late() { const P = this.P; if (P.s.stage !== 'plant') return; if (this.scooper) P.low.add(this.scooper); if (P.s.pstep === 3 && this.dig > 0.02 && P.down('KeyE') && this.at()) P.low.add('youyou'); }
   anim(dt: number, t: number) {
+    this.stamp(dt);
     const P = this.P, s = P.s, on = s.stage === 'plant', past = P.past('plant'); this.hole.visible = on && s.pstep >= 3 && s.soil < 6 && (s.pstep > 3 || this.dig > 0.1); this.hole.scale.setScalar(s.pstep > 3 ? 1 : Math.max(0.1, this.dig)); this.mound.visible = past || (on && s.soil > 0); const k = past ? 1 : s.soil / 8; this.mound.scale.set(0.4 + k * 0.6, 0.25 + k * 0.35, 0.4 + k * 0.6); this.ringM.visible = on && !this.at() && s.pstep !== 1 && !P.busy; this.ringM.scale.setScalar(1 + Math.sin(t * 3) * 0.05);
     if (this.vein > 0) this.vein = Math.min(1, this.vein + dt * 0.35); this.veins.forEach((o, i) => { const u = Math.max(0, Math.min(1, this.vein * 1.5 - i * 0.08)), a = (i - 2) * 0.24; o.visible = u > 0.02; o.scale.z = Math.max(0.01, u); o.position.set(BED[0] + Math.sin(a) * 2.2 * u, 0.06, BED[1] - Math.cos(a) * 2.2 * u); });
-    const show = on || (s.stage === 'walk' && false); this.pot.visible = show; if (show) { const w = s.pstep === 6 && this.at() && P.down('KeyE') ? 'youyou' : 'jiashuo', a = P.g.actors[w], p = P.local(a); this.pot.position.set(p.x + Math.sin(a.yaw) * 0.25, p.y + a.def.height * (w === 'youyou' ? 0.62 : 0.36), p.z + Math.cos(a.yaw) * 0.25); this.pot.rotation.set(w === 'youyou' ? 0.7 : 0, a.yaw, 0, 'YXZ'); } void TREE;
+    const show = on || (s.stage === 'walk' && false); this.pot.visible = show; if (show) { const w = s.pstep === 6 && this.at() && P.down('KeyE') ? 'youyou' : 'jiashuo', a = P.g.actors[w], p = P.local(a); this.pot.position.set(p.x + Math.sin(a.yaw) * 0.25, p.y + a.def.height * (w === 'youyou' ? 0.62 : 0.36), p.z + Math.cos(a.yaw) * 0.25); this.pot.rotation.set(w === 'youyou' ? 0.7 : 0, a.yaw, this.huff >= 0 ? Math.sin(this.huff * 26) * 0.22 : 0, 'YXZ'); } void TREE;
   }
+  dispose() { this.wetM.dispose(); }
   step(): Step { return (['y_count', 'y_fetch', 'y_back', 'y_dig', 'y_put', 'y_soil', 'y_water'] as Step[])[this.P.s.pstep]; }
   target(st: Step): XZ | null { return st === 'y_fetch' ? LATE : BED; }
   task(st: Step): Task {

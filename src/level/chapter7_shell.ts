@@ -26,6 +26,8 @@ export interface Ch7Shell {
   /** 远处的岛一处一处亮起来，0…1 */
   far(k: number): void;
   update(dt: number, t: number): void; dispose(): void;
+  /** 正式美术要用的：树根、树底的土、桥、小灯、哪座岛亮着、大树多亮 */
+  readonly roots: THREE.Group; readonly clod: THREE.Group; readonly seats: THREE.Group[]; readonly lights: THREE.Object3D[]; readonly lumps: THREE.Object3D[]; span(id: IsleId): THREE.Group; lit(id: IsleId): boolean; readonly glow: number; readonly farNow: number; seatNow(i: number): number;
 }
 const rnd = (i: number) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 
@@ -72,7 +74,7 @@ export function buildChapter7Shell(scene: THREE.Scene, ph: Physics): Ch7Shell {
     const make = () => [wall(p[0] + u[0] * 0.15, p[1] + u[1] * 0.15, BRIDGE_W + 0.3, 0.3, rot), wall(q[0] - u[0] * 0.15, q[1] - u[1] * 0.15, BRIDGE_W + 0.3, 0.3, rot)]; bridges[k] = { g, k: 0, open: false, gate: make(), lamp, make };
   }
   // 小岛的灯：岛边一圈小灯
-  const isleLamp = {} as Record<IsleId, THREE.MeshBasicMaterial>; for (const k of ISLES) { const m = isleLamp[k] = flat(0x6a7480), o = inst(sky, new THREE.SphereGeometry(0.15, 10, 8), m, 12); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + 0.2; o.setMatrixAt(i, M.makeTranslation(ISLE[k][0] + Math.sin(a) * (ISLE_R - 0.05), 1, ISLE[k][1] + Math.cos(a) * (ISLE_R - 0.05))); } }
+  const lights: THREE.Object3D[] = [], litK = {} as Record<IsleId, boolean>, isleLamp = {} as Record<IsleId, THREE.MeshBasicMaterial>; for (const k of ISLES) { const m = isleLamp[k] = flat(0x6a7480), o = lights[ISLES.indexOf(k)] = inst(sky, new THREE.SphereGeometry(0.15, 10, 8), m, 12); for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + 0.2; o.setMatrixAt(i, M.makeTranslation(ISLE[k][0] + Math.sin(a) * (ISLE_R - 0.05), 1, ISLE[k][1] + Math.cos(a) * (ISLE_R - 0.05))); } }
   // 甲寻的看台
   add(sky, new THREE.BoxGeometry(1.24, TOWER_H, 1.24), mat(0x9a7650), TOWER[0], TOWER_H / 2, TOWER[1], true); keep(ph.box(world(TOWER[0], TOWER_H / 2, TOWER[1]), { x: 1.24, y: TOWER_H, z: 1.24 })).setCollisionGroups(NO_CAM);
   // 云海、远处的灯塔和雪山
@@ -113,18 +115,18 @@ export function buildChapter7Shell(scene: THREE.Scene, ph: Physics): Ch7Shell {
 
   // 不会动的零件合成一个网格
   for (const [g, l] of still) { const m = bake(g, l, 'ch7_' + g.name); if (m) { geos.push(m.geometry); mats.push(m.material as THREE.Material); meshes += 1 - l.length; } }
-  let place: 'sky' | 'ground' = 'sky', ty = 0, tyTo = 0, glow = 0, glowTo = 0; const seatK = SEATS.map(() => 0), A = new THREE.Vector3(), B = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), G = new THREE.Color(0x5a7d58), GOLD = new THREE.Color(0xd9b03c);
+  let farK = 0, place: 'sky' | 'ground' = 'sky', ty = 0, tyTo = 0, glow = 0, glowTo = 0; const seatK = SEATS.map(() => 0), A = new THREE.Vector3(), B = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), G = new THREE.Color(0x5a7d58), GOLD = new THREE.Color(0xd9b03c);
   /** 八条根：从大树底下垂到每块石座前面 */
   const hang = (t: number) => { roots.children.forEach((o, i) => { const p = SEATS[i], k = (PIT_R + 1.1) / Math.hypot(p[0] - PIT[0], p[1] - PIT[1]); A.set((p[0] - PIT[0]) * 0.32, -1.6, (p[1] - PIT[1]) * 0.32); const low = 0.95 - ty; B.set((p[0] - PIT[0]) * k + Math.sin(t * 0.8 + i) * 0.08, ty > 20 ? (i % 4 ? -9 - i : 1.4 - ty) : low, (p[1] - PIT[1]) * k); const d = B.clone().sub(A), L = d.length(); o.position.copy(A).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(UP, d.normalize().negate()); o.scale.set(1, L, 1); }); };
   const api: Ch7Shell = {
     root, world, spawn: { pos: world(SPAWN[0], 0.05, SPAWN[1]), yaw: Math.PI }, stats: { regions: 2, colliders: cols.size, meshes }, tree,
-    get place() { return place; }, get treeNow() { return ty; },
+    roots, clod, seats: seatG, lights, lumps: [sky, land].flatMap((g) => g.children.filter((o) => (o as THREE.Mesh).isMesh || (o as THREE.InstancedMesh).isInstancedMesh)), span: (id) => bridges[id].g, lit: (id) => !!litK[id], seatNow: (i) => seatK[i], get farNow() { return farK; }, get glow() { return glow; }, get place() { return place; }, get treeNow() { return ty; },
     mode(m) { place = m; sky.visible = m === 'sky'; land.visible = m === 'ground'; roots.visible = clod.visible = m === 'ground'; if (m === 'sky') { ty = tyTo = 0; tree.position.set(TREE[0], 0, TREE[1]); } else tree.position.set(PIT[0], ty, PIT[1]); },
     bridge(id, open, now = false) { const b = bridges[id]; if (b.open !== open) { b.open = open; if (open) { b.gate.forEach(drop); b.gate = []; } else b.gate = b.make(); } if (now) b.k = open ? 1 : 0; b.lamp.color.setHex(open ? 0xffcf6a : 0x59656e); },
     isOpen: (id) => bridges[id].open,
-    treeY(y, now = false) { tyTo = y; if (now) ty = y; }, shine(k, now = false) { glowTo = k; if (now) glow = k; }, isleLight(id, on) { isleLamp[id].color.setHex(on ? 0xffcf6a : 0x4a545e); },
+    treeY(y, now = false) { tyTo = y; if (now) ty = y; }, shine(k, now = false) { glowTo = k; if (now) glow = k; }, isleLight(id, on) { litK[id] = on; isleLamp[id].color.setHex(on ? 0xffcf6a : 0x4a545e); },
     seat(i, k) { seatK[i] = k; seatM[i].color.setHex(k === 2 ? 0xffd257 : k === 1 ? 0xc9b56a : 0x8d968c); seatM[i].emissive.setHex(k ? 0xffa51e : 0); seatM[i].emissiveIntensity = k === 2 ? 0.75 : k === 1 ? 0.22 : 0; },
-    far(k) { farM.color.setHex(0x8a97a8).lerp(GOLD, k); farM.color.multiplyScalar(1 + k * 0.5); },
+    far(k) { farK = k; farM.color.setHex(0x8a97a8).lerp(GOLD, k); farM.color.multiplyScalar(1 + k * 0.5); },
     update(dt, t) {
       for (const k of ISLES) { const b = bridges[k], w = b.open ? 1 : 0; if (b.k !== w) b.k += Math.max(-dt, Math.min(dt * 0.9, w - b.k)); const e = 1 - b.k * b.k * (3 - 2 * b.k); b.g.position.y = -0.75 * e + Math.sin(t * 1.3 + b.g.position.x) * 0.1 * e; b.g.rotation.z = Math.sin(t * 1.1 + b.g.position.z) * 0.09 * e; }
       if (place === 'ground') { if (ty !== tyTo) { const d = tyTo - ty, v = Math.min(Math.abs(d), dt * Math.max(0.6, Math.abs(d) * 2.6)); ty += Math.sign(d) * v; } tree.position.set(PIT[0], ty + (ty > 0.2 ? Math.sin(t * 0.6) * Math.min(0.35, ty * 0.04) : 0), PIT[1]); roots.visible = clod.visible = ty > 0.6; if (roots.visible) hang(t); }

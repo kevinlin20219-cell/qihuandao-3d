@@ -53,5 +53,5 @@ export class Sprout {
   /** 叶尖在世界里的位置（局部坐标系里） */
   tip(o: THREE.Vector3) { this.top.updateWorldMatrix(true, false); return o.set(0, 0.36, 0).applyMatrix4(this.top.matrixWorld); }
   bare(on: boolean) { this.pot.visible = !on; }
-  update(dt: number, t: number) { this.leaves.forEach((o, i) => { const w = i < this.n ? 1 : 0; this.grow[i] += (w - this.grow[i]) * Math.min(1, dt * 2.4); const s = this.grow[i] * (1 + Math.sin(t * 2 + i) * 0.04); o.scale.set(s * 1.25, s * 0.35, s * 0.8); }); }
+  update(dt: number, t: number) { this.leaves.forEach((o, i) => { const w = i < this.n ? 1 : 0; this.grow[i] += (w - this.grow[i]) * Math.min(1, dt * 2.4); const s = this.grow[i] * (1 + Math.sin(t * 2 + i) * 0.04); const q = o.userData.k as number | undefined; if (q) o.scale.setScalar(s * q); else o.scale.set(s * 1.25, s * 0.35, s * 0.8); }); }
 }

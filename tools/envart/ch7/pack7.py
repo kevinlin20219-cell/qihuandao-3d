@@ -1,0 +1,42 @@
+"""把各块合成一个包：site/models/ch7_env/{ch7.wasm,tiles.webp,tiles_h.webp,leaf.webp}"""
+import os, pickle, glob, cv2, numpy as np
+from kit7 import *
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../site/models/ch7_env'); os.makedirs(D, exist_ok=True)
+z = lambda n: pickle.load(open(f'{OUT}/z_{n}.pkl', 'rb')); have = lambda n: os.path.exists(f'{OUT}/z_{n}.pkl'); P = Pack()
+def gid(m, g): m.lit = m.lit.copy() if m.lit is not None else None; m.lit[m.flag == 2, 3] = g; return m
+def gidx(m, g):
+    """路灯按最近的一盏分组，别的小灯都归 g"""
+    lp = np.array([[-10.9, 130.1], [3.4, 112.4], [-6.9, 93.6]]); f = np.where(m.flag == 2)[0]; d = np.hypot(m.p[f][:, None, 0] - lp[:, 0], m.p[f][:, None, 2] - lp[:, 1]); m.lit[f, 3] = np.where(d.min(1) < .35, 9 + d.argmin(1), g); return m
+if have('far'): P.mesh('sky.far', z('far')['far'])
+if have('plat'): d = z('plat'); P.mesh('sky.ground', d['ground']); P.mesh('sky.solid', gid(d['solid'], 0)); P.mesh('sky.leaf', d['leaf']); P.mesh('trunk', d['trunk']); P.mesh('fruit', gid(d['fruit'], 0)); [P.mesh(n, m) for n, m in d['items'].items()]; P.mesh('crown', d['crown'])
+for i, k in enumerate(('glass', 'wheel', 'cherry', 'gear')):
+    if have('bridge_' + k): d = z('bridge_' + k); P.mesh('bridge_' + k, gid(d['solid'], 5 + i)); P.mesh('bridge_' + k + '_leaf', d['leaf'])
+    if have(k):
+        d = z(k); P.mesh(f'sky.ground_{k}', d['ground']); P.mesh(f'sky.solid_{k}', d['solid'] if k in ('glass', 'gear') else gid(d['solid'], i + 1)); P.mesh(f'sky.leaf_{k}', d['leaf'])
+        for n, m in d.get('items', {}).items(): P.mesh(n, m)
+        if k == 'cherry':
+            for j, m in enumerate(d['harp']): P.mesh(f'harp{j}', gid(m, 20 + j))
+            P.mesh('pulse', d['pulse']); [(P.mesh(f'twig{j}', a), P.mesh(f'twig{j}_leaf', b)) for j, (a, b) in enumerate(d['twigs'])]
+if have('pipe'): d = z('pipe'); P.mesh('sky.solid_pipe', d['solid']); P.mesh('sky.leaf_pipe', d['leaf'])
+def cutz(m, z0):
+    """按 z 切成两半：离大圆坑近的、林子深处的"""
+    c = m.p[m.t].mean(1)[:, 2]; out = []
+    for k in (c < z0, c >= z0): q = m.copy(); q.t = m.t[k]; out.append(q)
+    return out
+if have('path'):
+    d = z('path'); gidx(d['solid'], 13)
+    for n in ('ground', 'solid', 'leaf'): a, b = cutz(d[n], 104); P.mesh(f'land.{n}_path', a); P.mesh(f'land.{n}_path_deep', b)
+if have('pit'): d = z('pit'); P.mesh('land.ground_pit', d['ground']); P.mesh('land.solid_pit', d['solid']); P.mesh('land.solid_pit_seats', d['seats']); P.mesh('land.leaf_pit', d['leaf']); [P.mesh(n, m) for n, m in d['items'].items()]
+if have('landfar'): d = z('landfar'); P.mesh('land.solid_far', d['solid']); P.mesh('land.leaf_far', d['leaf']); P.mesh('land.far', d['far'])
+LAMP = []; C0 = dict(plat=(0, -30), glass=(-20, -12), wheel=(-20, -48), cherry=(20, -12), gear=(20, -48), path=(0, 0), pit=(0, 0))
+for k, c in C0.items():
+    if have(k): LAMP += [(l[0] + c[0], l[1], l[2] + c[1], l[3], l[5]) for l in z(k).get('lamps', [])]
+import pickle as _p
+if have('plat'): LAMP += [(l[0], l[1], l[2] - 30, l[3], l[5]) for l in _p.load(open(OUT + '/tree.pkl', 'rb'))['lamps']]
+P.data('lamps', np.array(LAMP, np.float32)); print('灯', len(LAMP))
+P.save(D + '/ch7.wasm')
+for f, q in (('tiles_col.png', 88), ('tiles_h.png', 82)): cv2.imwrite(f"{D}/{'tiles' if 'col' in f else 'tiles_h'}.webp", np.concatenate([np.concatenate(np.split(q4, 4), 1) for q4 in np.split(cv2.imread(f'{OUT}/{f}', -1), 4)]), [cv2.IMWRITE_WEBP_QUALITY, q])
+for f in ('mtn', 'mtn_a'): cv2.imwrite(f'{D}/{f}.webp', cv2.imread(f'{OUT}/{f}.png', -1), [cv2.IMWRITE_WEBP_QUALITY, 90])
+from PIL import Image
+Image.open(OUT + '/leaf.png').save(D + '/leaf.webp', quality=90, exact=True, method=5)
+print({f: os.path.getsize(D + '/' + f) // 1024 for f in os.listdir(D)})

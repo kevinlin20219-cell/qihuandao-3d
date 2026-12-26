@@ -1,0 +1,109 @@
+"""第七章叶子贴图：4×4 格，每格 512。一片一片画出来的叶子、花、草（带透明），里层暗外层亮。
+0 1 大树叶团 | 2 3 樱花团 | 4 松枝 5 松枝尖 | 6 灌木 7 蕨 | 8 草 9 高草 | 10 小花 11 垂藤 | 12 牵牛花叶 13 常春藤叶 14 葛藤叶 | 15 散花瓣"""
+import os, numpy as np, cv2
+OUT = os.environ.get('OUT', '/home/claude/w7'); hx = lambda s: np.array([int(s[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255; C = 512; S = 3; M = C * S
+class Cell:
+    def __init__(s, seed): s.c = np.zeros((M, M, 3), np.uint8); s.a = np.zeros((M, M), np.uint8); s.r = np.random.default_rng(seed)
+    def poly(s, p, col): q = np.round(np.asarray(p) * S * 16).astype(np.int32); cv2.fillPoly(s.c, [q], tuple(float(v) for v in np.clip(col, 0, 1) * 255), cv2.LINE_AA, 4); cv2.fillPoly(s.a, [q], 255, cv2.LINE_AA, 4)
+    def line(s, p, col, w): q = np.round(np.asarray(p) * S * 16).astype(np.int32); cv2.polylines(s.c, [q], False, tuple(float(v) for v in np.clip(col, 0, 1) * 255), max(1, int(w * S)), cv2.LINE_AA, 4); cv2.polylines(s.a, [q], False, 255, max(1, int(w * S)), cv2.LINE_AA, 4)
+    def leaf(s, x, y, a, L, W, col, tip=1.6, fold=.16, notch=0., vein=True):
+        """一片叶：左右两半深浅不同，一条中脉"""
+        t = np.linspace(0, 1, 13); w = np.sin(np.pi * t ** .8) ** (.9 if notch == 0 else .7) * (1 - t ** 6) * W * (1 - .25 * (t > .6) * (t - .6) * tip); d = np.array([np.cos(a), np.sin(a)]); n = np.array([-d[1], d[0]]); bend = s.r.normal() * .10 * L; ax = np.array([x, y]) + d * (t[:, None] * L) + n * (np.sin(t * np.pi) * bend)[:, None]; up = ax + n * w[:, None]; lo = ax - n * w[:, None]
+        if notch: up[0] = up[0] - d * notch * L + n * W * .3; lo[0] = lo[0] - d * notch * L - n * W * .3
+        side = 1 if n[1] < 0 else -1; s.poly(np.r_[up, ax[::-1]], col * (1 + fold * side)); s.poly(np.r_[lo, ax[::-1]], col * (1 - fold * side)); 
+        if vein: s.line(ax[:11], col * 1.28 + .03, max(.5, W * .05))
+    def done(s):
+        a = cv2.resize(s.a, (C, C), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; c = s.c.astype(np.float32) / 255; m = (s.a > 0).astype(np.float32); 
+        for k in (3, 9, 27, 81, 201): b = cv2.blur(c * m[..., None], (k, k)); w = cv2.blur(m, (k, k)); f = (m < .5) & (w > 1e-4); c[f] = (b / np.maximum(w, 1e-5)[..., None])[f]; m[f] = 1        # 边上往外补颜色，免得有黑边
+        return cv2.resize(c, (C, C), interpolation=cv2.INTER_AREA), a
+def mix(cols, t): t = np.clip(t, 0, 1) * (len(cols) - 1); i = min(int(t), len(cols) - 2); return cols[i] * (1 - t + i) + cols[i + 1] * (t - i)
+def cluster(seed, n, L, W, cols, rad=205, stem='5b4630', flower=None, tip=1.6):
+    s = Cell(seed); r = s.r; q = []
+    for i in range(7): a = r.random() * 6.283; e = np.array([256, 256]) + np.array([np.cos(a), np.sin(a)]) * rad * (.6 + .3 * r.random()); s.line([[256, 256], (np.array([256, 256]) + e) / 2 + r.normal(size=2) * 14, e], hx(stem), 3.2)
+    for i in range(n): t = i / n; R = rad * np.sqrt(r.random()) * (1.02 - .25 * t); b = r.random() * 6.283; x, y = 256 + np.cos(b) * R, 256 + np.sin(b) * R; a = b + r.normal() * .75 if r.random() < .75 else r.random() * 6.283; l = L * (.75 + .5 * r.random()); s.leaf(x - np.cos(a) * l * .4, y - np.sin(a) * l * .4, a, l, W * (.8 + .4 * r.random()), mix(cols, t * .8 + r.random() * .2 + .06 * r.normal()) * (1 + r.normal() * .05), tip)
+    return s
+def bloom(s, x, y, R, a, col, sq=1., k=1.):
+    """一朵五瓣花：花瓣尖上有个小缺口"""
+    ca, sa = np.cos(a), np.sin(a); tr = lambda p: np.array([x, y]) + np.stack([p[:, 0] * ca - p[:, 1] * sa * sq, p[:, 0] * sa + p[:, 1] * ca * sq], 1)
+    for j in range(5): b = j * 1.2566; u = np.array([np.cos(b), np.sin(b)]); n = np.array([-u[1], u[0]]); P = np.array([[0, .02], [.3, .27], [.62, .37], [.88, .27], [1, .12], [.9, 0], [1, -.12], [.88, -.27], [.62, -.37], [.3, -.27]]) * R; s.poly(tr(P[:, :1] * u + P[:, 1:] * n), col * (1.02 if j % 2 else .955)); s.poly(tr(P[[0, 1, 9]][:, :1] * .8 * u + P[[0, 1, 9]][:, 1:] * .7 * n), col * f3(.93, .68, .76))
+    for j in range(6): b = j * 1.05 + .3; s.line(tr(np.array([[0, 0], [np.cos(b), np.sin(b)]]) * R * .34), hx('d9587d') * k, .8)
+f3 = lambda *a: np.array(a, np.float32)
+def sakura(seed, n, dense):
+    s = Cell(seed); r = s.r; cols = [hx('b9698a'), hx('dd94ae'), hx('f2bccd'), hx('fbdbe4'), hx('fff0f3')]
+    for i in range(5): a = r.random() * 6.283; s.line([[256, 256], 256 + np.array([np.cos(a), np.sin(a)]) * 170], hx('5a3d3a'), 3)
+    for i in range(n): t = i / n; R = 200 * np.sqrt(r.random()) * (1.03 - .3 * t); b = r.random() * 6.283; bloom(s, 256 + np.cos(b) * R, 256 + np.sin(b) * R, (27 + 13 * r.random()) * (.85 + .2 * t), r.random() * 6.283, mix(cols, t * .85 + .15 * r.random()), .65 + .35 * r.random())
+    for i in range(6): a = r.random() * 6.283; s.leaf(256 + np.cos(a) * 160, 256 + np.sin(a) * 160, a, 46, 9, mix([hx('8d5a44'), hx('b98352')], r.random()))
+    return s
+def conifer(seed, tip=False):
+    """一根松枝：主枝两边分出十几根小枝，小枝上长针叶；小枝之间留空"""
+    s = Cell(seed); r = s.r; cols = [hx('14302a'), hx('22503f'), hx('367354'), hx('5b9a66'), hx('92c081')]; ax = lambda u: np.array([256 + np.sin(u * 2.4 + seed) * 12, 503 - u * 488]); K = 15; tw = []
+    for k in range(K):
+        for sg in (-1, 1): u = .03 + .93 * (k + .5 * (sg > 0) + .25 * r.random()) / K; Lb = (178 * (1 - u) ** .75 * min(1, .45 + u * 3.2) + 20) * (.80 + .32 * r.random()) * (.72 if tip else 1); tw.append((u, sg, Lb))
+    for lay in (0, 1):
+        for u, sg, Lb in tw:
+            o = ax(u); a = -np.pi / 2 + sg * (1.12 - .42 * u + r.normal() * .06); P = [o]; b = a
+            for q in range(6): b += -sg * .055; P.append(P[-1] + np.array([np.cos(b), np.sin(b)]) * Lb / 6)
+            P = np.array(P); s.line(P, hx('3c2f24'), 2.2 if lay == 0 else 1.2); m = int(Lb / 3.4)
+            for i in range(m):
+                v = i / m; j = min(5, int(v * 6)); p = P[j] + (P[j + 1] - P[j]) * (v * 6 - j); d = P[j + 1] - P[j]; e = np.arctan2(d[1], d[0]) + (1 if i % 2 else -1) * (.72 - .25 * v + r.normal() * .10); nl = (27 - 11 * v) * (.8 + .4 * r.random()) * (1 if lay == 0 else .82); q = p + np.array([np.cos(e), np.sin(e)]) * nl; w = np.array([-np.sin(e), np.cos(e)]) * 1.9; up = -np.sin(e) * .10; s.poly([p - w * .6, p + (q - p) * .45 - w, q, p + (q - p) * .45 + w, p + w * .6], mix(cols, .10 + lay * .36 + v * .32 + up + r.random() * .14))
+    for i in range(46): u = i / 46; o = ax(u); e = -np.pi / 2 + (1 if i % 2 else -1) * (.5 + r.normal() * .12); q = o + np.array([np.cos(e), np.sin(e)]) * 20; w = np.array([-np.sin(e), np.cos(e)]) * 1.8; s.poly([o - w, q, o + w], mix(cols, .55 + .3 * r.random()))
+    return s
+def fern():
+    s = Cell(70); r = s.r; cols = [hx('2d5227'), hx('4b7d34'), hx('79a94a'), hx('a8cb69')]
+    for f, (a0, L) in enumerate([(-2.35, 330), (-.8, 330), (-1.95, 400), (-1.2, 400), (-1.57, 440)]):
+        P = [np.array([256., 500.])]; a = a0
+        for k in range(30): a += (.028 if a0 > -1.57 else -.028) * (1.1 if f < 4 else .25); P.append(P[-1] + np.array([np.cos(a), np.sin(a)]) * L / 30)
+        P = np.array(P); s.line(P, cols[0], 2.6)
+        for k in range(3, 30):
+            d = P[k + 1] - P[k]; b = np.arctan2(d[1], d[0]); l = 74 * np.sin(np.pi * min(1, (k / 30) * .85 + .14)) ** .8
+            for sg in (-1, 1): s.leaf(P[k][0], P[k][1], b + sg * 1.12, l, l * .135, mix(cols, .2 + f * .13 + k / 30 * .3), vein=False)
+    return s
+def grass(seed, n, h, cols, seedh=False, wd=7.5):
+    s = Cell(seed); r = s.r
+    for i in range(n):
+        t = i / n; x = 256 + (r.random() - .5) * 250 * (1 - .25 * t); a = -np.pi / 2 + (x - 256) / 300 * .9 + r.normal() * .16; L = h * (.6 + .5 * r.random()) * (1 - abs(x - 256) / 420); bend = (x - 256) / 256 * .9 + r.normal() * .35; P = []; p = np.array([x, 511.]); w = wd * (.7 + .6 * r.random())
+        for k in range(9): u = k / 8; P.append((p.copy(), w * (1 - u) ** .75)); b = a + bend * u; p = p + np.array([np.cos(b), np.sin(b)]) * L / 8
+        c = mix(cols, t * .7 + .3 * r.random()); A = np.array([q for q, _ in P]); W = np.array([v for _, v in P])[:, None]; nn = np.array([1., 0]); 
+        for k in range(8): u = k / 8; s.poly([A[k] - nn * W[k], A[k + 1] - nn * W[k + 1], A[k + 1], A[k]], c * (.82 + .4 * u)); s.poly([A[k] + nn * W[k], A[k + 1] + nn * W[k + 1], A[k + 1], A[k]], c * (.72 + .36 * u))
+        if seedh and r.random() < .3:
+            for k in range(9): q = A[8] + (A[7] - A[8]) * k * .16; s.leaf(q[0], q[1], -1.57 + (1 if k % 2 else -1) * .6, 13, 3, hx('cdb77a') * (.9 + .2 * r.random()), vein=False)
+    return s
+def flowers():
+    s = grass(101, 26, 210, [hx('2f5a26'), hx('4f8135'), hx('78a84a')]); r = s.r
+    for i in range(13): x = 256 + (r.random() - .5) * 330; y = 330 - r.random() * 200 + abs(x - 256) * .35; s.line([[256 + (x - 256) * .45, 505], [256 + (x - 256) * .8, (y + 505) / 2], [x, y]], hx('5b8a3c'), 2.4); bloom(s, x, y, 21 + 9 * r.random(), r.random() * 6, [hx('f4f1ff'), hx('c9d4ff'), hx('a7b6f7'), hx('ffe9b0')][i % 4], .6 + .3 * r.random())
+    return s
+def vine():
+    s = Cell(111); r = s.r; cols = [hx('27492a'), hx('3f6e38'), hx('659447'), hx('94b862')]
+    for j, x0 in enumerate((150, 262, 370)):
+        L = [470, 505, 400][j]; P = np.array([[x0 + np.sin(k * .5 + j) * 13, k / 24 * L] for k in range(25)]); s.line(P, hx('4a3b2a'), 3)
+        for k in range(1, 25):
+            for sg in (-1, 1): a = np.pi / 2 + sg * (.95 + r.normal() * .25); l = (44 - 16 * k / 24) * (.8 + .4 * r.random()); s.leaf(P[k][0], P[k][1], a, l, l * .3, mix(cols, r.random() * .75 + .2 * (sg < 0)))
+    return s
+def lobed(s, x, y, a, R, shape, col):
+    t = np.asarray(shape, np.float32) * R; ca, sa = np.cos(a), np.sin(a); f = lambda p: np.array([x, y]) + np.stack([p[:, 0] * ca - p[:, 1] * sa, p[:, 0] * sa + p[:, 1] * ca], 1); n = len(t); s.poly(f(t), col * .9); h = t.copy(); h[:, 1] = np.minimum(h[:, 1], 0); s.poly(f(h), col * 1.1); return f
+HEART = [(-.12, 0), (-.34, .2), (-.36, .5), (-.12, .72), (.2, .66), (.55, .4), (.85, .14), (1.05, 0), (.85, -.14), (.55, -.4), (.2, -.66), (-.12, -.72), (-.36, -.5), (-.34, -.2)]
+IVY = [(-.1, 0), (-.3, .3), (-.22, .78), (.08, .45), (.22, .95), (.5, .34), (1.1, 0), (.5, -.34), (.22, -.95), (.08, -.45), (-.22, -.78), (-.3, -.3)]
+def big(seed, kind):
+    """藤架上那三种藤：叶子要一眼分得开"""
+    s = Cell(seed); r = s.r; P = np.array([[256 + np.sin(k * .42 + seed) * 46, k / 20 * 511] for k in range(21)]); s.line(P, hx({'h': '5d7a3c', 'i': '5a4632', 'k': '6b4f30'}[kind]), {'h': 4, 'i': 6, 'k': 11}[kind]); cols = {'h': [hx('4f8a3c'), hx('86bd55')], 'i': [hx('1f4d33'), hx('3f7a4b')], 'k': [hx('3f7a2c'), hx('78ab40')]}[kind]
+    for k in range(1, 20, 2 if kind == 'k' else 1):
+        sg = 1 if (k // (2 if kind == 'k' else 1)) % 2 else -1; a = np.pi / 2 - sg * (1.05 + r.normal() * .15); st = {'h': 62, 'i': 50, 'k': 74}[kind]; q = P[k] + np.array([np.cos(a), np.sin(a)]) * st; s.line([P[k], q], cols[0], 3.5); c = mix(cols, r.random())
+        if kind == 'h': f = lobed(s, q[0], q[1], a + .35 * sg, 56, HEART, c); s.line(f(np.array([[0, 0], [50, 0]])), c * 1.3, 2)
+        elif kind == 'i':
+            f = lobed(s, q[0], q[1], a + .3 * sg, 52, IVY, c); [s.line(f(np.array([[-5, 0], e])), c * 1.55 + .04, 2.2) for e in ([48, 0], [9, 38], [9, -38])]
+        else:
+            for e in (-1.15, 1.15, 0): L = 104 if e == 0 else 86; s.leaf(q[0], q[1], a + e, L, L * .36, c * (1.08 if e == 0 else .94), tip=.6, fold=.12)
+    if kind == 'h':
+        for k in (3, 9, 15): x, y = P[k] + [r.normal() * 40, 0]; [s.poly(np.array([x, y]) + np.stack([np.cos(u), np.sin(u)], 1) * R, cc) for R, cc, u in ((34, hx('7f7fe0'), np.linspace(0, 6.283, 22)), (25, hx('a9a6f3'), np.linspace(0, 6.283, 20)), (11, hx('fff7e0'), np.linspace(0, 6.283, 14)))]
+    return s
+def petals():
+    s = Cell(150); r = s.r
+    for i in range(70): R = 235 * np.sqrt(r.random()); b = r.random() * 6.283; s.leaf(256 + np.cos(b) * R, 256 + np.sin(b) * R, r.random() * 6.283, 25 + 8 * r.random(), 8.5, mix([hx('ec9fb8'), hx('f9cfdb'), hx('fff0f4')], r.random()), vein=False, fold=.05)
+    return s
+def build():
+    G = [hx('1f3f2c'), hx('33603a'), hx('4f8245'), hx('79a955'), hx('a9cc72')]; B = [hx('24452a'), hx('3b6a37'), hx('5c8c43'), hx('86b055')]
+    return [cluster(1, 74, 98, 24, G), cluster(2, 62, 104, 26, G, 200), sakura(3, 92, 1), sakura(4, 66, 0), conifer(5), conifer(6, True), cluster(7, 96, 66, 19, B, 215), fern(), grass(8, 46, 430, [hx('2c5527'), hx('477a33'), hx('6f9f45'), hx('a3c566')]), grass(9, 34, 500, [hx('49602f'), hx('738444'), hx('a5a65c'), hx('cfc483')], True, 5), flowers(), vine(), big(12, 'h'), big(13, 'i'), big(14, 'k'), petals()]
+if __name__ == '__main__':
+    A = np.zeros((2048, 2048, 4), np.float32)
+    for i, s in enumerate(build()): c, a = s.done(); y, x = i // 4 * C, i % 4 * C; a[:2] = a[:, :2] = a[:, -2:] = 0; A[y:y + C, x:x + C, :3] = c; A[y:y + C, x:x + C, 3] = a
+    cv2.imwrite(OUT + '/leaf.png', (A[..., [2, 1, 0, 3]] * 255 + .5).astype(np.uint8)); bg = np.array([.42, .5, .62]); p = A[..., :3] * A[..., 3:] + bg * (1 - A[..., 3:]); cv2.imwrite('/tmp/leaf.jpg', cv2.resize((p[..., ::-1] * 255).astype(np.uint8), (1400, 1400), interpolation=cv2.INTER_AREA))
