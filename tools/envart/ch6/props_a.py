@@ -2,7 +2,7 @@
 from kit import *
 from lay6 import *
 EMIT=10; BOULD=11                                                    # 自己发光的面（窗户、灯笼）
-RED,WHITE,RAW,DARK,TURF=0xa8392c,0xf1ece0,0x9a7350,0x5d4433,0x7d8c4e
+RED,WHITE,RAW,DARK,TURF=0xa8392c,0xf1ece0,0x9a7350,0x5d4433,0x857b48
 wh=hexc(WHITE); warm=np.array([1.,.62,.24])
 def rg(s): return np.random.default_rng(s)
 # ---------- 共用 ----------
@@ -92,7 +92,7 @@ def litter(seed):
   for i in range(4): a=r.uniform(0,6.28); p=V(r.normal()*.35,.012,r.normal()*.35); L=r.uniform(.18,.45); d=V(np.sin(a),.05,np.cos(a)); q=[p,p+d*L*.5+V(0,.012,0),p+nz(d+r.normal(size=3)*V(.3,.05,.3))*L]; tube(m,q,[.011,.009,.004],hexc(0x5f4636),WOOD,5,.4); tube(m,[q[1],q[1]+nz(d+V(.5,.2,-.4))*L*.3],[.007,.003],hexc(0x5f4636),WOOD,4,.3)
   for i in range(3): p=V(r.normal()*.4,.028,r.normal()*.4); K=Mesh(); lathe(K,[(.004,-.055),(.026,-.036),(.034,-.005),(.026,.025),(.012,.045),(.002,.055)],hexc(0x7a5238),FINE,8,wob=.12,rng=r); m.join(K,rotm(1.45,r.uniform(0,6),0),p)
   for i in range(3):
-    a=r.uniform(0,6.28); p=V(r.normal()*.4,.02,r.normal()*.4); d=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); L=r.uniform(.16,.26); u=np.linspace(0,1,4); P=np.stack([p+d*(u*L)[:,None]+sd*s_*(.035*(1-u*.7))[:,None]+V(0,.012,0)*(1-abs(s_)) for s_ in(-1,0,1)],1); grid(m,P,hexc(0x2f5a48),LEAF,P[...,[0,2]].reshape(-1,2)*3,0.)
+    a=r.uniform(0,6.28); p=V(r.normal()*.4,.02,r.normal()*.4); d=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); L=r.uniform(.16,.26); u=np.linspace(0,1,4); pass                       # 松针小枝去掉了：远看像一根根绿线
   return m
 def prints(seed):
   """雪兔跑过的一串脚印：两个长的在前，两个小圆的在后"""
@@ -239,10 +239,19 @@ def pipe_burst(m):
     tube(m,[(x+s*.30,.3,z),(x+s*.9,.3,z),(x+s*1.78,.28,z)],.235,ir,IRON,18,.75); [tube(m,[(x+s*a-.04,.3,z),(x+s*a+.04,.3,z)],.295,ir*.85,IRON,18,.7) for a in(.98,1.66)]
     for i in range(8): a=i*np.pi/4+.2; lathe(m,[(.03,0),(.03,.03),(.012,.045)],ir*.7,IRON,6,(x+s*(.98+.045),.3+np.sin(a)*.262,z+np.cos(a)*.262)) if 0 else box(m,(x+s*(.98+.055),.3+np.sin(a)*.265,z+np.cos(a)*.265),(.035,.045,.045),ir*.65,IRON,rotm(-a,0,0),bev=.012)
     pillow(m,1.30,.30,.10,c=(x+s*1.05,.505,z),seed=6+s,nu=12,nv=7,lip=0,droop=.05); mound(m,(x+s*1.9,-.02,z),.62,.40,8+s)
-  for i in range(9):                                       # 往外翻开的铁皮
-    a=i*2*np.pi/9+.15
-    for s in(-1,1): u=np.linspace(0,1,5); L=r.uniform(.22,.34); wd=.085*(1-u*.62)+.012; c=np.stack([s*(.31-.20*u-.02*u**3),.235+L*u**1.6,0*u],-1); B=np.stack([np.stack([c[:,0],c[:,1],c[:,2]+q*wd*(.235+L*u**1.6)/.235*.9],-1) for q in(-1,0,1)],1); B[:,1,1]+=.012; Rr=rotm(a,0,0); Pp=B@Rr.T+V(x,.3,z); grid(m,Pp,ir*1.05,IRON,None,.3,flip=s>0); grid(m,Pp*1.0+(-(B@Rr.T)*V(0,1,1)*.012),ir*.62,IRON,None,0,flip=s<0)
-  for i in range(16): a=r.uniform(0,6.28); t=r.uniform(.3,1); d=nz(V(r.normal()*.55,np.sin(a),np.cos(a))); L=r.uniform(.14,.34)*(1.2 if d[1]>0 else .7); Q=frame(d); N=Mesh(); lathe(N,[(.055,0),(.062,L*.55),(.004,L)],hexc(0xc6e6f7)*r.uniform(.9,1.08),ICE,6,wob=.10,rng=r); m.join(N,np.stack([Q[:,0],Q[:,2],-Q[:,1]],1),V(x,.3,z)+d*.10)
+  # 冻裂的铁皮：每边四大片，有厚度，往外翻卷，边口参差
+  for s in(-1,1):
+    for i in range(4):
+      a=i*np.pi/2+.35+(.45 if s>0 else 0)+r.normal()*.12; L=r.uniform(.20,.34)*(1. if math.cos(a)>-.3 else .55); hw=r.uniform(.60,.74); nu=7; nv=7; u=np.linspace(0,1,nu); G=[]
+      for sk in(0,1):                                      # 外皮、内皮
+        row=[]
+        for uu in u:
+          bend=uu**1.5; q=np.linspace(-1,1,nv); jag=.10*np.sin(q*5.1+i*2+s)+.07*np.sin(q*11.3+i); rr=.235+L*bend*.95-.030*sk*(1 if uu<.98 else .4); ax=s*(.34-(L*.80*uu*(1-.35*uu))*(1+jag*uu)); w_=hw*(1-.50*uu**1.4); an=a+q*w_; row.append(np.stack([np.full(nv,ax)+0*q-s*L*.25*uu*jag,rr*np.cos(an),rr*np.sin(an)],-1))
+        G.append(np.array(row)+V(x,.3,z))
+      O_,I_=G; grid(m,O_,ir*1.08,IRON,None,.35,flip=s>0); grid(m,I_,ir*.60,IRON,None,0,flip=s<0); rim=np.concatenate([O_[:,0],O_[-1,1:],O_[::-1,-1][1:]]); rin=np.concatenate([I_[:,0],I_[-1,1:],I_[::-1,-1][1:]]); grid(m,np.stack([rim,rin]),ir*1.35,IRON,None,0,flip=s<0)
+    tube(m,[(x+s*.30,.3,z),(x+s*.36,.3,z)],.205,ir*.35,IRON,18)
+  add_org(m,rock_mesh(171,(.36,.30,.30),420,.0,15,.04,4),hexc(0xa9d6ee),ICE,.25,None,(x,.32,z),1.)                      # 从里面把管子撑破的大冰坨
+  for i in range(11): a=r.uniform(0,6.28); t=r.uniform(.3,1); d=nz(V(r.normal()*.35,np.sin(a),np.cos(a))); L=r.uniform(.10,.24)*(1.2 if d[1]>0 else .7); Q=frame(d); N=Mesh(); lathe(N,[(.055,0),(.062,L*.55),(.004,L)],hexc(0xc6e6f7)*r.uniform(.9,1.08),ICE,6,wob=.10,rng=r); m.join(N,np.stack([Q[:,0],Q[:,2],-Q[:,1]],1),V(x,.3,z)+d*.10)
   mound(m,(x,-.02,z+.1),.95,.10,3,16)
 def jars_table(m): table(m,(3.4,0,30.6),1.95,.84,.76,rg(6)); mound(m,(2.56,0,30.92),.30,.09,2); mound(m,(4.245,0,30.28),.26,.08,3)
 def waterhouse(m):
@@ -262,6 +271,7 @@ def waterhouse(m):
   for a,c,e,f,h in STEPS:
     n=2 if f-e<1 else 3
     for k in range(n): w=(c-a)/n; q=(a+(k+.5)*w,h-.09,(e+f)/2); box(m,q,(w-.014,.18,f-e+.03),hexc(0x98a1a9)*(1+r.normal()*.07),STONE,bev=.03,jit=.006,rng=r,snow=.35)
+    box(m,((a+c)/2,(h-.20)/2-.05,(e+f)/2),(c-a-.07,h-.10,f-e-.05),hexc(0x5d6770),STONE)
     stonewall(m,V((a+c)/2,-.10,(e+f)/2),c-a-.05,h-.06,f-e-.02,r,None,(.4,.2),0x7f8992,.1,.2)
   drift(m,(x-b,0,z+b),(x+b+.1,0,z+b),.45,.20,21); drift(m,(x+b,0,z+b+.1),(x+b,0,z-b),.5,.26,22); mound(m,(x+b+.1,-.02,z+b+.1),.6,.3,5)
   # 房子后面来水的木槽

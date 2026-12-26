@@ -186,14 +186,17 @@ def column(seed):
   d=np.full(len(D),9.)
   for q,k in pl: c=D@q; d=np.minimum(d,np.where(c>.02,k/np.maximum(c,.02),9))
   P=D*d[:,None]; f=noise3(seed+7,4); g=noise3(seed+17,3); y=P[:,1]*3.1+g(P*1.2)*.6; P=P*(1+.030*f(P*3.)+.030*g(P*1.3))[:,None]; P[:,[0,2]]*=(1-.05*ss(.18,.0,np.abs((y%1)-.5)))[:,None]; o=bl_from(P,F); mod(o,'DECIMATE',ratio=min(1,230/len(F))); o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool)); sm=bl_eval(o); mod(o,'EDGE_SPLIT',split_angle=math.radians(34)); q=bl_eval(o); bpy.data.objects.remove(o); return q,sm
+def dug(q):
+  """雪橇路最后一段两边挖开以后，地面最高到哪儿（和 pack6.diglim 一样）"""
+  from scipy.spatial import cKDTree; c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); d=np.arange(117,l[-1],.1); Q=np.stack([np.interp(d,l,c[:,k]) for k in range(3)],-1); D,i=cKDTree(Q[:,[0,2]]).query(q); k=ss(117,121,d[i]); return Q[i,1]-.32*(1-ss(130.5,133,d[i]))-.03+np.where(D<2.,0,np.maximum(D-2.,0)**1.25)+(1-k)*9
 def cliffs(m):
   """云桥下面的谷壁：沿谷口走一圈，一根根岩柱、一道道台阶，台阶上积雪"""
   import cv2; from scipy.ndimage import gaussian_filter1d
   from props_b import _T; go=(_T['go']>.22).astype(np.uint8); go[:,int((52-_X0)/_ST):]=0; cs,_=cv2.findContours(go,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); c=max(cs,key=len)[:,0].astype(float); c=gaussian_filter1d(c,3,axis=0,mode='wrap'); p=np.stack([c[:,0]*_ST+_X0,c[:,1]*_ST+_Z0],1); keep=p[:,0]<51; i=int(np.argmin(np.where(keep,0,1)*1.+0)); k0=np.nonzero(~keep)[0]; p=np.roll(p,-k0[-1]-1,0) if len(k0) and k0[-1]!=len(p)-1 else p; p=p[p[:,0]<51]
   l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]); n=int(l[-1]/.62); t=np.linspace(0,l[-1],n); p=np.stack([np.interp(t,l,p[:,0]),np.interp(t,l,p[:,1])],1); d=np.gradient(p,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); nn=np.stack([d[:,1],-d[:,0]],1); q=p+nn*2.; inside=np.array([_T['go'][int(np.clip((z-_Z0)/_ST,0,_H.shape[0]-1)),int(np.clip((x-_X0)/_ST,0,_H.shape[1]-1))] for x,z in q]).mean()>.4; nn=nn if inside else -nn
-  r=rg(93); nv=25; dep=np.concatenate([[0,0,.25],np.linspace(.7,15.5,nv-3)]); base=lambda d:1.15+2.5*(np.clip(d-.7,0,None)/14.8)**.6; off=np.concatenate([[-3.6,.75,1.05],base(dep[3:])]); S_,D_=np.meshgrid(t,dep,indexing='ij'); f=noise3(94,4)
-  top=np.array([gy(x-nx*1.1,z-nz_*1.1) for (x,z),(nx,nz_) in zip(p,nn)]); top=gaussian_filter1d(top,1.2); wob=.55*f(np.stack([S_*.16,D_*.12,S_*0],-1))*np.concatenate([[0,.3,.7],np.ones(nv-3)]); o=off-.35*(D_>.5)+wob
-  P=np.stack([p[:,0:1]+nn[:,0:1]*o,top[:,None]-D_+np.array([.05,.04,-.16]+[0]*(nv-3)),p[:,1:2]+nn[:,1:2]*o],-1); P[:,0,1]=gaussian_filter1d(np.maximum(np.array([gy(x,z) for x,z in P[:,0][:,[0,2]]]),top-1.2),1.5)+.12; P[...,1]-=13*ss(45,51,P[...,0]); mid=(np.abs(P[...,0])<3.3); P[...,1]=np.where(mid,np.minimum(P[...,1],Y2-.22),P[...,1]); c=hexc(0x707b86)*(1+.12*f(P*.5))[...,None]
+  r=rg(93); nv=25; dep=np.concatenate([[0,0,.25],np.linspace(.7,15.5,nv-3)]); base=lambda d:1.15+2.5*(np.clip(d-.7,0,None)/14.8)**.6; off=np.concatenate([[-.5,.55,.95],base(dep[3:])]); S_,D_=np.meshgrid(t,dep,indexing='ij'); f=noise3(94,4)
+  vis=lambda q:np.minimum(np.array([gy(a_,b_) for a_,b_ in q]),dug(q)); top=np.maximum(vis(p-nn*1.1),vis(p-nn*2.1)-.10); top=gaussian_filter1d(top,1.2); from scipy.spatial import cKDTree; RT=cKDTree(ROAD[0][:,[0,2]]); rd,ri=RT.query(p); wob=.55*f(np.stack([S_*.16,D_*.12,S_*0],-1))*np.concatenate([[0,.3,.7],np.ones(nv-3)]); o=off-.35*(D_>.5)+wob
+  P=np.stack([p[:,0:1]+nn[:,0:1]*o,top[:,None]-D_+np.array([.05,.04,-.16]+[0]*(nv-3)),p[:,1:2]+nn[:,1:2]*o],-1); P[:,0,1]=top-.9; P[:,1,1]=top-.22; P[...,1]-=13*ss(45,51,P[...,0]); mid=(np.abs(P[...,0])<3.3); P[...,1]=np.where(mid,np.minimum(P[...,1],Y2-.22),P[...,1]); c=hexc(0x707b86)*(1+.12*f(P*.5))[...,None]
   fl=np.cross(P[1,5]-P[0,5],P[0,6]-P[0,5])@np.array([nn[0,0],0,nn[0,1]])<0; grid(m,P,c,ROCK,np.stack([S_,D_],-1).reshape(-1,2)/SCALE[ROCK],.85,flip=bool(fl)); m.wall=(p,nn,top,base)
   # 贴在谷壁上的大石柱：一块块凿出来的，上大下小地叠，顶上各有一撮雪
   G=[column(300+k) for k in range(7)]; row=((2.3,2.0),(5.6,2.1),(9.4,2.3))
@@ -202,15 +205,15 @@ def cliffs(m):
     while s<l[-1]:
       i=min(int(s/l[-1]*(n-1)),n-1); w=r.uniform(.95,1.75); h=r.uniform(1.9,3.3)*(1. if k else .85); d1=d0+r.normal()*.8; x,z=p[i]; a=math.atan2(nn[i,0],nn[i,1]); s+=step*r.uniform(.55,.95)*w/1.2; y=top[i]-max(d1,h+.12); out=base(d1)-.55+r.normal()*.38
       if x>45 or y+h<-12 or (abs(x)<4.3 and y+h*1.2>Y2-1.0): continue
-      q=(w,h,r.uniform(1.0,1.45)); R=rotm(r.normal()*.04-.05,a+r.normal()*.35,r.normal()*.07); T=(x+nn[i,0]*out,y,z+nn[i,1]*out); g,sm=G[r.integers(7)]; add_org(m,g,hexc((0x74808b,0x67727d,0x808b94)[r.integers(3)])*(1+r.normal()*.05),ROCK,.30,R,T,q)
+      near_=RT.query((x,z)); y=min(y,ROAD[0][near_[1],1]-.55-h) if near_[0]<6. else y; q=(w,h,r.uniform(1.0,1.45)); R=rotm(r.normal()*.04-.05,a+r.normal()*.35,r.normal()*.07); T=(x+nn[i,0]*out,y,z+nn[i,1]*out); g,sm=G[r.integers(7)]; add_org(m,g,hexc((0x74808b,0x67727d,0x808b94)[r.integers(3)])*(1+r.normal()*.05),ROCK,.10,R,T,q)
       if y+h>-7 and r.random()<.85:                                              # 顶面上一整块雪帽，斜着贴住顶面
         P_=sm[0]*V(*q)@R.T; N_=nz(sm[1]/V(*q))@R.T; e=N_[:,1]>.72; e&=P_[:,1]>P_[:,1].max()*.45
-        if e.sum()>5: c_=P_[e].mean(0); ny=nz(N_[e].mean(0)); ax=nz(np.cross(ny,V(np.sin(a),0,np.cos(a)))); az=np.cross(ax,ny); X_=(P_[e]-c_)@ax; Z_=(P_[e]-c_)@az; pillow(m,max(.5,np.ptp(X_)*.92),max(.5,np.ptp(Z_)*.92),r.uniform(.20,.34),np.stack([ax,ny,az],1),c_+V(*T)+ax*(X_.max()+X_.min())/2+az*(Z_.max()+Z_.min())/2-ny*.05,seed=int(s*7)%97,nu=7,nv=7,lip=.05,droop=.16)
+        if e.sum()>5 and np.ptp(P_[e][:,0])>.7 and np.ptp(P_[e][:,2])>.7: c_=P_[e].mean(0); ny=nz(N_[e].mean(0)); ax=nz(np.cross(ny,V(np.sin(a),0,np.cos(a)))); az=np.cross(ax,ny); X_=(P_[e]-c_)@ax; Z_=(P_[e]-c_)@az; pillow(m,max(.5,np.ptp(X_)*.92),max(.5,np.ptp(Z_)*.92),r.uniform(.20,.34),np.stack([ax,ny,az],1),c_+V(*T)+ax*(X_.max()+X_.min())/2+az*(Z_.max()+Z_.min())/2-ny*.05,seed=int(s*7)%97,nu=7,nv=7,lip=.05,droop=.16)
   # 崖沿的雪檐：厚厚一条，往外探、往下卷，厚薄不匀
-  from scipy.spatial import cKDTree; rd=cKDTree(ROAD[0][:,[0,2]]).query(p)[0]; ins=.18+.82*ss(3.8,6.5,rd); a=.95+.42*f(np.stack([t*.33,t*0,t*0+5],-1))+.22*f(np.stack([t*1.1,t*0,t*0+9],-1)); a=np.clip(a,.45,1.6)*(.35+.65*ss(3.0,5.2,np.abs(p[:,0]))); rch=.92+.5*f(np.stack([t*.5,t*0+3,t*0],-1)); prof=((-3.2,.0,0),(-2.0,.07,0),(-.8,.17,0),(.35,.27,.3),(1.05,.24,.8),(1.50,.06,1.),(1.62,-.20,1.),(1.46,-.42,1.),(1.05,-.52,.8),(.35,-.50,.3)); Q=[]
+  ins=np.clip((rd-1.95)/3.2,.08,1.); a=.95+.42*f(np.stack([t*.33,t*0,t*0+5],-1))+.22*f(np.stack([t*1.1,t*0,t*0+9],-1)); a=np.clip(a,.45,1.6)*(.35+.65*ss(3.0,5.2,np.abs(p[:,0]))); rch=.92+.5*f(np.stack([t*.5,t*0+3,t*0],-1)); prof=((-3.2,.0,0),(-2.0,.07,0),(-.8,.17,0),(.35,.27,.3),(1.05,.24,.8),(1.50,.06,1.),(1.62,-.20,1.),(1.46,-.42,1.),(1.05,-.52,.8),(.35,-.50,.3)); Q=[]
   for k,(u,v,e) in enumerate(prof):
-    uu=(u*ins if u<0 else u)+e*(rch-.92); x,z=p[:,0]+nn[:,0]*uu,p[:,1]+nn[:,1]*uu; yg=gaussian_filter1d(np.array([gy(a_,b_) for a_,b_ in zip(x,z)]),1.5) if u<-.5 else top; y=(yg if u>=0 or k==2 else yg)+v*(a if k else 1)-(.05 if k==0 else 0); y=np.where(np.abs(x)<3.3,np.minimum(y,Y2-.20),y); Q.append(np.stack([x,y,z],-1))
-  Q=np.stack(Q,1); Q[...,1]-=13*ss(45,51,Q[...,0]); grid(m,Q,(1,1,1),SNOW,Q[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,flip=bool(fl)); print('谷壁',m.n if hasattr(m,'n') else ''); return m
+    uu=(u*ins if u<0 else u)+e*(rch-.92); x,z=p[:,0]+nn[:,0]*uu,p[:,1]+nn[:,1]*uu; yv=vis(np.stack([x,z],1)) if u<-.5 else top; yg=gaussian_filter1d(yv if k==0 else np.maximum(yv,yv*.5+top*.5) if k==1 else np.maximum(yv,top),1.); y=(yg if u>=0 or k==2 else yg)+v*(a if k else 1)-(.05 if k==0 else 0); y=np.where(np.abs(x)<3.3,np.minimum(y,Y2-.20),y); Q.append(np.stack([x,y,z],-1))
+  m.ncor=len(p)*len(prof); Q=np.stack(Q,1); Q[...,1]-=13*ss(45,51,Q[...,0]); grid(m,Q,(1,1,1),SNOW,Q[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,flip=bool(fl)); print('谷壁',m.n if hasattr(m,'n') else ''); return m
 # ---------- 大石门 ----------
 def pillar(m,x,z,y,h,r,k=1.):
   """刻花的门柱：底座、柱身一圈圈绳结纹、柱头"""
@@ -223,7 +226,7 @@ def pillar(m,x,z,y,h,r,k=1.):
 def gatewall(m):
   r=rg(71); y=Y2; z=-75.5; c=hexc(0x7d8993)
   for s in(-1,1):
-    stonewall(m,V(s*8.4,y-.3,z),9.2,5.9,.95,r,None,(.98,.56),0x8b97a1,.09,.35)
+    stonewall(m,V(s*8.4,y-.3,z),9.2,5.9,.95,r,None,(1.02,.54),0x8b97a1,.17,.35)
     for i in range(7): box(m,(s*(4.4+i*1.33),y+5.86,z),(1.26,.42,1.30),c*(1+r.normal()*.05),STONE,bev=.07,jit=.012,rng=r,snow=.5)
     pillow(m,9.2,1.22,.34,c=(s*8.45,y+6.05,z),seed=5+s,nu=40,nv=10,lip=.06,droop=.12); icicles(m,(s*4.2,y+5.66,z+.64),(s*12.9,y+5.66,z+.64),30,r,.12,.62,.045)
     pillar(m,s*3.52,-75.4,y,6.9,r); pillar(m,s*13.1,-75.4,y,6.5,r,.95); drift(m,(s*3.9,y,z+.5) if s>0 else (-12.7,y,z+.5),(12.7,y,z+.5) if s>0 else (-3.9,y,z+.5),.75,.36,80+s,26); pillow(m,1.36,1.8,.30,c=(s*13.1,y+6.55,-75.4),seed=9,nu=10,nv=10,lip=.05,droop=.08)
@@ -312,7 +315,7 @@ def giant():
   g=fuse(R_,.055,9000); fb=noise3(96,4)
   def cb(P,N): a=ss(.20,.72,N[:,1]+.50*f(P*1.7)-.15+.25*ss(1.2,.3,P[:,1])); q=st*(1+.12*fb(P*2.2))[:,None]*(.78+.22*ss(-.7,.4,N[:,1]))[:,None]; return q*(1-a[:,None]*.85)+mo*(1+.18*f(P*5))[:,None]*a[:,None]*.85
   add_org(B,g,cb,BOULD,lambda P,N:.30*ss(1.9,2.4,P[:,1]))
-  K=Mesh(); runes(K,(0,1.62,0),np.eye(3),.92,.92,3,0x4f9cc4); [box(K,(np.cos(k*np.pi/6)*.54,1.62+np.sin(k*np.pi/6)*.54,0),(.17,.045,.03),hexc(0x4f9cc4),STONE,rotm(0,0,k*np.pi/6+np.pi/2),bev=.012) for k in range(12)]; B.join(onto(K,B))
+  K=Mesh(); [box(K,(math.cos(a_)*.92*.8*t_,1.62+math.sin(a_)*.92*.8*t_,.012),(.155,.05,.032),hexc(0x4f9cc4),STONE,rotm(0,0,a_),bev=.01) for a_ in np.arange(3)*np.pi/3 for t_ in(-.4,-.2,0,.2,.4)]; runes(K,(0,1.62,0),np.eye(3),.92,.92,3,0x4f9cc4); [box(K,(np.cos(k*np.pi/6)*.54,1.62+np.sin(k*np.pi/6)*.54,0),(.17,.045,.03),hexc(0x4f9cc4),STONE,rotm(0,0,k*np.pi/6+np.pi/2),bev=.012) for k in range(12)]; B.join(onto(K,B))
   [B.join(tuft(i),rotm(0,0,0),(x,yy,zz),.9) for i,(x,yy,zz) in enumerate(((.86,2.95,.22),(.30,2.88,.42),(-.4,2.95,-.1)))]
   H=Mesh(); R_=Mesh(); put(R_,_bould(111,(.66,.60,.60),900),None,(0,.32,0),st*1.05); put(R_,_bould(112,(.70,.30,.62),520),rotm(0,.4,0),(0,.70,-.04),st); put(R_,_bould(113,(.17,.24,.20),260),rotm(.15,0,0),(0,.24,.62),st); put(R_,_bould(114,(.40,.20,.24),320),rotm(.1,0,0),(0,-.06,.44),st)
   for s in(-1,1): put(R_,_bould(116,(.20,.16,.14),200),None,(s*.36,.14,.44),st); put(R_,_bould(117,(.12,.20,.18),160),rotm(0,0,s*-.2),(s*.66,.30,-.02),st); put(R_,_bould(115,(.25,.095,.16),220),rotm(.25,0,-s*.26),(s*.27,.615,.52),st)
@@ -328,12 +331,12 @@ def giant():
 # ---------- 驯鹿、雪橇 ----------
 def deer():
   m=Mesh(); L=[((0,.98,-.05),(.27,.27,.56)),((0,1.02,.36),(.24,.28,.27)),((0,1.00,-.48),(.23,.25,.24)),((0,1.25,.62),(.155,.30,.18),rotm(.55,0,0)),((0,1.50,.80),(.135,.145,.17)),((0,1.44,1.00),(.095,.095,.17)),((0,1.42,1.14),(.082,.078,.07)),((0,1.06,.56),(.17,.26,.15)),((0,1.08,-.72),(.055,.09,.07))]
-  for s in(-1,1): L+=[((s*.21,1.60,.72),(.10,.042,.035),rotm(0,s*-.3,s*.35)),((s*.16,.78,.36),(.095,.22,.11)),((s*.165,.80,-.44),(.115,.24,.15)),((s*.16,.50,.40),(.055,.20,.06)),((s*.165,.52,-.50),(.058,.20,.065)),((s*.16,.26,.40),(.045,.20,.05)),((s*.165,.26,-.47),(.047,.20,.052))]
+  for s in(-1,1): L+=[((s*.21,1.60,.72),(.10,.042,.035),rotm(0,s*-.3,s*.35)),((s*.16,.78,.36),(.095,.22,.11)),((s*.165,.80,-.44),(.115,.24,.15)),((s*.16,.50,.40),(.055,.20,.06)),((s*.165,.52,-.50),(.058,.20,.065)),((s*.16,.26,.40),(.045,.20,.05)),((s*.165,.26,-.47),(.047,.20,.052)),((s*.162,.09,.40),(.044,.10,.048)),((s*.162,.09,-.47),(.044,.10,.048))]
   g=blobs(L,.030,4,.20); br,wt,dk=hexc(0x8d6244),hexc(0xe9dcc6),hexc(0x4a3226)
   def col(P,N): x,y,z=P.T; c=np.broadcast_to(br,P.shape).copy(); f=noise3(5,3)(P*3); k=ss(-.05,.12,y-1.0+.05*f)*0; a=np.maximum(ss(.45,.60,z)*ss(1.42,1.28,y)*ss(.72,.9,y),ss(-.62,-.72,z)); a=np.maximum(a,ss(.84,.74,y+.04*f)*ss(.62,.72,y)*ss(.30,.2,np.abs(z))); c=c*(1-a[:,None])+wt*a[:,None]; b=ss(.52,.38,y); c=c*(1-b[:,None])+dk*b[:,None]; e=ss(1.05,1.12,z); c=c*(1-e[:,None])+wt*e[:,None]*.95; return c*(1+.10*f)[:,None]
   add_org(m,g,col,FINE,.0)
   for s in(-1,1):
-    for z in(.40,-.47): lathe(m,[(.055,-.02),(.062,.03),(.050,.09)],hexc(0x2a2220),FINE,9,(s*.162,.0,z))
+    for z in(.40,-.47): lathe(m,[(.052,-.02),(.060,.02),(.056,.07),(.040,.13)],hexc(0x2f2520),FINE,9,(s*.162,.0,z))
     lathe(m,[(.002,-.026),(.024,-.012),(.026,.004),(.002,.026)],hexc(0x17110f),FINE,8,(s*.118,1.535,.885)); lathe(m,[(.001,-.007),(.008,0),(.001,.007)],(1,1,1),FINE,6,(s*.140,1.546,.895))
   lathe3(m,(0,1.435,1.195),[(.045,0),(.036,.022),(0,.028)],[hexc(0x2a1c18)]*3,10,FINE); antlers(m,(0,1.62,.72),1.05,hexc(0xe6d6b8),.2,FINE,.021,4)
   # 红毯子、挽具、铜铃

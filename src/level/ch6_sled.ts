@@ -10,7 +10,7 @@ import { SledFx } from './ch6_sledfx';
 import type { Part, Step } from './ch6_state';
 
 type Mode = 'ask' | 'ride' | 'fork' | 'wrong' | 'top' | 'slide' | 'end';
-const SEAT: Partial<Record<CharId, [number, number]>> = { youyou: [0, 0.92], hanhan: [-0.30, 0.10], beibei: [0.30, 0.10], oudi: [0, -0.56] }; // 右、前
+const SEAT: Partial<Record<CharId, [number, number]>> = { youyou: [0, 0.92], hanhan: [-0.25, 0.10], beibei: [0.25, 0.10], oudi: [0, -0.56] }; // 右、前
 // 用户 12-26 21:39：要快、要刺激、要留下痕迹。平路最快 6.2 米/秒（原来 2.5），大雪坡冲到 14；路上有雪坎，会腾空
 const SPEED = 6.2, SLIDE = 14, UMAX = 1.05, LOOK = 0.62, LEAD = 2.9, FOV = 55, TAU = Math.PI * 2;
 /** 雪坎：从 d 起跳，飞 l 米，最高 h 米；坎高 r */
@@ -39,7 +39,7 @@ export class Sled implements Part {
     // 掉头、换路的时候车头是转过去的，不是一下子跳过去
     if (this.lastYaw !== null) { const j = wrap(this.lastYaw - yT); if (Math.abs(j) > 0.3) this.yoff = wrap(this.yoff + j); } this.lastYaw = yT; this.yoff *= Math.exp(-this.dt * 4.2); const yaw = yT + this.yoff + this.skid, H = main ? this.hop(d) : { y: 0, s: 0, air: 0 }, HD = main ? this.hop(d + LEAD) : H;
     const pitch = -Math.atan2(f.y, h0) - Math.atan(H.s) * 0.75, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx, moving = v > 0.3, jog = moving && !H.air ? Math.sin(t * (11 + v * 1.4)) * Math.min(0.02, 0.005 + v * 0.0016) : 0; const gy = p.y; p.y += H.y; this.at0.copy(p); this.fw.set(fx, 0, fz);
-    this.body.position.set(p.x, p.y + 0.05 + jog, p.z); this.body.rotation.set(pitch, yaw, this.tilt, 'YXZ'); const s = -Math.sin(pitch) , y0 = p.y + 0.53 + jog + H.air * 0.05;
+    this.body.position.set(p.x, p.y + 0.005 + jog, p.z); this.body.rotation.set(pitch, yaw, this.tilt, 'YXZ'); const s = -Math.sin(pitch) , y0 = p.y + 0.485 + jog + H.air * 0.05;
     for (const id of HOME) { if (P.isFlying(id) || (id === 'oudi' && this.fell)) continue; const [a, b] = SEAT[id]!, A = P.g.actors[id], fy = yaw + (id === 'oudi' && this.mode === 'ask' && !P.s.asked && !this.turned ? Math.PI : 0); A.teleport(P.W(p.x + rx * a + fx * b, p.z + rz * a + fz * b, y0 + b * s - sitDrop(A)), fy); A.root.rotation.y = fy; A.root.rotation.z = -this.tilt * 0.8; A.pose = 'idle'; A.interWant = null; A.goal = null; }
     // 鹿一直在车前面拉着（用户 21:41：滑大雪坡时鹿和车分开了——原来那段把鹿摆到了旁边，还收了缰绳）
     const D = P.arrive.deer, G = this.gait; G.ph = (G.ph + this.dt * (moving ? 5 + v * 1.15 : 0)) % TAU; G.k += ((moving ? Math.min(1, 0.35 + v / 8) : 0) - G.k) * Math.min(1, this.dt * 6); const w = Math.min(1, Math.abs(this.yoff + this.skid) * 3), q = this.at(d + LEAD * back, u * 0.75, c), e = this.dir(d + LEAD * back, c).multiplyScalar(back), dy = Math.atan2(e.x, e.z);
@@ -55,7 +55,7 @@ export class Sled implements Part {
   /** 车跑得有多快，风就从对面来多大；风雪、树枝、风声都用它 */
   rush() { const v = this.riding ? Math.abs(this.v) : 0; return v > 1 ? { x: -this.fw.x * v, z: -this.fw.z * v, k: Math.min(1, v / SLIDE) } : null; }
   private lens(k: number) { const c = (window as any).__qhd?.camera as THREE.PerspectiveCamera | undefined; if (!c) return; const f = FOV + 15 * k; if (Math.abs(c.fov - f) > 0.02) { c.fov = f; c.updateProjectionMatrix(); } }
-  private park(p: XZ, yaw: number) { const P = this.P, y = P.W(p[0], p[1]).y; this.body.position.set(p[0], y, p[1]); this.body.rotation.set(0, yaw, 0); }
+  private park(p: XZ, yaw: number) { const P = this.P, y = P.W(p[0], p[1]).y - 0.05; this.body.position.set(p[0], y, p[1]); this.body.rotation.set(0, yaw, 0); }
   restore() {
     const P = this.P, s = P.s; this.riding = false; this.mode = 'end'; this.v = 0; this.yoff = 0; this.skid = 0; this.lastYaw = null; this.steer = 0; this.tilt = 0; this.gait.k = 0; this.fk = 0; this.lens(0); for (const id of HOME) P.g.actors[id].root.rotation.z = 0; this.ring.visible = false; this.fx.reset(); if (this.col) { P.uncol(this.col); this.col = null; }
     if (s.stage === 'sled') { this.mount(); return; }
