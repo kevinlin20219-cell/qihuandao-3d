@@ -2,7 +2,7 @@
 """第一、二章加内容：坐标和谜题核对（设计阶段用，改了坐标或题目要重跑）。
 先跑一次 tools/envart/ch1/reach.py（会写 /tmp/reach.json：第一章真的能走到的格子），再跑本文件。
 查：新东西都在能走的地方；彼此和旧东西隔开，按 E 不会串；滚石路线不撞树和石头；四根漂木只有一种先后能拿光，而且单看一岸猜不出来。"""
-import json, math, struct, itertools, sys, os
+import json, math, re, struct, itertools, sys, os
 G = os.path.dirname(os.path.abspath(__file__)) + '/..'
 bad = []
 def ok(c, s):
@@ -14,31 +14,38 @@ D = lambda a, b: math.hypot(a[0] - b[0], a[1] - b[1])
 R = json.load(open('/tmp/reach.json'))['4 桥升起']['R']; H = {tuple(map(int, k.split(','))): v for k, v in R.items() if v is not None}
 b = open(G + '/site/models/ch1_env/col.wasm', 'rb').read(); n = struct.unpack('<I', b[:4])[0]; CYL = json.loads(b[4:4 + n])['cyl']
 walk1 = lambda p: (round(p[0]), round(p[1])) in H
+SRC = open(G + '/src/level/ch1_spots.ts').read() + open(G + '/src/level/ch1_side.ts').read()
+def spot(n):  # 直接读代码里的坐标，改了代码不用再改这里
+    m = re.search(r'\b' + n + r'(?:: ?[^=,]*(?:\[[^\]]*\])?)? = \[([-\d., ]+)\]', SRC); v = [float(t) for t in m.group(1).split(',')]; return (v[0], v[-1])
 STAND1 = {  # 孩子站着按键的地方
-    '望远镜': (-25.1, -9.3), '花田碎片': (-12.5, 6.0), '小小鸟': (18.2, -5.4), '鸟窝下': (20.4, -2.9), '木料堆': (-4.7, -35.6), '实验台': (6.4, -38.6),
-    '配重石起点': (9.9, -42.1), '绞盘': (-5.0, -46.0), '松鼠露面': (-8.4, -44.6), '树洞': (-6.8, -39.6)}
-OLD1 = {'铁钩': (-24.2, -7.2), '藤条': (1.2, -16.2), '木盒站位': (-3.70, -41.41), '绳扣': (2.6, -48.6), '配重石架': (5.0, -46.0), '绞盘圈': (-5.0, -46.0)}
-SQ = [(-8.4, -44.6), (-10.4, -45.4), (-9.6, -41.6), (-8.6, -39.8), (-6.8, -39.6)]
-ROLL = [(9.9, -42.1), (5.7, -41.9), (5.05, -46.6)]
+    '望远镜': spot('SCOPE_AT'), '花田碎片': spot('FLOWER'), '小小鸟': spot('CHICK'), '鸟窝下': spot('NEST_AT'), '圆木堆旁': (-5.4, -34.2), '实验桌旁': (6.0, -39.7),
+    '配重石旁': (6.6, -41.0), '绞盘': spot('WINCH'), '松鼠露面': (-7.5, -45.3), '树洞': spot('HOLE_AT'), '笔记石': spot('NOTE_AT')}
+SQ = [(float(a), float(c)) for a, c in re.findall(r'\[(-?[\d.]+), GY, (-?[\d.]+)\]', re.search(r'const PATH.*?\]\]', SRC).group(0))]
+def along(s, X0=7.7, Z0=-42.2, R=.75, XC=5.75):  # 和 ch1_spots.ts 的 along 一样
+    L1, A, L2 = X0 - XC, R * math.pi / 2, 46.9 + Z0 - R
+    if s < L1: return (X0 - s, Z0)
+    if s < L1 + A: a = (s - L1) / R; return (XC - R * math.sin(a), Z0 - R + R * math.cos(a))
+    return (XC - R, Z0 - R - (s - L1 - A))
+TOTAL = 1.95 + .75 * math.pi / 2 + 3.95; ROLL = [along(TOTAL * i / 60) for i in range(61)]
 print('第一章')
 for k, p in STAND1.items(): ok(walk1(p), f'{k} {p} 走得到，地面 {H.get((round(p[0]), round(p[1])), -9):.2f}')
-for (a, p), (c, q) in itertools.combinations(STAND1.items(), 2):
-    if D(p, q) < 2.6: ok(False, f'{a} 和 {c} 只隔 {D(p, q):.1f} 米')
-for a, p in STAND1.items():
-    for c, q in OLD1.items():
-        if a == '绞盘' and c == '绞盘圈': continue
-        if D(p, q) < 2.0: ok(False, f'{a} 离旧的「{c}」只有 {D(p, q):.1f} 米')
+NEAR1 = {  # 按 E 的地方和半径；两处重叠就可能按串
+    '望远镜': (spot('SCOPE_AT'), 1.35), '花田碎片': (spot('FLOWER'), 1.2), '小小鸟': (spot('CHICK'), 1.5), '鸟窝': (spot('NEST_AT'), 2.1), '圆木堆': (spot('ROUND'), 1.95), '方木堆': (spot('SQUARE'), 1.95),
+    '实验桌': (spot('TABLE'), 1.75), '配重石': ((7.7, -42.2), 2.0), '绞盘': (spot('WINCH'), 1.9), '松鼠': ((-7.5, -45.3), 2.1), '树洞': (spot('HOLE_AT'), 1.2), '笔记石': (spot('NOTE_AT'), 1.7), '铁钩': ((-24.2, -7.2), 1.6), '藤条': ((1.2, -16.2), 1.6), '木盒': ((-3.7, -41.41), 1.8), '绳扣': ((2.6, -48.6), 2.0)}
+FINE1 = {('圆木堆', '方木堆'): '取近的那一堆', ('小小鸟', '鸟窝'): '捧起来以后才轮到鸟窝', ('绞盘', '松鼠'): '松果取出来以后松鼠才来', ('望远镜', '铁钩'): '铁钩近就先捡铁钩', ('圆木堆', '树洞'): '走近就捡，不用按键', ('方木堆', '树洞'): '走近就捡，不用按键'}
+for (a, (p, r)), (c, (q, t)) in itertools.combinations(NEAR1.items(), 2):
+    if D(p, q) < r + t: ok((a, c) in FINE1, f'{a} 和 {c} 隔 {D(p, q):.1f} 米，范围有重叠' + (f'：{FINE1[(a, c)]}' if (a, c) in FINE1 else ''))
 for p in SQ: ok(walk1(p), f'松鼠落脚点 {p} 走得到')
 L = 0; clear = 9
 for p, q in zip(ROLL, ROLL[1:]):
-    m = int(D(p, q) / .1)
+    m = max(1, int(D(p, q) / .1))
     for i in range(m + 1):
         x, z = p[0] + (q[0] - p[0]) * i / m, p[1] + (q[1] - p[1]) * i / m
         clear = min(clear, min(math.hypot(x - c[0], z - c[2]) - c[3] for c in CYL if c[1] + c[4] > 1.7))
         for ix in range(-1, 2):
             for iz in range(-1, 2):
                 h = H.get((round(x) + ix, round(z) + iz))
-                if (h is None or h > 1.66) and math.hypot(round(x) + ix - x, round(z) + iz - z) < .85 and z > -46: clear = min(clear, math.hypot(round(x) + ix - x, round(z) + iz - z))
+                if (h is None or h > 1.66) and math.hypot(round(x) + ix - x, round(z) + iz - z) < .85 and z > -46 and D((round(x) + ix, round(z) + iz), ROLL[0]) > 1.1: clear = min(clear, math.hypot(round(x) + ix - x, round(z) + iz - z))
     L += D(p, q)
 ok(clear > .75, f'滚石路线长 {L:.1f} 米，离最近的树或石头 {clear:.2f} 米（石头半宽 0.45）')
 

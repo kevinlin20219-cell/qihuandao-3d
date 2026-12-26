@@ -25,7 +25,7 @@ class Beast {
 }
 
 class Squirrel extends Beast {
-  private st: 'sit' | 'run' | 'up' | 'cling' | 'down' = 'sit'; private node = 0; private next = 0; private path: THREE.Vector3[] = []; private len: number[] = []; private s = 0; private t = rnd(1, 4); private yaw = rnd(0, 6); private sit = 1; private ph = 0; private flick = 0; private look = 0; private lookTo = 0; private nib = 0; private climb: THREE.Vector3[]; private out: THREE.Vector3; private speed = 0; private hang = 0;
+  protected st: 'sit' | 'run' | 'up' | 'cling' | 'down' = 'sit'; private node = 0; private next = 0; private path: THREE.Vector3[] = []; private len: number[] = []; private s = 0; private t = rnd(1, 4); protected yaw = rnd(0, 6); private sit = 1; private ph = 0; private flick = 0; private look = 0; private lookTo = 0; protected nib = 0; private climb: THREE.Vector3[]; private out: THREE.Vector3; protected speed = 0; private hang = 0;
   constructor(g: THREE.BufferGeometry, m: THREE.Material, B: Bones, private d: SqDef) {
     super(g, m, B, rnd(1.26, 1.42)); this.climb = d.climb.map((p) => new THREE.Vector3(...p)); this.out = new THREE.Vector3(Math.cos(d.a), 0, Math.sin(d.a)); this.node = 1 + Math.floor(Math.random() * (d.n - 1)); this.mesh.position.copy(this.at(this.node)); this.b.nut.scale.setScalar(1);
   }
@@ -35,7 +35,7 @@ class Squirrel extends Beast {
   private along(P: THREE.Vector3[], L: number[], s: number, o: THREE.Vector3) { let i = 1; while (i < L.length - 1 && L[i] < s) i++; const k = THREE.MathUtils.clamp((s - L[i - 1]) / Math.max(L[i] - L[i - 1], 1e-4), 0, 1); return o.lerpVectors(P[i - 1], P[i], k); }
   /** near = 离它最近的人有多远，who = 那个人的位置 */
   update(dt: number, near: number, who: THREE.Vector3) {
-    this.clock += dt; this.t -= dt; const p = this.mesh.position, B = this.b, H = this.home; let wantSit = 0, gallop = 0, onTree = this.st === 'up' || this.st === 'cling' || this.st === 'down';
+    this.clock += dt; this.t -= dt; const p = this.mesh.position; let wantSit = 0, gallop = 0, onTree = this.st === 'up' || this.st === 'cling' || this.st === 'down';
     if (this.st === 'sit') {
       wantSit = 1; if (near < 3.4) { if (this.node === 0) this.toTree(); else if (this.d.tree && Math.hypot(who.x - this.d.tree[0], who.z - this.d.tree[1]) > 2.6 || near < 1.6) this.go(0, true); }
       else if (this.t < 0) { let n = this.node; for (let k = 0; k < 8 && (n === this.node || this.at(n).distanceTo(who) < 4.2); k++) n = Math.floor(Math.random() * this.d.n); if (n !== this.node) this.go(n, false); else this.t = 2; }
@@ -46,6 +46,11 @@ class Squirrel extends Beast {
       const C = this.climb, top = C.length - 1.01; if (this.st === 'up') { this.s = Math.min(top, this.s + dt * 11); gallop = 1; if (this.s >= top) { this.st = 'cling'; this.t = rnd(3, 6); } } else if (this.st === 'down') { this.s -= dt * 6; gallop = 1; if (this.s <= 0) { this.st = 'sit'; this.node = 0; this.t = rnd(1.5, 3); p.copy(this.at(0)); this.yaw = Math.atan2(this.out.x, this.out.z); } } else if (this.t < 0 && near > 6.5) this.st = 'down';
       if (this.st !== 'sit') { const i = Math.floor(Math.max(0, this.s)); p.lerpVectors(C[i], C[i + 1], Math.max(0, this.s) - i).addScaledVector(this.out, .012); } else onTree = false;
     }
+    this.posing(dt, wantSit, gallop, onTree);
+  }
+  /** 朝向和全身姿势。wantSit = 坐着，gallop = 正在跑，onTree = 贴在树干上 */
+  protected posing(dt: number, wantSit: number, gallop: number, onTree: boolean) {
+    const B = this.b, H = this.home;
     // 朝向：地上按 yaw；树上头朝上（往下爬时头朝下）、背朝外
     if (onTree) { T1.copy(UP).multiplyScalar(this.st === 'down' ? -1 : 1); T3.copy(this.out); T2.crossVectors(T3, T1); M1.makeBasis(T2, T3, T1); this.mesh.quaternion.slerp(Q1.setFromRotationMatrix(M1), 1 - Math.exp(-16 * dt)); } else this.mesh.quaternion.slerp(Q1.setFromAxisAngle(UP, this.yaw), 1 - Math.exp(-18 * dt));
     // 姿势
@@ -62,9 +67,21 @@ class Squirrel extends Beast {
   }
   private toTree() { this.node = 0; this.st = 'up'; this.s = 0; }
 }
+/** 带路的松鼠（12-26 加内容）：去哪、坐不坐、啃不啃都听外面的；size 0 = 钻进洞里不见了 */
+export class GuideSquirrel extends Squirrel {
+  to: THREE.Vector3 | null = null; face: THREE.Vector3 | null = null; eat = false; show = 1; private full = 1;
+  constructor(g: THREE.BufferGeometry, m: THREE.Material, B: Bones, at: V3) { super(g, m, B, { tree: at, a: 0, climb: [at, [at[0], at[1] + 1, at[2]]], n: 2, routes: { '0,1': [at, at] } }); this.full = this.size; this.mesh.position.set(...at); this.mesh.name = 'ch1x_squirrel'; }
+  get arrived() { return !this.to; }
+  guide(dt: number, speed = 2.6) {
+    this.clock += dt; const p = this.mesh.position; let run = 0; this.speed = speed;
+    if (this.to) { T1.copy(this.to).sub(p); const d = Math.hypot(T1.x, T1.z), v = Math.min(d, speed * dt); if (d < .04) { p.copy(this.to); this.to = null; } else { p.x += T1.x / d * v; p.z += T1.z / d * v; p.y += (this.to.y - p.y) * Math.min(1, v / Math.max(d, .01)); this.yaw = turn(this.yaw, Math.atan2(T1.x, T1.z), 14, dt); run = 1; } }
+    else if (this.face) this.yaw = turn(this.yaw, Math.atan2(this.face.x - p.x, this.face.z - p.z), 7, dt);
+    this.nib = this.eat && !run ? 2 : this.nib; this.posing(dt, run ? 0 : 1, run, false); const k = Math.max(.001, this.show) * this.full; this.mesh.scale.setScalar(k); this.mesh.visible = this.show > .02;
+  }
+}
 
 class Bird extends Beast {
-  private st: 'ground' | 'perch' | 'fly' = 'ground'; private spot: { x: number; y: number; z: number; gx: number; gz: number }; private from = new THREE.Vector3(); private to = new THREE.Vector3(); private s = 0; private dur = 1; private lift = 1; private t = rnd(2, 9); private yaw = rnd(0, 6); private act = 0; private peck = 0; private hop = 0; private h0 = new THREE.Vector3(); private h1 = new THREE.Vector3(); private fly = 0; private look = 0; private lookTo = 0; private nextSt: 'ground' | 'perch' = 'ground'; key = '';
+  protected st: 'ground' | 'perch' | 'fly' = 'ground'; private spot: { x: number; y: number; z: number; gx: number; gz: number }; private from = new THREE.Vector3(); private to = new THREE.Vector3(); private s = 0; private dur = 1; private lift = 1; private t = rnd(2, 9); protected yaw = rnd(0, 6); private act = 0; protected peck = 0; private hop = 0; private h0 = new THREE.Vector3(); private h1 = new THREE.Vector3(); private fly = 0; private look = 0; private lookTo = 0; private nextSt: 'ground' | 'perch' = 'ground'; key = '';
   constructor(g: THREE.BufferGeometry, m: THREE.Material, B: Bones, private z: BirdZone, private used: Set<string>) { super(g, m, B, rnd(1.24, 1.42)); const i = this.pick('ground', new THREE.Vector3(1e4, 0, 0), 0)!; this.spot = this.G(i); this.mesh.position.set(this.spot.x, this.spot.y, this.spot.z); }
   private G(i: number) { const q = this.z.ground[i]; return { x: q[0], y: q[1], z: q[2], gx: q[3], gz: q[4] }; }
   /** 挑一个没被别的鸟占着、离人够远的落点 */
@@ -74,7 +91,7 @@ class Bird extends Beast {
     this.from.copy(this.mesh.position); if (k === 'ground') { this.spot = this.G(i); this.to.set(this.spot.x, this.spot.y, this.spot.z); } else this.to.set(...this.z.perch[i]); this.nextSt = k; const d = this.from.distanceTo(this.to); this.dur = d / (scared ? 6.6 : 5.2) + .55; this.lift = Math.min(3.2, .9 + d * .16); this.s = 0; this.st = 'fly';
   }
   update(dt: number, near: number, who: THREE.Vector3) {
-    this.clock += dt; this.t -= dt; const p = this.mesh.position, B = this.b, H = this.home, c = this.clock; let flap = 0, climb = 0, bob = 0;
+    this.clock += dt; this.t -= dt; const p = this.mesh.position; let flap = 0, climb = 0, bob = 0;
     if (this.st === 'fly') {
       const pos = (k: number, o: THREE.Vector3) => { const e = k < .5 ? 2 * k * k * .6 + k * .4 : 1 - (2 * (1 - k) * (1 - k) * .6 + (1 - k) * .4); o.lerpVectors(this.from, this.to, e); o.y += this.lift * Math.sin(Math.PI * Math.min(1, e * 1.02)) * (1 - e * .3); return o; };
       this.s = Math.min(1, this.s + dt / this.dur); pos(this.s, T1); T2.subVectors(T1, p); climb = T2.y / Math.max(dt, .001); if (T2.x * T2.x + T2.z * T2.z > 1e-7) this.yaw = turn(this.yaw, Math.atan2(T2.x, T2.z), 9, dt); p.copy(T1); flap = 1;
@@ -85,6 +102,11 @@ class Bird extends Beast {
         this.act -= dt; if (this.hop > 0) { this.hop = Math.max(0, this.hop - dt * 5.2); const k = 1 - this.hop; p.lerpVectors(this.h0, this.h1, k); bob = .045 * Math.sin(Math.PI * k); p.y += bob; } else if (this.act < 0) { const r = Math.random(); if (r < .5) { const a = this.yaw + rnd(-1.1, 1.1), l = rnd(.10, .20), S = this.spot; let x = p.x + Math.sin(a) * l, z = p.z + Math.cos(a) * l; if (Math.hypot(x - S.x, z - S.z) > .7) { x = p.x + (S.x - p.x) * .3; z = p.z + (S.z - p.z) * .3; } this.h0.copy(p); this.h1.set(x, S.y + (x - S.x) * S.gx + (z - S.z) * S.gz, z); this.yaw = Math.atan2(x - p.x, z - p.z); this.hop = 1; this.act = rnd(.05, .5); } else if (r < .82) { this.peck = 1; this.act = rnd(.5, 1.1); } else this.act = rnd(.6, 1.8); }
       }
     }
+    this.posing(dt, flap, climb);
+  }
+  /** 全身姿势。flap = 正在飞，climb = 上升的速度 */
+  protected posing(dt: number, flap: number, climb: number) {
+    const B = this.b, H = this.home, c = this.clock;
     if (Math.random() < dt * 1.6) this.lookTo = rnd(-.9, .9); this.look = damp(this.look, this.lookTo, 18, dt); this.peck = Math.max(0, this.peck - dt * 1.7); const pk = this.peck > 0 ? Math.abs(Math.sin(this.peck * Math.PI * 2)) : 0;
     this.fly = damp(this.fly, flap, flap ? 22 : 14, dt); const f = this.fly; this.mesh.quaternion.slerp(Q1.setFromAxisAngle(UP, this.yaw), 1 - Math.exp(-16 * dt));
     const beat = Math.sin(c * 34), glide = climb < -.6 && this.s < .92 ? .35 : 1; B.wingL.scale.setScalar(Math.max(.001, f)); B.wingR.scale.setScalar(Math.max(.001, f)); B.fold.scale.setScalar(Math.max(.001, 1 - f)); B.wingL.rotation.z = beat * .68 * glide + .14; B.wingR.rotation.z = -B.wingL.rotation.z; B.tipL.rotation.z = Math.sin(c * 34 - .9) * .42 * glide; B.tipR.rotation.z = -B.tipL.rotation.z;
@@ -92,7 +114,25 @@ class Bird extends Beast {
   }
 }
 
+/** 跟着大家走的小鸟（12-26 加内容）：人走它就飞在旁边，人停下它就落地啄两口；hide = 躲到派派的背包后面 */
+export class PalBird extends Bird {
+  private vel = new THREE.Vector3(); private still = 0; private side = 1; private full = 1; private land: THREE.Vector3 | null = null; private k = 1; private pc = 0; hidden = false;
+  constructor(g: THREE.BufferGeometry, m: THREE.Material, B: Bones, at: V3) { super(g, m, B, { n: 1, ground: [[at[0], at[1], at[2], 0, 0]], perch: [at] }, new Set()); this.full = this.size; this.mesh.position.set(...at); this.mesh.name = 'ch1x_pal'; }
+  follow(dt: number, lead: THREE.Vector3, yaw: number, speed: number, tall: number, hide: { at: THREE.Vector3 } | null) {
+    this.clock += dt; const p = this.mesh.position, c = this.clock; this.still = speed > .3 || hide ? 0 : this.still + dt; this.st = 'fly'; const L = Math.hypot(lead.x - p.x, lead.z - p.z);
+    if (this.land && (this.still <= 0 || L > 3.2)) { this.land = null; this.side = Math.random() < .5 ? -1 : 1; } if (!hide && !this.land && this.still > 1.6 && L < 3) this.land = new THREE.Vector3(lead.x + Math.cos(yaw) * this.side * .95 + Math.sin(yaw) * .35, lead.y + .02, lead.z - Math.sin(yaw) * this.side * .95 + Math.cos(yaw) * .35);
+    if (hide) T1.copy(hide.at); else if (this.land) T1.copy(this.land); else T1.set(lead.x + Math.cos(yaw) * this.side * .85 - Math.sin(yaw) * .25 + Math.sin(c * 1.3) * .22, lead.y + tall + .42 + Math.sin(c * 2.1) * .12, lead.z - Math.sin(yaw) * this.side * .85 - Math.cos(yaw) * .25 + Math.cos(c * 1.1) * .22);
+    if (p.distanceTo(T1) > 14) p.copy(T1); T2.subVectors(T1, p); const d = T2.length(), down = !!this.land && d < .05; this.k = damp(this.k, hide && d < .35 ? 0 : 1, 9, dt); this.hidden = !!hide && this.k < .3;
+    if (down) { p.copy(T1); this.vel.set(0, 0, 0); if ((this.pc -= dt) < 0) { this.pc = rnd(1.2, 2.8); this.peck = 1; } } else { const v = Math.min(this.land || hide ? 3.6 : 6.5, d * 3.2 + .25); T2.multiplyScalar(v / Math.max(d, .001)); this.vel.lerp(T2, Math.min(1, dt * 6)); T3.copy(this.vel).multiplyScalar(dt); if (T3.length() > d) T3.setLength(d); p.add(T3); if (Math.hypot(this.vel.x, this.vel.z) > .35) this.yaw = turn(this.yaw, Math.atan2(this.vel.x, this.vel.z), 8, dt); }
+    this.posing(dt, down ? 0 : 1, this.vel.y); this.mesh.scale.setScalar(this.full * Math.max(.001, this.k)); this.mesh.visible = this.k > .02;
+  }
+}
+
 export class Ch1Animals {
+  private H: Head | null = null; private sg: THREE.BufferGeometry | null = null; private bg: THREE.BufferGeometry[] = [];
+  /** 另外加一只：带路的松鼠、跟着走的小鸟（模型和林子里的一样） */
+  guide(at: V3) { return this.H && this.sg ? new GuideSquirrel(this.sg, this.mat, this.H.squirrel.bones, at) : null; }
+  pal(at: V3) { return this.H && this.bg.length ? new PalBird(this.bg[1 % this.bg.length], this.mat, this.H.bird.bones, at) : null; }
   group = new THREE.Group(); private sq: Squirrel[] = []; private birds: Bird[] = []; private geos: THREE.BufferGeometry[] = []; private mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   async load(url: string) {
     const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await r.arrayBuffer(), jl = new Uint32Array(b, 0, 1)[0], H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, jl))) as Head;
@@ -101,7 +141,7 @@ export class Ch1Animals {
       const N3 = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) N3[i * 3 + k] = N[i * 4 + k] / 127; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N3, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, p, ni), 1)); this.geos.push(g); return g; };
     // 逆光时毛边透一点暖光，和旁边的草木接得上
     this.mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float rim = pow(1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.); reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1., .72, .38) * (.06 + rim * .7); }'); };
-    const sg = geo(H.squirrel.geo), bg = H.bird.geo.map(geo); H.squirrels.forEach((d) => this.sq.push(new Squirrel(sg, this.mat, H.squirrel.bones, d))); H.birds.forEach((z, k) => { const used = new Set<string>(); for (let i = 0; i < z.n; i++) this.birds.push(new Bird(bg[(i + k) % bg.length], this.mat, H.bird.bones, z, used)); });
+    const sg = geo(H.squirrel.geo), bg = H.bird.geo.map(geo); this.H = H; this.sg = sg; this.bg = bg; H.squirrels.forEach((d) => this.sq.push(new Squirrel(sg, this.mat, H.squirrel.bones, d))); H.birds.forEach((z, k) => { const used = new Set<string>(); for (let i = 0; i < z.n; i++) this.birds.push(new Bird(bg[(i + k) % bg.length], this.mat, H.bird.bones, z, used)); });
     this.group.name = 'ch1w_animals'; for (const o of [...this.sq, ...this.birds]) { o.mesh.name = o instanceof Bird ? 'ch1w_bird' : 'ch1w_squirrel'; this.group.add(o.mesh); }
   }
   /** people = 队伍里每个人的位置 */
