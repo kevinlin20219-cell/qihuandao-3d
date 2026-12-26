@@ -161,7 +161,7 @@ for x,z,t,s_ in((-20.4,5.2,'monst',1.2),(-21.4,6.0,'tfern_b',1.1),(-20.0,4.2,'fe
 for k in range(9): add(['bushA','bushB','fern'][k%3],10.2+k*.95+R.normal(0,.2),-22.6-.35*(k%3)-k*.12,R.uniform(1.0,1.5))   # 出口左边玻璃后面的坡
 for k in range(5): add(['bushA','monst','fern'][k%3],15.5+k*1.1,-13.4+R.normal(0,.3),R.uniform(.9,1.3))
 E.ground_rocks()
-for x,z,t,s_ in((8.5,-22.3,'fern',1.2),(9.2,-22.2,'fern',1.4),(9.9,-22.1,'bushA',.8),(10.6,-21.35,'fern',1.2),(8.9,-22.6,'bushB',1.0),(11.4,-22.9,'bushA',1.3),(12.4,-23.0,'bushA',1.2)): add(t,x,z,s_)            # 出口栈桥左边露出来的一溜空地
+for x,z,t,s_ in((8.9,-22.6,'bushB',1.0),(11.4,-22.9,'bushA',1.3),(12.4,-23.0,'bushA',1.2)): add(t,x,z,s_)            # 出口栈桥左边露出来的一溜空地
 for a_ in(-68,-64.5,-61,-33,-29.5,-26): own('ivyw_b' if int(a_)%2 else 'ivyw',-5.2+np.cos(np.radians(a_))*28.55,3+np.sin(np.radians(a_))*28.55,0.,FACE(-np.cos(np.radians(a_)),-np.sin(np.radians(a_))),1.20+.15*(int(a_)%3),.5)   # 出口两边：玻璃外面贴着土坡，里面爬一片藤挡住
 for t in('pine','pineF'):                                                 # 机器人身后那片天空前面的几棵松树拿掉，免得黑乎乎地戳在头顶
   if t in P: P[t]=[q for q in P[t] if not(q[2]<-24 and -14<q[0]<16+.35*(-24-q[2]) and np.hypot(q[0]+1.7,q[2]+10.3)<78)]
@@ -211,11 +211,22 @@ for q in list(P.get('boug',[]))+list(P.get('boug_b',[])):                 # 三�
   if -11.3<q[0]<14.3 and -9.3<q[2]<24.3: own('bushB',q[0]+np.sin(q[3])*.25,q[2]+np.cos(q[3])*.25,q[1]-.42 if q[1]>.4 else q[1],q[0]*2.1,.62)
 P['bushA']=[[*q[:4],q[4]*(.72 if 14<q[0]<18 and q[2]<-21 else 1.),*q[5:]] for q in P['bushA']]
 drop('grassT',lambda x,y,z:2.9<y<3.1)                                     # 木板面上不长草
+_on=lambda x,z,m:bool((np.hypot(SL[:,0]-x,SL[:,1]-z)<SL[:,2]*1.02+m).any())
+drop('grassT',lambda x,y,z:_on(x,z,.13)); drop('grass',lambda x,y,z:_on(x,z,.0)); drop('reed',lambda x,y,z:_on(x,z,.2)); drop('fern',lambda x,y,z:_on(x,z,.1))   # 石板上不长草
+drop('grassT',lambda x,y,z:-11<x<14 and -9<z<24 and _cl(x*1.6,z*1.6)<.35)   # 泥地上的高草只留几丛，别的空着
+for q in P['grass']:                                                      # 泥地上的草矮一截：太高太稀像撒了一地绿钉子
+  if -11<q[0]<14 and -9<q[2]<24 and q[1]<.3 and _ws(q[0],q[2])>.30: q[4]*=.55
+for q in P['grassT']: q[1]-=.05*q[4]                                      # 草根埋进土里，不露平切口
+for t_,n_ in(('crot','hibR'),('crot_b','bushA')):                          # 一团团橙红色的像碎纸堆，比机器人还抢眼：换成矮花丛
+  P.setdefault(n_,[]).extend([[*q[:4],q[4]*.85,*q[5:]] for q in P[t_][1:]]); P[t_]=P[t_][:1]
+for t_ in('flB','flY','flP','flW'): P[t_]=[[*q[:4],q[4]*(.66 if -11<q[0]<14 and -9<q[2]<24 and q[1]<.3 else 1.),*q[5:]] for q in P[t_]]
 for _t in('hibR','hibO','hibP','bushA','bushB','monst','monst_b','tfern','tfern_b','banan_b','crot','crot_b','fern'): drop(_t,lambda x,y,z:np.hypot(x+5.2,z-3)<29.0 and not(-11.2<x<14.2 and -9.2<z<24.2) and not(-5.6<x<5.6 and z>24) and _cl(x+1.5,z+2.)<.02 and y<2.)   # 围墙后面：一丛一丛，丛和丛之间留出安静的空地
 for _t in('ivyw','ivyw_b'): drop(_t,lambda x,y,z:-11.4<x<14.4 and -9.4<z<24.4 and _cl(x+2,z)<.12)
 gr_=np.clip(low_*ss(.50,.24,wp),0,1)*(din>.25); scatter('grass',5200,gr_,.36,.60,.13,kscale=.5)      # 草皮上铺一层矮草：鞋底踩进草里，脚边有草叶挡着
 drop('hang',lambda x,y,z:14<x<24.4 and -4.2<z<8.3 and 3.<y<4.4)           # 种子库里挂在半空、看不出吊在哪的几小束
 own('bushB',-11.50,-3.25,0,1.2,.74,.5); own('bushA',-11.62,-4.10,0,2.6,.62,.5)   # 从栈桥上看，挡住叶缝里露出的那块砖脚
+drop('bushA',lambda x,y,z:np.hypot(x-10.34,z+22.6)<.5)                     # 出口左边戳穿玻璃的那一丛
+print('空的',[k for k in P if not P[k]]); [P.pop(k) for k in list(P) if not P[k]]
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
 n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)
