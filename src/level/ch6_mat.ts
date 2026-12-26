@@ -98,7 +98,7 @@ void snow6(vec3 p,vec3 Ng,float dep,float gi0,float sv0,out vec3 al,out vec3 N,o
   if(im>0.){ vec3 g=texture(tG,q).rgb,l=texture(tL,q).rgb; tr=g.b*im; gi=mix(gi,l.r,im); sv=mix(sv,l.b,im); la=l.g*l.g*.5*im; N=normalize(N+vec3(g.x*2.-1.,0.,g.y*2.-1.)*1.25*im); }
   vec4 a0=texture(tA,vec3(p.xz*(${S}),0.)),b0=texture(tB,vec3(p.xz*(${S}),0.)),b1=texture(tB,vec3(mat2(.8,.6,-.6,.8)*p.xz/6.3,0.)); vec3 w0=texture(tN,p.xz*.021).rgb,w1=texture(tN,p.xz*.074+.37).rgb; float wind=smoothstep(.44,.68,w0.r*.65+w1.g*.35)*(1.-tr),nr=1.-smoothstep(5.,24.,dep);
   vec2 n=(b0.xy*2.-1.)*(.16+.55*wind+.30*tr)*(1.-smoothstep(10.,45.,dep)*.7)+(b1.xy*2.-1.)*(.35+.5*wind); vec2 un=vec2(texture(tN,p.xz*.055+vec2(.012,0.)).b-texture(tN,p.xz*.055-vec2(.012,0.)).b,texture(tN,p.xz*.055+vec2(0.,.012)).b-texture(tN,p.xz*.055-vec2(0.,.012)).b); n-=un*2.1;
-  al=mix(vec3(1.),a0.rgb*2.,.35+.5*wind)*vec3(.80,.845,.915); N=normalize(N+vec3(n.x,0.,n.y)); al*=mix(vec3(1.),vec3(.965,.985,1.01),smoothstep(.35,.7,w0.b)); al*=.93+.12*w1.b; float tk=smoothstep(.12,.70,tr); al*=mix(vec3(1.),vec3(.60,.69,.81),tk*(.72+.28*w1.r)); al*=mix(1.,.86+.28*b0.w,nr*(.35+.4*tr)); 
+  al=mix(vec3(1.),a0.rgb*2.,.35+.5*wind)*vec3(.80,.845,.915); N=normalize(N+vec3(n.x,0.,n.y)); al*=mix(vec3(1.),vec3(.965,.985,1.01),smoothstep(.35,.7,w0.b)); al*=.93+.12*w1.b; float tk=smoothstep(.12,.70,tr); al*=mix(vec3(1.),vec3(.50,.61,.76),tk*(.72+.28*w1.r)); al*=mix(1.,.86+.28*b0.w,nr*(.35+.4*tr)); 
 }
 `;
 const PROP = FRAG0 + TRI + '#ifndef SCAT\n' + SNOWG + '#endif\n' + /* glsl */`
@@ -118,18 +118,24 @@ void main(){
   vec3 al=col*A.rgb*2.; float ro=A.a,cav=mix(1.,smoothstep(.0,.62,B.z)*.5+.5,.75),sn=0.,ic=L>4.5&&L<5.5?1.:0.;
   float gi=pow(clamp(vB6.x*1.06,0.,1.),.92)*vI6.z,la=vB6.y,sv=vB6.z*vI6.y;
 #ifdef SCAT
-  if(L<.5) gi=max(gi,.86*vI6.z);
+  if(L<.5) gi=max(gi,vI6.z);
 #endif
   if(ic>.5){ al*=vec3(.84,.99,1.09); gi=min(1.,gi*1.35+.16); }
   if(L<.5&&abs(Ng.y)<.80){ vec3 n; vec4 B3,A3; tri6(0.,p,Ng,${S},A3,B3,n); float k=smoothstep(.80,.55,abs(Ng.y)); al=mix(al,col*A3.rgb*2.,k); N=normalize(mix(N,normalize(Ng+n*.45*near),k)); }
   if(L<.5){ sn=1.; al=min(al,vec3(1.))*vec3(.80,.85,.925); ro=.62; cav=1.; }
   else if(vC6.a>.01&&!(L>5.5&&L<6.5&&vC6.a<.4)){                                                                                      // 落在上面的雪：朝上的、凹进去的先积
-    float up=Ng.y*.75+N.y*.25+(B.w-.5)*.34; float t=mix(1.12,.26,sqrt(max(vC6.a,0.))); sn=smoothstep(t,t+.16,up); if(sn>0.){ vec4 a=texture(tA,vec3(p.xz*(${S}),0.)); al=mix(al,a.rgb*2.*vec3(.80,.85,.925),sn); ro=mix(ro,.62,sn); N=normalize(mix(N,Ng,sn*.7)); cav=mix(cav,1.,sn); ic*=1.-sn; gi=mix(gi,min(gi*1.12,1.),sn); } }
+    float up=Ng.y*.75+N.y*.25+(B.w-.5)*.34; float t=mix(1.12,.26,sqrt(max(vC6.a,0.))); sn=smoothstep(t,t+.16,up); if(sn>0.){ vec4 a=texture(tA,vec3(p.xz*(${S}),0.)); al=mix(al,a.rgb*2.*vec3(.80,.85,.925),sn); ro=mix(ro,.62,sn); N=normalize(mix(N,Ng,sn*.7)); cav=mix(cav,1.,sn); ic*=1.-sn;
+#ifdef SCAT
+    gi=mix(gi,max(gi,.94*vI6.z),sn);
+#else
+    gi=mix(gi,min(gi*1.12,1.),sn);
+#endif
+    } }
   if(L>5.5&&L<6.5) gi=min(1.,gi*.8+.22);
 #ifndef SCAT
   if(L<.5&&vC6.a>.004){ vec3 a2,N2; float g2,l2,s2; snow6(p,Ng,vDep,gi,sv,a2,N2,g2,l2,s2); float k=vC6.a; al=mix(al,a2,k); N=normalize(mix(N,N2,k)); gi=mix(gi,clamp(.20+g2*.86,0.,1.),k); la=mix(la,l2,k); sv=mix(sv,s2,k); }
 #endif
-  sv=sun6(sv); if(Ng.y>.6){ float ft=feet6(p,vDep); gi*=ft; sv*=mix(1.,ft,.6); } vec3 c=lit6(al,N,V,ro,gi*cav,la,sv*mix(cav,1.,.5),sn,ic); if(sn>.5) c+=uSunC*spark6(p,Ng,V,vDep,sv)*1.6;
+  sv=sun6(sv); if(ic>.5&&Ng.y>.6) sv=mix(.24,1.,sv); if(Ng.y>.6){ float ft=feet6(p,vDep); gi*=ft; sv*=mix(1.,ft,.6); } vec3 c=lit6(al,N,V,ro,gi*cav,la,sv*mix(cav,1.,.5),sn,ic); if(sn>.5) c+=uSunC*spark6(p,Ng,V,vDep,sv)*1.6;
   if(L<8.5&&L>7.5||L<9.5&&L>8.5) c+=0.;
   gl_FragColor=vec4(fog6(c,vWP,vDep),1.);` + END;
 const GROUND = FRAG0 + TRI + SNOWG + /* glsl */`
@@ -143,11 +149,11 @@ void main(){
   float sn=1.;
   if(rk>.02){ vec4 A,B; vec3 nn; float sc=1./3.4;
 #ifdef FAR
-    sc=1./34.;
+    sc=1./42.;
 #endif
     
 #ifdef FAR
-    tri6(4.,p+texture(tN,p.xz*.004).xyz*22.,Ng,sc,A,B,nn); A.rgb=mix(A.rgb,vec3(.5),.55)*(.80+.50*texture(tN,p.xz*.017+p.y*.013).b)*(.86+.28*texture(tN,vec2(p.y*.055,p.x*.004+p.z*.004)).r); nn*=.9; if(vDep<230.){ vec4 A2,B2; vec3 n2; tri6(4.,p+texture(tN,p.xz*.02).xyz*4.,Ng,1./10.5,A2,B2,n2); float k2=1.-smoothstep(120.,230.,vDep); A.rgb*=mix(vec3(1.),A2.rgb*2.,k2*.45); nn+=n2*k2*.45; B.w=mix(B.w,B2.w,.5*k2); }
+    tri6(4.,p+texture(tN,p.xz*.004).xyz*22.,Ng,sc,A,B,nn); A.rgb=mix(A.rgb,vec3(.5),.38)*(.80+.50*texture(tN,p.xz*.017+p.y*.013).b)*(.86+.28*texture(tN,vec2(p.y*.055,p.x*.004+p.z*.004)).r); nn*=.9; if(vDep<230.){ vec4 A2,B2; vec3 n2; tri6(4.,p+texture(tN,p.xz*.02).xyz*4.,Ng,1./16.,A2,B2,n2); float k2=1.-smoothstep(120.,230.,vDep); A.rgb*=mix(vec3(1.),A2.rgb*2.,k2*.75); nn+=n2*k2*.75; B.w=mix(B.w,B2.w,.5*k2); }
 #else
     tri6(4.,p+texture(tN,p.xz*.03).xyz*1.6,Ng,1./2.9,A,B,nn); { vec4 A2,B2; vec3 n2; tri6(1.,p,Ng,1./8.,A2,B2,n2); A.rgb*=mix(vec3(1.),A2.rgb*2.,.7); nn=nn*.8+n2*.8; B.w=mix(B.w,B2.w,.5); }
 #endif
@@ -172,7 +178,7 @@ export function skyMesh(U: Uni) {
   const m = plain(U, `varying vec3 vD; void main(){ vD=position; vec4 q=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=q.xyww; gl_Position.z*=.999999; }`, /* glsl */`
 varying vec3 vD;
 void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec3 c=mix(horizon6(d),uZen,pow(clamp(y*1.18,0.,1.),.58)); float s=max(dot(d,uSun),0.); c+=uGlow*(pow(s,7.)*.30+pow(s,60.)*.55)+uSunC*smoothstep(.99935,.99972,s)*3.*step(.2,uGlow.r);
-  vec2 p=d.xz/(d.y+.16); float n=texture(tN,p*.055+uT*.0009).r*.62+texture(tN,p*.13-uT*.0013).g*.38; float w=smoothstep(.50,.78,n+.06*sin(p.x*.9))*smoothstep(.03,.22,d.y)*uWisp; c=mix(c,mix(uCShade,uCloud*1.04+uGlow*pow(s,3.)*.35,smoothstep(.5,.8,n)),w*.85);
+  vec2 p=d.xz/(d.y+.16); float n=texture(tN,p*.055+uT*.0009).r*.62+texture(tN,p*.13-uT*.0013).g*.38; float w=smoothstep(.40,.92,n+.05*sin(p.x*.9))*smoothstep(.03,.30,d.y)*uWisp; c=mix(c,mix(uCShade,uCloud*1.04+uGlow*pow(s,3.)*.35,smoothstep(.5,.8,n)),w*.85);
   if(uStar>.02){ vec3 a=abs(d); vec2 q=(a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.zy/a.x:d.xy/a.z)*64.; vec2 i=floor(q),f=fract(q)-.5; float r=h21(i); float t=step(.955,r)*smoothstep(.10,.0,length(f+vec2(h21(i+3.)-.5,h21(i+9.)-.5)*.7))*(.55+.45*sin(uT*2.+r*400.)); c+=t*uStar*vec3(.85,.93,1.)*1.1*smoothstep(.02,.3,d.y); }
   if(uAur>.01&&d.y>.02){ vec3 g=vec3(0.); float jt=h21(gl_FragCoord.xy*.731+fract(uT)*17.); for(int i=0;i<18;i++){ float h=(float(i)+jt*.9)/18.,k=(1.+h*1.15)/(d.y+.10); vec2 q=d.xz*k*.115+vec2(uT*.0022,uT*.0012); float e=texture(tN,q*.55).r-.5+(texture(tN,q*1.7+.3).g-.5)*.42; float b=exp(-abs(e)*17.)*(.45+.9*texture(tN,vec2(q.x*4.1+uT*.006,q.y*4.1)).b); g+=b*mix(vec3(.10,.95,.52),vec3(.38,.36,1.),smoothstep(.12,.85,h))*(1.-h*.72); } c+=g*.080*uAur*smoothstep(.02,.18,d.y)*smoothstep(1.02,.55,d.y)*(.35+.65*smoothstep(.35,-.7,d.z)); }
   gl_FragColor=vec4(c,1.);` + END, { side: THREE.BackSide, depthWrite: false, fog: false });
@@ -209,7 +215,7 @@ void main(){ vec3 p=vW-uO,V=normalize(cameraPosition-vW); vec2 a,b; if(uFlow>.5)
 }
 /** 贴在雪面上的压痕（正片叠底）：远了慢慢淡掉，不压过雾 */
 export function decalMat(U: Uni, map: THREE.Texture) {
-  return plain(U, `varying vec2 vQ; varying float vD; void main(){ vQ=uv; vec4 q=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); vD=-q.z; gl_Position=projectionMatrix*q; }`, `varying vec2 vQ; varying float vD; uniform sampler2D uM; void main(){ float k=1.-smoothstep(min(uFogP.x*.35,18.),min(uFogP.y*.5,52.),vD); gl_FragColor=vec4(mix(vec3(1.),texture(uM,vQ).rgb,k),1.); }`, { transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: false }, { uM: { value: map } });
+  return plain(U, `varying vec2 vQ; varying float vD; void main(){ vQ=uv; vec4 q=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); vD=-q.z; gl_Position=projectionMatrix*q; vec4 e=projectionMatrix*(q+vec4(0.,0.,.06,0.)); gl_Position.z=e.z/e.w*gl_Position.w; }`, `varying vec2 vQ; varying float vD; uniform sampler2D uM; void main(){ float k=1.-smoothstep(min(uFogP.x*.35,18.),min(uFogP.y*.5,52.),vD); gl_FragColor=vec4(mix(vec3(1.),texture(uM,vQ).rgb,k),1.); }`, { transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: false }, { uM: { value: map } });
 }
 /** 可以四方连续的软噪声（R、G、B 三张不一样的），云、极光、水、远山都用它 */
 export function noiseTex() {

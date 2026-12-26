@@ -26,7 +26,7 @@ P,Nn,F=Tt['P'],Tt['N'],Tt['F']; rk=Tt['rock'][:,None]; TC_=.84*(1-rk)+rk*hexc(0x
 def insts(name,m):
   P,Nn,F,C=split(m); o=bl_from(B2(P),F,'I_'+name); a=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.concatenate([C,np.ones((len(C),1))],1).astype(np.float32).ravel()); o.data.materials.append(MT); me=o.data; bpy.data.objects.remove(o); return me
 for k,L in SC.items():
-  if k in('tuft','clod0','clod1','litter','hare'): continue
+  if k in('tuft','clod0','clod1','litter','hare','skirt'): continue
   me=insts(k,N[k+'_1'] if k.startswith('spruce') else N[k])
   for x,y,z,a,s,c in L: o=bpy.data.objects.new(k,me); o.location=(x,-z,y); o.rotation_euler=(0,0,a); o.scale=(s,s,s); sc.collection.objects.link(o)
 say('摆好了',len(sc.objects))
@@ -83,7 +83,7 @@ for k in list(S)+list(HOMES):
   o=OB[k]; me=o.data; m=len(me.vertices); a=np.zeros(m*3); me.vertices.foreach_get('co',a); a=a.reshape(-1,3); f=np.zeros(len(me.polygons)*3,int); me.polygons.foreach_get('vertices',f); AP.append(np.stack([a[:,0],a[:,2],-a[:,1]],1)); AF.append(f.reshape(-1,3)+n); n+=m
 AP.append(P);AF.append(F+n);n+=len(P)
 for k,L in SC.items():
-  if k in('tuft','clod0','clod1','litter','hare'): continue
+  if k in('tuft','clod0','clod1','litter','hare','skirt'): continue
   p,_,_,_,_,_,f=(N[k+'_1'] if k.startswith('spruce') else N[k]).arrays()
   for x,y,z,a,s,c in L: AP.append(p@rotm(0,a,0).T*s+V(x,y,z)); AF.append(f+n); n+=len(p)
 AP=np.concatenate(AP); AF=np.concatenate(AF); say('太阳用的面',len(AF)); BV=BVHTree.FromPolygons(AP.tolist(),AF.tolist()); say('树建好')

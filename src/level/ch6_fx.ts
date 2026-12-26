@@ -26,7 +26,10 @@ const PN = 220;
 /** 画一只靴子印（前掌、后跟、中间收窄），软边；画在白底上，用“正片叠底”贴到雪面 */
 export function bootTex(c: CanvasRenderingContext2D, x: number, y: number, k: number, flip = 1) {
   const sole = (dx: number, dy: number) => { const X = (v: number) => x + flip * v * k + dx, Y = (v: number) => y + v * k + dy; c.beginPath(); c.moveTo(X(-2), Y(-45)); c.bezierCurveTo(X(12), Y(-46), X(17), Y(-26), X(14), Y(-12)); c.bezierCurveTo(X(11), Y(0), X(8), Y(8), X(10), Y(22)); c.bezierCurveTo(X(12), Y(36), X(5), Y(42), X(-1), Y(42)); c.bezierCurveTo(X(-10), Y(42), X(-12), Y(34), X(-10), Y(22)); c.bezierCurveTo(X(-8), Y(8), X(-13), Y(-2), X(-14), Y(-16)); c.bezierCurveTo(X(-15), Y(-34), X(-10), Y(-45), X(-2), Y(-45)); c.fill(); };
-  c.save(); c.shadowColor = '#a9c2e2'; c.shadowBlur = 7 * k; c.fillStyle = '#b7cce8'; sole(0, 0); c.restore(); c.save(); c.shadowColor = '#8fadd6'; c.shadowBlur = 5 * k; c.fillStyle = '#9fbade'; c.globalAlpha = 0.55; sole(-2.2 * k, 1.5 * k); c.restore(); c.save(); c.shadowColor = '#dfeaf7'; c.shadowBlur = 5 * k; c.fillStyle = '#d3e1f2'; c.globalAlpha = 0.8; c.beginPath(); c.ellipse(x + flip * 1.5 * k + 5 * k, y - 23 * k, 6 * k, 16 * k, 0.1, 0, 7); c.fill(); c.restore();
+  /* 一整只鞋底：迎光的一侧深，另一侧亮，中间平 */
+  c.save(); c.shadowColor = '#b9cde8'; c.shadowBlur = 6 * k; c.fillStyle = '#a9c3e4'; sole(0, 0); c.restore();
+  c.save(); c.globalCompositeOperation = 'source-atop'; const g = c.createLinearGradient(x - 15 * k, y - 10 * k, x + 15 * k, y + 10 * k); g.addColorStop(0, '#7f9fcd'); g.addColorStop(0.30, '#9ab6dc'); g.addColorStop(0.72, '#b4cbe8'); g.addColorStop(1, '#d6e4f5'); c.fillStyle = g; sole(0, 0); c.restore();
+  c.save(); c.strokeStyle = 'rgba(120,150,195,.38)'; c.lineWidth = 2.2 * k; for (let i = -3; i <= 5; i++) { if (i === 1 || i === 2) continue; const yy = y + (i * 8 - 12) * k, w = (i > 2 ? 7 : 9.5) * k; c.beginPath(); c.moveTo(x - w + flip * k, yy); c.quadraticCurveTo(x + flip * k, yy - 3 * k, x + w + flip * k, yy); c.stroke(); } c.restore();
 }
 export class Prints {
   private o: THREE.InstancedMesh; private i = 0; private last = new Map<CharId, { p: THREE.Vector3; s: number }>(); private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); count = 0;

@@ -27,7 +27,7 @@ R=np.concatenate(ROAD); dd,ii=cKDTree(R[:,[0,2]]).query(np.stack([X.ravel(),Z.ra
 D=np.array(D); Y=np.array(Y); d=D.min(0); W=1/(D**2.6+.02); W=np.where(D<=1e-6,1e9,W); yb=(W*Y).sum(0)/W.sum(0); yb=np.where(d<=1e-6,Y[D.argmin(0),np.arange(X.shape[0])[:,None],np.arange(X.shape[1])[None]],yb)
 # ---- 外面的雪坡 ----
 n1=fbm(26,1,5); n2=fbm(9,2,4); n3=fbm(3.2,3,3); rg=fbm(34,4,5,.48,True,7.); wind=fbm(5.5,5,3,.5,False,1.2,1.,2.7)
-dw=np.maximum(0,d+(.75*fbm(4.2,61,2)+.45*fbm(9,62,2))*ss(0,.9,d)); berm=ss(0,.95,dw)*(.42+.20*n2+.10*n3)*(1-.55*ss(1.6,3.4,dw)); road=ss(.6,2.2,D[-1])         # 路边一道圆圆的雪棱
+sw_=np.clip(1.45+1.15*fbm(5.5,61,2)+.45*fbm(2.1,62,2),.62,3.4); dw=np.maximum(0,d/sw_); berm=ss(0,.95,dw)*(.42+.20*n2+.10*n3)*np.clip(.80+.75*fbm(6.5,63,2),.22,1.35)*(1-.55*ss(1.6,3.4,dw)); road=ss(.6,2.2,D[-1])         # 路边一道圆圆的雪棱
 rise=np.maximum(0,dw-3.1); hill=9.5*(1-np.exp(-rise*.052))*(1+.38*n1)+ss(4,26,d)*(3.0*rg+1.1*n2)+ss(3,9,d)*.34*wind+ss(16,60,d)*7*np.maximum(rg,0)**1.5
 H=yb+berm+hill
 # 大石门两边的山肩：把云桥夹成一道山口
@@ -55,13 +55,14 @@ court=ss(.02,.0,rect(RECTS['court'])); H=np.where(court>.5,Y1-.10,H); yard=rect(
 for q in STEPS: H=np.where((X>q[0]-.02)&(X<q[1]+.02)&(Z>q[2]-.02)&(Z<q[3]+.02),-.08,H)
 # 大圆坑：雪地真的陷下去（模型在上面盖一层坑壁）
 PIT=[(-13,34.5),(-10.7,31.5),(-8.3,28.5),(-5.75,26.05),(-4.,23.),(-2.,20.5),(0,18.)]
-for a_,c_ in PIT: q_=np.hypot(X-a_,Z-c_)*(1+.05*n3); H=H-.42*ss(1.12,.80,q_)*(H>-.12)
+for a_,c_ in PIT: q_=np.hypot(X-a_,Z-c_)*(1+.05*n3); H=H-.42*ss(1.30,1.02,q_)*(H>-.12)
 ex=ss(60,73,X+4*n2)+ss(-81,-93,X+4*n2)+ss(-137,-149,Z+3*n2); ex=np.clip(ex,0,1); H=H*(1-ex)+(-17+3*n3)*ex+ex*(1-ex)*3.*fbm(4,44,4)
 # 云桥：桥头前后，地面藏到桥板底下
 br=(np.abs(X)<2.75)&(Z>-57)&(Z<-25); H=np.where(br,np.minimum(H,Y2-.55),H)
 rail=ss(.34,.16,np.abs(dr-.62))*ss(2.2,1.2,dr); H=H-.05*rail*ss(.4,0,D[-1])                       # 雪橇道上两道浅槽
 # ---- 岩石露出来的地方 ----
 gx,gz=np.gradient(gaussian_filter(H,1.2),ST)[::-1]; sl=np.hypot(gx,gz); rock=ss(1.12,1.62,sl+.30*n3+.16*fbm(1.3,42,3))*ss(.3,1.2,d+99*(go>0)); rock=np.maximum(rock,ss(.9,1.4,sl)*(go>.02)); ground=np.zeros_like(H)
+for a_,c_ in PIT: rock=rock*ss(1.5,2.2,np.hypot(X-a_,Z-c_))
 # ---- 网格：先建全分辨率，再在 Blender 里减面 ----
 k=2; h=gaussian_filter(H,.6)[::k,::k]; h=np.where(d[::k,::k]<.7,H[::k,::k],h); Xk,Zk=X[::k,::k],Z[::k,::k]; a,b=h.shape; P=np.stack([Xk,h,Zk],-1).reshape(-1,3); i=np.arange(a*b).reshape(a,b); q=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4)
 bpy=bl_reset(); o=bl_from(P,q); vg=o.vertex_groups.new(name='w'); wt=np.clip(ss(46,5,d[::k,::k])*.75+.25,0,1).ravel()
