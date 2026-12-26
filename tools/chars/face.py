@@ -1,4 +1,5 @@
 """修脸：从正面把原来的脸「拓」下来，做成一片干净的脸面片（形状照旧、去掉坑洼），贴图单独一张 1024，重画眼睛、眉毛、嘴；眼皮单独一片，带眨眼形态。"""
+import os
 import numpy as np, cv2, cairocffi as ca, fast_simplification as fs
 from old import *; from kit import cat, unit, ss, normals, fixw
 from head import hx, mixc, arr, surf, samp
@@ -7,10 +8,10 @@ PPM=4000; SZ=1024; WM=SZ/PPM
 FACE=dict(
  tangtuan=dict(y0=1.146,ylo=-.0035,eL=(5.15,1.2825,2.50,20.,18.5),eR=(-5.25,1.2825,2.55,20.,18.5),iL=(4.55,1.2800,1.78),iR=(-4.55,1.2800,1.78),own=True,nos=(1.2,1.2400),mouth='smile',m=[(-5.0,1.2265),(-2.6,1.2165),(0,1.2140),(2.6,1.2160),(4.9,1.2260)],lash=0,iris='6a3d1e'),
  hanhan=dict(up=.845,y0=1.120,eL=(5.8,1.2450,2.80,25.,23.5),eR=(-5.4,1.2450,2.80,25.,23.5),iL=(5.25,1.2430,1.98),iR=(-4.85,1.2430,1.98),bL=[(3.1,1.2890),(5.6,1.2985),(9.1,1.2840)],bR=[(-2.9,1.2890),(-5.4,1.2985),(-8.9,1.2840)],bw=5.0,bc='44281a',nos=(.9,1.2020),mouth='smile',m=[(-3.6,1.1870),(-1.9,1.1812),(.1,1.1795),(2.1,1.1812),(3.9,1.1870)],lash=3,iris='6b3b1c'),
- jiaxun=dict(y0=1.018,eL=(5.9,1.1260,2.75,20.5,20.),eR=(-6.0,1.1260,2.80,20.5,20.),iL=(5.15,1.1235,1.88),iR=(-5.25,1.1235,1.88),nos=(.9,1.0850),mouth='open',mx=(-3.7,3.75),my=(1.0705,1.0648,1.0405),lash=1,iris='5c3018',bang=1.182),
+ jiaxun=dict(y0=1.018,eL=(5.9,1.1260,2.75,20.5,20.),eR=(-6.0,1.1260,2.80,20.5,20.),iL=(5.15,1.1235,1.88),iR=(-5.25,1.1235,1.88),nos=(.9,1.0850),mouth='open',shut=[(-3.3,1.0645),(-1.8,1.0555),(0,1.0528),(1.85,1.0557),(3.4,1.0655)],mx=(-3.7,3.75),my=(1.0705,1.0648,1.0405),lash=1,iris='5c3018',bang=1.182),
  paipai=dict(up=.845,y0=.950,eL=(6.0,1.0820,2.90,24.5,24.),eR=(-6.0,1.0820,2.90,24.5,24.),iL=(5.3,1.0795,2.12),iR=(-5.35,1.0795,2.12),bL=[(2.7,1.1405),(5.4,1.1475),(8.7,1.1340)],bR=[(-2.7,1.1405),(-5.4,1.1475),(-8.7,1.1340)],bw=4.8,bc='53301f',nos=(.85,1.0430),mouth='smile',m=[(-3.6,1.0245),(-1.9,1.0205),(0,1.0192),(1.9,1.0205),(3.6,1.0250)],lash=3,iris='70431f'),
  beibei=dict(up=.845,y0=.920,eL=(5.95,1.0275,2.72,23.,22.),eR=(-5.8,1.0275,2.78,23.,22.),iL=(5.35,1.0260,1.92),iR=(-5.15,1.0260,1.92),nos=(.7,.9925),mouth='smile',m=[(-2.7,.9745),(-1.3,.9705),(.2,.9692),(1.7,.9705),(3.1,.9750)],lash=3,iris='4f2d1c',bang=1.062),
- youyou=dict(up=.845,y0=.868,eL=(5.65,.9825,2.62,24.,23.),eR=(-5.35,.9825,2.65,24.,23.),iL=(5.05,.9795,1.98),iR=(-4.80,.9795,1.98),bL=[(3.3,1.0330),(5.4,1.0415),(8.6,1.0265)],bR=[(-3.1,1.0330),(-5.2,1.0415),(-8.3,1.0265)],bw=4.8,bc='4a2c1c',nos=(.85,.9480),mouth='open',mx=(-3.75,3.85),my=(.9310,.9255,.8995),lash=3,iris='6a3a1a'),
+ youyou=dict(up=.845,y0=.868,eL=(5.65,.9825,2.62,24.,23.),eR=(-5.35,.9825,2.65,24.,23.),iL=(5.05,.9795,1.98),iR=(-4.80,.9795,1.98),bL=[(3.3,1.0330),(5.4,1.0415),(8.6,1.0265)],bR=[(-3.1,1.0330),(-5.2,1.0415),(-8.3,1.0265)],bw=4.8,bc='4a2c1c',nos=(.85,.9480),mouth='open',shut=[(-3.05,.9245),(-1.65,.9155),(.05,.9126),(1.75,.9156),(3.15,.9250)],mx=(-3.75,3.85),my=(.9310,.9255,.8995),lash=3,iris='6a3a1a'),
  oudi=dict(up=.845,y0=.868,eL=(5.15,.9815,2.52,22.5,21.5),eR=(-5.15,.9815,2.62,22.5,21.5),iL=(4.50,.9790,1.80),iR=(-4.65,.9790,1.80),bL=[(2.2,1.0265),(5.2,1.0345),(8.2,1.0195)],bR=[(-2.2,1.0265),(-5.2,1.0345),(-8.2,1.0195)],bw=5.8,bc='43291b',nos=(.9,.9435),mouth='open',mx=(-3.75,3.75),my=(.9290,.9240,.9010),lash=1,iris='6b3c1c'),
  jiashuo=dict(up=.845,y0=.698,eL=(5.45,.8255,2.88,25.5,25.),eR=(-5.90,.8255,2.75,25.5,25.),iL=(4.85,.8225,2.08),iR=(-5.45,.8225,2.08),bL=[(3.0,.8880),(5.3,.8905),(8.9,.8650)],bR=[(-3.6,.8880),(-6.0,.8905),(-9.5,.8650)],bw=4.4,bc='4a2f20',nos=(.95,.7925),mouth='open',mx=(-4.15,3.85),my=(.7680,.7625,.7385),lash=1,iris='6a3a1b'))
 def luma(c): return c@np.array([.3,.59,.11])
@@ -28,6 +29,7 @@ def fill(v,m,ss_=(16,40,100,260)):
     for s in ss_:
         b,w=mblur(v,m,s); u=(~done)&(w>1e-3); out[u]=b[u]; done|=u
     return out
+for _k in (os.environ.get('OPEN') or '').split(','): FACE.get(_k,{}).pop('shut',None) # shut：原来张着的嘴画成闭嘴微笑；OPEN=jiaxun 可以出回张嘴版
 class Face:
     def __init__(s,o):
         s.o=o; s.c=c=FACE[o.id]; s.cx=float(np.median(o.P[:,0][(o.P[:,1]>c['y0'])&(o.P[:,1]<c['y0']+.1)]))*0+.003; s.x0=s.cx-WM/2; s.y1=c['y0']+WM-.012; s.y0=s.y1-WM
@@ -49,10 +51,10 @@ class Face:
         # 多项式曲面稳健拟合，剔掉飘在前面的头发
         xn,yn=(s.X-s.cx)/.11,(s.Y-(s.y0+.12))/.11; B=np.stack([xn**i*yn**j for i in range(7) for j in range(7-i)],-1); m=ok&(isskin(C))&(N[...,2]>.35); q=m.copy(); sub=np.zeros_like(m); sub[::6,::6]=1
         for it in range(8): u=q&sub; w,*_=np.linalg.lstsq(np.vstack([B[u],np.eye(B.shape[-1])*.35]),np.r_[Z0[u],np.zeros(B.shape[-1])],rcond=None); r=Z0-B@w; q=m&(r<max(.0035,.012-.002*it))&(r>-.010)
-        poly=B@w; nose=(np.abs(s.X-s.cx)<.024)&(np.abs(s.Y-c['nos'][1]-.006)<.026); eye=(s.ell(c['eL'],1.12)<1)|(s.ell(c['eR'],1.12)<1); good=ok&((np.abs(r)<.0055)|((nose|eye)&(np.abs(r)<.026))); mo=s.mouthmask(.004); mbt=c['my'][2] if 'my' in c else c['m'][2][1]; good|=ok&isskin(C)&(s.Y<mbt-.004)&(np.abs(r)<.06)&(N[...,2]>.05); good&=~mo; en=np.minimum(s.ell(c['eL'],1.),s.ell(c['eR'],1.)); good&=~((en>.98)&(en<1.50)&(s.Y>min(c['eL'][1],c['eR'][1])-.012))
+        poly=B@w; nose=(np.abs(s.X-s.cx)<.024)&(np.abs(s.Y-c['nos'][1]-.006)<.026); eye=(s.ell(c['eL'],1.12)<1)|(s.ell(c['eR'],1.12)<1); good=ok&((np.abs(r)<.0055)|((nose|eye)&(np.abs(r)<.026))); mo=s.mouthmask(.014 if 'shut' in c else .004); mbt=c['my'][2] if 'my' in c else c['m'][2][1]; good|=ok&isskin(C)&(s.Y<mbt-.004)&(np.abs(r)<.06)&(N[...,2]>.05); good&=~mo; en=np.minimum(s.ell(c['eL'],1.),s.ell(c['eR'],1.)); good&=~((en>.98)&(en<1.50)&(s.Y>min(c['eL'][1],c['eR'][1])-.012))
         R=fill(r.astype(np.float32),good,(8,20,60)); R1=cv2.GaussianBlur(R,(0,0),5.); R2=GB(R,17.); nw=GB(nose,9.); R=R1*nw+R2*(1-nw); e=np.clip(1.25-np.minimum(s.ell(c['eL'],1.),s.ell(c['eR'],1.)),0,.5)*2; e=cv2.GaussianBlur(e.astype(np.float32),(0,0),6); R=R*(1-e)+R2*e; mm=GB(mo,14); R=R*(1-mm)+GB(R,20)*mm
-        by=max([q[1] for k in('bL','bR') if k in c for q in c[k]]+[c['eL'][1]+c['eL'][3]*.001+.010]); fw=ss(by-.004,by+.010,s.Y).astype(np.float32); R3=GB(fill(r.astype(np.float32),good&(np.abs(r)<.0045),(30,60,140)),34.); R=R*(1-fw)+R3*fw; mb_=(c['my'][2] if 'my' in c else c['m'][2][1])-.005; lw=ss(mb_+.002,mb_-.006,s.Y).astype(np.float32); okc=ok&isskin(C)&(N[...,2]>.05); R4=cv2.GaussianBlur(fill(r.astype(np.float32),okc,(8,20,60)),(0,0),6.); lw*=cv2.GaussianBlur(cv2.dilate(okc.astype(np.uint8),np.ones((9,9))).astype(np.float32),(0,0),6.); R=R*(1-lw)+R4*lw; s.Zpoly=poly; s.Zs=(poly+R).astype(np.float32); s.ok=ok
-        if c['mouth'] in('open','grin'): d=cv2.GaussianBlur(s.mouthmask(-.0008).astype(np.float32),(0,0),4.5); s.Zs-=d*(.0045 if c['mouth']=='open' else .0022)
+        by=max([q[1] for k in('bL','bR') if k in c for q in c[k]]+[c['eL'][1]+c['eL'][3]*.001+.010]); fw=ss(by-.004,by+.010,s.Y).astype(np.float32); R3=GB(fill(r.astype(np.float32),good&(np.abs(r)<.0045),(30,60,140)),34.); R=R*(1-fw)+R3*fw; mb_=(c['my'][2] if 'my' in c else c['m'][2][1])-(.018 if 'shut' in c else .005); lw=ss(mb_+.002,mb_-.006,s.Y).astype(np.float32); okc=ok&isskin(C)&(N[...,2]>.05); R4=cv2.GaussianBlur(fill(r.astype(np.float32),okc,(8,20,60)),(0,0),6.); lw*=cv2.GaussianBlur(cv2.dilate(okc.astype(np.uint8),np.ones((9,9))).astype(np.float32),(0,0),6.); R=R*(1-lw)+R4*lw; s.Zpoly=poly; s.Zs=(poly+R).astype(np.float32); s.ok=ok
+        if c['mouth'] in('open','grin') and 'shut' not in c: d=cv2.GaussianBlur(s.mouthmask(-.0008).astype(np.float32),(0,0),4.5); s.Zs-=d*(.0045 if c['mouth']=='open' else .0022)
         # 面片范围
         g=isskin(C)&ok&(N[...,2]>np.where(s.Y<(c['my'][2] if 'my' in c else c['m'][2][1]),.10,.26))&((np.abs(r)<.011)|(s.Y<(c['my'][2] if 'my' in c else c['m'][2][1])-.001)); g|=(s.ell(c['eL'],1.46)<1)|(s.ell(c['eR'],1.46)<1)|mo|nose|(s.mouthmask(.009)); g=g.astype(np.uint8); K=lambda n:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(n,n)); g=cv2.morphologyEx(g,cv2.MORPH_CLOSE,K(61)); g=cv2.morphologyEx(g,cv2.MORPH_OPEN,K(41)); n_,lab=cv2.connectedComponents(g); g=(lab==lab[int(s.px(0,c['nos'][1])[1]),SZ//2]); inv=(~g).astype(np.uint8); n_,lab=cv2.connectedComponents(inv); g|=(lab!=lab[0,0])&(lab!=lab[0,-1])&(lab!=lab[-1,0])&(lab!=lab[-1,SZ//2])&(inv>0); g=cv2.morphologyEx(g.astype(np.uint8),cv2.MORPH_CLOSE,K(91))>0; g&=~(s.Y>c.get('bang',9)-.004)
         near_=cv2.dilate((ok&((np.abs(r)<.014)|((s.Y<mbt-.004)&okc))).astype(np.uint8),K(15))>0; g&=near_|(s.Y>c['nos'][1]-.004)|(s.ell(c['eL'],1.32)<1)|(s.ell(c['eR'],1.32)<1)|mo|nose
@@ -70,7 +72,7 @@ class Face:
         if c['mouth']=='smile': P=np.array(c['m'])*[.01,1]; q=cat(np.c_[P,P[:,:1]*0],40)[:,:2]; x,y=s.px(q[:,0],q[:,1]); cv2.polylines(im,[np.c_[x,y].round().astype(np.int32)],False,1,max(1,int((g+.0015)*2*PPM))); return im>0
         q=s.mpoly(g); x,y=s.px(q[:,0],q[:,1]); cv2.fillPoly(im,[np.c_[x,y].round().astype(np.int32)],1); return im>0
     def color(s):
-        o,c=s.o,s.c; C=s.C; feat=(s.ell(c['eL'],1.,.0065)<1)|(s.ell(c['eR'],1.,.0065)<1)|s.mouthmask(.0045)|(np.hypot((np.abs(s.X-s.cx)-c['nos'][0]*.01)/.0045,(s.Y-c['nos'][1])/.0035)<1)
+        o,c=s.o,s.c; C=s.C; feat=(s.ell(c['eL'],1.,.0065)<1)|(s.ell(c['eR'],1.,.0065)<1)|s.mouthmask(.011 if 'shut' in c else .0045)|(np.hypot((np.abs(s.X-s.cx)-c['nos'][0]*.01)/.0045,(s.Y-c['nos'][1])/.0035)<1)
         for b in('bL','bR'):
             if b in c: im=np.zeros((SZ,SZ),np.uint8); P=np.array(c[b])*[.01,1]; q=cat(np.c_[P,P[:,:1]*0],24)[:,:2]; x,y=s.px(q[:,0],q[:,1]); cv2.polylines(im,[np.c_[x,y].round().astype(np.int32)],False,1,int(c['bw']*.001*2.9*PPM)); feat|=im>0
         good=isskin(C)&s.ok&~feat; b0,w=mblur(C,good,30.); base=fill(C,good,(40,90,200,400)); dv=np.abs(C-base).max(-1); good&=dv<.075; good=cv2.erode(good.astype(np.uint8),np.ones((5,5)))>0
@@ -81,7 +83,7 @@ class Face:
         x,y=s.px(s.cx,c['nos'][1]); g=np.clip(im,0,1)
         K=4 if False else 1; sf,cx=surf(SZ,SZ); cx.scale(PPM,-PPM); cx.translate(-s.x0,-s.y1); s.draw(cx); a=arr(sf); im=g*(1-a[...,3:])+a[...,:3]*a[...,3:]; s.img=np.clip(im,0,1); s.plain=1-cv2.dilate((a[...,3]>.02).astype(np.uint8),np.ones((9,9)))
         for e in('eL','eR'): v=s.ell(c[e],1.); rough=np.where(v<.99,.55,rough)
-        if c['mouth']!='smile': rough=np.where(s.mouthmask(-.0005),.66,rough)
+        if c['mouth']!='smile' and 'shut' not in c: rough=np.where(s.mouthmask(-.0005),.66,rough)
         s.rough=cv2.GaussianBlur(rough,(0,0),1.5)
         # 眼皮用的颜色条：放在贴图左下、右下角的空地
         for k,x0 in((0,8),(1,SZ-72)):
@@ -92,7 +94,7 @@ class Face:
         for sd,e,i,b in((1,F['eL'],F['iL'],F.get('bL')),(-1,F['eR'],F['iR'],F.get('bR'))): (s.eye_own(c,sd,e) if F.get('own') else s.eye(c,sd,e,i)); b and s.brow(c,sd,b)
         for sg in(-1,1):
             x,y=s.cx+sg*F['nos'][0]*.01,F['nos'][1]; c.save(); c.translate(x,y); c.rotate(sg*.35); c.scale(.0032,.0020); g=ca.RadialGradient(0,0,0,0,0,1); g.add_color_stop_rgba(0,.55,.22,.18,.80); g.add_color_stop_rgba(.55,.62,.28,.22,.55); g.add_color_stop_rgba(1,.7,.35,.3,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
-        s.smile(c) if F['mouth']=='smile' else s.openm(c)
+        s.smile(c) if F['mouth']=='smile' or 'shut' in F else s.openm(c)
     @staticmethod
     def poly(c,P): c.new_path(); c.move_to(*P[0]); [c.line_to(*p) for p in P[1:]]; c.close_path()
     def outline(s,e,sd,k=1.,n=72):
@@ -140,7 +142,7 @@ class Face:
         for _ in range(70):
             j=rg.integers(0,26); u=rg.uniform(-.95,.95); p=q[j]+nr[j]*w[j]*u; d=unit(tn[j]+nr[j]*(.55-.5*t[j])*(1 if u>-.3 else .3)); ln=rg.uniform(.0035,.0065); c.new_path(); c.move_to(*p); c.line_to(*(p+d*ln)); c.set_line_width(.0008); k=rg.uniform(.70,1.35); c.set_source_rgba(*np.clip(col*k,0,1),.55); c.stroke()
     def smile(s,c):
-        P=np.array(s.c['m'])*[.01,1]; q=cat(np.c_[P,P[:,:1]*0],44)[:,:2]
+        P=np.array(s.c.get('shut') or s.c['m'])*[.01,1]; q=cat(np.c_[P,P[:,:1]*0],44)[:,:2]
         if s.c.get('own'): # 原来的嘴线很淡，嘴角收细
             t=np.linspace(-1,1,44); w=.00105*(1-np.abs(t)**3*.75); nr=np.array([0,1.]); s.poly(c,np.vstack([q-nr*w[:,None],(q+nr*w[:,None]*.6)[::-1]])); c.set_source_rgba(.60,.33,.27,.80); c.fill(); return
         m,h=(q[0,0]+q[-1,0])/2,(q[-1,0]-q[0,0])/2; low=q[:,1].min(); c.save(); c.translate(m,low-.0042); c.scale(h*.56,.0058); g=ca.RadialGradient(0,0,0,0,0,1); al_=.80 if s.c['lash']==3 else .50; g.add_color_stop_rgba(0,.90,.42,.38,al_); g.add_color_stop_rgba(.5,.90,.43,.39,al_*.6); g.add_color_stop_rgba(1,.90,.45,.40,0); c.set_source(g); c.arc(0,0,1,0,7); c.fill(); c.restore()
