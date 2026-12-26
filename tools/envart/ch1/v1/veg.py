@@ -44,7 +44,7 @@ def crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35,h
       if skip: continue
       def cf(P,bc=bc,br=br,rnd=rnd):
         dep=np.clip(np.linalg.norm((P-cen)/[R,R*.85,R],axis=1),0,1.1); hh=np.clip((P[:,1]-H0)/(H1-H0),0,1); loc=np.clip(np.linalg.norm(P-bc,axis=1)/br,0,1.2)
-        ao=np.clip(.25+.31*dep**1.5+.30*hh+.16*(loc-.5),.22,1); return np.stack([ao,np.full(len(P),wind)*(.5+.5*hh),np.full(len(P),rnd),np.full(len(P),lf)],1)
+        ao=np.clip(.25+.31*dep**1.5+.30*hh+.26*(loc-.55),.20,1); return np.stack([ao,np.full(len(P),wind)*(.5+.5*hh),np.full(len(P),rnd),np.full(len(P),lf)],1)
       card(b,p,n,[0,1,.01],s,s,uv,nf,cf,bend*s)
 BARK=CELL(3,2,.5,1); WB=CELL(3.5,2,.5,1); OA=[CELL(0,0),CELL(1,0)]; BI=[CELL(2,0)]; PN=CELL(3,0,1,1); WI=CELL(0,1,1,2); BU=[CELL(1,1)]; FE=CELL(2,1); FB=[CELL(3,1),CELL(3,1),CELL(1,1)]; LILY=CELL(2,2); LOT=CELL(1,2)
 sw=lambda k:((1536+(k%16)*32+16)/2048,(2048-16-32*(k//16))/2048)
