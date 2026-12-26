@@ -1,0 +1,11 @@
+// 读出原模型的骨架（绑定姿势、米、Y 向上、Z 朝前），新模型就按这套骨架做，动作原样能用。用法：node tools/chars/skel.mjs 输出目录
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder } from 'meshoptimizer'; import * as T from 'three'; import fs from 'node:fs';
+await MeshoptDecoder.ready; const O = process.argv[2]; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+export const F = { tangtuan: 'tangtuan_i1', hanhan: 'hanhan_i1', paipai: 'paipai_t2', youyou: 'youyou_c12', beibei: 'beibei_c13', oudi: 'oudi_d1', jiaxun: 'jiaxun_d1', jiashuo: 'jiashuo_d1' };
+for (const [k, f] of Object.entries(F)) {
+  const d = await io.read(new URL('../../site/models/' + f + '.wasm', import.meta.url).pathname), n = d.getRoot().listNodes().find((n) => n.getSkin()), s = n.getSkin(), ib = s.getInverseBindMatrices(), J = s.listJoints();
+  const M = J.map((j, i) => new T.Matrix4().fromArray(j.getWorldMatrix()).multiply(new T.Matrix4().fromArray(ib.getElement(i, [])))), m0 = M[0]; let dev = 0; for (const m of M) dev = Math.max(dev, ...m.elements.map((v, i) => Math.abs(v - m0.elements[i])));
+  const j = {}; J.forEach((q, i) => { const w = m0.clone().multiply(new T.Matrix4().fromArray(ib.getElement(i, [])).invert()); j[q.getName()] = [w.elements[12], w.elements[13], w.elements[14]].map((v) => +v.toFixed(5)); });
+  const P = [], I = []; for (const p of n.getMesh().listPrimitives()) { const a = p.getAttribute('POSITION'), b = P.length / 3; for (let i = 0; i < a.getCount(); i++) { const v = new T.Vector3().fromArray(a.getElement(i, [])).applyMatrix4(m0); P.push(+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)); } const ix = p.getIndices(); for (let i = 0; i < ix.getCount(); i++) I.push(b + ix.getScalar(i)); }
+  fs.writeFileSync(`${O}/${k}.json`, JSON.stringify({ j, M: m0.elements, names: J.map((q) => q.getName()), P, I })); console.log(k, 'dev', dev.toFixed(4), ['Hips', 'Spine2', 'Neck', 'Head', 'HeadTop_End', 'LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandMiddle1', 'LeftHandMiddle4', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase'].map((q) => q + ' ' + j[q].map((v) => v.toFixed(3))).join(' | '), 'RArm', j.RightArm);
+}
