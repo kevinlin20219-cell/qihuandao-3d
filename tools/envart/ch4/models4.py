@@ -56,7 +56,7 @@ def garl(seed,L=3.9,sag=.55):
   """挂在两根柱子之间的一条花藤：沿 x，原点在正中的挂点高度"""
   r=rg(seed); b=B(); f=lambda t:V((t-.5)*L,-sag*4*t*(1-t),0); u,v=sw(14); tube(b,[f(t) for t in np.linspace(0,1,6)],np.full(6,.022),3,(u,v,u,v))
   for k in range(15): t=(k+.5)/15; a=r.uniform(-1,1); n_=nz(V(r.normal(0,.3),.35+.4*a,1 if k%2 else -1)); card(b,f(t)+n_*.05,n_,[r.normal(0,.4),1,0],r.uniform(.26,.44),r.uniform(.26,.44),FB[0] if k%5==1 else IVY,nz(n_+V(0,.7,0)),[.92,.12,r.random(),1],.05)
-  for k in range(9): t=(k+.6)/9.4; strand(b,f(t),(1,0,0),r.uniform(.35,1.2),int(r.integers(8)),r.random(),.05,1.3)
+  for k in range(9): t=(k+.6)/9.4; strand(b,f(t),(1,0,0),.12+.16*(r.uniform(.35,1.2)-.35),int(r.integers(8)),r.random(),.05,1.3)
   return b
 def monF(seed):
   """远处的龟背竹：六片平叶"""
@@ -168,13 +168,13 @@ def litter(seed):
   """地上的落叶：一片片真叶子的形状（尖头、中脉、边上翘），颜色是枯褐、赭黄，偶尔一片还绿着"""
   r=rg(seed); b=B()
   for k in range(9):
-    a=r.random()*6.28; q=.9*np.sqrt(r.random()) if k%3 else .25*r.random(); L=r.uniform(.13,.24); w=L*r.uniform(.24,.36); c=V(np.cos(a)*q,.012+.02*r.random(),np.sin(a)*q); e=dirv(r.random()*6.28); sd=V(-e[2],0,e[0]); bend=r.uniform(-.25,.25); cu=r.uniform(.10,.34); s0,s1=[(BRASSD,CLOTH),(BRICK,TERRA),(CLOTH,CLOTHL),(BRASSD,ORG),(SOIL,BRASSD),(MOSS,LEAFM)][int(r.choice(6,p=[.26,.20,.22,.12,.14,.06]))]; f=lambda t:c+e*L*(t-.5)+sd*bend*L*t*t
+    a=r.random()*6.28; q=.9*np.sqrt(r.random()) if k%3 else .25*r.random(); L=r.uniform(.13,.24)*.70; w=L*r.uniform(.24,.36); c=V(np.cos(a)*q,.012+.02*r.random(),np.sin(a)*q); e=dirv(r.random()*6.28); sd=V(-e[2],0,e[0]); bend=r.uniform(-.25,.25); cu=r.uniform(.10,.34); s0,s1=[(BRASSD,CLOTH),(BRICK,TERRA),(CLOTH,CLOTHL),(BRASSD,ORG),(SOIL,BRASSD),(MOSS,LEAFM)][int(r.choice(6,p=[.26,.20,.22,.12,.14,.06]))]; f=lambda t:c+e*L*(t-.5)+sd*bend*L*t*t
     T=[0,.22,.48,.76,1.]; W_=[.02,.82,1.,.56,.0]
     for g in(-1,1):
       P=[];I=[]
       for t,ww in zip(T,W_): m=f(t); P+=[m,m+sd*g*w*ww+V(0,cu*w*ww+.25*cu*L*(t-.5)**2*4,0)]
       for n_ in range(4): I+=[[2*n_,2*n_+2,2*n_+1],[2*n_+1,2*n_+2,2*n_+3]] if g<0 else [[2*n_,2*n_+1,2*n_+2],[2*n_+1,2*n_+3,2*n_+2]]
-      P=np.array(P); b.add(P,nz(V(0,1,0)-sd*g*cu),np.tile(sw(s0 if g<0 else s1),(10,1)),np.tile([[.72,0,.5,0],[1.,0,.5,0]],(5,1)),I)
+      P=np.array(P); k_=.80 if g<0 else 1.; b.add(P,nz(V(0,1,0)-sd*g*cu*.6),np.tile(sw(s1),(10,1)),np.tile([[.74*k_,0,.5,0],[k_,0,.5,0]],(5,1)),I)
     b.add([f(0)-e*.35*L-sd*.004,f(0)-e*.35*L+sd*.004,f(.1)+sd*.005,f(.1)-sd*.005],(0,1,0),np.tile(sw(SOIL),(4,1)),[1,0,.5,0],[[0,1,2],[0,2,3]])
   return b
 def debris(seed):
@@ -393,6 +393,12 @@ def nursP():
   return b
 def bellk(): b=B(); lathe(b,[(.44,-.30),(.46,-.27),(.44,-.24)],20,BRASS); lathe(b,[(.03,.41),(.05,.44),(.075,.49),(.05,.545),(0,.555)],10,BRASS); return b
 def pot4(): b=B(); lathe(b,[(.115,0),(.12,.01),(.16,.17),(.185,.175),(.185,.235),(.155,.235),(.15,.20)],16,TERRA); disc(b,(0,.205,0),(0,1,0),.152,SOIL,14,.9); lathe(b,[(.1565,.10),(.158,.115)],16,WHITE); return b
+def lamp4():
+  """院子和小路上的灯杆：样子同公用的 lamp，灯顶换成暖棕色（从高处往下看不再是一顶黑帽子）"""
+  b=B(); log(b,[0,-.4,0],[0,2.15,0],.075,.055,8); log(b,[-.06,1.98,0],[.62,2.12,0],.04,.035,6); log(b,[0,1.6,0],[.36,2.04,0],.03,.03,5); rope(b,[.52,2.1,0],[.52,1.93,0],0,.01); lantern(b,[.52,1.72,0],1.25)
+  for i,(p,u) in enumerate(zip(b.p,b.u)):
+    p=np.asarray(p,float); u=np.array(u,float); m=(np.abs(u-np.array(sw(9))).max(1)<1e-6)&(p[:,1]>1.72+.115*1.25)&(p[:,1]<1.72+.26*1.25); u[m]=sw(2); b.u[i]=u
+  return b
 def cloth4():
   """遮光帘：一块旧的条纹帆布，铜环挂在两根钢丝上，中间微微兜着，两头垂着波浪边，破了两个口子"""
   b=B(); r=rg(9); nx,nz_=32,14; X=np.linspace(-2.5,2.5,nx+1); Z=np.linspace(-2.45,2.45,nz_+1)
@@ -414,7 +420,7 @@ def cloth4():
 def wire4():
   """遮光帘的滑轨：两根绷紧的钢索，两头吊到穹顶的肋上"""
   b=B()
-  for z in(-2.5,2.5): rod(b,(-7.6,.62,z),(3.6,.62,z),.022,STEELD,5); rope(b,(-7.6,.62,z),(-9.0,8.6,z*1.2),0,.018); rope(b,(3.6,.62,z),(4.6,7.6,z*1.2),0,.018); rope(b,(-2.0,.62,z),(-2.2,9.8,z*1.1),0,.014); [rod(b,(x-.05,.62,z),(x+.05,.62,z),.06,BRASS,8) for x in(-7.6,-2.0,3.6)]
+  for z in(-2.5,2.5): rod(b,(-7.6,.62,z),(3.6,.62,z),.030,STEELD,5); rope(b,(-7.6,.62,z),(-9.0,8.6,z*1.2),0,.025); rope(b,(3.6,.62,z),(4.6,7.6,z*1.2),0,.025); rope(b,(-2.0,.62,z),(-2.2,9.8,z*1.1),0,.022); [rod(b,(x-.05,.62,z),(x+.05,.62,z),.06,BRASS,8) for x in(-7.6,-2.0,3.6)]
   return b
 def shade4():
   """拉绳的滑轮架：铸铁圆柱、弯臂、卷草托"""
@@ -431,7 +437,7 @@ def leaf1(seed=0):
     for g in(-1,1):
       P=[]; [P.extend([c+e*L*(t-.5),c+e*L*(t-.5)+sd*g*w*ww+up*cu*w*ww]) for t,ww in zip((0,.25,.55,.8,1.),(.03,.85,1.,.55,0.))]; I=[]
       for n_ in range(4): I+=[[2*n_,2*n_+2,2*n_+1],[2*n_+1,2*n_+2,2*n_+3]]; I+=[[2*n_,2*n_+1,2*n_+2],[2*n_+1,2*n_+3,2*n_+2]]
-      b.add(np.array(P),nz(up-sd*g*cu),np.tile(sw(s0 if g<0 else s1),(10,1)),np.tile([[.66,.02,.5,0],[r.uniform(.8,1.),.02,.5,0]],(5,1)),I)
+      k_=.82 if g<0 else 1.; b.add(np.array(P),nz(up-sd*g*cu*.6),np.tile(sw(s1),(10,1)),np.tile([[.70*k_,.02,.5,0],[r.uniform(.8,1.)*k_,.02,.5,0]],(5,1)),I)
   return b
 def doorL(m=1):
   """正门的一扇（宽 1.5 高 2.75，轴在 x=0，往 +x 方向伸）：铁框、圆拱窗格、压花铁板；两根老藤沿着门框爬"""
@@ -681,4 +687,4 @@ if __name__=='__main__':
   ML.update(bridge4=bridge(),deck4=deck(),floor4=floor(),step4=step())
   ML.update(monst=monst(1),monst_b=monst(2,9,1.25,.95),banan=banan(3),banan_b=banan(4,1.9,8,1.9),palm=palm(5),palm_b=palm(6,4.2,15,2.3),tfern=tfern(7),tfern_b=tfern(8,1.1,13,1.5),hang=hang(1),hang_b=hang(2,9,2.4,.8),hang_c=hang(9,13,4.2,1.25),garl=garl(3),monF=monF(3),ivyw=ivyw(3),ivyw_b=ivyw(4,1.4,2.5,22),vcol=vcol(5),hibR=hibis(21,0),hibO=hibis(22,1),hibP=hibis(23,2),pebb=pebb4(),lily=lily_(1),lily_b=lily_(2),crot=crot(31),crot_b=crot(32,7),boug=boug(33),boug_b=boug(34,1.1,1.8,15),pitch=pitch(35),litter=litter(36),litter_b=litter(37),debris=debris(38),dvine=cutbox(dvine(),(12.6,18.6),(6.2,9.4),(-21.2,-15.0)),wvine=wvine(),straw4=straw4())
   for f in(potA,potB,potC,basket,citrus,bed4,bedT,bedP,rack4,pipe4,bhead,brush4,drain4,mark4,gap4,wheel4,vstU,vstD,dial4,need4,sock4,gauge4,tab1,tab2,drawer4,seed4,nurs4,cage4,cageP,nursP,bellk,pot4,cloth4,wire4,shade4,cactA,cactB,lant4,handle4,latch4,doorL,doorR,gateS,gateX,stone4,bpost4,btn4,bot4,botP,arm4,lid4,spout4,barrow4,can4,bench4,sacks4): ML[f.__name__]=f()
-  import tree4 as T4, tree4a as TA; ML['tread4']=grass4(77,7,.150,.034,.055,1); ML.update(cherry=TA.tree(11,'tier',uvs=CH,den=13.5),oak=TA.tree(1,'wide'),oak_b=TA.tree(2,'lean'),oak_c=TA.tree(6,'tall',den=13.),oakF=TA.tree(3,'wide',True),bushA=T4.bush4(41,BU),bushB=T4.bush4(42,FB+BU[:1])); ML.update(flW=flower4(1,0,.30,.125,6),flY=flower4(2,1,.26,.11,6),flP=flower4(3,2,.36,.11,6),flB=flower4(4,3,.24,.095,7),grass=grass4(1,13,.20,.032,.20,1),grassT=grass4(5,14,.52,.036,.075,2),grass_b=grass4(2,13,.235,.030,.23,1),mush=mush(1),pine=TA.pine2(1),pineF=TA.pine2(2,1),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); ML={k:(v.out() if hasattr(v,'out') else v) for k,v in ML.items()}; ML={k:(v if k in('oak','oak_b','oak_c','oakF','cherry','pine','pineF','bushA','bushB') else puffize(v)) for k,v in ML.items()}; from bl import ao; ao.apply(ML); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py
+  import tree4 as T4, tree4a as TA; ML['tread4']=grass4(77,7,.150,.034,.055,1); ML['lamp']=lamp4(); ML.update(cherry=TA.tree(11,'tier',uvs=CH,den=13.5),oak=TA.tree(1,'wide'),oak_b=TA.tree(2,'lean'),oak_c=TA.tree(6,'tall',den=13.),oakF=TA.tree(3,'wide',True),bushA=T4.bush4(41,BU),bushB=T4.bush4(42,FB+BU[:1])); ML.update(flW=flower4(1,0,.30,.125,6),flY=flower4(2,1,.26,.11,6),flP=flower4(3,2,.36,.11,6),flB=flower4(4,3,.24,.095,7),grass=grass4(1,13,.20,.032,.20,1),grassT=grass4(5,14,.52,.036,.075,2),grass_b=grass4(2,13,.235,.030,.23,1),mush=mush(1),pine=TA.pine2(1),pineF=TA.pine2(2,1),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); ML={k:(v.out() if hasattr(v,'out') else v) for k,v in ML.items()}; ML={k:(v if k in('oak','oak_b','oak_c','oakF','cherry','pine','pineF','bushA','bushB') else puffize(v)) for k,v in ML.items()}; from bl import ao; ao.apply(ML); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py

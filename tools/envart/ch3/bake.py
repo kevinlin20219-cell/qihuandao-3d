@@ -137,7 +137,7 @@ for (x,z,r,t_) in [(33,-6,2.2,'pine'),(-36,-8,2.0,'pine'),(-9,-84,3.4,'oak'),(27
   if t_: put_(t_,x+.18*r,z-.1*r,.40+.06*r,-.15); put_('pine',x-.30*r,z+.05*r,.26+.05*r,-.12)
   for k in range(int(6+3*r)): a=RB.random()*6.28; q=r*RB.uniform(.3,.95); put_('grassT',x+np.cos(a)*q,z+np.sin(a)*q,RB.uniform(.7,1.1),-.03)
 # ---- 温室前面的小路、台阶石和灌木 ----
-for k in range(11): z=-101.6-k*.62; x=8+.35*np.sin(k*1.1); P.setdefault('flag',[]).append([x,float(hy(x,z)[0])+.04,z,RB.random()*6.28,1.15,RB.random()])
+for k in range(11): z=-101.6-k*.62; x=8+.35*np.sin(k*1.1); P.setdefault('flag',[]).append([x,float(hy(x,z)[0])-.075,z,RB.random()*6.28,1.15,RB.random()])
 for k in range(26):
   a=RB.uniform(-.2,3.35); q=RB.uniform(5.6,8.4); x,z=8+np.cos(a)*q,-112+np.sin(a)*q
   if abs(x-8)<1.4: continue
@@ -180,6 +180,33 @@ for t_ in('oak','oakF','birch','pine','pineF','cherry'):                       #
   print(t_,len(P.get(t_,[])),'->',len(L)); P[t_]=L
 P['litter']=[q for q in P['litter'] if float(hy(q[0],q[2])[0])>-.045]           # 落叶和石子只在干地上，不漂在水里
 for t_ in('grass','grassT','reed','weed','daisy'): P[t_]=[q for q in P.get(t_,[]) if not(11.9<q[0]<16.1 and 9.4<q[2]<16.9) and not(-23.4<q[0]<-16.6 and 8.6<q[2]<16.4)]           # 码头木板底下不长草
+# ---- 2026-12-26 精修：岸边石头成堆、落地；单独的随机数，前面的布点不变 ----
+RS=np.random.default_rng(1226); n_a=sum(len(P[f'rock{k}']) for k in range(5)); SM=[]; GP=[]
+for t_ in('rock0','rock1','rock2','rock3','rock4'):                          # 一排差不多大的「鸡蛋」拆成一堆一堆：堆里有大有小，堆和堆之间空出来长草
+  L=[]
+  for q in P[t_]:
+    s_=q[4]; sd_=float(at(sd,q[0],q[2]))
+    if .20<s_<.95 and q[1]<.5 and -.75<sd_<.7 and float(at(dw,q[0],q[2]))<2.4 and not(np.hypot(q[0]-11,q[2]+65.9)<2.4):
+      v_=np.sin(q[0]*.92+1.7*np.sin(q[2]*.61)+.4)*np.cos(q[2]*.87+1.3*np.sin(q[0]*.47))
+      if v_<.02 and RS.random()<.80: GP.append((q[0],q[2],sd_)); continue
+      if v_>.30: q=[*q[:4],s_*RS.uniform(1.05,1.55),q[5]]; SM.append((q[0],q[2],q[4]))
+      else: q=[*q[:4],s_*RS.uniform(.55,1.0),q[5]]
+    L.append(q)
+  P[t_]=L
+for x,z,s_ in SM:                                                            # 大石头脚下几颗小的，塞住缝
+  for k in range(int(RS.integers(1,4))): a=RS.random()*6.28; d=s_*RS.uniform(.75,1.25); u,v_=x+np.cos(a)*d,z+np.sin(a)*d; w_=RS.uniform(.09,.22); P[f'rock{int(RS.integers(5))}'].append([u,float(hy(u,v_)[0])-.03*w_,v_,RS.random()*6.28,w_,RS.random()])
+for x,z,sd_ in GP:                                                           # 空出来的地方：矮草、散石子
+  if sd_>.12 and RS.random()<.75: u,v_=x+RS.uniform(-.3,.3),z+RS.uniform(-.2,.2); P['grassT'].append([u,float(hy(u,v_)[0])-.04,v_,RS.random()*6.28,RS.uniform(.42,.80),RS.random()])
+  for k in range(int(RS.integers(1,4))): u,v_=x+RS.uniform(-.5,.5),z+RS.uniform(-.35,.35); w_=RS.uniform(.05,.14); P[f'rock{int(RS.integers(5))}'].append([u,float(hy(u,v_)[0])-.02*w_,v_,RS.random()*6.28,w_,RS.random()])
+P['block']=[q for q in P['block'] if not any(np.hypot(q[0]-a,q[2]-b)<2.2 for a,b in((58.3,-24.7),(-50.,-84.),(-51.5,-84.3)))]           # 崖脚这几块正好把一整面平的背光面对着湖，去掉
+RA=np.arange(8)*.7854
+for t_,rr0,k0,k1 in [(f'rock{k}',.78,.05,.50) for k in range(5)]+[('bushA',.55,-.02,.45),('bushB',.55,-.02,.45),('stump',.4,-.02,.2)]:      # 落地：四周取八个点，按最低的那边往下沉，底边不再露缝
+  for q in P.get(t_,[]):
+    if q[4]<.16 or np.hypot(q[0]-11,q[2]+65.9)<2.6: continue                     # 石碑脚下那圈要露出水面，不动
+    lo=max(-.44,float(np.min(hy(q[0]+rr0*q[4]*np.cos(RA),q[2]+rr0*q[4]*np.sin(RA))))); q[1]=max(min(q[1],lo+k0*q[4]),q[1]-k1*q[4]-(.22 if t_[:4]=='rock' else 0.))          # 水里的只要坐到水面以下就够
+for t_ in('grass','grassT','weed'):                                          # 新挪大的石头上不长草
+  S2=np.array(SM); P[t_]=[q for q in P[t_] if not np.any((S2[:,0]-q[0])**2+(S2[:,1]-q[2])**2<(S2[:,2]*.72)**2)]
+print('岸石',n_a,'->',sum(len(P[f'rock{k}']) for k in range(5)),'堆',len(SM),'空出',len(GP))
 P['lampN']=P.pop('lamp')                                                     # 换成灯体小一号的路灯
 print({k:len(v) for k,v in P.items()})
 # ---- 湖水几乎不流：一圈慢慢转的细流 ----

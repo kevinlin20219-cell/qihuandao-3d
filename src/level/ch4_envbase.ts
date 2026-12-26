@@ -418,7 +418,7 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(${v3(t
   vec2 p = d.xz / (y + .22); float ci = texture2D(tD1, p * .10 + uT * .0004).g * .6 + texture2D(tD1, p * vec2(.31, .16) + .4).g * .4; c = mix(c, vec3(.86, .92, .96), smoothstep(.52, .80, ci) * smoothstep(.12, .4, y) * .42);
   float az = atan(d.z, d.x) / 6.2831853, el = asin(clamp(d.y, -1., 1.)) / 1.0472; vec2 gx = dFdx(d.xz), gy = dFdy(d.xz); vec4 cl = textureGrad(tCloud, vec2(az + uT * .00012, 1. - el), gx * .16, gy * .16) * step(0., el);
   float lt = cl.r; vec3 cc = mix(${v3(this.look.cloud[0])}, ${v3(this.look.cloud[1])}, smoothstep(.34, .84, lt)); cc += uSunC * pow(sd, 6.) * .10; cc = mix(cc, ${v3([this.look.sky[0][0], this.look.sky[0][1] - .02, this.look.sky[0][2]])}, .50 * smoothstep(.16, .0, y)); c = mix(c, cc, cl.g * ${f1(.96 * this.look.cloudAmount)});
-  { float eh = asin(clamp(d.y, -1., 1.)) * 57.2958; vec4 hi = textureGrad(tHill, vec2(az, (25. - eh) / 26.2), gx * .16, gy * .36); float hz = .10 + .50 * smoothstep(6., -.5, eh); c = mix(c, mix(hi.rgb * .86, ${v3(this.look.haze)}, hz), hi.a * step(eh, 24.9)); } // 离线画好的一圈远山（tools/envart/ch4/far4.py）
+  { float eh = asin(clamp(d.y, -1., 1.)) * 57.2958; vec4 hi = textureGrad(tHill, vec2(az, (25. - eh) / 26.2), gx * .16, gy * .36); float hz = .10 + .62 * smoothstep(6.4, .0, eh); /* 山脚化进雾里：那里的竖纹不再像布帘的折痕 */ c = mix(c, mix(hi.rgb * .86, ${v3(this.look.haze)}, hz), hi.a * step(eh, 24.9)); } // 离线画好的一圈远山（tools/envart/ch4/far4.py）
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
