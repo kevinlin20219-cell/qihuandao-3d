@@ -35,7 +35,7 @@ import pickle as _p
 if have('plat'): LAMP += [(l[0], l[1], l[2] - 30, l[3], l[5]) for l in _p.load(open(OUT + '/tree.pkl', 'rb'))['lamps']]
 P.data('lamps', np.array(LAMP, np.float32)); print('灯', len(LAMP))
 P.save(D + '/ch7.wasm')
-for f, q in (('tiles_col.png', 88), ('tiles_h.png', 82)): cv2.imwrite(f"{D}/{'tiles' if 'col' in f else 'tiles_h'}.webp", np.concatenate([np.concatenate(np.split(q4, 4), 1) for q4 in np.split(cv2.imread(f'{OUT}/{f}', -1), 4)]), [cv2.IMWRITE_WEBP_QUALITY, q])
+for f, q in (('tiles_col.png', 88), ('tiles_h.png', 82)): cv2.imwrite(f"{D}/{'tiles' if 'col' in f else 'tiles_h'}.webp", (lambda im: np.concatenate([np.concatenate([np.pad(t, ((16, 16), (16, 16)) + ((0, 0),) * (t.ndim - 2), mode='wrap') for t in np.split(q4, 4)], 1) for q4 in np.split(im, 4)]))(cv2.imread(f'{OUT}/{f}', -1)), [cv2.IMWRITE_WEBP_QUALITY, q])
 for f in ('mtn', 'mtn_a'): cv2.imwrite(f'{D}/{f}.webp', cv2.imread(f'{OUT}/{f}.png', -1), [cv2.IMWRITE_WEBP_QUALITY, 90])
 from PIL import Image
 Image.open(OUT + '/leaf.png').save(D + '/leaf.webp', quality=90, exact=True, method=5)

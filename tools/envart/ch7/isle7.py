@@ -1,6 +1,7 @@
 """岛、桥、草、灯花、云海、远山：第七章天上和地面都要用的大件。"""
 from kit7 import *
 from scipy.spatial import cKDTree
+from tree7 import spline
 TREE = np.array([0, -30.]); DECK_R, TRUNK_R, ISLE_R, BRIDGE_W = 11, 3.2, 7.5, 2.2
 ISLE = dict(glass=(-20, -12), wheel=(-20, -48), cherry=(20, -12), gear=(20, -48)); ISLES = list(ISLE); GRP = dict(plat=0, glass=1, wheel=2, cherry=3, gear=4)
 DIR = {k: unit(np.array(ISLE[k], float) - TREE).astype(float) for k in ISLES}; P0 = {k: TREE + DIR[k] * DECK_R for k in ISLES}; Q0 = {k: np.array(ISLE[k]) - DIR[k] * ISLE_R for k in ISLES}
@@ -13,13 +14,13 @@ def body(R, seed, depth, tris, base=(1, 1, 1), snow=False, cell=None):
     for i in range(int(n * .75)): a = r.random() * 6.283; y = -depth * (.28 + .22 * r.random()); w = R * (.22 + .1 * r.random()); S.hull((np.sin(a) * R * .56, y, np.cos(a) * R * .56), (w, w * 1.15, w), rockplanes(r), bev=.14, k=.12)
     for i in range(6): a = r.random() * 6.283; k = r.random(); w = R * (.26 - .12 * k); S.hull((np.sin(a) * R * .24 * (1 - k * .5), -depth * (.55 + .36 * k), np.cos(a) * R * .24 * (1 - k * .5)), (w, w * 1.7, w), rockplanes(r, 5, 6), bev=.14, k=.14)
     for i in range(5): a = r.random() * 3.14; S.box((np.sin(a + 1.57) * R * .3 * r.normal(), -depth * .3, np.cos(a + 1.57) * R * .3 * r.normal()), (R * 1.3, depth, .05 + .04 * r.random()), .002, .22, euler(r.normal() * .16, a, r.normal() * .16), op=1)
-    S.box((0, 5 - .24, 0), (R * 2, 5, R * 2), .001, .05, op=1); v, t = S.mesh(cell or R / 52, tris); m = paint_rock(S, v, t, base, .85 if not snow else 1., .28, seed, top='snow' if snow else 'moss', scale=2.4); y = v[:, 1]
-    if not snow: dw = np.clip((y + 1.15 + noise(v, .6, 3) * .5) * 1.5, 0, 1); e = dw > m.w; m.B[e] = TI['dirt']; mw = m.w * (y > -4); m.w = f32(np.maximum(mw, dw) * np.clip(np.abs(dw - mw) * 3.5, 0, 1)); m.c = m.c * (1 - .15 * dw[:, None])
+    S.box((0, 5 - .32, 0), (R * 2, 5, R * 2), .001, .05, op=1); v, t = S.mesh(cell or R / 52, tris); m = paint_rock(S, v, t, base, .85 if not snow else 1., .28, seed, top='snow' if snow else 'moss', scale=2.4); y = v[:, 1]
+    if not snow: dw = np.clip((y + .85 + noise(v, .6, 3) * .75) * 1.5, 0, 1); e = dw > m.w; m.B[e] = TI['dirt']; mw = m.w * (y > -4); m.w = f32(np.maximum(mw, dw)); m.c = m.c * (1 - .15 * dw[:, None]); seamB(m)
     return m
-def top(R, seed, paths, layer='turf', under='dirt', tint=(1, 1, 1), step=.17, clear=(), hole=0., droop=.42, bare=.0, edge=.0):
+def top(R, seed, paths, layer='turf', under='dirt', tint=(1, 1, 1), step=.17, clear=(), hole=0., droop=.30, bare=.0, edge=.0):
     """岛面：草皮（或雪、花瓣地），踩出来的小路露出土；边上往下卷"""
     n = int(R / step); a_n = int(6.283 * R / step); m = disc(1, 0, n, a_n, layer, hole=hole / R); p = m.p; rr = np.hypot(p[:, 0], p[:, 2]); a = np.arctan2(p[:, 0], p[:, 2]); wob = 1 + .02 * np.sin(a * 5 + seed) + .016 * np.sin(a * 11 + seed * 2) + .01 * np.sin(a * 23); rad = rr * (R + .2 + edge) * (1 + (wob - 1) * np.clip((rr - .7) / .3, 0, 1)); x, z = np.sin(a) * rad, np.cos(a) * rad; q = np.stack([x, z], 1); d = np.min([dseg(q, A, B) - w for A, B, w in paths], 0) if len(paths) else np.full(len(q), 9.); P3 = np.stack([x, 0 * x + seed, z], 1); nz = noise(P3, .8, 3); nf = noise(P3, 2.6, 2); path = np.clip(.5 - (d + nz * .28 + nf * .1) * 1.7, 0, 1); lip = np.clip((rr - .93) / .07, 0, 1)
-    y = nz * .022 * (1 - lip) + .012 - path * .03 - lip ** 2 * droop; m.p = f32(np.stack([x, y, z], 1)); m.n = normals(m.p, m.t); m.n[m.n[:, 1] < 0] *= -1; m.flag[:] = 1; m.B[:] = TI[under]; patch = np.clip((noise(P3, .33, 3) + nf * .2 - .42 + bare) * 2.2, 0, 1) * .7; m.w = f32(np.clip(np.maximum(path, patch), 0, 1)); W = m.w.reshape(n + 1, a_n + 1); i0 = int(n * .90); W[i0:] = W[i0]; m.w = f32(W.reshape(-1)); hue = noise(P3 + 30, .25, 3); m.c = f32(tint) * (1 + hue[:, None] * f32([.16, .05, -.10])) * (1 + nz[:, None] * .07); m.q = q; m.d = d; m.path = path; return m
+    y = nz * .022 * (1 - lip) + .012 + .012 - path * .006 - lip ** 2 * droop; m.p = f32(np.stack([x, y, z], 1)); m.n = normals(m.p, m.t); m.n[m.n[:, 1] < 0] *= -1; m.flag[:] = 1; m.B[:] = TI[under]; patch = np.clip((noise(P3, .33, 3) + nf * .2 - .42 + bare) * 2.2, 0, 1) * .7; m.w = f32(np.clip(np.maximum(path, patch), 0, 1)); W = m.w.reshape(n + 1, a_n + 1); i0 = int(n * .90); W[i0:] = W[i0]; m.w = f32(W.reshape(-1)); hue = noise(P3 + 30, .25, 3); m.c = f32(tint) * (1 + hue[:, None] * f32([.16, .05, -.10])) * (1 + nz[:, None] * .07); m.q = q; m.d = d; m.path = path; return m
 def gtint(x, z, seed, tint): P3 = np.stack([x, 0 * x + seed, z], 1); hue = noise(P3 + 30, .25, 3); return f32(tint) * (1 + hue[:, None] * f32([.16, .05, -.10]))
 def scatter(r, R, n, ok, gap=0.): 
     a = r.random(n) * 6.283; q = np.stack([np.sin(a), np.cos(a)], 1) * (R * np.sqrt(r.random(n)))[:, None]; q = q[ok(q)]
@@ -32,13 +33,40 @@ def scatter(r, R, n, ok, gap=0.):
 def patchy(q, seed, f=.42, th=.02, soft=.25):
     """草成片长：一片密、一片空，不要等距撒开"""
     if not len(q): return q
-    r = np.random.default_rng(seed + 5); v = noise(np.stack([q[:, 0], 0 * q[:, 0] + seed, q[:, 1]], 1), f, 3); return q[r.random(len(q)) < np.clip((v - th) / soft + .06, .0, 1)]
+    r = np.random.default_rng(seed + 5); v = np.clip((noise(np.stack([q[:, 0], 0 * q[:, 0] + seed, q[:, 1]], 1), f, 3) - th) / soft + .06, 0, 1); k = r.random(len(q)) < v; return np.c_[q[k], .50 + .62 * v[k]]    # 第三列：片中间高、边上矮
 def tufts(r, q, h=(.2, .36), cell=8, tint=(1, 1, 1), seed=0, y=-.015, asp=1., planes=2, lean=.1):
     """一丛一丛的草：两片交叉，颜色跟着地面走"""
     if not len(q): return None
-    n = len(q); s = h[0] + (h[1] - h[0]) * r.random(n); a = r.random(n) * 3.14; c = np.stack([q[:, 0], np.full(n, y), q[:, 1]], 1); L = []; col = gtint(q[:, 0], q[:, 1], seed, tint) * (.9 + .2 * r.random(n))[:, None]
+    n = len(q); s = h[0] + (h[1] - h[0]) * r.random(n); s = s * (q[:, 2] if q.shape[1] > 2 else 1); a = r.random(n) * 3.14; c = np.stack([q[:, 0], np.full(n, y), q[:, 1]], 1); L = []; col = gtint(q[:, 0], q[:, 1], seed, tint) * (.9 + .2 * r.random(n))[:, None] * f32([[1, 1, 1], [1.28, 1.14, .92], [.80, .92, 1.02]])[np.clip((noise(np.stack([q[:, 0], 0 * q[:, 0] + seed + 40, q[:, 1]], 1), .5, 2) * 2.2 + r.normal(size=n) * .5 + 1.2).astype(int), 0, 2)]
     for k in range(planes): b = a + k * 3.1416 / planes; L.append(cards(c, np.stack([np.sin(b), 0 * b, np.cos(b)], 1), s, cell, 0, np.stack([np.sin(b) * .25, 0 * b + 1, np.cos(b) * .25], 1), col, pivot=0, asp=asp))
     m = join(L); m.flag[:] = 4; m.p0 = m.p.copy(); m.p[:, 1] = np.maximum(m.p[:, 1], 0) * .35 + .07; m.n[:] = [0, 1, 0]; return m
+def skirt(r, R, tint=(1, 1, 1), gaps=(), n=130):
+    """岛边垂下来的草、藤和露出来的根：盖住草皮和土崖的接缝"""
+    Le, So = [], []; a = r.random(n) * 6.283; k = np.array([all(abs(np.arctan2(np.sin(x - g), np.cos(x - g))) * R > .8 for g in gaps) for x in a]); a = a[k]; m = len(a); o = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); d = R - .10 + .16 * r.random(m); y = .02 - .05 * r.random(m); hang = unit(o * .75 + np.array([0, -.9, 0]) + r.normal(size=(m, 3)) * .12); nn = unit(o + [0, .45, 0])
+    nn = unit(o * .55 + [0, .85, 0] + r.normal(size=(m, 3)) * .10); g1 = cards(o * d[:, None] + np.stack([0 * a, y, 0 * a], 1), nn, .46 + .36 * r.random(m), 8, 3.1416 + r.normal(size=m) * .35, unit(o * .4 + [0, 1, 0]), f32(tint) * (.95 + .3 * r.random((m, 1))), pivot=0); Le.append(g1)
+    a2 = r.random(34) * 6.283; o2 = np.stack([np.sin(a2), 0 * a2, np.cos(a2)], 1); L = .7 + .9 * r.random(34); Le.append(cards(o2 * (R + .20) + np.stack([0 * a2, -.12 - L / 2, 0 * a2], 1), unit(o2 + [0, .1, 0]), L, r.choice([11, 13], 34), r.normal(size=34) * .15, unit(o2 * .6 + [0, .8, 0]), f32(tint) * 1.1, asp=.55))
+    for i in range(20):
+        b = r.random() * 6.283; o3 = np.array([np.sin(b), 0, np.cos(b)]); t = np.array([np.cos(b), 0, -np.sin(b)]) * r.normal() * .35; l = .5 + 1.0 * r.random(); w = .035 + .05 * r.random(); So.append(tube(spline([o3 * (R - .3) + [0, -.28, 0], o3 * (R + .22) + [0, -.34 - .1 * l, 0] + t * .4, o3 * (R + .16) + [0, -.34 - l * .6, 0] + t, o3 * (R + .02) + [0, -.34 - l, 0] + t * 1.5], 9)[0], np.linspace(w, w * .2, 9), 'bark', 6, (1, .7), (1.15, 1.0, .85)))
+    return So, Le
+def stone(r, s, sides=9, rings=4):
+    """路边圆圆的小石头：压扁的球，随便鼓一鼓"""
+    t = np.linspace(-.35, np.pi / 2, rings + 1); m = lathe([(max(np.cos(b), .001), np.sin(b)) for b in t], 'rock', sides, flag=1, col=f32([.92, .89, .84]) * (.8 + .4 * r.random())); a = np.arctan2(m.p[:, 0], m.p[:, 2]); ph = r.random(3) * 6.28; k = 1 + .14 * np.sin(a * 2 + ph[0]) + .09 * np.sin(a * 3 + ph[1] + m.p[:, 1] * 3); m.p = f32(m.p * np.stack([k * s * 1.25, np.full(len(k), s * .72), k * s * .95], 1)); m.n = normals(m.p, m.t); u = np.round(m.p / (s * .02)).astype(int); _, iv = np.unique(u, axis=0, return_inverse=True); iv = iv.ravel(); q = np.zeros((iv.max() + 1, 3)); np.add.at(q, iv, m.n); m.n = f32(unit(q[iv])); 
+    if (m.n * unit(m.p + [0, s * .2, 0])).sum(1).mean() < 0: m.n = -m.n; m.t = m.t[:, ::-1]
+    return m
+def pebbles(r, q):
+    """一小堆石子：一大几小"""
+    So = []
+    for x, z in q:
+        w = r.random() * 6.28
+        for sz, d in ((.13, 0), (.075, .21), (.05, .28), (.036, .17)): t = w + r.random() * 6.28; So.append(stone(r, sz * (.7 + .7 * r.random()), 9 if d == 0 else 6, 4 if d == 0 else 2).move((x + np.sin(t) * d, .0, z + np.cos(t) * d), quat([0, 1, 0], t)))
+    return So
+def edgeq(r, paths, R, n):
+    """路边线上的点"""
+    q = scatter(r, R - .3, 5000, lambda q: np.abs(np.min([dseg(q, A, B) - w for A, B, w in paths], 0) - .12) < .10); r.shuffle(q); out = []
+    for p in q:
+        if len(out) >= n: break
+        if not out or np.min(np.hypot(*(np.array(out) - p).T)) > .8: out.append(p)
+    return np.array(out).reshape(-1, 2)
 def sit(m):
     """草算完光以后放回原来的高低；草根暗一点"""
     if m is None: return m
@@ -79,12 +107,12 @@ def domes(x, z, cell, seed, h):
         for j in (-1, 0, 1):
             cx, cz = gx + i, gz + j; f = lambda a, b: np.modf(np.abs(np.sin(cx * a + cz * b + seed) * 43758.5453))[0]; px = (cx + .5 + .8 * (f(127.1, 311.7) - .5)) * cell; pz = (cz + .5 + .8 * (f(269.5, 183.3) - .5)) * cell; R = cell * (.5 + .38 * f(419.2, 371.9)); d2 = ((x - px) ** 2 + (z - pz) ** 2) / R ** 2; e = np.sqrt(np.clip(1 - d2, 0, 1)) * h * (.45 + .55 * f(91.7, 57.3)); best = np.log(np.exp(best * 3 / h) + np.exp(e * 3 / h)) * h / 3 if True else np.maximum(best, e)
     return best
-def clouds(c, r0=1, r1=430, nr=100, na=250, y=-24., seed=1, amp=1., keep=None):
-    u = np.linspace(0, 1, nr); R = r0 + (r1 - r0) * u ** 1.9; a = np.linspace(0, 6.283185, na + 1); X = c[0] + np.sin(a)[None] * R[:, None]; Z = c[1] + np.cos(a)[None] * R[:, None]; x, z = X.ravel(), Z.ravel(); far = np.clip((np.hypot(x - c[0], z - c[1]) - 60) / 150, 0, 1); H = domes(x, z, 46, seed, 15) * (.8 + .5 * far) + domes(x, z, 21, seed + 5, 7.5) + domes(x, z, 9, seed + 9, 3.2) * (1 - far * .7); H = H * amp; H = H - H.mean(); p = np.stack([x, y + H, z], 1); m = Mesh(p, grid(nr, na + 1), None, None, 'snow'); m.n[m.n[:, 1] < 0] *= -1; return m
+def clouds(c, r0=1, r1=430, nr=92, na=230, y=-24., seed=1, amp=1., keep=None):
+    u = np.linspace(0, 1, nr); R = r0 + (r1 - r0) * u ** 1.9; a = np.linspace(0, 6.283185, na + 1); X = c[0] + np.sin(a)[None] * R[:, None]; Z = c[1] + np.cos(a)[None] * R[:, None]; x, z = X.ravel(), Z.ravel(); far = np.clip((np.hypot(x - c[0], z - c[1]) - 60) / 150, 0, 1); H = domes(x, z, 46, seed, 19) * (.8 + .5 * far) + domes(x, z, 21, seed + 5, 12) + domes(x, z, 9.5, seed + 9, 5.2) * (1 - far * .7); H = H * amp; H = H - H.mean(); p = np.stack([x, y + H, z], 1); m = Mesh(p, grid(nr, na + 1), None, None, 'snow'); m.n[m.n[:, 1] < 0] *= -1; return m
 def cumulus(r, c, s, n=26):
     S = Sculpt(s * .035, 5 / s, 3)
     for i in range(n): u = r.random() ** .7; a = r.random() * 6.283; R = s * (1 - u) * .95; S.ell((np.sin(a) * R * 1.25, s * u * 1.05, np.cos(a) * R * .8), np.array([1, .92, 1]) * s * (.36 - .16 * u) * (.8 + .5 * r.random()), s * .05)
-    v, t = S.mesh(s / 15, 1900); n2, _ = S.grad(v, s * .01); m = Mesh(v, t, n2, None, 'snow'); return m.move(c)
+    v, t = S.mesh(s / 15, 1500); n2, _ = S.grad(v, s * .01); m = Mesh(v, t, n2, None, 'snow'); return m.move(c)
 def mountains(y, zoff=0., seed=3):
     """雪山：几座缓坡大山 → 水流冲出山脊山沟 → 陡的地方露石头，其余盖雪。细节进贴图，网格只要大形"""
     import cv2
@@ -104,7 +132,7 @@ def mountains(y, zoff=0., seed=3):
     b2 = G(hm, 22); bx2 = cv2.Sobel(b2, cv2.CV_32F, 1, 0, ksize=3) / 8 / sx; bz2 = cv2.Sobel(b2, cv2.CV_32F, 0, 1, ksize=3) / 8 / sz; nb2 = 1 / np.sqrt(1 + bx2 * bx2 + bz2 * bz2)
     sn = np.clip((nb2 * .35 + nb * .45 + G(n[..., 1], 1.5) * .20 - .55) * 2.0 + np.clip(hm - 10, -40, 80) / 260 + np.clip(G(-cav, 2), -.35, .5) * .55 + fine * .34 + .385, 0, 1)
     cv2.imwrite(OUT + '/mtn.png', np.stack([sn, n[..., 2] * .5 + .5, n[..., 0] * .5 + .5], -1) * 255 + .5); cv2.imwrite(OUT + '/mtn_a.png', ao * 255 + .5)
-    nu, nv = 210, 80; iu, iv = np.meshgrid(np.linspace(0, W - 1, nu), np.linspace(0, H - 1, nv), indexing='ij'); hs = cv2.remap(cv2.GaussianBlur(hm, (0, 0), 1.6), iu.astype(np.float32), iv.astype(np.float32), cv2.INTER_LINEAR); xx = x0 + iu / (W - 1) * (x1 - x0); zz = z0 + iv / (H - 1) * (z1 - z0); p = np.stack([xx.ravel(), y + hs.ravel() - 4, zz.ravel() + zoff], 1); m = Mesh(p, grid(nu, nv)[:, ::-1], None, np.stack([iu.ravel() / (W - 1), iv.ravel() / (H - 1)], 1), 'snow')
+    nu, nv = 186, 72; iu, iv = np.meshgrid(np.linspace(0, W - 1, nu), np.linspace(0, H - 1, nv), indexing='ij'); hs = cv2.remap(cv2.GaussianBlur(hm, (0, 0), 1.6), iu.astype(np.float32), iv.astype(np.float32), cv2.INTER_LINEAR); xx = x0 + iu / (W - 1) * (x1 - x0); zz = z0 + iv / (H - 1) * (z1 - z0); p = np.stack([xx.ravel(), y + hs.ravel() - 4, zz.ravel() + zoff], 1); m = Mesh(p, grid(nu, nv)[:, ::-1], None, np.stack([iu.ravel() / (W - 1), iv.ravel() / (H - 1)], 1), 'snow')
     if m.n[:, 1].mean() < 0: m.t = m.t[:, ::-1]; m.n = -m.n
     m.t = m.t[(hs.ravel()[m.t].max(1) > -14)]; return m
 def beam(a, b, w=.12, h=None, layer='wood', col=(1, 1, 1), seed=0, r=.018, **kw):
@@ -121,6 +149,6 @@ def lighthouse(c, y):
     for i in range(5): L.append(lathe([(R[i], 1 + i * 5), (R[i + 1], 6 + i * 5)], 'paint', 16, col=(.78, .3, .26) if i % 2 else (.95, .95, .92)))
     L += [lathe([(1.8, 26), (2.6, 26), (2.6, 26.5), (1.5, 26.5), (1.5, 26.5), (1.5, 29.4), (2.1, 29.4), (0.1, 31.6)], 'paint', 16, col=(.5, .28, .26))]; b = lathe([(1.52, 26.7), (1.52, 29.2)], 'paint', 16, col=(1.6, 1.5, 1.2)); L.append(b); m = join(L); m.p = m.p + f32([c[0], y, c[1]]); return m
 def bakefar(ms, kinds, rays=64):
-    bake(ms, (), (), (), 1., .42, rays, 1, .03); 
+    bake(ms, (), (), (), 1., .42, rays, 1, .16); 
     for m, k in zip(ms, kinds): m.lit[:, 3] = k
     return ms

@@ -132,8 +132,16 @@ def bake(ms, lamps=(), occ=(), free=(), up=1., dn=.38, rays=96, bounces=2, sr=.0
     ms = [m for m in ms if m is not None and len(m.p)]; free = [m for m in free if m is not None and len(m.p)]; al = [*ms, *occ]; ms = [*ms, *free]; o = np.cumsum([0] + [len(m.p) for m in al]); V = f32(np.concatenate([m.p for m in al])); T = i32(np.concatenate([m.t + o[i] for i, m in enumerate(al)])); op = f32(np.concatenate([np.full(len(m.t), m.op) for m in al])); AL = np.array([.38, .3, .42, .25, .3, .3, .85, .42, .5, .4, .25, .3, .2, .45, .75, .6]); lum = np.concatenate([np.clip(AL[np.minimum(m.A[m.t[:, 0]], 15)] * m.c[m.t[:, 0]].mean(1), .04, .9) * (1 if m.op >= 1 else .8) for m in al]); L.scene(fp(V), ip(T), len(T), fp(op), fp(f32(lum)))
     lm = f32(lamps if len(lamps) else [[0, -999, 0, 0, .1, 0]]).reshape(-1, 6); P = f32(np.concatenate([m.p for m in ms])); N = f32(np.concatenate([m.n for m in ms])); out = np.zeros((len(P), 4), np.float32); L.bake(fp(P), fp(N), len(P), fp(f32(sun)), CF(sr), fp(lm), len(lm), CF(up), CF(dn), rays, bounces, fp(out)); k = 0
     out[:, 0] = .07 + .93 * out[:, 0]        # 最暗的地方也留一点天光，不要死黑
-    for m in ms: m.lit = out[k:k + len(m.p)].copy(); k += len(m.p)
+    for m in ms: m.lit = out[k:k + len(m.p)].copy(); k += len(m.p); lampgrp(m)
     return ms
+def lampgrp(m):
+    """灯的编号：照不到灯的点跟着旁边亮的点走，一个三角形里不要混着两个编号"""
+    y = m.lit[:, 1].copy(); g = m.lit[:, 3].copy(); e = np.concatenate([m.t[:, [0, 1]], m.t[:, [1, 2]], m.t[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])
+    for _ in range(5): s, d = e.T; k = (y[d] < .10) & (y[s] * .6 > y[d]); s, d = s[k], d[k]; o = np.argsort(y[s]); g[d[o]] = g[s[o]]; y[d[o]] = np.maximum(y[d[o]], y[s[o]] * .6)
+    m.lit[:, 3] = g
+def seamB(m):
+    """第二层贴图换种类的三角形上，混合量收到 0，不露硬边"""
+    b = m.B[m.t]; k = (b != b[:, :1]).any(1); m.w = m.w.copy(); m.w[m.t[k].ravel()] = 0; return m
 def drop(xz, y0=50.): xz = f32(xz); o = np.zeros(len(xz), np.float32); n = np.zeros((len(xz), 3), np.float32); L.drop(fp(xz), len(xz), CF(y0), fp(o), fp(n)); return o, n
 
 # ---------- 打包 ----------
