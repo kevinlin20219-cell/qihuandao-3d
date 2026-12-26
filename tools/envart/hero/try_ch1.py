@@ -71,7 +71,8 @@ def main(old):
       v=P[k]; q=xyz(v); s_=v['p'][:,3:4]/3000.; w=v['y'][:,None]/255*2*np.pi; c,s1=np.cos(w),np.sin(w); H=[]
       for n in((k,) if k in M else [k+c_ for c_ in'012']): p=M[n]['p']; H.append((q[:,1:2]+p[None,:,1]*s_-tw.hy(q[:,:1]+(p[None,:,0]*c+p[None,:,2]*s1)*s_,q[:,2:3]+(-p[None,:,0]*s1+p[None,:,2]*c)*s_)).max(1))
       m=np.median(H,0)>.004; print('踏脚石',k,len(v),'旧的看得见',int(m.sum())); return v[m]
-    v=np.concatenate([seen(k) for k in('tstone','paver0','paver1','paver2') if k in P]); [P.pop(k,None) for k in('tstone','paver0','paver1','paver2')]; q=xyz(v); v=v[tw.hy(q[:,0],q[:,2])-q[:,1]<.03]; v['y'][:]=np.random.default_rng(12).integers(0,256,len(v)); j=np.random.default_rng(9).integers(0,6,len(v))
+    v=np.concatenate([seen(k) for k in('tstone','paver0','paver1','paver2') if k in P]); [P.pop(k,None) for k in('tstone','paver0','paver1','paver2')]; q=xyz(v); v=v[tw.hy(q[:,0],q[:,2])-q[:,1]<.03]; q=xyz(v); from scipy.spatial import cKDTree; nb=np.array([len(a)-1 for a in cKDTree(q[:,[0,2]]).query_ball_point(q[:,[0,2]],1.7)]); lone=(np.abs(q[:,0])<3.2)&(((nb<3)&(q[:,2]<-2))|((q[:,2]<-24)&(q[:,2]>-30))); print('光土路上零星的石板拿掉',int(lone.sum())); v=v[~lone]   # 成片铺的留着；土路当中孤零零几块，怎么做都像搁在路上的瓦片
+    v['y'][:]=np.random.default_rng(12).integers(0,256,len(v)); j=np.random.default_rng(9).integers(0,6,len(v))
     for i,c in enumerate('ABCDEF'):   # 每块按自己的顶面和脚下的地算高低：只抬到整块刚好露出来（顶面九成四高出地面一厘米多）。半埋的像碎玻璃片，抬太高人走上去鞋会陷进石头
       m=M['step'+c]; p=m['p'].astype(float); t_=p[m['i'].astype(int)]; n=np.cross(t_[:,1]-t_[:,0],t_[:,2]-t_[:,0]); a=np.linalg.norm(n,axis=1); k=(n[:,1]/(a+1e-12)>.80)&(t_[:,:,1].mean(1)>p[:,1].max()-.07); t_,a=t_[k].mean(1),a[k]; P['step'+c]=w_=v[j==i]
       for u,(x,y,z),s_,w in zip(range(len(w_)),xyz(w_),w_['p'][:,3]/3000.,w_['y']/255*2*np.pi):

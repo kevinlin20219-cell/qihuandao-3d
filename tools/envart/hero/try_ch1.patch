@@ -50,7 +50,7 @@ index eac6566..c11011e 100644
          }
        }
 diff --git a/src/level/ch1_world.ts b/src/level/ch1_world.ts
-index e66c133..ffd49c3 100644
+index e66c133..3ea7d30 100644
 --- a/src/level/ch1_world.ts
 +++ b/src/level/ch1_world.ts
 @@ -28,6 +28,9 @@ const CFG: EnvCfg = {
@@ -77,13 +77,13 @@ index e66c133..ffd49c3 100644
        // 藤门是玩法道具，模型不换；材质原来按旧灯光配得偏灰，乘亮一点、偏绿一点
        { const done = new Set<THREE.Material>(); level.vine.group.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(1.15, 1.42, .80)); } } }); }
 -      { const done = new Set<THREE.Material>(); level.boulder.mesh.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && m.visible && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(1.75, 1.7, 1.6)); } } }); } // 巨石原来几乎是黑的，和两边的石头接不上
-+      { const done = new Set<THREE.Material>(); level.boulder.mesh.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && m.visible && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(1.02, 1.16, 1.40)); } } }); } // 巨石原来几乎是黑的，和两边的石头接不上
++      { const done = new Set<THREE.Material>(); level.boulder.mesh.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && m.visible && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(.94, 1.09, 1.36)); } } }); } // 巨石原来几乎是黑的，和两边的石头接不上
        { const done = new Set<THREE.Material>(); for (const n of ['env_ch1_winch_v001_0', 'env_ch1_counterweight_v001_0', 'env_ch1_ropeclip_v001_0', 'env_ropeclip_post_0']) scene.getObjectByName(n)?.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (!c || done.has(m)) continue; done.add(m); if (/bronze|flange|ring|eye|binding/.test(o.name)) c.setHex(0xffb443); else if (/rope/.test(o.name)) c.multiplyScalar(1.7); else if (/stone/.test(o.name)) c.multiplyScalar(.86); else c.multiply(new THREE.Color(1.35, 1.18, .95)); } }); } // 三处机关提亮、铜件更亮，和黄土分开
        dress(w, scene, level, new Set([...Object.values(Q.game.actors).map((a: any) => a.root), zoo.group].filter(Boolean)), SUN); level.gate.padVis.forEach((o) => { o.traverse((m) => { m.visible = false; }); });
        level.vine.footprints.forEach((p) => { p.position.y = .07; });
 diff --git a/src/level/hero_rock.ts b/src/level/hero_rock.ts
 new file mode 100644
-index 0000000..afc556b
+index 0000000..68b024f
 --- /dev/null
 +++ b/src/level/hero_rock.ts
 @@ -0,0 +1,35 @@
@@ -107,7 +107,7 @@ index 0000000..afc556b
 +  if (vC.b > .75 && vd < 26.) { float q = smoothstep(26., 11., vd); vec4 fx = texture2D(tHD, vec2(vWP.z, -vWP.y) * 1.05 + .13), fz = texture2D(tHD, vec2(vWP.x, -vWP.y) * 1.05 + .57); dx = mix(dx, vec4(dx.rg + fx.rg - .5, dx.b + (fx.b - .5) * .9, dx.a), q); dz = mix(dz, vec4(dz.rg + fz.rg - .5, dz.b + (fz.b - .5) * .9, dz.a), q); hd = dx * w3.x + dy * w3.y + dz * w3.z; } // 岩壁离镜头近：再叠一层细的，不发糊
 +  vec2 e1 = (dx.rg * 2. - 1.) * w3.x, e2 = (dy.rg * 2. - 1.) * w3.y, e3 = (dz.rg * 2. - 1.) * w3.z; vec3 dn = vec3(e3.x + e2.x, e1.y + e3.y, e1.x - e2.y);
 +  // 青苔：图集里只记多少，边缘按小叶的高低打碎；苔边压一圈暗，看得出厚度
-+  float mr = hc.a + (hd.a - .5) * .80, mw = clamp(fwidth(mr) * .9, .035, .30), gk = smoothstep(.50 - mw, .50 + mw, mr); if (vC.b > .75) gk = max(gk, smoothstep(.80, .92, nW.y) * smoothstep(11., 7., vd)); // 桥头的崖顶离镜头近：整片长满，不露斑驳的石面
++  float mr = hc.a + (hd.a - .5) * .80, mw = clamp(fwidth(mr) * .9, .035, .30), gk = smoothstep(.50 - mw, .50 + mw, mr); if (vC.b > .75) gk = max(gk, smoothstep(.58, .74, nW.y) * smoothstep(11., 7., vd)); // 桥头的崖顶离镜头近：整片长满，不露斑驳的石面
 +  c *= 1. + (hd.b - .5) * (wood ? .45 : vC.b > .75 ? .85 : 1.0); c *= mix(1., .80, smoothstep(.26, .52, mr)); vec3 nR = normalize(nW + dn * (wood ? .25 : vC.b > .75 ? .72 : .66));
 +  { float mv = texture2D(tD1, vWP.xz / 3.7).g, t = .34 + .30 * nW.y + (hd.a - .5) * mix(.45, .95, smoothstep(4., 12., vd)) + (mv - .5) * .50 + (vC.r - .8) * .35; vec3 mc = mix(${v3(M[0])}, ${v3(M[1])}, smoothstep(-.05, .48, t)); mc = mix(mc, ${v3(M[2])}, smoothstep(.45, 1.05, t)); mc *= mix(vec3(1.), vec3(1.16, 1.02, .72), smoothstep(.50, .78, mv)) * mix(.50, 1., smoothstep(.50, .86, mr)); if (vC.b > .75) mc *= mix(.60, 1., smoothstep(3., 15., vd)); /* 崖顶种了真草：脚边草根底下压暗，和本章的草地一样 */ c = mix(c, mc, gk); }
 +  vec3 nM = nW; if (vd < 12.) { vec3 px = dFdx(vWP), py = dFdy(vWP), r1 = cross(py, nW), r2 = cross(nW, px); float dt = dot(px, r1); nM = normalize(abs(dt) * nW - sign(dt) * (dFdx(hd.a) * r1 + dFdy(hd.a) * r2) * .035 * smoothstep(12., 6., vd)); } nW = normalize(mix(nR, nM, gk));

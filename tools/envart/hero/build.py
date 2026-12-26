@@ -99,6 +99,8 @@ def one(k):
     I,B=raster(uv.astype(np.float64),i,w,h); m=(I>=0)&~cov; tr=i[I[m]]; b=B[m][...,None]; P0=(q[tr]*b).sum(1); N0=(nr[tr]*b).sum(1); N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=True),1e-6); P=P0.astype(np.float32); L=.12*g.k
     for _ in range(4): P=P-(np.clip(sample(g.d,g.lo,g.v,P),-L,L)[:,None]*N0).astype(np.float32)*.8
     P=snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76)),fade=info.get('fade'))
+    ds=np.linalg.norm(P-P0,axis=1)/g.k; wd=ss(.07,.17,ds)[:,None]   # 减面以后有的面横跨石缝，贴图被拖成一条条白道：这些地方盖成一片平的暗灰
+    c=c*(1-wd)+wd*np.array([.125,.115,.098])*np.array(info.get('tint',(1,1,1))); n2=n2*(1-wd)+N0*wd; n2/=np.maximum(np.linalg.norm(n2,axis=1,keepdims=True),1e-6)
     if k.startswith('step'):   # 边上积着土：石头和路面之间没有一刀切的硬边
       rm=ss(.70,1.02,np.hypot(P[:,0]/.53,P[:,2]/.43)+.20*nmap(P,5.,5.,5.,sd,3)); rm=np.maximum(rm,ss(.0,-.035,P[:,1]))[:,None]; c=c*(1-rm*.88)+rm*.88*np.array([.46,.30,.17])*(.9+.35*nmap(P,14.,14.,14.,sd+9.,2)[:,None])
     out[m]=np.c_[c,mk];on[m]=n2;cov|=m

@@ -89,7 +89,7 @@ def go(P,add,drop,xyz):
         x=sx*r.uniform(2.9,6.6); i=np.argmin(np.abs(q.rim.p[:,0]-x)); u=q.rim.p[i]+q.rim.n[i]*r.uniform(.3,3.0); t=T.at(*u)
         if t and t[0][0]>.1 and t[0][1]>.8: add('bushA' if r.random()<.7 else 'fern',u[0],t[0][0]-.08,u[1],r.uniform(0,6.28),r.uniform(.42,.72),r.random())
   for q,w_ in zip(BANKS[:2],(17.5,20.)):   # 人走得到的崖边：岩壁顶上照旁边的密度种满真的草，不然脚底下是一块平地毯
-    d_,i,_=q.rim.near(C[:,0],C[:,2]); f=np.where((np.abs(C[:,0])<w_)&(np.abs(C[:,0])>1.9)&(d_>-.7)&(d_<np.where(np.abs(C[:,0])<7.,4.,2.6))&(N[:,1]>.70)&(C[:,1]>-.5)&(np.abs(C[:,2]-q.rim.p[i,1])<4.))[0]; f=np.array([j for j in f if A[near(C[j])].sum()>1.0],int)   # 石面上一个小缺口不种：叶子会从正面戳出来
+    d_,i,_=q.rim.near(C[:,0],C[:,2]); f=np.where((np.abs(C[:,0])<w_)&(np.abs(C[:,0])>1.22)&(d_>-.7)&(d_<np.where(np.abs(C[:,0])<7.,4.,2.6))&(N[:,1]>.70)&(C[:,1]>-.5)&(np.abs(C[:,2]-q.rim.p[i,1])<4.))[0]; f=np.array([j for j in f if A[near(C[j])].sum()>1.0],int)   # 石面上一个小缺口不种：叶子会从正面戳出来
     for k,den,a,b in(('grass',7.,.55,1.0),('grassT',.9,.45,.85)):
       for j in np.repeat(f,r.poisson(A[f]*den*np.where(np.abs(C[f,0])<7.,3.2,1.))):
         u,v_=r.random(2); u,v_=(u,v_) if u+v_<1 else (1-u,1-v_); c=T.T[j,0]*(1-u-v_)+T.T[j,1]*u+T.T[j,2]*v_; add(k,c[0],c[1]-.05,c[2],r.uniform(0,6.28),r.uniform(a,b),r.random())
