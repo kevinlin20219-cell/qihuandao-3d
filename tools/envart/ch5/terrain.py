@@ -34,12 +34,12 @@ pdm=np.full((N,N),99,np.float32)
 for P,w in PATHS: d,_=sdline(catmull([(a,b,0) for a,b in P])); pdm=np.minimum(pdm,d-w)
 pe=pdm+.30*n2+.26*n1+.12*n5; wp=ss(.30,-.30,pe)*(sd>.05); rh=np.hypot(X,Z+1); wp=np.maximum(wp,ss(4.9,4.2,rh+.3*n2)*ss(3.2,3.9,rh)*.9); wp=np.maximum(wp,ss(3.6,2.6,np.hypot(X-3.6,Z-39.5)+.35*n2)*.8)
 gx,gz=np.gradient(gf(H,1.2),C)[::-1]; slope=np.hypot(gx,gz); wr=ss(.70,1.15,slope+.18*n2)*(dw>.4)*(sd>0); wr=np.maximum(wr,ss(.7,.2,np.abs(sd-.3))*ss(.15,.7,n1)*(~on)*(dw>.3)*.7)
-ws=np.where(sd<.03,1,ss(.85,.15,sd+.30*n1+.18*n5+.55*np.clip(n1*1.6+n5*.9,-.4,1.4))); ws=np.maximum(ws,ss(3.55,3.30,rh)); wr*=1-.85*(sd<0); wp*=(1-wr)*(1-ss(3.6,3.3,rh)); ws*=1-wr*.8      # 石琴四周一圈耙过的白砂
+ws=np.where(sd<.03,1,ss(.62,.05,sd+.30*n1+.18*n5+.55*np.clip(n1*1.6+n5*.9,-.4,1.4))); ws=np.maximum(ws,ss(3.55,3.30,rh)); wr*=1-.85*(sd<0); wp*=(1-wr)*(1-ss(3.6,3.3,rh)); ws*=1-wr*.8      # 石琴四周一圈耙过的白砂
 # ---------- 色调：春天的嫩绿，雾林偏青苔，树下偏粉暖 ----------
 t=np.clip(.5+.5*n3+.25*n1,0,1); col=np.ones((N,N,3),np.float32)
 def tint(m,c):
   global col; col=col*(1-m[...,None])+m[...,None]*col*np.array(c,np.float32)
-tint(ss(.45,.95,t),(1.16,1.04,.74)); tint(ss(.5,.0,t)*.9,(.80,.98,.92)); tint(ss(8,30,dw)*.5,(.84,.94,1.0)); tint(ss(33,28,Z)*ss(10,15,Z)*ss(24,17,np.abs(X))*.75,(.72,.90,.82)); tint(ss(3.58,3.34,rh),(1.10,1.09,1.10)); tint(ss(34,38,Z)*ss(9,5,np.abs(X))*.5,(1.10,1.02,.92))
+tint(ss(.45,.95,t),(1.09,1.03,.85)); tint(ss(.5,.0,t)*.9,(.88,.99,.95)); tint(ss(8,30,dw)*.5,(.84,.94,1.0)); tint(ss(33,28,Z)*ss(10,15,Z)*ss(24,17,np.abs(X))*.75,(.82,.94,.90)); tint(ss(3.58,3.34,rh),(1.10,1.09,1.10)); tint(ss(34,38,Z)*ss(9,5,np.abs(X))*.5,(1.10,1.02,.92))
 json.dump(dict(X0=X0,Z0=Z0,S=S,river=[(-50,-42),(0,-42),(50,-42)]),open(OUT+'/meta.json','w')); f4=lambda a:a.astype(np.float32)
 np.savez(OUT+'/terrain.npz',H=H,sd=sd,dw=dw,din=din,pd=np.full((N,N),9,np.float32),wp=f4(wp),wr=f4(wr),ws=f4(ws),col=col,slope=f4(slope),inw=inw,rap=np.zeros((N,N),np.float32),cl=np.full((N,N),-1,np.float32),on=on,pdm=pdm,isl=f4(i_))
 H=np.where((sd>1)&(dw>1.5),np.maximum(H,.02),H); print('H',H.min(),H.max(),'可走区最大起伏',np.abs(H[inw&(sd>.5)]).max(),'可走区里的水',int((inw&(sd<0)).sum()))

@@ -52,7 +52,7 @@ MISTT=[(t[0],t[1]) for t in SK if 12<t[1]<34 and abs(t[0])<18]
 for x,z in MISTT+[(-20,1),(19,1),(-5,-17.5)]:             # 树根旁边：青苔石头、蕨、一两朵蘑菇
   a0=R.random()*6.28
   for k in range(4): a=a0+k*1.5+R.normal(0,.3); q=R.uniform(.75,1.05); add(['rock1','fern','rock3','fern'][k],x+np.cos(a)*q,z+np.sin(a)*q,[.26,.55,.2,.7][k]*R.uniform(.85,1.2),dy=-.06 if k%2==0 else 0)
-  for k in range(3): a=a0+R.random()*6; add('mush',x+np.cos(a)*.62,z+np.sin(a)*.62,R.uniform(1.,1.7))
+  for k in range(2 if (int(x*7)+int(z*3))%4==0 else 0): a=a0+R.random()*6; add('mush',x+np.cos(a)*.62,z+np.sin(a)*.62,R.uniform(1.,1.7))
 # ---- 草地 ----
 walkg=inw*(1-wp)*(1-ss(.2,.5,ws))*dry; near=ss(17,2,dw)*dry; edge=ss(1.7,.15,din)*inw; tuft=E.patches(150,1.25,(walkg>.6))**1.5
 glen=((ZZ<34)&(ZZ>12)&(np.abs(XX)<18)).astype(np.float32); base=walkg*(.20+.55*edge)+tuft*walkg*.85
@@ -62,7 +62,7 @@ fm=(near>.35)&(slope<.7)
 for t_,m_ in(('flW',260),('flY',90),('flB',190),('flP',120)): scatter(t_,m_,E.patches(16,1.7,fm|(walkg>.6))*np.maximum(near*(~inw),walkg*edge)*dry,.75,1.25,.26,kscale=.8)
 lawn=(walkg>.7)*(dw<.01)*ss(.62,.80,E.patches(9,2.2,(walkg>.7)))
 for t_,m_ in(('flW',150),('flB',90),('flY',60)): scatter(t_,m_,lawn*1.,.55,.85,.30,kscale=.8)
-scatter('pebb',300,ss(.34,.0,np.abs(pdm-.04))*inw*dry,.28,.85,.55,kscale=.8); scatter('reed',70,((sd<.1)&(sd>-.7)&(dw>1.5)&(np.abs(XX)>11)).astype(np.float32),.7,1.05,.7,dy=.05); scatter('lily',34,((sd<-1.2)&(sd>-4.5)&(dw>2.2)&(np.abs(XX)>13)).astype(np.float32),.9,1.4,1.2)
+scatter('pebb',190,ss(.34,.0,np.abs(pdm-.10))*inw*dry,.32,.80,.80,kscale=.8); scatter('reed',70,((sd<.1)&(sd>-.7)&(dw>1.5)&(np.abs(XX)>11)).astype(np.float32),.7,1.05,.7,dy=.05); scatter('lily',34,((sd<-1.2)&(sd>-4.5)&(dw>2.2)&(np.abs(XX)>13)).astype(np.float32),.9,1.4,1.2)
 for q in P['lily']: q[1]=-.27
 for q in P.get('reed',[]): q[1]=max(q[1],-.42)
 # 出口楼梯两边清空；树岛东南角的灌木不压到水上

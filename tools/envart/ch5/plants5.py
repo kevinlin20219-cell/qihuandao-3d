@@ -35,7 +35,7 @@ for x,y,q in cl:
     ell(px+1.5,py+3,s*1.02,s*.9,0,hexc('#33552d'))
     for j in range(5): b=rt+j*1.2566; ell(px+np.cos(b)*s*.52,py+np.sin(b)*s*.52,s*.52,s*.36,b,np.minimum(c*(1.0 if j%2 else .95),1))
     ell(px,py,s*.17,s*.17,0,hexc('#d9718f'))
-for k_,c_ in enumerate(('#86a552','#9db35e','#b3b56e')): y_=2048-32-32; x_=1536+(8+k_)*32; im[y_:y_+32,x_:x_+32]=hexc(c_); al[y_:y_+32,x_:x_+32]=1     # 竹竿的三种颜色
+for k_,c_ in enumerate(('#86a552','#9db35e','#b3b56e','#4f7f3e','#6b9a4a','#c3cf95')): y_=2048-32-32; x_=1536+(8+k_)*32; im[y_:y_+32,x_:x_+32]=hexc(c_); al[y_:y_+32,x_:x_+32]=1     # 竹竿的三种颜色
 e=cv2.GaussianBlur(al,(0,0),9); 
 for ox,oy in((CLP,2*CLP),(3*CLP,CLP)):                       # 透明处填上周围的颜色，缩小时边上不发黑
   s=np.s_[oy:oy+CLP,ox:ox+CLP]; w=cv2.GaussianBlur(al[s],(0,0),7)[...,None]+1e-4; bl=cv2.GaussianBlur(im[s]*al[s][...,None],(0,0),7)/w; m=al[s].mean(); im[s]=np.where(al[s][...,None]>.02,im[s],np.where(w>.002,bl,im[s][al[s]>.5].mean(0)))
@@ -48,14 +48,62 @@ def bamboo(seed,n,H,far=False):
     tube(b,P,rd,4 if far else 6,(*g,*g),ao=np.linspace(.62,1.,m),wind=.55*t**2)
     for j in range(3 if far else 10):
       t_=.40+.60*(j+r.random())/(3 if far else 10); i=t_*(m-1); i0=min(int(i),m-2); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); a2=r.random()*6.283; s=(2.3 if far else 1.25)*r.uniform(.8,1.2)*(1.1-.35*t_); e=p+np.array([np.cos(a2),r.uniform(-.25,.1),np.sin(a2)])*s*.42; nr=lambda Q,cen=cen:nz((Q-cen)*[1,.45,1]+[0,1.1,0]); rn=r.random(); ao=np.clip(.40+.6*t_,.3,1)
-      card(b,e,nz(np.array([np.cos(a2+1.2),r.uniform(-.2,.7),np.sin(a2+1.2)])),nz(np.array([r.normal(0,.45),1,r.normal(0,.45)])),s,s,BLF[0],nr,[ao,.35+.45*t_,rn,1],.18*s)
+      card(b,e,nz(np.array([np.cos(a2+1.2),r.uniform(-.2,.7),np.sin(a2+1.2)])),nz(np.array([r.normal(0,.95),1,r.normal(0,.95)])),s,s,BLF[0] if r.random()<.5 else (BLF[0][2],BLF[0][1],BLF[0][0],BLF[0][3]),nr,[ao,.35+.45*t_,rn,1],.18*s)
   return b.out()
 def azal(seed): r=np.random.default_rng(seed); b=B(); crown(b,[([0,.40,0],.64),([.44,.33,.14],.46),([-.40,.32,-.2],.47),([.05,.3,-.45],.42),([-.1,.32,.44],.42)],42,AZ,.64,[0,.2,0],.98,-.1,1.05,r,flat=.86,bend=.22,wind=.35); return b.out()
-NEW={'bamboo':bamboo(3,9,7.6),'bamboo_b':bamboo(8,7,6.6),'bambF':bamboo(5,6,7.4,True),'azal':azal(4),'azal_b':azal(9)}
+def blade5(b,o,d,L,w,lean,segs,rnd,r,uv=(0,0),ao0=.32,ao1=1.,wind=1.,a1=None):
+  """细草叶：根埋在土里，中间最宽，往外弯，叶面慢慢拧过去（不会整片侧对镜头变成一条虚线）"""
+  s=np.array([-d[2],0,d[0]]); th=r.uniform(-.5,.5); tw=r.choice([-1,1])*r.uniform(.7,1.5); P=[];U=[];Cc=[]
+  for j in range(segs+1):
+    t=j/segs; c=np.array(o)+d*L*lean*t**1.8+[0,L*(t-.42*lean*t**2.6),0]; ww=max(w*(.62+.38*np.sin(np.pi*min(1,t*1.15)))*(1-t**2.4),.0022); q=s*np.cos(th+tw*t)+d*np.sin(th+tw*t); col=[ao0+(ao1-ao0)*t**.8,wind*t*t,rnd,t if a1 is None else a1]; P+=[c-q*ww/2,c+q*ww/2]; U+=[uv,uv]; Cc+=[col,col]
+  I=[]; [I.extend([[2*j,2*j+1,2*j+3],[2*j,2*j+3,2*j+2]]) for j in range(segs)]; b.add(P,nz(np.array([d[0]*.35,1,d[2]*.35])),U,Cc,I); return P[-1]
+def gr5(seed,n,L,w,rad,segs=3):
+  r=np.random.default_rng(seed); b=B()
+  for k in range(n): a=r.random()*6.283; q=rad*np.sqrt(r.random()); d=np.array([np.cos(a),0,np.sin(a)]); blade5(b,[np.cos(a*1.7+k)*q,-.05,np.sin(a*1.7+k)*q],d,L*r.uniform(.45,1.12),w*r.uniform(.7,1.25),r.uniform(.25,.95),segs,r.random(),r)
+  return b.out()
+def fl5(seed,cx,h,s,n):
+  r=np.random.default_rng(seed); b=B()
+  for k in range(n):
+    a=r.random()*6.283; q=.17*np.sqrt(r.random()); o=np.array([np.cos(a)*q,-.03,np.sin(a)*q]); H=h*r.uniform(.65,1.15); d=np.array([np.cos(a),0,np.sin(a)]); tip=np.array(blade5(b,o,d,H,.009,r.uniform(.12,.34),3,r.random(),r,sw(3),.5,.9,.7,1.))
+    nrm=nz(np.array([d[0]*.35+r.normal(0,.18),1,d[2]*.35+r.normal(0,.18)])); ss_=s*r.uniform(.8,1.2); card(b,tip,nrm,nz(np.array([r.random()-.5,.02,r.random()-.5])),ss_,ss_,CELL((cx%2)*.5,3+(cx//2)*.5,.5,.5,.003),nz(nrm*.5+[0,.8,0]),[1,.7,r.random(),1],-ss_*.12)
+    for j in range(2): e=a+1.5+j*2.4+r.random(); blade5(b,o,np.array([np.cos(e),0,np.sin(e)]),H*r.uniform(.5,.8),.017,r.uniform(.5,1.),3,r.random(),r,sw(3),.45,.95,.4,1.)
+  return b.out()
+def host5(seed,n=11):
+  """玉簪：一丛圆圆的大叶子，中间绿、边上一圈浅色"""
+  r=np.random.default_rng(seed); b=B(); g0,g1=sw(27),sw(28); du=g1[0]-g0[0]
+  for k in range(n):
+    a=k*2.4+r.uniform(-.2,.2); d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-d[2],0,d[0]]); inn=k/n; L=r.uniform(.34,.44)*(1.05-.35*inn); W=L*r.uniform(.56,.68); r0=.10+.16*(1-inn); up=.16+.26*inn; P=[];Nn=[];U=[];Cc=[]; rn=r.random()
+    base=d*r0*.5+[0,up*.55,0]; nu=3; nv=5; tlt=.25+.75*inn
+    for i in range(nv):
+      t=i/(nv-1); c=base+d*(r0*.5+L*t)+[0,up*.45+L*(tlt*t*.55-.62*t*t),0]; hw=W*.5*np.sin(np.pi*np.clip(t*.93+.05,0,1)**.72)
+      for j in range(nu):
+        u=j/(nu-1)*2-1; P.append(c+s*hw*u+[0,.10*hw*abs(u)+.012*np.sin(t*9+k)*abs(u),0]); Nn.append(nz(d*(.1+.5*t)+s*u*-.22+[0,1,0])); U.append((g0[0]+du*(abs(u)*2.0),g0[1])); Cc.append([np.clip(.42+.42*inn+.22*t,0,1),.10+.3*t,rn,1])
+    I=[]; [I.extend([[i*nu+j,(i+1)*nu+j,i*nu+j+1],[i*nu+j+1,(i+1)*nu+j,(i+1)*nu+j+1]]) for i in range(nv-1) for j in range(nu-1)]; b.add(P,np.array(Nn),U,Cc,I)
+    st=[P[2]-0*d,base*.5+[0,.03,0],np.array([0,-.05,0])]; tube(b,[st[2],st[1],st[0]],[.012,.010,.007],3,(*g0,*g0),ao=[.4,.5,.6],wind=[0,.05,.1])
+  return b.out()
+def mush5(seed):
+  """蘑菇：圆圆的红帽子、白点是圆的、脚下一圈褶"""
+  b=B(); r=np.random.default_rng(seed)
+  def lat(prof,o,s,sw_,m,ao): 
+    pr=np.array(prof,float); u,v=sw(sw_); a=np.arange(m)*6.283/m; tg=np.gradient(pr,axis=0); P=[];Nn=[];I=[]
+    for i,(q,h) in enumerate(pr): P+=[[o[0]+q*s*np.cos(t),o[1]+h*s,o[2]+q*s*np.sin(t)] for t in a]; nx,ny=tg[i][1],-tg[i][0]; Nn+=[[np.cos(t)*nx,ny,np.sin(t)*nx] for t in a]
+    for i in range(len(pr)-1): I+=[[i*m+j,(i+1)*m+j,i*m+(j+1)%m] for j in range(m)]+[[i*m+(j+1)%m,(i+1)*m+j,(i+1)*m+(j+1)%m] for j in range(m)]
+    b.add(P,nz(np.array(Nn)),np.tile([u,v],(len(P),1)),[[ao[0]+(ao[1]-ao[0])*(i/(len(pr)-1)),0,.5,0] for i in range(len(pr)) for _ in a],I)
+  for x,z,s in((0,0,1.),(.14,.07,.62),(-.09,.12,.48)):
+    H=.13*s; lat([(.030,-.03),(.021,.05),(.018,.13)],(x,0,z),s,1,8,(.5,.75)); lat([(.022,.004),(.074,-.004),(.082,.004),(.080,.018),(.066,.042),(.042,.060),(.018,.068),(.001,.070)],(x,H,z),s,0,14,(.62,1.))
+    for j in range(7): a=j*2.4+.4; q=[.0,.034,.036,.056,.058,.068,.070][j]*s; y_=np.interp(q/s,[0,.018,.042,.066,.080],[.070,.068,.060,.042,.018])*s+H; n=nz(np.array([np.cos(a)*q/s*14,1.,np.sin(a)*q/s*14])*[1,1,1]); t1=nz(np.cross(n,[.1,.2,1.])); t2=np.cross(n,t1); c=np.array([x+np.cos(a)*q,y_,z+np.sin(a)*q])+n*.0018*s; k=np.arange(7)*6.283/7; rr=r.uniform(.007,.012)*s; u,v=sw(1); b.add(np.vstack([c+n*.001*s,c+rr*(np.cos(k)[:,None]*t1+np.sin(k)[:,None]*t2)-n*.001*s]),n,np.tile([u,v],(8,1)),[1,0,.5,0],[[0,1+(i+1)%7,1+i] for i in range(7)])
+  return b.out()
+def pebb5(seed):
+  """路边的小石子：圆的，一半埋在土里"""
+  r=np.random.default_rng(seed); P=[];N_=[];C_=[];F=[];k0=0; v1,f1=ico(1)
+  for k in range(5):
+    s=r.uniform(.045,.10)*(1.35 if k==0 else 1); a=r.random()*6.28; d=0 if k==0 else r.uniform(.16,.55); w_=r.normal(0,1.6,(3,2)); q=v1*(1+.09*np.sin(v1@w_[:,0]+k)+.06*np.sin(v1@w_[:,1]*2))[:,None]*[s,s*.58,s*r.uniform(.68,.95)]; P.append(q+[np.cos(a)*d,s*.02,np.sin(a)*d]); N_.append(nz(v1*[1,1.5,1])); C_.append(np.stack([np.clip(.62+.5*(v1[:,1]+.1),.35,1),0*v1[:,0],0*v1[:,0]+.45,0*v1[:,0]],1)); F.append(f1+k0); k0+=len(v1)
+  P=np.concatenate(P); return dict(p=P,n=np.concatenate(N_),u=np.zeros((len(P),2)),c=np.concatenate(C_),i=np.concatenate(F))
+NEW={'gr5':gr5(1,19,.36,.0135,.21),'gr5_b':gr5(2,19,.40,.0125,.24),'grT5':gr5(3,15,.78,.0145,.17,4),'mush':mush5(1),'flW':fl5(1,0,.30,.115,6),'flY':fl5(2,1,.26,.10,6),'flP':fl5(3,2,.36,.10,7),'flB':fl5(4,3,.24,.085,7),'host5':host5(1),'host5_b':host5(5,9),'pebb':pebb5(1),'bamboo':bamboo(3,9,7.6),'bamboo_b':bamboo(8,7,6.6),'bambF':bamboo(5,6,7.4,True),'azal':azal(4),'azal_b':azal(9)}
 rd=open(OUT+'/own_models.bin','rb').read(); hl=struct.unpack('<I',rd[:4])[0]; J=json.loads(rd[4:4+hl]); body=rd[4+hl:]; keep=['oak','oak_b','oak_c','oakF','oakF_b','pine','pine_b','pineF','pineF_b','fern','fence','fence_b','oak_d']; hd={}; bl=[]; off=0; ks=list(J); o_=sorted((v[0],k) for k,v in J.items()); nxt={k:(o_[i+1][0] if i+1<len(o_) else len(body)) for i,(_,k) in enumerate(o_)}
 for k in keep:
   if k not in J: print('没有',k); continue
   q=body[J[k][0]:nxt[k]]; hd[k]=[off,*J[k][1:]]; bl.append(q); off+=len(q)
 for k,m in NEW.items():
-  p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4); q=p+n+u+c+i; hd[k]=[off,len(m['p']),len(m['i'])*3]; bl.append(q); off+=len(q); print(k,len(m['i']),'tris')
+  p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*([1,1,1,1] if k in('gr5','gr5_b','grT5','pebb') else [.9,1,1,1])),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4); q=p+n+u+c+i; hd[k]=[off,len(m['p']),len(m['i'])*3]; bl.append(q); off+=len(q); print(k,len(m['i']),'tris')
 j=json.dumps(hd).encode(); j+=b' '*(-len(j)%4); open(OUT+'/own5.bin','wb').write(struct.pack('<I',len(j))+j+b''.join(bl)); print('own5.bin',off//1024,'KB',list(hd))

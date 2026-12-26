@@ -14,7 +14,10 @@ const SUN5: [number, number, number] = [-25, 23, 9], SUN = new THREE.Vector3(...
 const ONE = new THREE.Vector3(1, 1, 1);
 const beamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
   vertexShader: 'varying vec3 vN, vV, vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = position; vN = normalize(mat3(modelMatrix) * vec3(normal.xy, 0.)); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `varying vec3 vN, vV, vP; uniform float uT; void main() { float f = pow(abs(dot(normalize(vN), normalize(vV))), 2.6), a = atan(vP.y, vP.x); float d = fract(sin(dot(floor(vec2(vP.z * 60. - uT * 1.2, a * 5.)), vec2(12.9898, 78.233))) * 43758.5); float k = f * (.20 + .5 * smoothstep(.965, 1., d)) * smoothstep(0., .08, vP.z) * smoothstep(1., .92, vP.z); gl_FragColor = vec4(vec3(1.0, .82, .42) * k, k); }` });
+  fragmentShader: `varying vec3 vN, vV, vP; uniform float uT; float h5(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() { float f = abs(dot(normalize(vN), normalize(vV))), core = pow(f, 5.), halo = f * f; float z = vP.z, a = atan(vP.y, vP.x); // 中间亮、两边柔柔地化开；里面一颗颗小光点顺着光往前跑
+  vec2 q = vec2(z * 46. - uT * 1.1, a * 2.2), i = floor(q), r = fract(q) - .5; float n = h5(i), dt = smoothstep(.16, .0, length((r - (vec2(h5(i + 7.), h5(i + 3.)) - .5) * .5) * vec2(1., .45))) * step(.62, n) * (.5 + .5 * sin(uT * 3. + n * 40.));
+  float k = (.34 * halo + .55 * core) * (.82 + .18 * sin(z * 30. - uT * 2.4)) + dt * .8 * halo; k *= smoothstep(0., .05, z) * smoothstep(1., .95, z); gl_FragColor = vec4(mix(vec3(1.0, .74, .34), vec3(1.0, .93, .70), core) * k, k); }` });
 export class Ch5Art {
   static start(P: Ch5Play): Ch5Art | null {
     const q = new URLSearchParams(location.search), base = q.get('ch5art') ?? (window as any).__DEFAULT_MODELS?.ch5art; if (!base || base === '0' || q.has('gray')) return null;
@@ -45,7 +48,7 @@ export class Ch5Art {
   private look() {
     const q = (window as any).__qhd, sc = q.scene as THREE.Scene, r = q.renderer as THREE.WebGLRenderer, un = this.un, L = this.P.look5;
     const so = q.sunOff, ex = r.toneMappingExposure; q.sunOff = SUN5.slice(); r.toneMappingExposure = 1.06; un.push(() => { (window as any).__qhd.sunOff = so; r.toneMappingExposure = ex; });
-    L.sky.setRGB(.76, .78, .86); L.mistC.setRGB(.81, .765, .815); L.clear = [60, 430];
+    L.sky.setRGB(.76, .78, .86); L.mistC.setRGB(.83, .765, .815); L.clear = [60, 430];
     for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.15; b.strength = .22; un.push(() => { b.threshold = a; b.strength = c; }); }
     for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: any }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; const k = ['uFx', 'sat', 'uContrast', 'uVig'].filter((n) => u[n]).map((n) => [n, u[n].value] as const), a = u.warmDark.value.clone(), b = u.gold.value.clone(); if (u.uFx) u.uFx.value = 1; u.sat.value = 1.06; u.uContrast.value = 1.03; u.uVig.value = .88; u.warmDark.value.set(.002, -.004, .010); u.gold.value.set(1.02, 1.005, .985); un.push(() => { for (const [n, v] of k) u[n].value = v; u.warmDark.value.copy(a); u.gold.value.copy(b); }); }
     (window as any).__qhdMsaa = true; un.push(() => { (window as any).__qhdMsaa = false; });
@@ -91,9 +94,9 @@ export class Ch5Art {
   }
   private feet = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
   /** 每只鞋底下一小块实影：鞋踩在哪影子就在哪，抬脚时变小 */
-  private shoes(a: { model?: THREE.Object3D | null; yaw: number; def: { height: number } }, put: (x: number, y: number, z: number, r: number) => void) {
+  private shoes(a: { model?: THREE.Object3D | null; pos: { x: number; z: number }; yaw: number; def: { height: number } }, put: (x: number, y: number, z: number, r: number) => void) {
     const m = a.model, O = this.P.O; if (!m) return; let f = this.feet.get(m); if (!f) { const F: THREE.Object3D[] = f = []; m.traverse((o) => { if ((o as THREE.Bone).isBone && /(Left|Right)Foot$/.test(o.name)) F.push(o); }); this.feet.set(m, f); }
-    for (const b of f) { const e = b.matrixWorld.elements, h = a.def.height, x = e[12] - O.x + Math.sin(a.yaw) * h * .045, z = e[14] - O.z + Math.cos(a.yaw) * h * .045, y = floorY(x, z), up = Math.max(0, e[13] - y - h * .075), r = h * .20 * Math.max(0, 1 - up * 6); if (r > .02) for (let k = 0; k < 2; k++) put(x, y, z, r * (k ? .72 : 1)); }
+    for (const b of f) { const e = b.matrixWorld.elements, h = a.def.height, x = e[12] - O.x + Math.sin(a.yaw) * h * .045, z = e[14] - O.z + Math.cos(a.yaw) * h * .045, y = floorY(x, z), up = Math.max(0, e[13] - y - h * .075), r = h * .20 * Math.max(0, 1 - up * 6); if (r > .02 && Math.hypot(e[12] - a.pos.x, e[14] - a.pos.z) < h * .8) for (let k = 0; k < 2; k++) put(x, y, z, r * (k ? .72 : 1)); }
   }
   private tickBlobs() {
     const m = this.foot; if (!m) return; const P = this.P, O = P.O, M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { if (i >= 60) return; const f = floorY(x, z), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .85 * (1 + h * .5)); M.setPosition(x, f + .03, z); if (h > 1.6 || h < -.12) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
