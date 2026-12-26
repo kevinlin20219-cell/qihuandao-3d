@@ -28,7 +28,7 @@ def card(b,c,n,up,w,h,uv,nrm,col,bend=0):
   else:
     P=[c-r*w/2-u*h/2-n*bend,c+r*w/2-u*h/2-n*bend,c+r*w/2+u*h/2-n*bend,c-r*w/2+u*h/2-n*bend,c]; um,vm=(u0+u1)/2,(v0+v1)/2; U=[(u0,v1),(u1,v1),(u1,v0),(u0,v0),(um,vm)]; I=[[0,1,4],[1,2,4],[2,3,4],[3,0,4]]
   P=np.array(P); N_=nrm(P) if callable(nrm) else nrm; C=col(P) if callable(col) else col; b.add(P,N_,U,C,I)
-def crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35):
+def crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35,holes=()):   # holes：(过哪一点, 方向, 半径) 透光的洞，那一溜不放叶子
   lf=.7 if uvs is CH else 1.
   """树冠：每个叶团球面上布卡片；法线 = 叶团球 + 整冠球混合；遮蔽按离冠面深度和高度"""
   cen=np.array(cen,float)
@@ -37,13 +37,14 @@ def crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35):
     D=np.stack([np.cos(th)*np.sin(ph),np.cos(ph)*flat,np.sin(th)*np.sin(ph)],1)
     for d in D:
       if d[1]<-.62 and r.random()<.7: continue
-      p=bc+d*br*r.uniform(.60,1.05); n=nz(nz(d)+r.normal(0,.52,3)+np.array([0,up,0])); s=size*r.uniform(.8,1.2); uv=uvs[r.integers(len(uvs))]; 
+      p=bc+d*br*r.uniform(.60,1.05); skip=any(np.linalg.norm(np.cross(p-np.asarray(a_),nz(np.asarray(d_,float))))<w_ for a_,d_,w_ in holes); n=nz(nz(d)+r.normal(0,.52,3)+np.array([0,up,0])); s=size*r.uniform(.8,1.2); uv=uvs[r.integers(len(uvs))]; 
       if r.random()<.5: uv=(uv[2],uv[1],uv[0],uv[3])
       nf=lambda P,bc=bc,br=br:nz(.46*nz(P-bc)+.54*nz((P-cen)*[1,1.25,1])+[0,.12,0])   # 法线以整棵树为主：树冠是一大团，不是一颗颗球
       rnd=r.random()
+      if skip: continue
       def cf(P,bc=bc,br=br,rnd=rnd):
         dep=np.clip(np.linalg.norm((P-cen)/[R,R*.85,R],axis=1),0,1.1); hh=np.clip((P[:,1]-H0)/(H1-H0),0,1); loc=np.clip(np.linalg.norm(P-bc,axis=1)/br,0,1.2)
-        ao=np.clip(.30+.30*dep**1.5+.26*hh+.16*(loc-.5),.27,1); return np.stack([ao,np.full(len(P),wind)*(.5+.5*hh),np.full(len(P),rnd),np.full(len(P),lf)],1)
+        ao=np.clip(.25+.31*dep**1.5+.30*hh+.16*(loc-.5),.22,1); return np.stack([ao,np.full(len(P),wind)*(.5+.5*hh),np.full(len(P),rnd),np.full(len(P),lf)],1)
       card(b,p,n,[0,1,.01],s,s,uv,nf,cf,bend*s)
 BARK=CELL(3,2,.5,1); WB=CELL(3.5,2,.5,1); OA=[CELL(0,0),CELL(1,0)]; BI=[CELL(2,0)]; PN=CELL(3,0,1,1); WI=CELL(0,1,1,2); BU=[CELL(1,1)]; FE=CELL(2,1); FB=[CELL(3,1),CELL(3,1),CELL(1,1)]; LILY=CELL(2,2); LOT=CELL(1,2)
 sw=lambda k:((1536+(k%16)*32+16)/2048,(2048-16-32*(k//16))/2048)
@@ -142,7 +143,7 @@ def flower(seed,cx,h,s,n,flat=.35):
   for k in range(n):
     a=r.random()*6.283; q=.17*np.sqrt(r.random()); o=np.array([np.cos(a)*q,0,np.sin(a)*q]); H=h*r.uniform(.65,1.15); l=np.array([r.normal(0,.05),0,r.normal(0,.05)]); d=np.array([np.cos(a),0,np.sin(a)]); u=sw(3); blade(b,o,nz(l+[1e-3,0,0]),H,.014,.2,1,u,.5,.9,r.random(),wind=.7,tipw=.01); tip=o+[0,H*.98,0]+nz(l+[1e-3,0,0])*H*.18
     nrm=nz(np.array([d[0]*flat+r.normal(0,.2),1,d[2]*flat+r.normal(0,.2)])); ss_=s*r.uniform(.8,1.2); card(b,tip,nrm,nz(np.array([r.random()-.5,.02,r.random()-.5])),ss_,ss_,CELL((cx%2)*.5,3+(cx//2)*.5,.5,.5,.003),nz(nrm*.5+[0,.8,0]),[1,.7,r.random(),1],-ss_*.12)
-    blade(b,o,-d,H*.6,.05,.7,2,sw(3),.45,.9,r.random(),wind=.4)
+    blade(b,o,-d,H*.6,.032,.42,3,sw(3),.55,1.,r.random(),wind=.4)
   return b.out()
 def mush(seed):
   r=np.random.default_rng(seed); b=B()

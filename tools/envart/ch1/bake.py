@@ -414,7 +414,7 @@ P['slab']=[q for q in P['slab'] if not any(np.hypot(q[0]-x,q[2]-z)<r and y0<q[1]
 P['maple']=[q for q in P['maple'] if min([np.hypot(q[0]-w[0],q[2]-w[2]) for w in P.get('willow',[])]+[99])>7.5]; P['mapleF']=[q for q in P['mapleF'] if min([np.hypot(q[0]-w[0],q[2]-w[2]) for w in P.get('willow',[])]+[99])>7.5]
 # 峡谷台子上的灌木：去掉一小半、大小拉开，不再是一排一样大的球；近处那道竖缝用灌木和蕨盖住
 for t_ in('bushA','bushB'): P[t_]=[([*q[:4],q[4]*R5.uniform(.5,1.55),q[5]] if q[1]<-1.5 else q) for q in P[t_] if q[1]>-1.5 or R5.random()>.42]
-for x,z,s_,t_ in((8.7,-51.2,1.15,'bushA'),(9.3,-51.7,1.3,'bushA'),(8.9,-52.3,1.0,'bushB'),(9.6,-51.0,1.2,'bushA'),(8.3,-51.7,.9,'fern'),(9.0,-50.8,1.0,'fern'),(9.9,-52.0,1.1,'bushB'),(8.6,-51.5,1.2,'bushB'),(9.0,-51.4,1.1,'bushA'),(7.9,-50.4,1.1,'fern'),(8.5,-50.1,1.2,'bushB'),(9.1,-50.4,1.0,'fern'),(7.5,-50.8,.9,'fern'),(8.2,-50.7,.9,'bushA'),(-2.4,-68.5,1.1,'bushA'),(-3.4,-68.6,1.1,'bushB'),(-4.2,-68.7,1.0,'fern'),(-1.5,-68.3,.9,'fern'),(-.6,-68.5,1.2,'bushB'),(.4,-68.3,1.1,'fern'),(1.3,-68.4,1.2,'bushA'),(2.4,-68.3,1.0,'fern'),(3.3,-68.5,1.2,'bushB')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R5.random()*6.28,s_,R5.random()])
+for x,z,s_,t_ in((8.7,-51.2,.95,'bushA'),(9.3,-51.7,1.0,'bushA'),(8.9,-52.3,1.0,'bushB'),(9.6,-51.0,1.2,'bushA'),(8.3,-51.7,.9,'fern'),(9.0,-50.8,1.0,'fern'),(9.9,-52.0,1.1,'bushB'),(8.6,-51.5,1.2,'bushB'),(9.0,-51.4,1.1,'bushA'),(7.9,-50.4,1.1,'fern'),(8.5,-50.1,1.2,'bushB'),(9.1,-50.4,1.0,'fern'),(7.5,-50.8,.9,'fern'),(8.2,-50.7,.9,'bushA'),(-11.2,-71.9,1.25,'bushB'),(-11.9,-72.4,1.3,'bushA'),(-12.6,-72.6,1.0,'bushB')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R5.random()*6.28,s_,R5.random()])
 # 点名补花：石门两边一丛丛粉色毛地黄，西边花田的紫、橙、粉
 P['elder']=[q for q in P['elder'] if np.hypot(q[0]-15.8,q[2]+31.5)>1]   # 俯瞰镜头跟前那棵没有碰撞的古树：叶子糊在镜头上，挡住桥头
 P.pop('fung',None)   # 树干上的层菌远看像贴着的飞碟，不要了
@@ -428,17 +428,31 @@ P['tstone']=[list(q) for q in P['tstone']]
 for x,y,z,yw,a,b in M['trail']:
   if y-float(hy(x,z)[0])>.105:
     for t_ in('rock0','rock1','rock3'): P[t_]=[q for q in P[t_] if np.hypot(q[0]-x,q[2]-z)>.08]   # 换成平放的踏脚石：石头歪着露半边，怎么看都像浮着
-    P['tstone'].append([x,float(hy(x,z)[0])+float(np.clip((y-float(hy(x,z)[0]))*.6,.05,.10)),z,yw,(a+b)/2*1.30,R5.random()])
+    P['tstone'].append([x,float(hy(x,z)[0])+float(np.clip((y-float(hy(x,z)[0]))*.35,.012,.035)),z,yw,(a+b)/2*1.30,R5.random()])
   else:
     for q in P['tstone']:
-      if np.hypot(q[0]-x,q[2]-z)<.05: q[1]=float(hy(x,z)[0])+float(np.clip((y-float(hy(x,z)[0]))*.6,.028,.055))
+      if np.hypot(q[0]-x,q[2]-z)<.05: q[1]=float(hy(x,z)[0])+float(np.clip((y-float(hy(x,z)[0]))*.5,.018,.036))
+_s=np.array([[q[0],q[2],q[4]*.56] for q in P['tstone']]); _k=cKDTree(_s[:,:2])   # 后来换上去的踏脚石：石头范围里的草和花也清掉
+for t_ in('grass','grassT','clov','fall','flW','flY','flP','flB','flO','flC','fern','hosta'):
+  A_=np.array([[q[0],q[2]] for q in P[t_]]); d_,i_=_k.query(A_); P[t_]=[q for q,d,i in zip(P[t_],d_,i_) if d>_s[i,2]+.06]
+# 峡谷里那几棵上尖下圆的小树，像一样的圣诞树：换成矮而散的树蕨和灌木
+for q in [q for q in P['young'] if q[1]<-1.5]:
+  P['young']=[a for a in P['young'] if a is not q]; P['tfern'].append([q[0],q[1],q[2],q[3],.72+.25*R6.random(),q[5]])
+  for k in range(3): a=R6.random()*6.283; x,z=q[0]+np.cos(a)*1.1,q[2]+np.sin(a)*1.1; h_=float(hy(x,z)[0]); abs(h_-q[1])<1.2 and P[('bushA','bushB','fern')[k]].append([x,h_-.10,z,R6.random()*6.283,R6.uniform(.7,1.15),R6.random()])
+P['ivy']=[[*q[:4],q[4]*(R6.uniform(.40,1.12) if q[2]<-30 else 1.),q[5]] for q in P['ivy']]   # 崖沿垂藤长短不一
+for t_ in('lupin','foxg','goldr','flP','flO'): P[t_]=[q for q in P[t_] if min(np.hypot(q[0]-x,q[2]-z) for x,z in((-4.52,22.62),(4.33,-1.51),(-4.42,5.52),(-5.2,-39.),(9.,-85.1)))>2.3]   # 松鼠上下的那几棵树脚下不长高花
+# 桥底贴在陡壁上的花丛、缺了底的小石头不要；桥头两边几棵树收小一点，从高处看得到桥头
+for t_ in('bushA','bushB','hydr','fern','rock0','rock1','rock3'): P[t_]=[q for q in P[t_] if not(-5<q[0]<4.5 and -70.5<q[2]<-67 and q[1]<-3)]
+for x,z,k_ in((11.,-39.5,.86),(11.9,-42.6,.92),(11.3,-46.8,.95),(-11.5,-40.,.98)):
+  P['broad']=[[*q[:4],k_,q[5]] if np.hypot(q[0]-x,q[2]-z)<.6 else q for q in P['broad']]
+for x,z,s_,t_ in((7.2,-51.05,.85,'bushB'),(6.6,-51.15,.75,'bushA'),(6.9,-50.65,1.0,'fern'),(7.6,-51.35,.8,'bushA'),(6.2,-50.9,.9,'fern'),(7.4,-50.4,.7,'bushB')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R6.random()*6.28,s_,R6.random()])   # 南岸崖沿镜头跟前那一小条光地盖上
 # 瀑布上面那截小溪：两岸石头、水口两块分水石
-for x,z,s_,k in((-22.35,-78.3,.85,0),(-19.7,-78.0,.75,1),(-22.1,-79.7,.60,3),(-19.9,-79.6,.55,0),(-21.75,-76.7,.50,1),(-20.35,-76.6,.46,3),(-22.55,-71.6,.55,3),(-19.5,-71.4,.60,1)): P[f'rock{k}'].append([x,max(float(hy(x,z)[0]),.6)-.12,z,R5.random()*6.28,s_,R5.random()])
+for x,z,s_,k in((-22.35,-78.3,.85,0),(-19.7,-78.0,.75,1),(-22.1,-79.7,.60,3),(-19.9,-79.6,.55,0),(-21.75,-76.7,.50,1),(-20.35,-76.6,.46,3),(-22.55,-71.6,.55,3),(-19.5,-71.4,.60,1),(-21.85,-68.2,.66,0),(-20.05,-68.3,.56,1)): P[f'rock{k}'].append([x,(max(float(hy(x,z)[0]),.6) if z<-70 else -4.85)-.12,z,R5.random()*6.28,s_,R5.random()])
 for t_ in P:
   if t_ not in SKIP and len(P[t_]): P[t_]=[q for q in P[t_] if not(abs(q[0]+21)<1.05 and -81.2<q[2]<-70)]
 # 草顺着一个方向长：每片地有自己的风向，稍微打散
 _w1=lambda x,z:1.1+.9*np.sin(x*.11+z*.07)+.6*np.sin(z*.17-x*.05)
-for t_ in('grass','grassT'): P[t_]=[[*q[:3],float(-_w1(q[0],q[2])+R5.normal(0,.75)),*q[4:]] for q in P[t_]]
+for t_ in('grass','grassT'): P[t_]=[[*q[:3],float(-_w1(q[0],q[2])+R5.normal(0,1.05)),*q[4:]] for q in P[t_]]
 for k_ in [k for k in P if not len(P[k])]: P.pop(k_)   # 过滤空了的种类不写进布点文件
 P.pop('pamp',None)   # 芒草远看只剩几根浅色秃杆，像插着的筷子
 for i,q in enumerate(P['young']):
