@@ -103,7 +103,14 @@ def petals():
 def build():
     G = [hx('1f3f2c'), hx('33603a'), hx('4f8245'), hx('79a955'), hx('a9cc72')]; B = [hx('24452a'), hx('3b6a37'), hx('5c8c43'), hx('86b055')]
     return [cluster(1, 74, 98, 24, G), cluster(2, 62, 104, 26, G, 200), sakura(3, 92, 1), sakura(4, 66, 0), conifer(5), conifer(6, True), cluster(7, 96, 66, 19, B, 215), fern(), grass(8, 46, 430, [hx('2c5527'), hx('477a33'), hx('6f9f45'), hx('a3c566')]), grass(9, 34, 500, [hx('49602f'), hx('738444'), hx('a5a65c'), hx('cfc483')], True, 5), flowers(), vine(), big(12, 'h'), big(13, 'i'), big(14, 'k'), petals()]
+def spill(c, a):
+    """把叶子的颜色铺进透明的地方：不然远处缩小时会把黑底混进来，叶子发黑"""
+    L = [(c * a[..., None], a)]
+    while min(L[-1][1].shape) > 1: q, w = L[-1]; h, k = w.shape[0] // 2, w.shape[1] // 2; L.append((cv2.resize(q, (k, h), interpolation=cv2.INTER_AREA), cv2.resize(w, (k, h), interpolation=cv2.INTER_AREA)))
+    o = L[-1][0].reshape(1, 1, 3) / max(float(np.sum(L[-1][1])), 1e-4)
+    for q, w in L[-2::-1]: u = cv2.resize(o, (w.shape[1], w.shape[0]), interpolation=cv2.INTER_LINEAR).reshape(*w.shape, 3); k = np.clip(w * 4, 0, 1)[..., None]; o = q / np.maximum(w, 1e-4)[..., None] * k + u * (1 - k)
+    return np.where(a[..., None] > .9, c, o).astype(np.float32)
 if __name__ == '__main__':
     A = np.zeros((2048, 2048, 4), np.float32)
-    for i, s in enumerate(build()): c, a = s.done(); y, x = i // 4 * C, i % 4 * C; a[:2] = a[:, :2] = a[:, -2:] = 0; A[y:y + C, x:x + C, :3] = c; A[y:y + C, x:x + C, 3] = a
+    for i, s in enumerate(build()): c, a = s.done(); y, x = i // 4 * C, i % 4 * C; a[:2] = a[:, :2] = a[:, -2:] = 0; A[y:y + C, x:x + C, :3] = spill(np.asarray(c, np.float32), np.asarray(a, np.float32)); A[y:y + C, x:x + C, 3] = a
     cv2.imwrite(OUT + '/leaf.png', (A[..., [2, 1, 0, 3]] * 255 + .5).astype(np.uint8)); bg = np.array([.42, .5, .62]); p = A[..., :3] * A[..., 3:] + bg * (1 - A[..., 3:]); cv2.imwrite('/tmp/leaf.jpg', cv2.resize((p[..., ::-1] * 255).astype(np.uint8), (1400, 1400), interpolation=cv2.INTER_AREA))

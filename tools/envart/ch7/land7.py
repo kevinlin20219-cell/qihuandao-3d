@@ -76,10 +76,10 @@ def leafseat(i):
     r = np.random.default_rng(900 + i); S = Sculpt(.012, 2.4, 3); t = np.linspace(0, 1, 23); w = (np.sin(np.pi * np.clip(t * .97 + .015, 0, 1) ** .82) ** .85) * .74; w[-3:] *= [.8, .55, .12]; y = -.98 + 2.08 * t; lift = .06 * t ** 3
     for k in range(22): S.box((0, .16 + lift[k] * .5, (y[k] + y[k + 1]) / 2), ((w[k] + w[k + 1]) / 2 + .01, .22 + lift[k] * .5, (y[k + 1] - y[k]) * .75), .07, .06)
     S.cap((0, .10, -.95), (.10, .06, -1.30), .10, .05, .08); V2 = [((0, -.86), (0, .92))] + [((0, -.62 + k * .34), (s * (.60 - .10 * k), -.22 + k * .34)) for k in range(4) for s in (-1, 1)]; hi = lambda z: .385 + .06 * np.clip((z + .98) / 2.08, 0, 1) ** 3
-    for q, (a, b) in enumerate(V2): S.cap((a[0], hi(a[1]) + .012, a[1]), (b[0], hi(b[1]) + .012, b[1]), .045 if q == 0 else .034, .018, .03, op=1)
+    for q, (a, b) in enumerate(V2): S.cap((a[0], hi(a[1]) + .012, a[1]), (b[0], hi(b[1]) + .012, b[1]), .072 if q == 0 else .050, .024, .03, op=1)
     for _ in range(2): a = r.random() * 6.283; S.hull((np.sin(a) * .72, .30, np.cos(a) * .95), (.16, .2, .16), rockplanes(r), bev=.02, k=.03, op=1)
-    S.box((0, -.55, 0), (3, .5, 3), .001, .01, op=1); v, t2 = S.mesh(.034, 4200); m = paint_rock(S, v, t2, f32([1.10, 1.10, 1.02]) * (.92 + .16 * r.random()), .9, .05, i, scale=.7); m.w = f32(np.clip(m.w * 1.0 + np.clip(noise(v + i * 5, 1.4, 3) - .2, 0, 1) * (m.n[:, 1] > .5) * 1.2, 0, .95)); L = [m]
-    for q, (a, b) in enumerate(V2): wd = .05 if q == 0 else .036; L.append(tube([(a[0], hi(a[1]) - .012, a[1]), ((a[0] + b[0]) / 2, hi((a[1] + b[1]) / 2) - .012, (a[1] + b[1]) / 2), (b[0], hi(b[1]) - .008, b[1])], np.array([wd * .6, wd * .5, .008]), 'paint', 6, flat=.5, col=(1.9, 1.45, .75), flag=2))
+    S.box((0, -.55, 0), (3, .5, 3), .001, .01, op=1); v, t2 = S.mesh(.034, 4200); m = paint_rock(S, v, t2, f32([1.10, 1.10, 1.02]) * (.92 + .16 * r.random()), .0, .05, i, scale=.7); m.w = f32(np.clip(m.w * 1.0 + np.clip(noise(v + i * 5, 1.1, 3) * 1.1 - .12 + np.clip(np.abs(v[:, 0]) - .42, 0, 1) * 1.1, 0, 1) * (m.n[:, 1] > .5) * 1.5, 0, .95)); L = [m]
+    for q, (a, b) in enumerate(V2): wd = .075 if q == 0 else .052; L.append(tube([(a[0], hi(a[1]) - .012, a[1]), ((a[0] + b[0]) / 2, hi((a[1] + b[1]) / 2) - .012, (a[1] + b[1]) / 2), (b[0], hi(b[1]) - .008, b[1])], np.array([wd * .6, wd * .5, .008]), 'paint', 6, flat=.5, col=(1.9, 1.45, .75), flag=2))
     return join(L)
 def gshade(ms, nolit):
     """有树和没树两次烘焙的比值，存进光泽那一栏"""

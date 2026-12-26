@@ -12,7 +12,7 @@ export const TONES: Record<'haze' | 'night' | 'white' | 'dawn' | 'gold', Tone7> 
   night: { sky: 0x8197c4, gnd: 0x4d5474, sun: 0xd2dcfb, sunK: 1.4, lamp: 0xffb45e, fog: 0x4a6394, fogM: 0x9db2dc, fog2: [30, 420], mist: 0, zen: 0x101c42, mid: 0x33559a, hor: 0x6c8dbf, low: 0x52699a, stars: 1, aurora: 1, moon: 1, cloud: 0xa3b4dc, cloudD: 0x34477c, rim: 0.4 },
   white: { sky: 0xe6edf6, gnd: 0xb9c4d4, sun: 0xffffff, sunK: 0.5, lamp: 0xffd9a0, fog: 0xdfe6ee, fogM: 0xf2f5fa, fog2: [0.6, 6.5], mist: 0, zen: 0xdfe6ee, mid: 0xdfe6ee, hor: 0xdfe6ee, low: 0xdfe6ee, stars: 0, aurora: 0, moon: 0, cloud: 0xdfe6ee, cloudD: 0xdfe6ee, rim: 0 },
   dawn: { sky: 0xc9b6dc, gnd: 0x8c7288, sun: 0xffb48a, sunK: 1.9, lamp: 0xffb45e, fog: 0xc8a4b8, fogM: 0xffc79c, fog2: [22, 260], mist: 0, zen: 0x6f86c4, mid: 0xc7a3cc, hor: 0xffc3a0, low: 0xd9a5b0, stars: 0.12, aurora: 0.12, moon: 1.4, cloud: 0xffd2bd, cloudD: 0x9a86b4, rim: 0.35 },
-  gold: { sky: 0xb4c8ee, gnd: 0x9a8c74, sun: 0xffdcaa, sunK: 2.25, lamp: 0xffb45e, fog: 0xe0d3b4, fogM: 0xffe3a6, fog2: [45, 460], mist: 0, zen: 0x4f93d8, mid: 0x9ccdf2, hor: 0xffe3ae, low: 0xe4d6b8, stars: 0, aurora: 0, moon: 2, cloud: 0xfff0d2, cloudD: 0xa9b8d8, rim: 0.3 },
+  gold: { sky: 0xb4c8ee, gnd: 0xb3a283, sun: 0xffd9a2, sunK: 2.25, lamp: 0xffb45e, fog: 0xe0d3b4, fogM: 0xffe3a6, fog2: [45, 460], mist: 0, zen: 0x4f93d8, mid: 0x9ccdf2, hor: 0xffe3ae, low: 0xe4d6b8, stars: 0, aurora: 0, moon: 2, cloud: 0xfff0d2, cloudD: 0xa9b8d8, rim: 0.3 },
 };
 const C = (h: number) => new THREE.Color(h);
 export function uniforms7(origin: THREE.Vector3): Uni {
@@ -21,7 +21,7 @@ export function uniforms7(origin: THREE.Vector3): Uni {
 /** 每帧往这种天色靠一点。u=1 就是马上变过去 */
 export function toneTo(U: Uni, k: keyof typeof TONES, u: number, thin = 0) {
   const T = TONES[k], c = new THREE.Color(), mix = (n: string, h: number, m = 1) => U[n].value.lerp(c.setHex(h).multiplyScalar(m), u), go = (a: number, b: number) => a + (b - a) * u;
-  mix('uSky', T.sky); mix('uGnd', T.gnd); mix('uSun', T.sun, T.sunK); mix('uLamp', T.lamp, 1.5); mix('uFog', T.fog); mix('uFogM', T.fogM); mix('uZen', T.zen); mix('uHor', T.hor); mix('uMid', T.mid); mix('uLow', T.low); mix('uCl', T.cloud); mix('uClD', T.cloudD);
+  mix('uSky', T.sky, k === 'gold' ? 1.6 : 1); mix('uGnd', T.gnd); mix('uSun', T.sun, T.sunK); mix('uLamp', T.lamp, 1.5); mix('uFog', T.fog); mix('uFogM', T.fogM); mix('uZen', T.zen); mix('uHor', T.hor); mix('uMid', T.mid); mix('uLow', T.low); mix('uCl', T.cloud); mix('uClD', T.cloudD);
   const f = U.uFog2.value as THREE.Vector2; f.x = go(f.x, T.fog2[0]); f.y = go(f.y, T.fog2[1] + (k === 'white' ? thin * 22 : 0)); U.uMist.value = go(U.uMist.value, T.mist); U.uRim.value = go(U.uRim.value, T.rim); const s = U.uSkyK.value as THREE.Vector4; s.set(go(s.x, T.stars), go(s.y, T.aurora), go(s.z, T.moon), go(s.w, k === 'gold' ? 1 : k === 'dawn' ? 0.5 : 0));
 }
 
@@ -120,9 +120,10 @@ export function far7(U: Uni) {
   return new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'attribute vec4 aL, aC; attribute vec2 aU; varying vec2 vU; varying vec4 vL, vC; varying vec3 vW, vN; uniform float uT; void main(){ vU = aU; vL = aL; vC = aC; vec3 p = position; if (aL.w * 255. < .5) p.y += sin(uT * .22 + p.x * .05 + p.z * .031) * .35; vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
 uniform vec3 uSky, uGnd, uSun, uCl, uClD, uHor, uLow; uniform sampler2D tM; varying vec2 vU; varying vec4 vL, vC; varying vec3 vW, vN; ${FOG} ${NOISE}
 void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float A = vL.x * vL.x * 1.25, S = vL.z * vL.z * 1.25, k = vL.w * 255.; vec3 c;
-  if (k < .5) { float dn = fb(vW.xz * .085 + vW.y * .05) - .5, d2 = fb(vW.xz * .33 + 5.) - .5; float w = S * S * 1.5; w = clamp(w + dn * .9 + d2 * .35, 0., 1.6); A = clamp(A + dn * .35, 0., 1.3); c = mix(uClD, uCl, clamp(A * A * .5 + w * .62, 0., 1.1)) + uSun * w * .10; float fr = pow(clamp(1. - dot(N, V), 0., 1.), 3.); c = mix(c, uCl * 1.04, fr * .35); }
+  if (k < .5 || k > 2.5) { float dn = fb(vW.xz * .085 + vW.y * .05) - .5, d2 = fb(vW.xz * .33 + 5.) - .5; float w = S * S * 1.5; w = clamp(w + dn * .9 + d2 * .35 + (k > 2.5 ? .42 + .3 * N.y : 0.), 0., 1.6); A = clamp(A + dn * .35, 0., 1.3); c = mix(uClD, uCl, clamp(A * A * .5 + w * .62, 0., 1.1)) + uSun * w * .10; float fr = pow(clamp(1. - dot(N, V), 0., 1.), 3.); c = mix(c, uCl * 1.04, fr * .35); }
   else if (k < 1.5) { vec4 t = texture2D(tM, vU); vec3 n = normalize(vec3(t.r * 2. - 1., .001, t.g * 2. - 1.)); n = normalize(vec3(t.r * 2. - 1., sqrt(max(0., 1. - dot(t.rg * 2. - 1., t.rg * 2. - 1.))), t.g * 2. - 1.)); float sn = smoothstep(.42, .56, t.b), ao = t.a; vec3 rk = mix(vec3(.060, .068, .100), vec3(.160, .172, .220), ao), al = mix(rk, vec3(.86, .90, .98), sn); float s2 = max(dot(n, uL), 0.) * mix(.35, 1., smoothstep(.02, .25, S)); c = al * (mix(uGnd, uSky, n.y * .5 + .5) * (.35 + .65 * ao) + uSun * s2 * 1.15); }
   else c = vC.rgb * vC.rgb * 1.2 * (mix(uGnd, uSky, N.y * .5 + .5) * A + uSun * S);
+  if (k > 2.5) c = mix(c, mix(uClD, uCl, .75), smoothstep(uCloudY + 26., uCloudY - 2., vW.y) * .8);
   if (k > .5 && k < 1.5) { float b = smoothstep(uCloudY + 34., uCloudY + 2., vW.y); c = mix(c, mix(uClD, uCl, .55), b * .75); }
   gl_FragColor = vec4(fogged(c, vW), 1.); }` });
 }
@@ -141,9 +142,9 @@ void main() { vec3 V = normalize(cameraPosition - vW), N = normalize(vN), p = vW
 }
 /** 大灯的光束：中间亮、边上化开，越远越淡 */
 export function beam7(U: Uni) {
-  return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vW, vN; varying vec2 vU; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
+  return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vW, vN; varying vec2 vU; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; mat3 m = mat3(modelMatrix); vN = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])))); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
 uniform vec3 uLamp; uniform float uT; varying vec3 vW, vN; varying vec2 vU; ${NOISE}
-void main() { vec3 V = normalize(cameraPosition - vW); float nv = abs(dot(normalize(vN), V)); float k = 1. - vU.y; float a = pow(nv, 1.8) * mix(.30, .05, k) * smoothstep(1., .82, k) * smoothstep(.5, 3.5, length(cameraPosition - vW)); a *= .8 + .4 * fb(vec2(k * 6. - uT * .15, vU.x * 9.)); gl_FragColor = vec4(uLamp * a, 1.); }` });
+void main() { vec3 V = normalize(cameraPosition - vW); float nv = abs(dot(normalize(vN), V)); float k = 1. - vU.y; float a = pow(nv, 2.2) * mix(.30, .05, k) * smoothstep(1., .82, k) * smoothstep(.5, 3.5, length(cameraPosition - vW)); a *= .8 + .4 * fb(vec2(k * 6. - uT * .15, vU.x * 9.)); gl_FragColor = vec4(uLamp * a, 1.); }` });
 }
 /** 软软的雾团：边上化开，朝月亮的一面亮 */
 export function mist7(U: Uni, op: { value: number }) {
