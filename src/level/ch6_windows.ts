@@ -52,10 +52,10 @@ export class Windows implements Part {
   /** 三个影子都对得上、水也通到了出水口 */
   fits() { const p = this.P.s.pipe, G = this.goal; return same(p[p.length - 1], G[G.length - 1]) && [0, 1, 2].every((v) => { const a = shade(v, p), b = shade(v, G); return a.size === b.size && [...a].every((k) => b.has(k)); }); }
   private enter() {
-    const P = this.P; this.on = true; this.lit = false; this.dirty = true; this.yaw = 0.5; this.pitch = 0.5; if (P.cam) { P.cam.yaw = 0.5; P.cam.pitch = 0.5; } for (const id of P.g.squad) P.g.actors[id].root.visible = false;
+    const P = this.P; this.on = true; this.lit = false; this.dirty = true; this.yaw = 0.5; this.pitch = 0.5; if (P.cam) { P.cam.yaw = 0.5; P.cam.pitch = 0.5; }
     if (!this.tipped) { this.tipped = true; P.now('paipai', P.s.round === 0 ? '先拿一小段练一练。' : '这一段拐了好多弯。', 2); P.talk([['paipai', '三个样子，其实是同一根水管。', 2.4], ['tangtuan', '你慢慢说，我们听。', 1.8]]); }
   }
-  private leave() { if (!this.on) return; const P = this.P; this.on = false; this.lit = false; P.view(); for (const id of P.g.squad) P.g.actors[id].root.visible = true; if (P.cam) { P.cam.yaw = 0; P.cam.pitch = 0.3; } this.dirty = true; }
+  private leave() { if (!this.on) return; const P = this.P; this.on = false; this.lit = false; P.view(); if (P.cam) { P.cam.yaw = 0; P.cam.pitch = 0.3; } this.dirty = true; }
   private lamp() {
     const P = this.P, s = P.s; if (this.lit) { this.lit = false; this.dirty = true; return; } this.lit = true; this.dirty = true; P.snd.valve(); P.g.ui.clearLines();
     if (this.fits()) { this.wins = 1.5; P.snd.good(); P.now('paipai', '三个影子，全都对上了！', 2); return; }
@@ -83,13 +83,14 @@ export class Windows implements Part {
     const P = this.P, s = P.s, w = P.g.active, i = this.at(); if (i >= 0 && !s.frost.includes(i)) { if (w !== 'paipai') { P.now(w, '窗上全是霜，里面看不清。让派派来！', 2.6); P.err(); } return true; }
     if (P.dist(MOULD_ST) < 1.7 || P.dist(MOULD) < 1.9) { if (s.frost.length < 3) { P.now(w, '三扇小窗都要先看一看。', 2); P.err(); } else if (w !== 'paipai') { P.now(w, '派派看过里面，让她来接。', 2); P.err(); } else this.enter(); return true; } return false;
   }
+  late() { if (this.on) for (const id of this.P.g.squad) this.P.gone.add(id); }
   help(st: Step) { if (st === 'build') this.helpT = 7; }
   anim(dt: number, t: number) {
     const P = this.P; if (this.on) {
       const c = P.cam, i = P.g.input; if (c) { this.yaw = c.yaw; this.pitch = c.pitch; } if (i.down('KeyA')) this.yaw -= dt * 1.7; if (i.down('KeyD')) this.yaw += dt * 1.7; if (i.down('KeyW')) this.pitch += dt; if (i.down('KeyS')) this.pitch -= dt; this.pitch = Math.max(0.05, Math.min(1.35, this.pitch)); if (c) { c.yaw = this.yaw; c.pitch = Math.min(1.1, this.pitch); }
-      const C = new THREE.Vector3(MOULD[0], BASE + 1.32 * S, MOULD[1]), D = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)), pos = C.clone().addScaledVector(D, 2.75); P.view(pos, C);
+      const C = new THREE.Vector3(MOULD[0], BASE + 1.32 * S + 0.28 * Math.cos(this.pitch), MOULD[1]), D = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch)), pos = C.clone().addScaledVector(D, 2.95); P.view(pos, C);
       const cam = (window as any).__qhd?.camera as THREE.PerspectiveCamera | undefined, f = D.clone().negate(), r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(r, f), hh = Math.tan(((cam?.fov ?? 50) * Math.PI) / 360), asp = cam?.aspect ?? 1.7, q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, D)), sz = hh * 0.56, gap = Math.min(0.5, asp * 0.3) * hh;
-      this.cards.forEach((k, v) => { k.o.visible = true; k.o.quaternion.copy(q); k.o.scale.setScalar(sz); k.o.position.copy(pos).addScaledVector(f, 1).addScaledVector(r, (v - 1) * gap).addScaledVector(u, -hh * 0.66); });
+      this.cards.forEach((k, v) => { k.o.visible = true; k.o.quaternion.copy(q); k.o.scale.setScalar(sz); k.o.position.copy(pos).addScaledVector(f, 1).addScaledVector(r, (v - 1) * gap).addScaledVector(u, hh * 0.66); });
     } else if (this.cards[0].o.visible) for (const k of this.cards) k.o.visible = false;
     if (this.dirty) { this.dirty = false; this.redraw(); }
     // 第三级提示：对的下一格一闪一闪；已经接歪了，就让多出来的那几格闪
@@ -102,7 +103,7 @@ export class Windows implements Part {
   task(st: Step): Task {
     const P = this.P, s = P.s; if (st === 'frost') { const i = this.at(); return { title: '三扇小冰窗', tip: P.next('paipai', i >= 0 && !s.frost.includes(i) ? '按住 [E] 哈一口气' : '走到有霜的小窗前'), list: VIEW.map((n, k) => ({ done: s.frost.includes(k), who: 'paipai' as const, text: k === 2 ? '上面窗（走上台阶）' : n + '窗' })) }; }
     if (st === 'mould') return { title: '把水管想出来', tip: P.next('paipai', P.dist(MOULD_ST) < 1.7 || P.dist(MOULD) < 1.9 ? '按 [E] 开始接水管' : '走到有方框的木台前') };
-    const end = this.next().length === 0; return { title: s.round === 0 ? '先接一小段' : '接出石头里的水管', tip: this.lit ? '橙色的不对，按 [F] 关灯再改' : end ? '接到头了，按 [F] 点灯看影子' : '按数字，从「进」接到「出」', n: [s.pipe.length, this.goal.length, '格'] };
+    const end = this.next().length === 0; return { title: s.round === 0 ? '先接一小段' : '接出石头里的水管', tip: this.lit ? '橙色的不对，按 [F] 关灯再改' : end ? '接到头了，按 [F] 点灯看影子' : '按数字，从「进」接到「出」', n: [s.pipe.length, this.goal.length, '水管'] };
   }
   fNow() { return this.on && this.next().length === 0; }
   keys(k: [string, string][]) { const P = this.P, s = P.s, i = this.at(); if (this.on) { k.push(['A D', '转着看'], ['退格', '收回一格'], ['F', this.lit ? '关灯' : '点灯'], ['E', '先离开']); return; } if (i >= 0 && !s.frost.includes(i) && P.g.active === 'paipai') k.push(['E', '哈气']); if (s.frost.length === 3 && P.g.active === 'paipai' && P.dist(MOULD_ST) < 1.7) k.push(['E', '接水管']); }

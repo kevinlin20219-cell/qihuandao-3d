@@ -5,15 +5,19 @@ import type { CharId } from '../data/characters';
 import type { Ch6Play } from './chapter6_play';
 import { floorY, roomsAt } from './ch6_layout';
 
-const FN = 1100, BOX: [number, number, number] = [26, 13, 26];
+const FN = 1100, SN = 170, BOX: [number, number, number] = [26, 13, 26];
 /** 雪花：一团跟着镜头走的点。wind = 往哪边吹（米/秒），amount = 多大的雪 0…1 */
 export class Flakes {
-  wind = new THREE.Vector3(); amount = 0.16; private pts: THREE.Points; private p = new Float32Array(FN * 3); private w = new THREE.Vector3(); private a = 0.16;
-  constructor(private P: Ch6Play) { const g = P.track(new THREE.BufferGeometry()); for (let i = 0; i < FN; i++) for (let k = 0; k < 3; k++) this.p[i * 3 + k] = Math.random() * BOX[k]; g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); const m = P.track(new THREE.PointsMaterial({ color: 0xffffff, size: 0.075, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, fog: false })); this.pts = new THREE.Points(g, m); this.pts.name = 'ch6_snow'; this.pts.frustumCulled = false; P.root.add(this.pts); }
+  wind = new THREE.Vector3(); amount = 0.16; private pts: THREE.Points; private lines: THREE.InstancedMesh; private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); private sv = new THREE.Vector3(); private pv = new THREE.Vector3(); private p = new Float32Array(FN * 3); private w = new THREE.Vector3(); private a = 0.16;
+  constructor(private P: Ch6Play) { const g = P.track(new THREE.BufferGeometry()); for (let i = 0; i < FN; i++) for (let k = 0; k < 3; k++) this.p[i * 3 + k] = Math.random() * BOX[k]; g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); const m = P.track(new THREE.PointsMaterial({ color: 0xffffff, map: P.tex((c) => { const g = c.createRadialGradient(16, 16, 2, 16, 16, 15); g.addColorStop(0, '#fff'); g.addColorStop(0.55, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32); }, 32, 32), size: 0.075, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, fog: false })); this.pts = new THREE.Points(g, m); this.pts.name = 'ch6_snow'; this.pts.frustumCulled = false; P.root.add(this.pts);
+    // 大风里的雪线：一眼看得出往哪边吹
+    this.lines = new THREE.InstancedMesh(P.track(new THREE.BoxGeometry(1, 0.022, 0.022)), P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false })), SN); this.lines.name = 'ch6_streaks'; this.lines.frustumCulled = false; this.lines.visible = false; P.root.add(this.lines); }
+  dispose() { this.lines.dispose(); }
   update(dt: number) {
     this.w.lerp(this.wind, Math.min(1, dt * 2.5)); this.a += (this.amount - this.a) * Math.min(1, dt); const c = (window as any).__qhd?.camera?.position as THREE.Vector3 | undefined, O = this.P.O, cx = (c?.x ?? O.x) - O.x - BOX[0] / 2, cy = (c?.y ?? 0) - 6, cz = (c?.z ?? 0) - O.z - BOX[2] / 2, n = Math.max(40, Math.round(FN * this.a)), p = this.p, wrap = (v: number, o: number, s: number) => o + ((((v - o) % s) + s) % s);
     for (let i = 0; i < n; i++) { const j = i * 3, s = 0.7 + (i % 7) * 0.09; p[j] = wrap(p[j] + (this.w.x * s + Math.sin(i + p[j + 1]) * 0.25) * dt, cx, BOX[0]); p[j + 1] = wrap(p[j + 1] - (0.9 + (i % 5) * 0.16) * dt, cy, BOX[1]); p[j + 2] = wrap(p[j + 2] + this.w.z * s * dt, cz, BOX[2]); }
-    const g = this.pts.geometry; g.setDrawRange(0, n); g.getAttribute('position').needsUpdate = true;
+    (this.pts.material as THREE.PointsMaterial).size = 0.07 + this.a * 0.07; const g = this.pts.geometry; g.setDrawRange(0, n); g.getAttribute('position').needsUpdate = true; const sp = Math.hypot(this.w.x, this.w.z), on = sp > 1.6; this.lines.visible = on; if (!on) return;
+    this.q.setFromAxisAngle(this.pv.set(0, 1, 0), -Math.atan2(this.w.z, this.w.x)); for (let i = 0; i < SN; i++) { const j = i * 3, L = 0.25 + (0.5 + (i % 7) * 0.13) * Math.min(1, sp / 11); this.lines.setMatrixAt(i, this.M.compose(this.pv.set(p[j], p[j + 1], p[j + 2]), this.q, this.sv.set(L, 1, 1))); } this.lines.instanceMatrix.needsUpdate = true; (this.lines.material as THREE.MeshBasicMaterial).opacity = Math.min(0.85, 0.35 + sp * 0.05);
   }
 }
 
@@ -45,7 +49,7 @@ export class Scarves {
   private bone(a: Actor) { if (!a.model) return null; if (!this.neck.has(a.def.id)) { let n: THREE.Object3D | null = null; a.model.traverse((o) => { if (!n && (o as THREE.Bone).isBone && /Neck$/.test(o.name)) n = o; }); this.neck.set(a.def.id, n); } return this.neck.get(a.def.id) ?? null; }
   update(dt: number) {
     this.t += dt; const P = this.P, w = P.fx.wind, sp = Math.hypot(w.x, w.z); let i = 0; const v = new THREE.Vector3(), c = new THREE.Color(), one = new THREE.Vector3(1, 1, 1);
-    for (const a of Object.values(P.g.actors)) { if (!a.root.visible) continue; const n = this.bone(a), h = a.def.height, k = 0.72 + h * 0.2; if (n) { n.updateWorldMatrix(true, false); n.getWorldPosition(v); v.y += 0.012; } else { a.root.getWorldPosition(v); v.y += h * 0.79; } v.sub(P.O); one.setScalar(k); this.ring.setMatrixAt(i, this.M.compose(v, this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a.yaw), one)); this.ring.setColorAt(i, c.setHex(COL[a.def.id]));
+    for (const a of Object.values(P.g.actors)) { if (!a.root.visible || P.gone.has(a.def.id)) continue; const n = this.bone(a), h = a.def.height, k = 0.72 + h * 0.2; if (n) { n.updateWorldMatrix(true, false); n.getWorldPosition(v); v.y += 0.012; } else { a.root.getWorldPosition(v); v.y += h * 0.79; } v.sub(P.O); one.setScalar(k); this.ring.setMatrixAt(i, this.M.compose(v, this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a.yaw), one)); this.ring.setColorAt(i, c.setHex(COL[a.def.id]));
       const sway = Math.sin(this.t * (3 + sp) + i) * (0.08 + sp * 0.02), yaw = sp > 1.5 ? Math.atan2(w.x, w.z) : a.yaw + Math.PI, up = sp > 1.5 ? 0.12 : 1.15; this.tail.setMatrixAt(i, this.M.compose(new THREE.Vector3(v.x - Math.sin(a.yaw) * 0.07, v.y - 0.01, v.z - Math.cos(a.yaw) * 0.07), this.q.setFromEuler(this.e.set(up + sway * 0.5, yaw + sway, 0, 'YXZ')), one)); this.tail.setColorAt(i, c); i++; if (i >= 8) break; }
     this.ring.count = this.tail.count = i; for (const o of [this.ring, this.tail]) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
   }

@@ -25,7 +25,7 @@ export class Crack implements Part {
   }
   private after() { const P = this.P; P.goto('windows'); P.snd.good(); P.now('tangtuan', '水结成冰会变大，就把水管撑裂了。', 2.8); P.talk([['tangtuan', '不是它弄坏的。先别怪它。', 2.2], ['jiaxun', '……好吧，算我说早了。', 2], ['jiashuo', '那我们把水管补好！', 1.8], ['paipai', '坏掉的那一段，在石头房子里面。', 2.6], ['paipai', '石头上有三扇小冰窗。我去看看。', 2.6]]); }
   q() {
-    const P = this.P, s = P.s, w = P.g.active; if (!s.clue && P.dist(PIPE) < 2.7) { if (w !== 'paipai') { P.now(w, '裂得好厉害。让派派仔细看看。', 2.2); P.err(); return true; } s.clue = true; P.save(); P.progress(); P.snd.good(); P.shot([PIPE[0] - 0.9, 1.6, PIPE[1] + 2.5], [PIPE[0] - 0.3, 1.2, PIPE[1] + 1.7], [PIPE[0], 0.35, PIPE[1]], 5.6); P.play([[0.3, () => P.now('paipai', '裂口是往外翻的，不是往里瘪。', 2.6)], [3, () => P.now('paipai', '旁边的雪很平，没有大圆坑。', 2.4)], [5.6, () => P.then('tangtuan', '两条线索，够我想一想了。', 2.2)]]); return true; }
+    const P = this.P, s = P.s, w = P.g.active; if (!s.clue && P.dist(PIPE) < 2.7) { if (w !== 'paipai') { P.now(w, '裂得好厉害。让派派仔细看看。', 2.2); P.err(); return true; } s.clue = true; P.save(); P.progress(); P.snd.good(); P.shot([PIPE[0] + 1.3, 1.9, PIPE[1] - 2.3], [PIPE[0] + 0.7, 1.4, PIPE[1] - 1.7], [PIPE[0], 0.35, PIPE[1]], 5.6); P.play([[0.3, () => P.now('paipai', '裂口是往外翻的，不是往里瘪。', 2.6)], [3, () => P.now('paipai', '旁边的雪很平，没有大圆坑。', 2.4)], [5.6, () => P.then('tangtuan', '两条线索，够我想一想了。', 2.2)]]); return true; }
     if (w === 'tangtuan' && !s.whyOk) { if (s.clue) this.think(); else { P.now(w, '先让派派看看裂开的水管。', 2.2); P.err(); } return true; } return false;
   }
   e() {

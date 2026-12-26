@@ -76,8 +76,8 @@ export class Court implements Part {
   step(): Step { return this.P.s.known.includes(COURT.goal) ? 'handle' : this.demoed ? 'court' : 'enter'; }
   target(st: Step): XZ | null { return st === 'enter' ? [0, 12.4] : st === 'handle' ? HANDLE : null; }
   task(st: Step): Task {
-    const P = this.P, s = P.s; if (st === 'enter') return { title: '栅门升起来了', tip: '往坡上走' }; if (st === 'handle') return { title: '关掉风口', tip: P.next('tangtuan', P.dist(HANDLE) < 1.7 ? '按 [E] 扳下把手' : '走到红色把手旁边') };
-    const n = s.known.includes(s.at) ? COURT.num(s.at) : 0; return { title: '走过风口广场', tip: P.next('tangtuan', this.inside() ? '看小风车，想好再走下一格' : '走上冰砖'), ...(this.inside() ? { n: [n, 3, '个风口在旁边'] as [number, number, string] } : {}) };
+    const P = this.P, s = P.s; if (st === 'enter') return { title: '栅门打开了', tip: '往坡上走' }; if (st === 'handle') return { title: '关掉风口', tip: P.next('tangtuan', P.dist(HANDLE) < 1.7 ? '按 [E] 扳下把手' : '走到红色把手旁边') };
+    const n = COURT.num(s.at); return { title: '走过风口广场', tip: P.next('tangtuan', this.inside() ? (n ? `旁边有 ${n} 个风口，想好再走` : '旁边没有风口，都能走') : '走上冰砖') };
   }
   keys(k: [string, string][]) { const P = this.P; if (this.inside()) k.push(['Q', '插小旗']); if (P.s.known.includes(COURT.goal) && P.dist(HANDLE) < 1.7 && P.g.active === 'tangtuan') k.push(['E', '扳把手']); }
   dispose() { for (const o of [this.tiles, this.blades, this.poles, this.flags, ...this.nums]) o.dispose(); }

@@ -51,6 +51,8 @@ export class Ch6Play {
   pins = new Map<CharId, string>();
   /** 这一刻蹲着的人 */
   low = new Set<CharId>();
+  /** 这一刻先藏起来的人：裹进雪球里、挡着镜头、镜头正对着模子或锁盘 */
+  gone = new Set<CharId>();
   private flights = new Map<CharId, Flight>(); private follow = new Follow(this); shout: Shout | null = null;
   private script: { t: number; steps: [number, () => void][] } | null = null;
   private extras: Actor[] = []; private geos = new Set<THREE.BufferGeometry>(); private mats = new Set<THREE.Material>(); private texs = new Set<THREE.Texture>(); private cols = new Set<RAPIER.Collider>();
@@ -170,14 +172,19 @@ export class Ch6Play {
         if (inp.pressed('KeyF')) part.f?.();
       }
     } else if (inp.pressed('Escape')) this.closePanel();
-    this.tickShout(dt); this.tickScript(dt); this.low.clear();
+    this.tickShout(dt); this.tickScript(dt); this.low.clear(); this.gone.clear();
     this.jumped = !locked && !this.shout && inp.pressed('Space'); this.walk(dt, camYaw, locked || !!this.shout); this.tickFlights(dt); this.checkFalls();
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
-    for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) squat(a, a.def.height * 0.2, 0.5); }
-    this.ball.update(dt); if (!this.bridge.windy) { this.fx.wind.set(Math.sin(t * 0.3) * 0.5, 0, 0.3); this.fx.amount = this.look6.sky === 'storm' ? 0.8 : 0.13; this.snd.blow(this.look6.sky === 'storm' ? 0.35 : 0.06, 0); } this.fx.update(dt); this.prints.update(); this.scarf.update(dt); this.snd.update(dt); this.look6.update(dt);
+    for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1);
+    this.ball.update(dt); this.ball.mesh.visible = !this.sled.riding; if (!this.bridge.windy) { this.fx.wind.set(Math.sin(t * 0.3) * 0.5, 0, 0.3); this.fx.amount = this.look6.sky === 'storm' ? 0.8 : 0.13; this.snd.blow(this.look6.sky === 'storm' ? 0.35 : 0.06, 0); } this.fx.update(dt); this.prints.update(); this.scarf.update(dt); this.snd.update(dt); this.look6.update(dt);
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.42, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
+  }
+  /** 演出的时候，谁贴着镜头、挡在镜头和要看的东西中间，就先藏一下 */
+  private shy() {
+    const c = this.g.cinematic; if (!c) return; const u = Math.min(1, c.t / c.dur), e = u * u * (3 - 2 * u), cam = new THREE.Vector3().lerpVectors(c.from, c.to, e), d = c.look.clone().sub(cam), L = d.length(); d.normalize();
+    for (const a of Object.values(this.g.actors)) { const m = a.pos.clone().setY(a.pos.y + a.def.height * 0.6).sub(cam), k = m.dot(d), off = m.clone().addScaledVector(d, -k).length(); if (m.length() < 1.25 || (k > 0 && k < L * 0.55 && off < 0.5 + k * 0.06)) this.gone.add(a.def.id); }
   }
   private tickShout(dt: number) {
     const S = this.shout; if (!S) return; S.t += dt; const last = S.words.length - 1;
@@ -189,8 +196,8 @@ export class Ch6Play {
   private tickFlights(dt: number) {
     const L: { p: THREE.Vector3; r: number }[] = [];
     for (const [id, f] of [...this.flights]) {
-      f.t += dt; const u = Math.min(1, f.t / f.dur), e = u * u * (3 - 2 * u), p = new THREE.Vector3().lerpVectors(f.from, f.to, e); p.y += 4 * u * (1 - u) * f.h; const a = this.g.actors[id]; a.teleport(p, Math.atan2(f.to.x - f.from.x, f.to.z - f.from.z)); a.pose = 'idle'; if (f.roll) { a.root.visible = false; L.push({ p: p.clone().sub(this.O), r: -f.t * 9 }); }
-      if (u >= 1) { this.flights.delete(id); a.root.visible = true; if (f.roll) this.snd.puff(); f.done?.(); }
+      f.t += dt; const u = Math.min(1, f.t / f.dur), e = u * u * (3 - 2 * u), p = new THREE.Vector3().lerpVectors(f.from, f.to, e); p.y += 4 * u * (1 - u) * f.h; const a = this.g.actors[id]; a.teleport(p, Math.atan2(f.to.x - f.from.x, f.to.z - f.from.z)); a.pose = 'idle'; if (f.roll) { this.gone.add(id); L.push({ p: p.clone().sub(this.O), r: -f.t * 9 }); }
+      if (u >= 1) { this.flights.delete(id); if (f.roll) this.snd.puff(); f.done?.(); }
     }
     this.balls.set(L);
   }
@@ -239,6 +246,7 @@ export class Ch6Play {
   private showKeys() {
     const k: [string, string][] = [], g = this.g, part = this.part();
     if (this.shout) k.push(['F', this.shout.words[this.shout.words.length - 1]]);
+    else if (this.busy) { if (part.step() === 'save') part.keys?.(k); }
     else { if (!part.locked?.()) k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1 && !this.over) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); part.keys?.(k); }
     g.ui.keys(hotKeys(k, this.tip, (key) => key !== 'F' || (this.shout ? this.shout.beat >= this.shout.words.length : part.fNow?.() ?? true)));
     // 伙伴栏里的小字：这一章汤团是「动脑筋」，甲寻是「喊口令」（公用界面里写的是别章的本领，已写进「要主对话改什么」）
@@ -270,12 +278,12 @@ export class Ch6Play {
 
   // ======================= 释放 =======================
   dispose() {
-    this.closePanel(); this.view(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.prints.dispose(); this.balls.dispose(); this.scarf.dispose(); this.snd.dispose(); this.look6.dispose();
+    this.closePanel(); this.view(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.prints.dispose(); this.balls.dispose(); this.scarf.dispose(); this.snd.dispose(); this.look6.dispose();
     const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉
       a.root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; m.skeleton?.dispose(); for (const mt of ([] as THREE.Material[]).concat(m.material)) for (const v of Object.values(mt)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); }); a.dispose(g.ph); delete g.actors[a.def.id]; } this.extras = []; this.posts.clear(); this.pins.clear(); this.flights.clear();
-    for (const id of ['tangtuan', 'hanhan', 'paipai'] as CharId[]) { const a = g.actors[id]; a.goal = null; a.holding = false; a.interWant = null; a.root.visible = true; }
+    for (const id of ['tangtuan', 'hanhan', 'paipai'] as CharId[]) { const a = g.actors[id]; a.goal = null; a.holding = false; a.interWant = null; a.root.visible = true; a.root.scale.setScalar(1); }
     for (const x of this.geos) x.dispose(); for (const x of this.mats) x.dispose(); for (const x of this.texs) x.dispose(); this.geos.clear(); this.mats.clear(); this.texs.clear();
   }
 }

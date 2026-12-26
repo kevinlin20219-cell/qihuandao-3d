@@ -71,7 +71,7 @@ export class Towers implements Part {
   step(): Step { const s = this.P.s; return s.pages.length < 3 ? 'pages' : !s.order ? 'plan' : this.run ? 'valve' : 'call'; }
   target(st: Step): XZ | null { if (st === 'pages') { const i = this.sheets.findIndex((o) => o.visible); return i < 0 ? null : TOWERS[i].page; } return st === 'call' ? CALL : null; }
   task(st: Step): Task {
-    const P = this.P, s = P.s; if (st === 'pages') return { title: '三座塔里的日记', tip: this.pageAt() >= 0 ? '按 [E] 读这页日记' : '走到塔边的小桌旁', n: [s.pages.length, 3, '页日记'] }; if (st === 'plan') return { title: '先开哪座塔？', tip: P.next('tangtuan', '按 [Q] 打开推理本') };
+    const P = this.P, s = P.s; if (st === 'pages') return { title: '三座塔里的日记', tip: this.pageAt() >= 0 ? '按 [E] 读这页日记' : '走到塔边的小桌旁', n: [s.pages.length, 3, '日记'] }; if (st === 'plan') return { title: '先开哪座塔？', tip: P.next('tangtuan', '按 [Q] 打开推理本') };
     return { title: '一座一座开', tip: st === 'valve' ? '水流到了，横条变红就按 [F]' : P.next('jiaxun', P.dist(CALL) < 1.7 ? '按 [F] 喊口令' : '站到中间的石头上'), list: [0, 1, 2].map((i) => ({ done: s.valves > i, who: TOWERS[i].who, text: '开' + NAME[i] })) };
   }
   fNow() { const r = this.run; return r ? r.back <= 0 && Math.abs(r.t - LEG) <= this.win() : this.P.s.order && this.P.g.active === 'jiaxun' && this.P.dist(CALL) < 1.7; }

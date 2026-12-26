@@ -5,13 +5,13 @@ import { seen } from '../ui2/chapter_ui';
 import { rich } from '../ui2/ui2';
 
 export interface Card { svg: string; name: string }
-const slotCss = 'min-height:4.6em;display:grid;place-items:center;align-content:center';
+const slotCss = 'min-height:3em;display:grid;place-items:center;align-content:center;padding-block:.2em';
 /** 排先后。why(placed) 说出哪里对不上 */
 export function orderPanel(P: Ch6Play, D: { name: string; ask: string; clues?: string[]; cards: Card[]; slots: string[]; right: number[]; why: (p: number[]) => string; done: () => void }) {
   let put: number[] = [], msg = '';
-  const n = D.slots.length, draw = () => P.panel(D.name, `<p class="q">${rich(D.ask)}</p>${(D.clues ?? []).map(seen).join('')}`
-    + `<div class="trio" style="--n:${n}">${D.slots.map((t, i) => `<div style="${slotCss}">${put[i] === undefined ? '' : D.cards[put[i]].svg}<b>${t}</b>${put[i] === undefined ? '？' : D.cards[put[i]].name}</div>`).join('')}</div>${msg ? seen(msg) : ''}`
-    + `<div class="cards" style="grid-template-columns:repeat(${n},1fr)">${D.cards.map((c, i) => `<button data-a="c${i}" ${put.includes(i) ? 'disabled style="opacity:.35"' : ''}><kbd class="kn">${i + 1}</kbd>${c.svg}${c.name}</button>`).join('')}</div>`
+  const n = D.slots.length, pic = (s: string) => ((D.clues?.length ?? 0) > 2 ? s.replace('<svg ', '<svg style="height:calc(54px*var(--u))" ') : s), draw = () => P.panel(D.name, `<p class="q">${msg || rich(D.ask)}</p>${(D.clues ?? []).map(seen).join('')}`
+    + `<div class="trio" style="--n:${n}">${D.slots.map((t, i) => `<div style="${slotCss}"><b>${t}</b>${put[i] === undefined ? '？' : D.cards[put[i]].name}</div>`).join('')}</div>`
+    + `<div class="cards" style="grid-template-columns:repeat(${n},1fr)">${D.cards.map((c, i) => `<button data-a="c${i}" ${put.includes(i) ? 'disabled style="opacity:.35"' : ''}><kbd class="kn">${i + 1}</kbd>${pic(c.svg)}${c.name}</button>`).join('')}</div>`
     + `<div class="row end">${put.length ? '<button class="alt" data-a="back">拿回来</button>' : '<button class="alt" data-a="close">再想想</button>'}<button data-a="ok" ${put.length === n ? '' : 'disabled'}>${put.length === n ? '就是这样' : '先把卡片排好'}</button></div>`, {
     ...Object.fromEntries(D.cards.map((_, i) => ['c' + i, () => { if (!put.includes(i) && put.length < n) { put.push(i); msg = ''; P.snd.tick(); draw(); } }])),
     back: () => { put = []; msg = ''; draw(); }, close: () => P.closePanel(),
@@ -22,8 +22,8 @@ export function orderPanel(P: Ch6Play, D: { name: string; ask: string; clues?: s
 /** 一个个排除。bad[i] = 选了 i 以后，哪条线索（第几条）对不上、怎么说 */
 export function pickPanel(P: Ch6Play, D: { name: string; ask: string; clues: string[]; opts: Card[]; tried: number[]; right: number; bad: Record<number, [number, string]>; done: () => void }) {
   let hit = -1, msg = '';
-  const draw = () => P.panel(D.name, `<p class="q">${rich(D.ask)}</p>${D.clues.map((c, i) => seen(i === hit ? `<b>对不上：</b>${c}` : c)).join('')}`
-    + `<div class="cards" style="grid-template-columns:repeat(${D.opts.length},1fr)">${D.opts.map((o, i) => `<button data-a="o${i}" class="${D.tried.includes(i) ? 'tried' : ''}" ${D.tried.includes(i) ? 'disabled' : ''}><kbd class="kn">${i + 1}</kbd>${o.svg}${o.name}</button>`).join('')}</div>${msg ? `<p class="q">${msg}</p>` : ''}<div class="row end"><button class="alt" data-a="close">再想想</button></div>`, {
+  const draw = () => P.panel(D.name, `<p class="q">${msg || rich(D.ask)}</p>${D.clues.map((c, i) => seen(i === hit ? `<b>对不上：</b>${c}` : c)).join('')}`
+    + `<div class="cards" style="grid-template-columns:repeat(${D.opts.length},1fr)">${D.opts.map((o, i) => `<button data-a="o${i}" class="${D.tried.includes(i) ? 'tried' : ''}" ${D.tried.includes(i) ? 'disabled' : ''}><kbd class="kn">${i + 1}</kbd>${o.svg}${o.name}</button>`).join('')}</div><div class="row end"><button class="alt" data-a="close">再想想</button></div>`, {
     close: () => P.closePanel(), ...Object.fromEntries(D.opts.map((_, i) => ['o' + i, () => {
       if (i === D.right) { P.closePanel(); P.sfx('good'); P.progress(); D.done(); return; }
       if (!D.tried.includes(i)) D.tried.push(i); [hit, msg] = D.bad[i]; msg = '可是……' + msg; P.err(); P.snd.soft(); P.save(); draw();

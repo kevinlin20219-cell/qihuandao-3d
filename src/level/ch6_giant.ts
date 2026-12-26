@@ -47,7 +47,7 @@ export class Giant implements Part {
     pickPanel(P, { name: '推理本：它为什么挥手', ask: '三条线索，都要对得上。', clues: [CLUES.hands, CLUES.seep, CLUES.ear], tried: s.gwhy, right: 2, opts: [{ svg: PIC.shoo, name: '它在赶人' }, { svg: PIC.gold, name: '它在守宝贝' }, { svg: PIC.brace, name: '它在顶门' }], bad: { 0: [0, '要是赶人，手为什么会发抖？'], 1: [2, '要是守宝贝，为什么要顶着门？'] }, done: () => this.solve() }); return true;
   }
   private solve() {
-    const P = this.P; P.g.ui.clearLines(); P.shot([3.9, 5, -66.9], [3.4, 4.8, -68], [1, 3.9, -73], 9.4); P.place('tangtuan', [2.4, -69.6]);
+    const P = this.P; P.g.ui.clearLines(); P.shot([3.9, 5, -66.9], [3.4, 4.8, -68], [1, 3.9, -73], 9.4); P.place('tangtuan', [2.4, -69.6]); P.place('jiaxun', [-2.6, -68.4]); P.place('paipai', [-1.4, -67.9]); P.place('jiashuo', [-3.4, -67.6]);
     P.play([[0.2, () => P.now('tangtuan', '它在顶门！', 1.6)], [2, () => P.now('tangtuan', '我顶过好多次门，认得这个样子。', 2.4)], [3, () => P.send('tangtuan', BRACE)], [4.8, () => P.now('tangtuan', '你累了吧。我来帮你！', 2)], [5.6, () => { P.s.braced = true; P.snd.hum({ at: GIANT }); }], [7.2, () => P.now('paipai', '它不挥手了。', 1.8)], [9.4, () => { P.goto('locks'); this.brace(true); P.setSquad(P.g.squad, 'jiaxun'); P.look(0); P.talk([['jiaxun', '是我想错了，它是好人。', 2.2], ['tangtuan', '水全挤在门后面。得慢慢放。', 2.4], ['tangtuan', '山下的路通了，可以开门了。', 2.4], ['jiashuo', '门上有两把锁，一高一低。', 2.2], ['tangtuan', '我走不开。你们说，我来想！', 2.4]]); }]]);
   }
   help() { /* 光柱就够了 */ }

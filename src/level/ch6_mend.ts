@@ -30,11 +30,11 @@ export class Mend implements Part {
     const P = this.P, [hx, hz] = HOUSE; P.g.ui.clearLines(); this.carry = true; this.pipe.visible = true; P.now('tangtuan', '冻好了！好沉，我来抱。', 1.8); P.g.ui.fade(true);
     P.play([[0.5, () => { P.place('tangtuan', [hx - 2.6, hz + 2.9], 2.2); P.place('paipai', [hx + 0.4, hz + 3], Math.PI); P.place('jiaxun', [hx - 4.2, hz + 3.6], 2); P.place('jiashuo', [hx - 3.4, hz + 4.3], 2.2); P.shot([hx - 4.4, 2.3, hz + 6.4], [hx - 2.8, 2, hz + 5.8], [hx - 0.6, 0.8, hz + 1.4], 7.6); P.send('tangtuan', [hx - 1, hz + 2.4]); P.g.ui.fade(false); }],
       [1.4, () => P.now('paipai', '往左一点……再往前一点……', 2)], [3.6, () => { this.carry = false; this.pipe.visible = false; P.snd.valve({ at: HOUSE }); P.now('paipai', '好！装上了！', 1.6); }], [5, () => { P.snd.water({ at: HOUSE }); P.arrive.wheel(4); P.now('jiashuo', '听，水咕噜咕噜地流过去了！', 2.2); }],
-      [7.6, () => { P.s.mended = true; P.g.actors.tangtuan.goal = null; P.sh.gate('wheel1', true); P.goto('court'); P.setSquad(P.g.squad, 'tangtuan'); P.look(1); P.now('jiaxun', '你们看！前面的栅门升起来了！', 2.2); P.talk([['tangtuan', '水一流，门就开。走吧！', 2]]); }]]);
+      [7.6, () => { P.s.mended = true; P.g.actors.tangtuan.goal = null; P.sh.gate('wheel1', true); P.goto('court'); P.setSquad(P.g.squad, 'tangtuan'); P.look(1); P.now('jiaxun', '你们看！前面的栅门打开了！', 2.2); P.talk([['tangtuan', '水一流，门就开。走吧！', 2]]); }]]);
   }
   e() {
-    const P = this.P, s = P.s; if (P.dist(TABLE2) < 2.1) { if (!s.saw.done) sawTest(P, (i) => this.hang(i), () => { P.snd.good(); P.now('tangtuan', '掺很多细木屑，冰就结实了！', 2.4); P.talk([['jiashuo', '那我们用木屑冰做水管！', 2]]); }); else P.now(P.g.active, '木屑冰最结实。去水桶那里倒水吧。', 2.4); return true; }
-    if (P.dist(VAT) < 1.8) { if (!s.saw.done) { P.now(P.g.active, '先弄明白，哪种冰才结实。', 2); P.err(); } else this.pour(); return true; } return false;
+    const P = this.P, s = P.s, near = P.dist(VAT) < P.dist(TABLE2); if (!near && P.dist(TABLE2) < 2.1) { if (!s.saw.done) sawTest(P, (i) => this.hang(i), () => { P.snd.good(); P.now('tangtuan', '掺很多细木屑，冰就结实了！', 2.4); P.talk([['jiashuo', '那我们用木屑冰做水管！', 2]]); }); else P.now(P.g.active, '木屑冰最结实。去水桶那里倒水吧。', 2.4); return true; }
+    if (near && P.dist(VAT) < 1.8) { if (!s.saw.done) { P.now(P.g.active, '先弄明白，哪种冰才结实。', 2); P.err(); } else this.pour(); return true; } return false;
   }
   anim(dt: number) {
     this.snap = Math.max(0, this.snap - dt); if (this.snap <= 0) for (const b of this.bars) b.rotation.x = 0;
@@ -43,6 +43,6 @@ export class Mend implements Part {
   late() { /* 手的姿势等做美术时再调 */ }
   step(): Step { return this.P.s.saw.done ? 'pour' : 'saw'; }
   target(st: Step): XZ | null { return st === 'saw' ? [TABLE2[0], TABLE2[1] + 1.3] : [VAT[0] + 1.2, VAT[1] + 0.6]; }
-  task(st: Step): Task { const P = this.P; return st === 'saw' ? { title: '什么冰不容易断？', tip: P.dist(TABLE2) < 2.1 ? '按 [E] 挂石头试试' : '走到红棚子前的长桌边' } : { title: '做一段冰水管', tip: P.dist(VAT) < 1.8 ? '按 [E] 往模子里倒水' : '走到棚子边的水桶旁' }; }
-  keys(k: [string, string][]) { const P = this.P, s = P.s; if (!s.saw.done && P.dist(TABLE2) < 2.1) k.push(['E', '做实验']); if (s.saw.done && P.dist(VAT) < 1.8) k.push(['E', '倒水']); }
+  task(st: Step): Task { const P = this.P; return st === 'saw' ? { title: '什么冰不容易断？', tip: P.dist(TABLE2) < 2.1 ? '按 [E] 挂石头试试' : '走到红棚子前的长桌边' } : { title: '做一段冰水管', tip: P.dist(VAT) < 1.8 && P.dist(VAT) < P.dist(TABLE2) ? '按 [E] 往模子里倒水' : '走到棚子边的水桶旁' }; }
+  keys(k: [string, string][]) { const P = this.P, s = P.s; if (!s.saw.done && P.dist(TABLE2) < 2.1) k.push(['E', '做实验']); if (s.saw.done && P.dist(VAT) < 1.8 && P.dist(VAT) < P.dist(TABLE2)) k.push(['E', '倒水']); }
 }

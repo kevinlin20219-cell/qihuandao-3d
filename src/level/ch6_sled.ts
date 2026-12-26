@@ -28,7 +28,7 @@ export class Sled implements Part {
   private pose(d: number, u: number, t: number, c = this.R().main, back = 1) {
     const P = this.P, p = this.at(d, u, c), f = this.dir(d, c).multiplyScalar(back), yaw = Math.atan2(f.x, f.z), h = Math.hypot(f.x, f.z), pitch = -Math.atan2(f.y, h), rx = -f.z / h, rz = f.x / h, fx = f.x / h, fz = f.z / h, moving = Math.abs(this.v) > 0.3, jog = moving ? Math.sin(t * 13) * 0.012 : 0;
     this.body.position.set(p.x, p.y + 0.05 + jog, p.z); this.body.rotation.set(pitch, yaw, this.tilt, 'YXZ'); const s = -Math.sin(pitch) , y0 = p.y + 0.44 + jog;
-    for (const id of HOME) { if (P.isFlying(id)) continue; const [a, b] = SEAT[id]!, A = P.g.actors[id], fy = yaw + (id === 'oudi' && this.mode === 'ask' && !P.s.asked && !this.turned ? Math.PI : 0); A.teleport(P.W(p.x + rx * a + fx * b, p.z + rz * a + fz * b, y0 + b * s - sitDrop(A)), fy); A.root.rotation.y = fy; A.pose = 'idle'; A.interWant = null; A.goal = null; }
+    for (const id of HOME) { if (P.isFlying(id) || (id === 'oudi' && this.fell)) continue; const [a, b] = SEAT[id]!, A = P.g.actors[id], fy = yaw + (id === 'oudi' && this.mode === 'ask' && !P.s.asked && !this.turned ? Math.PI : 0); A.teleport(P.W(p.x + rx * a + fx * b, p.z + rz * a + fz * b, y0 + b * s - sitDrop(A)), fy); A.root.rotation.y = fy; A.pose = 'idle'; A.interWant = null; A.goal = null; }
     const D = P.arrive.deer, sl = this.mode === 'slide', q = this.at(d + (sl ? 1.5 : 2.9) * back, sl ? 1.75 : u * 0.6, c); D.position.set(q.x, q.y + (moving ? Math.abs(Math.sin(t * (sl ? 13 : 9))) * 0.09 : 0), q.z); D.rotation.set(moving ? Math.sin(t * (sl ? 13 : 9)) * 0.045 : 0, yaw, 0, 'YXZ');
   } private turned = false;
   private park(p: XZ, yaw: number) { const P = this.P, y = P.W(p[0], p[1]).y; this.body.position.set(p[0], y, p[1]); this.body.rotation.set(0, yaw, 0); }
@@ -59,7 +59,7 @@ export class Sled implements Part {
   private rash() {
     const P = this.P; P.s.forgot++; P.save(); P.g.ui.clearLines();
     if (this.mode === 'top') { this.told = true; P.now('youyou', '等等……我还没问大家呢。', 2.2); return; }
-    const p = this.at(this.d - 0.6, 1.9); P.snd.puff(); P.play([[0.1, () => { this.v = 1.4; P.float('oudi', [p.x, p.z], 0.9, 0.7); }], [0.5, () => { this.v = 0; }], [1.1, () => { P.g.actors.oudi.faceTo(P.g.actors.youyou.pos); P.now('oudi', '哈哈哈，我掉进雪里啦！', 1.8); this.fell = true; }], [3, () => P.now('youyou', '……我又忘了等大家。', 2)], [4.8, () => { this.told = true; this.fell = false; this.turned = false; }]]);
+    const p = this.at(this.d - 0.6, 1.9); P.snd.puff(); P.play([[0.1, () => { this.v = 1.4; this.fell = true; P.float('oudi', [p.x, p.z], 0.9, 0.7); }], [0.5, () => { this.v = 0; }], [1.1, () => { P.g.actors.oudi.faceTo(P.g.actors.youyou.pos); P.now('oudi', '哈哈哈，我掉进雪里啦！', 1.8); }], [3, () => P.now('youyou', '……我又忘了等大家。', 2)], [4.8, () => { this.told = true; this.fell = false; this.turned = false; }]]);
   } private fell = false;
   key(): boolean {
     const P = this.P, i = P.g.input, W = i.pressed('KeyW') || i.pressed('ArrowUp'), E = i.pressed('KeyE'), L = i.pressed('KeyA') || i.pressed('ArrowLeft'), D = i.pressed('KeyD') || i.pressed('ArrowRight'); if (!this.riding) return false;

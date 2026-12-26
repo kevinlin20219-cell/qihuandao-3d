@@ -32,8 +32,8 @@ export class Locks implements Part {
       if (id === LOCK.goal && !on) { c.fillStyle = '#fff2c4'; c.beginPath(); c.arc(x + u / 2, y + u / 2, 22, 0, 7); c.fill(); } if (id === at && this.on) { c.strokeStyle = '#ff9020'; c.lineWidth = 11; c.beginPath(); c.roundRect(x + 5, y + 5, u - 10, u - 10, 16); c.stroke(); } if (id === this.helpC && this.helpT > 0) { c.strokeStyle = '#2f9a40'; c.lineWidth = 11; c.beginPath(); c.roundRect(x + 5, y + 5, u - 10, u - 10, 16); c.stroke(); } if (id === this.flash.c && this.flash.t > 0) { c.strokeStyle = '#ffffff'; c.lineWidth = 13; c.beginPath(); c.roundRect(x + 5, y + 5, u - 10, u - 10, 16); c.stroke(); } }
     c.fillStyle = '#ffd257'; for (const [x, y] of [[8, 1], [606, 1]]) { const Y = o + 2 * u + u / 2; c.beginPath(); c.moveTo(x, Y - 20 * y); c.lineTo(x + 26, Y); c.lineTo(x, Y + 20 * y); c.fill(); } this.tex.needsUpdate = true;
   }
-  private enter() { const P = this.P; this.on = true; this.cur = -1; this.dirty = true; for (const id of P.g.squad) if (id !== 'tangtuan') P.g.actors[id].root.visible = false; const c = new THREE.Vector3(LOCK_U[0], PY - 0.1, LOCK_U[1]); P.view(new THREE.Vector3(LOCK_U[0], PY + 0.05, LOCK_U[1] + 3.1), c); if (!this.taught) { this.taught = true; P.now('paipai', '有数字！和风口广场一样。', 2.2); P.talk([['tangtuan', '数字是几，旁边就有几格冻住。', 2.6], ['jiaxun', '我从左边，一格一格走到右边。', 2.4]]); } }
-  private leave() { if (!this.on) return; const P = this.P; this.on = false; P.view(); for (const id of P.g.squad) P.g.actors[id].root.visible = true; this.dirty = true; }
+  private enter() { const P = this.P; this.on = true; this.cur = -1; this.dirty = true; const c = new THREE.Vector3(LOCK_U[0], PY - 0.24, LOCK_U[1]); P.view(new THREE.Vector3(LOCK_U[0], PY - 0.1, LOCK_U[1] + 3.3), c); if (!this.taught) { this.taught = true; P.now('paipai', '有数字！和风口广场一样。', 2.2); P.talk([['tangtuan', '数字是几，旁边就有几格冻住。', 2.6], ['jiaxun', '我从左边，一格一格走到右边。', 2.4]]); } }
+  private leave() { if (!this.on) return; const P = this.P; this.on = false; P.view(); this.dirty = true; }
   private go(dx: number, dy: number) {
     const P = this.P, s = P.s, [i, j] = LOCK.ij(this.at()), a = i + dx, b = j + dy; if (a < 0 || a >= N || b < 0 || b >= N) return; const c = LOCK.id(a, b); this.dirty = true;
     if (LOCK.isBad(c)) { if (!s.line.includes(-(c + 1))) { s.line.unshift(-(c + 1)); P.err(); P.now('jiaxun', '这一格冻住了，转不动。记下来！', 2); } this.flash = { c, t: 0.6 }; P.snd.soft(); P.save(); return; }
@@ -42,6 +42,7 @@ export class Locks implements Part {
   } private done = 0;
   key(): boolean { const P = this.P, i = P.g.input; if (!this.on) return false; if (this.done > 0) return true; if (i.pressed('KeyA') || i.pressed('ArrowLeft')) this.go(-1, 0); else if (i.pressed('KeyD') || i.pressed('ArrowRight')) this.go(1, 0); else if (i.pressed('KeyW') || i.pressed('ArrowUp')) this.go(0, 1); else if (i.pressed('KeyS') || i.pressed('ArrowDown')) this.go(0, -1); else if (i.pressed('KeyE')) this.leave(); return true; }
   locked() { return this.on; }
+  late() { if (this.on) for (const id of this.P.g.squad) this.P.gone.add(id); }
   // ---------- 每帧 ----------
   update(dt: number) {
     const P = this.P, s = P.s; if (this.done > 0 && (this.done -= dt) <= 0) { s.upper = true; this.leave(); P.snd.good(); P.save(); P.progress(); P.now('jiaxun', '通了！上锁的线路接好了。', 2.2); if (!s.dug) P.then('tangtuan', '还有下锁，它在矮洞里。', 2.2); }
@@ -77,7 +78,7 @@ export class Locks implements Part {
   target(st: Step): XZ | null { return st === 'dig' ? FRONT : LOCK_U_ST; }
   task(st: Step): Task {
     const P = this.P, s = P.s, u = P.dist(LOCK_U_ST) < 1.7, d = P.dist(FRONT) < 1.8 || P.dist(LOCK_D_ST) < 1.6, list = [{ done: s.upper, who: 'jiaxun' as const, text: '打通上面的锁' }, { done: s.dug, who: 'jiashuo' as const, text: '按住下面的锁' }];
-    if (d && !s.dug && !this.on) return { title: '下面的锁', tip: P.next('jiashuo', '按 [E] 扫雪'), n: [this.swept, 3, '堆雪'], list }; if (st === 'ball') return { title: '两把锁要一起开', tip: u ? '按 [E] 看看上面的锁' : '走到门右边，看上面的锁', list }; if (st === 'wipe') return { title: '两把锁要一起开', tip: P.next('paipai', u ? '按住 [E] 哈一口气' : '走到上面的锁旁边'), list };
+    if (d && !s.dug && !this.on) return { title: '下面的锁', tip: P.next('jiashuo', '按 [E] 扫雪'), n: [this.swept, 3, '雪堆'], list }; if (st === 'ball') return { title: '两把锁要一起开', tip: u ? '按 [E] 看看上面的锁' : '走到门右边，看上面的锁', list }; if (st === 'wipe') return { title: '两把锁要一起开', tip: P.next('paipai', u ? '按住 [E] 哈一口气' : '走到上面的锁旁边'), list };
     if (st === 'line') return { title: '上面的锁', tip: this.on ? '[W A S D] 一格一格走到右边' : P.next('jiaxun', u ? '按 [E] 开始走线路' : '走到上面的锁旁边'), list }; if (st === 'dig') return { title: '下面的锁', tip: P.next('jiashuo', '走到门左边的矮洞'), list }; return { title: '两把锁一起开', tip: P.next('jiaxun', u ? '按 [F] 喊口令' : '走到上面的锁旁边'), list };
   }
   fNow() { const P = this.P, s = P.s; return s.upper && s.dug && P.g.active === 'jiaxun' && P.dist(LOCK_U_ST) < 1.8; }

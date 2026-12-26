@@ -13,7 +13,7 @@ export class Water implements Part {
     const m = P.track(new THREE.MeshStandardMaterial({ color: 0x3f9ad4, emissive: 0x1c5f8c, emissiveIntensity: 0.55, roughness: 0.15 })); this.pool = P.mesh(new THREE.CircleGeometry(12.5, 40), m, 0, Y2 - 0.5, -94); this.pool.rotation.x = -Math.PI / 2; this.pool.scale.y = 0.86;
     // 天上的水渠：大门 → 云桥两边的水管 → 三座塔
     const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), seg: [THREE.Vector3, THREE.Vector3][] = [[V(3.7, Y2 + 0.7, -74.4), V(4.2, Y2 + 2.9, -57.4)], [V(4.2, Y2 + 2.9, -57.4), V(3.1, Y2 + 2.95, -25)], [V(3.1, Y2 + 2.95, -25), V(-9, Y1 + 2.8, -20)]];
-    seg.forEach(([a, b], i) => { const L = a.distanceTo(b), o = P.mesh(new THREE.BoxGeometry(0.5, 0.2, L), m, 0, 0, 0); o.visible = false; o.lookAt(b.clone().sub(a)); this.runs.push({ o, a, b, at: i }); });
+    seg.forEach(([a, b], i) => { const L = a.distanceTo(b), o = P.mesh(new THREE.BoxGeometry(0.5, 0.2, L), m, 0, 0, 0); o.visible = false; o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.clone().sub(a).normalize()); this.runs.push({ o, a, b, at: i }); });
     this.falls = P.mesh(new THREE.BoxGeometry(5.6, 0.1, 2.2), m, 0, Y2 + 0.02, -83.2); this.falls.visible = false;
     { const [x, z] = STONE; const o = P.still(P.mesh(new THREE.DodecahedronGeometry(0.62, 1), P.std(0x8b97a1), x, Y2 + 0.5, z)); o.scale.set(1, 1.25, 0.6); P.still(P.box(x, Y2 + 0.62, z + 0.4, 0.62, 0.4, 0.05, 0xdfe7ee)); P.col(x, Y2 + 0.6, z, 1, 1.6, 0.8); }
     this.toy = P.box(0, -40, 0, 0.26, 0.06, 0.15, 0x2b3540, 0x2f87c0); this.toy.visible = false;
@@ -42,7 +42,7 @@ export class Water implements Part {
     if (s.closed && s.thanked && p.z < -79.2 && !this.ending) this.end();
   }
   private end() {
-    const P = this.P; this.ending = true; P.g.ui.clearLines(); P.shot([0, 6.4, -74.2], [0, 7.6, -77.4], [0, 7.4, -94], 13); HOME.forEach((id, i) => { P.place(id, [(i - 1.5) * 2.3, -80.9], Math.PI); });
+    const P = this.P; this.ending = true; P.g.ui.clearLines(); P.shot([0, 5.3, -71.2], [0, 5.6, -73.6], [0, 8.4, -94], 13); HOME.forEach((id, i) => { P.place(id, [(i - 1.5) * 2.3, -80.9], Math.PI); });
     P.play([[0.4, () => P.now('jiashuo', '天上也有河！', 2)], [2.6, () => { P.snd.water({ at: [0, -84] }); P.now('beibei', '小苗喝到水了。你们看，叶子！', 2.4); }], [5.2, () => P.now('hanhan', '水一直往下流，流到大树那里去。', 2.6)], [8, () => P.now('tangtuan', '我以前觉得，力气大才有用。', 2.4)], [10.6, () => P.now('tangtuan', '原来想明白，也是一种力气。', 2.4)], [13, () => { this.ending = false; this.shown = true; P.finish(); }]]);
   }
   anim(dt: number, t: number) {
@@ -53,7 +53,7 @@ export class Water implements Part {
   target(st: Step): XZ | null { return st === 'thank' ? GIANT_AT : st === 'view' ? VIEW : null; }
   task(st: Step): Task {
     const P = this.P; if (st === 'case') return { title: '案子破了！', tip: P.next('tangtuan', '按 [Q] 打开推理本') }; if (st === 'thank') return { title: '把日记还给石巨人', tip: P.next('paipai', P.dist(GIANT_AT) < 2.6 ? '按 [E] 把日记给它' : '走到石巨人旁边') };
-    if (st === 'view') return { title: '去看水的家', tip: '走进大石门' }; return { title: '第六章完成！', tip: P.s.stone ? '可以到处走走' : '平台边有一块写字的石头' };
+    if (st === 'view') return { title: '去看水的家', tip: '走进大石门' }; if (st === 'watch') return { title: '水流回来了！' }; return { title: '第六章完成！', tip: P.s.stone ? '可以到处走走' : '平台边有一块写字的石头' };
   }
   keys(k: [string, string][]) { const P = this.P, s = P.s; if (!s.closed && P.g.active === 'tangtuan') k.push(['Q', '讲给大家听']); if (s.closed && !s.thanked && P.g.active === 'paipai' && P.dist(GIANT_AT) < 2.6) k.push(['E', '给日记']); if (P.dist(STONE) < 2) k.push(['E', '读石头']); }
 }

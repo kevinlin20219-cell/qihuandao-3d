@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import type { Actor } from '../actor';
 import type { CharId } from '../data/characters';
 import type { Ch6Play } from './chapter6_play';
-import { LINKS, roomsAt, type RoomId, type XZ } from './ch6_layout';
+import { FOX_HOLE, LINKS, LOCK_HOLE, roomsAt, type RoomId, type XZ } from './ch6_layout';
 
 interface Mem { stuck: number; side: number; sideT: number; lost: number }
+/** 两个矮洞都只有一个口：进出都先走到洞口正前方 */
+const holeOf = (x: number, z: number) => [FOX_HOLE, LOCK_HOLE].find((h) => x > h[0] && x < h[1] && z > h[2] - 0.3 && z < h[3] + 0.15);
 const inside = (r: RoomId, x: number, z: number) => roomsAt(x, z, 0).includes(r);
 
 export class Follow {
@@ -15,7 +17,7 @@ export class Follow {
   private open(r: RoomId) { const P = this.P, S = P.sh; return r === 'court' ? P.calm() : r === 'ramp1' ? S.isOpen('wheel1') : r === 'ramp2' ? S.isOpen('wheel2') : r === 'terrace' ? S.isOpen('court') || P.past('court') : r === 'bridge' ? S.isOpen('bridge') : r === 'pool' ? S.isOpen('door') : true; }
   /** 从 a 走到 b，眼下该朝哪里走；路还没通就返回 null（原地等） */
   via(a: THREE.Vector3, b: THREE.Vector3): { p: THREE.Vector3; same: boolean } | null {
-    const A = roomsAt(a.x, a.z), B = roomsAt(b.x, b.z); if (!A.length || !B.length) return null; if (A.some((r) => B.includes(r))) return { p: b.clone(), same: true };
+    const A = roomsAt(a.x, a.z), B = roomsAt(b.x, b.z); if (!A.length || !B.length) return null; if (A.some((r) => B.includes(r))) { const ha = holeOf(a.x, a.z), hb = holeOf(b.x, b.z), h = hb ?? ha; if (h && ha !== hb) { const cx = (h[0] + h[1]) / 2, m = new THREE.Vector3(cx, b.y, h[3] + 0.8); if (ha || Math.abs(a.x - cx) > 0.4 || a.z < h[3]) return { p: m, same: false }; } return { p: b.clone(), same: true }; }
     const from = new Map<RoomId, { prev: RoomId; k: number } | null>(A.map((r) => [r, null])), Q = [...A]; let hit: RoomId | null = null;
     while (Q.length && !hit) { const r = Q.shift()!; for (let k = 0; k < LINKS.length; k++) { const l = LINKS[k], o = l.a === r ? l.b : l.b === r ? l.a : null; if (!o || from.has(o) || !this.open(o)) continue; from.set(o, { prev: r, k }); if (B.includes(o)) { hit = o; break; } Q.push(o); } }
     if (!hit) return null; let next = hit, st = from.get(hit)!; while (from.get(st.prev)) { next = st.prev; st = from.get(st.prev)!; }
@@ -31,7 +33,7 @@ export class Follow {
     for (const a of g.followers()) {
       const id = a.def.id, p = P.local(a), m = this.mem.get(id) ?? { stuck: 0, side: 1, sideT: 0, lost: 0 }, wish = new THREE.Vector3(); this.mem.set(id, m); let speed = 0; const wait = P.waits(id);
       if (P.isFlying(id)) continue;
-      if (a.goal) { const lg = new THREE.Vector3(a.goal.x - P.O.x, 0, a.goal.z - P.O.z), v = this.via(p, lg), to = v ? v.p : lg, d = to.clone().sub(p); d.y = 0; if (Math.hypot(lg.x - p.x, lg.z - p.z) > 0.25) { if (d.lengthSq() > 1e-4) wish.copy(d.normalize()); speed = Math.hypot(lg.x - p.x, lg.z - p.z) > 5 ? a.def.run : a.def.walk; } else a.holding = true; }
+      if (a.goal) { const lg = new THREE.Vector3(a.goal.x - P.O.x, 0, a.goal.z - P.O.z), v = this.via(p, lg), to = v ? v.p : lg, d = to.clone().sub(p); d.y = 0; if (Math.hypot(lg.x - p.x, lg.z - p.z) > 0.25) { if (d.lengthSq() > 1e-4) wish.copy(d.normalize()); speed = Math.hypot(lg.x - p.x, lg.z - p.z) > 5 ? a.def.run : a.def.walk; if (speed && wish.lengthSq()) this.detour(a, wish, dt); m.lost += dt; if (m.lost > 16) { m.lost = 0; a.teleport(a.goal.clone(), a.yaw); } } else { a.holding = true; m.lost = 0; } }
       else if (!wait) {
         const i = n++, far = p.distanceTo(lp), keep = 1.3 + i * 0.6; let to: THREE.Vector3 | null = null, cut = false;
         if (far > keep) { const v = this.via(p, lp); if (v) { to = v.p; if (v.same) { let acc = 0; for (let k = this.crumbs.length - 1; k > 0 && acc < 1 + i * 0.6; k--) { acc += this.crumbs[k].distanceTo(this.crumbs[k - 1]); if (acc < far) to = this.crumbs[k - 1]; } } } else cut = true; }
