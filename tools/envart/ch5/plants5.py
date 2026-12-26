@@ -40,7 +40,7 @@ e=cv2.GaussianBlur(al,(0,0),9);
 for ox,oy in((CLP,2*CLP),(3*CLP,CLP)):                       # 透明处填上周围的颜色，缩小时边上不发黑
   s=np.s_[oy:oy+CLP,ox:ox+CLP]; w=cv2.GaussianBlur(al[s],(0,0),7)[...,None]+1e-4; bl=cv2.GaussianBlur(im[s]*al[s][...,None],(0,0),7)/w; m=al[s].mean(); im[s]=np.where(al[s][...,None]>.02,im[s],np.where(w>.002,bl,im[s][al[s]>.5].mean(0)))
 for n5,x5,y5 in(('bushA',CLP,CLP),('azal',3*CLP,CLP),('bushB',0,CLP),('azalP',0,2*CLP)):            # 灌木叶团、杜鹃花团：bl_plants.py 用 Blender 做的真叶子真花
-  q5=cv2.imread(f'{OUT}/bl/{n5}.png',-1)
+  q5=cv2.imread(f'{OUT}/bl/{n5}.png' if n5[:4]!='bush' else f'{OUT}/bl6/'+dict(bushA='gb0',bushB='gb1')[n5]+'.png',-1)      # 灌木：bl_leaf6.py 拍的一大把，小枝往外伸，不是圆球
   if q5 is None: continue
   q5=q5.astype(np.float32)/255; k5=q5[...,3:]; q5=cv2.resize(np.dstack([q5[...,:3]*k5,k5]),(CLP,CLP),interpolation=cv2.INTER_AREA); A5=q5[...,3]; C5=(q5[...,:3]/np.maximum(A5,1e-3)[...,None])[...,::-1]; w5=cv2.GaussianBlur(A5,(0,0),8)[...,None]; b5=cv2.GaussianBlur(C5*A5[...,None],(0,0),8)/np.maximum(w5,1e-4); m5=C5[A5>.9].mean(0); im[y5:y5+CLP,x5:x5+CLP]=np.where(A5[...,None]>.6,C5,np.where(w5>.004,b5,m5)); al[y5:y5+CLP,x5:x5+CLP]=np.clip(A5*1.1-.02,0,1)
 _c=np.s_[2*CLP:3*CLP,2*CLP:3*CLP]; _y,_x=np.mgrid[0:CLP,0:CLP]; _r=np.hypot(_x-CLP/2,_y-CLP/2)/(CLP*.47); im[_c]=im[_c]*np.array([.60,.70,.62],np.float32)*(1.12-.34*np.clip(_r,0,1)[...,None]**2).astype(np.float32); im[_c]=im[_c]*(1-np.clip((_r-.88)/.12,0,1)[...,None]*.55)+hexc('#7a4a34')*np.clip((_r-.88)/.12,0,1)[...,None]*.55   # 睡莲叶：压暗，中间亮，边上一圈红褐

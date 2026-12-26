@@ -13,6 +13,8 @@ const LOD: LD = {
   bigT: { near: ['bigT'], far: ['bigTF'], lod: 46, max: 400, shadow: true, r: 13, kind: 'bark' }, bigC: { near: ['bigC'], far: ['bigCF'], lod: 46, max: 400, shadow: true, r: 14, kind: 'sak' },
 };
 for (const k of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) { LOD['sk' + k] = { near: ['sk' + k], mid: ['sk' + k + 'M'], midAt: 8.5, far: ['sk' + k + 'F'], lod: 36, max: 260, shadow: true, r: 4.8, kind: 'sak' }; LOD['skt' + k] = { near: ['skt' + k], mid: ['skt' + k + 'M'], midAt: 8.5, far: ['skt' + k + 'F'], lod: 36, max: 160, shadow: true, r: 4.8, kind: 'bark' }; }
+// 绿树：叶子近中远三档；树干两档，再远就画在叶子那一档里
+for (const k of ['K', 'M', 'N']) { LOD['g' + k] = { near: ['g' + k], mid: ['g' + k + 'M'], midAt: 13, far: ['g' + k + 'F'], lod: 50, max: 400, shadow: true, r: 5.2, kind: 'sak' }; LOD['gt' + k] = { near: ['gt' + k], far: ['gt' + k + 'M'], lod: 20, max: 50, shadow: true, r: 5.2, kind: 'bark' }; }
 
 const CFG: EnvCfg = {
   id: 'ch5', map: { x0: -112, z0: -128, span: 224 }, level: -.28, models: true, leaf: 'leaf5', far2: true, hills: { x: 0, z: -20, dense: 99 },

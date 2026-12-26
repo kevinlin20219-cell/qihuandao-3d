@@ -116,4 +116,9 @@ E.ground_rocks(wet=-.10,flat=-.10)
 n=512; c5=S/n; ds=lambda A_:cv2.resize(A_.astype(np.float32),(n,n),interpolation=cv2.INTER_AREA); gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz+43,gx); dep=ds(np.clip(-.28-H,0,3)); open(OUT+'/flow.bin','wb').write(np.stack([-np.sin(a)*.10*127+128,np.cos(a)*.10*127+128,np.sqrt(dep/3)*255,dep*0],-1).clip(0,255).astype(np.uint8).tobytes())
 ao=E.shade([('oak',4.6,.42),('pine',1.8,.42),('oakF',3.4,.5),('pineF',2.,.55),('bamboo',1.7,.42),('bamboo_b',1.6,.42),('bambF',1.9,.42),('bushA',.8,.55),('bushB',.75,.5),('azal',.8,.55),('azal_b',.8,.55),*[(f'rock{k}',.9,.55) for k in range(5)]],
   [*[(t[0],t[1],1.0*t[2],.50) for t in SK],*[(t[0],t[1],3.6*t[2],.26) for t in SK if t[4]!='weep'],(0,-77,3.9,.62),(0,-77,9.,.24)],[(3.6,39.5,4.2,4.2,0,.7,.35),(-11,-5,1.9,1.,0,.4,.5),(3.5,13.1,1.6,.8,-.16,.35,.5)])
+CH=np.array([(q[0],q[2]) for k in 'ABCDEFGH' for q in P.get('sk'+k,[])])                 # 绿树不和樱花树长在一起，枝叶不穿来穿去
+for t,d_ in(('oak',5.4),('oakF',5.4),('pine',4.2),('pineF',4.2)): P[t]=[q for q in P.get(t,[]) if np.min(np.hypot(CH[:,0]-q[0],CH[:,1]-q[2]))>d_*min(1.1,max(.8,q[4]))]
+for t in('oak','oakF'):                                   # 绿树换成自己长的三种（sak_green.py）：叶子和树干各一份，朝向一样
+  for q in P.pop(t,[]):
+    k='KMN'[int(q[5]*9973)%3]; s_=q[4]*dict(K=.98,M=1.10,N=.98)[k]; [P.setdefault(n,[]).append([q[0],q[1],q[2],q[3],s_,q[5]]) for n in('g'+k,'gt'+k)]
 E.maps(ao,ws,wr,wp); E.mesh(bed=(sd<-2.6)&(H<-1.0),max_error=.030); E.write()

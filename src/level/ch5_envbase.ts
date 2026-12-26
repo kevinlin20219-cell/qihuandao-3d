@@ -339,7 +339,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
   /** 平面倒影（ch5_mirror.ts 拍，水面取用） */ readonly mirror = { tMir: { value: null as THREE.Texture | null }, uMirM: { value: new THREE.Matrix4() }, uMir: { value: 0 } };
   private only: RegExp | null = null;
   /** 给倒影挑一遍：只要树 */
-  cullMirror(cam: THREE.PerspectiveCamera) { this.only = /^(sk|big|oak|pine|bam)/; this.lastP.set(1e9, 0, 0); const k = this.U.uCamL.value.clone(); this.cull(cam); this.U.uCamL.value.copy(k); this.only = null; this.lastP.set(1e9, 0, 0); }
+  cullMirror(cam: THREE.PerspectiveCamera) { this.only = /^(sk|big|oak|pine|bam|g[KMN]|gt[KMN])/; this.lastP.set(1e9, 0, 0); const k = this.U.uCamL.value.clone(); this.cull(cam); this.U.uCamL.value.copy(k); this.only = null; this.lastP.set(1e9, 0, 0); }
   /** 镜头挪了 0.7 米或转了约 2 度才重算一次（视锥放宽了一点，中间几帧不会露馅） */
   cull(cam: THREE.PerspectiveCamera) {
     { const l = this.group.parent?.parent?.getObjectByName('life'); if (l) for (const c of l.children) if (c.visible && (c.name.startsWith('life_butterflies') || c.name === 'life_dust')) { c.visible = false; this.lifeBf.push(c); } } // 第一章的光尘飘到镜头跟前会糊成一个大光球；那群围着领队飞的蝴蝶会贴到镜头上，这一章用自己的（立体蝴蝶可能晚到，每帧看一眼）

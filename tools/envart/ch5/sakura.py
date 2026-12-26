@@ -7,7 +7,7 @@
 import numpy as np, cv2, json, os, struct, sys, time
 D=os.path.dirname(os.path.abspath(__file__)); OUT=os.environ.get('OUT','/home/claude/e5'); sys.path.insert(0,D); from sak_trees import *
 # ---------------------------------------------------------------- 花图
-W=2048; im=np.zeros((W,W,3),np.float32); al=np.zeros((W,W),np.float32); CELL=[]; ID={}
+W=2048; WH=2560; im=np.zeros((WH,W,3),np.float32); al=np.zeros((WH,W),np.float32); CELL=[]; ID={}
 def cell(n,x,y,w,h):
   a=cv2.imread(f'{OUT}/bl6/{n}.png',-1).astype(np.float32)/255; k=a[...,3:]; q=cv2.resize(np.dstack([a[...,:3]*k,k]),(w,h),interpolation=cv2.INTER_AREA); A=q[...,3]; C=q[...,:3]/np.maximum(A,1e-3)[...,None]
   m=np.ones((h,w),np.float32); m[:3]=m[-3:]=0; m[:,:3]=m[:,-3:]=0; A=A*cv2.GaussianBlur(m,(0,0),1.2)      # 格子边上留一圈空，缩小时不串到隔壁
@@ -15,12 +15,16 @@ def cell(n,x,y,w,h):
   f=C*A[...,None]; o=C.copy(); wt=A.copy(); g=A[...,None]>.35                                              # 透明处填周围花的颜色，远处不出白边黑边
   for s in(3,9,27): b=cv2.GaussianBlur(f,(0,0),s); bw=cv2.GaussianBlur(A,(0,0),s)[...,None]; o=np.where(g,o,b/np.maximum(bw,1e-5)); g=g|(bw>.02)
   o=np.where(g,o,C[A>.9].mean(0)); im[y:y+h,x:x+w]=np.clip(o,0,1); al[y:y+h,x:x+w]=np.clip(A*1.10-.02,0,1); ID[n]=len(CELL); CELL.append([x,y,w,h])
-LAY=[[f'sb{i}' for i in range(8)],[f'sb{i}' for i in range(8,12)]+[f'yb{i}' for i in range(4)],['yb4','yb5']+[f'mb{i}' for i in range(6)],[f'zb{i}' for i in range(4)]+['ss0','ss1'],['ss2','ys0','ys1','ms0'],['ms1','zs0','zs1','sc0'],['sc1','yc0','mc0','zc0'],['ss3','ss4','ss5','ss6']]
+LAY=[[f'sb{i}' for i in range(8)],[f'sb{i}' for i in range(8,12)]+[f'yb{i}' for i in range(4)],['yb4','yb5']+[f'mb{i}' for i in range(6)],[f'zb{i}' for i in range(4)]+['ss0','ss1'],['ss2','ys0','ys1','ms0'],['ms1','zs0','zs1','sc0'],['sc1','yc0','mc0','zc0'],['ss3','ss4','ss5','ss6'],['ls0','ls1','ls2','ls3'],['lc0','lc1','tk0','bb0','bb1']]
+def trunk_cell():
+  """远处绿树的树干：一条画好的树皮，根在左、梢在右"""
+  y,x=np.mgrid[0:512,0:1024].astype(np.float32); u=x/1024; w=(.46-.10*u)*512/2; c=256+0*u; t=(y-c)/w; k=np.clip((1-np.abs(t))*w/2.5,0,1); r=np.random.default_rng(4); n=cv2.resize(r.random((64,40)).astype(np.float32),(1024,512),interpolation=cv2.INTER_CUBIC); v=(.30+.26*n)*(.62+.38*np.sqrt(np.clip(1-t*t,0,1))); q=np.dstack([v*.70,v*.82,v*1.05,k]); cv2.imwrite(OUT+'/bl6/tk0.png',(np.clip(q,0,1)*255).astype(np.uint8))
+trunk_cell()
 for j,row in enumerate(LAY):
   x=0
   for n in row: w=256 if n[1]=='b' else 512; cell(n,x,j*256,w,256); x+=w
 cv2.imwrite(OUT+'/sak5.png',np.clip(np.dstack([im,al])*255+.5,0,255).astype(np.uint8)); cv2.imwrite(OUT+'/sak5_prev.jpg',(np.clip(im*al[...,None]+np.array([.72,.62,.55])*(1-al[...,None]),0,1)*255).astype(np.uint8))
-SETS={k:dict(b=[ID[n] for n in ID if n[:2]==k+'b'],s=[ID[n] for n in ID if n[:2]==k+'s'],c=[ID[n] for n in ID if n[:2]==k+'c']) for k in 'symz'}
+SETS={k:dict(b=[ID[n] for n in ID if n[:2]==k+'b'],s=[ID[n] for n in ID if n[:2]==k+'s'],c=[ID[n] for n in ID if n[:2]==k+'c']) for k in 'symzl'}
 # ---------------------------------------------------------------- 装成模型
 ML={}; i8=lambda a:np.clip(np.round(np.asarray(a)*127),-127,127).astype(np.int8); u8=lambda a:np.clip(np.round(np.asarray(a)*255),0,255).astype(np.uint8); SZ=2.4; PQ=1/1800.
 def cards(name,C,Z,X,kind,cells,nrm,ao,thr,flex,r,deep=False):
@@ -80,8 +84,9 @@ def species(k):
 if __name__=='__main__':
   for k in SPEC: species(k)
   import sak_big; sak_big.build(globals())
+  import sak_green; sak_green.build(globals())
   json.dump(PIPE,open(OUT+'/pipe_limb.json','w')); print('横枝',PIPE)
-  hd={'cell':CELL,'pq':PQ,'sz':SZ}; bl=[]; off=0
+  hd={'cell':CELL,'pq':PQ,'sz':SZ,'wh':[W,WH]}; bl=[]; off=0
   for n,m in ML.items():
     q=b''.join(m[f].tobytes() for f in ('pact'if 0 else 'p'))
     q+=b'\0'*(-len(q)%4); q+=m['a'].tobytes()+m['x'].tobytes()+m['c'].tobytes()
