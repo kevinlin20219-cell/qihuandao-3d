@@ -262,7 +262,7 @@ def shelfungus(seed):
   for k,(x,y,s) in enumerate([(0,0,1.),(.10,.17,.78),(-.10,.30,.88),(.03,.45,.58),(-.17,-.13,.55)]):
     P=[];Nn=[];U=[];C_=[]
     for i,(q,h,w_) in enumerate(((0,.105,2),(.40,.098,6),(.68,.078,16),(.86,.050,6),(1.,.012,12),(.90,-.030,12),(0,-.085,2))):
-      for j in range(m+1): a=np.pi*j/m; e=1+.05*np.sin(a*5+k); P.append([x+np.cos(a)*q*.20*s*e,y+h*s,-.06+np.sin(a)*q*.24*s*e]); Nn.append([np.cos(a)*q*.4,1. if i<4 else (.2 if i==4 else -1),np.sin(a)*q*.5+.15]); U.append(sw(w_)); C_.append([[.55,.80,.90,.96,.92,.5,.35][i],0,.5,0])
+      for j in range(m+1): a=np.pi*j/m; e=1+.05*np.sin(a*5+k); P.append([x+np.cos(a)*q*.175*s*e,y+h*s*1.25,-.13+np.sin(a)*q*.23*s*e]); Nn.append([np.cos(a)*q*.4,1. if i<4 else (.2 if i==4 else -1),np.sin(a)*q*.5+.15]); U.append(sw(w_)); C_.append([[.55,.80,.90,.96,.92,.5,.35][i],0,.5,0])
     b.add(P,nz(np.array(Nn)),U,C_,sum([[[i*(m+1)+j,(i+1)*(m+1)+j,i*(m+1)+j+1],[i*(m+1)+j+1,(i+1)*(m+1)+j,(i+1)*(m+1)+j+1]] for i in range(6) for j in range(m)],[]))
   return b.out()
 def flowervine(seed):

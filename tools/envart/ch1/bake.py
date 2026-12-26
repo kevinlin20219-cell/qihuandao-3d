@@ -193,8 +193,9 @@ back=(inw<.5)*(gorge<.02)*(slope<1.05)*(cq>1.04)*(u_<-.4)*(1-path)   # 林子后
 bp=.5+E.patches(260,3.4,(back>.4)&(dw>1.5)&(dw<26)); scatter('fern',680,back*bp*ss(28,6,dw)*ss(.6,1.6,dw),.9,1.7,.75,against=[('bushA',.6)]); scatter('bushA',300,back*bp*ss(34,8,dw)*ss(3,6,dw),.9,1.8,1.7,dy=-.2,against=[('elder',1.8),('oak',1.)])
 scatter('grassT',7600,back*bp*ss(32,3,dw),.8,1.5,.42); scatter('goldr',36,back*bp*ss(16,4,dw)*ss(1,3,dw),.9,1.3,.9); scatter('caps',40,back*bp*ss(12,3,dw),1.2,1.9,1.6)
 gb=(u_>0)&(np.abs(XX)<90); scatter('reed',90,gb*(np.abs(sd-.25)<.55),.75,1.15,.55); scatter('pamp',14,gb*(slope<.8)*(H>-10.3)*(H<-.5),.8,1.2,1.6)   # 峡谷河边的芦苇和芒草
+R5b=np.random.default_rng(77)
 for x,z,s in BIG:   # 古树干上的层菌：朝着路那一侧
-  if R2.random()<.36:
+  if R2.random()<.36 and R5b.random()<.6:   # 菌菇少几丛，往树皮里插深一点
     n_=1; a0=np.arctan2((0 if abs(x)<30 else x)-x,(z+3)-z)
     for k in range(n_): a=a0+R2.normal(0,.55)+k*.9; y=.55+R2.random()*1.0+k*.55; rr=float(np.interp(y,[0,.45,1.1,2.2,3.6],[.98,.93,.87,.78,.70]))*s*.86; put('fung',x+np.sin(a)*rr,float(hy(x,z)[0])+y,z+np.cos(a)*rr,R2.uniform(.9,1.35),a)
 for t_,r_ in(('maple',.62),('tfern',.34),('hydr',.8),('berry',.8)):
@@ -386,7 +387,7 @@ for t_,keep in(('foxg',(1.,.12,.10,.55)),('lupin',(.12,1.,.15,1.)),('goldr',(.10
 # 垂藤：崖沿只留一小半，成簇；桥上和桥头不长东西
 for t_,kp in(('ivy',.55),('vfl',.60)): P[t_]=[q for i,q in enumerate(P[t_]) if q[2]>-30 or .5+.5*np.sin(q[0]*.55+q[2]*.2)>1-kp]
 for t_ in P: 
-  if t_ not in('big0','big1','big2','big3','big4','rock0','rock1','rock3','slab') and len(P[t_]): P[t_]=[q for q in P[t_] if not(abs(q[0])<1.9 and (-74.2<q[2]<-73. or -51.5<q[2]<-48.9 or -73.<q[2]<-51.5 and q[1]>-1.2))]
+  if t_ not in('big0','big1','big2','big3','big4','rock0','rock1','rock3','slab') and len(P[t_]): P[t_]=[q for q in P[t_] if np.hypot(abs(q[0])-4.2,q[2]+81.5)>1.05 and not(abs(q[0])<1.9 and (-74.2<q[2]<-73. or -51.5<q[2]<-48.9 or -73.<q[2]<-51.5 and q[1]>-1.2))]
 for k_ in [k for k in P if not len(P[k])]: P.pop(k_)   # 过滤空了的种类不写进布点文件
 P.pop('pamp',None)   # 芒草远看只剩几根浅色秃杆，像插着的筷子
 for i,q in enumerate(P['young']):

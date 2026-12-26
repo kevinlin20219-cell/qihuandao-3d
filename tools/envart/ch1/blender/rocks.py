@@ -71,8 +71,8 @@ def finish(parts,bev,ground=None,back=None,far=False,nobev=False):
   c=np.zeros((len(P),4)); c[:,0]=np.clip(ao,.08,1); c[:,3]=.2; return dict(p=np.array(P),n=nz(np.array(N)),u=np.zeros((len(P),2)),c=c,i=I)
 def env(V,D,k): return (V@D.T).max(0)*k
 def rock(key,seed,nd=15,splits=2,far=False,soft=False):   # soft：路边的小石头，圆润、不劈开
-  V=E[key+'_p'].astype(float); r=np.random.default_rng(seed); g=np.arange(nd)+.5; y=np.linspace(-.35,.80,nd)+r.normal(0,.06,nd); a=np.arange(nd)*2.39996+r.normal(0,.22,nd); q=np.sqrt(np.maximum(0,1-y*y)); D=np.r_[np.stack([np.cos(a)*q,y,np.sin(a)*q],1),nz(np.array([[r.normal(0,.16),1,r.normal(0,.16)],[0,-1.,0]]))]
-  H=env(V,D,1)*np.r_[r.uniform(.93,1.02,nd),.96,1.]; bm=poly(D,H,V.mean(0)); ext=np.ptp(V,axis=0)
+  V=E[key+'_p'].astype(float); r=np.random.default_rng(seed); g=np.arange(nd)+.5; y=np.linspace(-.35,.80 if not soft else .42,nd)+r.normal(0,.06,nd); a=np.arange(nd)*2.39996+r.normal(0,.22,nd); q=np.sqrt(np.maximum(0,1-y*y)); D=np.r_[np.stack([np.cos(a)*q,y,np.sin(a)*q],1),nz(np.array([[r.normal(0,.16),1,r.normal(0,.16)],[0,-1.,0]]))]
+  H=env(V,D,1)*np.r_[r.uniform(.93,1.02,nd),.80 if soft else .96,1.]; bm=poly(D,H,V.mean(0)); ext=np.ptp(V,axis=0)
   parts=[bm]
   for s in range(splits):   # 裂缝：斜着劈开，两半错开几厘米
     i=int(np.argmax([b.calc_volume() for b in parts])); b=parts.pop(i); v=np.array([x.co[:] for x in b.verts]); c=v.mean(0)+r.normal(0,.10,3)*ext; n=nz(np.array([r.normal(0,1),r.normal(0,.35) if s==0 else r.normal(1.2,.4),r.normal(0,1)])); two=cut(b,c.tolist(),n.tolist())
