@@ -374,7 +374,7 @@ export class Ch2Play {
       catch (e) { this.loadVeil(false); console.error('第二章新地形加载失败', e); w.dispose(); this.world = null; this.worldLook?.(); if (!this.disposed) this.buildWater(true); } }
     if (this.disposed) return;
     const [sluiceM, dryM, soakM] = await first;
-    const [raftG, ttG] = await Promise.all([ldG('raft.wasm'), ldG('ttrow.wasm')]); const raftM = raftG?.scene ?? null;
+    const [raftG, ttG] = await Promise.all([ldG('raft.wasm'), ldG('../v2/tangtuan_row.wasm')]); const raftM = raftG?.scene ?? null;
     if (this.disposed) return;
     const prep = (o: THREE.Object3D) => { this.artObjs.push(o); o.traverse((c) => { if (/^COL_/.test(c.name)) c.visible = false; const m = c as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; };
     /** 码头、木箱这些件木头太红太新：压到和水闸、栅栏同一个旧木色 */

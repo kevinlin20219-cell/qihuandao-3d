@@ -1,6 +1,6 @@
 #!/bin/bash
 # 第四章私有试玩页：只带第四章要用的模型，点「开始」直接进第四章。带正式美术；产物在 /tmp/ch4site
-cd /home/claude/qihuandao-3d && VITE_CH4=1 bash tools/cloud/mk.sh /tmp/ch4full >/dev/null && rm -rf /tmp/ch4site && mkdir -p /tmp/ch4site/models && cd /tmp/ch4full && cp -rL assets audio basis /tmp/ch4site/ && cp -rL models/{tangtuan_i1,hanhan_i1,paipai_t2,magnifier_k1,youyou_c12,beibei_c13,oudi_d1,jiaxun_d1,jiashuo_d1}.wasm models/life_v1 models/grip_v001 models/ch4_env models/env_common /tmp/ch4site/models/ && rm -f /tmp/ch4site/assets/viewer-*.js
+cd /home/claude/qihuandao-3d && VITE_CH4=1 bash tools/cloud/mk.sh /tmp/ch4full >/dev/null && rm -rf /tmp/ch4site && mkdir -p /tmp/ch4site/models && cd /tmp/ch4full && cp -rL assets audio basis /tmp/ch4site/ && cp -rL models/magnifier_k1.wasm models/v2 models/life_v1 models/grip_v001 models/ch4_env models/env_common /tmp/ch4site/models/ && rm -f /tmp/ch4site/assets/viewer-*.js
 python3 - <<'E'
 import re,json
 s=open('/tmp/ch4full/index.html').read(); m=re.search(r'window\.__DEFAULT_MODELS=(\{.*?\});',s,re.S); d=json.loads(m.group(1))

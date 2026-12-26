@@ -1,6 +1,6 @@
 #!/bin/bash
 # 第三章私有试玩页：只带第三章要用的模型，点「开始」直接进第三章。产物在 /tmp/ch3site（约 45 MB）
-cd /home/claude/qihuandao-3d && python3 tools/cloud/lint_comment.py && VITE_CH3=1 bash tools/cloud/mk.sh /tmp/ch3full >/dev/null && rm -rf /tmp/ch3site && mkdir -p /tmp/ch3site/models && cd /tmp/ch3full && cp -rL assets audio basis /tmp/ch3site/ && cp -rL models/{tangtuan_i1,hanhan_i1,paipai_t2,magnifier_k1,youyou_c12,beibei_c13,oudi_d1,jiaxun_d1,jiashuo_d1}.wasm models/life_v1 models/grip_v001 models/env_common models/ch3_env /tmp/ch3site/models/ && mkdir -p /tmp/ch3site/voice && cp -rL voice/voice_ch3_v001 /tmp/ch3site/voice/ && rm -f /tmp/ch3site/assets/viewer-*.js
+cd /home/claude/qihuandao-3d && python3 tools/cloud/lint_comment.py && VITE_CH3=1 bash tools/cloud/mk.sh /tmp/ch3full >/dev/null && rm -rf /tmp/ch3site && mkdir -p /tmp/ch3site/models && cd /tmp/ch3full && cp -rL assets audio basis /tmp/ch3site/ && cp -rL models/magnifier_k1.wasm models/v2 models/life_v1 models/grip_v001 models/env_common models/ch3_env /tmp/ch3site/models/ && mkdir -p /tmp/ch3site/voice && cp -rL voice/voice_ch3_v001 /tmp/ch3site/voice/ && rm -f /tmp/ch3site/assets/viewer-*.js
 python3 - <<'E'
 import re,json
 s=open('/tmp/ch3full/index.html').read(); m=re.search(r'window\.__DEFAULT_MODELS=(\{.*?\});',s,re.S); d=json.loads(m.group(1))
