@@ -50,7 +50,7 @@ export class Ch7Play {
   pins = new Map<CharId, string>();
   low = new Set<CharId>(); gone = new Set<CharId>();
   /** 小苗现在在哪：佑佑抱着、放在小温室的石台上、种在苗床里、不显示 */
-  sproutAt: 'arms' | 'table' | 'bed' | 'off' = 'arms';
+  sproutAt: 'arms' | 'table' | 'bed' | 'off' = 'arms'; /** 谁抱着：开头是北北，还给佑佑以后一直是佑佑 */ sproutWho: CharId = 'youyou';
   private flights = new Map<CharId, Flight>(); private follow = new Follow(this); shout: Shout | null = null;
   private script: { t: number; steps: [number, () => void][] } | null = null;
   private extras: Actor[] = []; private geos = new Set<THREE.BufferGeometry>(); private mats = new Set<THREE.Material>(); private texs = new Set<THREE.Texture>(); private cols = new Set<RAPIER.Collider>();
@@ -197,7 +197,7 @@ export class Ch7Play {
     this.lKey = false; this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
   }
   private holdSprout(dt: number, t: number) {
-    const o = this.sprout.g, w = this.sproutAt; o.visible = w !== 'off' && !(w === 'bed' && this.sh.place !== 'sky'); this.sprout.update(dt, t); if (w === 'arms') { const a = this.g.actors.youyou, p = this.local(a); o.position.set(p.x + Math.sin(a.yaw) * 0.27, p.y + a.def.height * 0.46, p.z + Math.cos(a.yaw) * 0.27); o.rotation.y = a.yaw; o.scale.setScalar(1); if (this.gone.has('youyou')) o.visible = false; }
+    const o = this.sprout.g, w = this.sproutAt; o.visible = w !== 'off' && !(w === 'bed' && this.sh.place !== 'sky'); this.sprout.update(dt, t); if (w === 'arms') { const a = this.g.actors[this.sproutWho], p = this.local(a); o.position.set(p.x + Math.sin(a.yaw) * 0.27, p.y + a.def.height * 0.46, p.z + Math.cos(a.yaw) * 0.27); o.rotation.y = a.yaw; o.scale.setScalar(1); if (this.gone.has(this.sproutWho)) o.visible = false; }
     else if (w === 'table') { o.position.set(POT[0], 0.72, POT[1]); o.scale.setScalar(1); } else if (w === 'bed') { o.position.set(BED[0], 0.12, BED[1]); o.scale.setScalar(1.5); }
   }
   /** 演出的时候，谁贴着镜头、挡在镜头和要看的东西中间，就先藏一下 */
