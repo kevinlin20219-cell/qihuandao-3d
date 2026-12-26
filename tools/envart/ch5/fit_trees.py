@@ -17,7 +17,7 @@ def loss(k,x,z,s):
 for i in near:
   x,z,s=SK[i][:3]; best=None
   for k in 'ABCDEFGH':
-    l,a=loss(k,x,z,s); close=sum(1 for j,(k2,_,_) in res.items() if k2==k and np.hypot(SK[j][0]-x,SK[j][1]-z)<9); c=l+.05*close+.004*cnt.get(k,0)+(.10 if k=='D' and l>.004 else 0)+(.30 if k=='D' and i in(9,10,12) else 0)+(.30 if i==1 and k not in 'ABG' else 0)+(.03 if k=='H' and i in(2,5) else 0)
+    l,a=loss(k,x,z,s); close=sum(1 for j,(k2,_,_) in res.items() if k2==k and np.hypot(SK[j][0]-x,SK[j][1]-z)<9); c=l+.05*close+.004*cnt.get(k,0)+(.10 if k=='D' and l>.004 else 0)+(.30 if k=='D' and (i in(9,10,12) or float(np.max(road(x+np.cos(np.arange(12)*.5236)*.9,z+np.sin(np.arange(12)*.5236)*.9)))>.02) else 0)+(.30 if i==1 and k not in 'ABG' else 0)+(.03 if k=='H' and i in(2,5) else 0)
     if best is None or c<best[0]: best=(c,k,a,l)
   res[i]=(best[1],best[2],round(best[3],3)); cnt[best[1]]=cnt.get(best[1],0)+1
 json.dump({str(i):v for i,v in res.items()},open(OUT+'/fit5.json','w')); print('各树形几棵',cnt); print('修得最多的',sorted(((v[2],i,v[0]) for i,v in res.items()),reverse=True)[:8])

@@ -34,7 +34,7 @@ def build(G):
     Cf,Zf,Xf,Kf=clumps(C,Z,X,K,r,.70,1.22,np.median(Z**2)*1.4); af,nf=shade(D,Cf,cen,**kw); bi=D.at(D.B,Cf); q=bi>np.quantile(bi,.62)      # 里头垫一层暗的
     join('g'+k,[cards(k,C,Z,X,'s',st['s'],n,a,one(len(C)),fx[K],r),cards(k,(Cf-nf*.30)[q],Zf[q]*.9,Xf[q],'c',st['c'],nf[q],af[q]*.72,one(q.sum()),fx[Kf][q]*.6,r)])
     Xo=nz(Xf+nz(Cf-cen)*.6); join('g'+k+'M',[cards(k,Cf,Zf*1.04,Xo,'c',st['c'],nf,af,one(len(Cf)),fx[Kf]*.6,r)])
-    Cu,Zu,Xu,Ku=clumps(C,Z,X,K,r,1.12,1.80,np.median(Z**2)*4.); au,nu=shade(D,Cu,cen,**kw); Xu=nz(Xu*.6+nz(Cu-cen)+np.random.default_rng(3).normal(0,.3,Cu.shape)); T=np.array([[0,.85,0],[0,2.75,0.]])
-    join('g'+k+'F',[cards(k,Cu,np.minimum(Zu,2.38),Xu,'c',st['c'],nu,au,one(len(Cu)),fx[Ku]*.3,r),cards(k,T,np.array([2.38,2.0]),np.array([[0,1.,0]]*2),'s',[tk],np.array([[0,.3,1.]]*2),np.array([.62,.40]),one(2),np.zeros(2),r)])
+    Cu,Zu,Xu,Ku=clumps(C,Z,X,K,r,1.12,1.80,np.median(Z**2)*4.); au,nu=shade(D,Cu,cen,**kw); Xu=nz(Xu*.6+nz(Cu-cen)+np.random.default_rng(3).normal(0,.3,Cu.shape)); T=np.array([[0,.85,0],[0,2.75,0.],[.05,4.35,0]])
+    join('g'+k+'F',[cards(k,Cu,np.minimum(Zu,2.38),Xu,'c',st['c'],nu,au,one(len(Cu)),fx[Ku]*.3,r),cards(k,T,np.array([2.38,2.0,1.8]),np.array([[0,1.,0]]*3),'s',[tk],np.array([[0,.3,1.]]*3),np.array([.62,.40,.34]),one(3),np.zeros(3),r)])
     base=S.r.max(); cut=.085; m=wood_mesh(S,cut,.055,[1500,420],k=.14,extra=roots(r,6,base*2.5,base*1.2,base*.44),groove=.012,seed=ord(k),rb=base*1.05); g=lambda i:fx[i]
     wood('gt'+k,[m[0],tubes(S,cut,.0125,lambda r_:6 if r_>.05 else 4 if r_>.028 else 3,g,tol=.04)],.2); wood('gt'+k+'M',[m[1],tubes(S,cut,.032,lambda r_:4 if r_>.05 else 3,g,tol=.09,minlen=.4)],.2)

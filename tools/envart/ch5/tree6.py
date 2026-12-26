@@ -93,8 +93,16 @@ class Skel:
       if len(c)>2: q=dep[c]/max(dep[c[-1]],1e-6); rr[c]*=1-s.taper*q**1.3
     for i in order:                                       # 主枝离开树杈以后慢慢收细，进花里时不是一根粗桩
       if mn[i] and par[i]>=0 and base<.9: rr[i]*=1-.36*ss(1.2,3.6,dep[i])
+    if .15<base<.9:                                       # 主枝在树杈上不能细得像鞭子：至少有树干的四成粗，往外三米多慢慢细下去
+      fk=min([dep[i] for i in range(n) if len([c for c in ch[i] if mn[c]])>1],default=1e9)
+      for i in order:
+        if mn[i] and dep[i]>fk and a[i]>.03*a.max(): rr[i]=max(rr[i],.38*base*max(0.,1-(dep[i]-fk)/3.4))
     for i in order:                                       # 往上只会越来越细
       if par[i]>=0: rr[i]=min(rr[i],rr[par[i]]*.985)
+    if base<.9:                                           # 分叉底下的树干跟着几根枝的总粗细走，每往下一米最多粗 0.11：不会一截粗桩顶着几根细枝
+      for i in order[::-1]:
+        c=[j for j in range(n) if par[j]==i and mn[j]]
+        if mn[i] and c: rr[i]=min(rr[i],max(sum(rr[j]**2.2 for j in c)**(1/2.2),max(rr[j] for j in c))+.11*max(abs(dep[c[0]]-dep[i]),.02))
     tip=np.zeros(n)
     for i in reversed(order): tip[i]=max([tip[c]+np.linalg.norm(P[c]-P[i]) for c in ch[i]],default=0.)
     s.P,s.par,s.r,s.ch,s.order,s.dep,s.tip,s.main=P,par,rr,ch,order,dep,tip,mn; s.U=np.zeros((n,3))        # U：绕枝一圈从哪边算起，顺着枝条一路传下去，树皮不会拧断
@@ -123,7 +131,7 @@ def sdf_wood(S,rmin,h,k=.10,extra=None,groove=0.,seed=0,pad=.35,cut=-.42,rb=0.):
     G=np.stack(np.meshgrid(*[ax[j][i[j]] for j in range(3)],indexing='ij'),-1); d=(b-a).astype(np.float32); t=np.clip(((G-a.astype(np.float32))@d)/(d@d+1e-9),0,1); q=np.linalg.norm(G-a-t[...,None]*d,axis=-1)-(ra+(rb-ra)*t); f=F[i[0],i[1],i[2]]; e=np.clip(k-np.abs(f-q),0,None)/k; F[i[0],i[1],i[2]]=np.minimum(f,q)-e*e*k*.25
   for a,b in seg: cap(P[a],P[b],r[a],r[b],min(k,.9*max(r[a],r[b])))
   for a,b,ra,rb,kk,*_ in extra or []: cap(np.asarray(a,float),np.asarray(b,float),ra,rb,kk)
-  if rb and rb<1:                                        # 树杈一带抹平：几根大枝并在一起时不鼓成花瓶，也没有接缝（回声大树不用）
+  if rb and .2<rb<1:                                        # 树杈一带抹平：几根大枝并在一起时不鼓成花瓶，也没有接缝（回声大树不用）
     c=[i for i in range(len(P)) if len(S.ch[i])>1 and S.main[i]]; fk=P[min(c,key=lambda i:S.dep[i])] if c else P[0]; g=[(a-fk[j])**2 for j,a in enumerate(ax)]; ds=np.sqrt(g[0][:,None,None]+g[1][None,:,None]+g[2][None,None,:]); w=ss(1.15,.45,ds); Fc=np.clip(F,-.30,.30); F=np.where(ds<1.15,Fc*(1-w)+gaussian_filter(Fc,.062/h)*w,F).astype(np.float32)
   if groove:                                             # 顺着枝条走的浅沟：离枝心的方位角调制，粗的地方深
     T=cKDTree(P[[b for _,b in seg]]); near=np.abs(F)<.12; ix=np.stack(np.where(near),1); X=np.stack([ax[j][ix[:,j]] for j in range(3)],1); _,q=T.query(X); b=np.array([e[1] for e in seg])[q]; a=par[b]; d=nz(P[b]-P[a]); u=nz(np.cross(d,[.3,.1,1.])); w=np.cross(d,u); v=X-P[a]; an=np.arctan2((v*w).sum(1),(v*u).sum(1)); l=S.dep[a]+(v*d).sum(1); amp=groove*np.clip((r[b]-.05)/.22,0,1); F[ix[:,0],ix[:,1],ix[:,2]]+=(amp*(np.sin(an*7+l*1.7+1.6*np.sin(l*1.3+seed))+.55*np.sin(an*13-l*2.3+seed))).astype(np.float32)
