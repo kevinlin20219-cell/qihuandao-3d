@@ -9,7 +9,7 @@ from sculpt import *; from sculpt import _ao; from paint import *; import rocks_
 SITE=os.path.join(HERE,'../../../site/models/hero_v1'); W=os.environ.get('HERO_OUT','/home/claude/w_hero'); os.makedirs(W,exist_ok=True); os.makedirs(SITE,exist_ok=True); QK=float(os.environ.get('Q','1'))
 AT=(2048,1024)   # 图集 宽 高
 # 名字: (图集格子 x y w h, 近模面数, 远模面数, 雕刻格子大小)
-SLOT={'rockA':((0,0,704,768),3000,300,.021),'wallA':((704,0,448,768),3600,340,.040),'wallB':((1152,0,448,768),3600,340,.040),'wallC':((1600,0,448,768),3600,340,.040),'rootA':((0,768,512,256),1300,170,.017),'talusA':((512,768,640,256),1500,180,.030)}
+SLOT={'rockA':((0,0,704,768),3000,300,.021),'wallA':((704,0,448,768),3600,600,.040),'wallB':((1152,0,448,768),3600,600,.040),'wallC':((1600,0,448,768),3600,600,.040),'rootA':((0,768,512,256),1300,170,.017),'talusA':((512,768,640,256),1500,180,.030)}
 KIND={'rootA':128}   # 顶点颜色 B：0 近看的石头，128 树根，255 岩壁（着色器按它选细节贴图的大小）
 @njit(**J)
 def raster(uv,F,w,h):
@@ -103,6 +103,8 @@ def pack():
       z=np.load(f'{W}/{k}.npz')
       if z['c'].shape!=(h,w,4): print('  跳过旧格子',k); continue
       C[y:y+h,x:x+w]=z['c'];N[y:y+h,x:x+w]=z['n']; R.update(pickle.load(open(f'{W}/{k}.pkl','rb')))
+  for k in [k for k in R if k.startswith(('wall','talus'))]:   # 左右反过来的一份（名字后面加 x）：贴图不用再画，多一种样子
+    m=R[k]; q=k.replace('_f','')+'x'+('_f' if k.endswith('_f') else ''); c=m['c'].copy(); c[:,3]=255; R[q]=dict(p=(m['p']*np.array([-1,1,1],'<f4')).astype('<f4'),n=(m['n']*np.array([-1,1,1,1],'i1')).astype('i1'),u=m['u'],c=c,i=m['i'].reshape(-1,3)[:,::-1].copy())
   Image.fromarray(C,'RGBA').save(SITE+'/hero_rock_c.webp',quality=88,alpha_quality=80,method=5,exact=True); Image.fromarray(N,'RGB').save(SITE+'/hero_rock_n.webp',quality=88,method=5); heropack.write(SITE+'/hero.wasm',R); print(heropack.check(R) or '检查通过',{f:os.path.getsize(SITE+'/'+f)//1024 for f in sorted(os.listdir(SITE))},'KB')
 if __name__=='__main__':
   for k in sys.argv[1:] or SLOT: (tube if getattr(getattr(rocks_def,k),'tube',0) else one)(k)

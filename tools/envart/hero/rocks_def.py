@@ -69,9 +69,11 @@ def wallC(v=.040):
 def _wall(r,v,seed):
   q=np.random.default_rng(int(seed*13+1)); x=-5.7   # 崖脚：一溜塌下来的碎石板，高高低低，把岩壁和地面接上
   while x<5.9:
-    w=q.uniform(.55,1.25); r.block((x+w*.6,-12.35+q.uniform(-.25,.45),q.uniform(1.9,3.1)),(w,q.uniform(.45,.95),q.uniform(.8,1.5)),yaw=q.uniform(-.7,.7),roll=q.uniform(-.28,.28),pitch=q.uniform(.02,.30),lean=(D(8),0,D(8),D(8)),facet=2,tilt=.10,wear=.040,tone=q.uniform(-.07,.05),under=1.4,split=int(q.integers(1,4)),amp=.16,flat=.4); x+=w*1.05
-  return r.field((-6.1,-13.4,-1.7),(6.1,2.0,5.0),v,warp=(.20,.24,.05,1.05)).fill(.085).turf(th=.17,hang=.60,upmin=.80,seed=seed,ylo=-11.,moss=.40,mth=.07,k=2.)
-for w_,sd_ in((wallA,5.),(wallB,8.),(wallC,11.)): w_.keep=lambda c:(c[:,1]>-13.)&((c[:,2]>-.45)|(c[:,1]>-.6)&(c[:,2]>-1.3)); w_.k=1.8; w_.soft=.105; w_.sd=sd_; w_.ground=-99.; w_.foot=-60.; w_.key=(-.6,.35,.45); w_.tint=(.80,.735,.625); w_.fade=(-12.5,-3.,.16)
+    w=q.uniform(.55,1.25); r.block((x+w*.6,-12.35+q.uniform(-.25,.45),q.uniform(1.9,4.0)),(w,q.uniform(.45,.95),q.uniform(.8,1.5)),yaw=q.uniform(-.7,.7),roll=q.uniform(-.28,.28),pitch=q.uniform(.02,.30),lean=(D(8),0,D(8),D(8)),facet=2,tilt=.10,wear=.040,tone=q.uniform(-.07,.05),under=1.4,split=int(q.integers(1,4)),amp=.16,flat=.4); x+=w*1.05
+  g=r.field((-6.1,-13.4,-1.7),(6.1,2.0,5.7),v,warp=(.20,.24,.05,1.05)).fill(.085).shallow()
+  y=(g.lo[1]+g.v*np.arange(g.d.shape[1]))[None,:,None]; z=(g.lo[2]+g.v*np.arange(g.d.shape[2]))[None,None,:]; g.d=np.maximum(g.d,((y-.02-np.maximum(0,z+.35)*.52)*.88).astype(np.float32))   # 崖顶朝里的一面削成缓坡：人站在崖边往外看，是长草的坡，不是石头背面
+  return g.turf(th=.17,hang=.60,upmin=.80,seed=seed,ylo=-11.,moss=.40,mth=.07,k=2.)
+for w_,sd_ in((wallA,5.),(wallB,8.),(wallC,11.)): w_.keep=lambda c:(c[:,1]>-13.)&((c[:,2]>-.45)|(c[:,1]>-6.)&(c[:,2]>-.95)|(c[:,1]>-.6)&(c[:,2]>-1.3)); w_.k=1.8; w_.soft=.105; w_.sd=sd_; w_.ground=-99.; w_.foot=-60.; w_.key=(-.6,.35,.45); w_.tint=(.80,.735,.625); w_.fade=(-12.5,-3.,.16)
 def talusA(v=.030):
   """崖脚碎石堆：两三块大的、一堆中小的，挡住岩壁和地面的接缝；长 6 米，靠墙放"""
   r=Rock(71); r.fl=(.07,.95,.6); q=r.r

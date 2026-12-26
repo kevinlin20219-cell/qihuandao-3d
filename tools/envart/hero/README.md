@@ -22,7 +22,7 @@ python3 tools/envart/hero/heropack.py take  site/models/hero_v1/hero.wasm site/m
 
 - 单位米，y 朝上，原点在贴地的中心，底部往地下多留 10%–15%。
 - 名字：近模 `rockA`，中模 `rockA_m`（可不做），远模 `rockA_f`。面数超过 400 的都要有远模。
-- 顶点颜色：R = 遮蔽（255 不挡光），G = 随风摆的程度（树干、石头写 0），B = 随机数或材质，A 平时写 0。
+- 顶点颜色：R = 遮蔽（255 不挡光），G = 随风摆的程度（树干、石头写 0），B = 随机数或材质，A 平时写 0。通用石头：B = 0 近看的石头、128 树根、255 岩壁和碎石；A = 255 是左右反过来的那一份。
 - **颜色的 A 通道，第一、四、五章的草和叶子另有用处**（例如第四章记的是叶团大小）。石头和树干写 0；草和叶子搬进这几章之前，先看那一章引擎里怎么用 `vcol.a`。
 - 贴图坐标 0–1。叶子要指到哪张图集，写进 `LIST.md`。
 
@@ -39,24 +39,32 @@ python3 tools/envart/hero/heropack.py take  site/models/hero_v1/hero.wasm site/m
 
 名字、面数（近／中／远）、大小、用哪张贴图、适合哪几章、第几版、评审分。
 
-## 石头怎么做、怎么改（样品一起）
+## 石头怎么做、怎么改
 
 | 文件 | 做什么 |
 |---|---|
-| `rocks_def.py` | 每件石头一刀一刀的定义：大块摆哪、多大、往哪边斜、砍哪个角、裂缝从哪到哪。**要改造型只改这里** |
-| `sculpt.py` | 工具：距离场雕刻、倒角磕碰、凿痕、裂缝、草皮和青苔的厚度 |
-| `paint.py` | 上色：大面分明暗 → 棱线提亮 → 凹处压暗 → 笔触 → 青苔。颜色画在图集里，法线是模型空间的 |
-| `build.py [名字…]` | 雕 → 减面 → 展开 → 画图集 → 写 `hero.wasm`，每件约半分钟。需要 `pip install bpy xatlas scikit-image numba --break-system-packages` |
+| `rocks_def.py` | 每件石头一刀一刀的定义：大块摆哪、多大、往哪边斜、劈几层、砸几个口子、裂缝从哪到哪。**要改造型只改这里** |
+| `sculpt.py` | 工具：距离场雕刻、劈岩层、棱角缺口、裂缝、填夹缝、草皮和青苔的厚度 |
+| `paint.py` | 上色：大面分明暗 → 棱线提亮 → 凹处压暗 → 笔触。颜色画在图集里，法线是模型空间的 |
+| `detail.py` | 做 `hero_rock_d`：512 见方、四边接得上的近处细节（小凿面、细裂纹、苔藓小叶） |
+| `build.py [名字…]` | 雕 → 减面 → 展开 → 画图集 → 写 `hero.wasm`，岩壁每件约 40 秒。`Q=2` 粗糙快做。左右反过来的 `x` 份自动生成。需要 `pip install bpy xatlas scikit-image numba --break-system-packages` |
 | `look.py` | 不进游戏快速看一眼，几秒一张 |
-| `try_ch1.patch`、`try_ch1.py`、`try_wall.py` | 样品一放进第一章的全部改动：代码补丁，和换模型、换布点、沉旧崖面的脚本 |
+| `cliffs.py` | **沿崖边自动排岩壁**：给高度图，`rims()` 找崖边线，`lay()` 一块接一块排好、跟着拐弯、按崖高缩放、相邻不重样、接缝脚下堆碎石，`holes()` 查有没有漏缝。各章都能用 |
+| `try_ch1.patch`、`try_ch1.py`、`try_wall.py` | 放进第一章的全部改动：代码补丁，和换模型、换布点、推后旧崖面的脚本 |
 
-材质是新的一类 `hero`（补丁里的 `src/level/hero_rock.ts`），普通石头的材质认不得这种图集。各章引擎里要加三处：读两张贴图、建一份材质、`lod` 里 `kind: 'hero'`；照补丁里 `ch1_envbase.ts` 的写法抄。
+青苔不画在颜色贴图里，只在透明通道记多少，颜色在着色器里算（`hero_rock.ts` 的 `HERO_MOSS` 三个颜色：暗、中、亮）。第六章要雪、第三章要夜里的冷绿，换这三个数就行，贴图不用重做。
 
-第一章里重看样品一：
+材质是新的一类 `hero`（补丁里的 `src/level/hero_rock.ts`），普通石头的材质认不得这种图集。各章引擎里要加三处：读三张贴图、建一份材质、`lod` 里 `kind: 'hero'`；照补丁里 `ch1_envbase.ts` 的写法抄。
+
+第一章里重看：
 
 ```
-git apply tools/envart/hero/try_ch1.patch && python3 tools/envart/hero/try_ch1.py
-tools/envart/ch1/dev/regen.sh ts && tools/envart/ch1/dev/go.sh /tmp/new 05_vine,10_rock,12_bridge,13_canyonE
+git apply --3way tools/envart/hero/try_ch1.patch && git reset -q && python3 tools/envart/hero/try_ch1.py
+tools/envart/ch1/dev/regen.sh ts && tools/envart/ch1/dev/go.sh /tmp/new 05_vine,10_rock,12_bridge,13_canyonE,14_water
 ```
+
+只换桥右手边一段：`ONLY=near python3 tools/envart/hero/try_ch1.py`。换回旧的：`try_ch1.py old`。
 
 看完还原：`git checkout -- src/level site/models/ch1_env && rm src/level/hero_rock.ts`。`try_ch1.py` 每次都从 `origin/dev` 的旧文件重新换，重复跑结果一样；第一章重新布点（`bake.py`）以后要再跑一次。
+
+换岩壁时草木、石头怎么动（`try_wall.py` 里都是自动的）：嵌在崖上的旧石板和崖沿的旧小石头拿掉；长在崖上的草木挪到新台子上，挪不到的去掉；崖沿、台沿重新挂藤；人走得到的崖边照旁边的密度种真草；旧崖面平着往后推到新岩壁里面。只动看得见的东西，碰撞不动。

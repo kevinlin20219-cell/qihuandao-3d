@@ -202,6 +202,9 @@ class Grid:
   def fill(s,r=.045):
     """大块之间又窄又深的夹缝填实（半径 r 的小球伸不进去的地方）：不留里面的空洞，凹角自然接圆"""
     from scipy.ndimage import label,distance_transform_edt as edt; m=s.d>r; lb,_=label(m); e=np.unique(np.concatenate([lb[0].ravel(),lb[-1].ravel(),lb[:,-1].ravel(),lb[:,:,0].ravel(),lb[:,:,-1].ravel()])); m=np.isin(lb,e[e>0]); q=edt(~m,sampling=s.v).astype(np.float32); from scipy.ndimage import gaussian_filter as gf; f=gf(r-q,1.2)+s.v*1.2; s.d=np.where(m,s.d,np.minimum(s.d,f)).astype(np.float32); return s
+  def shallow(s,R=.17,depth=.11):
+    """半径 R 的球伸不进去的窄处，最多只留 depth 深：石缝里积了土。没有这一步，石面上会有几个像钻出来的小黑洞"""
+    from scipy.ndimage import distance_transform_edt as edt,gaussian_filter as gf; o=s.d>0; e=edt(o,sampling=s.v)>R; q=edt(~e,sampling=s.v)<=R; q=edt(~q,sampling=s.v).astype(np.float32); f=gf(depth-q,1.2)+s.v*.6; s.d=np.where(o&(q>depth*.6),np.minimum(s.d,f),s.d).astype(np.float32); return s
   def turf(s,th=.09,hang=.30,upmin=.62,seed=1.,ylo=0.,moss=.7,mth=.035,k=1.):
     from scipy.ndimage import gaussian_filter as gf
     s.rock=s.d; s.S=s.blur(.05*k); s.d,s.m=_turf(s.d,s.S,s.lo,s.v,th,hang,upmin,seed,ylo,moss,mth,k); s.m1=gf(s.m,.07*k/s.v,mode='nearest',truncate=2.); return s

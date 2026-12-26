@@ -12,10 +12,6 @@ def wr(f,P):
   P={k:v for k,v in P.items() if len(v)}; h=json.dumps({k:len(v) for k,v in P.items()}).encode(); h+=b' '*(-len(h)%4); open(f,'wb').write(struct.pack('<I',len(h))+h+b''.join(v.tobytes() for v in P.values()))
 xyz=lambda v:v['p'][:,:3]/128.-256
 def row(x,y,z,yaw=0.,s=1.,r=.0): a=np.zeros(1,DT); a['p'][0]=[round((x+256)*128),round((y+256)*128),round((z+256)*128),round(s*3000)]; a['y']=round((yaw%(2*np.pi))/(2*np.pi)*255); a['r']=int(r*256); return a
-def sink(f):
-  """岩壁模块后面的旧崖面沉到崖脚的高度（只动看得见的地形，不动碰撞；这里人走不到），不然旧台子会从新岩壁前面戳出来。水边原来的碎石滩一点不动"""
-  import try_wall as w; b=bytearray(open(f,'rb').read()); a,c,_=struct.unpack('<3I',b[:12]); V=np.frombuffer(b,'<f4',c//4,12+a).reshape(-1,3).copy(); x=V[:,0]; e=np.arange(2.,45.,1.); rim=np.interp(x,e,[max([v[2] for v in V if abs(v[0]-q)<1.3 and v[1]>1.05 and -74<v[2]<-68.6]+[-73.5]) for q in e])
-  m=(x>w.X0+.9)&(x<w.X1-1.6)&(V[:,2]>-72.2)&(V[:,2]<-62)&(V[:,1]<1.05)&(V[:,1]>w.Y0); n=m&(V[:,2]<rim+1.6); V[n,2]=np.minimum(V[n,2],rim[n]+.12+(V[n,2]-rim[n])*.10); V[m,1]=w.Y0; u=(x>w.X0+.9)&(x<w.X1-1.6)&(V[:,1]>1.05)&(V[:,2]>rim-.45)&(V[:,2]<rim+.01); V[u,2]-=.45; b[12+a:12+a+c]=V.astype('<f4').tobytes(); open(f,'wb').write(b); print('沉下去的地形点',m.sum())
 ROCK=(-5.7,0.,-14.2)
 def unroot(f):
   """拱树原来的根是照旧石头长的，新石头比它高，埋住了还翘出来一根：拿掉主石这一侧的 7 根细根（新的根在 rootA 里），插进新石头里的柳条也拿掉"""
@@ -38,6 +34,6 @@ def main(old):
   # ---- 藤门左边的主石 ----
   drop(('big0',),lambda x,y,z:np.hypot(x+5.75,z+14.1)<.1); drop(('rock',),lambda x,y,z:(x>-8.)&(x<-3.2)&(z>-12.3)&(z<-11.)); drop(('ivyW',),lambda x,y,z:np.hypot(x+5.75,z+14.1)<.1)
   add('rockA',*ROCK); 'rootA' in names and add('rootA',*ROCK); unroot(f+'models.wasm')
-  if 'wallA' in names: import try_wall; try_wall.go(P,add,drop,xyz); sink(f+'terrain.wasm')
-  wr(f+'place.wasm',P); print({k:len(P[k]) for k in('rockA','rootA','talusA','wallA','wallB','wallC') if k in P})
+  if 'wallA' in names: import try_wall; try_wall.go(P,add,drop,xyz); try_wall.sink(f+'terrain.wasm')
+  wr(f+'place.wasm',P); print({k:len(P[k]) for k in P if k.startswith(('rockA','rootA','talus','wall'))})
 if __name__=='__main__': main('old' in sys.argv)
