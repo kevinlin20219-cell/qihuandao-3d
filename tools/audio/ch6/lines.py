@@ -31,9 +31,9 @@ def src(tsv):
         f=q[0].split(':')[0]; c,t=q[1],q[2]
         if f in SKIP or t[0]!="'": continue
         t=t[1:-1]
-        if '<' in t or not re.search('[\u4e00-\u9fff]',t): continue
+        if t in('动脑筋','喊口令') or '<' in t or not re.search('[\u4e00-\u9fff]',t): continue
         m=re.match(r"^\[(\w+)\]$",c) or re.search(r"\.(?:now|then|say|set)\('(\w+)'\)$",c)
-        if m and m[1] in IDS and t not in('动脑筋','喊口令'): o.append(([m[1]],t))
+        if m and m[1] in IDS: o.append(([m[1]],t))
         elif c.startswith("one('"): o.append(([c[5:-2]],t))
         elif re.match(r"^\[从正面看",c): o.append(([P],t))
         elif f=='ch6_towers' and t in PG: o.append(([P],'「'+t+'」'))
