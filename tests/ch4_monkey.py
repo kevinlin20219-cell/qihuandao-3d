@@ -8,8 +8,8 @@ MONKEY = r"""((seed,N)=>{ let s=seed; const rnd=()=>{ s=(s*1664525+1013904223)>>
   for(let i=0;i<N;i++){ seen.add(P().s.stage+'/'+P().part().step()); const b=[...document.querySelectorAll('#ch4panel button')].filter(x=>!x.disabled&&!/^j/.test(x.dataset.a||'')&&!['ch1','again'].includes(x.dataset.a)); if(b.length){ b[Math.floor(rnd()*b.length)].click(); __T.step(1); continue; }
     const r=rnd(); if(r<0.4){ if(P().robot.inside){ window.__qhdTestWish={x:rnd()<0.8?1:-1,z:0}; __T.step(6+Math.floor(rnd()*20)); window.__qhdTestWish=null; } else { const p=__T.loc(), near=spots.map(q=>[q,Math.hypot(q[0]-p[0],q[1]-p[2])]).sort((a,b)=>a[1]-b[1]).slice(0,9), q=near[Math.floor(rnd()*near.length)][0]; __T.walk(q[0],q[1],6); } }
     else if(r<0.5) __T.hold('KeyE',2); else { __T.key(K[Math.floor(rnd()*K.length)]); __T.step(1+Math.floor(rnd()*6)); } }
-  P().closePanel(); let t=0; while((P().busy||P().shout)&&t<40){ __T.step(1); t+=.1; } const a=__T.loc(); window.__qhdTestWish={x:0.7,z:0.7}; __T.step(5); window.__qhdTestWish={x:-0.7,z:-0.7}; __T.step(10); window.__qhdTestWish=null; const c=__T.loc();
-  return {stage:P().s.stage, busy:P().busy, moved:Math.hypot(a[0]-c[0],a[2]-c[2])>0.05, ys:Object.keys(__qhd.game.actors).map(id=>[id,...__T.loc(id)]), seen:[...seen]}; })"""
+  P().closePanel(); let t=0; while((P().busy||P().shout)&&t<40){ __T.step(1); t+=.1; } let mv=0; for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){ const a=__T.loc(); window.__qhdTestWish={x,z}; __T.step(5); window.__qhdTestWish=null; const c=__T.loc(); mv=Math.max(mv,Math.hypot(a[0]-c[0],a[2]-c[2])); }
+  return {stage:P().s.stage, busy:P().busy, moved:mv>0.05, ys:Object.keys(__qhd.game.actors).map(id=>[id,...__T.loc(id)]), seen:[...seen]}; })"""
 async def main():
     bad = []; N = int(sys.argv[2]) if len(sys.argv) > 2 else 260
     async with async_playwright() as pw:

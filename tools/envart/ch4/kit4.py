@@ -4,6 +4,23 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 CREAM,VERD,VERDD,BRICK,TERRA,TERRAL,BRASS,BRASSD,COPPER,TEAL,TEALL,TEALD,RED,PDEEP,PINK,PLIGHT,YEL,ORG,STONEL,STONEM,SOIL,MOSS,STEEL,STEELD,CLOTH,CLOTHL,WATER_,LEAFL,LEAFM,DARK,WARM,WHITE=range(32,64)
 MON=CELL(1,2); BAN=CELL(2,2,.375,1); PAL=CELL(2.375,2,.375,1); BRK=CELL(3.5,2,.5,.5,.002); STN=CELL(3.5,2.5,.5,.5,.003); IRON=(3/4+.004,(3*512+268)/2048,1-.004,(3*512+364)/2048); HIB=[CELL(2.75,2+k*.25,.25,.25,.003) for k in range(4)]
 V=lambda *a:np.array(a,float)
+# 朝镜头的叶团：大小存在顶点色 A 里（绿叶 232..252、花 134..166，指数刻度 .16 米起），着色器 GL_PUFF 用同一条公式
+pz=lambda pink,q:.16*np.exp(q*np.where(pink,.09,.155)); pq=lambda pink,s:np.clip(np.round(np.log(np.maximum(s,.16)/.16)/np.where(pink,.09,.155)),0,np.where(pink,32,20)); pa=lambda pink,q:(np.where(pink,134,232)+q)/255.
+PFC=((-1,1),(1,1),(1,-1),(-1,-1))
+def puffize(m):
+  """把一片片平贴的叶丛卡片（整格的叶子、灌木、花）换成朝镜头的叶团：从侧面看不再是一条条碎纸片"""
+  p,n,u,c,I=[np.asarray(m[k]) for k in 'pnuci']; N=len(p); keep=np.ones(N,bool); out=[]
+  for cell,pink in [(q,False) for q in OA+BU+FB[:1]]+[(CH[0],True)]:
+    k5=np.array([(cell[0],cell[3]),(cell[2],cell[3]),(cell[2],cell[1]),(cell[0],cell[1])]); hit=np.ones(max(0,N-3),bool)
+    for j in range(4): hit&=np.abs(u[j:N-3+j]-k5[j]).max(1)<1e-6
+    for i in np.where(hit)[0]:
+      a=c[i,3]*255
+      if not keep[i] or (a<253 if not pink else abs(a-178.5)>2): continue
+      iv=not pink and cell is BU[0] and np.linalg.norm(p[i+1]-p[i])<.95; n5=5 if i+4<N and np.abs(u[i+4]-(k5[0]+k5[2])/2).max()<1e-6 else 4; s=np.linalg.norm(p[i+1]-p[i]); q=float(pq(pink,s*1.04)); z=float(pz(pink,q)); o=p[i:i+4].mean(0); nn=nz(n[i:i+n5].mean(0)); cc=c[i:i+n5].mean(0).copy(); cc[3]=float(pa(pink,q)); keep[i:i+n5]=False; out.append((o,nn,cc,z,np.array([(OA[1][0],OA[1][3]),(OA[1][2],OA[1][3]),(OA[1][2],OA[1][1]),(OA[1][0],OA[1][1])]) if iv else k5))   # 爬藤、垂挂的小叶丛统一换成心形藤叶
+  if not out: return m
+  mp=-np.ones(N,int); mp[keep]=np.arange(keep.sum()); I=I[keep[I].all(1)]; I=mp[I]; P=[p[keep]];M_=[n[keep]];U=[u[keep]];C=[c[keep]];F=[I]; b=int(keep.sum())
+  for o,nn,cc,z,k5 in out: P.append(o+np.array([(x*z/2,0,y*z/2) for x,y in PFC])); M_.append(np.tile(nn,(4,1))); U.append(k5); C.append(np.tile(cc,(4,1))); F.append(np.array([[0,1,2],[0,2,3]])+b); b+=4
+  return dict(p=np.concatenate(P),n=np.concatenate(M_),u=np.concatenate(U),c=np.concatenate(C),i=np.concatenate(F))
 def quad(b,P,n=None,cell=None,s=CREAM,ao=1.,rnd=.5,a=0.,wind=0.):
   """四边形 P（逆时针）；cell = 贴图格（P[0] 左下、P[1] 右下、P[2] 右上、P[3] 左上），不写就是纯色 s"""
   P=np.asarray(P,float); n=nz(np.cross(P[1]-P[0],P[3]-P[0])) if n is None else n; c=np.zeros((4,4)); c[:,0]=ao; c[:,1]=wind; c[:,2]=rnd; c[:,3]=a
@@ -11,7 +28,11 @@ def quad(b,P,n=None,cell=None,s=CREAM,ao=1.,rnd=.5,a=0.,wind=0.):
 def bar(b,p0,p1,w,h=None,s=CREAM,ao=1.,up=(0,1,0),caps=True,cell=None):
   """方杆 p0→p1；w = 横向宽，h = 沿 up 方向的高"""
   p0,p1=V(*p0),V(*p1); h=h or w; d=p1-p0; L=np.linalg.norm(d); d=d/L; up=V(*up); up=V(1,0,0) if abs(d@up)>.97 else up; r=nz(np.cross(d,up)); u=np.cross(r,d); r=r*w/2; u=u*h/2; A=[p0-r-u,p0+r-u,p0+r+u,p0-r+u]; Z=[q+p1-p0 for q in A]
-  for i in range(4): j=(i+1)%4; quad(b,[A[i],Z[i],Z[j],A[j]],nz((A[i]+A[j])/2-p0),cell,s,ao)
+  if cell is WOOD:                                                        # 木料：木纹顺着杆子走，一根用一块板子的花纹
+    q=int(abs(p0[0]*7.3+p0[2]*5.1+p0[1]*3.7)*10)%4; w_=(WOOD[2]-WOOD[0])/4; h_=(WOOD[3]-WOOD[1])*min(.94,L/1.7+.05); cell=(WOOD[0]+w_*(q+.10),WOOD[1]+.004,WOOD[0]+w_*(q+.90),WOOD[1]+.004+h_)
+    for i in range(4): j=(i+1)%4; quad(b,[A[j],A[i],Z[i],Z[j]],nz((A[i]+A[j])/2-p0),cell,s,ao*(1. if i!=0 else .75))
+  else:
+   for i in range(4): j=(i+1)%4; quad(b,[A[i],Z[i],Z[j],A[j]],nz((A[i]+A[j])/2-p0),cell,s,ao)
   if caps: quad(b,A,-d,None,s,ao); quad(b,Z,d,None,s,ao)
 def boxc(b,c,s,cell,ao=1.,ry=0.,faces='xXzZY',m=1.):
   """贴图方块：每面按米数平铺（砖墙 m=1 米一张、石砖任意），长的面自动切成一段段"""
@@ -59,6 +80,9 @@ def pack(ML,path):
     m=m.out() if isinstance(m,B) else m; assert len(m['p'])<65536,k; m['c']=m['c'].copy(); old=np.zeros(len(m['p']),bool)
     for n_ in(CREAM,VERD,VERDD,TEAL,TEALL,TEALD,STEEL,STEELD,COPPER,TERRAL): old|=np.abs(m['u']-np.array(sw(n_))).max(1)<1e-4
     old|=(m['u'][:,0]>=IRON[0]-1e-4)&(m['u'][:,1]>=IRON[1]-1e-4)&(m['u'][:,1]<=IRON[3]+1e-4); m['c'][old&(m['c'][:,3]==0),3]=.2; clay=np.zeros(len(m['p']),bool)
+    shin=np.zeros(len(m['p']),bool)
+    for n_ in(BRASS,BRASSD): shin|=np.abs(m['u']-np.array(sw(n_))).max(1)<1e-4
+    m['c'][shin&(m['c'][:,3]<.05),3]=.46
     for n_ in(TERRA,TERRAL,BRICK): clay|=np.abs(m['u']-np.array(sw(n_))).max(1)<1e-4
     m['c'][clay&(m['c'][:,3]<.25),3]=.36; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
     hd[k]=[off,len(m['p']),len(m['i'])*3]; q=p+n+u+c+i; bl.append(q); off+=len(q); print(f'{k:9s}',len(m['i']),'tris',np.round(m['p'].min(0),1),np.round(m['p'].max(0),1))
