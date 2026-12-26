@@ -50,12 +50,13 @@ def poly(ps):
   b=np.full(X.shape,99.)
   for (a,c),(e,f) in zip(ps,ps[1:]): L=(e-a)**2+(f-c)**2; t=np.clip(((X-a)*(e-a)+(Z-c)*(f-c))/L,0,1); b=np.minimum(b,np.hypot(X-a-t*(e-a),Z-c-t*(f-c)))
   return b
-dt=np.min([poly(p) for p in TR],0)+.22*n3+.12*fbm(.9,41,2); trail=ss(.95,.35,dt); walk=ss(.5,0,d); H=H+walk*(.018+.012*n3+.010*n2)-walk*trail*.012
+dt=np.min([poly(p) for p in TR],0)+.22*n3+.12*fbm(.9,41,2); trail=ss(.95,.35,dt); walk=ss(.5,0,d); H=H+walk*(.018+.012*n3+.010*n2)-walk*trail*.030+walk*np.exp(-((dt-1.18)/.22)**2)*.034*(1-ss(.35,.0,np.min([rect(RECTS[k]) for k in('court','ramp1','ramp2','bridge')],0))*0)
 court=ss(.02,.0,rect(RECTS['court'])); H=np.where(court>.5,Y1-.10,H); yard=rect(RECTS['yard'])
 for q in STEPS: H=np.where((X>q[0]-.02)&(X<q[1]+.02)&(Z>q[2]-.02)&(Z<q[3]+.02),-.08,H)
 # 大圆坑：雪地真的陷下去（模型在上面盖一层坑壁）
-PIT=[(-13+13*i/8,34.5-16.5*i/8) for i in range(9)]+[(-8.3,28.5),(-4.,23.)]
-for a_,c_ in PIT: H=H-.17*ss(1.10,.62,np.hypot(X-a_,Z-c_))*(H>-.12)
+PIT=[(-13,34.5),(-10.7,31.5),(-8.3,28.5),(-6.15,25.75),(-4.,23.),(-2.,20.5),(0,18.)]
+for a_,c_ in PIT: H=H-.42*ss(1.16,.80,np.hypot(X-a_,Z-c_))*(H>-.12)
+ex=ss(60,73,X+4*n2)+ss(-81,-93,X+4*n2)+ss(-137,-149,Z+3*n2); ex=np.clip(ex,0,1); H=H*(1-ex)+(-17+3*n3)*ex+ex*(1-ex)*3.*fbm(4,44,4)
 # 云桥：桥头前后，地面藏到桥板底下
 br=(np.abs(X)<2.75)&(Z>-57)&(Z<-25); H=np.where(br,np.minimum(H,Y2-.55),H)
 rail=ss(.34,.16,np.abs(dr-.62))*ss(2.2,1.2,dr); H=H-.05*rail*ss(.4,0,D[-1])                       # 雪橇道上两道浅槽

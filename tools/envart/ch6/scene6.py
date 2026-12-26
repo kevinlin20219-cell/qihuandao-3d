@@ -7,28 +7,26 @@ def put(m,o,t=(0,0,0),ry=0.,k=1.,R=None): return m.join(o,R if R is not None els
 def lamps_from(n,off=(0,0,0)):
   for i in range(n,len(props_a.LAMPS)): x,y,z,k=props_a.LAMPS[i]; props_a.LAMPS[i]=(x+off[0],y+off[1],z+off[2],k)
 # ---------- 雪地上的三种脚印（谜题要用，压痕必须看得清先后）----------
+PITS7=[(-13,34.5),(-10.7,31.5),(-8.3,28.5),(-6.15,25.75),(-4.,23.),(-2.,20.5),(0,18.)]
 def tracks(m):
-  PA,PB,n=(-13,34.5),(0,18),9; at=[(PA[0]+(PB[0]-PA[0])*i/(n-1),PA[1]+(PB[1]-PA[1])*i/(n-1)) for i in range(n)]; blue=hexc(0xd3e2f1); f=noise2(9)
-  a,b=V(-15.4,0,25),V(3.6,0,34.3); d=nz(b-a); s=np.cross(V(0,1,0),d); L=np.linalg.norm(b-a); t=np.linspace(0,1,110)
-  PT=[q for i,q in enumerate(at+[(-8.3,28.5),(-4.,23.)]) if not(i<9 and min(math.hypot(q[0]+8.3,q[1]-28.5),math.hypot(q[0]+4,q[1]-23))<.9)]; cl=(a+(b-a)*t[:,None])[:,[0,2]]; sink=np.zeros(110)
-  for q in PT: sink=np.maximum(sink,ss(1.45,1.12,np.hypot(cl[:,0]-q[0],cl[:,1]-q[1])))      # 大圆坑踩断了雪橇印：坑里的那一截沉下去
+  """石巨人的大脚印：雪地真的陷下去，一圈软软的边"""
+  blue=hexc(0xd3e2f1); f=noise2(9)
+  for i,(x,z) in enumerate(PITS7):
+    th=np.arange(37)*2*np.pi/36; w=1+.045*f(np.sin(th)*1.3+i,np.cos(th)*1.3); w[-1]=w[0]; pr=[(.02,-.045),(.40,-.043),(.58,-.036),(.67,-.004),(.75,.044),(.86,.056),(1.04,.030),(1.28,-.014)]
+    P=np.stack([np.stack([x+k*w*np.sin(th),h+(.016*f(np.sin(th)*2,np.cos(th)*2+i) if h>.02 else 0*th),z+k*w*np.cos(th)],-1) for k,h in pr]); P[:,-1]=P[:,0]; C=np.stack([np.broadcast_to(blue*k if k<1 else np.ones(3),(37,3)) for k in(.95,.93,.88,.92,.98,1,1,1)]); grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,True,flip=False)
+def decals():
+  """贴在雪面上的压痕：[x,y,z,朝向,宽,长]；line 雪橇印、hoof 鹿蹄、boot 靴子、hare 兔子"""
+  D={'line':[],'hoof':[],'boot':[],'hare':[]}; inpit=lambda x,z,q:any((x-u)**2+(z-v)**2<q*q for u,v in PITS7)
+  a,b=V(-15.4,0,25),V(3.6,0,34.3); L=np.linalg.norm(b-a); d=(b-a)/L; s=np.cross(V(0,1,0),d); n=int(L/.6); ang=math.atan2(d[0],d[2])
   for o in(-.28,.28):
-    pr=[(-.20,-.012,1.),(-.12,.020,1.),(-.066,.026,1.),(-.040,.016,.55),(.040,.016,.55),(.066,.026,1.),(.12,.020,1.),(.20,-.012,1.)]
-    P=np.stack([a+(b-a)*t[:,None]+s*(o+u)+V(0,1,0)*(h+.008*(h>.02)*f(t*L*2+u*9,t*0+o)[:]+0*t)[:,None]+V(0,1,0)*(np.array([gy(*q) for q in (a+(b-a)*t[:,None])[:,[0,2]]])-.14*sink)[:,None] for u,h,c in pr],1); C=np.stack([np.broadcast_to(np.ones(3) if c==1 else blue,(110,3)) for *_,c in pr],1); grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,flip=False)
-  for i,(x,z) in enumerate(at+[(-8.3,28.5),(-4.,23.)]):
-    if i<9 and min(math.hypot(x+8.3,z-28.5),math.hypot(x+4,z-23))<.9: continue
-    th=np.arange(33)*2*np.pi/32; w=1+.035*f(np.sin(th)*2+i,np.cos(th)*2); pr=[(.02,-.045),(.40,-.043),(.58,-.036),(.67,-.004),(.75,.048),(.86,.062),(1.06,.034),(1.42,-.014)]; y=0.
-    P=np.stack([np.stack([x+k*w*np.sin(th),y+h+(.018*f(np.sin(th)*3,np.cos(th)*3+i) if h>.05 else 0*th),z+k*w*np.cos(th)],-1) for k,h in pr]); P[:,-1]=P[:,0]; C=np.stack([np.broadcast_to(blue*k if k<1 else np.ones(3),(33,3)) for k in(.95,.93,.88,.92,.98,1,1,1)]); grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,True,flip=False)
-  a,b=V(6,0,26.6),V(-8,0,21.6); d=nz(b-a); s=np.cross(V(0,1,0),d); Q=frame(d)
-  H=[(a+(b-a)*i/21+s*(.13 if i%2 else -.13),.0) for i in range(22)]; H=[(p,-.040 if math.hypot(p[0]+4,p[2]-23)<.60 else .004) for p,_ in H]+[(V(-4,0,23),-.038)]
-  for p,h in H:
-    y=(0. if h<0 else gy(p[0],p[2]))+h
-    for k in(-1,1):
-      th=np.arange(13)*2*np.pi/12; pr=[(.02,.004,.42),(.62,.004,.42),(.86,.020,.8),(1.25,.024,1),(1.75,-.008,1)]; P=np.stack([p+s*(k*.060)[None] if 0 else (p+s*k*.060)+np.outer(np.sin(th)*q*.043,s)+np.outer(np.cos(th)*q*.088,d)+V(0,y+hh,0) for q,hh,c in pr]); C=np.stack([np.broadcast_to(hexc(0x9fb9d3) if c<.5 else np.ones(3)*(.85 if c<1 else 1),(13,3)) for *_,c in pr]); grid(m,P,C,SNOW,None,0,True,flip=True)
+    for i in range(n): p=a+d*(i+.5)*L/n+s*o; inpit(p[0],p[2],1.16) or D['line'].append((p[0],gy(p[0],p[2])+.018,p[2],ang,.20,L/n))
+  a,b=V(6,0,26.6),V(-8,0,21.6); d=nz(b-a); s=np.cross(V(0,1,0),d); ang=math.atan2(d[0],d[2]); H=[a+(b-a)*i/21+s*(.13 if i%2 else -.13) for i in range(22)]+[V(-4.05,0,22.95)]
+  for p in H: q=min(math.hypot(p[0]-u,p[2]-v) for u,v in PITS7); y=-.030 if q<.60 else None if q<1.20 else gy(p[0],p[2])+.018; y is None or D['hoof'].append((p[0],y,p[2],ang,.21,.24))
+  return D
 def snowman(m,p,ry):
-  M=Mesh(); lathe(M,[(.18,-.05),(.40,.05),(.46,.26),(.40,.48),(.24,.60)],(1,1,1),SNOW,18); lathe(M,[(.22,.52),(.31,.62),(.33,.78),(.27,.93),(.16,1.00)],(1,1,1),SNOW,16); lathe(M,[(.14,.95),(.215,1.05),(.23,1.17),(.17,1.31),(.01,1.36)],(1,1,1),SNOW,16)
-  N=Mesh(); lathe(N,[(.034,0),(.022,.10),(.003,.22)],hexc(0xe0782a),FINE,7); M.join(N,rotm(math.pi/2,0,0),(0,1.14,.21)); [lathe(M,[(.003,-.022),(.022,0),(.003,.022)],hexc(0x23262a),FINE,7,q) for q in((-.075,1.21,.205),(.075,1.21,.205),(0,.84,.325),(0,.72,.335),(0,.34,.455))]
-  tube(M,[(.21*np.sin(a),.985+.02*np.cos(a),.21*np.cos(a)) for a in np.linspace(0,6.283,17)],.045,hexc(0xb7352a),WOOL,7,0,False); box(M,(.10,.83,.27),(.10,.30,.035),hexc(0xb7352a),WOOL,rotm(-.12,.3,.1),bev=.012); lathe(M,[(.22,1.27),(.22,1.30),(.15,1.31),(.145,1.48),(.13,1.50),(.01,1.50)],hexc(0x33485a),WOOL,14); tube(M,[(.148*np.sin(a),1.335,.148*np.cos(a)) for a in np.linspace(0,6.283,13)],.016,hexc(0xb7352a),WOOL,5,0,False)
+  M=Mesh(); ball=lambda y,R,sq,lo=-1.,hi=1.:lathe(M,[(R*math.sqrt(max(0,1-t*t)),y+R*sq*t) for t in np.linspace(lo,hi,11)],(1,1,1),SNOW,26); ball(.34,.47,.88,-.92,.86); ball(.80,.345,.86,-.8,.85); ball(1.14,.235,.92,-.8,1.)
+  N=Mesh(); lathe(N,[(.034,0),(.022,.10),(.003,.22)],hexc(0xe0782a),FINE,7); M.join(N,rotm(math.pi/2,0,0),(0,1.14,.21)); [lathe(M,[(.003,-.022),(.022,0),(.003,.022)],hexc(0x23262a),FINE,7,q) for q in((-.075,1.21,.205),(.075,1.21,.205),(0,.86,.345),(0,.74,.342),(0,.36,.472))]
+  tube(M,[(.21*np.sin(a),.985+.02*np.cos(a),.21*np.cos(a)) for a in np.linspace(0,6.283,17)],.045,hexc(0xb7352a),WOOL,7,0,False); box(M,(.10,.86,.345),(.10,.24,.03),hexc(0xb7352a),WOOL,rotm(-.05,.28,.08),bev=.012); lathe(M,[(.22,1.27),(.22,1.30),(.15,1.31),(.145,1.48),(.13,1.50),(.01,1.50)],hexc(0x33485a),WOOL,14); tube(M,[(.148*np.sin(a),1.335,.148*np.cos(a)) for a in np.linspace(0,6.283,13)],.016,hexc(0xb7352a),WOOL,5,0,False)
   for s in(-1,1): q=[V(s*.29,.80,0),V(s*.52,.98,.03),V(s*.70,1.16,.08)]; tube(M,q,[.018,.014,.008],hexc(0x6e4a38),WOOD,5,.4); tube(M,[q[1],V(s*.64,.98,.10)],[.010,.005],hexc(0x6e4a38),WOOD,4)
   put(m,M,p,ry)
 def bench(m,x,z,ry,r):
@@ -134,8 +132,8 @@ def scatter():
     x,z=r.uniform(-70,58),r.uniform(-125,64); q=D(d,x,z); y=gy(x,z)
     if q<.9 or y<-6: continue
     st=D(rk,x,z)
-    if .38<slope(x,z)<1.0 and q>3 and r.random()<.10 and D(go,x,z)<.02 and not(abs(x)<14 and z<-82): s=r.uniform(.9,1.9); out['crag%d'%r.integers(2)].append((x,y-.10*s,z,r.uniform(0,6.28),s,r.uniform(.88,1.08))); n+=1
-    elif q<9 and r.random()<.11 and slope(x,z)<.7 and D(go,x,z)<.02: s=r.uniform(.22,.85)*(1 if q>2 else .6); out['rock%d'%r.integers(5)].append((x,y+s*.02,z,r.uniform(0,6.28),s,r.uniform(.88,1.10))); n+=1
+    if .38<slope(x,z)<1.0 and q>3 and r.random()<.10 and D(go,x,z)<.02 and not(abs(x)<14 and z<-82) and f(x*.05+3,z*.05)>.10 and all((a-x)**2+(b-z)**2>5 for a,b,_ in T): s=r.choice([.7,1.1,2.1])*r.uniform(.85,1.15); out['crag%d'%r.integers(2)].append((x,y-.10*s,z,r.uniform(0,6.28),s,r.uniform(.88,1.08))); n+=1
+    elif q<9 and r.random()<.11 and slope(x,z)<.7 and D(go,x,z)<.02 and all((a-x)**2+(b-z)**2>1.6 for a,b,_ in T): s=r.uniform(.22,.85)*(1 if q>2 else .6); out['rock%d'%r.integers(5)].append((x,y+s*.02,z,r.uniform(0,6.28),s,r.uniform(.88,1.10))); n+=1
     if n>230: break
   for _ in range(4000):
     x,z=r.uniform(-46,27),r.uniform(-80,58); q=D(d,x,z)
@@ -157,10 +155,10 @@ def scatter():
     for (a,c),(e,g) in zip(ps,ps[1:]):
       L=math.hypot(e-a,g-c); ang=math.atan2(e-a,g-c)
       for k in range(max(1,int(L/1.25))):
-        for w in(-1,1) if r.random()<.6 else(1,): t=(k+r.uniform(.1,.9))*1.25/L; o=r.normal()*.42; x,z=a+(e-a)*t+math.cos(ang)*o,c+(g-c)*t-math.sin(ang)*o; all((x-u)**2+(z-v)**2>1.9 for u,v in [(-13+13*i/8,34.5-16.5*i/8) for i in range(9)]) and out['boot'].append((x,gy(x,z)+.004,z,ang+r.normal()*.14+(math.pi if r.random()<.3 else 0),r.uniform(.72,.94),1.))
+        for w in(-1,1) if r.random()<.6 else(1,): t=(k+r.uniform(.1,.9))*1.25/L; o=r.normal()*.42; x,z=a+(e-a)*t+math.cos(ang)*o,c+(g-c)*t-math.sin(ang)*o; all((x-u)**2+(z-v)**2>2.6 for u,v in PITS7) and out['boot'].append((x,gy(x,z)+.018,z,ang+r.normal()*.14+(math.pi if r.random()<.3 else 0),r.uniform(.72,.94),1.))
   n=0
   for _ in range(3000):
     x,z=r.uniform(-40,26),r.uniform(-78,54); q=D(d,x,z)
-    if 1.2<q<6 and D(go,x,z)<.03 and slope(x,z)<.30 and D(_T['rockm'],x,z)<.1 and all((a-x)**2+(b-z)**2>4 for a,b,_ in T): out['hare'].append((x,gy(x,z)+.006,z,r.uniform(0,6.28),1.,1.)); n+=1
+    if 1.2<q<6 and D(go,x,z)<.03 and slope(x,z)<.30 and D(_T['rockm'],x,z)<.1 and all((a-x)**2+(b-z)**2>4 for a,b,_ in T): out['hare'].append((x,gy(x,z)+.018,z,r.uniform(0,6.28),1.,1.)); n+=1
     if n>44: break
   return out
