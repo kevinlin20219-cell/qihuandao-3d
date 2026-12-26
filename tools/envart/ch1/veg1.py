@@ -127,7 +127,7 @@ def rockivy(m,scale,yaw,arc,n,seed,ytop):
     for j in range(nseg+1):
       t=j/nseg; y=y0-L*t; q=hit(d,max(y,m['p'][:,1].min()+.02)); rr=max(q,rr-.05*W*2) if j else q; o=d*(rr+.085*W)+[0,y,0]+tg*np.sin(t*3+k)*.05*W; ww=w*(1-.35*t); P+=[o-tg*ww/2,o+tg*ww/2]; f_=min(.80,L/W/2.5); vv=v1-(v1-v0)*f_*(1-t); U+=[(h0,vv),(h1,vv)]; Cc+=[[.52+.22*(1-t),.02+.30*t*t,(k*.37)%1,1]]*2
     b.add(P,nz(d+[0,.55,0]),U,Cc,sum([[[2*j,2*j+2,2*j+1],[2*j+1,2*j+2,2*j+3]] for j in range(nseg)],[]))
-    for _ in range(3): yy=y0-r.uniform(-.06,.30)*L; a=r.normal(0,.10); dd=nz(d+tg*a); q=hit(dd,yy); card(b,dd*(q+.03*W)+[0,yy,0],nz(dd+[0,.45,0]+r.normal(0,.15,3)),[0,1,.01],r.uniform(.32,.55)*W,r.uniform(.32,.5)*W,BU[0],nz(dd+[0,.6,0]),[.8,.05,r.random(),1],.04*W)
+    for _ in range(3): yy=y0-r.uniform(-.06,.09)*L; a=r.normal(0,.10); dd=nz(d+tg*a); q=hit(dd,yy); card(b,dd*(q+.03*W)+[0,yy,0],nz(dd+[0,.45,0]+r.normal(0,.15,3)),[0,1,.01],r.uniform(.32,.55)*W,r.uniform(.32,.5)*W,BU[0],nz(dd+[0,.6,0]),[.8,.05,r.random(),1],.04*W)
   return b.out()
 def arch(seed):
   """藤门上方的横枝：一条弯过去的老树干，从西边大石头搭到东边；两头垂着长藤把缝挡住，中间只有短的（藤门开了以后不挡路）。原点在门中央地面"""

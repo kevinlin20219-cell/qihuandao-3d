@@ -414,7 +414,7 @@ P['slab']=[q for q in P['slab'] if not any(np.hypot(q[0]-x,q[2]-z)<r and y0<q[1]
 P['maple']=[q for q in P['maple'] if min([np.hypot(q[0]-w[0],q[2]-w[2]) for w in P.get('willow',[])]+[99])>7.5]; P['mapleF']=[q for q in P['mapleF'] if min([np.hypot(q[0]-w[0],q[2]-w[2]) for w in P.get('willow',[])]+[99])>7.5]
 # 峡谷台子上的灌木：去掉一小半、大小拉开，不再是一排一样大的球；近处那道竖缝用灌木和蕨盖住
 for t_ in('bushA','bushB'): P[t_]=[([*q[:4],q[4]*R5.uniform(.5,1.55),q[5]] if q[1]<-1.5 else q) for q in P[t_] if q[1]>-1.5 or R5.random()>.42]
-for x,z,s_,t_ in((8.7,-51.2,.95,'bushA'),(9.3,-51.7,1.0,'bushA'),(8.9,-52.3,1.0,'bushB'),(9.6,-51.0,1.2,'bushA'),(8.3,-51.7,.9,'fern'),(9.0,-50.8,1.0,'fern'),(9.9,-52.0,1.1,'bushB'),(8.6,-51.5,1.2,'bushB'),(9.0,-51.4,1.1,'bushA'),(7.9,-50.4,1.1,'fern'),(8.5,-50.1,1.2,'bushB'),(9.1,-50.4,1.0,'fern'),(7.5,-50.8,.9,'fern'),(8.2,-50.7,.9,'bushA'),(-11.2,-71.9,1.25,'bushB'),(-11.9,-72.4,1.3,'bushA'),(-12.6,-72.6,1.0,'bushB')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R5.random()*6.28,s_,R5.random()])
+for x,z,s_,t_ in((8.7,-51.2,.95,'bushA'),(9.3,-51.7,1.0,'bushA'),(8.9,-52.3,1.0,'bushA'),(9.6,-51.0,1.2,'bushA'),(8.3,-51.7,.9,'fern'),(9.0,-50.8,1.0,'fern'),(9.9,-52.0,1.1,'fern'),(8.6,-51.5,1.0,'bushA'),(9.0,-51.4,1.1,'bushA'),(7.9,-50.4,1.1,'fern'),(8.5,-50.1,.9,'fern'),(9.1,-50.4,1.0,'fern'),(7.5,-50.8,.9,'fern'),(8.2,-50.7,.9,'bushA'),(-11.2,-71.9,1.25,'bushB'),(-11.9,-72.4,1.3,'bushA'),(-12.6,-72.6,1.0,'bushB')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R5.random()*6.28,s_,R5.random()])
 # 点名补花：石门两边一丛丛粉色毛地黄，西边花田的紫、橙、粉
 P['elder']=[q for q in P['elder'] if np.hypot(q[0]-15.8,q[2]+31.5)>1]   # 俯瞰镜头跟前那棵没有碰撞的古树：叶子糊在镜头上，挡住桥头
 P.pop('fung',None)   # 树干上的层菌远看像贴着的飞碟，不要了
@@ -428,7 +428,7 @@ P['tstone']=[list(q) for q in P['tstone']]
 for x,y,z,yw,a,b in M['trail']:
   if y-float(hy(x,z)[0])>.105:
     for t_ in('rock0','rock1','rock3'): P[t_]=[q for q in P[t_] if np.hypot(q[0]-x,q[2]-z)>.08]   # 换成平放的踏脚石：石头歪着露半边，怎么看都像浮着
-    P['tstone'].append([x,min(float(hy(x+u_,z+v_)[0]) for u_,v_ in((0,0),(.35,0),(-.35,0),(0,.35),(0,-.35)))+float(np.clip((y-float(hy(x,z)[0]))*.35,.012,.035)),z,yw,(a+b)/2*1.30,R5.random()])
+    P['tstone'].append([x,min(float(hy(x+u_*(a+b)*.62,z+v_*(a+b)*.62)[0]) for u_,v_ in((0,0),(1,0),(-1,0),(0,1),(0,-1),(.7,.7),(-.7,.7),(.7,-.7),(-.7,-.7)))-.012+float(np.clip((y-float(hy(x,z)[0]))*.35,.012,.035)),z,yw,(a+b)/2*1.30,R5.random()])
   else:
     for q in P['tstone']:
       if np.hypot(q[0]-x,q[2]-z)<.05: q[1]=min(float(hy(x+u_,z+v_)[0]) for u_,v_ in((0,0),(.35,0),(-.35,0),(0,.35),(0,-.35)))+float(np.clip((y-float(hy(x,z)[0]))*.5,.018,.036))
@@ -444,9 +444,9 @@ for t_ in('lupin','foxg','goldr','flP','flO'): P[t_]=[q for q in P[t_] if min(np
 for t_ in('grass','grassT','fern','hosta','clov','flW','flB','flO','flC'): P[t_]=[q for q in P[t_] if np.hypot(q[0]-7.4,q[2]+85.15)>.95]   # 鹿林那只松鼠上下树的地方
 # 桥底贴在陡壁上的花丛、缺了底的小石头不要；桥头两边几棵树收小一点，从高处看得到桥头
 for t_ in('bushA','bushB','hydr','fern','rock0','rock1','rock3'): P[t_]=[q for q in P[t_] if not(-5<q[0]<4.5 and -70.5<q[2]<-67 and q[1]<-3)]
-for x,z,k_ in((11.,-39.5,.86),(11.9,-42.6,.92),(11.3,-46.8,.95),(-11.5,-40.,.84),(-8.,-33.7,.88),(-11.5,-43.3,.95),(-12.1,-47.4,1.0)):
+for x,z,k_ in((11.,-39.5,.74),(11.9,-42.6,.78),(11.3,-46.8,.88),(-11.5,-40.,.84),(-8.,-33.7,.88),(-11.5,-43.3,.95),(-12.1,-47.4,1.0)):
   P['broad']=[[*q[:4],k_,q[5]] if np.hypot(q[0]-x,q[2]-z)<.6 else q for q in P['broad']]
-for x,z,s_,t_ in((7.2,-51.05,.85,'bushB'),(6.6,-51.15,.75,'bushA'),(6.9,-50.65,1.0,'fern'),(7.6,-51.35,.8,'bushA'),(6.2,-50.9,.9,'fern'),(7.4,-50.4,.7,'bushB')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R6.random()*6.28,s_,R6.random()])   # 南岸崖沿镜头跟前那一小条光地盖上
+for x,z,s_,t_ in((7.2,-51.05,.75,'bushB'),(6.6,-51.15,.75,'bushA'),(6.9,-50.65,1.0,'fern'),(7.6,-51.35,.8,'bushA'),(6.2,-50.9,.9,'fern'),(7.4,-50.4,.9,'fern')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R6.random()*6.28,s_,R6.random()])   # 南岸崖沿镜头跟前那一小条光地盖上
 # 瀑布上面那截小溪：两岸石头、水口两块分水石
 for x,z,s_,k in((-22.35,-78.3,.85,0),(-19.7,-78.0,.75,1),(-22.1,-79.7,.60,3),(-19.9,-79.6,.55,0),(-21.75,-76.7,.50,1),(-20.35,-76.6,.46,3),(-22.55,-71.6,.55,3),(-19.5,-71.4,.60,1)): P[f'rock{k}'].append([x,(max(float(hy(x,z)[0]),.6) if z<-70 else -4.85)-.12,z,R5.random()*6.28,s_,R5.random()])
 for t_ in P:
