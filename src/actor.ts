@@ -10,6 +10,12 @@ const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1b1410 });
 export class Actor {
   def: CharDef;
   root = new THREE.Group();
+  private headB: THREE.Object3D | null = null;
+  /** 头顶现在在哪里（世界坐标）：站着按身高算；蹲下、趴下时跟着头低下来。名牌和对话泡用 */
+  headTop(out: THREE.Vector3) {
+    if (!this.headB && this.model) this.headB = this.model.getObjectByName('Head') ?? null; const h = this.def.height, y = this.root.position.y + h; out.copy(this.root.position); out.y = y;
+    if (this.headB?.parent) { const x = out.x, z = out.z; this.headB.getWorldPosition(out); out.y += h * 0.2; if (out.y > y - h * 0.18 || out.y < y - h) out.set(x, y, z); } return out;
+  }
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   ctrl: RAPIER.KinematicCharacterController;
@@ -93,12 +99,25 @@ export class Actor {
     scene.add(this.root);
   }
 
+  /** 名牌换样式（界面标准 v1） */
+  nameTag(v2: boolean) {
+    const m = this.label.material as THREE.SpriteMaterial; if (!m.map) return; const c = m.map.image as HTMLCanvasElement, r = Math.min(2, devicePixelRatio || 1);
+    if (!v2) this.noTag = false; const u = v2 ? (parseFloat(document.body.style.getPropertyValue('--u')) || 1) * r : 1; c.width = v2 ? Math.round(84 * u) : 256; c.height = v2 ? Math.round(36 * u) : 80; drawLabel(c, this.def.name, v2);
+    m.map.dispose(); m.map.generateMipmaps = !v2; m.map.minFilter = v2 ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; m.map.needsUpdate = true; m.sizeAttenuation = !v2; m.needsUpdate = true; this.tagV2 = v2; this.label.scale.set(0.5, 0.16, 1); this.label.position.y = this.def.height + 0.32;
+  }
+  private tagV2 = false; /** 挤在一起的时候（木筏上）不显示名牌 */ noTag = false;
+  /** 名牌在屏幕上始终一样大（84×36 像素 × 界面系数），远近都认得清 */
+  tagSize(cam: THREE.PerspectiveCamera, show = true) {
+    if (!this.tagV2) return; this.noTag = !show; if (!show) return; const u = parseFloat(document.body.style.getPropertyValue('--u')) || 1, k = (2 * Math.tan((cam.fov * Math.PI) / 360)) / innerHeight, d = this.root.position.distanceTo(cam.position);
+    this.label.scale.set(84 * u * k, 36 * u * k, 1); this.label.position.y = this.def.height + 0.16 + 24 * u * k * d; (this.label.material as THREE.SpriteMaterial).opacity = 1;
+  }
+
   /** 离开章节时释放（第二章临时出场的伙伴用）：物理体、控制器、网格、材质 */
   dispose(ph: { world: RAPIER.World }) {
     try { ph.world.removeCharacterController(this.ctrl); } catch { /* */ }
     try { ph.world.removeRigidBody(this.body); } catch { /* */ }
     this.root.removeFromParent();
-    this.root.traverse((o: any) => { if (o.isMesh || o.isSprite) { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { m?.map?.dispose?.(); m?.dispose?.(); } } });
+    this.root.traverse((o: any) => { if (o.isMesh || o.isSprite) { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) m?.[k]?.dispose?.(); m?.dispose?.(); } o.skeleton?.dispose?.(); } }); // envMap 是全场共用的，不能动
   }
 
   get pos(): THREE.Vector3 { const t = this.body.translation(); return new THREE.Vector3(t.x, t.y - this.def.height / 2, t.z); }
@@ -165,7 +184,7 @@ export class Actor {
   /** 按水平速度在 idle / walk / run 之间交叉淡化；播放速度跟着移动速度走，减少滑步 */
   private syncAnim(dt: number, speed: number) {
     const A = this.anim!;
-    const runAt = (A.refWalk + A.refRun) / 2 * (this.def.walk / A.refWalk); // 按本人速度换算阈值
+    const runAt = Math.min((A.refWalk + A.refRun) / 2 * (this.def.walk / A.refWalk), (this.def.walk + this.def.run) / 2); // 按本人速度换算阈值。12-25：佑佑、北北的走路片段很慢（0.56 / 0.64 m/s），原式算出 4.89 / 4.68，比她们的跑速还高，永远不跑 → 不超过走速和跑速的正中间
     const want: 'idle' | 'walk' | 'run' = !this.grounded && speed < 0.2 ? A.cur : speed < 0.25 ? 'idle' : speed < runAt ? 'walk' : 'run';
     const k = Math.min(1, dt / 0.2); // 约 0.2 秒淡入淡出
     const O = this.obs;
@@ -237,14 +256,27 @@ export class Actor {
     }
     A.cur = want;
     // 跑步：用户 2026-10-27 定为全速时 1.5 倍播放（跑速不变）；没跑满时按比例放慢
-    const ws = THREE.MathUtils.clamp(speed / A.refWalk, 0.5, 1.6), rs = THREE.MathUtils.clamp(RUN_PLAYBACK * speed / this.def.run, 0.6, RUN_PLAYBACK);
+    const ws = THREE.MathUtils.clamp(speed / A.refWalk, 0.5, Math.max(1.6, A.actions.walk.getClip().duration / 0.72)), /* 12-25：佑佑、北北走一步的片段长 2.33 秒，1.6 倍封顶时脚一直滑 → 封顶放到一个循环 0.72 秒，和另外三人步频一样 */ RP = RUN_PLAYBACK_BY[this.def.id] ?? RUN_PLAYBACK, rs = THREE.MathUtils.clamp(RP * speed / this.def.run, 0.6, RP);
     A.actions.walk.setEffectiveTimeScale(ws);
     A.actions.run.setEffectiveTimeScale(rs);
     if (O) for (const n of ['walk', 'run'] as const) O.masked[n].setEffectiveTimeScale(A.actions[n].getEffectiveTimeScale());
     A.mixer.update(dt);
+    this.updateBlink(dt);
     if (this.flag) this.applyFlag(dt, Math.min(1, Math.max(f, c, fi, pw, o)));
   }
   private baseW = { idle: 1, walk: 0, run: 0 };
+  /** 眨眼：模型带 blink 形态键（models/v2）时，每隔 2.2～5.5 秒眨一次，偶尔连眨两下；没有这个键的模型不受影响 */
+  private lids: { m: THREE.Mesh; i: number; drawn?: boolean }[] = [];
+  private blinkT = 1 + Math.random() * 3;
+  private updateBlink(dt: number) {
+    if (!this.lids.length) return;
+    this.blinkT -= dt;
+    const D = 0.16, t = -this.blinkT; // 一次眨眼 0.16 秒：合上快、睁开稍慢
+    let v = 0;
+    if (t >= D) this.blinkT = Math.random() < 0.18 ? 0.12 : 2.2 + Math.random() * 3.3;
+    else if (t > 0) v = t < 0.06 ? t / 0.06 : 1 - (t - 0.06) / (D - 0.06);
+    for (const l of this.lids) { l.m.morphTargetInfluences![l.i] = v; l.m.visible = v > 0 || !l.drawn; } // 睁着眼时不画眼皮（先画过一次，着色器早点编好，免得第一次眨眼卡一下）
+  }
 
   // ---- v58 涵涵队长旗（Codex 0193 旗 + 0199 动作库 v002；用户 11-02：平时插在书包上，派活 / 喊口令时才拿到右手，正手握）
   // off = 插在背包上，只叠加 back_idle 的 20 个手指通道（其他动作层优先）；
@@ -273,8 +305,8 @@ export class Actor {
     hand.add(sock);
     // 背包挂点（合同 flag_socket_back，父级 Spine2，已含 0.72 缩放和朝向；旗在它下面用单位变换）
     const back = new THREE.Object3D(); back.name = 'flag_socket_back';
-    back.position.set(-0.3642311692237854, -0.04223053529858589, 0.10660739243030548);
-    back.quaternion.set(0.13462375104427338, 0.7395113706588745, -0.03369166702032089, 0.658683717250824);
+    back.position.set(-0.279072, -0.010682, 0.050104); // 12-26：原来的位置在新模型上离背包右侧还有 8 厘米，悬在空中；挪到背包右后角，杆子略往后仰
+    back.quaternion.set(0.084933, 0.744545, -0.010924, 0.662057);
     back.scale.setScalar(0.72);
     spine.add(back);
     prop.name = 'prop_hanhan_flag';
@@ -469,6 +501,7 @@ export class Actor {
     model.name = 'model_' + this.def.id;
     model.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) o.frustumCulled = false; });
     this.root.add(model);
+    this.lids = []; model.traverse((o) => { const m = o as THREE.Mesh, i = m.morphTargetDictionary?.blink; if (m.isMesh && i !== undefined) { const l: { m: THREE.Mesh; i: number; drawn?: boolean } = { m, i }; m.castShadow = false; m.onAfterRender = () => { l.drawn = true; }; this.lids.push(l); } });
     this.model = model; this.clips = clips;
     this.modelAttached = true;
     this.setClips(clips, this.def.walk, this.def.run, this.def.id);
@@ -566,6 +599,9 @@ export class Actor {
 
 /** 跑步动作在全速时的播放倍率 */
 export const RUN_PLAYBACK = 1.5;
+/** 12-19 佑佑、北北的跑步片段步幅短，按 1.5 倍放脚明显往前滑（实测佑佑着地脚滑 1.85 m/s，北北 0.79 m/s）。
+ *  这两人单独加快播放，让步频和另外三人一样（一步循环约 0.31–0.34 秒），跑速不变。 */
+export const RUN_PLAYBACK_BY: Record<string, number> = { youyou: 2.0, beibei: 1.8 };
 
 /** 片段隐含的移动速度（m/s）：采样一个周期，取较低那只脚贴地时在角色前后方向的速度中位数 */
 export function impliedSpeed(model: THREE.Object3D, clip: THREE.AnimationClip): number {
@@ -593,15 +629,22 @@ export function impliedSpeed(model: THREE.Object3D, clip: THREE.AnimationClip): 
 
 function makeLabel(text: string): THREE.Sprite {
   const c = document.createElement('canvas'); c.width = 256; c.height = 80;
-  const g = c.getContext('2d')!;
-  g.fillStyle = 'rgba(246,239,220,0.92)';
-  roundRect(g, 48, 14, 160, 52, 26); g.fill();
-  g.fillStyle = '#24382b'; g.font = '600 34px -apple-system,"PingFang SC","Noto Sans SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, 128, 41);
+  drawLabel(c, text);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
   s.scale.set(0.5, 0.16, 1); s.renderOrder = 10;
   return s;
+}
+/** v2 = 界面标准 v1 的名牌：墨绿底白字、剪纸白边、寒蝉全圆体 */
+function drawLabel(c: HTMLCanvasElement, text: string, v2 = false) {
+  const g = c.getContext('2d')!; g.clearRect(0, 0, c.width, c.height);
+  if (v2) { // 和右上角名字同一种纸片；画布就是屏幕上的实际像素，字不糊
+    const W = c.width, H = c.height, b = H * 0.09; g.fillStyle = 'rgba(20,52,42,.45)'; roundRect(g, b, b * 1.7, W - 2 * b, H - 2 * b, H * 0.34); g.fill(); g.fillStyle = '#fffef8'; roundRect(g, b, b * 0.6, W - 2 * b, H - 2.2 * b, H * 0.34); g.fill(); g.fillStyle = '#fdefcd'; roundRect(g, b * 2.1, b * 1.7, W - 4.2 * b, H - 4.4 * b, H * 0.25); g.fill();
+    g.fillStyle = '#14342a'; g.font = `700 ${Math.round(H * 0.47)}px "QHD Round","PingFang SC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, H * 0.5); return; }
+  g.fillStyle = 'rgba(246,239,220,0.92)';
+  roundRect(g, 48, 14, 160, 52, 26); g.fill();
+  g.fillStyle = '#24382b'; g.font = '600 34px -apple-system,"PingFang SC","Noto Sans SC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 128, 41);
 }
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();

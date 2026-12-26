@@ -4,7 +4,6 @@ import { installDeerContactShade } from './codex/deer_contact_shade';
 import { collectContactBlobs } from './contact_blobs';
 import { setupIntro } from './intro';
 import { chooseInteractionCameraOffset } from './codex/interaction_camera';
-import { chapter1Completion } from './codex/chapter1_completion';
 import { createCinematicFoliageFade } from './codex/cinematic_foliage';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -19,12 +18,14 @@ import { applyGrade } from './level/chapter1';
 import * as THREE from 'three';
 import { Physics } from './physics';
 import { Input } from './input';
+import { toolInner } from './ui2/ui2';
 import { UI } from './ui';
 import { Game, Stage } from './game';
 import { Music } from './music';
 import { Voice, VoiceLines } from './voice';
 import { CHAPTER1_SQUAD } from './data/characters';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { crispChar } from './char_crisp';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -37,6 +38,11 @@ async function boot() {
   const progTimer = setInterval(() => { const mp = (window as any).__qhdManifestProgress as { done: number; total: number } | undefined; const env = mp && mp.total ? mp.done / Math.max(mp.total, 150) : 0; intro.setProgress(0.3 * bootStage + 0.7 * env, env > 0 ? '正在布置森林' : '正在准备角色'); }, 300);
   const view = $('view');
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // 提前编译着色器的途中切章：three 自己的写法会去问已经释放的材质，报错而且永远等不完。换成「已经没了就算好了」（12-26，切章测试查出来）
+  renderer.compileAsync = (sc: THREE.Object3D, cam: THREE.Camera, target: THREE.Scene | null = null) => {
+    const left = renderer.compile(sc, cam, target) as unknown as Set<THREE.Material>;
+    return new Promise((ok) => { const check = () => { left.forEach((m) => { const pr = (renderer.properties.get(m) as { currentProgram?: { isReady(): boolean } }).currentProgram; if (!pr || pr.isReady()) left.delete(m); }); if (left.size) setTimeout(check, 10); else ok(sc); }; if (renderer.extensions.has('KHR_parallel_shader_compile')) check(); else setTimeout(check, 10); });
+  };
   // ?quality=high|mid|low 固定画质；默认 auto（自动测试 / 无头浏览器时不自动调，保证截图一致）
   let qParam = new URLSearchParams(location.search).get('quality') || 'auto';
   // 11-10 用户反馈 Windows 画面糊：自动降档最低只到屏幕实际像素的约 2/3（高分屏不低于 1.0，普通屏不低于 0.85），不再降到 0.7
@@ -164,6 +170,7 @@ async function boot() {
     const archLight = new THREE.PointLight(tone2 ? 0xffdc9a : 0xffc070, tone2 ? 10 : 16, 14, 1.6); archLight.position.set(0, 2.4, 12.5); archLight.name = 'arch_light'; scene.add(archLight);
   }
   // 泛光：只让很亮的地方（太阳、高光、光束）发一点光；低画质或分辨率降到 0.85 以下时关掉。?bloom=0 关闭
+  let msOff = false; // 多重采样关掉后这一局不再打开，免得来回跳
   const bloomOn = () => promo && qParam !== 'low' && new URLSearchParams(location.search).get('bloom') !== '0' && prNow >= 1.0;
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -175,11 +182,16 @@ async function boot() {
   // v57（用户 11-02：对比太高，树干发红）：对比 / 饱和 / 金色亮部都收回来；?grade2=v56 看旧调色
   const soft = tone2 && new URLSearchParams(location.search).get('grade2') !== 'v56';
   if (look2) composer.addPass(new ShaderPass({ // 调色：饱和度、暖色暗部、轻微对比、暗角（在色调映射之后、sRGB 上做）
-    uniforms: { tDiffuse: { value: null }, uContrast: { value: soft ? 1.02 : tone2 && !oldLight ? 1.13 : 1.06 }, sat: { value: soft ? 0.96 : tone2 ? 1.18 : 1.22 }, warmDark: { value: soft ? new THREE.Vector3(0.015, 0.012, 0.0) : tone2 ? (oldLight ? new THREE.Vector3(0.0, 0.015, 0.01) : new THREE.Vector3(0.03, 0.012, -0.012)) : new THREE.Vector3(0.07, 0.035, -0.02) }, gold: { value: soft ? new THREE.Vector3(1.04, 1.03, 0.94) : tone2 ? new THREE.Vector3(1.1, 1.04, 0.8) : new THREE.Vector3(1.05, 1.0, 0.9) }, uSunUV: { value: new THREE.Vector2(-1, -1) }, uSunAmt: { value: 0 }, uAspect: { value: innerWidth / innerHeight } },
+    uniforms: { tDiffuse: { value: null }, uContrast: { value: soft ? 1.02 : tone2 && !oldLight ? 1.13 : 1.06 }, sat: { value: soft ? 0.96 : tone2 ? 1.18 : 1.22 }, warmDark: { value: soft ? new THREE.Vector3(0.015, 0.012, 0.0) : tone2 ? (oldLight ? new THREE.Vector3(0.0, 0.015, 0.01) : new THREE.Vector3(0.03, 0.012, -0.012)) : new THREE.Vector3(0.07, 0.035, -0.02) }, gold: { value: soft ? new THREE.Vector3(1.04, 1.03, 0.94) : tone2 ? new THREE.Vector3(1.1, 1.04, 0.8) : new THREE.Vector3(1.05, 1.0, 0.9) }, uSunUV: { value: new THREE.Vector2(-1, -1) }, uSunAmt: { value: 0 }, uAspect: { value: innerWidth / innerHeight }, uVig: { value: .78 }, uFx: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uContrast; uniform float sat; uniform vec3 warmDark; uniform vec3 gold; uniform vec2 uSunUV; uniform float uSunAmt; uniform float uAspect; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uFx, uContrast; uniform float sat; uniform vec3 warmDark; uniform vec3 gold; uniform vec2 uSunUV; uniform float uSunAmt; uniform float uAspect; varying vec2 vUv;
+      // 边缘柔化（FXAA）：叶子、栏杆的锯齿抹平；uFx=0 时不做（第一章保持原样）
+      float lm(vec2 u){ return dot(texture2D(tDiffuse, u).rgb, vec3(.299, .587, .114)); }
+      vec3 fxaa(vec2 u){ vec2 px = 1. / vec2(textureSize(tDiffuse, 0)); vec3 M = texture2D(tDiffuse, u).rgb; float m = dot(M, vec3(.299, .587, .114)), a = lm(u - px), b = lm(u + vec2(px.x, -px.y)), d = lm(u + vec2(-px.x, px.y)), e = lm(u + px); float lo = min(m, min(min(a, b), min(d, e))), hi = max(m, max(max(a, b), max(d, e))); if (hi - lo < max(.05, hi * .12)) return M;
+        vec2 dr = vec2(-((a + b) - (d + e)), (a + d) - (b + e)); float k = 1. / (min(abs(dr.x), abs(dr.y)) + max((a + b + d + e) * .03, .008)); dr = clamp(dr * k, -5., 5.) * px;
+        vec3 A = .5 * (texture2D(tDiffuse, u - dr / 6.).rgb + texture2D(tDiffuse, u + dr / 6.).rgb), B = A * .5 + .25 * (texture2D(tDiffuse, u - dr * .5).rgb + texture2D(tDiffuse, u + dr * .5).rgb); float lb = dot(B, vec3(.299, .587, .114)); return lb < lo || lb > hi ? A : B; }
       void main(){
-        vec3 c = texture2D(tDiffuse, vUv).rgb;
+        vec3 c = uFx > .5 ? fxaa(vUv) : texture2D(tDiffuse, vUv).rgb;
         float l = dot(c, vec3(0.299, 0.587, 0.114));
         c = mix(vec3(l), c, sat);                                   // 饱和
         c += warmDark * (1.0 - smoothstep(0.0, 0.6, l)); // 暗部偏暖棕
@@ -190,7 +202,7 @@ async function boot() {
         vec3 g = uSunAmt * (vec3(1.0, 0.84, 0.52) * 0.7 * exp(-r * 2.2) + vec3(1.0, 0.95, 0.78) * 0.6 * exp(-r * 7.0));
         c = 1.0 - (1.0 - c) * (1.0 - clamp(g, 0.0, 1.0));
         float v = smoothstep(0.95, 0.35, length(vUv - 0.5));
-        c *= mix(0.78, 1.0, v);                                        // 暗角
+        c *= mix(uVig, 1.0, v);                                        // 暗角
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
       }`,
   }));
@@ -204,7 +216,7 @@ async function boot() {
     ui.toast?.(on ? '太阳光晕：开（左上角）' : '太阳光晕：关');
   };
   (window as any).__qhdToggleSun = toggleSun;
-  addEventListener('keydown', (e) => { if (e.code === 'KeyL' && !e.repeat) toggleSun(); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyL' && !e.repeat && fpsEl) toggleSun(); }); // 12-26：只有开着 F3 面板时才管用。第五、七章弹石琴也用 L，平时按 L 不能动光晕
   composer.setPixelRatio(prNow); composer.setSize(innerWidth, innerHeight);
   addEventListener('resize', () => { if (gradePass) gradePass.uniforms.uAspect.value = innerWidth / innerHeight; renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 
@@ -215,7 +227,7 @@ async function boot() {
   // v58：对话泡跟着说话人（头顶上方的屏幕坐标；人不在画面里或被藏起来时返回 null）
   ui.anchor = (who) => {
     const a = game.actors[who]; if (!a || !a.root.visible) return null;
-    const p = a.pos.clone(); p.y += a.def.height + 0.8; p.project(camera); // 放在名字牌上面
+    const p = a.headTop(a.pos.clone()); p.y += 0.8; p.project(camera); // 放在名字牌上面
     if (p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05) return null;
     return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight };
   };
@@ -240,9 +252,11 @@ async function boot() {
   if (defaults && !params.has('gray') && ![...params.keys()].some((k) => k.startsWith('model_'))) {
     for (const [k, v] of Object.entries(defaults)) { const k2 = k.startsWith('anim_') || k.startsWith('prop_') || k.startsWith('env_') || k.startsWith('fix_') || k.startsWith('flag') || k.startsWith('griplib_') || k === 'butterflies' ? k : 'model_' + k; if (!params.has(k2)) params.set(k2, v); } // 地址里已有的（如 env_manifest 对比旧版）优先
   }
+  // ?chars=v2：八个人换成修过的模型（site/models/v2），其余设置不变；不加这个参数时和原来完全一样
+  if (params.get('chars') === 'v2') for (const [k] of [...params]) if (k.startsWith('model_') && ['tangtuan', 'hanhan', 'jiaxun', 'paipai', 'beibei', 'youyou', 'oudi', 'jiashuo'].includes(k.slice(6))) params.set(k, `models/v2/${k.slice(6)}.wasm`);
   // C12：第二章的佑佑、北北是进章节时才创建的，留一个入口给 Ch2Play 在创建后再套模型
   const loadChar = (id: string, v: string) => {
-    if (!game.actors[id]) return;
+    const who = game.actors[id]; if (!who) return;
     { {
       import('./assets').then(async ({ loadGLB }) => {
         const m = await loadGLB(v);
@@ -255,7 +269,8 @@ async function boot() {
         } catch (e) { console.error('动作修正加载失败', id, e); }
         return { m, loadGLB };
       }).then(({ m, loadGLB }) => {
-        game.actors[id].useModel(m.scene, m.animations);
+        if (game.actors[id] !== who) return; // 下载途中离开又回到章节：这是给上一批角色的，不套（否则同一个人套两次，贴图越积越多）
+        crispChar(m.scene); game.actors[id].useModel(m.scene, m.animations);
         // ?anim_<id>=<另一个人物id>：本人模型没有动作时，借用同一套骨架的人物的动作片段（例如涵涵借汤团的）
         const link = () => {
           for (const [k2, src] of params) {
@@ -284,8 +299,13 @@ async function boot() {
         });
         // v56 ?flag_<id>=<旗 GLB>&flaglib_<id>=<举旗动作库 GLB>：涵涵右手常持队长旗（Codex 0193）
         const fu = params.get('flag_' + id), fl = params.get('flaglib_' + id);
-        if (fu && fl) Promise.all([loadGLB(fu), loadGLB(fl), import('./scene_manifest')]).then(([pm, lib, sm]) => {
+        if (fu && fl) Promise.all([loadGLB(fu), loadGLB(fl), import('./scene_manifest')]).then(async ([pm, lib, sm]) => {
           pm.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; mesh.castShadow = true; mesh.receiveShadow = false; if (charEnv) for (const mt of ([] as THREE.Material[]).concat(mesh.material)) { const st = mt as THREE.MeshStandardMaterial; if (st.isMeshStandardMaterial) { st.envMap = charEnv; st.envMapIntensity = 0.45; } } });
+          { // 旗杆头和两圈缠带是同一种材质：合成一块，少画两次、少算两次影子
+            const { mergeGeometries } = await import('three/examples/jsm/utils/BufferGeometryUtils.js'); const by = new Map<THREE.Material, THREE.Mesh[]>(); pm.scene.updateMatrixWorld(true);
+            pm.scene.traverse((o) => { const q = o as THREE.Mesh; if (q.isMesh && !Array.isArray(q.material) && q.name !== 'flag_cloth') by.set(q.material, [...(by.get(q.material) ?? []), q]); });
+            const inv = pm.scene.matrixWorld.clone().invert(); for (const [mt, L] of by) if (L.length > 1) { const G = L.map((q) => { const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) { const a = q.geometry.attributes[k], f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } g.setAttribute(k, new THREE.BufferAttribute(f, 3)); } g.setIndex(q.geometry.index); return g.applyMatrix4(inv.clone().multiply(q.matrixWorld)); }); const one = new THREE.Mesh(mergeGeometries(G), mt); one.name = 'flag_wraps'; for (const q of L) { q.removeFromParent(); q.geometry.dispose(); } pm.scene.add(one); }
+          }
           const wind = sm.applyWind(pm.scene, 0.02);
           const ok = game.actors[id].attachFlag(pm.scene, lib.animations);
           (window as any).__qhd.flag = { ...((window as any).__qhd.flag || {}), [id]: { ok, wind, tris: pm.triangles } };
@@ -463,7 +483,7 @@ async function boot() {
     }
     if (params.get('contact') !== '0') { const cb = collectContactBlobs(scene); setTimeout(() => { try { (window as any).__qhd.contact = cb.finish((f, d, m) => game.ph.ray(f, d, m)).stats; void warmScene('contact'); } catch (e) { console.warn('contact', e); } }, 1500); }
     if (params.get('render_batches') !== '0') { const h = (renderer.extensions.has('WEBGL_multi_draw') && params.get('render_multidraw') !== '0' ? batchMultiDrawEnvironment : batchStaticEnvironment)(THREE, scene, farL); environmentBatchHandle = h; (window as any).__qhd.environmentBatches = h.stats; cinematicFoliage.refresh(); if (params.get('warm') !== '0' && h.groups?.length) void warmObjects(h.groups); }
-    void warmScene('batched').finally(() => { intro.envReady(); clearInterval(progTimer); });
+    void warmScene('batched').finally(async () => { await (window as any).__qhdEnvWait; /* 第一章新环境（含碰撞）装好才能开始；旧版没有这一项，立刻继续 */ intro.envReady(); clearInterval(progTimer); });
     if (new URLSearchParams(location.search).get('zone') !== '0') import('./scene_manifest').then(({ makeZoneCuller, farIdSet }) => { zones = makeZoneCuller(scene, farIdSet); (window as any).__qhd.zones = zones.stats; });
     if (tone2 && new URLSearchParams(location.search).get('dense') !== '0' && !/botanical/.test(envMan || '')) setTimeout(() => Promise.all([import('./atmosphere'), import('./codex/v49_art_compat')]).then(([{ densifyPlants }, { shouldSkipDensePlant }]) => { // v49：路边植被加密（等新碰撞进物理查询后再贴地）；0179：跳过新模型已铺植物的区域，避开桥头机关岗位
       const L = game.level, avoid = [...L.lures, ...L.gate.pads, ...L.pads, L.deerState.calmPad].map((p) => p.pos.clone());
@@ -514,20 +534,21 @@ async function boot() {
   if (voiceUrl && params.get('voice') !== '0' && params.get('voice') !== 'babble') VoiceLines.load(voiceUrl).then((v) => { lines = v; (window as any).__qhdLines = v; v.prefetch([{ who: 'hanhan', text: '地图上说，吊桥就在这片林子后面。' }, { who: 'tangtuan', text: '可是路分成了三条……' }, { who: 'hanhan', text: '我们接着走吧。' }]); if (playing) v.resume(); }).catch((e) => console.warn('配音无法加载', e));
   ui.onLine = (w, t) => { if (voice) return voice.speak(w, t) && 0; const d = lines?.speak(w, t) ?? 0; lines?.prefetch(ui.upcoming()); return d; };
   ui.onLineEnd = () => lines?.stop();
-  addEventListener('keydown', (e) => { if (e.code !== 'KeyV' || !playing) return; const v = lines ?? voice; if (v) ui.toast(v.toggle() ? '配音：开（V 关闭）' : '配音：关（V 打开）', 1.6); });
+  addEventListener('keydown', (e) => { if (e.code !== 'KeyV' || !playing) return; const v = lines ?? voice; if (v) ui.toast(v.toggle() ? '配音打开了' : '配音关掉了', 1.6); });
   // 声音总开关（用户 11-08）：左下角喇叭按钮，一键关掉音乐和配音；状态记在本机（qhd_mute）
   const sndBtn = document.createElement('button'); sndBtn.id = 'sndBtn';
-  sndBtn.style.cssText = 'position:fixed;left:16px;bottom:58px;z-index:25;width:44px;height:44px;border-radius:50%;border:2px solid rgba(122,90,50,.8);background:rgba(246,239,220,.92);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none';
+  sndBtn.style.cssText = 'position:fixed;left:16px;bottom:104px;z-index:25;width:44px;height:44px;border-radius:50%;border:2px solid rgba(122,90,50,.8);background:rgba(246,239,220,.92);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3);display:none';
   let muted = false; try { muted = localStorage.getItem('qhd_mute') === '1'; } catch { /* */ }
   const applyMute = () => {
-    sndBtn.textContent = muted ? '🔇' : '🔊'; sndBtn.title = muted ? '打开声音' : '关闭声音';
+    if (ui.v2) { sndBtn.className = 'tb'; sndBtn.innerHTML = toolInner(muted ? 'mute' : 'sound', '声音'); } else { sndBtn.className = ''; sndBtn.textContent = muted ? '🔇' : '🔊'; } sndBtn.title = muted ? '打开声音' : '关闭声音';
     try { localStorage.setItem('qhd_mute', muted ? '1' : '0'); localStorage.setItem('qhd_music', muted ? '0' : '1'); localStorage.setItem('qhd_voice', muted ? '0' : '1'); } catch { /* */ }
     if (music && music.enabled === muted) music.toggle();
     if (lines && lines.on === muted) lines.toggle();
   };
-  sndBtn.onclick = (e) => { e.stopPropagation(); muted = !muted; applyMute(); ui.toast(muted ? '声音：关' : '声音：开', 1.4); (document.querySelector('canvas') as HTMLCanvasElement | null)?.focus(); };
+  ui.onTheme = () => applyMute();
+  sndBtn.onclick = (e) => { e.stopPropagation(); muted = !muted; applyMute(); ui.toast(muted ? '声音关掉了' : '声音打开了', 1.6); (document.querySelector('canvas') as HTMLCanvasElement | null)?.focus(); };
   document.body.appendChild(sndBtn);
-  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && music && playing) ui.toast(music.toggle() ? '音乐：开（M 关闭）' : '音乐：关（M 打开）', 1.6); });
+  addEventListener('keydown', (e) => { if (e.code === 'KeyM' && music && playing) ui.toast(music.toggle() ? '音乐打开了' : '音乐关掉了', 1.6); });
   function start(resume: boolean) {
     $('title').hidden = true;
     try { muted = localStorage.getItem('qhd_mute') === '1'; } catch { /* */ } // 开场动画里也能关声音
@@ -553,6 +574,8 @@ async function boot() {
     // C1：?chapter=2 直接进第二章空壳（灰盒，只能走一走）；正式入口以后放在第一章通关页
     // 私有试玩页在 claude.ai 里打开时网址参数传不进来，只有 #标记能传：网址末尾加 #chapter-2 也进第二章
     if (params.get('chapter') === '2' || location.hash === '#chapter-2') game.enterChapter('ch2');
+    if (params.get('chapter') === '3' || location.hash === '#chapter-3') game.enterChapter('ch3');
+    if (params.get('chapter') === '4' || location.hash === '#chapter-4') game.enterChapter('ch4');
     const lp = game.leader.pos; cam.target.copy(lp).add(new THREE.Vector3(0, 1.3, 0));
     playing = true;
     renderer.domElement.focus();
@@ -571,7 +594,7 @@ async function boot() {
   }
   (window as any).__qhdJump = jumpTo;
   // C1 测试用：__qhdChapter('ch2' | 'ch1') 切章；镜头跟到新位置
-  (window as any).__qhdChapter = (id: 'ch1' | 'ch2') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: game.ch2?.stats ?? null }; };
+  (window as any).__qhdChapter = (id: 'ch1' | 'ch2' | 'ch3' | 'ch4') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: (game.ch2 ?? game.ch3 ?? game.ch4)?.stats ?? null }; };
   // 调试：屏幕坐标（0–1）处是哪个网格、哪个材质
   (window as any).__qhdPick = (u: number, v: number) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), camera); const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent)); const h = rc.intersectObjects(scene.children, true).find((x) => (x.object as THREE.Mesh).isMesh && shown(x.object) && x.object.parent?.name !== 'sun_rays'); if (!h) return null; const m = h.object as THREE.Mesh; const mat = ([] as THREE.Material[]).concat(m.material)[0] as THREE.MeshStandardMaterial; return { mesh: m.name, parent: m.parent?.name, mat: mat.name, color: mat.color?.getHexString(), map: !!mat.map, p: h.point.toArray().map((x) => +x.toFixed(2)) }; };
 
@@ -591,12 +614,12 @@ async function boot() {
   });
   // 0310：帧率上限（用户 11-08：笔记本发烫）。高刷屏上不限帧会跑到 120/144 帧，默认限 60；省电 30。localStorage qhd_fpscap
   { const row = document.createElement('div'); row.className = 'row'; row.style.cssText = 'align-items:center;gap:6px;margin-top:8px;font-size:14px';
-    row.innerHTML = '<span style="margin-right:4px">帧率</span>'; $('windRow').after(row);
-    const opts: [number, string][] = [[30, '省电 30'], [60, '60'], [0, '不限']];
+    row.innerHTML = '<span style="margin-right:4px">画面</span>'; $('windRow').after(row);
+    const opts: [number, string][] = [[30, '省电'], [60, '流畅'], [0, '最流畅']];
     const btns = opts.map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px';
       b.onclick = () => { fpsCap = v; try { localStorage.setItem('qhd_fpscap', String(v)); } catch { /* */ } paint(); }; row.appendChild(b); return [v, b] as const; });
     const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); }
-  $('restart').addEventListener('click', () => { game.clearSave(); location.reload(); });
+  { const b = $('restart'), t = b.textContent; let sure = 0; b.addEventListener('click', () => { if (performance.now() < sure) { game.clearSave(); location.reload(); return; } sure = performance.now() + 5000; b.textContent = '进度会清掉，再按一次确定'; setTimeout(() => { b.textContent = t; sure = 0; }, 5000); }); } // 会清掉进度的事先问一句
   $('again').addEventListener('click', () => { game.clearSave(); location.reload(); });
   addEventListener('keydown', (e) => { if (e.code === 'Escape') setPaused(!paused); });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing && !paused && !finished && lockWasOn && !(window as any).__qhdPanel) setPaused(true); /* 第二章实验面板打开时会主动放开鼠标，不算暂停 */ lockWasOn = !!document.pointerLockElement; });
@@ -605,10 +628,9 @@ async function boot() {
 
   game.onDone = () => {
     finished = true; input.releaseLock();
-    $('doneInfo').textContent = chapter1Completion(game.time, game.falls, game.leaves.length);
-    $('done').hidden = false;
-    ui.showHud(false);
+    ui.showHud(false); game.hud1.finish(); // 结算页用界面标准 v1 的面板（level/ch1_hud.ts）
   };
+  game.onNext = () => { finished = false; ui.showHud(true); (window as any).__qhdChapter('ch2'); };
 
   // 调试与自动测试接口
   (window as any).__qhd = { warm: warmStats, warmAll: warmAllStats, game, cam, ph, renderer, scene, composer, warmFront, warmSpot, camera, fill, rim, sun, get playing() { return playing; }, get paused() { return paused; }, fps: 0, frameMs: 0, squad: CHAPTER1_SQUAD, RC: THREE.Raycaster };
@@ -655,7 +677,8 @@ async function boot() {
       if (autoQ && playing && !paused && (playSince ||= now) && now - playSince > 6000) { // 开局 6 秒内（加载、预热的卡顿）不算
         const tg = fpsCap || 60; if (fps < tg * 0.75) { lowN++; highN = 0; } else if (fps > tg * 0.9) { highN++; lowN = 0; } else { lowN = 0; highN = 0; }
         const i = PR_STEPS.indexOf(prNow);
-        if (lowN >= 3 && i < PR_STEPS.length - 1) { prNow = PR_STEPS[i + 1]; renderer.setPixelRatio(prNow); composer.setPixelRatio(prNow); lowN = 0; }
+        if (lowN >= 3 && (window as any).__qhdMsaa && !msOff) { msOff = true; lowN = 0; }
+        else if (lowN >= 3 && i < PR_STEPS.length - 1) { prNow = PR_STEPS[i + 1]; renderer.setPixelRatio(prNow); composer.setPixelRatio(prNow); lowN = 0; }
         else if (highN >= 4 && i > 0) { prNow = PR_STEPS[i - 1]; renderer.setPixelRatio(prNow); composer.setPixelRatio(prNow); highN = 0; }
         (window as any).__qhd.pixelRatio = prNow;
       }
@@ -741,7 +764,7 @@ async function boot() {
       const nearCam = mid.distanceTo(camera.position);
       const block = (closest.distanceTo(mid) < 0.45 && nearCam < 3.6) || nearCam < 1.4; // v61：只在真挡住视线 / 贴着镜头时才藏（以前 0.8 m / 2.4 m 太宽，跟随时反复进出）
       a.setFade(block ? 0.22 : 1, dt);
-      a.label.visible = !block && nearCam >= 3.2;
+      a.label.visible = !block && nearCam >= 3.2 && !a.noTag;
     }
 
     fill.position.copy(camera.position).add(new THREE.Vector3(0, 1.5, 0)); fill.target.position.copy(cam.target);
@@ -777,23 +800,24 @@ async function boot() {
     life?.update(game.leader.pos);
     zones?.update(dt, camera.position.z);
     if (gradePass && sunGlow.value > 0) { // 太阳在屏幕上的位置；太阳在身后或离屏太远就淡掉
-      const sp = camera.position.clone().addScaledVector(SUN.clone().normalize(), 400).project(camera);
-      camera.getWorldDirection(camFwd); const facing = camFwd.dot(SUN.clone().normalize());
+      const so2 = (window as any).__qhd?.sunOff as number[] | undefined, sd2 = (so2 ? new THREE.Vector3().fromArray(so2) : SUN.clone()).normalize(); const sp = camera.position.clone().addScaledVector(sd2, 400).project(camera); // 第二章太阳方向不同，光晕跟着走
+      camera.getWorldDirection(camFwd); const facing = camFwd.dot(sd2);
       const off = Math.max(Math.abs(sp.x), Math.abs(sp.y)) - 1;
       gradePass.uniforms.uSunUV.value.set(THREE.MathUtils.clamp((sp.x + 1) / 2, -0.08, 1.08), THREE.MathUtils.clamp((sp.y + 1) / 2, -0.08, 1.08)); // 离屏时光晕中心贴在画面角上
       gradePass.uniforms.uSunAmt.value = sunGlow.value * (1 - 0.68 * washK) * THREE.MathUtils.smoothstep(facing, 0.1, 0.5) * (1 - THREE.MathUtils.smoothstep(off, 0.6, 1.8));
     }
     for (const f of farL) f.obj.visible = game.leader.pos.z >= f.hideBelow;
     environmentBatchHandle?.update(camera, game.leader.pos.z, sun);
-    if (music) { // 按进度和位置换音乐情绪：入口/岔路/坡 = 森林；桥头到吊桥 = 紧张；苔鹿林 = 空灵；通关 = 明亮
+    if (music) { music.hold(!!(window as any).__qhdOwnMusic); // 章节自带音乐时（第三章）这一首先收声
+      // 按进度和位置换音乐情绪：入口/岔路/坡 = 森林；桥头到吊桥 = 紧张；苔鹿林 = 空灵；通关 = 明亮
       const z = game.leader.pos.z, st = game.stage;
       music.setMood(st >= Stage.Done ? 'done' : z < -66 || st >= Stage.Deer ? 'glade' : (st >= Stage.ThreePoints && z < -40) || (z < -46 && z > -66) ? 'tense' : 'forest');
       music.setDuck(ui.busy()); music.gust(game.wind.phase === 'gust');
     } // 远景只在入口 / 北延伸看
     deerContactShade?.update(dt);
     cinematicFoliage.update(!!game.cinematic, camera.position.distanceTo(cam.target), !game.cinematic && !ov);
-    (window as any).__qhd?.cull?.tick?.();
-    if (!(window as any).__qhdNoRender) { const b = bloomOn(); bloom.enabled = b; if (b || gradePass) composer.render(); else renderer.render(scene, camera); } // __qhdNoRender：自动测试推帧时只跑逻辑不画（云端软件渲染太慢） // v60：低画质只关泛光，保留 Output/调色（以前整个 composer 被跳过，画面偏蓝偏暗）
+    (window as any).__qhd?.cull?.tick?.(); (window as any).__qhdPreRender?.(camera); (window as any).__qhdLite = qParam === 'low' || (PR_STEPS.length > 1 && prNow === PR_STEPS[PR_STEPS.length - 1]); // 第二章按这一帧的镜头挑草木；已经降到最低档时再减草、降阴影
+    if (!(window as any).__qhdNoRender) { const b = bloomOn(); bloom.enabled = b; { const ms = (window as any).__qhdMsaa && !(window as any).__qhdMsaaOff && !msOff && qParam !== 'low' && prNow >= 1 ? (prNow > 1 ? 2 : 4) : 0, rt = composer.readBuffer; if (rt.samples !== ms) { rt.samples = ms; rt.dispose(); } } /* 第二章：草尖、栏杆的锯齿用硬件多重采样抹平；帧数不够时先关它，再降分辨率 */ if (b || gradePass) composer.render(); else renderer.render(scene, camera); } // __qhdNoRender：自动测试推帧时只跑逻辑不画（云端软件渲染太慢） // v60：低画质只关泛光，保留 Output/调色（以前整个 composer 被跳过，画面偏蓝偏暗）
     (window as any).__qhd.frameStats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     (window as any).__qhd.frameMs = performance.now() - t0;
   }

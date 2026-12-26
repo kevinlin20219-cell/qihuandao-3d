@@ -53,7 +53,7 @@ async def main():
         await pg.goto(URL); await pg.wait_for_selector("#start:not([disabled])", timeout=600000)
         await pg.evaluate("localStorage.removeItem('qhd3d_save_v2')")
         await pg.click("#start"); await pg.evaluate("window.__qhdManual=true")
-        for _ in range(600):
+        for _ in range(20):
             if await pg.evaluate("!!(window.__qhd && __qhd.manifest && __qhd.manifest.some(r=>r.id==='wind'||r.id==='legacy_instances'))"): break
             await asyncio.sleep(1)
         await asyncio.sleep(4)
@@ -141,7 +141,7 @@ async def main():
         await mark("C8 支点：先放中再放近")
         await E("__T.key('KeyE')"); await mark("C8 还没听心跳就按 E（应提示）")
         await E("__T.key('Digit5')"); await E("__T.route([[31.2,50],[32.6,56]])"); await E("__T.key('KeyQ')")
-        await E("__T.key('Digit3')"); await E("__T.route([[33,51],[46,50.5],[45.4,56]])"); await E("__T.key('KeyQ')"); await E("__T.key('KeyQ')")
+        await E("__T.key('Digit3')"); await E("__T.route([[33,50.4],[39,50.2],[43.6,50.6]])"); await E("__T.key('KeyQ')"); await E("__T.key('KeyQ')")
         await mark("C8 北北听心跳、派派看夹石")
         await E("__T.key('Digit1')"); await E("__T.route([[46,50.5],[39,50.6]])"); await E("__T.key('KeyE')"); await E("__T.step(3,0.1)"); await E("__T.key('KeyE')")
         await mark("C8 心跳早按一次")

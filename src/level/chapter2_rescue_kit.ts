@@ -54,7 +54,7 @@ export function buildRescueKit(root: THREE.Group, ph: Physics, world: (x: number
 
   // 西岸撑杆：一根斜撑顶在闸门侧板上；东岸拉杆：立杆 + 把手。脚下一个光圈表示站位
   const mk = (pos: THREE.Vector3, isLever: boolean) => {
-    const g = new THREE.Group(); g.position.copy(pos); root.add(g);
+    const g = new THREE.Group(); g.position.copy(pos); g.name = isLever ? 'ch2_lever_gray' : 'ch2_brace_gray'; root.add(g); // 12-19 有美术时 Ch2Posts 按名字藏掉灰盒杆（光圈保留）
     const wood = std(0x7a5a3a);
     if (isLever) {
       const base = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.6), std(0x6b6a60)); geos.push(base.geometry); base.position.set(-0.6, 0.15, 0); g.add(base);
@@ -63,7 +63,7 @@ export function buildRescueKit(root: THREE.Group, ph: Physics, world: (x: number
       const plate = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.6, 1.4), std(0x6b5a44)); geos.push(plate.geometry); plate.position.set(0.9, 0.5, 0); g.add(plate);
       const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.5, 8), wood); geos.push(beam.geometry); beam.position.set(0.35, 0.7, 0); beam.rotation.z = Math.PI / 2 - 0.5; g.add(beam);
     }
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 28), basic(0xffd27a, 0.5)); geos.push(ring.geometry); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 28), basic(0xffd27a, 0.5)); ring.name = 'ch2_post_ring'; geos.push(ring.geometry); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring);
     return { g, ring };
   };
   const brace = mk(BRACE, false), lever = mk(LEVER, true);

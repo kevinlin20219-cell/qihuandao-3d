@@ -3,6 +3,7 @@ import { boardPose } from '../codex/bridge_pose';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Physics } from '../physics';
 import type { CharId } from '../data/characters';
+import { wakeCh1Audio } from './ch1_audio';
 
 // 第一章前半段灰盒布局。坐标单位：米。+Y 向上，前进方向为 -Z。
 // 正式场景由 Codex 在 Blender 中按同样尺寸搭建（见 docs/灰盒布局说明_第一章.md）。
@@ -25,6 +26,9 @@ export const ITEMS: Record<ItemId, { name: string; icon: string; img?: string }>
 /** 地上可以捡的材料：微微发光，visible = 现在能不能看见（比如藤条要等藤蔓拨开） */
 export interface Pickup { id: ItemId; pos: THREE.Vector3; group: THREE.Group; taken: boolean; visible: boolean; item: THREE.Object3D; gray: THREE.Object3D[]; spin: boolean }
 
+/** 桥头木盒（做钩绳）：位置和朝向；正面朝 yaw 方向，人站在正面 1.2 米处 */
+export const BENCH = { x: -4.6, z: -42.2, yaw: 0.85 };
+
 export interface Checkpoint { id: string; pos: THREE.Vector3; yaw: number; }
 
 export interface Level {
@@ -33,7 +37,7 @@ export interface Level {
   boulder: { mesh: THREE.Mesh; body: RAPIER.RigidBody; start: THREE.Vector3; end: THREE.Vector3; radius: number; progress: number; gone: boolean };
   winch: { pos: THREE.Vector3; mesh: THREE.Group; beams: THREE.Mesh[] };
   pads: Pad[];
-  roam?: { opened: boolean; open(ph: Physics): number; releaseBoulder(ph: Physics): number };
+  roam?: { opened: boolean; open(ph: Physics, wide?: boolean): number; releaseBoulder(ph: Physics): number };
   bridge: { planks: THREE.Mesh[]; raised: number; colliders: RAPIER.Collider[]; startZ: number; endZ: number; ropes: THREE.Group; posts: THREE.Mesh[];
     anim?: THREE.Object3D[]; haul?: (r: number, t: number, w: number) => void; ropeVis?: { geo: THREE.BufferGeometry; x0: Float32Array; u: Float32Array; sx: number }[]; sway?: number };
   deadEnds: { pos: THREE.Vector3; radius: number; who: CharId; line: string }[];
@@ -57,6 +61,8 @@ export interface Level {
   /** 入口双锁石门：两块踏石同时有人、喊口令后打开 */
   gate: { left: THREE.Object3D; right: THREE.Object3D; gray: THREE.Object3D[]; padVis: THREE.Object3D[]; text: THREE.Object3D | null; textExtra: THREE.Object3D[]; model: THREE.Object3D | null; collider: RAPIER.Collider | null; pads: Pad[]; open: number; opening: boolean; crack: number; plaque: THREE.Vector3 };
   water: THREE.Mesh;
+  /** 新环境（?ch1env=new，见 ch1_world.ts）：每步推进风和光 */
+  env?: { tick(dt: number): void };
   update(dt: number, t: number): void;
 }
 
@@ -178,9 +184,9 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
     mkPickup('iron_hook', new THREE.Vector3(-24.2, 0, -7.2), true),
     mkPickup('vine_rope', new THREE.Vector3(1.2, 0.073, -16.2), false),
   ];
-  // 0237/0239：制作点改到桥头原有木盒上，去掉通路中间的灰盒树桩；kit_bench 只放盒盖上的工具小件
-  const wbGroup = new THREE.Group(); wbGroup.position.set(-6.5, 1.5, -40); root.add(wbGroup);
-  ph.box({ x: -6.5, y: 1.82, z: -40 }, { x: 0.8, y: 0.64, z: 0.74 });
+  // 用户 12-25：「做钩绳的地方不明显」。木盒原来在 (-6.5, -40)，被桥头那棵大古树挡住；挪到路边 (-4.6, -42.2)，换成挂旗的大木盒（ch1_bench.ts），人站在前面发光的圈里做
+  const wbGroup = new THREE.Group(); wbGroup.position.set(BENCH.x, 1.5, BENCH.z); wbGroup.rotation.y = BENCH.yaw; root.add(wbGroup);
+  ph.box({ x: BENCH.x, y: 1.9, z: BENCH.z }, { x: 1.5, y: 0.8, z: 0.8 }, BENCH.yaw);
   // 绳扣上的钩子：一开始是断的（只剩半截），装上钩绳后显示完整的钩子
   const clipHook = new THREE.Group(); clipHook.position.set(2.6, 1.5, -49.5); root.add(clipHook);
   { const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.6, 0.22), M.woodDark); post.position.y = 1.3; post.castShadow = true; clipHook.add(post);
@@ -346,7 +352,7 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
 
   // ---------- 对岸（y = 1.5） ----------
   ground(root, ph, -10, 10, -92, -72, 1.5);
-  wall(ph, -10, -10, -92, -72, 1.5); wall(ph, 10, 10, -92, -72, 1.5); wall(ph, -10, 10, -92, -92, 1.5);
+  const farWalls = [wall(ph, -10, -10, -92, -72, 1.5), wall(ph, 10, 10, -92, -72, 1.5)]; wall(ph, -10, 10, -92, -92, 1.5);
   // 守护兽苔鹿（灰盒剪影，下一段）
   // 面朝 +Z（朝向走过来的孩子们）。头颈是一个可转动的组，轴心在颈根。
   const deer = new THREE.Group(); deer.position.set(0, 1.5, -86); root.add(deer);
@@ -364,6 +370,7 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
   deer.traverse((o) => { if ((o as THREE.Mesh).isMesh && o !== aura) (o as THREE.Mesh).castShadow = true; });
   // 苔鹿挡住出口：两侧的墙 + 鹿身碰撞
   wall(ph, -10, -2.2, -88.5, -88.5, 1.5); wall(ph, 2.2, 10, -88.5, -88.5, 1.5);
+  for (const x of [-2.2, 2.2]) wall(ph, x, x, -88.5, -87.5, 1.5); // 鹿身后面原来有 0.9 米的缝，能从它背后绕过去
   const deerCollider = ph.box({ x: 0, y: 3.0, z: -86 }, { x: 4.4, y: 3, z: 3.2 });
   // 两处苔花：有人站上去，苔鹿会转头去闻，低下头
   const lures: Pad[] = [new THREE.Vector3(-4.2, 1.5, -81.5), new THREE.Vector3(4.2, 1.5, -81.5)].map((pos, i) => {
@@ -454,15 +461,27 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
     winch: { pos: new THREE.Vector3(0, 1.5, -30), mesh: winch, beams },
     mechVis: { winch: [winchProp], counterweight: [cwProp, lever], ropeclip: [clip] },
     pads,
-    pickups, workbench: { pos: new THREE.Vector3(-6.5, 1.5, -40), group: wbGroup, gray: [...wbGroup.children] }, ropeclipFix: { hook: clipHook, fixed: false, broken: clipHook.getObjectByName('broken')!, fixedVis: clipHook.getObjectByName('fixed')!, gray: [...clipHook.children] },
+    pickups, workbench: { pos: new THREE.Vector3(BENCH.x + Math.sin(BENCH.yaw) * 1.2, 1.5, BENCH.z + Math.cos(BENCH.yaw) * 1.2), group: wbGroup, gray: [...wbGroup.children] }, ropeclipFix: { hook: clipHook, fixed: false, broken: clipHook.getObjectByName('broken')!, fixedVis: clipHook.getObjectByName('fixed')!, gray: [...clipHook.children] },
     gate: { left: gateL, right: gateR, gray: gateGray, padVis: [], text: null, textExtra: [], model: null, collider: gateCollider, pads: gatePads, open: 0, opening: false, crack: 0, plaque: new THREE.Vector3(0, 0, 15.6) },
     bridge: { planks, raised: 0, colliders: [], startZ, endZ, ropes, posts: bridgePosts },
     roam: {
       opened: false,
       /** 地表碰撞铺好后调用：拆小路墙，补上更外圈的边界（石门一线、藤墙一线、峡谷边向两侧延长，外框） */
-      open(ph: Physics) {
+      open(ph: Physics, wide = false) {
         if (this.opened) return 0; this.opened = true;
         const n = roamWalls.open.length; roamWalls.open.forEach((c) => ph.remove(c)); roamWalls.open = [];
+        if (wide) { // 用户 12-25：「活动范围可以适当扩大一些」。新环境自己带这一圈的地面和树石碰撞（tools/envart/ch1/colpack.py 的 WIDE，两边要一致）
+          roamWalls.boulder.forEach((c) => ph.remove(c)); roamWalls.boulder = [];
+          tagged('boulder', () => { wall(ph, -8, -2.2, -28.6, -28.6, 0); wall(ph, 2.2, 8, -28.6, -28.6, 0); });              // 巨石没推走之前：坡道两侧 ±8 都能走，到巨石这一线为止
+          wall(ph, -15, -15, 15, 36, 0); wall(ph, 15, 15, 15, 36, 0); wall(ph, -15, 15, 36, 36, 0);                        // 入口 ±15，尽头 36
+          wall(ph, -27, -15, 15, 15, 0); wall(ph, 15, 25, 15, 15, 0); wall(ph, -27, -15, -15, -15, 0); wall(ph, 15, 25, -15, -15, 0); // 石门、藤墙两线：不能从旁边绕过去
+          wall(ph, -27, -27, -15, 15, 0); wall(ph, 25, 25, -15, 15, 0);                                                     // 林间空地：西到悬崖边 27，东到荆棘 25
+          wall(ph, -8, -8, -38, -15, 0); wall(ph, 8, 8, -38, -15, 0);                                                       // 坡道 ±8（两边是土坎）
+          for (const s of [-1, 1]) { wall(ph, s * 8, s * 18, -33, -33, 1.5); wall(ph, s * 18, s * 18, -50.15, -33, 1.5); wall(ph, s * 10, s * 18, -50.15, -50.15, 1.5); } // 桥头 ±18，往坡上多 5 米
+          farWalls.forEach((c) => ph.remove(c)); for (const s of [-1, 1]) { wall(ph, s * 15, s * 15, -92, -71.85, 1.5); wall(ph, s * 10, s * 15, -71.85, -71.85, 1.5); wall(ph, s * 10, s * 15, -88.5, -88.5, 1.5); } // 鹿林 ±15
+          for (const y of [1.5, 5.4]) { wall(ph, -12, -12, -78.6, -71.8, y); wall(ph, -12, -10.4, -78.6, -78.6, y); wall(ph, -10.4, -10.4, -92, -78.6, y); } // 鹿林西边那条沟走进去出不来，挡在土坡顶上（用户 12-26 19:45 卡住过；前三章精修窗口查出原因）
+          return n;
+        }
         // 用户（11-06 晚）：放太大了，远景到近处不好看 → 只在原来的路两侧适当放宽
         wall(ph, -10, -10, 15, 32, 0); wall(ph, 10, 10, 15, 32, 0); wall(ph, -10, 10, 32, 32, 0);            // 入口：±3.2 → ±10，尽头 30.2 → 32
         wall(ph, -21, -15, 15, 15, 0); wall(ph, 15, 21, 15, 15, 0);                                          // 石门一线补到 ±21
@@ -493,6 +512,8 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
     deerState: { group: deer, low: 0, lureT: 0, cool: 0, side: 0, freed: false, leave: 0, calmPad },
     water,
     update(dt: number, t: number) {
+      wakeCh1Audio(); // 背景音乐、风声、鸟叫：在第一章里就开着，离开时自己收掉
+      this.env?.tick(dt);
       // 吊桥：raised 0 = 垂在对岸崖壁，1 = 铺平
       const r = this.bridge.raised, B = this.bridge;
       // 0147 新吊桥：驱动模型里的 28 个 ANIM_plank 组（轴心 = 铺平时板心）；垂下挂点 z 用 endZ+0.6（旧灰盒是 endZ−0.6）
@@ -535,6 +556,9 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
       });
     },
   };
+  // 第一章环境：用户 12-25 定为只用新版（ch1_world.ts）。?ch1env=old 只留给调试对比；网址自己带 env_manifest 的测试（灰盒、单独看道具）照旧，不装新环境
+  { const W = window as any, q = new URLSearchParams(location.search), v = q.get('ch1env') ?? (q.has('env_manifest') ? 'old' : 'new');
+    if (v !== 'old' && W.__DEFAULT_MODELS?.env_manifest) { W.__DEFAULT_MODELS.env_manifest = 'models/ch1_env/props.json'; W.__qhdEnvWait = import('./ch1_world').then((m) => m.mountCh1World(scene, root, level, ph)); } }
   return level;
 }
 
