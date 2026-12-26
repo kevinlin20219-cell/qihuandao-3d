@@ -27,16 +27,22 @@ def spray(sn,kind):
   b=Bough(); ax=curve(V(.012,0,0),V(1,0,0),.885,V(0,.012,0),.05,24); b.stem(ax,.0125,.004); b.needles(ax[2:],420,.046,.0072,.30,1.); at=lambda t:ax[min(int(t*23),22)]+(ax[min(int(t*23)+1,23)]-ax[min(int(t*23),22)])*(t*23-min(int(t*23),22)); K=13; TW=[]
   for i in range(K):
     for sd in(-1,1):
-      t=.045+(i+.5*(sd>0)+R.uniform(-.16,.16))*.90/K; w=np.sin(np.pi*np.clip(t*.80+.17,0,1))**.75; L=(.60 if t<.80 else .46)*w*R.uniform(.86,1.10); an=np.radians(R.normal(60-17*t,4)); d=V(np.cos(an),sd*np.sin(an),0.); P=curve(at(t),d,L,V(.16,-sd*.05,0)*R.uniform(.6,1.4),R.uniform(.08,.26),14); TW.append((P,L,t)); b.stem(P,.0062,.0024); b.needles(P,520,.043,.0070,.22+.30*t,.95)
+      t=.045+(i+.5*(sd>0)+R.uniform(-.16,.16))*.90/K; w=np.sin(np.pi*np.clip(t*.80+.17,0,1))**.75; L=(.60 if t<.80 else .46)*w*R.uniform(.86,1.10); an=np.radians(R.normal(60-17*t,4)); d=V(np.cos(an),sd*np.sin(an),0.); L=min(L,max(.10,(.955-.10*R.random()-at(t)[0])/(np.cos(an)+.13)),(.455-.05*R.random())/np.sin(an)); P=curve(at(t),d,L,V(.13,-sd*.05,0)*R.uniform(.6,1.2),R.uniform(.08,.26),14); TW.append((P,L,t)); b.stem(P,.0062,.0024); b.needles(P,520,.043,.0070,.22+.30*t,.95)
       for j in range(int(L/.055)):         # 小枝上再分的短枝
         u=.16+j*.055/L*R.uniform(.9,1.1)
         if u>.86: break
         q=P[int(u*13)]; s2=1 if j%2 else -1; e=nz(P[min(int(u*13)+1,13)]-q); a2=np.radians(R.normal(46,6))*s2; d2=V(e[0]*np.cos(a2)-e[1]*np.sin(a2),e[0]*np.sin(a2)+e[1]*np.cos(a2),e[2]-.05); l2=.135*(1-.55*u)*R.uniform(.75,1.25); P2=curve(q,d2,l2,e*.25,.2,7); b.needles(P2,560,.038,.0066,.40,1.); b.stem(P2,.0032,.0018)
-  f=noise3(31+kind,3); H=[]                  # 雪：沿着枝薄薄压一层，时断时续；枝根和枝叉上厚，枝头露出针叶
-  for P,L,t in [(ax,1.,.5)]+TW:
-    m=int(L/.0062); u=np.sort(R.random(m)); i=np.minimum((u*(len(P)-1)).astype(int),len(P)-2); q=P[i]+(P[i+1]-P[i])*(u*(len(P)-1)-i)[:,None]+R.normal(size=(m,3))*V(.007,.007,.002); g=.55*f(q*V(6.5,6.5,0)+kind)+f(q*V(19,19,0)+9)
-    H+=[(float(a_)-.55*u_**1.6+(.30 if L==1. else 0),q_,(.0072+.0052*R.random())*(1.35-.65*u_)*(1.5 if L==1. else 1)) for a_,u_,q_ in zip(g,u,q)]
-  th=np.quantile([h[0] for h in H],(.80,.46)[sn]); [b.blob(p+V(0,0,.014+r*.3),r*(1+.42*sn)*(1+.7*min(1.,(h-th)*1.6))) for h,p,r in H if h>th]
+  # 雪：顺着每根小枝压一条，枝根宽、枝头窄，两条之间露出针叶；sn=0 只有三成小枝有雪，sn=1 大半都有
+  f=noise3(31+kind,3)
+  for P,L,t in [(ax,.93,.5)]+TW:
+    main=P is ax; 
+    if not main and R.random()>(.34,.86)[sn]: continue
+    u0=.10+.22*R.random() if not main else .06; u1=(R.uniform(.42,.68),R.uniform(.62,.90))[sn] if not main else (.62,.84)[sn]; m=max(4,int(L*(u1-u0)/.0085)); wv=R.uniform(.8,1.25)*(1.25 if main else 1)
+    for u in np.linspace(u0,u1,m):
+      q=(u-u0)/(u1-u0); i=min(int(u*(len(P)-1)),len(P)-2); p=P[i]+(P[i+1]-P[i])*(u*(len(P)-1)-i); g=float(f(p[None]*V(17,17,0)+t*31)[0])
+      if g<(-.12,-.34)[sn] and .12<q<.95: continue
+      r=(.0125,.0165)[sn]*wv*(np.sin(np.pi*np.clip(.16+.80*q,0,1))**.55)*(1+.55*g); b.blob(p+V(*(R.normal(size=2)*.0035),.012+r*.35),r)
+      if R.random()<(.10,.26)[sn]: b.blob(p+V(*(R.normal(size=2)*.020),.010),r*.62)
   return b
 def curtain():
   """垂下来的小枝：主枝横着，小枝一根根往下挂，长短不一，像梳子"""

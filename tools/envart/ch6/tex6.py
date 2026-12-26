@@ -24,9 +24,18 @@ def layer(h,col,rough,k,cav=None):
 one=np.ones((N,N,3)); g3=lambda v:np.repeat(v[...,None],3,2)
 # 0 雪：细颗粒 + 很淡的风纹
 h=spec(3,14,1.2,1,2.6,1)*1.5+spec(20,90,1.0,seed=2)*.55+spec(90,250,.4,seed=3)*.42; c=1+.014*spec(2,20,1.3,seed=4)+.022*spec(80,255,.2,seed=5); layer(h,g3(c)*[.995,1,1.006],.72+.05*spec(8,60,1,seed=6),.42)
-# 1 岩石：一层层的岩板 + 裂缝
-D,I=worley(20,11,2,2.6); D2,_=worley(90,12,2,2.0); r=np.random.default_rng(3).random(200); e=ss(0,18,D[1]-D[0]+spec(20,120,1,seed=18)*1.6); e2=ss(0,7,D2[1]-D2[0]+spec(30,200,1,seed=19)*1.0); h=e*7*(.6+.8*r[I%200])+e2*1.6+spec(3,40,1.4,1,.32,13)*4.2+spec(40,250,.9,seed=14)*1.1
-t=(r[I%200]-.5); c=1+.12*t+.10*spec(3,40,1.3,1,.3,15)+.045*spec(60,250,.5,seed=16); c*=.88+.12*e; c*=.95+.05*e2; layer(h,np.dstack([c*(1+.035*t),c,c*(1-.03*t)]),.86+.05*spec(10,90,1,seed=17),.55)
+# 1 岩石：像凿出来的——每一块是一个斜面，块和块之间是硬棱或裂缝；颜色照手绘的办法，棱角提亮、裂缝压暗、每块深浅不一
+def facets(n,seed,tilt,step,stretch=1.,wob=6.):
+  """每个格子一个斜面。返回高度、格子号、到边的距离"""
+  r=np.random.default_rng(seed); P=r.random((n,2))*N; T=r.normal(size=(n,2))*tilt; H=r.random(n)*step; Y,X=np.mgrid[0:N,0:N].astype(np.float32); wx=spec(2,14,1.3,seed=seed+1)*wob; wy=spec(2,14,1.3,seed=seed+2)*wob; X=X+wx; Y=Y+wy; b=np.full((N,N),1e9); c=b.copy(); I=np.zeros((N,N),int); h=np.zeros((N,N))
+  for i,(px,py) in enumerate(P):
+    dx=(X-px+N/2)%N-N/2; dy=(Y-py+N/2)%N-N/2; d=np.hypot(dx,dy*stretch); m=d<b; c=np.where(m,b,np.minimum(c,d)); b=np.where(m,d,b); I=np.where(m,i,I); h=np.where(m,H[i]+dx*T[i,0]+dy*T[i,1],h)
+  return h,I,c-b
+wblur=lambda v,s_:cv2.GaussianBlur(np.tile(v,(3,3)).astype(np.float32),(0,0),s_)[N:2*N,N:2*N]
+h1,I1,e1=facets(15,11,.17,13.,.70,3.2); h2,I2,e2=facets(58,12,.24,4.6,.80,2.); h3,_,e3=facets(210,13,.20,1.4,.85,1.)
+cr=ss(5.,0,e1)*ss(-.3,.7,spec(2,9,1.2,seed=20)); cr2=ss(2.6,0,e2)*ss(.1,1.1,spec(3,14,1.1,seed=21)); h=h1+h2*.9+h3*.75-cr*2.6-cr2*1.1; h=wblur(h,.9)+spec(24,200,1.0,seed=14)*.38+spec(4,60,1.2,1,.4,seed=22)*.7
+cv=np.clip((h-wblur(h,3.5))/2.6,-1.6,1.6); cv2b=np.clip((h-wblur(h,14.))/6.,-1.4,1.4); r=np.random.default_rng(3).random(400); c=1+.13*(r[I1]-.5)+.11*(r[I2+100]-.5)+.13*np.maximum(cv,0)+.15*np.minimum(cv,0)+.10*cv2b-.10*cr-.06*cr2+.035*spec(3,40,1.3,seed=15)+.02*spec(60,250,.4,seed=16); t=r[I1+50]-.5
+layer(h,np.dstack([c*(1+.03*t),c,c*(1-.028*t)]),.84+.05*spec(10,90,1,seed=17),.42,np.clip(.72+.22*np.minimum(cv,.6)+.16*np.minimum(cv2b,.5)-.20*cr-.12*cr2,0,1))
 # 2 木纹：沿 u 走
 w=spec(2,9,1.4,1,.12,21); y=np.mgrid[0:N,0:N][0]/N; g=np.sin((y*22+w*.55+spec(1,4,1.5,1,.2,22)*.6)*2*np.pi); fib=spec(20,255,.7,1,.03,23); h=g*1.1+fib*1.25+spec(1,5,1.2,1,.3,24)*.8; kn=np.zeros((N,N))
 for px,py in((120,150),(390,360)):

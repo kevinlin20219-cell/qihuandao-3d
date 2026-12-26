@@ -17,7 +17,7 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.115,irr=0.):
     for i in range(nt):
       t=(i/(nt-1))**.93; y=H*(LO+.80*t)+r.normal()*.006*H; R_=Rc(t)*(1.12 if lod==2 else 1.2); off=i*2.4; rows=np.array(((.02,.16),(.55,.10),(1.,-.30))) if lod==2 else np.array(((.02,.18),(1.,-.26)))
       for j in range(ns if t<.93 else 4):
-        n_=ns if t<.93 else 4; a=off+(j+r.normal()*.13)*2*np.pi/n_; jj=r.uniform(.74,1.20)*side(a); yj=r.normal()*.012*H; hw=np.pi/n_*1.38; g=[]; U=[]
+        n_=ns if t<.93 else 4; a=off+(j+r.normal()*.13)*2*np.pi/n_; jj=r.uniform(.68,1.24)*side(a); yj=r.normal()*.021*H; hw=np.pi/n_*1.38; g=[]; U=[]
         for q,h in rows: wd=max(q,.10)*R_*jj*hw; dv=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); g.append([dv*q*R_*jj+sd*s_*wd+up*(y+yj+(h-(.05*q if s_ else 0))*R_*jj) for s_ in(-1,1)]); U.append([(q*.98+.01,v) for v in(.06,.94)])
         g=np.array(g); n=nz(V(np.sin(a),0,np.cos(a))*.62+up*.75); grid(m,g,np.ones(3)*r.uniform(.90,1.12),15,np.array(U).reshape(-1,2),0,N=np.broadcast_to(n,(g.shape[0]*2,3)),flip=True)
         if lod==2 and t<.8 and j%2==0:
@@ -28,7 +28,7 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.115,irr=0.):
   for i in range(nw):
     t=(i/(nw-1))**.92*1.05; nb=5 if t<.80 else 4; off=i*2.39996*.8+r.normal()*.2
     for j in range(nb):
-      n0+=1; a=off+(j+r.normal()*.10)*2*np.pi/nb; tt=np.clip(t+r.normal()*.026,0,1.05); y0=H*(LO+(.92-LO)*tt)+r.normal()*.012*H; L=(Rc(tt)+.012*H*(tt>.9))*r.uniform(.74,1.20)*side(a)*(1.04 if lod else 1); dv=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); e0=-.02+.62*tt**1.3+r.normal()*.05; sag=(.52*max(0,1-tt)**.8+.10)*r.uniform(.8,1.2)*sagk; tip=.17*(1-.5*tt); bend=r.normal()*.10; W=L*r.uniform(.86,1.0)*(1.12 if lod else 1); tw=r.normal()*.10
+      n0+=1; a=off+(j+r.normal()*.10)*2*np.pi/nb; tt=np.clip(t+r.normal()*.032,0,1.05); y0=H*(LO+(.92-LO)*tt)+r.normal()*.016*H; L=(Rc(tt)+.012*H*(tt>.9))*r.uniform(.70,1.24)*side(a)*(1.04 if lod else 1); dv=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); e0=-.02+.62*tt**1.3+r.normal()*.05; sag=(.52*max(0,1-tt)**.8+.10)*r.uniform(.8,1.2)*sagk; tip=.17*(1-.5*tt); bend=r.normal()*.10; W=L*r.uniform(.86,1.0)*(1.12 if lod else 1); tw=r.normal()*.10
       X=lambda u,v,h=0.:V(0,y0,0)+dv*(np.asarray(u)*L)[...,None]+sd*(np.asarray(v)*W/2+bend*L*np.asarray(u)**2)[...,None]+up*(L*(e0*np.asarray(u)-sag*np.asarray(u)**1.7+tip*np.asarray(u)**4)-W*.17*np.abs(v)**1.6*(.4+.6*np.asarray(u))+tw*np.asarray(v)*W/2+h)[...,None]
       soft=lambda n,q,s_:nz(n*.45+(dv*q+sd*s_*.45)*.55+up*.42); c0=np.array([1.,1.,1.])*(1+r.normal()*.09)*np.array([1+r.normal()*.05,1,1+r.normal()*.04])
       def card(o,d,s_,l,wd,nu,nv,lay,tint,lift=0.,droop=.12,roof=.16):
@@ -44,10 +44,10 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.115,irr=0.):
         if tt>.66 or (lod and tt>.45 and j%2): continue
         hC=L*(.40-.16*tt)*kk*r.uniform(.8,1.2); uu=np.linspace(.10,.93 if not vv else .74,(5,3)[lod]); sway=r.normal(size=len(uu))*.03*L; q=X(uu,np.full(len(uu),vv)); g=np.stack([q+up*.015*L,q-up*hC*(.55+.45*np.sin(np.pi*np.clip(uu*.9+.12,0,1)))[:,None]+(dv*.10+sd*(vv*.25))*hC+sd*sway[:,None]]); u0=r.random(); UU=np.stack([np.stack([u0+uu*L*.83/hC,np.full(len(uu),vy)],-1) for vy in(.045,.985)]).reshape(-1,2); nn=nz(sd*(np.sign(vv) if vv else (1 if j%2 else -1))*.5+dv*.55+up*.25); grid(m,g,c0*.92,14,UU,0,N=np.broadcast_to(nn,(len(uu)*2,3)),flip=True)
       # 雪：一团团压在枝上，边上一瓣一瓣的，枝头露出来
-      if lod==0 and r.random()<(.42 if tt<.9 else .3):
+      if lod==0 and r.random()<(.20 if tt<.9 else .3):
         a0,a1=((r.uniform(.02,.22),r.uniform(.55,.88)),(r.uniform(.08,.30),r.uniform(.52,.74)))[lod]; ns,nc=((11,8),(6,5))[lod]; uu=a0+(a1-a0)*np.linspace(0,1,ns); ph=r.uniform(0,6.28,4); T=(.105*L+.036)*r.uniform(.7,1.35); G=[]
         for z_,uq in enumerate(uu):
-          s=z_/(ns-1); en=np.sin(np.pi*np.clip(s*.93+.05,0,1))**.45; hw=(.34,.44)[lod]*np.sin(np.pi*(uq*.80+.16))**.8*en; lb=1+.30*np.sin(uq*21+ph[0])+.16*np.sin(uq*43+ph[1]); rb=1+.30*np.sin(uq*19+ph[2])+.16*np.sin(uq*39+ph[3]); vv=np.linspace(-1,1,nc); vv=np.sign(vv)*np.abs(vv)**.8; lat=np.where(vv<0,vv*hw*lb,vv*hw*rb); hh=T*en*(1-np.abs(vv)**2.2)**.7*(1+.42*np.sin(uq*15+ph[1]+vv*2.4)+.18*np.sin(uq*31+ph[3]-vv*3)); hh=np.where(np.abs(vv)>.999,-.022*L-.006,hh+.004); G.append(X(np.full(nc,uq),lat,hh))
+          s=z_/(ns-1); en=np.sin(np.pi*np.clip(s*.93+.05,0,1))**.45; hw=(.21,.44)[lod]*np.sin(np.pi*(uq*.80+.16))**.8*en; lb=1+.30*np.sin(uq*21+ph[0])+.16*np.sin(uq*43+ph[1]); rb=1+.30*np.sin(uq*19+ph[2])+.16*np.sin(uq*39+ph[3]); vv=np.linspace(-1,1,nc); vv=np.sign(vv)*np.abs(vv)**.8; lat=np.where(vv<0,vv*hw*lb,vv*hw*rb); hh=T*en*(1-np.abs(vv)**2.2)**.7*(1+.42*np.sin(uq*15+ph[1]+vv*2.4)+.18*np.sin(uq*31+ph[3]-vv*3)); hh=np.where(np.abs(vv)>.999,-.022*L-.006,hh+.004); G.append(X(np.full(nc,uq),lat,hh))
         G=np.array(G); G[0]=G[0]*.3+G[0].mean(0)*.7-up*.01; G[-1]=G[-1]*.35+G[-1].mean(0)*.65-up*.012; grid(m,G,(1,1,1),SNOW,None,0,flip=True)
   # 树尖：一根嫩枝立着，三片小枝围着，顶一小团雪
   lean=V(r.normal()*.02,0,r.normal()*.02)*H

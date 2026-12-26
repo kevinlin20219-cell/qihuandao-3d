@@ -179,21 +179,38 @@ def cairnwall(m,z,r):
 def flagpole():
   """石墙上的旗杆（原点在墙顶；旗子另外装）"""
   m=Mesh(); tube(m,[(0,-.05,0),(0,1.12,0)],.036,hexc(DARK),WOOD,8,.2); lathe(m,[(.003,-.05),(.055,0),(.003,.05)],hexc(GOLD),IRON,9,(0,1.15,0)); [tube(m,[(0,y-.02,0),(0,y+.02,0)],.05,hexc(0x59646c),IRON,8) for y in(.70,1.02)]; return m
+def column(seed):
+  """一根凿出来的石柱：六七个竖着的面，顶上一两个斜切面，棱是硬的；半高 1"""
+  import bpy,bmesh; r=np.random.default_rng(seed); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=5,radius=1.); D=nz(np.array([v.co[:] for v in bm.verts])*V(1,1.6,1)); F=np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free(); n=r.integers(6,8); a=np.arange(n)*2*np.pi/n+r.uniform(-.28,.28,n)+r.uniform(0,6.28)
+  pl=[(nz(V(np.sin(b),r.normal()*.10+.05,np.cos(b))),r.uniform(.70,.98)) for b in a]+[(nz(V(r.normal()*.28,1,r.normal()*.28)),r.uniform(.86,1.0)),(V(0,-1,0),1.)]+[(nz(V(np.sin(b),r.uniform(.55,1.1),np.cos(b))),r.uniform(.86,1.02)) for b in r.uniform(0,6.28,3)]+[(nz(V(np.sin(b),r.uniform(-.3,.4),np.cos(b))),r.uniform(.80,.95)) for b in r.uniform(0,6.28,3)]
+  d=np.full(len(D),9.)
+  for q,k in pl: c=D@q; d=np.minimum(d,np.where(c>.02,k/np.maximum(c,.02),9))
+  P=D*d[:,None]; f=noise3(seed+7,4); g=noise3(seed+17,3); y=P[:,1]*3.1+g(P*1.2)*.6; P=P*(1+.030*f(P*3.)+.030*g(P*1.3))[:,None]; P[:,[0,2]]*=(1-.05*ss(.18,.0,np.abs((y%1)-.5)))[:,None]; o=bl_from(P,F); mod(o,'DECIMATE',ratio=min(1,230/len(F))); o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool)); sm=bl_eval(o); mod(o,'EDGE_SPLIT',split_angle=math.radians(34)); q=bl_eval(o); bpy.data.objects.remove(o); return q,sm
 def cliffs(m):
   """云桥下面的谷壁：沿谷口走一圈，一根根岩柱、一道道台阶，台阶上积雪"""
   import cv2; from scipy.ndimage import gaussian_filter1d
   from props_b import _T; go=(_T['go']>.22).astype(np.uint8); go[:,int((52-_X0)/_ST):]=0; cs,_=cv2.findContours(go,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); c=max(cs,key=len)[:,0].astype(float); c=gaussian_filter1d(c,3,axis=0,mode='wrap'); p=np.stack([c[:,0]*_ST+_X0,c[:,1]*_ST+_Z0],1); keep=p[:,0]<51; i=int(np.argmin(np.where(keep,0,1)*1.+0)); k0=np.nonzero(~keep)[0]; p=np.roll(p,-k0[-1]-1,0) if len(k0) and k0[-1]!=len(p)-1 else p; p=p[p[:,0]<51]
   l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]); n=int(l[-1]/.62); t=np.linspace(0,l[-1],n); p=np.stack([np.interp(t,l,p[:,0]),np.interp(t,l,p[:,1])],1); d=np.gradient(p,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); nn=np.stack([d[:,1],-d[:,0]],1); q=p+nn*2.; inside=np.array([_T['go'][int(np.clip((z-_Z0)/_ST,0,_H.shape[0]-1)),int(np.clip((x-_X0)/_ST,0,_H.shape[1]-1))] for x,z in q]).mean()>.4; nn=nn if inside else -nn
-  r=rg(93); nv=25; dep=np.concatenate([[0,0,.25],np.linspace(.7,15.5,nv-3)]); off=np.concatenate([[-3.6,.75,1.05],1.15+2.5*np.linspace(0,1,nv-3)**.6]); S_,D_=np.meshgrid(t,dep,indexing='ij')
-  # 两层“碎块”噪声：每块岩柱自己突出多少、往哪边斜
-  def cells(sx,sy,seed):
-    g=np.random.default_rng(seed); u,v=S_/sx,D_/sy; iu,iv=np.floor(u),np.floor(v); best=np.full(S_.shape,9.); out=np.zeros(S_.shape); J=g.random((512,64,2)); H_=g.random((512,64)); T_=g.normal(size=(512,64,2))
-    for a in(-1,0,1):
-      for b in(-1,0,1): cu,cv_=(iu+a),(iv+b); I=(cu.astype(int)%512,cv_.astype(int)%64); px,py=cu+.15+.7*J[I][...,0],cv_+.15+.7*J[I][...,1]; e=(u-px)**2+(v-py)**2; w=e<best; val=H_[I]+T_[I][...,0]*(u-px)*.42+T_[I][...,1]*(v-py)*.30; out=np.where(w,val,out); best=np.where(w,e,best)
-    return out
-  disp=cells(1.9,4.6,1)*1.25+cells(.95,1.7,2)*.42; disp=gaussian_filter1d(disp,.45,axis=0)*np.concatenate([[0,.35,.75],np.ones(nv-3)]); ledge=((D_+cells(6,3,3)*1.2)%3.1); disp+=.55*ss(1.1,.0,ledge)*(D_>1.); o=off+disp
-  top=np.array([gy(x-nx*1.1,z-nz_*1.1) for (x,z),(nx,nz_) in zip(p,nn)]); top=gaussian_filter1d(top,1.2); P=np.stack([p[:,0:1]+nn[:,0:1]*o,top[:,None]-D_+np.array([.05,.04,-.16]+[0]*(nv-3)),p[:,1:2]+nn[:,1:2]*o],-1); P[:,0,1]=gaussian_filter1d(np.maximum(np.array([gy(x,z) for x,z in P[:,0][:,[0,2]]]),top-1.2),1.5)+.12; mid=(np.abs(P[...,0])<3.3); P[...,1]=np.where(mid,np.minimum(P[...,1],Y2-.22),P[...,1]); f=noise3(94,4); c=hexc(0x76818b)*(1+.12*f(P*.5)+.10*(cells(1.9,4.6,1)-.5))[...,None]
-  fl=np.cross(P[1,5]-P[0,5],P[0,6]-P[0,5])@np.array([nn[0,0],0,nn[0,1]])<0; grid(m,P,c,ROCK,np.stack([S_,D_],-1).reshape(-1,2)/SCALE[ROCK],.85,flip=bool(fl)); return m
+  r=rg(93); nv=25; dep=np.concatenate([[0,0,.25],np.linspace(.7,15.5,nv-3)]); base=lambda d:1.15+2.5*(np.clip(d-.7,0,None)/14.8)**.6; off=np.concatenate([[-3.6,.75,1.05],base(dep[3:])]); S_,D_=np.meshgrid(t,dep,indexing='ij'); f=noise3(94,4)
+  top=np.array([gy(x-nx*1.1,z-nz_*1.1) for (x,z),(nx,nz_) in zip(p,nn)]); top=gaussian_filter1d(top,1.2); wob=.55*f(np.stack([S_*.16,D_*.12,S_*0],-1))*np.concatenate([[0,.3,.7],np.ones(nv-3)]); o=off-.35*(D_>.5)+wob
+  P=np.stack([p[:,0:1]+nn[:,0:1]*o,top[:,None]-D_+np.array([.05,.04,-.16]+[0]*(nv-3)),p[:,1:2]+nn[:,1:2]*o],-1); P[:,0,1]=gaussian_filter1d(np.maximum(np.array([gy(x,z) for x,z in P[:,0][:,[0,2]]]),top-1.2),1.5)+.12; P[...,1]-=13*ss(45,51,P[...,0]); mid=(np.abs(P[...,0])<3.3); P[...,1]=np.where(mid,np.minimum(P[...,1],Y2-.22),P[...,1]); c=hexc(0x707b86)*(1+.12*f(P*.5))[...,None]
+  fl=np.cross(P[1,5]-P[0,5],P[0,6]-P[0,5])@np.array([nn[0,0],0,nn[0,1]])<0; grid(m,P,c,ROCK,np.stack([S_,D_],-1).reshape(-1,2)/SCALE[ROCK],.85,flip=bool(fl)); m.wall=(p,nn,top,base)
+  # 贴在谷壁上的大石柱：一块块凿出来的，上大下小地叠，顶上各有一撮雪
+  G=[column(300+k) for k in range(7)]; row=((2.3,2.0),(5.6,2.1),(9.4,2.3))
+  for k,(d0,step) in enumerate(row):
+    s=r.uniform(0,step)
+    while s<l[-1]:
+      i=min(int(s/l[-1]*(n-1)),n-1); w=r.uniform(.95,1.75); h=r.uniform(1.9,3.3)*(1. if k else .85); d1=d0+r.normal()*.8; x,z=p[i]; a=math.atan2(nn[i,0],nn[i,1]); s+=step*r.uniform(.55,.95)*w/1.2; y=top[i]-max(d1,h+.12); out=base(d1)-.55+r.normal()*.38
+      if x>45 or y+h<-12 or (abs(x)<4.3 and y+h*1.2>Y2-1.0): continue
+      q=(w,h,r.uniform(1.0,1.45)); R=rotm(r.normal()*.04-.05,a+r.normal()*.35,r.normal()*.07); T=(x+nn[i,0]*out,y,z+nn[i,1]*out); g,sm=G[r.integers(7)]; add_org(m,g,hexc((0x74808b,0x67727d,0x808b94)[r.integers(3)])*(1+r.normal()*.05),ROCK,.30,R,T,q)
+      if y+h>-7 and r.random()<.85:                                              # 顶面上一整块雪帽，斜着贴住顶面
+        P_=sm[0]*V(*q)@R.T; N_=nz(sm[1]/V(*q))@R.T; e=N_[:,1]>.72; e&=P_[:,1]>P_[:,1].max()*.45
+        if e.sum()>5: c_=P_[e].mean(0); ny=nz(N_[e].mean(0)); ax=nz(np.cross(ny,V(np.sin(a),0,np.cos(a)))); az=np.cross(ax,ny); X_=(P_[e]-c_)@ax; Z_=(P_[e]-c_)@az; pillow(m,max(.5,np.ptp(X_)*.92),max(.5,np.ptp(Z_)*.92),r.uniform(.20,.34),np.stack([ax,ny,az],1),c_+V(*T)+ax*(X_.max()+X_.min())/2+az*(Z_.max()+Z_.min())/2-ny*.05,seed=int(s*7)%97,nu=7,nv=7,lip=.05,droop=.16)
+  # 崖沿的雪檐：厚厚一条，往外探、往下卷，厚薄不匀
+  from scipy.spatial import cKDTree; rd=cKDTree(ROAD[0][:,[0,2]]).query(p)[0]; ins=.18+.82*ss(3.8,6.5,rd); a=.95+.42*f(np.stack([t*.33,t*0,t*0+5],-1))+.22*f(np.stack([t*1.1,t*0,t*0+9],-1)); a=np.clip(a,.45,1.6)*(.35+.65*ss(3.0,5.2,np.abs(p[:,0]))); rch=.92+.5*f(np.stack([t*.5,t*0+3,t*0],-1)); prof=((-3.2,.0,0),(-2.0,.07,0),(-.8,.17,0),(.35,.27,.3),(1.05,.24,.8),(1.50,.06,1.),(1.62,-.20,1.),(1.46,-.42,1.),(1.05,-.52,.8),(.35,-.50,.3)); Q=[]
+  for k,(u,v,e) in enumerate(prof):
+    uu=(u*ins if u<0 else u)+e*(rch-.92); x,z=p[:,0]+nn[:,0]*uu,p[:,1]+nn[:,1]*uu; yg=gaussian_filter1d(np.array([gy(a_,b_) for a_,b_ in zip(x,z)]),1.5) if u<-.5 else top; y=(yg if u>=0 or k==2 else yg)+v*(a if k else 1)-(.05 if k==0 else 0); y=np.where(np.abs(x)<3.3,np.minimum(y,Y2-.20),y); Q.append(np.stack([x,y,z],-1))
+  Q=np.stack(Q,1); Q[...,1]-=13*ss(45,51,Q[...,0]); grid(m,Q,(1,1,1),SNOW,Q[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,flip=bool(fl)); print('谷壁',m.n if hasattr(m,'n') else ''); return m
 # ---------- 大石门 ----------
 def pillar(m,x,z,y,h,r,k=1.):
   """刻花的门柱：底座、柱身一圈圈绳结纹、柱头"""
