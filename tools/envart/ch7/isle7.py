@@ -52,7 +52,8 @@ FL = {10: .34, 16: .36, 17: .38, 18: .25, 19: .46, 20: .62, 21: .27}      # 每�
 def meadow(r, q, seed, kinds=(16, 17, 18, 19, 20, 21, 10), f=.20, mixed=.16, k=1.):
     """野花：每一种自己长一片，边上互相掺一点"""
     if not len(q): return None
-    P = np.stack([q[:, 0], 0 * q[:, 0], q[:, 1]], 1); v = np.stack([noise(P + [0, seed * 3.1 + i * 17.3, 0], f, 2) + mixed * r.random(len(q)) for i in range(len(kinds))], 1); c = np.array(kinds)[v.argmax(1)]; m = tufts(r, np.c_[q, k * np.array([FL[x] for x in c])], (.82, 1.2), c, (1, 1, 1), seed); m.c = f32(m.c * .22 + .52); return m
+    P = np.stack([q[:, 0], 0 * q[:, 0], q[:, 1]], 1); v = np.stack([noise(P + [0, seed * 3.1 + i * 17.3, 0], f, 2) + mixed * r.random(len(q)) for i in range(len(kinds))], 1); c = np.array(kinds)[v.argmax(1)]; m = tufts(r, np.c_[q, k * np.array([FL[x] for x in c])], (.82, 1.2), c, (1, 1, 1), seed, planes=1); m.c = f32(m.c * .22 + .52); m.flag[:] = 10; m.w[:] = 0      # 10 = 一整丛始终转向镜头（见 sit 里的 bill）
+    return m
 def rockR(c, y, R):
     """岩壁在这个方向、这个高低往外伸到哪：露出来的根贴着它走"""
     if not LASTB: return R
@@ -91,7 +92,9 @@ def edgeq(r, paths, R, n):
 def sit(m):
     """草算完光以后放回原来的高低；草根暗一点"""
     if m is None: return m
-    m.p = m.p0; hi = np.clip((m.p[:, 1] - m.p[:, 1].min()) / .12, 0, 1); m.lit = m.lit * np.where(hi[:, None] < .5, f32([[.72, .8, .72, 1]]), f32([[1.12, 1, 1.1, 1]])); return m
+    m.p = m.p0; hi = np.clip((m.p[:, 1] - m.p[:, 1].min()) / .12, 0, 1); m.lit = m.lit * np.where(hi[:, None] < .5, f32([[.72, .8, .72, 1]]), f32([[1.12, 1, 1.1, 1]]))
+    if (m.flag == 10).any(): bill(m, 10); m.w[m.flag == 10] = 0
+    return m
 def bush(r, c, s, cell=6, tint=(1, 1, 1), n=None, dense=1.):
     """灌木：几个球叠起来，叶片朝外"""
     c = np.asarray(c, float); L = []; k = 2 + int(r.integers(3))

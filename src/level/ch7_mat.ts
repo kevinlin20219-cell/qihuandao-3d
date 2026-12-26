@@ -49,7 +49,14 @@ void main() {
 #endif
 #ifdef LEAF
   vec3 bb = vec3(0.); if (aM.w == 9.) { float an = aM.z * .02464, cs = cos(an), sn = sin(an); vec2 k = vec2(aM.y > .5 && aM.y < 2.5 ? 1. : -1., aM.y > 1.5 ? 1. : -1.) * aC.a; k = vec2(k.x * cs - k.y * sn, k.x * sn + k.y * cs); bb = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * k.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * k.y; vC.a = 0.; }
-  if (aM.w == 4.) { vec3 w0 = (modelMatrix * vec4(p, 1.)).xyz; for (int i = 0; i < 8; i++) { vec2 d = w0.xz - uFeet[i].xz; float l = length(d), k = smoothstep(.62, .16, l) * step(abs(w0.y - uFeet[i].y), .9); p.xz += d / (l + .05) * k * .12; p.y *= 1. - .82 * k; } }
+  if (aM.w == 10.) { vec2 k = vec2(aM.y > .5 && aM.y < 2.5 ? 1. : -1., aM.y > 1.5 ? 1. : -1.) * aC.a; bb = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * k.x + normalize(vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) + vec3(0., .9, 0.)) * k.y;
+#ifdef TREE
+    vC.a = 1.;
+#else
+    vC.a = 0.;
+#endif
+  }
+  if (aM.w == 4. || aM.w == 10.) { vec3 w0 = (modelMatrix * vec4(p, 1.)).xyz; for (int i = 0; i < 8; i++) { vec2 d = w0.xz - uFeet[i].xz; float l = length(d), k = smoothstep(.62, .16, l) * step(abs(w0.y - uFeet[i].y), .9); p.xz += d / (l + .05) * k * .12; p.y *= 1. - .82 * k; } }
   float s = sin(uT * 1.3 + p.x * .7 + p.z * .9) + .5 * sin(uT * 2.7 + p.x * 1.9 + p.y); p += vec3(s, .35 * s, .6 * s) * SWAY;
 #endif
   vec4 worldPosition = modelMatrix * vec4(p, 1.);
