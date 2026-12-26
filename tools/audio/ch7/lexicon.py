@@ -36,6 +36,11 @@ FIX="""数到 sh0 u3 d0 ao4
 太重 t0 ai4 zh0 ong4
 行吗 x0 ing2 m0 a5
 鼓槌 g0 u3 ch0 ui2
+掌机 zh0 ang3 j0 i1
+乱晃 l0 uan4 h0 uang4
+木盘 m0 u4 p0 an2
+弹呢 t0 an2 n0 e5
+看台 k0 an4 t0 ai2
 一捧土 y0 i4 p0 eng3 t0 u3"""
 D={}; src=open(O,encoding='utf-8').read()
 for l in src.split('\n'):

@@ -85,12 +85,17 @@ def vines(pads):
     P = np.array([q for q, *_ in C]); a = np.array([x for _, x, _ in C]); n = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); m = cards(P - [0, .1, 0], n, [z for *_, z in C], 11, 0, np.stack([np.sin(a), 0 * a + .4, np.cos(a)], 1), (.8, .95, .9), pivot=0, asp=.8); m.p[:, 1] = m.p[:, 1]; 
     for k in range(0, len(m.p), 4): y = m.p[k:k + 4, 1]; top = y.max(); m.p[k:k + 4, 1] = P[k // 4][1] * 2 - y if False else y - (top - P[k // 4][1])
     m.flag[:] = 8; return m
-def fruits(L, pads):
+def fruits(L, pads, cr):
     """挂在树冠下面的灯果：一根细藤吊一颗暖暖的小灯，照亮树干和叶子里面"""
     r = np.random.default_rng(37); O = []; La = []
     for i in range(17):
-        a = i * 2.4 + .3; d = 2.9 + 6.2 * np.sqrt((i + .5) / 17); hi = 12.6 - .10 * d + 1.6 * r.random(); y = 5.0 + 4.6 * r.random() + (1.6 if i % 4 == 0 else 0); p = np.array([[np.sin(a) * d, hi, np.cos(a) * d], [np.sin(a) * d + .06, (hi + y) / 2, np.cos(a) * d], [np.sin(a) * d, y, np.cos(a) * d]]); O.append(tube(spline(p, 8)[0], .017, 'moss', 5, col=(.62, .66, .46))); s = .8 + .5 * r.random(); f = lathe([(.001, .0), (.10, -.05), (.19, -.18), (.20, -.30), (.13, -.42), (.001, -.47)], 'paint', 12, col=(1.8, 1.3, .7), flag=2).move(k=s); cp = lathe([(.018, .10), (.030, .05), (.10, .015), (.175, -.06), (.215, -.15), (.205, -.24)], 'moss', 20, col=(.8, .95, .6), both=True); aa = np.arctan2(cp.p[:, 0], cp.p[:, 2]); hh = np.hypot(cp.p[:, 0], cp.p[:, 2]); cut = np.clip((-.02 - cp.p[:, 1]) / .2, 0, 1) * (.5 - .5 * np.cos(aa * 5)); cp.p[:, 1] += f32(cut * .17); cp.p[:, [0, 2]] *= f32(1 - cut * .10)[:, None]; cp.move(k=s); O += [f.move(p[-1]), cp.move(p[-1])]; La.append((p[-1][0], y - .25 * s, p[-1][2], 4.2 * s, .2, 0))
+        a = i * 2.4 + .3; d = 2.9 + 6.2 * np.sqrt((i + .5) / 17); hi = 12.6 - .10 * d + 1.6 * r.random(); y = 5.0 + 4.6 * r.random() + (1.6 if i % 4 == 0 else 0); # 绳子要挂在真的有叶子的地方：头顶没有树冠就往里挪，绳顶伸进叶子里 0.8 米
+        for _ in range(30):
+            o = cr[(np.hypot(cr[:, 0] - np.sin(a) * d, cr[:, 2] - np.cos(a) * d) < .35) & (cr[:, 1] > y + .8)]
+            if len(o) >= 12: break
+            d -= .2
+        hi = float(np.percentile(o[:, 1], 8)) + .8; p = np.array([[np.sin(a) * d, hi, np.cos(a) * d], [np.sin(a) * d + .06, (hi + y) / 2, np.cos(a) * d], [np.sin(a) * d, y, np.cos(a) * d]]); O.append(tube(spline(p, 8)[0], .017, 'moss', 5, col=(.62, .66, .46))); s = .8 + .5 * r.random(); f = lathe([(.001, .0), (.10, -.05), (.19, -.18), (.20, -.30), (.13, -.42), (.001, -.47)], 'paint', 12, col=(1.8, 1.3, .7), flag=2).move(k=s); cp = lathe([(.018, .10), (.030, .05), (.10, .015), (.175, -.06), (.215, -.15), (.205, -.24)], 'moss', 20, col=(.8, .95, .6), both=True); aa = np.arctan2(cp.p[:, 0], cp.p[:, 2]); hh = np.hypot(cp.p[:, 0], cp.p[:, 2]); cut = np.clip((-.02 - cp.p[:, 1]) / .2, 0, 1) * (.5 - .5 * np.cos(aa * 5)); cp.p[:, 1] += f32(cut * .17); cp.p[:, [0, 2]] *= f32(1 - cut * .10)[:, None]; cp.move(k=s); O += [f.move(p[-1]), cp.move(p[-1])]; La.append((p[-1][0], y - .25 * s, p[-1][2], 4.2 * s, .2, 0))
     return join(O), La
 def make():
-    t, L, tips, S = trunk(); c, pads = crown(L, tips); v = vines(pads); print('树干', len(t.t), '树冠', len(c.t), '叶云', len(pads), flush=True); f, La = fruits(L, pads); return dict(trunk=t, crown=join([c, v]), pads=pads, tips=tips, fruit=f, lamps=La)
+    t, L, tips, S = trunk(); c, pads = crown(L, tips); v = vines(pads); print('树干', len(t.t), '树冠', len(c.t), '叶云', len(pads), flush=True); f, La = fruits(L, pads, np.r_[c.p]); return dict(trunk=t, crown=join([c, v]), pads=pads, tips=tips, fruit=f, lamps=La)
 if __name__ == '__main__': d = make(); pickle.dump(d, open(OUT + '/tree.pkl', 'wb'))
