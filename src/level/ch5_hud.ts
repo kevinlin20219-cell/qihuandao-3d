@@ -35,6 +35,6 @@ export function addPics() {
 export function jumpList(): [string, Ch5Save][] {
   const S = (o: Partial<Ch5Save>): Ch5Save => Object.assign(FRESH5(), o), pitch = { guess: 2, tried: [0, 1, 2], concl: 0, done: true }, skin = { guess: 0, tried: [0, 1, 2], concl: 0, done: true };
   const a: Partial<Ch5Save> = { woke: true }, b: Partial<Ch5Save> = { ...a, bells: 3 }, b2: Partial<Ch5Save> = { ...b, words: 5 }, c: Partial<Ch5Save> = { ...b2, pipes: ['leaf', 'moon', 'star'], pitch }, d: Partial<Ch5Save> = { ...c, bars: 3 }, e: Partial<Ch5Save> = { ...d, roads: 1 }, f: Partial<Ch5Save> = { ...e, spied: true, shards: [0, 1, 2], mirror: 2, lantern: true }, g: Partial<Ch5Save> = { ...f, roads: 2 }, h: Partial<Ch5Save> = { ...g, skin, calm: true, roads: 3 };
-  return [['开头：樱花小路', S({})], ['雾里听风铃', S({ ...a, stage: 'bells' })], ['羊皮书和木门', S({ ...b, stage: 'gate' })], ['三棵竹管树', S({ ...b2, stage: 'pipes' })], ['北北弹石头琴', S({ ...c, stage: 'play' })], ['第一段花瓣路', S({ ...d, stage: 'path1' })], ['拼镜子、照亮路', S({ ...e, stage: 'mirror' })],
+  return [['开头：樱花小路', S({})], ['雾里听风铃', S({ ...a, stage: 'bells' })], ['羊皮书和木门', S({ ...b, stage: 'gate' })], ['三棵樱花树', S({ ...b2, stage: 'pipes' })], ['北北弹石头琴', S({ ...c, stage: 'play' })], ['第一段花瓣路', S({ ...d, stage: 'path1' })], ['拼镜子、照亮路', S({ ...e, stage: 'mirror' })],
     ['大鼓肚兽、实验二', S({ ...g, stage: 'drum' })], ['最后一段花瓣路', S({ ...g, skin, calm: true, stage: 'path3' })], ['大树：四个人合奏', S({ ...h, stage: 'chorus' })], ['花全开了、结尾', S({ ...h, root: true, voices: ['hanhan', 'beibei', 'oudi', 'paipai'], sung: true, stage: 'chorus' })]];
 }

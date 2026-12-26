@@ -40,8 +40,10 @@ opn=1-ss(22,9,np.abs(XX-2))*ss(-88,-98,ZZ); wood=ss(6,11,dw)*dry*opn*(slope<1.1)
 scatter('oak',70,wood*ss(34,16,dw)*notb*sk_,.72,1.08,6.4,against=ag); scatter('pine',34,wood*ss(40,20,dw)*notb*sk_,.75,1.1,5.2,against=ag+[('oak',4.6)])
 scatter('oakF',230,ss(24,34,dw)*dry*opn*notb,.85,1.35,6.2,against=[('oak',5),('pine',4)]); scatter('pineF',210,ss(26,40,dw)*dry*opn,.85,1.4,4.6,against=[('oak',4),('pine',3.4),('oakF',3.4)])
 # ---- 樱花树、回声巨树（树冠和树干各一份，朝向一样）----
-for x,z,s_,zo,t in SK:
-  yw=R.random()*6.283; K=t.upper(); PD={(-20,1):0.,(19,1):np.pi,(-5,-17.5):.37}.get((x,z)); L5=json.load(open(OUT+'/limb.json'))[t]
+SET={0:'g',1:'b',2:'d',3:'f',4:'e',5:'h',6:'d',7:'f',8:'c',9:'g',10:'e',11:'d',12:'h',16:'b',17:'e',18:'a',19:'g',20:'f',21:'c',22:'f',23:'a',24:'d',25:'b',26:'h',27:'e',28:'f',29:'d',30:'e',31:'f',32:'d',33:'c',34:'g',35:'h',36:'e',37:'d',38:'f',39:'e',40:'b',41:'f',42:'d',43:'e',44:'g',45:'d',46:'e',47:'g',48:'h',49:'d',50:'f',51:'d',52:'e',53:'h',54:'c'}   # 13、14、15 挂着竹管，照旧用 a、b、c
+for i5,(x,z,s_,zo,t) in enumerate(SK):
+  if i5 not in(13,14,15): t=SET.get(i5,'debfagdceh'[i5%10])
+  yw=R.random()*6.283; K=t.upper(); s_*={'g':.92,'e':1.04,'h':1.02,'f':.96}.get(t,1.); PD={(-20,1):0.,(19,1):np.pi,(-5,-17.5):.37}.get((x,z)); L5=json.load(open(OUT+'/limb.json')).get(t)
   if PD is not None: yw=L5[0]+(int(L5[1]/2)+.5)*6.2832/L5[1]-PD                          # 挂竹管的树转一转：竹管正好在两根大枝中间，不夹在树杈里
   add('sk'+K,x,z,s_,yaw=yw,dy=-.05); add('skt'+K,x,z,s_,yaw=yw,dy=-.05)
 for t in('bigT','bigC'): add(t,0,-77,1.,yaw=0.)

@@ -7,7 +7,7 @@ import { Actor } from '../actor';
 import { CHARS, type CharId } from '../data/characters';
 import { readChapter, writeChapter } from '../runtime/chapter_save';
 import { NO_CAM, type Ch5Shell } from './chapter5_shell';
-import { ALL, FOUR, floorY, roomsAt, SPAWN, TEA, TEA_AT, type XZ } from './ch5_layout';
+import { ALL, FOUR, floorY, roomsAt, SPAWN, TEA, TEA_AT, skirt, type XZ } from './ch5_layout';
 import { FRESH5, ORDER, type Ch5Save, type Ch5Stage, type Part, type Step } from './ch5_state';
 import { SakuraLook } from './ch5_look';
 import { Petals } from './ch5_petals';
@@ -36,6 +36,9 @@ interface Post { at: XZ; pose: 'push' | 'hold'; look?: XZ }
 interface Flight { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; h: number; pose: 'cheer' | 'idle'; done?: () => void }
 interface Shout { t: number; beat: number; words: string[]; win: number; who: CharId; ok: () => void; miss: (early: boolean) => void }
 
+/** 提示用的光柱：边上柔、越往上越淡，脚下最亮 */
+const BEACON_V = 'varying vec3 vN, vV; varying float vY; void main() { vec4 w = modelMatrix * vec4(position, 1.); vY = uv.y; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }';
+const BEACON_F = 'varying vec3 vN, vV; varying float vY; uniform float uK; void main() { float f = abs(dot(normalize(vec3(vN.x, 0., vN.z)), normalize(vec3(vV.x, 0., vV.z)))), k = f * f * (1. - vY) * (1. - vY) * uK * .55; gl_FragColor = vec4(vec3(1., .72, .30) * k, k); }';
 export class Ch5Play {
   root: THREE.Group; sh: Ch5Shell; s: Ch5Save; O: THREE.Vector3; look5: SakuraLook; fx: Petals; snd: Ch5Sound; ball: Ball;
   arrive: Arrive; bells: Bells; gate: Gate; pipes: Pipes; harp: Harp; path: Path; isle: DrumIsle; tree: BigTree; parts: Part[];
@@ -55,7 +58,7 @@ export class Ch5Play {
     this.sh = g.ch5!; this.root = this.sh.root; this.O = this.sh.world(0, 0, 0);
     const raw = readChapter('ch5') as unknown as Ch5Save | null; this.s = Object.assign(FRESH5(), raw && raw.v === 1 && ORDER.includes(raw.stage) ? raw : {});
     addPics(); this.look5 = new SakuraLook(); this.fx = new Petals(this); this.snd = new Ch5Sound(this); this.ball = new Ball(this);
-    this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true)), this.track(new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }))); this.root.add(this.beacon);
+    this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.55, 0.55, 6, 24, 1, true)), this.track(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 } }, vertexShader: BEACON_V, fragmentShader: BEACON_F }))); this.beacon.renderOrder = 12; this.root.add(this.beacon);
     for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 48)); g.actors[id] = a; this.extras.push(a); (g as unknown as { loadCharModel?: (id: string) => void }).loadCharModel?.(id); }
     this.arrive = new Arrive(this); this.bells = new Bells(this); this.gate = new Gate(this); this.pipes = new Pipes(this); this.harp = new Harp(this); this.path = new Path(this); this.isle = new DrumIsle(this); this.tree = new BigTree(this);
     { const m = bake(this.root, this.stills, 'ch5_stills'); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } this.stills = []; }
@@ -95,6 +98,8 @@ export class Ch5Play {
   err() { this.errs++; }
   progress() { this.tier = 0; this.idle = 0; this.errs = 0; }
   look(yaw: number) { this.yaw0 = yaw; }
+  /** 镜头慢慢转过去看一眼（不到一秒）；孩子自己动鼠标就不抢 */
+  turn(yaw: number) { this.turnA = yaw; this.turnT = 0.9; } private turnA = 0; private turnT = 0;
   get cam() { return (window as any).__qhd?.cam as { yaw: number; pitch: number; dist: number; target: THREE.Vector3 } | undefined; }
   goto(stage: Ch5Stage) { this.s.stage = stage; this.save(); this.progress(); this.bag(); }
   part(): Part { return this.parts.find((p) => p.stages.includes(this.s.stage)) ?? this.tree; }
@@ -168,6 +173,7 @@ export class Ch5Play {
   /** 雾有多浓：雾林里 1，敲响的风铃旁边散开一片 */
   private mist() { const p = this.local(); if (this.s.bells >= 3 || p.z > 37 || p.z < 11) return 0; const edge = Math.min(1, Math.max(0, (36.5 - p.z) / 4)); return edge * this.bells.fog(p.x, p.z); }
   update(dt: number, t: number, camYaw: number) {
+    if (this.turnT > 0 && this.cam) { this.turnT -= dt; const d = this.turnA - this.cam.yaw; if (Math.abs(this.g.input.mouseDX) > 1) this.turnT = 0; else this.cam.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 4.5); }
     if (this.yaw0 !== null && this.cam) { this.cam.yaw = this.yaw0; this.yaw0 = null; }
     const g = this.g, inp = g.input, part = this.part(), panel = !!this.panelEl, locked = panel || this.busy || !!part.locked?.(); this.s.time += dt;
     if (!panel) {
@@ -187,7 +193,7 @@ export class Ch5Play {
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
     for (const p of this.parts) p.anim(dt, t); for (const b of this.beasts) b.update(dt, t); this.ball.update(dt); this.fx.density = 0.12 + 0.5 * (this.sh.blooms.reduce((a, b) => a + b, 0) / this.sh.blooms.length) + (this.s.sung ? 0.4 : 0); this.fx.update(dt, t); this.snd.update(dt); this.look5.update(dt, this.mist()); this.art?.update(dt, t);
-    if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.4, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
+    if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.ShaderMaterial).uniforms.uK.value = Math.max(0, Math.min(1, this.beaconT * 0.5)) * (0.8 + Math.sin(t * 4) * 0.2); this.beacon.visible = this.beaconT > 0; }
     this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen);
   }
   private tickShout(dt: number) {
@@ -213,16 +219,19 @@ export class Ch5Play {
     const moving = wish.lengthSq() > 0; if (moving) wish.normalize();
     const lp = this.posts.get(g.active), speed = inp.down('ShiftLeft') || inp.down('ShiftRight') || (window as any).__qhdTestRun ? lead.def.run : lead.def.walk;
     lead.pose = lp && !moving ? lp.pose : 'idle'; lead.interWant = null; lead.lockYaw = false; lead.pushMoving = false;
-    wish.multiplyScalar(locked ? 0 : speed); if (lp && !moving) { const p = this.W(...lp.at), dx = p.x - lead.pos.x, dz = p.z - lead.pos.z, d = Math.hypot(dx, dz); if (d > 0.1) wish.set(dx / d, 0, dz / d).multiplyScalar(Math.min(lead.def.walk, d * 5)); else if (lp.look) lead.faceTo(this.W(...lp.look)); }
+    wish.multiplyScalar(locked ? 0 : speed); if (lp && !moving) { const at = skirt([lead.pos.x - this.O.x, lead.pos.z - this.O.z], lp.at), p = this.W(...at), dx = p.x - lead.pos.x, dz = p.z - lead.pos.z, d = Math.hypot(dx, dz); if (d > 0.1) wish.set(dx / d, 0, dz / d).multiplyScalar(Math.min(lead.def.walk, d * 5)); else if (lp.look) lead.faceTo(this.W(...lp.look)); }
     if (!this.flights.has(g.active)) lead.move(dt, wish, this.jumped);
     if (moving && lp && this.dist(lp.at) > 1.3) { this.unpost(g.active); this.now(g.active, '我等一会儿再来。', 1.4); }
-    this.follow.update(dt);
+    this.follow.update(dt); this.settle(dt, moving);
     for (const [id, a] of Object.entries(g.actors) as [CharId, Actor][]) {
       if (a === lead) continue; a.interWant = null; const p = this.posts.get(id);
       if (!g.squad.includes(id) && !this.flights.has(id)) { let d: THREE.Vector3 | null = null; if (a.goal) { const lg = new THREE.Vector3(a.goal.x - this.O.x, 0, a.goal.z - this.O.z), q = this.local(a); if (Math.hypot(lg.x - q.x, lg.z - q.z) > 0.3) { const v = this.follow.via(q, lg); d = (v ? v.p : lg).clone().sub(q); d.y = 0; } } if (d && d.lengthSq() > 1e-4) a.move(dt, this.follow.detour(a, d.normalize(), dt).multiplyScalar(a.def.run * 0.8), false); else { if (a.goal) a.holding = true; a.move(dt, new THREE.Vector3(), false); } a.pose = 'idle'; }
       if (p) { a.pose = a.holding ? p.pose : 'idle'; if (p.look && a.holding) a.faceTo(this.W(...p.look)); }
     }
   }
+  /** 保底：该站到位的人被挡住、4 秒还走不到，就直接站过去。不然琴声不响，后面全卡住 */
+  private late = new Map<CharId, number>();
+  private settle(dt: number, moving: boolean) { for (const [id, p] of this.posts) { const a = this.g.actors[id]; if (this.flights.has(id) || (id === this.g.active && moving) || this.dist(p.at, a) < 0.6) { this.late.delete(id); continue; } const t = (this.late.get(id) ?? 0) + dt; this.late.set(id, t); if (t > 4) { this.late.delete(id); this.place(id, p.at); if (id !== this.g.active) a.goal = this.W(...p.at); if (p.look) a.faceTo(this.W(...p.look)); } } }
   /** 掉进湖里：花瓣像小船一样把人漂回岸边（ch5_path.ts 管）；真的穿出地图（正常不会）就放回这一段的起点 */
   private checkFalls() { for (const [id, a] of Object.entries(this.g.actors) as [CharId, Actor][]) if (!this.flights.has(id)) { const p = this.local(a); if (p.y < -0.45 && this.path.inLake(id)) continue; if (p.y < -3 || (p.y < -0.45 && !roomsAt(p.x, p.z).length)) this.place(id, this.safe()); } }
   safe(): XZ { const st = this.s.stage; return st === 'arrive' ? [0, 43] : st === 'bells' ? [0, 32.5] : st === 'gate' ? [0, 14.5] : st === 'chorus' || st === 'done' ? [0, -64.4] : this.s.roads === 0 ? [0, 5.4] : this.s.roads === 1 ? [10, -34] : [-8, -46]; }
@@ -256,7 +265,7 @@ export class Ch5Play {
 
   // ======================= 面板 =======================
   panel(title: string, html: string, acts: Record<string, () => void>, kind: 'leaf' | 'water' | 'fine' = 'leaf') { if (!this.panelEl) { (window as any).__qhdPanel = true; this.g.input.releaseLock?.(); } this.panelEl = openPanel('ch5panel', title, html, acts, kind) as HTMLDivElement; }
-  closePanel() { closePanel(); this.panelEl = null; (window as any).__qhdPanel = false; }
+  closePanel() { this.snd?.hush(); closePanel(); this.panelEl = null; (window as any).__qhdPanel = false; }
   get panelOpen() { return !!this.panelEl; }
   sfx(n: string) { if (n === 'try') return; this.snd.good(); }
   openNotes(page = 0, back: () => void = () => this.closePanel()) { this.panel('实验笔记', notesPage(this.s, page) + '<div class="row end"><button data-a="close">合上笔记</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), p2: () => this.openNotes(2, back), close: back }); }

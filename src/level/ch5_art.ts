@@ -23,7 +23,7 @@ export class Ch5Art {
     const q = new URLSearchParams(location.search), base = q.get('ch5art') ?? (window as any).__DEFAULT_MODELS?.ch5art; if (!base || base === '0' || q.has('gray')) return null;
     const a = new Ch5Art(P, base); void a.load(); return a;
   }
-  ready = false; world: Ch5World | null = null; private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
+  private odd = false; ready = false; world: Ch5World | null = null; private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private un: (() => void)[] = []; private res: { dispose(): void }[] = [];
   constructor(private P: Ch5Play, private base: string) {}
   private own<T extends { dispose(): void }>(x: T): T { this.res.push(x); return x; }
   private cover(on: boolean) {
@@ -37,10 +37,26 @@ export class Ch5Art {
       try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene).catch(() => 0); void job.then(() => { if (this.dead) w.dispose(); }); R.setRenderTarget(rt); await Promise.race([job, new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
       if (this.dead) return;
       w.attachWater(); P.root.add(w.group);
-      (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (!w.group.visible) return; const q = (window as any).__qhd; if (this.ready && (q.sun as THREE.DirectionalLight | undefined)?.shadow.map) w.reflectStep(q.renderer, q.scene, [...Object.values(P.g.actors).map((a) => a.root), sh.lakeP]); if (this.ready) this.thin(c); if (this.ready) this.mir?.shoot(q.renderer, q.scene, c, P.O); w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; });
-      this.dress(); const X = (n: string) => P.root.getObjectByName(n) ?? null; this.mir = new Mirror(w, ['k5_st_glade', 'k5_st_lake', 'k5_st_tree', 'k5_mhead', 'k5_bpipeL', 'k5_bpipeR'].map(X)); await this.people(); if (this.dead) return; this.ready = true;
+      (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (!w.group.visible) return; const q = (window as any).__qhd; if (this.ready && q.sun?.shadow) { const s = q.sun.shadow; s.autoUpdate = false; if (this.odd = !this.odd) s.needsUpdate = true; } /* 影子隔一帧重画一次：影子占一到三成的时间，差 1/60 秒看不出来 */ if (this.ready && (q.sun as THREE.DirectionalLight | undefined)?.shadow.map) w.reflectStep(q.renderer, q.scene, [...Object.values(P.g.actors).map((a) => a.root), sh.lakeP]); if (this.ready) this.thin(c); if (this.ready) this.mir?.shoot(q.renderer, q.scene, c, P.O); w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; const s = (window as any).__qhd?.sun?.shadow; if (s) s.autoUpdate = true; });
+      this.dress(); const X = (n: string) => P.root.getObjectByName(n) ?? null; this.mir = new Mirror(w, ['k5_st_glade', 'k5_st_lake', 'k5_st_tree', 'k5_mhead', 'k5_bpipeL', 'k5_bpipeR'].map(X)); await this.people(); if (this.dead) return; await this.warm(); if (this.dead) return; this.ready = true;
     } catch (e) { console.error('第五章美术加载失败，先用灰盒', e); w.dispose(); this.world = null; }
     this.cover(false);
+  }
+  /** 遮罩还盖着的时候，把着色器、贴图、网格全部备好（连影子用的）。以前是遮罩一拉开、那一帧里现场准备：编 20 个着色器、传 185 MB，画面会顿一大下 */
+  private async warm() {
+    const P = this.P, Q = (window as any).__qhd, R = Q.renderer as THREE.WebGLRenderer, S = Q.scene as THREE.Scene, cam = Q.camera as THREE.PerspectiveCamera, sun = Q.sun as THREE.DirectionalLight, next = () => new Promise((ok) => setTimeout(ok, 0)), t0 = performance.now(), old = R.getRenderTarget();
+    try {
+      // 1. 着色器：交给浏览器在后台编；最多等 8 秒
+      R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(S, cam).catch(() => 0); R.setRenderTarget(old); await Promise.race([job, new Promise((ok) => setTimeout(ok, 8000))]); if (this.dead) return;
+      // 2. 贴图：四张一组地传
+      const T = new Set<THREE.Texture>(); S.traverse((o) => { const m = (o as THREE.Mesh).material; for (const k of Array.isArray(m) ? m : m ? [m] : []) for (const v of Object.values(k)) if ((v as THREE.Texture)?.isTexture && ((v as THREE.Texture).image || (v as THREE.CompressedTexture).mipmaps?.length)) T.add(v as THREE.Texture); });
+      let n = 0; for (const t of T) { if (!(R.properties.get(t) as { __webglTexture?: unknown }).__webglTexture) { R.initTexture(t); if (++n % 4 === 0) { await next(); if (this.dead) return; } } }
+      // 3. 在一张很小的画布上把每样东西都画一次：网格上传、影子用的着色器也编好
+      const rt = this.own(new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: Q.composer?.readBuffer?.samples ?? 0 })), L: { o: THREE.Object3D; f: boolean; v: boolean; m: number }[] = []; for (const r of [P.root, ...Object.values(P.g.actors).map((a) => a.root)]) r.traverse((o) => { L.push({ o, f: o.frustumCulled, v: o.visible, m: o.layers.mask }); });
+      const parts = 6; for (let k = 0; k < parts; k++) { if (this.dead) return; for (const q of L) q.o.frustumCulled = true; const M = L.filter((q) => (q.o as THREE.Mesh).isMesh || (q.o as THREE.Sprite).isSprite); M.forEach((q, i) => { q.o.frustumCulled = i % parts !== k; q.o.layers.mask = i % parts === k ? 1 : 0; }); if (sun?.shadow) sun.shadow.needsUpdate = true; this.world!.group.visible = true; R.setRenderTarget(rt); R.render(S, cam); R.setRenderTarget(old); await next(); }
+      for (const q of L) { q.o.frustumCulled = q.f; q.o.visible = q.v; q.o.layers.mask = q.m; }
+    } catch (e) { console.warn('第五章预热没做完，边玩边准备', e); R.setRenderTarget(old); }
+    (window as any).__qhd.ch5warm = Math.round(performance.now() - t0);
   }
   /** 等八位伙伴的模型都套好（最多 12 秒），遮罩拉开时不会先看见灰盒小人 */
   private async people() { const D = (window as any).__DEFAULT_MODELS as Record<string, string> | undefined, A = this.P.g.actors, t0 = performance.now(); while (!this.dead && performance.now() - t0 < 12000 && Object.entries(A).some(([id, a]) => D?.[id] && !a.model)) await new Promise((ok) => setTimeout(ok, 120)); }
@@ -51,7 +67,7 @@ export class Ch5Art {
     L.sky.setRGB(.76, .78, .86); L.mistC.setRGB(.86, .765, .825); L.clear = [60, 430];
     for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.5; b.strength = .16; un.push(() => { b.threshold = a; b.strength = c; }); }
     for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: any }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; const k = ['uFx', 'sat', 'uContrast', 'uVig'].filter((n) => u[n]).map((n) => [n, u[n].value] as const), a = u.warmDark.value.clone(), b = u.gold.value.clone(); if (u.uFx) u.uFx.value = 1; u.sat.value = 1.06; u.uContrast.value = 1.03; u.uVig.value = .88; u.warmDark.value.set(.002, -.004, .010); u.gold.value.set(1.02, 1.005, .985); un.push(() => { for (const [n, v] of k) u[n].value = v; u.warmDark.value.copy(a); u.gold.value.copy(b); }); }
-    (window as any).__qhdMsaa = true; un.push(() => { (window as any).__qhdMsaa = false; });
+    (window as any).__qhdMsaa = devicePixelRatio < 1.2; /* 高分屏按 1.5 倍画，再加后期柔化，边缘已经平了，不再开多重采样 */ un.push(() => { (window as any).__qhdMsaa = false; });
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight; if (!(l as unknown as THREE.Light).isLight) return; const c0 = l.color.clone(), k0 = l.intensity; un.push(() => { l.color.copy(c0); l.intensity = k0; });
       if (h.isHemisphereLight) { const g0 = h.groundColor.clone(); h.color.setHex(0xe8ecfa); h.groundColor.setHex(0xb09a94); h.intensity = 1.15; un.push(() => h.groundColor.copy(g0)); }
       else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 1.9; l.color.setHex(0xffe1ae); l.intensity = 3.15; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });

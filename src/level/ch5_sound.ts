@@ -18,6 +18,13 @@ export class Ch5Sound {
   private wake = () => { if (this.ac?.state === 'suspended') void this.ac.resume(); }; private hide = () => { if (this.ac) void (document.hidden ? this.ac.suspend() : this.ac.resume()); };
   /** 测试用：放过哪些声音 */
   log: string[] = [];
+  /** 接上第五章的配音；总配音本还没下载完就过一会儿再试 */
+  private voiced = false; private get book() { return (window as any).__qhdLines as { add(u: string): Promise<void>; speak(w: string, t: string): number; stop(): void } | undefined; }
+  private voice() { const v = this.voiced ? null : this.book; if (v) { this.voiced = true; v.add('voice/voice_ch5_v001/voice_index.json').catch((e: unknown) => console.warn('第五章配音没加载到', e)); } }
+  private tellT = 0; telling = false;
+  /** 面板里的话（羊皮书）没有字幕条，配音从这里一句接一句念；关掉面板就停 */
+  tell(who: string, L: string[]) { this.hush(); const v = this.book; if (!v) return; const go = () => { const t = L.shift(); if (!t) { this.telling = false; return; } this.telling = true; this.tellT = window.setTimeout(go, (v.speak(who, t) || 0.05) * 1000 + 240); }; go(); }
+  hush() { if (!this.telling) return; clearTimeout(this.tellT); this.telling = false; this.book?.stop(); }
   constructor(private P: Ch5Play) {
     if (new URLSearchParams(location.search).get('music') === '0') return;
     try {
@@ -97,11 +104,12 @@ export class Ch5Sound {
   beat(last: boolean) { const D = this.dest('beat', {}); if (!D) return; if (this.smp(D, 'stone', 0.6, (last ? STONES[2] : STONES[0]) * 2 / 440)) return; this.osc(D, last ? STONES[2] * 2 : STONES[0] * 2, 0.3, 0.7); }
 
   update(dt: number) {
+    this.voice();
     const P = this.P, ac = this.ac, p = P.local();
     if ((this.poll -= dt) <= 0) {
       this.poll = 0.3; let mute = false, m = true; try { mute = localStorage.getItem('qhd_mute') === '1'; m = localStorage.getItem('qhd_music') !== '0'; } catch { /* */ } this.on = !mute; this.musOn = m && !mute;
       if (ac) {
-        const say = P.g.ui.busy(), T = ac.currentTime, song = (P.tree as unknown as { song: number }).song >= 0, band = P.s.stage === 'chorus' && P.s.root && !P.s.sung, play = song || !!P.shout || (P.harp as unknown as { seq: unknown }).seq; // 大家自己在奏乐的时候，背景音乐让开
+        const say = P.g.ui.busy() || this.telling, T = ac.currentTime, song = (P.tree as unknown as { song: number }).song >= 0, band = P.s.stage === 'chorus' && P.s.root && !P.s.sung, play = song || !!P.shout || (P.harp as unknown as { seq: unknown }).seq; // 大家自己在奏乐的时候，背景音乐让开
         this.out.gain.setTargetAtTime(mute ? 0 : say ? 0.6 : 0.9, T, 0.15); this.mus!.gain.setTargetAtTime(this.musOn && !play ? (band ? 0.12 : say ? 0.24 : 0.55) : 0, T, play ? 0.25 : say ? 0.18 : 0.7); this.amb!.gain.setTargetAtTime(mute ? 0 : say ? 0.3 : 0.5, T, 0.4);
         if (this.idx) { const lake = Math.max(0, Math.min(1, p.z > -20 ? 1 - (p.z + 20) / 16 : p.z > -64 ? 1 : 1 - (-64 - p.z) / 12)), bam = Math.max(0, 1 - Math.min(Math.hypot(p.x - 14, p.z - 22), Math.hypot(p.x + 14, p.z - 22), Math.hypot(p.x + 21, p.z), Math.hypot(p.x - 21, p.z)) / 14), mist = P.look5.mist; this.loop('amb_wind', 0.5 + 0.2 * (1 - mist)); this.loop('amb_lake', lake * 0.85); this.loop('amb_bamboo', bam * 0.6); }
       }
@@ -113,7 +121,7 @@ export class Ch5Sound {
     }
     // 脚步：慢走几乎听不见，跑起来「啪嗒啪嗒」；草地、泥路、木头不一样
     const d = Math.hypot(p.x - this.last.x, p.z - this.last.z), v = d / Math.max(dt, 1e-3); this.last = { x: p.x, z: p.z }; if (d > 1.2 || v < 0.5 || P.busy) this.stepD = Math.min(this.stepD, 0.4);
-    else if ((this.stepD += d) > (P.running ? 0.95 : 0.66)) { this.stepD = 0; const D = this.dest(P.running ? 'run' : 'step', {}); if (D) { const n = 1 + Math.floor(Math.random() * 3), wood = p.z < -24 && p.z > -62 && Math.hypot(p.x - 10, p.z + 34) > 3.4 && Math.hypot(p.x + 8, p.z + 46) > 4.4, way = Math.abs(p.x) < 2 && p.z > 8 || Math.hypot(p.x, p.z + 1) < 4; if (!this.smp(D, `step_${wood ? 'w' : way ? 'd' : 'g'}_${n}`, P.running ? 0.75 : 0.16, 0.94 + Math.random() * 0.12)) this.hiss(D, P.running ? 520 : 900, P.running ? 0.3 : 0.05, 0.08, 0.8, 0.005); } }
+    else if ((this.stepD += d) > (P.running ? 0.95 : 0.66)) { this.stepD = 0; const D = this.dest(P.running ? 'run' : 'step', {}); if (D) { const n = 1 + Math.floor(Math.random() * 3), wood = p.z < -24 && p.z > -62 && Math.hypot(p.x - 10, p.z + 34) > 3.4 && Math.hypot(p.x + 8, p.z + 46) > 4.4, way = Math.abs(p.x) < 2 && p.z > 8 || Math.hypot(p.x, p.z + 1) < 4; if (!this.smp(D, `step_${wood ? 'w' : way ? 'd' : 'g'}_${n}`, P.running ? 0.30 : 0.07, 0.94 + Math.random() * 0.12)) this.hiss(D, P.running ? 520 : 900, P.running ? 0.12 : 0.025, 0.08, 0.8, 0.005); } }
   }
   dispose() { this.dead = true; this.bufs.clear(); this.songs.clear(); this.loops.clear(); this.pcm = null; removeEventListener('pointerdown', this.wake); removeEventListener('keydown', this.wake); document.removeEventListener('visibilitychange', this.hide); if (this.ac) { (window as any).__qhdOwnMusic = false; void this.ac.close(); } this.ac = null; }
 }

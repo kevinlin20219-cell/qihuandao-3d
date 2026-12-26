@@ -3,6 +3,7 @@
 // 性能做法：每种模型只有一次绘制；镜头动了才重新挑「看得见、够近」的实例；远处换省面数的版本；全部用便宜的 Lambert 光照。
 // 每章写一份 EnvCfg（参考 ch2_world.ts），不改这个文件；要加新能力，加可选字段、默认值保持第二章的样子。
 // 资源由 tools/envart 生成：共用的在 models/env_common/，每章自己的在各章目录。
+import { Lawn } from './ch5_lawn';
 import * as THREE from 'three';
 import { Sakura } from './ch5_sakura';
 import { Kit } from './ch5_kit';
@@ -118,7 +119,7 @@ export class EnvWorld {
     if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; }
     const flow = new THREE.DataTexture(new Uint8Array(flowB), wet ? 512 : 1, wet ? 512 : 1, THREE.RGBAFormat); flow.magFilter = flow.minFilter = THREE.LinearFilter; flow.needsUpdate = true; this.tex.push(flow);
     const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tCl: { value: cn }, tHl: { value: hl } };
-    this.terrain(terr, T); if (cb) this.cliffs(cb, T); this.readModels(models); if (own) this.readModels(own); { const [sm, st, mt, pt, pb] = await Promise.all([buf('sak5'), tx('sak5', true, false, 2), tx('mat5', false, true, 4), tx('petal5', false, true, 4), buf('props5')]); if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; } this.readModels(sm); T.tMat = { value: mt }; T.tPetal = { value: pt }; this.tex.push(...this.sak.zones((ex as { trees?: number[][] }).trees ?? [])); Object.assign(T, this.sak.Z); this.T5 = T; this.sak.build(st, (m) => this.mk(m), { U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient }); this.kit = new Kit(pb, { U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient, sky: [v3(this.look.reflect[0]), v3(this.look.reflect[1])] }); } this.vegetation(place, leaf, T); this.critters(leaf, this.cherries); if (wet) this.water(T, ex.up ?? []); this.skyAndHills(T, leaf);
+    this.terrain(terr, T); if (cb) this.cliffs(cb, T); this.readModels(models); if (own) this.readModels(own); { const [sm, st, mt, pt, bk, pb] = await Promise.all([buf('sak5'), tx('sak5', true, false, 2), tx('mat5', false, true, 4), tx('petal5', false, true, 4), tx('bark5', false, true, 4), buf('props5')]); if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; } this.readModels(sm); T.tMat = { value: mt }; T.tPetal = { value: pt }; T.tBk = { value: bk }; this.tex.push(...this.sak.zones((ex as { trees?: number[][] }).trees ?? [])); Object.assign(T, this.sak.Z); this.T5 = T; this.sak.build(st, (m) => this.mk(m), { U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient }); this.kit = new Kit(pb, { U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient, sky: [v3(this.look.reflect[0]), v3(this.look.reflect[1])] }); } this.vegetation(place, leaf, T); if (this.tV && this.tI) { this.lawn = new Lawn({ U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient, grass: this.GRASS, uv: this.UV, bloom: this.sak.glB, level: this.cfg.level }, this.tV, this.tI, this.kit?.flats() ?? []); this.group.add(this.lawn.group); this.tV = this.tI = null; } this.critters(leaf, this.cherries); if (wet) this.water(T, ex.up ?? []); this.skyAndHills(T, leaf);
     this.ready = true; return true;
   }
   private mk<M extends THREE.Material>(m: M) { this.mats.push(m); return m; }
@@ -127,6 +128,7 @@ export class EnvWorld {
   private terrain(buf: ArrayBuffer, T: U) {
     const h = new Uint32Array(buf, 0, 3), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 12, h[0]))) as { chunks: number[][] };
     const V = new Float32Array(buf.slice(12 + h[0], 12 + h[0] + h[1])), I = new Uint16Array(buf.slice(12 + h[0] + h[1], 12 + h[0] + h[1] + h[2]));
+    { const n = J.chunks.reduce((a, c) => a + c[3], 0), t = new Uint32Array(n); let o = 0; for (const [vo, , io, k] of J.chunks) for (let i = 0; i < k; i++) t[o++] = I[io + i] + vo; this.tV = V; this.tI = t; }
     const m = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff }));
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, T, this.U); softEdge(s, .84); s.fragmentShader = s.fragmentShader.replace(/return mix\( 1\.0, shadow,/g, 'shadow = max( shadow, gDap ); return mix( 1.0, shadow,').replace('#include <common>', '#include <common>\nfloat gDap = 0.;');
@@ -154,7 +156,7 @@ uniform vec4 uLamp[7]; vec3 gN; float gAO, gCS; uniform sampler2D tPetal, tPet; 
   if (st2 > 0.) { d0.r = mix(d0.r, SIDE(tD0, 3.1).r, st2); rk = mix(rk, SIDE(tD0, 6.5).b, st2); rk2 = mix(rk2, SIDE(tD0, 15.).b, st2); mossS = SIDE(tD1, 11.).g; }
   // 高度混合：石子先从土里露出来，草从路边一簇簇盖上去
   float wR = smoothstep(.34, .66, sp.g + (rk - .62) * .55), wP = smoothstep(.43, .57, sp.r + (.45 - g) * .62 + (mac2 - .5) * .30), wS = smoothstep(.30, .70, sp.b + (pe - .42) * .45);
-  vec3 cg = grassCol(tin, mac, mac2, .47 + (g - .5) * .60) * mix(.80, 1., smoothstep(5., 34., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
+  vec3 cg = grassCol(tin, mac, mac2, .47 + (g - .5) * .60) * mix(.60, 1., smoothstep(5., 19., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
   vec3 cs = ramp(${this.look.soil.map(v3).join(', ')}, clamp(so * 1.1 + (mac - .5) * .3 - .08, 0., 1.));
   pe = mix(.50, pe, .62); vec3 cb = ramp(${this.look.gravel.map(v3).join(', ')}, clamp(pe * 1.05 + (mac2 - .5) * .22, 0., 1.));
   // 岩石：裂纹放大、减弱；陡壁是一层层横向岩层，深浅交替，层沿上长草
@@ -330,8 +332,8 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
     if (this.cfg.ducks) for (const [n, c] of [['duck', 1], ['duckS', 3]] as const) { const g = geo.get(n); if (!g) break; const im = new THREE.InstancedMesh(g, wm, c); im.name = this.pre + n; im.frustumCulled = false; im.receiveShadow = true; this.group.add(im); this.steps.push(im); this.duck.push(im); }
     this.info.instances = total;
   }
-  private lastLite = false; private lastA = 0;
-  private wide = new THREE.PerspectiveCamera(); private fr = new THREE.Frustum(); private pm = new THREE.Matrix4();
+  private lastLite = false; private lastA = 0; private lawn: Lawn | null = null; private tV: Float32Array | null = null; private tI: Uint32Array | null = null;
+  private pm2 = new THREE.Matrix4(); private wide = new THREE.PerspectiveCamera(); private fr = new THREE.Frustum(); private pm = new THREE.Matrix4();
   /** 平面倒影（ch5_mirror.ts 拍，水面取用） */ readonly mirror = { tMir: { value: null as THREE.Texture | null }, uMirM: { value: new THREE.Matrix4() }, uMir: { value: 0 } };
   private only: RegExp | null = null;
   /** 给倒影挑一遍：只要树 */
@@ -340,9 +342,9 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
   cull(cam: THREE.PerspectiveCamera) {
     { const l = this.group.parent?.parent?.getObjectByName('life'); if (l) for (const c of l.children) if (c.visible && (c.name.startsWith('life_butterflies') || c.name === 'life_dust')) { c.visible = false; this.lifeBf.push(c); } } // 第一章的光尘飘到镜头跟前会糊成一个大光球；那群围着领队飞的蝴蝶会贴到镜头上，这一章用自己的（立体蝴蝶可能晚到，每帧看一眼）
     if (!this.ready || this.dead) return; const lite = this.lite; if (lite !== this.lastLite || cam.aspect !== this.lastA) { this.lastLite = lite; this.lastA = cam.aspect; this.lastP.set(1e9, 0, 0); }
-    this.U.uCamL.value.copy(cam.position).sub(this.o.origin);
-    const O = this.o.origin, p = cam.position; if (this.lastP.distanceToSquared(p) < .5 && Math.abs(this.lastQ.dot(cam.quaternion)) > .99985) return; this.lastP.copy(p); this.lastQ.copy(cam.quaternion);
-    const f0 = cam.fov; const wide = this.wide; wide.copy(cam, false); wide.fov = Math.min(110, f0 + 7); wide.updateProjectionMatrix(); wide.updateMatrixWorld(); this.pm.multiplyMatrices(wide.projectionMatrix, wide.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.pm);
+    this.U.uCamL.value.copy(cam.position).sub(this.o.origin); if (this.lawn && !this.only) this.lawn.update(cam, this.pm2.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), this.o.origin, lite);
+    const O = this.o.origin, p = cam.position; if (this.lastP.distanceToSquared(p) < .5 && Math.abs(this.lastQ.dot(cam.quaternion)) > .9992) return; /* 转头 4.6 度以内不用重挑：下面的视野两边各多留了 6 度以上 */ this.lastP.copy(p); this.lastQ.copy(cam.quaternion);
+    const f0 = cam.fov; const wide = this.wide; wide.copy(cam, false); wide.fov = Math.min(110, f0 + 12); wide.updateProjectionMatrix(); wide.updateMatrixWorld(); this.pm.multiplyMatrices(wide.projectionMatrix, wide.matrixWorldInverse); this.fr.setFromProjectionMatrix(this.pm);
     const cx = p.x - O.x, cy = p.y - O.y, cz = p.z - O.z, pl = this.fr.planes; for (const q of this.pools.values()) { q.n = 0; q.sh = 0; q.farN = 0; }
     const vis = (x: number, y: number, z: number, r: number) => { const X = x + O.x, Y = y + O.y, Z = z + O.z; for (let i = 0; i < 6; i++) { const n = pl[i]; if (n.normal.x * X + n.normal.y * Y + n.normal.z * Z + n.constant < -r) return false; } return true; };
     for (const s of this.srcs) {
@@ -603,5 +605,5 @@ void main(){ vU = uv; vec3 p; float t = uT + aK.y; if (aK.x < .5) { float fl = s
   }
   private duck: THREE.InstancedMesh[] = []; private dm = new THREE.Matrix4(); private dp = new THREE.Vector3(); private dq = new THREE.Quaternion(); private de = new THREE.Euler(); private ds = new THREE.Vector3();
   private lifeBf: THREE.Object3D[] = [];
-  dispose() { this.dead = true; this.kit?.dispose(); this.kit = null; this.probeRT.forEach((r) => r.dispose()); this.probeRT = []; this.lifeBf.forEach((c) => (c.visible = true)); this.lifeBf = []; this.group.removeFromParent(); for (const p of this.pools.values()) p.im.dispose(); for (const x of this.steps) x.dispose(); this.steps = []; this.geoMap.clear(); for (const x of [...this.tex, ...this.mats, ...this.geos]) x.dispose(); this.pools.clear(); this.srcs = []; this.tex = []; this.mats = []; this.geos = []; }
+  dispose() { this.dead = true; this.lawn?.dispose(); this.lawn = null; this.kit?.dispose(); this.kit = null; this.probeRT.forEach((r) => r.dispose()); this.probeRT = []; this.lifeBf.forEach((c) => (c.visible = true)); this.lifeBf = []; this.group.removeFromParent(); for (const p of this.pools.values()) p.im.dispose(); for (const x of this.steps) x.dispose(); this.steps = []; this.geoMap.clear(); for (const x of [...this.tex, ...this.mats, ...this.geos]) x.dispose(); this.pools.clear(); this.srcs = []; this.tex = []; this.mats = []; this.geos = []; }
 }

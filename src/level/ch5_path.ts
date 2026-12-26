@@ -11,7 +11,7 @@ const BANK: XZ[] = [[2.2, -22.3], [10, -33.8], [-8, -46.6]], NEXT: RoomId[] = ['
 /** 镜子能朝的四个方向（照到哪里），第 2 个是对面的灯笼 */
 const AIMS: XZ[] = [[21, -44], [6, -58], LAMPS[2], [-14, -30]], RIGHT = 2;
 export class Path implements Part {
-  stages: Part['stages'] = ['path1', 'mirror', 'path2', 'path3']; private gather = 0; private lamps: { m: THREE.MeshStandardMaterial; lid: THREE.Mesh | null; k: number }[]; private shards: THREE.Mesh[]; private frame: THREE.Group; private glass: THREE.Mesh[]; private beamA: THREE.Mesh; private beamB: THREE.Mesh; private aim = 0; private kicking = false; private told = '';
+  stages: Part['stages'] = ['path1', 'mirror', 'path2', 'path3']; private gather = 0; private lamps: { m: THREE.MeshStandardMaterial; lid: THREE.Mesh | null; k: number }[]; private shards: THREE.Mesh[]; private frame: THREE.Group; private glass: THREE.Mesh[]; private beamA: THREE.Mesh; private beamB: THREE.Mesh; private aim = 0; private kicking = false; private told = ''; /** 已经给孩子看过的那条路 */ private shown = -1;
   constructor(private P: Ch5Play) {
     this.lamps = LAMPS.map(([x, z], i) => { const g = new THREE.Group(); g.position.set(x, 0, z); P.root.add(g); P.box(0, 0.5, 0, 0.14, 1, 0.14, 0x6b4a34, 0, g); const m = P.std(0xfff3d8, 0xffb648, 0) as THREE.MeshStandardMaterial; P.mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.44, 6), m, 0, 1.22, 0, g); P.mesh(new THREE.ConeGeometry(0.36, 0.2, 6), P.std(0x5e6f78), 0, 1.54, 0, g); P.col(x, 0.8, z, 0.3, 1.6, 0.3); P.merge(g); return { m, lid: i === 2 ? P.mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), P.std(0x4f8a3f), 0, 1.24, 0, g) : null, k: 0 }; });
     const sg = new THREE.OctahedronGeometry(0.2, 0); this.shards = SHARDS.map(([x, z], i) => { const o = P.mesh(sg, P.std(0xd6f4fa, 0x9fe8f6, 0.9), x, 0.22, z); o.scale.set(1.2, 0.35, 0.8); o.rotation.y = i * 2; return o; });
@@ -32,7 +32,7 @@ export class Path implements Part {
   // ---------- 每一帧 ----------
   update(dt: number) {
     const P = this.P, s = P.s, k = this.k, st = s.stage; if (st !== this.told) { this.told = st; this.greet(st); } if (k < 0 || P.sh.roadState(k) === 'root') return;
-    const on = P.harp.on && !P.harp.covered, warn = on && P.harp.left < 2.1; this.gather = Math.max(0, Math.min(1, this.gather + (on ? dt * 1.15 : -dt * 2.4))); P.sh.petals(k, this.gather, warn); if (this.gather > 0.6) P.sh.road(k, 'petal'); else if (this.gather < 0.3) P.sh.road(k, 'none');
+    const on = P.harp.on && !P.harp.covered, warn = on && P.harp.left < 2.1; this.gather = Math.max(0, Math.min(1, this.gather + (on ? dt * 1.15 : -dt * 2.4))); if (on && this.gather > 0.5 && this.shown !== k && P.dist(ROADS[k].a) < 7 && P.g.active !== 'beibei' && !P.busy) { this.shown = k; const { a, b } = ROADS[k]; P.turn(Math.atan2(a[0] - b[0], a[1] - b[1])); P.fx.ring(a[0], a[1], 0, { k: 1.6 }); } P.sh.petals(k, this.gather, warn); if (this.gather > 0.6) P.sh.road(k, 'petal'); else if (this.gather < 0.3) P.sh.road(k, 'none');
     const p = P.local(), q = onRoad(k, p.x, p.z), here = P.sh.roadState(k) === 'petal' && q.off < 1.4 && q.u > 0; if (on && !P.quietBar && P.g.active !== 'beibei') P.bar(warn ? '快停了！' : '北北在弹琴，花瓣聚成路', P.harp.left / 12, 'beibei'); else if (!P.quietBar) P.bar(P.manned('beibei') ? '北北歇一口气……' : null, 0, 'beibei');
     if (k === 1 && here && q.u > 0.48 && !P.busy) { this.drown(); return; }
     if (here && (q.u > 0.975 || roomsAt(p.x, p.z, 0).includes(NEXT[k])) && p.y > -0.2) this.fix(k);

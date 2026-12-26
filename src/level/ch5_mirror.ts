@@ -6,7 +6,7 @@ const LAYER = 3, Y = -.28;
 export class Mirror {
   rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: 0, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); private cam = new THREE.PerspectiveCamera(); private n = 0; private lit = new WeakSet<THREE.Object3D>(); private size = new THREE.Vector2();
   constructor(private w: Ch5World, extra: (THREE.Object3D | null)[]) {
-    this.cam.layers.set(LAYER); const re = /_(sky|hills_far|terrain|sk[A-C]F?|skt[A-C]|bigT|bigB|bigC|oak\w*|pine\w*|bam\w*)$/; w.group.traverse((o) => { if (re.test(o.name)) o.layers.enable(LAYER); }); for (const o of extra) o?.layers.enable(LAYER); w.mirror.tMir.value = this.rt.texture;
+    this.cam.layers.set(LAYER); const re = /_(sky|hills_far|terrain|sk[A-H]F?|skt[A-H]|bigT|bigB|bigC|oak\w*|pine\w*|bam\w*)$/; w.group.traverse((o) => { if (re.test(o.name)) o.layers.enable(LAYER); }); for (const o of extra) o?.layers.enable(LAYER); w.mirror.tMir.value = this.rt.texture;
   }
   /** 返回这一帧有没有拍（拍过要让主镜头重新挑一遍草木） */
   shoot(R: THREE.WebGLRenderer, scene: THREE.Scene, c: THREE.PerspectiveCamera, O: THREE.Vector3): boolean {

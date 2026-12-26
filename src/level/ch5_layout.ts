@@ -69,3 +69,15 @@ export const BIGTREE: XZ = [0, -77], ROOTS: XZ[] = [[-6.2, -73.2], [0, -71.9], [
 export const DRUM2: XZ = [0, -70.4], HARP2: XZ = [3.6, -70.2], PIPE_L: XZ = [-7, -71.5], PIPE_R: XZ = [7.4, -71.6];
 export const SEATS: Partial<Record<CharId, XZ>> = { hanhan: [0, -69.2], beibei: [3.6, -69], oudi: [-7, -70.4], paipai: [7.4, -70.5] };
 export const SUIKIN: XZ = [-11.5, -65], MAT: XZ = [11, -64.7], STONE: XZ = [11.8, -74];
+/** 要绕着走的大件：中心、半宽、半深（已经加上人的身位）。石琴两处、大鼓和小鼓 */
+const BULK: [XZ, number, number][] = [[HARP, 1.36, 0.66], [HARP2, 1.36, 0.66], [DRUM, 1.16, 0.91], [DRUM2, 0.9, 0.8]];
+/** 从 a 走到 b，正好被石琴或大鼓挡住时，先走到它的哪个角；没挡住就直接去 b */
+export function skirt(a: XZ, b: XZ): XZ {
+  for (const [c, hw, hd] of BULK) {
+    const cut = (p: XZ, q: XZ) => { let t0 = 0, t1 = 1; for (const [o, d, h] of [[p[0] - c[0], q[0] - p[0], hw], [p[1] - c[1], q[1] - p[1], hd]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(o) >= h) return false; continue; } const u = (-h - o) / d, v = (h - o) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } return t1 - t0 > 1e-3; };
+    if (!cut(a, b)) continue; const K: XZ[] = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => [c[0] + x * (hw + 0.06), c[1] + z * (hd + 0.06)]), len = (p: XZ, q: XZ) => Math.hypot(p[0] - q[0], p[1] - q[1]); let best = b, bd = 1e9;
+    for (let i = 0; i < 4; i++) { if (cut(a, K[i]) && len(a, K[i]) > 0.15) continue; if (!cut(K[i], b)) { const d = len(a, K[i]) + len(K[i], b); if (d < bd) { bd = d; best = len(a, K[i]) > 0.15 ? K[i] : b; } } for (const j of [(i + 1) % 4, (i + 3) % 4]) if (!cut(K[j], b)) { const d = len(a, K[i]) + len(K[i], K[j]) + len(K[j], b); if (d < bd) { bd = d; best = len(a, K[i]) > 0.15 ? K[i] : K[j]; } } }
+    return best;
+  }
+  return b;
+}

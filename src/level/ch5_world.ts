@@ -5,14 +5,14 @@ type LD = NonNullable<EnvCfg['lod']>;
 const LOD: LD = {
   bushA: { near: ['bushA'], max: 95, r: 1.2, kind: 'leaf' },
   bushB: { near: ['bushB'], max: 95, r: 1.2, kind: 'leaf' },
-  grass: { near: ['gr5', 'gr5_b'], far: ['grass', 'grass_b'], lod: 6, max: 34, r: .4, kind: 'grass' }, grassT: { near: ['grT5'], far: ['grassT'], lod: 11, max: 50, r: .8, kind: 'grass' }, fern: { near: ['host5', 'host5_b'], max: 46, shadow: true, r: .8, kind: 'leaf' },
+  grass: { near: ['gr5', 'gr5_b'], far: ['grass', 'grass_b'], lod: 6, max: 26, r: .4, kind: 'grass' }, grassT: { near: ['grT5'], far: ['grassT'], lod: 11, max: 50, r: .8, kind: 'grass' }, fern: { near: ['host5', 'host5_b'], max: 34, r: .8, kind: 'leaf' },
   oak: { near: ['oak', 'oak_b', 'oak_c'], far: ['oakF', 'oakF_b'], lod: 26, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, oakF: { near: ['oakF', 'oakF_b'], max: 400, r: 7, kind: 'leaf' },
   pine: { near: ['pine', 'pine_b'], far: ['pineF', 'pineF_b'], lod: 24, max: 400, shadow: true, r: 6, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b'], max: 400, r: 7, kind: 'leaf' },
   bamboo: { near: ['bamboo'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.6, kind: 'leaf' }, bamboo_b: { near: ['bamboo_b'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.2, kind: 'leaf' }, bambF: { near: ['bambF'], max: 260, r: 4.6, kind: 'leaf' },
   azal: { near: ['azal'], max: 110, r: 1.2, kind: 'leaf' }, azal_b: { near: ['azal_b'], max: 110, r: 1.2, kind: 'leaf' },
   bigT: { near: ['bigT'], max: 400, shadow: true, r: 13, kind: 'bark' }, bigB: { near: ['bigB'], max: 400, shadow: true, r: 13, kind: 'bark' }, bigC: { near: ['bigC'], max: 400, shadow: true, r: 14, kind: 'sak' },
 };
-for (const k of ['A', 'B', 'C']) { LOD['sk' + k] = { near: ['sk' + k], far: ['sk' + k + 'F'], lod: 30, max: 260, shadow: true, r: 4.6, kind: 'sak' }; LOD['skt' + k] = { near: ['skt' + k], max: 120, shadow: true, r: 4.2, kind: 'bark' }; }
+for (const k of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) { LOD['sk' + k] = { near: ['sk' + k], far: ['sk' + k + 'F'], lod: 30, max: 260, shadow: true, r: 4.6, kind: 'sak' }; LOD['skt' + k] = { near: ['skt' + k], max: 120, shadow: true, r: 4.2, kind: 'bark' }; }
 
 const CFG: EnvCfg = {
   id: 'ch5', map: { x0: -112, z0: -128, span: 224 }, level: -.28, models: true, leaf: 'leaf5', far2: true, hills: { x: 0, z: -20, dense: 99 },

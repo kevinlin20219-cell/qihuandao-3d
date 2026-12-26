@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Actor } from '../actor';
 import type { CharId } from '../data/characters';
 import type { Ch5Play } from './chapter5_play';
-import { LINKS, ROADS, roomsAt, type RoomId, type XZ } from './ch5_layout';
+import { LINKS, ROADS, roomsAt, skirt, type RoomId, type XZ } from './ch5_layout';
 
 interface Mem { stuck: number; side: number; sideT: number; lost: number }
 const inside = (r: RoomId, x: number, z: number) => roomsAt(x, z, 0).includes(r);
@@ -31,7 +31,7 @@ export class Follow {
     for (const a of g.followers()) {
       const id = a.def.id, p = P.local(a), m = this.mem.get(id) ?? { stuck: 0, side: 1, sideT: 0, lost: 0 }, wish = new THREE.Vector3(); this.mem.set(id, m); let speed = 0; const wait = P.waits(id);
       if (P.isFlying(id)) continue;
-      if (a.goal) { const lg = new THREE.Vector3(a.goal.x - P.O.x, 0, a.goal.z - P.O.z), v = this.via(p, lg), to = v ? v.p : lg, d = to.clone().sub(p); d.y = 0; if (Math.hypot(lg.x - p.x, lg.z - p.z) > 0.25) { if (d.lengthSq() > 1e-4) wish.copy(d.normalize()); speed = Math.hypot(lg.x - p.x, lg.z - p.z) > 5 ? a.def.run : a.def.walk; } else a.holding = true; }
+      if (a.goal) { const lg = new THREE.Vector3(a.goal.x - P.O.x, 0, a.goal.z - P.O.z), v = this.via(p, lg), w = !v || v.same ? skirt([p.x, p.z], [lg.x, lg.z]) : null, to = w ? new THREE.Vector3(w[0], 0, w[1]) : v!.p, d = to.clone().sub(p); d.y = 0; if (Math.hypot(lg.x - p.x, lg.z - p.z) > 0.25) { if (d.lengthSq() > 1e-4) wish.copy(d.normalize()); speed = Math.hypot(lg.x - p.x, lg.z - p.z) > 5 ? a.def.run : a.def.walk; } else a.holding = true; }
       else if (!wait) {
         const i = n++, far = p.distanceTo(lp), keep = 1.3 + i * 0.6; let to: THREE.Vector3 | null = null, cut = false;
         if (far > keep) { const v = this.via(p, lp); if (v) { to = v.p; if (v.same) { let acc = 0; for (let k = this.crumbs.length - 1; k > 0 && acc < 1 + i * 0.6; k--) { acc += this.crumbs[k].distanceTo(this.crumbs[k - 1]); if (acc < far) to = this.crumbs[k - 1]; } } } else cut = true; }

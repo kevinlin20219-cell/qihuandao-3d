@@ -61,6 +61,8 @@ float hs3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz 
     return { m, glow, mul, lay };
   }
   has(n: string) { return this.geo.has(n); }
+  /** 固定不动的大件（小路、茶亭、石板……）的网格：草坪用来避开它们 */
+  flats() { return [...this.geo].filter(([n]) => n.startsWith('st_')).map(([, g]) => ({ p: g.attributes.position.array, i: g.index!.array })); }
   mesh(name: string, k: KitMat = this.base, shadow = true) { const g = this.geo.get(name); if (!g) { console.warn('第五章：没有道具', name); return null; } const o = new THREE.Mesh(g, k.m); o.name = 'k5_' + name; o.castShadow = shadow; o.receiveShadow = true; return o; }
   /** 毛茸茸的：同一个模型往外套 8 层，越外面毛越稀；影子只画一层 */
   fur(name: string, k: KitMat, layers = 9, two = false) {
