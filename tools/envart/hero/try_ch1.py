@@ -55,9 +55,26 @@ def main(old):
   for a,b in(('big0','rockB'),('big1','rockC'),('big2','rockD'),('big3','rockE'),('big4','rockF'),('rock0','pebA'),('rock1','pebB'),('rock3','pebC')):
     if b in names and a in P: P[b]=P.pop(a)
   if 'stepA' in names:
-    import try_wall as tw; v=np.concatenate([P.pop(k) for k in('tstone','paver0','paver1','paver2') if k in P]); q=xyz(v); s_=v['p'][:,3]/3000.; g=tw.hy(q[:,0],q[:,2])-q[:,1]
-    y=np.maximum(q[:,1]-.012*s_,q[:,1]+g+.024-.035*s_); v['p'][:,1]=np.round((y+256)*128).astype('u2'); v=v[g<.03]   # 要么整块露出地面两厘米多，要么不要：半埋的只露一角，像碎玻璃片
+    import try_wall as tw; M=heropack.read(f+'common.wasm'); M.update(heropack.read(f+'models.wasm'))
+    def seen(k):   # 旧的有七十来块整块埋在土里、本来就看不见，那些不换：不然路上凭空多出石板来
+      v=P[k]; q=xyz(v); s_=v['p'][:,3:4]/3000.; w=v['y'][:,None]/255*2*np.pi; c,s1=np.cos(w),np.sin(w); H=[]
+      for n in((k,) if k in M else [k+c_ for c_ in'012']): p=M[n]['p']; H.append((q[:,1:2]+p[None,:,1]*s_-tw.hy(q[:,:1]+(p[None,:,0]*c+p[None,:,2]*s1)*s_,q[:,2:3]+(-p[None,:,0]*s1+p[None,:,2]*c)*s_)).max(1))
+      m=np.median(H,0)>.004; print('踏脚石',k,len(v),'旧的看得见',int(m.sum())); return v[m]
+    v=np.concatenate([seen(k) for k in('tstone','paver0','paver1','paver2') if k in P]); [P.pop(k,None) for k in('tstone','paver0','paver1','paver2')]; q=xyz(v); s_=v['p'][:,3]/3000.; g=tw.hy(q[:,0],q[:,2])-q[:,1]
+    y=np.maximum(q[:,1]-.012*s_,q[:,1]+g+.050-.035*s_); v['p'][:,1]=np.round((y+256)*128).astype('u2'); v['y'][:]=np.random.default_rng(12).integers(0,256,len(v)); v=v[g<.03]   # 要么整块露出地面两厘米多，要么不要：半埋的只露一角，像碎玻璃片
     j=np.random.default_rng(9).integers(0,6,len(v))
     for i,c in enumerate('ABCDEF'): P['step'+c]=v[j==i]
+  # 人走得到的地方，大石头脚下补一圈草和小蕨：底边不是一刀切平插在地上
+  import try_wall as tw; r=np.random.default_rng(31); n=0
+  for k in('rockB','rockC','rockD','rockE','rockF'):
+    if k not in P: continue
+    for (x,y,z),s_ in zip(xyz(P[k]),P[k]['p'][:,3]/3000.):
+      if not((abs(x)<17)and(-46<z<20 or -90<z<-73)): continue
+      for a in np.arange(0,6.28,.42)+r.uniform(-.15,.15,15):
+        R_=s_*r.uniform(.86,1.10); u,v_=x+np.sin(a)*R_,z+np.cos(a)*R_; h=float(tw.hy([u],[v_])[0])
+        if abs(h-y)>1.6*s_ or (abs(u)<2.2 and z>-46): continue   # 路中间不种
+        for kk,p_,a_,b_ in(('grass',.95,.7,1.3),('grassT',.40,.5,.95),('fern',.16,.45,.75)):
+          if r.random()<p_: add(kk,u+r.normal(0,.10),h-.03,v_+r.normal(0,.10),r.uniform(0,6.28),r.uniform(a_,b_),r.random()); n+=1
+  print('石头脚下补草',n)
   wr(f+'place.wasm',P); print({k:len(P[k]) for k in P if k.startswith(('rock','root','talus','wall','peb','step'))})
 if __name__=='__main__': main('old' in sys.argv)

@@ -77,8 +77,9 @@ def go(P,add,drop,xyz):
     P[k]=v[keep]
   print('岩壁',len(W),'块，碎石堆',len(S),'；草木挪到新台子',n[0],'去掉',n[1],'；旧石头拿掉',n[2])
   A,N,C=T.A,T.N,T.T.mean(1)
+  up_=np.where(N[:,1]>.84)[0]; near=lambda c:up_[(np.abs(C[up_,0]-c[0])<.7)&(np.abs(C[up_,2]-c[2])<.7)&(np.abs(C[up_,1]-c[1])<.4)]
   for i in np.where((N[:,1]>.86)&(A>.10)&(C[:,1]<.4)&(C[:,1]>-9.4)&~((np.abs(C[:,0])<2.)&(C[:,1]>-1.8)))[0]:   # 台面上：蕨、玉簪、小灌木，有的台面空着
-    if r.random()>.24: continue
+    if r.random()>.24 or A[near(C[i])].sum()<.55: continue   # 台面太小的不种：叶子会从石面里戳出来，像贴纸
     u=r.random(); add('fern' if u<.62 else 'hosta' if u<.80 else 'bushB',C[i,0],C[i,1]-.05,C[i,2],r.uniform(0,6.28),r.uniform(.5,1.05)*(.60 if u>=.8 else 1),r.random())
   for i in np.where((N[:,1]>.80)&(A>.05)&(np.abs(C[:,0])<6.2)&(np.abs(C[:,0])>2.3)&(C[:,1]>.0)&(C[:,1]<1.42))[0]:   # 桥头底下那块的顶面离镜头近：种满一点
     if any(-.2<q.rim.near(C[i:i+1,0],C[i:i+1,2])[0][0]<4.5 for q in BANKS[:2]) and r.random()<.55: u=r.random(); add('fern' if u<.35 else 'hosta' if u<.5 else 'grassT' if u<.85 else 'flW',C[i,0],C[i,1]-.05,C[i,2],r.uniform(0,6.28),r.uniform(.55,1.),r.random())
@@ -88,7 +89,7 @@ def go(P,add,drop,xyz):
         x=sx*r.uniform(2.9,6.6); i=np.argmin(np.abs(q.rim.p[:,0]-x)); u=q.rim.p[i]+q.rim.n[i]*r.uniform(.3,3.0); t=T.at(*u)
         if t and t[0][0]>.1 and t[0][1]>.8: add('bushA' if r.random()<.7 else 'fern',u[0],t[0][0]-.08,u[1],r.uniform(0,6.28),r.uniform(.42,.72),r.random())
   for q,w_ in zip(BANKS[:2],(17.5,20.)):   # 人走得到的崖边：岩壁顶上照旁边的密度种满真的草，不然脚底下是一块平地毯
-    d_,i,_=q.rim.near(C[:,0],C[:,2]); f=np.where((np.abs(C[:,0])<w_)&(np.abs(C[:,0])>1.9)&(d_>-.7)&(d_<np.where(np.abs(C[:,0])<7.,4.,2.6))&(N[:,1]>.70)&(C[:,1]>-.5)&(np.abs(C[:,2]-q.rim.p[i,1])<4.))[0]
+    d_,i,_=q.rim.near(C[:,0],C[:,2]); f=np.where((np.abs(C[:,0])<w_)&(np.abs(C[:,0])>1.9)&(d_>-.7)&(d_<np.where(np.abs(C[:,0])<7.,4.,2.6))&(N[:,1]>.70)&(C[:,1]>-.5)&(np.abs(C[:,2]-q.rim.p[i,1])<4.))[0]; f=np.array([j for j in f if A[near(C[j])].sum()>.55],int)   # 石面上一个小缺口不种：叶子会从正面戳出来
     for k,den,a,b in(('grass',7.,.55,1.0),('grassT',.9,.45,.85)):
       for j in np.repeat(f,r.poisson(A[f]*den)):
         u,v_=r.random(2); u,v_=(u,v_) if u+v_<1 else (1-u,1-v_); c=T.T[j,0]*(1-u-v_)+T.T[j,1]*u+T.T[j,2]*v_; add(k,c[0],c[1]-.05,c[2],r.uniform(0,6.28),r.uniform(a,b),r.random())
@@ -121,13 +122,27 @@ def go(P,add,drop,xyz):
         g=edge(C[i,0],C[i,2],C[i,1],d)
         if g and np.hypot(g[0]-C[i,0],g[1]-C[i,2])<1.4: add('ivy',g[0]+d[0]*.10,g[2]-.02,g[1]+d[1]*.10,float(yw+r.normal(0,.25)),r.uniform(.35,.75),r.random()); k+=1
       if len(f) and r.random()<.5: i=f[np.argmax(A[f])]; c=C[i]-np.array([d[0],0,d[1]])*.15; add('tfern',c[0],c[1]-.12,c[2],r.uniform(0,6.28),r.uniform(.55,.86),r.random()); e+=1
-  print('崖沿的藤',m,'台沿的藤',k,'树蕨',e)
+  print('崖沿的藤',m,'台沿的藤',k,'树蕨',e); up=gone=0
+  for k in list(P):   # 收尾：头顶上压着石头的草木，埋得浅的抬到面上，埋得深的拿掉（看不见，还会从石头侧面戳出几片叶子）
+    if k.startswith(('wall','talus','rock','big','root','peb','step','ivy','vfl','oak','pine','elder','birch','maple','willow','young','broad','isle','arch','slab','block')): continue
+    p=xyz(P[k]); keep=np.ones(len(p),bool); g=np.zeros(len(p),bool)
+    for q in BANKS: m_,o,_=q.off(p[:,0],p[:,2]); g|=m_&(o>-1.5)
+    for i in np.where(g)[0]:
+      a=[t for t in T.at(p[i,0],p[i,2]) if t[0]>p[i,1]+.10]
+      if not a or a[-1][0]-p[i,1]>2.2: continue
+      if len(a)==1 and a[0][0]-p[i,1]<.45 and a[0][1]>.70: P[k]['p'][i,1]=round((a[0][0]-.05+256)*128); up+=1
+      else: keep[i]=False; gone+=1
+    P[k]=P[k][keep]
+  print('压在石头里的草木：抬起来',up,'拿掉',gone)
 def sink(f):
-  """旧崖面平着往后推到新岩壁里面（只动看得见的地形，不动碰撞；这里人走不到），不然旧台子会从新岩壁前面戳出来。高低不变，万一哪里有缝，看到的也还是石头。水边原来的碎石滩一点不动"""
+  """旧崖面平着往后推到新岩壁里面（只动看得见的地形，不动碰撞；这里人走不到），不然旧台子会从新岩壁前面戳出来。高低不变，万一哪里有缝，看到的也还是石头。水面附近的旧崖脚压到水下去，不然会从新石头中间露出一块块黄的"""
   b=bytearray(open(f,'rb').read()); a,c,_=struct.unpack('<3I',b[:12]); V=np.frombuffer(b,'<f4',c//4,12+a).reshape(-1,3).copy(); n=0
   for q in BANKS:
     m,o,i=q.off(V[:,0],V[:,2],1.1); d=q.rim.n[i]; head=(np.abs(V[:,0])<2.8)&(q.rim is not pit); g=m&(o>-.8)&(o<9.)&(V[:,1]<1.05)&(V[:,1]>q.base)&~(head&(V[:,1]>-1.2)); t=(o[g]+.8)*.98; V[g,0]-=d[g,0]*t; V[g,2]-=d[g,1]*t
     k=m&~g&~head&(o>-.95)&(o<3.)&(V[:,1]>1.0); V[k,0]-=d[k,0]*(o[k]+.95); V[k,2]-=d[k,1]*(o[k]+.95); n+=int(g.sum())   # 崖顶的边往里收到岩壁草皮底下；桥头那一小段土沿不动
+  w=np.zeros(len(V),bool)
+  for q in BANKS[:2]: m,o,_=q.off(V[:,0],V[:,2],1.1); w|=m&(o>.1)&(o<9.)&(V[:,1]<=q.base)&(V[:,1]>-12.)
+  V[w,1]-=1.1; print('压到水下的旧崖脚',int(w.sum()))
   b[12+a:12+a+c]=V.astype('<f4').tobytes(); open(f,'wb').write(b); print('往后推的地形点',n)
 if __name__=='__main__':
   import collections; print(collections.Counter(w[0] for w in W)); [print(w[0],np.round(w[1:],2).tolist()) for w in W]; T=tris(W); g=hy(pit.p[:,0]-pit.n[:,0]*1.5,pit.p[:,1]-pit.n[:,1]*1.5); print('天坑边上的地面',np.percentile(g,[5,50,95]).round(2))

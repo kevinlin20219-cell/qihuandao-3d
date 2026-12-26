@@ -42,6 +42,7 @@ def shade(g,p,sd=0.,ground=-9.,K=28,R=1.1,foot=0.,key=(-.55,.35,.6),tint=(1,1,1)
     h=n*np.array([1,0,1]); w=0.
     for a in(.22,.5,.9,1.4): w=np.maximum(w,sample(g.m1,g.lo,g.v,(p+h*.05*q+np.array([0,a*q*.8,0])).astype(np.float32))*(1-a/1.8))
     v=v-.045*ss(.12,.5,w)*ss(-.25,.35,N(3.4,.35,3.4,140.,2)+.12)*(1-np.abs(n[:,1]))
+  v=np.maximum(v,.17 if q>1.3 else .10)   # 缝里是冷灰，不是挖穿的黑洞
   if fade: v=v-fade[2]*ss(fade[1],fade[0],p[:,1]+.8*pa)
   c=ramp(np.clip(v,0,1),ROCK)*np.array(tint); wm=(ss(-.35,.45,kt)-.5)[:,None]; c=c*(1+wm*np.array([[.035,.0,-.045]])+np.clip(tone*6.,-.5,.5)[:,None]*np.array([[.075,.01,-.095]]))   # 迎光的面偏暖、背光的面偏冷；石块和石块之间也有冷暖
   w=ss(.05,.45,N(.8,.8,.8,31.,3)); c=c*(1+w[:,None]*np.array([.10,.015,-.12]))   # 几处偏暖的水锈

@@ -135,8 +135,8 @@ def _field(lo,vox,nx,ny,nz_,P,G,off,box,neg,tone,wear,C,wp,sd,fl):
           if m1>best+.25: continue
           dt=P[a1,0]*P[a2,0]+P[a1,1]*P[a2,1]+P[a1,2]*P[a2,2]; sh=min(1.,max(0.,(1-dt)*2.2-.06)); d=m1
           if sh>0:
-            if nn<-5: nn=.5+.5*noise(x0*1.3+sd,y0*1.3,z0*1.3); n2=noise(x0*4.1,y0*4.1+sd,z0*4.1); n3=noise(x0*2.2-sd,y0*2.2,z0*2.2)
-            w=wear[b]*sh*(.45+1.1*nn+.35*n2)+wear[b]*sh*2.6*max(0.,min(1.,(n3-.38)*4.))   # 棱线倒角；隔一段磕掉一口
+            if nn<-5: nn=.5+.5*noise(x0*1.3+sd,y0*1.3,z0*1.3); n2=noise(x0*4.1,y0*4.1+sd,z0*4.1); n3=noise(x0*.95-sd,y0*.95,z0*.95)
+            w=wear[b]*sh*(.45+1.1*nn+.35*n2)+wear[b]*sh*2.2*max(0.,min(1.,(n3-.16)*1.5))   # 棱线倒角；隔一段磨得重一点（要长要缓：原来又短又陡，成了一个个螺丝孔）
             d=max(d,(m1+m2)/math.sqrt(2+2*dt)+w)
           if d<best: best=d;bt=tone[b]
         d=best
