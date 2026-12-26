@@ -51,6 +51,10 @@ def bamboo(seed,n,H,far=False):
   for k in range(n):
     a=k*2.4+r.random(); q=.28+.62*np.sqrt(k/n); o=np.array([np.cos(a)*q,-.25,np.sin(a)*q]); h=H*r.uniform(.80,1.06); d=np.array([np.cos(a),0,np.sin(a)]); lean=r.uniform(.25,.95); m=4 if far else 8; t=np.linspace(0,1,m); P=o+np.stack([d[0]*lean*t**2.4,h*t-.16*lean*t**3,d[2]*lean*t**2.4],1); rd=np.linspace(.062,.014,m)*r.uniform(.85,1.1); g=sw(24+k%3)
     tube(b,P,rd,4 if far else 6,(*g,*g),ao=np.linspace(.62,1.,m),wind=.55*t**2)
+    if not far:                                            # 竹节：每隔一截鼓一圈，圈上发白、圈下压一道暗影
+      yk=r.uniform(.25,.55); gn=sw(26)
+      while yk<h*.62:
+        i=yk/h*(m-1); i0=min(int(i),m-2); ax=nz(P[i0+1]-P[i0]); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); rr=rd[i0]+(rd[i0+1]-rd[i0])*(i-i0); w5=.55*(yk/h)**2; tube(b,np.array([p-ax*.055,p-ax*.012]),[rr*1.03,rr*1.13],6,(*g,*g),ao=[.46,.40],wind=[w5,w5]); tube(b,np.array([p-ax*.012,p+ax*.012,p+ax*.040]),[rr*1.12,rr*1.19,rr*1.02],6,(*gn,*gn),ao=[.62,.80,.70],wind=[w5]*3); yk+=r.uniform(.52,.70)*(.85+.5*yk/h)
     for j in range(3 if far else 10):
       t_=.40+.60*(j+r.random())/(3 if far else 10); i=t_*(m-1); i0=min(int(i),m-2); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); a2=r.random()*6.283; s=(2.3 if far else 1.25)*r.uniform(.8,1.2)*(1.1-.35*t_); e=p+np.array([np.cos(a2),r.uniform(-.25,.1),np.sin(a2)])*s*.42; nr=lambda Q,cen=cen:nz((Q-cen)*[1,.45,1]+[0,1.1,0]); rn=r.random(); ao=np.clip(.20+.80*t_**1.25,.18,1)
       card(b,e,nz(np.array([np.cos(a2+1.2),r.uniform(-.2,.7),np.sin(a2+1.2)])),nz(np.array([r.normal(0,.95),1,r.normal(0,.95)])),s,s,BLF[0] if r.random()<.5 else (BLF[0][2],BLF[0][1],BLF[0][0],BLF[0][3]),nr,[ao,.35+.45*t_,rn,1],.18*s)

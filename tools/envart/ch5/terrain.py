@@ -18,11 +18,12 @@ m=np.zeros((N,N),np.uint8); cv2.fillPoly(m,[np.round((q-[X0,Z0])/C*16).astype(np
 main=-lake+(n1*1.0+n3*1.4)*ss(1.5,6,dw)+.18*n2
 i_=np.maximum.reduce([r+.42-np.hypot(X-x,Z-z)+(.34*n1+.22*n2)*1. for x,z,r in ISL]+[r-np.hypot(X-x,(Z-z)*1.1)+.4*r*n1+.2*n2 for x,z,r in((-24,-33,2.6),(27,-46,3.2),(-31,-50,2.2),(20,-57,1.5),(34,-33,1.7))])
 sh=np.maximum(main,i_); sh=np.where(inw,np.maximum(sh,np.minimum(.12+din*.5,.6)),sh); land=sh>0; sd=gf(np.where(land,edt(land)*C,-edt(~land)*C).astype(np.float32),.8)
+_s1,_s2,_s3=gf(sd,7),gf(sd,18),gf(sd,42); _w=lambda e0,e1:ss(e0,e1,np.abs(sd)); hs=sd*(1-_w(.35,.9))+_s1*_w(.35,.9); hs=hs*(1-_w(1.2,2.8))+_s2*_w(1.2,2.8); hs=hs*(1-_w(3.5,7.))+_s3*_w(3.5,7.); hs=np.where(inw,sd,hs)*1.   # 离岸越远越抹平：岸线上的小锯齿不会变成一道道放射状的棱，把坡面和岸边拉花
 # ---------- 高度：可走区平，四周缓缓抬成林坡；正北留一道口子看远山 ----------
-H=np.where(sd>0,LV*(1-ss(0,.75,sd)),LV-1.9*(1-np.exp(-(np.clip(-sd,0,None)/3.0)**1.2)))
+H=np.where(hs>0,LV*(1-ss(0,.75,hs)),LV-1.9*(1-np.exp(-(np.clip(-hs,0,None)/3.0)**1.2)))
 on=main>-1.5; berm=(.55+.35*n1+.3*n3)*ss(.35,2.6+.8*n3,dw); hill=ss(4,30,dw)*(3.0+2.2*n3+.6*n1)+ss(20,64,dw)*(7+6*n4+2*n3)
 opn=1-.72*ss(26,8,np.abs(X-3))*ss(-90,-104,Z)-.35*ss(16,5,np.abs(X))*ss(56,66,Z)
-H=np.where((sd>0)&on,H+(berm+hill)*opn*ss(.2,5,sd)*ss(.3,1.2,dw),H)
+H=np.where((sd>0)&on,H+(berm+hill)*opn*ss(.2,10,hs)*ss(.3,1.2,dw),H)
 H=np.where((sd>0)&~on,H+(1-np.exp(-(np.clip(i_,0,None)/1.6)**1.4))*(.5+.5*n1)*ss(.2,1.2,dw)*(~inw),H)
 gk=ss(9,4,np.hypot(X-20,Z+88)); H=H*(1-gk)+gk*np.maximum(H,2.4)                    # 树枝桥那头的坡
 H=np.where(inw,H*(1-ss(.0,.40,sd+.10*n3))*(sd<.6),H); st=np.hypot(*np.gradient(gf(H,2),C)); H=(H+np.where(dw>.8,ss(.8,1.5,st)*(np.abs(noise(3.6,21,2))-.35)*.4,0)).astype(np.float32)

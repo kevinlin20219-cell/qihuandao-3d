@@ -80,7 +80,7 @@ KIND=dict(                                                # 花瓣根、尖；�
   yama=dict(pet=('#f6c9d4','#fffafa'),r=.043,n=(3,5),leaf=('#b0603f','#d99a66'),lk=.62,kind='five'),
   yae=dict(pet=('#ec86a8','#fdd3e0'),r=.066,n=(4,6),leaf=('#8f7a3c','#b9a04c'),lk=.30,kind='yae'),
   shida=dict(pet=('#eda3b9','#fddbe5'),r=.041,n=(5,8),leaf=('#a9b765','#c9c77a'),lk=.0,kind='five'))
-def cell(name,K,shape,seed,open_=True):
+def cell(name,K,shape,seed,open_=True,fr=1.):
   t0=time.time(); s=reset(); k=KIND[K]; r=np.random.default_rng(seed); rb=np.random.default_rng(seed+99)
   mp=mat('pet',k['pet'][0],k['pet'][1],.30,.6,.045); cen=mat('cen','#b7485f','#d8788a',.1); fil=mat('fil','#f7c9d4','#fdf2f2',.2); ant=mat('ant','#e9b23c','#ffe08a',.0); tw=mat('tw','#4d372e' if open_ else '#7a5a4c','#6a4c40' if open_ else '#9a7666',.0,.8,.08); lf=mat('lf',k['leaf'][0],k['leaf'][1],.35,.4,.10,.06); stm=mat('stm','#93a055','#a8b064',.2); bp=mat('bp','#ea94ae','#f9cdd9',.2,.6,.06); cx=mat('cx','#a5605a','#9a8a50',.1)
   FL=[blossom(np.random.default_rng(i+5),k['kind'],[mp,cen,fil,ant]) for i in range(7)]; BD=[budm(np.random.default_rng(i),[bp,cx]) for i in range(3)]; LF=[leafm(np.random.default_rng(i),[lf,tw],r.uniform(.28,.36),.35,r.uniform(.1,.4),.03) for i in range(4)]
@@ -91,6 +91,28 @@ def cell(name,K,shape,seed,open_=True):
       rr=np.random.default_rng(seed)
       for i in range(n):
         y=-.5+(i+rr.uniform(.2,.8))/n; a=rr.random()*6.283; nodes.append((f(y)+[0,0,q],np.array([math.cos(a),math.sin(a)*.8-.35,-.45]),i%3==0,rr.integers(1<<30)))
+  elif shape=='beads':                                    # 垂枝：花一小簇一小簇，簇和簇之间细下去但不断开，枝条看得见
+    n=46; ys=np.linspace(-.62,.62,60); f=lambda y:np.array([.012*math.sin((y+.5)*6.283),.02*math.cos((y+.5)*6.283),y]); T.tube([f(y) for y in ys],.0052,0,6); rr=np.random.default_rng(seed); ng=4; wg=rr.uniform(.80,1.25,ng)
+    ND=[]
+    for i in range(n):
+      u=(i+rr.uniform(.2,.8))/n; g=u*ng; bump=(.5-.5*math.cos(g*6.283))**.8*wg[int(g)%ng]; a=rr.random()*6.283
+      if rr.random()>.40+.85*bump: continue
+      ND.append((u-.5,a,.16+1.25*bump,rr.integers(1<<30)))
+    for q in(-1,0,1):
+      for y,a,w5,sd5 in ND: nodes.append((f(y)+[0,0,q],np.array([math.cos(a),math.sin(a)*.8-.35,-.45]),w5,sd5))
+  elif shape in('cloud','wisp'):                                    # 一小片花云：七八个大小不一的小丘挤在一起，轮廓不规则，边上零零散散，中间透两三个小洞
+    o5=r.random(3)*6.283; wi=shape=='wisp'; A5=(.20,.20,.13) if wi else (.12,.11,.08); Rf=lambda t:(.325 if wi else .345)*(1+A5[0]*math.sin(2*t+o5[0])+A5[1]*math.sin(3*t+o5[1])+A5[2]*math.sin(5*t+o5[2])); LP=[(0.,0.,.19)]
+    for b in range(9): a=b*.698+r.uniform(-.25,.25); q=Rf(a)*r.uniform(.52,.74); LP.append((math.cos(a)*q,math.sin(a)*q*.92,r.uniform(.105,.165)))
+    HL=[(math.cos(a)*q,math.sin(a)*q,h5) for a,q,h5 in[(r.random()*6.283,r.uniform(.17,.29),r.uniform(.022,.042)) for _ in range(6 if wi else 3)]]
+    for b in range(7): a=b*.8976+r.uniform(-.3,.3); P=branch([0,.05,-.03],np.array([math.cos(a),r.uniform(-.2,.2),math.sin(a)*.95+.05]),Rf(a)*r.uniform(.85,1.02),.01,r); T.tube(P,np.linspace(.010,.003,len(P)),0,6)
+    pts=[]
+    for _ in range(9000):                                  # 泊松散点：簇和簇隔开差不多远
+      x,z=r.uniform(-.47,.47,2); a=math.atan2(z,x); q=math.hypot(x,z)/Rf(a)
+      if q>1.34 or (q>.94 and r.random()>.20*(1.4-q)/.4) or any((x-hx)**2+(z-hz)**2<h5*h5 for hx,hz,h5 in HL): continue
+      dm=.030 if q<.9 else .044
+      if all((x-c)**2+(z-e)**2>dm*dm for c,e in pts): pts.append((x,z))
+    for x,z in pts:
+      h5=max([math.sqrt(max(0.,l*l-(x-lx)**2-(z-lz)**2))*.95 for lx,lz,l in LP]); g=min(LP,key=lambda l:((x-l[0])**2+(z-l[1])**2)/l[2]**2); nodes.append((np.array([x,.02-h5,z]),np.array([(x-g[0])/g[2],-.55,(z-g[1])/g[2]+.15]),math.hypot(x,z)/Rf(math.atan2(z,x))>.86,int(r.integers(1<<30))))
   else:
     nb=dict(puff=8,spray=7)[shape]; full=shape=='puff'
     for b in range(nb):
@@ -101,23 +123,25 @@ def cell(name,K,shape,seed,open_=True):
     for i in range(9 if not full else 5): a=i*2.4; q=.018*math.sqrt(i); nodes.append((np.array([math.cos(a)*q,-.05,math.sin(a)*q]),np.array([math.cos(a)*.6,-1.,math.sin(a)*.6]),False,int(r.integers(1<<30)) if open_ else 7+i))   # 正中间枝条汇合的地方也开满，不露出黑点
     if full:                                               # 中间填实一点
       for i in range(26): a=r.random()*6.283; q=math.sqrt(r.random())*.30; nodes.append((np.array([math.cos(a)*q,r.uniform(-.10,.06),math.sin(a)*q*.92]),np.array([math.cos(a),-.6,math.sin(a)]),False,r.integers(1<<30)))
-  R=k['r']*(1 if shape!='strand' else 1.06); cnt=0; lim=.488-R*.55
+  R=k['r']*fr*(1 if shape!='strand' else 1.06); cnt=0; lim=.488-R*.55; st5=shape in('strand','beads')
   for p,d,end,sd in nodes:
-    q=np.random.default_rng(int(sd)); d=np.asarray(d,float); d/=np.linalg.norm(d)+1e-9; w_=.245 if shape=='strand' else .49
-    if abs(p[0])>lim or (shape!='strand' and abs(p[2])>lim): continue
-    lk=q.random()<k['lk'] if open_ else q.random()<.22
+    q=np.random.default_rng(int(sd)); d=np.asarray(d,float); d/=np.linalg.norm(d)+1e-9; w_=.245 if st5 else .49
+    if abs(p[0])>lim or (not st5 and abs(p[2])>lim): continue
+    lk=q.random()<k['lk']*(.16 if shape in('cloud','wisp') else 1.) if open_ else q.random()<.22
     if shape=='spray' and not end and q.random()<.22 and open_: continue
+    wd5=1.
+    if shape=='beads': wd5=float(end); end=False
     nn=int(q.integers(*k['n'])) if open_ else int(q.integers(2,5)); a0=q.random()*6.283
     for i in range(nn):                                    # 一簇：从一个点散开，多半朝着镜头和外面
-      a=a0+i*6.283/nn+q.normal(0,.25); up=np.array([math.cos(a),-.30-.75*q.random(),math.sin(a)]); e=up*.8+d*(.55 if end else .25)+[0,-.25,.12 if shape!='strand' else -.35]; e/=np.linalg.norm(e); L=R*q.uniform(.9,1.5) if open_ else R*q.uniform(.7,1.3); c=p+e*L
-      if abs(c[0])>w_-R*(.92 if open_ else .4) or (shape!='strand' and abs(c[2])>w_-R*(.92 if open_ else .4)): continue
+      a=a0+i*6.283/nn+q.normal(0,.25); up=np.array([math.cos(a),-.30-.75*q.random(),math.sin(a)]); e=up*.8+d*(.55 if end else .25)+[0,-.25,.12 if not st5 else -.35]; e/=np.linalg.norm(e); L=R*q.uniform(.9,1.5)*(wd5 if not(shape in('cloud','wisp')) else .75) if open_ else R*q.uniform(.7,1.3); c=p+e*L
+      if abs(c[0])>w_-R*(.92 if open_ else .4) or (not st5 and abs(c[2])>w_-R*(.92 if open_ else .4)): continue
       T.tube([p,p+e*L*.5+[0,0,-.1*L],c],[.0026,.0022,.0028] if open_ else [.0034,.003,.0038],1,4); cnt+=1
       if open_ and q.random()>.07: f=e*.75+[0,-.55,.12]+q.normal(0,.22,3); link(FL[int(q.integers(7))],aim(f,q.random()*6.3,R*q.uniform(.86,1.10),c+e*R*.15))
       else: link(BD[int(q.integers(3))],aim(e+[0,-.1,-.15],q.random()*6,R*(.62 if open_ else q.uniform(.72,1.0)),c))
     if lk:
       for i in range(int(q.integers(2,4))):
-        a=q.random()*6.283; e=np.array([math.cos(a),-.35-.4*q.random(),math.sin(a)*.8+.25])+d*.5; e/=np.linalg.norm(e); Lf=(.085 if K!='somei' and open_ else .055)*q.uniform(.8,1.25); tip=p+e*Lf*1.05
-        if abs(tip[0])<w_ and (shape=='strand' or abs(tip[2])<w_): link(LF[int(q.integers(4))],aimx(e,q.normal(0,.35,3)+[0,-.75,.6],Lf,p-np.array([0,.012,0])))
+        a=q.random()*6.283; e=np.array([math.cos(a),-.35-.4*q.random(),math.sin(a)*.8+.25])+d*.5; e/=np.linalg.norm(e); Lf=(.085 if K!='somei' and open_ else .055)*q.uniform(.8,1.25)*(.72 if shape in('cloud','wisp') else 1.); tip=p+e*Lf*1.05
+        if abs(tip[0])<w_ and (st5 or abs(tip[2])<w_): link(LF[int(q.integers(4))],aimx(e,q.normal(0,.35,3)+[0,-.75,.6],Lf,p-np.array([0,.012,0])))
   link(T.mesh('tw',[tw,stm]),Matrix.Identity(4)); shoot(s,name); print(name,cnt,'朵',round(time.time()-t0),'秒',flush=True)
 def shoot(s,name,res=None): s.render.resolution_x=s.render.resolution_y=res or RES; s.render.filepath=f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True)
 def bush(name,col,seed,flower=None,n=230,Lf=.105,w=.40):
@@ -136,8 +160,8 @@ def bush(name,col,seed,flower=None,n=230,Lf=.105,w=.40):
         if max(abs(o[0]),abs(o[2]))<.485-flower[2]: link(FL[int(r.integers(5))],aim(f,r.random()*6,flower[2]*r.uniform(.88,1.1),o))
   shoot(s,name); print(name,round(time.time()-t0),'秒',flush=True)
 JOBS={
- 'somA':lambda:cell('somA','somei','puff',3),'somB':lambda:cell('somB','somei','puff',8),'somS':lambda:cell('somS','somei','spray',15),'somT':lambda:cell('somT','somei','strand',2),'somU':lambda:cell('somU','somei','strand',5),
- 'yaeA':lambda:cell('yaeA','yae','puff',21),'yaeS':lambda:cell('yaeS','yae','spray',22),'yamA':lambda:cell('yamA','yama','puff',31),'yamS':lambda:cell('yamS','yama','spray',33),'shiT':lambda:cell('shiT','shida','strand',41),'shiU':lambda:cell('shiU','shida','strand',45),
+ 'somA':lambda:cell('somA','somei','cloud',3,fr=.58),'somB':lambda:cell('somB','somei','cloud',8,fr=.58),'somS':lambda:cell('somS','somei','wisp',15,fr=.60),'somT':lambda:cell('somT','somei','strand',2),'somU':lambda:cell('somU','somei','strand',5),
+ 'yaeA':lambda:cell('yaeA','yae','cloud',21,fr=.60),'yaeS':lambda:cell('yaeS','yae','wisp',22,fr=.58),'yamA':lambda:cell('yamA','yama','cloud',31,fr=.66),'yamS':lambda:cell('yamS','yama','wisp',33,fr=.64),'shiT':lambda:cell('shiT','shida','beads',41,fr=.62),'shiU':lambda:cell('shiU','shida','beads',45,fr=.62),
  'b_som':lambda:cell('b_som','somei','puff',3,False),'b_somS':lambda:cell('b_somS','somei','spray',15,False),'b_yae':lambda:cell('b_yae','yae','spray',22,False),'b_yam':lambda:cell('b_yam','yama','spray',33,False),'b_T':lambda:cell('b_T','shida','strand',41,False),'b_U':lambda:cell('b_U','shida','strand',45,False),
  'azal':lambda:bush('azal',('#3f7a2e','#7fb04a'),4,('#f7dfe6','#fffdfb',.040,30),210,.085,.42),'azalP':lambda:bush('azalP',('#3f7a2e','#7fb04a'),14,('#e86f9c','#f8b3cb',.043,28),210,.085,.42),
  'bushA':lambda:bush('bushA',('#2f6d2a','#86b94e'),5,None,330,.098,.38),'bushB':lambda:bush('bushB',('#4f8a2c','#b2cf5a'),6,None,340,.088,.43)}
