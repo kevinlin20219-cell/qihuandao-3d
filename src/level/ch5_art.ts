@@ -17,7 +17,7 @@ const beamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: 
   fragmentShader: `varying vec3 vN, vV, vP; uniform float uT; float h5(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() { float f = abs(dot(normalize(vN), normalize(vV))), core = pow(f, 5.), halo = f * f; float z = vP.z, a = atan(vP.y, vP.x); // 中间亮、两边柔柔地化开；里面一颗颗小光点顺着光往前跑
   vec2 q = vec2(z * 46. - uT * 1.1, a * 2.2), i = floor(q), r = fract(q) - .5; float n = h5(i), dt = smoothstep(.16, .0, length((r - (vec2(h5(i + 7.), h5(i + 3.)) - .5) * .5) * vec2(1., .45))) * step(.62, n) * (.5 + .5 * sin(uT * 3. + n * 40.));
-  float k = (.34 * halo + .55 * core) * (.82 + .18 * sin(z * 30. - uT * 2.4)) + dt * .8 * halo; k *= smoothstep(0., .05, z) * smoothstep(1., .95, z); gl_FragColor = vec4(mix(vec3(1.0, .74, .34), vec3(1.0, .93, .70), core) * k, k); }` });
+  float k = (.30 * halo + .30 * core) * (.82 + .18 * sin(z * 30. - uT * 2.4)) + dt * .7 * halo; k *= smoothstep(0., .012, z) * smoothstep(1., .985, z); gl_FragColor = vec4(mix(vec3(1.0, .66, .24), vec3(1.0, .84, .46), core) * k, k); }` });
 export class Ch5Art {
   static start(P: Ch5Play): Ch5Art | null {
     const q = new URLSearchParams(location.search), base = q.get('ch5art') ?? (window as any).__DEFAULT_MODELS?.ch5art; if (!base || base === '0' || q.has('gray')) return null;
@@ -48,8 +48,8 @@ export class Ch5Art {
   private look() {
     const q = (window as any).__qhd, sc = q.scene as THREE.Scene, r = q.renderer as THREE.WebGLRenderer, un = this.un, L = this.P.look5;
     const so = q.sunOff, ex = r.toneMappingExposure; q.sunOff = SUN5.slice(); r.toneMappingExposure = 1.06; un.push(() => { (window as any).__qhd.sunOff = so; r.toneMappingExposure = ex; });
-    L.sky.setRGB(.76, .78, .86); L.mistC.setRGB(.83, .765, .815); L.clear = [60, 430];
-    for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.15; b.strength = .22; un.push(() => { b.threshold = a; b.strength = c; }); }
+    L.sky.setRGB(.76, .78, .86); L.mistC.setRGB(.86, .765, .825); L.clear = [60, 430];
+    for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.5; b.strength = .16; un.push(() => { b.threshold = a; b.strength = c; }); }
     for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: any }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; const k = ['uFx', 'sat', 'uContrast', 'uVig'].filter((n) => u[n]).map((n) => [n, u[n].value] as const), a = u.warmDark.value.clone(), b = u.gold.value.clone(); if (u.uFx) u.uFx.value = 1; u.sat.value = 1.06; u.uContrast.value = 1.03; u.uVig.value = .88; u.warmDark.value.set(.002, -.004, .010); u.gold.value.set(1.02, 1.005, .985); un.push(() => { for (const [n, v] of k) u[n].value = v; u.warmDark.value.copy(a); u.gold.value.copy(b); }); }
     (window as any).__qhdMsaa = true; un.push(() => { (window as any).__qhdMsaa = false; });
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight; if (!(l as unknown as THREE.Light).isLight) return; const c0 = l.color.clone(), k0 = l.intensity; un.push(() => { l.color.copy(c0); l.intensity = k0; });
@@ -85,32 +85,40 @@ export class Ch5Art {
     for (const b of P.beasts) { const B = any(b), body = B.body as THREE.Group, big = b.size > 1.2, F = K.mat({ fur: 1 }), E = K.mat({ fur: 1 }), H2 = K.mat({ fur: 2 }); E.glow.set(.62, .10, .05, 0); if (big) for (const k of [F, E, H2]) k.mul.setRGB(.80, .72, .70); off(body);
       const m = K.fur('bbody', F)!, e = K.fur('bear', E)!, h = K.fur('bpaw', H2, 9, true)!; body.add(m, h); B.earG.add(e); this.furs.push({ b, body: m, ear: e, hand: h, F, E, H: H2, paws: B.paws, eye: B.eyes[0] }); }
     R.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.type === 'CircleGeometry' && (m.geometry as THREE.CircleGeometry).parameters.segments === 5) this.tiny.push({ o: m }); });
-    this.blobs();
+    for (const l of this.lampAt) this.base5.push([l.x, l.z, 1.15]); { const d = P.isle.drum.position; this.base5.push([d.x, d.z, 1.5], [d.x, d.z, 1.1]); }
+    this.halo(); this.blobs();
+  }
+  private halos: { s: THREE.Sprite; f: () => number }[] = [];
+  /** 雾里的灯：一圈暖光晕开，雾越浓越明显，晴了就没有 */
+  private halo() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d')!, g = c.createRadialGradient(64, 64, 1, 64, 64, 63); g.addColorStop(0, 'rgba(255,214,150,.95)'); g.addColorStop(.12, 'rgba(255,196,130,.55)'); g.addColorStop(.42, 'rgba(255,176,130,.20)'); g.addColorStop(1, 'rgba(255,160,140,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); const t = this.own(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace;
+    for (const b of (this.P.bells as unknown as { g: { all: THREE.Group; lamp: THREE.MeshStandardMaterial }[] }).g) { const l = b.all.children.find((o) => o.children.some((c) => c.name === 'k5_bpaper'))!, m = this.own(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 })), s = new THREE.Sprite(m); s.position.copy(b.all.position).add(l.position); s.scale.setScalar(6.5); s.renderOrder = 10; s.visible = false; s.raycast = () => {}; this.P.root.add(s); this.halos.push({ s, f: () => .30 + Math.min(1, b.lamp.emissiveIntensity) * .5 }); }
   }
   private beam: THREE.ShaderMaterial | null = null; private m4 = new THREE.Matrix4(); private q4 = new THREE.Quaternion(); private e4 = new THREE.Euler(); private lampAt: { x: number; z: number; f: () => number }[] = []; private mir: Mirror | null = null; private glass: KitMat | null = null; private foot: THREE.InstancedMesh | null = null;
   /** 每个人、小兽和足球脚下一小团影子：站在树荫里也看得出踩在地上 */
   private blobs() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(24,14,18,.80)'); g.addColorStop(.35, 'rgba(24,14,18,.55)'); g.addColorStop(.7, 'rgba(26,16,20,.16)'); g.addColorStop(1, 'rgba(28,18,22,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
-    const geo = this.own(new THREE.PlaneGeometry(1, 1)); geo.rotateX(-Math.PI / 2); const m = this.foot = new THREE.InstancedMesh(geo, this.own(new THREE.MeshBasicMaterial({ map: this.own(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 60); m.frustumCulled = false; m.renderOrder = 6; m.name = 'ch5_blobs'; this.P.root.add(m); this.own(m);
+    const geo = this.own(new THREE.PlaneGeometry(1, 1)); geo.rotateX(-Math.PI / 2); const m = this.foot = new THREE.InstancedMesh(geo, this.own(new THREE.MeshBasicMaterial({ map: this.own(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 90); m.frustumCulled = false; m.renderOrder = 6; m.name = 'ch5_blobs'; this.P.root.add(m); this.own(m);
   }
+  /** 灯座、小鼓、石头琴脚下的影子 */ private base5: [number, number, number][] = [];
   private feet = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
   /** 每只鞋底下一小块实影：鞋踩在哪影子就在哪，抬脚时变小 */
-  private shoes(a: { model?: THREE.Object3D | null; pos: { x: number; z: number }; yaw: number; def: { height: number } }, put: (x: number, y: number, z: number, r: number) => void) {
+  private shoes(a: { root: THREE.Object3D; model?: THREE.Object3D | null; pos: { x: number; z: number }; yaw: number; def: { height: number } }, put: (x: number, y: number, z: number, r: number) => void) {
     const m = a.model, O = this.P.O; if (!m) return; let f = this.feet.get(m); if (!f) { const F: THREE.Object3D[] = f = []; m.traverse((o) => { if ((o as THREE.Bone).isBone && /(Left|Right)Foot$/.test(o.name)) F.push(o); }); this.feet.set(m, f); }
-    for (const b of f) { const e = b.matrixWorld.elements, h = a.def.height, x = e[12] - O.x + Math.sin(a.yaw) * h * .045, z = e[14] - O.z + Math.cos(a.yaw) * h * .045, y = floorY(x, z), up = Math.max(0, e[13] - y - h * .075), r = h * .20 * Math.max(0, 1 - up * 6); if (r > .02 && Math.hypot(e[12] - a.pos.x, e[14] - a.pos.z) < h * .8) for (let k = 0; k < 2; k++) put(x, y, z, r * (k ? .72 : 1)); }
+    const q = a.root.matrixWorld.elements; for (const b of f) { const e = b.matrixWorld.elements, h = a.def.height, fx = e[12] - q[12], fz = e[14] - q[14], x = a.pos.x + fx - O.x + Math.sin(a.yaw) * h * .045, z = a.pos.z + fz - O.z + Math.cos(a.yaw) * h * .045, y = floorY(x, z), up = Math.max(0, e[13] - q[13] - h * .075), r = h * .25 * Math.max(0, 1 - up * 3.2); if (r > .02 && Math.hypot(fx, fz) < h) for (let k = 0; k < 2; k++) put(x, y, z, r * (k ? .72 : 1)); }
   }
   private tickBlobs() {
-    const m = this.foot; if (!m) return; const P = this.P, O = P.O, M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { if (i >= 60) return; const f = floorY(x, z), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .85 * (1 + h * .5)); M.setPosition(x, f + .03, z); if (h > 1.6 || h < -.12) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
-    for (const a of Object.values(P.g.actors)) if (a.root.visible) { put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .66); this.shoes(a, put); } for (const b of P.beasts) put(b.at[0], b.g.position.y, b.at[1], 1.5 * b.size); { const q = P.ball.pos; put(q.x, q.y - .17, q.z, .46); } m.count = i; m.instanceMatrix.needsUpdate = true;
+    const m = this.foot; if (!m) return; const P = this.P, O = P.O, M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { if (i >= 90) return; const f = floorY(x, z), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .85 * (1 + h * .5)); M.setPosition(x, f + .03, z); if (h > 1.6 || h < -.12) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
+    for (const a of Object.values(P.g.actors)) if (a.root.visible) { put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .66); this.shoes(a, put); } for (const b of P.beasts) put(b.at[0], b.g.position.y, b.at[1], 1.5 * b.size); { const q = P.ball.pos; put(q.x, q.y - .17, q.z, .50); put(q.x, q.y - .17, q.z, .30); } for (const [x, z, r] of this.base5) put(x, floorY(x, z), z, r); m.count = i; m.instanceMatrix.needsUpdate = true;
   }
   private fru = new THREE.Frustum(); private sph = new THREE.Sphere(); private tiny: { o: THREE.Mesh }[] = []; private statics: { o: THREE.Mesh; c: THREE.Vector3; r: number }[] = [];
   /** 镜头外面、离得又远的人和小兽先不画；大件静物离远了不投影子；鼓面和花盘上的小花瓣走近才画 */
   private thin(c: THREE.PerspectiveCamera) {
     const P = this.P, O = P.O; this.fru.setFromProjectionMatrix(this.m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (x: number, y: number, z: number, r: number, near: number) => { this.sph.center.set(x, y, z); this.sph.radius = r; return Math.hypot(c.position.x - x, c.position.z - z) < near || this.fru.intersectsSphere(this.sph); };
     for (const a of Object.values(P.g.actors)) if (a.model) a.model.visible = see(a.pos.x, a.pos.y + .7, a.pos.z, 2.4, 6);
-    for (const x of this.furs) { const s = x.b.size, v = see(O.x + x.b.at[0], .6 * s, O.z + x.b.at[1], 2.2 * s, 5 * s) && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < 52 * s; x.body.visible = x.ear.visible = x.hand.visible = v; }
+    for (const x of this.furs) { const s = x.b.size, v = see(O.x + x.b.at[0], .6 * s, O.z + x.b.at[1], 2.2 * s, 5 * s) && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < 84 * s; x.body.visible = x.ear.visible = x.hand.visible = v; }
     for (const s of this.tiny) { s.o.getWorldPosition(this.sph.center); s.o.layers.mask = this.sph.center.distanceTo(c.position) < 13 ? 1 : 0; }
-    for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < s.r + 70; }
+    for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < s.r + 104; }
   }
   update(dt: number, _t: number) {
     const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05));
@@ -121,7 +129,7 @@ export class Ch5Art {
       x.E.glow.w = x.b.mode === 'sleep' ? Math.min(1, x.b.ear) : 0; x.F.glow.w = x.eye.scale.y < .5 ? 1 : 0;
       x.paws.forEach((p, i) => { M.compose(p.position, Q.setFromEuler(E.set(-.25, i ? .45 : -.45, 0)), ONE); for (let k = 0; k < n; k++) x.hand.setMatrixAt(k * 2 + i, M); }); x.hand.instanceMatrix.needsUpdate = true;
     }
-    this.lampAt.forEach((l, i) => w.setLamp(i, l.x, l.z, l.f())); this.tickBlobs();
+    this.lampAt.forEach((l, i) => w.setLamp(i, l.x, l.z, l.f())); this.tickBlobs(); for (const h of this.halos) { const o = Math.min(1, L.mist * 1.3) * h.f(); h.s.visible = o > .02; (h.s.material as THREE.SpriteMaterial).opacity = o; }
   }
   dispose() { this.dead = true; for (const a of Object.values(this.P.g.actors)) if (a.model) a.model.visible = true; if (this.veil) { clearTimeout(this.veilT); this.veil.remove(); this.veil = null; } for (const f of this.un.reverse()) f(); this.un = []; this.mir?.dispose(); this.mir = null; if (this.world?.ready) this.world.dispose(); this.world = null; for (const r of this.res) r.dispose(); this.res = []; }
 }

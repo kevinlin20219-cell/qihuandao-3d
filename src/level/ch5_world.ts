@@ -3,7 +3,7 @@ import { EnvWorld, type EnvCfg, type WorldOpts } from './ch5_envbase';
 
 type LD = NonNullable<EnvCfg['lod']>;
 const LOD: LD = {
-  grass: { near: ['gr5', 'gr5_b'], far: ['grass', 'grass_b'], lod: 7.5, max: 42, r: .4, kind: 'grass' }, grassT: { near: ['grT5'], far: ['grassT'], lod: 11, max: 50, r: .8, kind: 'grass' }, fern: { near: ['host5', 'fern', 'host5_b'], max: 46, shadow: true, r: .8, kind: 'leaf' },
+  grass: { near: ['gr5', 'gr5_b'], far: ['grass', 'grass_b'], lod: 7.5, max: 42, r: .4, kind: 'grass' }, grassT: { near: ['grT5'], far: ['grassT'], lod: 11, max: 50, r: .8, kind: 'grass' }, fern: { near: ['host5', 'host5_b'], max: 46, shadow: true, r: .8, kind: 'leaf' },
   oak: { near: ['oak', 'oak_b', 'oak_c'], far: ['oakF', 'oakF_b'], lod: 26, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, oakF: { near: ['oakF', 'oakF_b'], max: 400, r: 7, kind: 'leaf' },
   pine: { near: ['pine', 'pine_b'], far: ['pineF', 'pineF_b'], lod: 24, max: 400, shadow: true, r: 6, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b'], max: 400, r: 7, kind: 'leaf' },
   bamboo: { near: ['bamboo'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.6, kind: 'leaf' }, bamboo_b: { near: ['bamboo_b'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.2, kind: 'leaf' }, bambF: { near: ['bambF'], max: 260, r: 4.6, kind: 'leaf' },
@@ -23,8 +23,8 @@ const CFG: EnvCfg = {
   lod: LOD,
   // 春天上午：太阳偏暖，影子里带一点花映出来的粉紫
   look: {
-    sun: [1.26, 1.02, .72], ambSky: [.480, .505, .660], ambGround: [.315, .250, .255],
-    grass: [[.080, .123, .042], [.222, .308, .088], [.44, .515, .175]], soil: [[.110, .078, .055], [.330, .245, .170], [.62, .49, .36]], gravel: [[.25, .225, .19], [.50, .465, .405], [.76, .725, .655]], rock: [[.105, .100, .098], [.35, .335, .315], [.63, .605, .56]],
+    sun: [1.22, 1.02, .77], ambSky: [.505, .520, .700], ambGround: [.335, .270, .285],
+    grass: [[.080, .123, .042], [.222, .308, .088], [.44, .515, .175]], soil: [[.110, .078, .055], [.330, .245, .170], [.62, .49, .36]], gravel: [[.25, .225, .19], [.44, .405, .345], [.66, .62, .545]], rock: [[.105, .100, .098], [.35, .335, .315], [.63, .605, .56]],
     waterShallow: [.115, .215, .185], waterDeep: [.030, .082, .092], reflect: [[.90, .82, .82], [.42, .60, .80]],
     sky: [[.86, .84, .88], [.42, .66, .92], [.11, .36, .74]], cloud: [[.52, .60, .86], [1.07, 1.035, 1.0]], cloudAmount: .95,
     haze: [.84, .82, .87],

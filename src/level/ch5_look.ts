@@ -22,7 +22,7 @@ export class SakuraLook {
   }
   /** mist：0 = 晴天，1 = 浓雾 */
   update(dt: number, mist: number, now = false) {
-    const [c0, c1] = this.clear, k = now ? 1 : Math.min(1, dt * 1.6), n = c0 * Math.pow(2.5 / c0, mist), fr = c1 * Math.pow(12.5 / c1, mist); this.near += (n - this.near) * k; this.far += (fr - this.far) * k;
+    const [c0, c1] = this.clear, k = now ? 1 : Math.min(1, dt * 1.6), n = c0 * Math.pow(3 / c0, mist), fr = c1 * Math.pow(22 / c1, mist); this.near += (n - this.near) * k; this.far += (fr - this.far) * k;
     const m = this.mist = Math.max(0, Math.min(1, (c1 - this.far) / (c1 - 12.5))); this.bg.copy(this.sky).lerp(this.mistC, m); if (this.f) { this.f.color.copy(this.bg); this.f.near = this.near; this.f.far = this.far; }
   }
   dispose() { for (const f of this.un.reverse()) f(); this.un = []; }

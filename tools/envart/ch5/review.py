@@ -8,11 +8,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)); URL, OUT = sys.argv[1], sys.a
 async def main():
     C = [c for c in json.load(open(os.environ.get('CAMS', HERE + '/cams_review.json'))) if not SEL or c['n'] in SEL or c['n'][:2] in SEL]
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--mute-audio"]); pg = await b.new_page(viewport={"width": 1440, "height": 900}); pg.set_default_timeout(900000); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); pg.on("console", lambda m: errs.append(m.text[:200]) if m.type == "warning" and '第五章' in m.text or 'Shader Error' in m.text or 'INVALID_OPERATION' in m.text else None)
+        b = await pw.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--mute-audio"]); pg = await b.new_page(viewport={"width": 1440, "height": 900}); pg.set_default_timeout(900000); errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:300])); pg.on("console", lambda m: errs.append(m.text[:200]) if m.type in ("warning", "error") and '第五章' in m.text or 'Shader Error' in m.text or 'INVALID_OPERATION' in m.text else None)
         await pg.goto(URL); await pg.wait_for_selector("#start:not([disabled])", state="attached"); await pg.evaluate("localStorage.clear()"); await pg.evaluate("document.getElementById('start').click()"); await asyncio.sleep(1.5); E = lambda s: pg.evaluate(s)
         await E("window.__qhdManual=true; window.__qhdNoRender=true; window.__qhdFixedDt=1/30"); await E("(()=>{const g=__qhd.game; g.cp='north'; g.openGate(true); g.save(); for(let i=0;i<5;i++) __qhdStep()})()")
         await pg.add_style_tag(content="body>*:not(#view):not(script){visibility:hidden!important} #view{visibility:visible!important}")
-        ready = lambda: pg.wait_for_function("__qhd.game.ch5Play&&__qhd.game.ch5Play.art&&__qhd.game.ch5Play.art.ready", polling=300); await E("__qhdChapter('ch5')"); await ready(); await E("window.__J=__qhd.game.ch5Play.jumps().map(j=>JSON.stringify(j[1]))"); cur = None; ST = {}
+        ready = lambda: pg.wait_for_function("__qhd.game.ch5Play&&__qhd.game.ch5Play.art&&__qhd.game.ch5Play.art.ready", polling=300, timeout=60000); await E("__qhdChapter('ch5')"); await ready(); await E("window.__J=__qhd.game.ch5Play.jumps().map(j=>JSON.stringify(j[1]))"); cur = None; ST = {}
         for c in C:
             key = (c['jump'], json.dumps(c.get('save')))
             if key != cur:

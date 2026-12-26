@@ -102,7 +102,7 @@ export class BigTree implements Part {
   /** 不挡主线的小东西：水琴窟、笔记石 */
   free() {
     const P = this.P, s = P.s; if (!P.past('path3')) return false;
-    if (P.dist(STONE) < 2 && s.sung) { s.stone = true; P.save(); P.progress(); P.snd.good(); P.g.ui.clearLines(); P.now('jiaxun', '石头上写着：', 1.4); P.talk([[null, '「她不太说话。可是她一弹琴，我们就知道该什么时候一起走。」', 5], ['youyou', '树枝弯下来，搭成一座桥了！', 2.2]]); return true; }
+    if (P.dist(STONE) < 2 && s.sung) { s.stone = true; P.save(); P.progress(); P.snd.good(); P.g.ui.clearLines(); P.now('jiaxun', '石头上写着：', 1.4); P.talk([[null, '「她不太说话。可是她一弹琴，我们就能一起走。」', 5], ['youyou', '树枝弯下来，搭成一座桥了！', 2.2]]); return true; }
     if (P.dist(SUIKIN) < 1.8) { P.now(P.g.active, '地下埋着一个瓦缸，滴水会像弹琴一样响。', 3); P.then('beibei', '可是现在没有声音……里面没有水了。', 2.8); return true; } return false;
   }
   freeKeys(k: [string, string][]) { const P = this.P; if (!P.past('path3')) return; if (P.s.sung && P.dist(STONE) < 2) k.push(['E', '看石头上的字']); else if (P.dist(SUIKIN) < 1.8) k.push(['E', '听一听']); }

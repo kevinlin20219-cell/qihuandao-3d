@@ -55,7 +55,7 @@ def blade5(b,o,d,L,w,lean,segs,rnd,r,uv=(0,0),ao0=.32,ao1=1.,wind=1.,a1=None):
   """细草叶：根埋在土里，中间最宽，往外弯，叶面慢慢拧过去（不会整片侧对镜头变成一条虚线）"""
   s=np.array([-d[2],0,d[0]]); th=r.uniform(-.5,.5); tw=r.choice([-1,1])*r.uniform(.7,1.5); P=[];U=[];Cc=[]
   for j in range(segs+1):
-    t=j/segs; c=np.array(o)+d*L*lean*t**1.8+[0,L*(t-.42*lean*t**2.6),0]; ww=max(w*(.62+.38*np.sin(np.pi*min(1,t*1.15)))*(1-t**2.4),.0022); q=s*np.cos(th+tw*t)+d*np.sin(th+tw*t); col=[ao0+(ao1-ao0)*t**.8,wind*t*t,rnd,t if a1 is None else a1]; P+=[c-q*ww/2,c+q*ww/2]; U+=[uv,uv]; Cc+=[col,col]
+    t=j/segs; c=np.array(o)+d*L*lean*t**1.8+[0,L*(t-.42*lean*t**2.6),0]; ww=max(w*(.62+.38*np.sin(np.pi*min(1,t*1.15)))*(1-t**2.4),.0036); q=s*np.cos(th+tw*t)+d*np.sin(th+tw*t); col=[ao0+(ao1-ao0)*t**.8,wind*t*t,rnd,t if a1 is None else a1]; P+=[c-q*ww/2,c+q*ww/2]; U+=[uv,uv]; Cc+=[col,col]
   I=[]; [I.extend([[2*j,2*j+1,2*j+3],[2*j,2*j+3,2*j+2]]) for j in range(segs)]; b.add(P,nz(np.array([d[0]*.35,1,d[2]*.35])),U,Cc,I); return P[-1]
 def gr5(seed,n,L,w,rad,segs=3):
   r=np.random.default_rng(seed); b=B()
@@ -98,9 +98,9 @@ def pebb5(seed):
   r=np.random.default_rng(seed); P=[];N_=[];C_=[];F=[];k0=0; V_=(ico(1),ico(0))
   for k in range(5):
     v1,f1=V_[0 if k<2 else 1]
-    s=r.uniform(.045,.10)*(1.35 if k==0 else 1); a=r.random()*6.28; d=0 if k==0 else r.uniform(.16,.55); w_=r.normal(0,1.6,(3,2)); q=v1*(1+.09*np.sin(v1@w_[:,0]+k)+.06*np.sin(v1@w_[:,1]*2))[:,None]*[s,s*.58,s*r.uniform(.68,.95)]; P.append(q+[np.cos(a)*d,s*.02,np.sin(a)*d]); N_.append(nz(v1*[1,1.5,1])); C_.append(np.stack([np.clip(.62+.5*(v1[:,1]+.1),.35,1),0*v1[:,0],0*v1[:,0]+.45,0*v1[:,0]],1)); F.append(f1+k0); k0+=len(v1)
+    s=r.uniform(.045,.10)*(1.35 if k==0 else 1); a=r.random()*6.28; d=0 if k==0 else r.uniform(.16,.55); w_=r.normal(0,1.6,(3,2)); q=v1*(1+.09*np.sin(v1@w_[:,0]+k)+.06*np.sin(v1@w_[:,1]*2))[:,None]*[s,s*.58,s*r.uniform(.68,.95)]; P.append(q+[np.cos(a)*d,-s*.10,np.sin(a)*d]); N_.append(nz(v1*[1,1.5,1])); C_.append(np.stack([np.clip(.34+.80*(v1[:,1]+.05),.10,.92),0*v1[:,0],0*v1[:,0]+.45,0*v1[:,0]],1)); F.append(f1+k0); k0+=len(v1)
   P=np.concatenate(P); return dict(p=P,n=np.concatenate(N_),u=np.zeros((len(P),2)),c=np.concatenate(C_),i=np.concatenate(F))
-NEW={'gr5':gr5(1,19,.36,.0135,.21),'gr5_b':gr5(2,19,.40,.0125,.24),'grT5':gr5(3,15,.78,.0145,.17,4),'mush':mush5(1),'flW':fl5(1,0,.30,.115,6),'flY':fl5(2,1,.26,.10,6),'flP':fl5(3,2,.36,.10,7),'flB':fl5(4,3,.24,.085,7),'host5':host5(1),'host5_b':host5(5,9),'pebb':pebb5(1),'bamboo':bamboo(3,9,7.6),'bamboo_b':bamboo(8,7,6.6),'bambF':bamboo(5,6,7.4,True),'azal':azal(4),'azal_b':azal(9)}
+NEW={'gr5':gr5(1,17,.34,.0195,.17),'gr5_b':gr5(2,17,.38,.0180,.19),'grT5':gr5(3,15,.78,.0190,.15,4),'mush':mush5(1),'flW':fl5(1,0,.30,.115,6),'flY':fl5(2,1,.26,.10,6),'flP':fl5(3,2,.36,.10,7),'flB':fl5(4,3,.24,.085,7),'host5':host5(1),'host5_b':host5(5,9),'pebb':pebb5(1),'bamboo':bamboo(3,9,7.6),'bamboo_b':bamboo(8,7,6.6),'bambF':bamboo(5,6,7.4,True),'azal':azal(4),'azal_b':azal(9)}
 rd=open(OUT+'/own_models.bin','rb').read(); hl=struct.unpack('<I',rd[:4])[0]; J=json.loads(rd[4:4+hl]); body=rd[4+hl:]; keep=['oak','oak_b','oak_c','oakF','oakF_b','pine','pine_b','pineF','pineF_b','fern','fence','fence_b','oak_d']; hd={}; bl=[]; off=0; ks=list(J); o_=sorted((v[0],k) for k,v in J.items()); nxt={k:(o_[i+1][0] if i+1<len(o_) else len(body)) for i,(_,k) in enumerate(o_)}
 for k in keep:
   if k not in J: print('没有',k); continue

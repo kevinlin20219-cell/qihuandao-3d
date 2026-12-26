@@ -76,7 +76,7 @@ im=cv2.resize(im,(W,Hh),interpolation=cv2.INTER_AREA); al=cv2.resize(al,(W,Hh),i
 w_=cv2.GaussianBlur(al,(0,0),10)[...,None]; bl=cv2.GaussianBlur(im*al[...,None],(0,0),10)/np.maximum(w_,1e-4); w2=cv2.GaussianBlur(al,(0,0),40)[...,None]; b2=cv2.GaussianBlur(im*al[...,None],(0,0),40)/np.maximum(w2,1e-5); un=np.where(w_>.004,bl,b2); a3=np.clip(al*1.15,0,1)[...,None]; pm=im; im=un*(1-a3)+pm*a3
 cv2.imwrite(OUT+'/sak5.png',np.clip(np.dstack([im[...,::-1],al])*255+.5,0,255).astype(np.uint8)); cv2.imwrite(OUT+'/sak5_prev.jpg',(np.clip(im[...,::-1]*al[...,None]+np.array([.72,.62,.55])*(1-al[...,None]),0,1)*255).astype(np.uint8))
 # ---- 木纹 R、樱花树皮 G、细麻面 B（512 可平铺）----
-n=512; r=np.random.default_rng(1)
+n=1024; r=np.random.default_rng(1)
 def pn(sx,sy,seed,o=4):
   r_=np.random.default_rng(seed); f=np.fft.rfft2(r_.normal(size=(n,n))); ky=np.fft.fftfreq(n)[:,None]*n; kx=np.fft.rfftfreq(n)[None]*n; a=np.fft.irfft2(f*np.exp(-((kx/sx)**2+(ky/sy)**2)),s=(n,n)); return a/a.std()
 N1=lambda a:np.clip((a-a.mean())/a.std()*.17+.5,0,1); g=N1(pn(3,26,2)*1.+pn(2,70,3)*.55+np.sin((np.arange(n)[:,None]/n*6.2832*9+pn(2,4,4)*2.6))*.75+pn(9,170,5)*.35)   # 纹路沿 x（长度方向）拉长
@@ -86,8 +86,8 @@ def wor(cx,cy,seed,warp):                              # 一片片竖着的老�
     for b_ in range(-1,2):
       ix=np.floor(X_).astype(int)+a; iy=np.floor(Y_).astype(int)+b_; q=J[iy%cy,ix%cx]; dx=ix+.15+.7*q[...,0]-X_; dy=iy+.15+.7*q[...,1]-Y_; d=np.sqrt(dx*dx+dy*dy); m=d<f1; f2=np.where(m,f1,np.minimum(f2,d)); idv=np.where(m,q[...,2],idv); gx=np.where(m,dx,gx); f1=np.where(m,d,f1)
   return f2-f1,idv,gx
-e1,i1,g1=wor(12,4,31,.012); e2,i2,g2=wor(27,9,41,.010); ssn=lambda a,b_,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b_-a),0,1))
-bk=(.24+.34*i1+.16*g1)+.20*ssn(0,.30,e1)+.09*(i2-.5)*2*ssn(0,.2,e2)+.035*pn(40,7,9); bk=np.clip(bk*(.30+.70*ssn(.0,.16,e1))*(.86+.14*ssn(0,.12,e2)),0,1); bk=cv2.GaussianBlur(bk.astype(np.float32),(0,0),.8); bk=np.clip((bk-bk.mean())/bk.std()*.19+.5,0,1); fine=N1(pn(120,120,11)+.8*pn(40,40,12)+.6*pn(12,12,13))
+e1,i1,g1=wor(15,3,31,.010); e2,i2,g2=wor(34,8,41,.008); ssn=lambda a,b_,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b_-a),0,1))
+bk=(.24+.34*i1+.16*g1)+.20*ssn(0,.30,e1)+.09*(i2-.5)*2*ssn(0,.2,e2)+.035*pn(40,7,9); bk=np.clip(bk*(.30+.70*ssn(.0,.16,e1))*(.86+.14*ssn(0,.12,e2)),0,1); bk=cv2.GaussianBlur(bk.astype(np.float32),(0,0),1.2); bk=np.clip((bk-bk.mean())/bk.std()*.135+.5,0,1); fine=N1(pn(120,120,11)+.8*pn(40,40,12)+.6*pn(12,12,13))
 cv2.imwrite(OUT+'/mat5.png',(np.dstack([fine,bk,g])*255).astype(np.uint8))
 # ---- 落花图：R 花瓣、G 先后（密度到了才出现）、B 明暗 ----
 n=1024; pm_=np.zeros((n,n,3),np.float32); pm_[...,1]=.5; r=np.random.default_rng(4)
@@ -101,17 +101,18 @@ def petal(x,y,s,a,rank,sh):
       if x1<=x0 or y1<=y0: continue
       m=np.zeros((y1-y0,x1-x0),np.uint8); cv2.fillPoly(m,[np.round((Q-[x0,y0])*16).astype(np.int32)],255,cv2.LINE_AA,4); e=cv2.dilate(m,np.ones((7,7),np.uint8))>0; k=(m/255.)[...,None]; t=pm_[y0:y1,x0:x1]; yy,xx=np.mgrid[y0:y1,x0:x1]; g=np.clip(.5+((xx-x-dx)*c_+(yy-y-dy)*s_)/s,0,1)
       rim=cv2.GaussianBlur(cv2.dilate(m,np.ones((9,9),np.uint8)),(0,0),2.2)/255.; t[...,2]*=1-.55*rim*(1-m/255.); t[...,1]=np.where(e,rank,t[...,1]); t[...,0]=np.maximum(t[...,0],m/255.); t[...,2]=t[...,2]*(1-k[...,0])+k[...,0]*np.clip(sh*(.46+.60*g),0,1)
-for k in range(2300): u_=1-k/2300; petal(r.random()*n,r.random()*n,r.uniform(24,38),r.random()*6.283,.06+.86*u_**.75,r.uniform(.62,1.08))
+for k in range(2300): u_=1-k/2300; petal(r.random()*n,r.random()*n,r.uniform(17,42),r.random()*6.283,.06+.86*u_**.75,r.uniform(.62,1.08))
 cv2.imwrite(OUT+'/petal5.png',(pm_[...,::-1]*255).astype(np.uint8))
 # ---- 树 ----
 U=lambda cx,cy,w=512,h=512,m=5:((cx+m)/W,(cy+m)/Hh,(cx+w-m)/W,(cy+h-m)/Hh); PUF=[U(0,0),U(512,0),U(0,512)]; STR=[U(512,512,256,512,2),U(768,512,256,512,2)]
 def put(b,c,s,uv,nrm,ao,thr,a):
   u0,v0,u1,v1=uv; b.add(np.tile(np.asarray(c,float),(4,1)),nz(np.asarray(nrm,float)),[(u0,v1),(u1,v1),(u1,v0),(u0,v0)],[ao,np.clip(s/4,0,1),thr,a],[[0,1,2],[0,2,3]])
 def bark(b,pts,rad,sides,ao0,ao1,w0=0.,w1=0.,flare=0.,seed=0): m=len(pts); tube(b,pts,rad,sides,(0,0,1,1),wind=np.linspace(w0,w1,m),ao=np.linspace(ao0,ao1,m),flare=flare,seed=seed)
+LIMB={}
 def tree(seed,H=5.6,R=3.2,limbs=4,lean=.35,flat=.62):
   """染井吉野：树干不高就分叉，大枝往外上方张开，树冠像一把撑开的伞，花一团一团，中间露出枝条"""
   r=np.random.default_rng(seed); t=B(); c=B(); f=B(); a0=r.random()*6.283; fork=np.array([r.normal(0,.12)+lean*.35,1.55,r.normal(0,.12)])
-  tp=curve([0,-.4,0],[-lean*.3,.7,.05],fork,6); bark(t,tp,[.33,.235,.205,.195,.20,.215],8,.55,.75,flare=.9,seed=seed); BL=[]
+  LIMB[seed]=(a0,limbs); tp=curve([0,-.4,0],[-lean*.3,.7,.05],fork,6); bark(t,tp,[.33,.235,.205,.195,.20,.215],8,.55,.75,flare=.9,seed=seed); BL=[]
   for k in range(limbs):
     a=a0+k*6.283/limbs+r.uniform(-.28,.28); d=np.array([np.cos(a),0,np.sin(a)]); L=R*r.uniform(.72,.95); e=d*L+[0,H*r.uniform(.60,.74),0]; mid=fork+(e-fork)*[.42,.42,.42]+[0,.55,0]; q=curve(fork-[0,.12,0],mid,e,7); bark(t,q,[.155,.132,.108,.084,.060,.036,.010],5,.75,.9,.0,.22,seed=k)
     for t_,s_ in((.44,.62),(.60,.78),(.78,.90),(1.,.86)): i=t_*6; p=q[int(i)] if t_==1. else q[int(i)]+(q[int(i)+1]-q[int(i)])*(i%1); BL.append((p+[0,.35,0]+d*.1,s_*r.uniform(.88,1.1)))
@@ -132,6 +133,7 @@ def tree(seed,H=5.6,R=3.2,limbs=4,lean=.35,flat=.62):
   return t.out(),c.out(),f.out()
 ML2={}; 
 for k,(sd_,kw) in {'A':(3,dict(limbs=4,lean=.5)),'B':(11,dict(limbs=5,lean=-.35,R=3.45,H=5.3)),'C':(24,dict(limbs=3,lean=.8,H=6.1,R=3.1))}.items(): t,c,f=tree(sd_,**kw); ML2['skt'+k]=t; ML2['sk'+k]=c; ML2['sk'+k+'F']=f
+json.dump({'a':LIMB[3],'b':LIMB[11],'c':LIMB[24]},open(OUT+'/limb.json','w'))
 # ---- 回声巨树：几股拧在一起的老树干（距离场），拱出去的大枝，一条条垂下来的花帘 ----
 from skimage import measure; import fast_simplification as fs
 r=np.random.default_rng(77); LB=[]
@@ -179,16 +181,23 @@ for q in twigs:
 top=np.array([0,12.6,0]); [put(bc,p,r.uniform(1.4,2.),PUF[int(r.integers(3))],dome(p),np.clip(.55+.10*(p[1]-11.5),.35,1),r.uniform(.05,.5),r.random()*.46) for p in (top+r.normal(0,1,(170,3))*[2.7,.70,2.7]-[0,.5,0])]
 for k in range(90):                                      # 树干顶上、几根大枝分开的地方：花挤在一起，不露出劈开的木桩
   a=r.random()*6.283; q_=r.uniform(1.1,2.9); put(bc,[np.cos(a)*q_,8.5+.55*q_+r.normal(0,.35),np.sin(a)*q_],r.uniform(1.0,1.7),PUF[int(r.integers(3))],dome(np.array([np.cos(a)*q_,9.,np.sin(a)*q_])),np.clip(.34+.10*q_,.3,.7),r.uniform(.1,.5),r.random()*.46)
+for k in range(80):                                      # 树干正面最上头再压一层花，大枝伸进花里那一段也裹上
+  a=r.random()*6.283; q_=r.uniform(1.25,2.0); put(bc,[np.cos(a)*q_,r.uniform(7.7,9.2),np.sin(a)*q_],r.uniform(.8,1.25),PUF[int(r.integers(3))],dome(np.array([np.cos(a)*q_,8.6,np.sin(a)*q_])),r.uniform(.40,.62),r.uniform(.1,.5),r.random()*.46)
+for P in LB:
+  for t in np.linspace(.30,.80,9):
+    c0=P[0]+(P[-1]-P[0])*0+P[int(t*13)]; q_=np.hypot(c0[0],c0[2])
+    if 2.4<q_<7.4 and c0[1]<11:
+      for j in range(5): p=c0+r.normal(0,1,3)*[.45,.30,.45]-[0,.10,0]; put(bc,p,r.uniform(.7,1.15),PUF[int(r.integers(3))],dome(p),np.clip(.40+.03*(p[1]-7),.3,.7),r.uniform(.1,.5),r.random()*.46)
 nst=0                                                  # 花帘：十二组，每组绕着一个中心，中间长两边短；组和组之间透得过光；正南两组收高，露出树干和大枝
 tips=[P[int(i_)]+(P[min(int(i_)+1,13)]-P[int(i_)])*(i_%1) for P in LB for i_ in(9.6,11.4,13.)]+[q[-1] for q in twigs]+[q[3] for q in twigs]
 tips=np.array([p for p in tips if np.hypot(p[0],p[2])>4.0])
 for g_ in range(12):
-  a=g_*.5236+r.uniform(-.10,.10)+.262; south=np.clip((np.sin(a)-.55)/.35,0,1); rg=r.uniform(6.2,7.6); c0=np.array([np.cos(a)*rg,0,np.sin(a)*rg]); low=r.uniform(1.9,3.4)*(1-south)+r.uniform(5.6,6.6)*south; nn=int(r.integers(15,22)*(1-.35*south))
+  a=g_*.5236+r.uniform(-.20,.20)+.262; south=np.clip((np.sin(a)-.55)/.35,0,1); rg=r.uniform(6.2,7.6); c0=np.array([np.cos(a)*rg,0,np.sin(a)*rg]); low=r.uniform(1.9,3.4)*(1-south)+r.uniform(5.6,6.6)*south; nn=int(r.integers(9,15)*(1-.35*south)); vr=r.uniform(.6,1.)
   for j in range(nn):
-    o=r.normal(0,.62,2); p2=c0+[o[0],0,o[1]]; k=int(np.argmin(np.hypot(tips[:,0]-p2[0],tips[:,2]-p2[2]))); p=tips[k]+r.normal(0,.12,3)*[1,0,1]; p[[0,2]]=p[[0,2]]*.45+p2[[0,2]]*.55; ed_=np.hypot(*o)/1.2; lo=low+ed_*r.uniform(1.2,2.6); L=p[1]-lo
+    o=r.normal(0,.50*vr+.12,2); p2=c0+[o[0],0,o[1]]; k=int(np.argmin(np.hypot(tips[:,0]-p2[0],tips[:,2]-p2[2]))); p=tips[k]+r.normal(0,.12,3)*[1,0,1]; p[[0,2]]=p[[0,2]]*.45+p2[[0,2]]*.55; ed_=np.hypot(*o)/1.2; lo=low+ed_*r.uniform(1.2,2.8)+r.random()**2*3.2; L=p[1]-lo
     if L<1.2: continue
     rad=np.hypot(p[0],p[2]); wd=r.uniform(.56,.94); hs=wd*1.5; m=max(2,int(np.ceil(L/(hs*.80)))); nst+=1; bw=r.normal(0,.30,2); ph_=r.random()*6
-    for i in range(m): y=p[1]-hs*.5-i*L/m*.98+.1; tt=(p[1]-y)/max(L,.1); sw_=np.sin(tt*2.6+ph_)*.10*L/4; put(bc,[p[0]+bw[0]*tt*tt*1.3+sw_,y,p[2]+bw[1]*tt*tt*1.3+sw_*.6],wd*(1.06-.62*tt**1.3),STR[(i+j)%2],nz(np.array([p[0],0,p[2]])/rad*.9+[0,.35,0]),np.clip(.44+.26*np.clip(rad/8,0,1)+.12*tt-.10*(1-ed_),0,1),np.clip(.35+.62*tt,0,1),.75)
+    for i in range(m): y=p[1]-hs*.5-i*L/m*.98+.1; tt=(p[1]-y)/max(L,.1); sw_=np.sin(tt*2.6+ph_)*.10*L/4; put(bc,[p[0]+bw[0]*tt*tt*1.3+sw_,y,p[2]+bw[1]*tt*tt*1.3+sw_*.6],wd*(1.08-.70*tt**1.2),STR[(i+j)%2],nz(np.array([p[0],0,p[2]])/rad*.9+[0,.35,0]),np.clip(.44+.26*np.clip(rad/8,0,1)+.12*tt-.10*(1-ed_),0,1),np.clip(.35+.62*tt,0,1),.75)
 _o=bc.out(); _c=_o['p'][::4]; _s=_o['c'][::4,1]*4; _h=_o['c'][::4,3]>.5; from scipy.spatial import cKDTree as KD_
 _nb=np.array([len(x_) for x_ in KD_(_c).query_ball_point(_c,1.05)]); _kp=_h|(_nb>=7); print('去掉飘在外面的花团',int((~_kp).sum())); _v=np.repeat(_kp,4); _m=np.cumsum(_v)-1; _f=_o['i'][_v[_o['i'][:,0]]]; ML2['bigC']=dict(p=_o['p'][_v],n=_o['n'][_v],u=_o['u'][_v],c=_o['c'][_v],i=_m[_f]); print('花帘',nst,'条')
 hd={}; bl=[]; off=0
