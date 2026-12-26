@@ -135,7 +135,7 @@ export class Ch5Art {
   }
   private hold: Hold | null = null; private hdt = 0;
   /** 佑佑双手抱着旅行幼苗 */
-  private carry() { const T = this.P.tree as unknown as { sprout: THREE.Object3D; held: boolean }, a = this.P.g.actors.youyou; if (!a?.model || !a.root.visible) return; this.hold ??= new Hold(T.sprout, .125, .92); T.held = this.hold.update(a, Math.min(.1, this.hdt), a.pose === 'cheer'); this.hdt = 0; }
+  private carry() { const T = this.P.tree as unknown as { sprout: THREE.Object3D; held: boolean }, a = this.P.g.actors.youyou; if (!a?.model || !a.root.visible) return; this.hold ??= new Hold(T.sprout, .125, .92); T.held = this.hold.update(a, Math.min(.1, this.hdt), { cheer: a.pose === 'cheer' }); this.hdt = 0; }
   private fru = new THREE.Frustum(); private sph = new THREE.Sphere(); private tiny: { o: THREE.Mesh }[] = []; private statics: { o: THREE.Mesh; c: THREE.Vector3; r: number }[] = [];
   /** 镜头外面、离得又远的人和小兽先不画；大件静物离远了不投影子；鼓面和花盘上的小花瓣走近才画 */
   private thin(c: THREE.PerspectiveCamera) {

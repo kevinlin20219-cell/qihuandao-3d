@@ -1,17 +1,19 @@
-// 佑佑抱着旅行幼苗：两只手掌贴住花盆两侧，胳膊肘自然弯着，花盆贴在胸口下面。
+// 双手抱着旅行幼苗（八个孩子谁抱都行，按身高和骨头长度自己算）：两只手掌贴住花盆两侧，胳膊肘自然弯着，花盆贴在胸口下面。
+// 别的章怎么用：const h = new Hold(花盆, 花盆半径, 缩放); 每次画之前（骨骼动作更新以后）调 h.update(人, 这一帧的秒数, { cheer, raise })。
+//   花盆的原点在盆身中间；cheer = 正在欢呼；raise = 0～1，举到面前看。换人抱直接传另一个人。返回 false 表示这一帧没抱成（人物模型还没好）。
 // 走路时花盆跟着身体轻轻起伏；站着时隔一会儿低头看看小苗；大家欢呼时把小苗举高一点。
-// 只在画每一帧之前改她两条胳膊和头的骨头，走路、跑步那些动作照旧，公用的人物文件不动。
+// 只在画每一帧之前改这个人两条胳膊和脖子的骨头，走路、跑步那些动作照旧，公用的人物文件不动。
 import * as THREE from 'three';
 import type { Actor } from '../actor';
 
 interface Arm { side: 1 | -1; arm: THREE.Bone; fore: THREE.Bone; hand: THREE.Bone; tips: { b: THREE.Bone; q: THREE.Quaternion }[]; rest: [THREE.Quaternion, THREE.Quaternion, THREE.Quaternion]; l1: number; l2: number; grip: THREE.Quaternion }
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 export class Hold {
-  private arms: Arm[] = []; private chest: THREE.Bone | null = null; private neck: THREE.Bone | null = null; private model: THREE.Object3D | null = null; private lift = 0; private look = 0; private t = 0; private bob = 0; private y0 = 0;
+  private arms: Arm[] = []; private chest: THREE.Bone | null = null; private neck: THREE.Bone | null = null; private model: THREE.Object3D | null = null; private lift = 0; private up = 0; private look = 0; private t = 0; private bob = 0; private y0 = 0;
   constructor(private pot: THREE.Object3D, /** 花盆半径、盆底到原点的高度 */ private r = .15, private scale = 1) {}
   /** 从模型的初始姿势里量出骨头长度、手掌朝向 */
   private bind(m: THREE.Object3D) {
-    this.model = m; this.arms = []; this.chest = this.neck = null; let sk: THREE.Skeleton | null = null; m.traverse((o) => { const s = (o as THREE.SkinnedMesh).skeleton; if (s && !sk && s.bones.some((b) => /LeftForeArm$/.test(b.name))) sk = s; }); if (!sk) return;
+    this.model = m; this.arms = []; this.chest = this.neck = null; this.y0 = this.bob = 0; let sk: THREE.Skeleton | null = null; m.traverse((o) => { const s = (o as THREE.SkinnedMesh).skeleton; if (s && !sk && s.bones.some((b) => /LeftForeArm$/.test(b.name))) sk = s; }); if (!sk) return;
     const S = sk as THREE.Skeleton, find = (n: string) => S.bones.find((b) => b.name.endsWith(n)) ?? null, inv = new Map(S.bones.map((b, i) => [b, S.boneInverses[i]])), W = (b: THREE.Object3D) => { const i = inv.get(b as THREE.Bone); return i ? i.clone().invert() : null; };
     const pos = (b: THREE.Object3D) => V().setFromMatrixPosition(W(b)!), rot = (b: THREE.Object3D) => { const q = Q(); W(b)!.decompose(V(), q, V()); return q; }, local = (b: THREE.Bone) => { const p = b.parent && W(b.parent); return p ? rot(b.parent!).invert().multiply(rot(b)) : b.quaternion.clone(); };
     this.chest = find('Spine2'); this.neck = find('Neck') ?? find('Head'); for (const side of [1, -1] as const) {
@@ -22,14 +24,14 @@ export class Hold {
       this.arms.push({ side, arm, fore, hand, tips, rest: [local(arm), local(fore), local(hand)], l1: pos(fore).distanceTo(pos(arm)), l2: p.distanceTo(pos(fore)), grip: g });
     }
   }
-  /** 每帧画之前调一次。mood：现在在欢呼吗 */
-  update(a: Actor, dt: number, cheer: boolean) {
+  /** 每帧画之前调一次 */
+  update(a: Actor, dt: number, { cheer = false, raise = 0 }: { cheer?: boolean; raise?: number } = {}) {
     const m = a.model as THREE.Object3D | null; if (!m) return false; if (m !== this.model) this.bind(m); if (!this.chest || this.arms.length < 2) return false;
     this.t += dt; const h = a.def.height, y = a.yaw, F = V().set(Math.sin(y), 0, Math.cos(y)), L = V().set(Math.cos(y), 0, -Math.sin(y)), UP = V().set(0, 1, 0), v = Math.hypot(a.vel.x, a.vel.z), ez = (x: number, to: number, k: number) => x + (to - x) * Math.min(1, dt * k);
-    this.lift = ez(this.lift, cheer ? 1 : 0, 5); const c = this.t % 9; this.look = ez(this.look, v < .2 && !cheer && c > 5.2 && c < 8 ? 1 : 0, 3); m.updateWorldMatrix(true, true);
+    this.lift = ez(this.lift, cheer ? 1 : 0, 5); this.up = ez(this.up, raise, 7); const c = this.t % 9; this.look = ez(this.look, v < .2 && !cheer && !raise && c > 5.2 && c < 8 ? 1 : 0, 3); m.updateWorldMatrix(true, true);
     // 花盆：跟着胸口走，上下起伏只留一半，免得抖
     const C = V().setFromMatrixPosition(this.chest.matrixWorld), rel = C.y - a.pos.y; if (!this.y0) this.y0 = rel; this.y0 = ez(this.y0, rel, 2); this.bob = ez(this.bob, (rel - this.y0) * .5, 14);
-    const s = this.scale, r = this.r * s, P = V().copy(C).addScaledVector(F, h * (.098 + .05 * this.lift) + r * .92); P.y = a.pos.y + this.y0 + this.bob - h * (.088 - .045 * this.lift) + Math.sin(this.t * 1.7) * .003; const tilt = Math.sin(this.t * 1.1) * .02 - .05 * this.look;
+    const s = this.scale, r = this.r * s, P = V().copy(C).addScaledVector(F, h * (.098 + .05 * this.lift + .065 * this.up) + r * .92); P.y = a.pos.y + this.y0 + this.bob - h * (.088 - .045 * this.lift - .10 * this.up) + Math.sin(this.t * 1.7) * .003; const tilt = Math.sin(this.t * 1.1) * .02 - .05 * this.look;
     this.pot.position.copy(this.pot.parent ? this.pot.parent.worldToLocal(P.clone()) : P); this.pot.quaternion.setFromEuler(new THREE.Euler(tilt, y, Math.sin(this.t * .9) * .015, 'YXZ')); this.pot.scale.setScalar(s);
     // 低头看小苗
     if (this.neck && this.look > .01) { const w = Q(), pq = Q(); this.neck.getWorldQuaternion(w); this.neck.parent!.getWorldQuaternion(pq); this.neck.quaternion.copy(pq.invert().multiply(Q().setFromAxisAngle(L, .30 * this.look)).multiply(w)); this.neck.updateWorldMatrix(false, true); }
