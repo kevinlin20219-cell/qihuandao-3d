@@ -39,7 +39,11 @@ attribute vec4 aI;
 #include <common>
 #include <shadowmap_pars_vertex>
 void main() {
-  vU = aU; vM = aM; vC = vec4(aC.rgb * 2., aC.a); vL = aL * aL * vec4(1.25, 4., 1.25, 0.); vL.w = aL.w * 255.; vG = vL.w; vB = aM.z / 255.; vP = position; vec3 p = position; vec3 n = normal;
+  vU = aU;
+#ifdef LEAF
+  vU.y *= .66667;
+#endif
+  vM = aM; vC = vec4(aC.rgb * 2., aC.a); vL = aL * aL * vec4(1.25, 4., 1.25, 0.); vL.w = aL.w * 255.; vG = vL.w; vB = aM.z / 255.; vP = position; vec3 p = position; vec3 n = normal;
 #ifdef INST
   p = (instanceMatrix * vec4(p, 1.)).xyz; n = normalize(mat3(instanceMatrix) * n); vec4 I = aI * aI; vL.xyz *= vec3(I.x * 1.25, 1., I.z * 1.25); vL.y = I.y * 4.; vL.w = floor(aI.w * 255. / 8. + .5); vG = vL.w; vC.rgb *= .8 + .4 * fract(aI.w * 255. / 8. * 1. + aI.x * 7.);
 #endif
@@ -95,7 +99,7 @@ void main() {
 #endif
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW); vec3 al; float h = .5, gl = vC.a, cover = 1.; vBn = w0; if (F > .5 && w0 > .003) { float bn = vn(vP.xz * 2.1) * .55 + vn(vP.xz * 6.3) * .3 + vn(vP.xz * 15.) * .15 - .5; vBn = clamp(w0 + bn * 1.5 * min(1., 4. * w0 * (1. - w0) + .05), 0., 1.); }
 #ifdef LEAF
-  vec4 t = texture2D(tF, vU); vec2 fw = fwidth(vU) * 2048.; float lod = max(0., .5 * log2(dot(fw, fw) * .5)); vec3 fn = normalize(cross(dFdx(vW), dFdy(vW))); float edge = F > 7. ? smoothstep(.06, .34, abs(dot(fn, V))) : 1.; { float q = t.a * (1. + lod * .28) * edge; if (uA2C > .5) { cover = clamp((q - .45) / max(fwidth(q), .02) + .5, 0., 1.); if (cover < .06) discard; } else if (q < .45) discard; } al = pow(t.rgb, vec3(2.2)) * vC.rgb;
+  vec4 t = texture2D(tF, vU); vec2 fw = fwidth(vU) * vec2(2048., 3072.); float lod = max(0., .5 * log2(dot(fw, fw) * .5)); vec3 fn = normalize(cross(dFdx(vW), dFdy(vW))); float edge = F > 7. ? smoothstep(.06, .34, abs(dot(fn, V))) : 1.; { float q = t.a * (1. + lod * .28) * edge; if (uA2C > .5) { cover = clamp((q - .45) / max(fwidth(q), .02) + .5, 0., 1.); if (cover < .06) discard; } else if (q < .45) discard; } al = pow(t.rgb, vec3(2.2)) * vC.rgb;
   if (!gl_FrontFacing) al *= .9;
 #else
   float wB = 0., dv = length(cameraPosition - vW), dk = 1. - smoothstep(3., 13., dv);

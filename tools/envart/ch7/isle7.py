@@ -48,6 +48,11 @@ def tufts(r, q, h=(.2, .36), cell=8, tint=(1, 1, 1), seed=0, y=-.015, asp=1., pl
     n = len(q); s = h[0] + (h[1] - h[0]) * r.random(n); s = s * (q[:, 2] if q.shape[1] > 2 else 1); a = r.random(n) * 3.14; c = np.stack([q[:, 0], np.full(n, y), q[:, 1]], 1); L = []; col = gtint(q[:, 0], q[:, 1], seed, tint) * (.9 + .2 * r.random(n))[:, None] * f32([[1, 1, 1], [1.28, 1.14, .92], [.80, .92, 1.02]])[np.clip((noise(np.stack([q[:, 0], 0 * q[:, 0] + seed + 40, q[:, 1]], 1), .5, 2) * 2.2 + r.normal(size=n) * .5 + 1.2).astype(int), 0, 2)]
     for k in range(planes): b = a + k * 3.1416 / planes; L.append(cards(c, np.stack([np.sin(b), 0 * b, np.cos(b)], 1), s, cell, 0, np.stack([np.sin(b) * .25, 0 * b + 1, np.cos(b) * .25], 1), col, pivot=0, asp=asp))
     m = join(L); m.flag[:] = 4; m.p0 = m.p.copy(); m.p[:, 1] = np.maximum(m.p[:, 1], 0) * .35 + .07; m.n[:] = [0, 1, 0]; return m
+FL = {10: .34, 16: .36, 17: .38, 18: .25, 19: .46, 20: .62, 21: .27}      # 每种花多高
+def meadow(r, q, seed, kinds=(16, 17, 18, 19, 20, 21, 10), f=.20, mixed=.16, k=1.):
+    """野花：每一种自己长一片，边上互相掺一点"""
+    if not len(q): return None
+    P = np.stack([q[:, 0], 0 * q[:, 0], q[:, 1]], 1); v = np.stack([noise(P + [0, seed * 3.1 + i * 17.3, 0], f, 2) + mixed * r.random(len(q)) for i in range(len(kinds))], 1); c = np.array(kinds)[v.argmax(1)]; m = tufts(r, np.c_[q, k * np.array([FL[x] for x in c])], (.82, 1.2), c, (1, 1, 1), seed); m.c = f32(m.c * .22 + .52); return m
 def rockR(c, y, R):
     """岩壁在这个方向、这个高低往外伸到哪：露出来的根贴着它走"""
     if not LASTB: return R
