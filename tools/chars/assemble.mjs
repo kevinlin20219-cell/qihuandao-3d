@@ -1,0 +1,21 @@
+// 新网格 + 原来的骨架和动作 → GLB。用法：node assemble.mjs <人物id> <烘焙目录> <输出.glb>
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { prune, dedup } from '@gltf-transform/functions'; import { MeshoptDecoder } from 'meshoptimizer'; import * as T from 'three'; import fs from 'node:fs';
+const [id, dir, out] = process.argv.slice(2), G = new URL('../../', import.meta.url).pathname; await MeshoptDecoder.ready;
+const F = { tangtuan: 'tangtuan_i1', hanhan: 'hanhan_i1', paipai: 'paipai_t2', youyou: 'youyou_c12', beibei: 'beibei_c13', oudi: 'oudi_d1', jiaxun: 'jiaxun_d1', jiashuo: 'jiashuo_d1' };
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder }), d = await io.read(`${G}site/models/${F[id]}.wasm`), R = d.getRoot(), buf = R.listBuffers()[0];
+const nd = R.listNodes().find((n) => n.getSkin()), sk = nd.getSkin(), J = sk.listJoints(), names = J.map((j) => j.getName());
+const m0 = new T.Matrix4().fromArray(J[0].getWorldMatrix()).multiply(new T.Matrix4().fromArray(sk.getInverseBindMatrices().getElement(0, []))), inv = m0.clone().invert(), nI = new T.Matrix3().getNormalMatrix(inv);
+for (const n of R.listNodes()) if (n.getMesh() && n !== nd) { n.setMesh(null); if (/charm/.test(n.getName() + n.getParentNode()?.getName())) n.dispose(); }
+const old = nd.getMesh(); nd.setMesh(null); old.dispose(); for (const e of R.listExtensionsUsed()) if (!/quantization/.test(e.extensionName) || true) e.dispose();
+// 去掉形态动画轨道（原来北北的头发修正），只留骨骼
+for (const a of R.listAnimations()) for (const c of a.listChannels()) if (c.getTargetPath() === 'weights') c.dispose();
+const rd = (n, C) => { const b = fs.readFileSync(`${dir}/${n}.bin`); return new C(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, meta = JSON.parse(fs.readFileSync(dir + '/meta.json')), jn = JSON.parse(fs.readFileSync(dir + '/joints.json')).map((n) => { const i = names.indexOf(n); if (i < 0) throw Error('没有骨骼 ' + n); return i; });
+const tex = (n) => d.createTexture(`${id}_${n}`).setImage(fs.readFileSync(`${dir}/${n}.png`)).setMimeType('image/png'), mat = d.createMaterial('char_' + id).setBaseColorTexture(tex('color')).setNormalTexture(tex('normal')).setMetallicRoughnessTexture(tex('orm')).setMetallicFactor(1).setRoughnessFactor(1).setDoubleSided(false);
+for (const q of meta.mesh) { const p = rd(q.name + '_pos', Float32Array), n = rd(q.name + '_nor', Float32Array), ji = rd(q.name + '_ji', Uint16Array), jw = rd(q.name + '_jw', Float32Array), v = new T.Vector3(), jb = new Uint8Array(ji.length), P = new Float32Array(p.length), N = new Float32Array(n.length);
+  for (let i = 0; i < p.length; i += 3) { v.fromArray(p, i).applyMatrix4(inv).toArray(P, i); v.fromArray(n, i).applyMatrix3(nI).normalize().toArray(N, i); } ji.forEach((x, i) => { jb[i] = jn[x]; });
+  const A = (t, a) => d.createAccessor().setType(t).setArray(a).setBuffer(buf), pr = d.createPrimitive().setMaterial(mat).setAttribute('POSITION', A('VEC3', P)).setAttribute('NORMAL', A('VEC3', N)).setAttribute('TEXCOORD_0', A('VEC2', rd(q.name + '_uv', Float32Array))).setAttribute('JOINTS_0', A('VEC4', jb)).setAttribute('WEIGHTS_0', A('VEC4', jw)).setIndices(A('SCALAR', q.nv < 65535 ? new Uint16Array(rd(q.name + '_idx', Uint32Array)) : rd(q.name + '_idx', Uint32Array)));
+  const mesh = d.createMesh(q.name).addPrimitive(pr);
+  if (q.morph) { const m = rd(q.name + '_m0', Float32Array), D = new Float32Array(m.length), m3 = new T.Matrix3().setFromMatrix4(inv); for (let i = 0; i < m.length; i += 3) v.fromArray(m, i).applyMatrix3(m3).toArray(D, i); pr.addTarget(d.createPrimitiveTarget(q.morph).setAttribute('POSITION', A('VEC3', D))); mesh.setWeights([0]).setExtras({ targetNames: [q.morph] }); }
+  if (q.name === 'body') nd.setMesh(mesh); else { const n2 = d.createNode(q.name).setMesh(mesh).setSkin(sk); (nd.getParentNode() ?? R.listScenes()[0]).addChild(n2); } }
+R.listBuffers().slice(1).forEach((b) => { for (const a of R.listAccessors()) if (a.getBuffer() === b) a.setBuffer(buf); b.dispose(); });
+await d.transform(dedup(), prune({ keepLeaves: true, keepAttributes: true })); await io.write(out, d); console.log(id, 'glb', (fs.statSync(out).size / 1048576).toFixed(2), 'MB', meta.tris, '面');

@@ -3,7 +3,7 @@
 构建时要带 VITE_CH3=1 VITE_CH4=1，开始画面才有第三、四章的入口：VITE_CH3=1 VITE_CH4=1 tools/cloud/mk.sh /tmp/b4 && python3 tools/cloud/pub4.py /tmp/b4 /tmp/pub4"""
 import sys,os,re,json,shutil
 S,O=sys.argv[1:3]; shutil.rmtree(O,ignore_errors=True); os.makedirs(O); R=os.path.dirname(os.path.abspath(__file__))+'/../envart/ch1/pub1_files.txt'
-KEEP=['assets','audio','basis','voice']+['models/'+x for x in 'life_v1 grip_v001 ch1_env ch2_art_c12 ch3_env ch4_env env_common env_common1 youyou_c12.wasm beibei_c13.wasm oudi_d1.wasm jiaxun_d1.wasm jiashuo_d1.wasm'.split()]+open(R).read().split()
+KEEP=['assets','audio','basis','voice']+['models/'+x for x in 'life_v1 grip_v001 ch1_env ch2_art_c12 ch3_env ch4_env env_common env_common1 v2'.split()]+open(R).read().split()
 F=set()
 for k in KEEP:
     if os.path.isdir(f'{S}/{k}'): F|={os.path.relpath(os.path.join(r,f),S) for r,_,fs in os.walk(f'{S}/{k}',followlinks=True) for f in fs}
