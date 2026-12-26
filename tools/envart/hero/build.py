@@ -98,11 +98,14 @@ def one(k):
     q,i=simp(p,f,n_); nr=grad(g.b1,g.lo,g.v,q.astype(np.float32),g.v*2); v,i,uv=unwrap(q,nr,i,box[2],box[3],3 if not sfx else 2); q,nr=q[v],nr[v]; uv=uv+[box[0],box[1]]
     I,B=raster(uv.astype(np.float64),i,w,h); m=(I>=0)&~cov; tr=i[I[m]]; b=B[m][...,None]; P0=(q[tr]*b).sum(1); N0=(nr[tr]*b).sum(1); N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=True),1e-6); P=P0.astype(np.float32); L=.12*g.k
     for _ in range(4): P=P-(np.clip(sample(g.d,g.lo,g.v,P),-L,L)[:,None]*N0).astype(np.float32)*.8
-    P=snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76)),fade=info.get('fade')); out[m]=np.c_[c,mk];on[m]=n2;cov|=m
+    P=snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76)),fade=info.get('fade'))
+    if k.startswith('step'):   # 边上积着土：石头和路面之间没有一刀切的硬边
+      rm=ss(.70,1.02,np.hypot(P[:,0]/.53,P[:,2]/.43)+.20*nmap(P,5.,5.,5.,sd,3)); rm=np.maximum(rm,ss(.0,-.035,P[:,1]))[:,None]; c=c*(1-rm*.88)+rm*.88*np.array([.46,.30,.17])*(.9+.35*nmap(P,14.,14.,14.,sd+9.,2)[:,None])
+    out[m]=np.c_[c,mk];on[m]=n2;cov|=m
     va=_ao(g.b1,g.lo,g.v,q.astype(np.float32),nr,2.6*g.k,48,ground); vc=np.zeros((len(q),4)); vc[:,0]=np.clip(.30+va*1.05,.2,1)*255; vc[:,2]=KIND.get(k,255 if k.startswith(('wall','talus')) else 0); U=np.c_[(uv[:,0]+X)/AT[0],(uv[:,1]+Y)/AT[1]]
     M[k+sfx]=dict(p=(q*info.get('scale',1.)).astype('<f4'),n=np.c_[np.round(nr*127),np.zeros(len(q))].astype('i1'),u=np.round(np.clip(U,0,1)*65535).astype('<u2'),c=vc.astype('u1'),i=i.astype('<u2')); print('  ',k+sfx,len(i),'面',len(q),'点',q.min(0).round(2),q.max(0).round(2),'%.0fs'%(time.time()-t0))
   # 边上的空白用最近的颜色填满：缩小的时候不会渗黑边
-  from scipy.ndimage import distance_transform_edt as edt; ix=edt(~cov,return_distances=False,return_indices=True); out=out[ix[0],ix[1]]; on=on[ix[0],ix[1]]; out[...,:3]=np.clip(sharp(out[...,:3],.45),.003,.95); on=sharp(on,.55); on/=np.maximum(np.linalg.norm(on,axis=-1,keepdims=True),1e-6); C=out.copy(); a=out[...,:3]; C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=(np.clip(on*.5+.5,0,1)*255+.5).astype(np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb')); print('  画完 %.0fs'%(time.time()-t0))
+  from scipy.ndimage import distance_transform_edt as edt; ix=edt(~cov,return_distances=False,return_indices=True); out=out[ix[0],ix[1]]; on=on[ix[0],ix[1]]; out[...,:3]=np.clip(sharp(out[...,:3],.80),.003,.95); on=sharp(on,.55); on/=np.maximum(np.linalg.norm(on,axis=-1,keepdims=True),1e-6); C=out.copy(); a=out[...,:3]; C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=(np.clip(on*.5+.5,0,1)*255+.5).astype(np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb')); print('  画完 %.0fs'%(time.time()-t0))
 def out_(m):
   """朝外的面占多少：树根曾经整根翻在里面，只看得到几条黑边"""
   p=m['p'].astype(float); i=m['i'].reshape(-1,3).astype(int); f=np.cross(p[i[:,1]]-p[i[:,0]],p[i[:,2]]-p[i[:,0]]); a=np.linalg.norm(f,axis=1); return a[(f*m['n'][i][...,:3].astype(float).mean(1)).sum(1)>0].sum()/a.sum()

@@ -12,7 +12,7 @@ def wr(f,P):
   P={k:v for k,v in P.items() if len(v)}; h=json.dumps({k:len(v) for k,v in P.items()}).encode(); h+=b' '*(-len(h)%4); open(f,'wb').write(struct.pack('<I',len(h))+h+b''.join(v.tobytes() for v in P.values()))
 xyz=lambda v:v['p'][:,:3]/128.-256
 def row(x,y,z,yaw=0.,s=1.,r=.0): a=np.zeros(1,DT); a['p'][0]=[round((x+256)*128),round((y+256)*128),round((z+256)*128),round(s*3000)]; a['y']=round((yaw%(2*np.pi))/(2*np.pi)*255); a['r']=int(r*256); return a
-ROCK=(-5.7,0.,-14.2)
+ROCK=(-5.7,0.,-14.2); BO=(0.,-30.)   # 主石 A、大圆石的位置
 def unroot(f):
   """拱树原来的根是照旧石头长的，新石头比它高，埋住了还翘出来一根：拿掉主石这一侧的 7 根细根（新的根在 rootA 里），插进新石头里的柳条也拿掉"""
   import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; M=heropack.read(f); m=M['arch']; p=m['p']+np.array([-ROCK[0],0,-15.296875-ROCK[2]]); i=m['i'].astype(int); _,w=np.unique(p.round(3),axis=0,return_inverse=True); q=w.ravel()[i]; e=np.r_[q[:,[0,1]],q[:,[1,2]]]; lb=cc(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(w.max()+1,)*2),False)[1][q[:,0]]; k=np.ones(len(i),bool); n=[0,0]
@@ -42,18 +42,29 @@ def main(old):
         x,z=ROCK[0]+c[0]+np.sin(w)*r.uniform(*rr),ROCK[2]+c[1]+np.cos(w)*r.uniform(*rr); t=T.at(x,z)
         if t and 2.5<t[0][0]<3.6 and t[0][1]>.85: add(k,x,t[0][0]-.04,z,r.uniform(0,6.28),r.uniform(a,b),r.random())
   if 'wallA' in names: import try_wall; try_wall.go(P,add,drop,xyz); try_wall.sink(f+'terrain.wasm')
-  # 藤门右边那块：旧藤是照旧石头的外形贴的，新石头一换就穿过去；拿掉，照新石头的边重新垂几条
-  if 'rockF' in names and 'ivyE' in P:
-    import try_wall as tw; (x0,y0,z0),=xyz(P.pop('ivyE')); q=P['big4']; j=np.hypot(xyz(q)[:,0]-x0,xyz(q)[:,2]-z0).argmin(); s_=q['p'][j,3]/3000.; w=q['y'][j]/255*2*np.pi; T=tw.Tops(tw.tris([('rockF',*xyz(q)[j],w,s_)])); r=np.random.default_rng(4)
-    for a in np.r_[r.uniform(-1.2,1.2,7),r.uniform(1.9,4.4,2)]:   # 多数朝着镜头和路
-      d=np.array([np.sin(a),np.cos(a)]); h=None
-      for u in np.arange(.1,2.3,.06):
-        t=T.at(x0+d[0]*u,z0+d[1]*u)
-        if t and t[0][1]>.62 and t[0][0]>y0+.9*s_: h=(u,t[0][0])
-      if h: add('ivy',x0+d[0]*(h[0]+.05),h[1]+.02,z0+d[1]*(h[0]+.05),float(a+r.normal(0,.2)),r.uniform(.40,.72),r.random())
+  P.pop('ivyE',None)   # 重新垂几条试过，成排挂着像假发，不要了
   # ---- 剩下的旧石头一对一换掉：位置、朝向、大小都不动（外壳是照旧石头量的，碰撞还对得上） ----
   for a,b in(('big0','rockB'),('big1','rockC'),('big2','rockD'),('big3','rockE'),('big4','rockF'),('rock0','pebA'),('rock1','pebB'),('rock3','pebC')):
     if b in names and a in P: P[b]=P.pop(a)
+  if 'rockD' in P:   # 斜插的石头不能一排都是：隔一块换成平顶、层叠、叠靠的
+    v=P['rockD']; q=xyz(v); o=np.argsort(q[:,2]*1.7+q[:,0]); g=np.zeros(len(v),int); g[o]=np.arange(len(v))%4; P['rockD']=v[g==0]
+    for i,k in((1,'rockF'),(2,'rockC'),(3,'rockB')): P[k]=np.concatenate([P[k],v[g==i]])
+  # 藤门和坡道边上叠靠的大石头太多，像同一块：一半换成竖裂、平顶
+  v=P['rockF']; q=xyz(v); o=np.argsort(q[:,2]+q[:,0]*.37); g=np.zeros(len(v),int); g[o]=np.arange(len(v))%4; P['rockF']=v[(g==0)|(g==2)]
+  for i,k in((1,'rockB'),(3,'rockE')): P[k]=np.concatenate([P[k],v[g==i]])
+  # 人走得到的地方：每块大石头背着路的一侧配一块矮的靠石，大中小成组，不是孤零零一块
+  import try_wall as tw; r=np.random.default_rng(77); N=[]
+  for k in('rockB','rockC','rockD','rockE','rockF'):
+    for (x,y,z),s_ in zip(xyz(P[k]),P[k]['p'][:,3]/3000.):
+      if not((abs(x)<17)and(-46<z<20 or -90<z<-73)) or s_<.6: continue
+      a=np.arctan2(np.sign(x) or 1.,r.uniform(-1.6,1.6)); t=s_*r.uniform(.42,.62); u,v_=x+np.sin(a)*s_*1.12,z+np.cos(a)*s_*1.12; h=float(tw.hy([u],[v_])[0]); kk=[q_ for q_ in('rockB','rockC','rockD','rockE') if q_!=k][r.integers(3)]
+      if abs(h-y)<1.0*s_ and abs(u)>abs(x)+.1: N.append((kk,u,h-.12*t,v_,r.uniform(0,6.28),t,r.random()))
+  [add(*n_) for n_ in N]; print('靠石',len(N))
+  # 大圆石脚下两侧压一圈碎石（路当中留空）
+  for a in np.r_[r.uniform(.75,2.4,9),-r.uniform(.75,2.4,9)]:
+    u,v_=np.sin(a)*r.uniform(1.55,2.3),BO[1]+np.cos(a)*r.uniform(1.5,2.1); h=float(tw.hy([u],[v_])[0]); g=r.choice([.09,.14,.22]); add(('pebA','pebB','pebC')[r.integers(3)],u,h-g*.12,v_,r.uniform(0,6.28),g,r.random())
+  # 瀑布两边和落水口：垫几块大石头，盖住水后面露出来的旧崖面
+  for k,x,y,z,yw,s_ in(('rockF',-17.0,-9.3,-67.7,.5,2.0),('rockB',-17.7,-7.1,-69.3,2.2,1.55),('rockE',-18.0,-11.25,-66.2,1.1,1.5),('rockC',-22.9,-11.2,-66.9,.3,1.35),('rockF',-18.6,-10.6,-68.3,3.6,1.3)): add(k,x,y,z,yw,s_,.4)
   if 'stepA' in names:
     import try_wall as tw; M=heropack.read(f+'common.wasm'); M.update(heropack.read(f+'models.wasm'))
     def seen(k):   # 旧的有七十来块整块埋在土里、本来就看不见，那些不换：不然路上凭空多出石板来
@@ -77,6 +88,15 @@ def main(old):
         if abs(h-y)>1.6*s_ or (abs(u)<2.2 and z>-46): continue   # 路中间不种
         for kk,p_,a_,b_ in(('grass',.95,.7,1.3),('grassT',.40,.5,.95),('fern',.16,.45,.75)):
           if r.random()<p_: add(kk,u+r.normal(0,.10),h-.03,v_+r.normal(0,.10),r.uniform(0,6.28),r.uniform(a_,b_),r.random()); n+=1
-  print('石头脚下补草',n)
+      for a in r.uniform(0,6.28,5):   # 脚边几块崩下来的小石头：大中小有三档，石脚不是一刀插进草里
+        R_=s_*r.uniform(.88,1.22); u,v_=x+np.sin(a)*R_,z+np.cos(a)*R_; h=float(tw.hy([u],[v_])[0]); g=r.choice([.08,.11,.16,.24],p=[.35,.3,.22,.13])*min(1.3,s_)
+        if abs(h-y)<1.2*s_ and not(abs(u)<2.6 and z>-46 or abs(u)<1.9): add(('pebA','pebB','pebC')[r.integers(3)],u,h-g*.10,v_,r.uniform(0,6.28),g,r.random()); n+=1
+  for k in['step'+c for c in 'ABCDEF']:   # 路外面的踏脚石边上长几根短草，像埋了很久
+    if k not in P: continue
+    for (x,y,z),s_ in zip(xyz(P[k]),P[k]['p'][:,3]/3000.):
+      for a in r.uniform(0,6.28,2):
+        u,v_=x+np.sin(a)*.54*s_,z+np.cos(a)*.48*s_; h=float(tw.hy([u],[v_])[0])
+        if abs(h-y)<.12 and (abs(u)>3.2 or z>8): add('clov',u,h-.01,v_,r.uniform(0,6.28),r.uniform(.28,.5),r.random())
+  print('石头脚下补草和碎石',n)
   wr(f+'place.wasm',P); print({k:len(P[k]) for k in P if k.startswith(('rock','root','talus','wall','peb','step'))})
 if __name__=='__main__': main('old' in sys.argv)

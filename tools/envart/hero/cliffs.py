@@ -35,11 +35,11 @@ def lay(rim,s0,s1,kinds,base,seed=0,mid=None,drop=.15,low=(),skip=(),H0=12.15,W=
   C=sorted(C)
   for s in C:
     p,n,y,k=high(s); past=[o[0] for o in O]; nb=max(1,len({q[:5] for q in kinds})-2); c=[q for q in kinds if q[:5] not in [w[:5] for w in past[-nb:]] and q not in past[-2*nb:]] or [q for q in kinds if q[:5] not in [w[:5] for w in past[-2:]]] or kinds;   # 同一种隔开至少三块（五种的时候）；镜像也算同一种
-    o=r.uniform(-.34,.30); O.append((c[int(r.integers(len(c)))],p[0]+n[0]*o,y,p[1]+n[1]*o,float(np.arctan2(n[0],n[1])+r.normal(0,.07)),k,s))
+    o=(-1)**len(O)*r.uniform(.22,.62)-.10; O.append((c[int(r.integers(len(c)))],p[0]+n[0]*o,y,p[1]+n[1]*o,float(np.arctan2(n[0],n[1])+r.normal(0,.07)),k,s))
   T=[]
   for a,b in zip(O[:-1],O[1:]):   # 接缝脚下堆碎石；偶尔空一处
     if b[-1]-a[-1]>W*1.6 or r.random()<gap: continue
-    p,n=rim.at((a[-1]+b[-1])/2+r.uniform(-2.4,2.4)); o=r.uniform(3.5,4.7)*(a[5]+b[5])/2; T.append((['talusA','talusAx'][int(r.integers(2))],p[0]+n[0]*o,(base if tal is None else tal)+r.uniform(-.12,.05),p[1]+n[1]*o,float(np.arctan2(n[0],n[1])+r.normal(0,.22)),r.choice([r.uniform(.50,.75),r.uniform(.8,1.05),r.uniform(1.15,1.42)],p=[.35,.40,.25]),0.))   # 大小拉开，不排成一串
+    p,n=rim.at((a[-1]+b[-1])/2+r.uniform(-2.4,2.4)); o=r.uniform(3.5,4.7)*(a[5]+b[5])/2; T.append((['talusA','talusAx'][int(r.integers(2))],p[0]+n[0]*o,(base if tal is None else tal)+r.uniform(-.34,-.12),p[1]+n[1]*o,float(np.arctan2(n[0],n[1])+r.normal(0,.22)),r.choice([r.uniform(.50,.75),r.uniform(.8,1.05),r.uniform(1.15,1.42)],p=[.35,.40,.25]),0.))   # 大小拉开，不排成一串
   return O,T
 def holes(rim,T,s0,s1,y0,y1,skip=(),back=.30,step=.25):
   """查漏：正对着崖壁一条条射线看过去，哪里能看穿到旧崖面。T：岩壁的三角面（世界坐标）→ [(沿线, 横坐标, 高度)]"""

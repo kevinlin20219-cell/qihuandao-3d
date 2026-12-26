@@ -1,4 +1,4 @@
-"""第一章岩壁全换：峡谷两岸（x -82 到 82，跟着拐弯走）和西边天坑靠里的大半圈。沿崖边自动排十种岩壁（五种，各有左右反过来的一份），接缝脚下堆碎石。
+"""第一章岩壁全换：峡谷两岸（x -98 到 82，跟着拐弯走）和西边天坑靠里的大半圈。沿崖边自动排十种岩壁（五种，各有左右反过来的一份），接缝脚下堆碎石。
 拿掉嵌在崖上的旧石板，长在崖上的草木挪到新的台子上，崖沿、台沿重新挂藤。瀑布那一段（x -24 到 -18）的旧地形留着，水要从上面流。
 ONLY=near 只换桥右手边一段（样品一原来的范围）。"""
 import os,sys,struct,subprocess,numpy as np; HERE=os.path.dirname(os.path.abspath(__file__)); import heropack, cliffs
@@ -26,7 +26,7 @@ N_=lambda x:sat(north,x); S_=lambda x:sat(south,x)
 if NEAR: BANKS=[Bank(north,N_(2.),N_(43.),Y0,seed=3)]
 else:
   pi=pit.p[:,0]<-37.; k=np.where(pi)[0]; roll=k[0] if not pi[0] else 0
-  BANKS=[Bank(north,N_(-82.),N_(82.),Y0,skip=[(N_(-24.0),N_(-18.0))],low=[(N_(-4.6),N_(4.6),.50)],seed=3,mid=N_(0.)),Bank(south,S_(-82.),S_(82.),Y0,low=[(S_(-4.6),S_(4.6),.50)],seed=11,mid=S_(0.))]
+  BANKS=[Bank(north,N_(-98.),N_(82.),Y0,skip=[(N_(-24.0),N_(-18.0))],low=[(N_(-4.6),N_(4.6),.50)],seed=3,mid=N_(0.)),Bank(south,S_(-98.),S_(82.),Y0,low=[(S_(-4.6),S_(4.6),.50)],seed=11,mid=S_(0.))]
   # 天坑：一圈是闭合的，把起点转到东边（不换的那一侧）再当成一段
   j=int(np.argmax(pit.p[:,0])); 
   for a in('p','n'): setattr(pit,a,np.roll(getattr(pit,a),-j,axis=0))
@@ -79,7 +79,7 @@ def go(P,add,drop,xyz):
   A,N,C=T.A,T.N,T.T.mean(1)
   up_=np.where(N[:,1]>.84)[0]; near=lambda c:up_[(np.abs(C[up_,0]-c[0])<.7)&(np.abs(C[up_,2]-c[2])<.7)&(np.abs(C[up_,1]-c[1])<.4)]
   for i in np.where((N[:,1]>.86)&(A>.10)&(C[:,1]<.4)&(C[:,1]>-9.4)&~((np.abs(C[:,0])<2.)&(C[:,1]>-1.8)))[0]:   # 台面上：蕨、玉簪、小灌木，有的台面空着
-    if r.random()>.24 or A[near(C[i])].sum()<.55: continue   # 台面太小的不种：叶子会从石面里戳出来，像贴纸
+    if r.random()>.24 or A[near(C[i])].sum()<.9: continue   # 台面太小的不种：叶子会从石面里戳出来，像贴纸
     u=r.random(); add('fern' if u<.62 else 'hosta' if u<.80 else 'bushB',C[i,0],C[i,1]-.05,C[i,2],r.uniform(0,6.28),r.uniform(.5,1.05)*(.60 if u>=.8 else 1),r.random())
   for i in np.where((N[:,1]>.80)&(A>.05)&(np.abs(C[:,0])<6.2)&(np.abs(C[:,0])>2.3)&(C[:,1]>.0)&(C[:,1]<1.42))[0]:   # 桥头底下那块的顶面离镜头近：种满一点
     if any(-.2<q.rim.near(C[i:i+1,0],C[i:i+1,2])[0][0]<4.5 for q in BANKS[:2]) and r.random()<.55: u=r.random(); add('fern' if u<.35 else 'hosta' if u<.5 else 'grassT' if u<.85 else 'flW',C[i,0],C[i,1]-.05,C[i,2],r.uniform(0,6.28),r.uniform(.55,1.),r.random())
@@ -89,9 +89,9 @@ def go(P,add,drop,xyz):
         x=sx*r.uniform(2.9,6.6); i=np.argmin(np.abs(q.rim.p[:,0]-x)); u=q.rim.p[i]+q.rim.n[i]*r.uniform(.3,3.0); t=T.at(*u)
         if t and t[0][0]>.1 and t[0][1]>.8: add('bushA' if r.random()<.7 else 'fern',u[0],t[0][0]-.08,u[1],r.uniform(0,6.28),r.uniform(.42,.72),r.random())
   for q,w_ in zip(BANKS[:2],(17.5,20.)):   # 人走得到的崖边：岩壁顶上照旁边的密度种满真的草，不然脚底下是一块平地毯
-    d_,i,_=q.rim.near(C[:,0],C[:,2]); f=np.where((np.abs(C[:,0])<w_)&(np.abs(C[:,0])>1.9)&(d_>-.7)&(d_<np.where(np.abs(C[:,0])<7.,4.,2.6))&(N[:,1]>.70)&(C[:,1]>-.5)&(np.abs(C[:,2]-q.rim.p[i,1])<4.))[0]; f=np.array([j for j in f if A[near(C[j])].sum()>.55],int)   # 石面上一个小缺口不种：叶子会从正面戳出来
+    d_,i,_=q.rim.near(C[:,0],C[:,2]); f=np.where((np.abs(C[:,0])<w_)&(np.abs(C[:,0])>1.9)&(d_>-.7)&(d_<np.where(np.abs(C[:,0])<7.,4.,2.6))&(N[:,1]>.70)&(C[:,1]>-.5)&(np.abs(C[:,2]-q.rim.p[i,1])<4.))[0]; f=np.array([j for j in f if A[near(C[j])].sum()>1.0],int)   # 石面上一个小缺口不种：叶子会从正面戳出来
     for k,den,a,b in(('grass',7.,.55,1.0),('grassT',.9,.45,.85)):
-      for j in np.repeat(f,r.poisson(A[f]*den)):
+      for j in np.repeat(f,r.poisson(A[f]*den*np.where(np.abs(C[f,0])<7.,3.2,1.))):
         u,v_=r.random(2); u,v_=(u,v_) if u+v_<1 else (1-u,1-v_); c=T.T[j,0]*(1-u-v_)+T.T[j,1]*u+T.T[j,2]*v_; add(k,c[0],c[1]-.05,c[2],r.uniform(0,6.28),r.uniform(a,b),r.random())
   for q in BANKS:   # 还漏的小缝，拿藤盖住
     L={}
@@ -114,13 +114,13 @@ def go(P,add,drop,xyz):
             t=T.at(*(u+d*w))
             if t and t[0][0]>top and t[0][1]>.8: g=(*(u+d*w),t[0][0]); break
           if g: add('ivy',g[0]+d[0]*.10,g[2]+r.uniform(-.06,.05),g[1]+d[1]*.10,float(np.arctan2(d[0],d[1])+r.normal(0,.22)),r.uniform(.45,1.25),r.random()); m+=1
-      s+=r.uniform(1.0,2.0) if r.random()<.5 else r.uniform(2.6,5.0)
+      s+=r.uniform(.8,1.6) if r.random()<.62 else r.uniform(2.2,4.0)
     for w_,x,y,z,yw,sc,s in q.W:   # 每块岩壁：台沿垂一两条短藤；隔一块种一棵树蕨，给崖壁一个大小参照
       d=np.array([np.sin(yw),np.cos(yw)]); f=np.where((N[:,1]>.88)&(A>.18)&(C[:,1]<y-2.4)&(C[:,1]>max(q.base+1.6,-9.3))&(np.hypot(C[:,0]-x,C[:,2]-z)<5.4))[0]
-      f=np.array([i for i in f if A[f][(np.hypot(C[f,0]-C[i,0],C[f,2]-C[i,2])<1.)&(np.abs(C[f,1]-C[i,1])<.5)].sum()>.95],int)   # 台面够大才挂，不然像凭空贴在石面上
-      for i in r.permutation(f)[:2]:
+      f=np.array([i for i in f if A[f][(np.hypot(C[f,0]-C[i,0],C[f,2]-C[i,2])<1.)&(np.abs(C[f,1]-C[i,1])<.5)].sum()>1.9],int)   # 台面够大才挂，不然像凭空贴在石面上
+      for i in r.permutation(f)[:0]:   # 半腰台沿不垂藤了：远看像贴在石面当中
         g=edge(C[i,0],C[i,2],C[i,1],d)
-        if g and np.hypot(g[0]-C[i,0],g[1]-C[i,2])<1.4: add('ivy',g[0]+d[0]*.10,g[2]-.02,g[1]+d[1]*.10,float(yw+r.normal(0,.25)),r.uniform(.35,.75),r.random()); k+=1
+        if g and np.hypot(g[0]-C[i,0],g[1]-C[i,2])<1.4: add('ivy',g[0]+d[0]*.10,g[2]-.02,g[1]+d[1]*.10,float(yw+r.normal(0,.25)),r.uniform(.55,.95),r.random()); k+=1
       if len(f) and r.random()<.5: i=f[np.argmax(A[f])]; c=C[i]-np.array([d[0],0,d[1]])*.15; add('tfern',c[0],c[1]-.12,c[2],r.uniform(0,6.28),r.uniform(.55,.86),r.random()); e+=1
   print('崖沿的藤',m,'台沿的藤',k,'树蕨',e); up=gone=0
   for k in list(P):   # 收尾：头顶上压着石头的草木，埋得浅的抬到面上，埋得深的拿掉（看不见，还会从石头侧面戳出几片叶子）
