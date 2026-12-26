@@ -38,7 +38,7 @@ def dome():
           f=lambda u:p0+(p1-p0)*(.5-.5*np.cos(u*np.pi))+V(0,5.15+1.45*np.sin(u*np.pi),0); bar(b,f(j/7),f((j+1)/7),.09,.10,up=dn,caps=False)
         for m in range(3):
           u0,u1=m/3,(m+1)/3; q0,q1=p0+(p1-p0)*u0,p0+(p1-p0)*u1
-          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9))[:2 if k in(40,43) else 3]: pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.05,shard=r.random()<0)
+          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9))[:2 if k in(40,43) else 3]: pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.0,shard=r.random()<0)
     if k in(40,43): qe=p1 if k==40 else p0; bar(b,qe+V(0,1,0),qe+V(0,6.20,0),.14,.16,up=dn); boxc(b,qe+V(0,5.18,0),(.26,.10,.26),IRON,ry=-am,m=2.)
     a0,a1=A[k],A[k+1]; p0,p1=pol(a0,R0),pol(a1,R0)
     if not(inhall(p0)) and k not in(41,42,43): bar(b,p0+V(0,.9,0),p0+V(0,7,0),.24,.24,up=dn); boxc(b,p0+V(0,6.55,0),(.36,.16,.36),IRON,ry=-a0,m=2.); boxc(b,p0+V(0,1.15,0),(.36,.3,.36),IRON,ry=-a0,m=2.)
@@ -115,7 +115,7 @@ def hall():
     for j in range(N): 
       m=cr((j+.5)/N,(Z[i]+Z[i+1])/2)
       if np.hypot(m[0]-CX,m[2]-CZ)<R0-1.5 and m[1]>7.2: pass
-      pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.05,shard=r.random()<.22)
+      pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.0,shard=r.random()<.22)
   for z,s_ in((26,-1),(36.1,1)):                                          # 两头的扇形窗
     [bar(b,(k*Rv,ys,z),(k*1.0-.76,ys,z),.10,.10,s=TEALD) for k in(-1,1)] if s_<0 else None
     y0=ys if s_<0 else 3.95

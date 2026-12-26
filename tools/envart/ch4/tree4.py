@@ -29,7 +29,7 @@ def pine3(seed,far=0,tall=1.,lean=0.):
   tube(b,[[0,-.35,0],[0,1.2,0],tp(H*.5)+[0,H*.5,0]],(.36,.27,.10),5 if far else 8,BARK,ao=(.72,.55,.4),flare=0 if far else .35)
   for i in range(n):
     t=i/(n-1); y0=1.25+(H-3.0)*(i/(n-1))**.96; hT=(H*.30)*(1-.42*t); Rb=(2.75*(1-t)**.86+.62)*r.uniform(.94,1.06); ph=r.random()*6.28; c0=tp(y0); br=.60+.36*t; k_=max(5,int(round((8 if far else 12)*(.55+.45*Rb/3.3)))); th=np.arange(m)*2*np.pi/m+ph
-    prof=((.03,.98,.62),(.44,.48,.62),(.80,.12,.55),(.62,.16,.34),(.10,.40,.22)); P=[];N_=[];C=[];I=[]      # 里面的碗：外壁跟着枝裙，到边上往里收
+    prof=((.03,.94,.50),(.40,.44,.46),(.70,.12,.42),(.54,.14,.30),(.10,.36,.22)); P=[];N_=[];C=[];I=[]      # 里面的碗：外壁跟着枝裙，到边上往里收
     for q,h,ao in prof:
       for a in th: P.append(c0+[np.cos(a)*Rb*q,y0+hT*h,np.sin(a)*Rb*q]); N_.append([np.cos(a)*.78,.62,np.sin(a)*.78]); C.append([ao*(.70+.36*t),.15*q,.5,1])
     for g in range(len(prof)-1):
@@ -37,7 +37,7 @@ def pine3(seed,far=0,tall=1.,lean=0.):
     b.add(P,nz(np.array(N_,float)),np.tile(cu,(len(P),1)),C,I)
     ts=(0,.55,1.) if far else (0,.36,.70,1.); hz=lambda e:np.interp(e,[0,.36,.70,1.],[1.,.50,.15,-.13])
     for j in range(k_):
-      a=j*2*np.pi/k_+ph+r.normal(0,.05); d=np.array([np.cos(a),0,np.sin(a)]); sd=np.array([-d[2],0,d[0]]); L=Rb*r.uniform(.94,1.16); wm=np.pi*Rb/k_*1.30; dy=r.uniform(-.05,.05); rn=r.random(); lf=.05*(j%2); P=[];U=[];C=[];N_=[]
+      a=j*2*np.pi/k_+ph+r.normal(0,.05); d=np.array([np.cos(a),0,np.sin(a)]); sd=np.array([-d[2],0,d[0]]); L=Rb*r.uniform(.94,1.16); wm=np.pi*Rb/k_*1.52; dy=r.uniform(-.05,.05); rn=r.random(); lf=.05*(j%2); P=[];U=[];C=[];N_=[]
       for e in ts:
         w=wm*np.interp(e,[0,.36,.70,1.],[.10,.62,1.,.86]); c=c0+d*L*(e+.0)+[0,y0+hT*hz(e)+dy+.05+lf,0]
         for q in(-1,0,1): P.append(c+sd*w*q-[0,abs(q)*w*.20,0]); U.append((u0+(u1-u0)*(.04+.96*e),vm+hv*q*np.interp(e,[0,.36,.70,1.],[.16,.66,1.,1.]))); C.append([np.clip((.52+.62*e-.10*abs(q))*br*r.uniform(.95,1.05),.1,1),.08+.28*e,rn,1]); N_.append(d*.74+sd*q*.30+[0,.62,0])
@@ -69,7 +69,7 @@ def tree(seed,kind,far=False,uvs=None,den=None,size=None):
   elif kind=='tall': top,rr=(np.array([-.25,4.6,.2]),[(.4,1.7,4.6,1.15),(1.9,1.9,5.6,1.35),(3.2,1.6,4.9,1.05),(4.6,1.9,6.1,1.35),(5.7,1.6,6.9,1.3),(1.2,1.1,7.7,1.35),(3.6,1.2,8.2,1.25),(5.0,.4,9.3,1.15)])
   elif kind=='lean': top,rr=(np.array([1.3,3.7,-.3]),[(.0,2.5,5.2,1.55),(.9,2.3,6.3,1.5),(5.6,2.2,6.0,1.45),(5.0,2.2,4.7,1.1),(1.9,1.8,5.5,1.15),(2.8,2.3,5.8,1.0),(.3,.9,7.3,1.5)])
   else: top,rr=(np.array([.1,3.9,-.2]),[(.5,2.9,4.5,1.50),(2.5,2.7,5.1,1.02),(4.4,3.1,4.7,1.62),(1.5,2.0,6.3,1.34),(3.6,2.2,6.6,.92),(5.6,2.0,6.7,1.48),(.0,.5,8.0,1.20),(3.4,1.5,5.7,.80),(.9,1.0,7.3,.72)])
-  j0=r.uniform(-.25,.25); tp=curve([0,-.35,0],np.array([-top[0]*.7,1.7,-top[2]*.8]),top,4 if far else 8); rd=np.linspace(.45,.22,len(tp)); rd[0]=.66; tp=np.vstack([tp,top+[top[0]*.10,1.0,top[2]*.10],top+[top[0]*.2,1.9,top[2]*.2]]); rd=np.append(rd,[.13,.02]); tube(b,tp,rd,5 if far else 9,BARK,ao=np.linspace(.84,.74,len(tp)),flare=0 if far else .8,seed=seed); blobs=[(top+[top[0]*.1,1.35,top[2]*.1],1.70)] if far else []   # 远处的粗模不画枝杈：主干直直伸进树冠，分叉的地方包一大团叶子
+  j0=r.uniform(-.25,.25); tp=curve([0,-.35,0],np.array([-top[0]*.7,1.7,-top[2]*.8]),top,4 if far else 8); rd=np.linspace(.45,.22,len(tp)); rd[0]=.66; tp=np.vstack([tp,top+[top[0]*.10,1.0,top[2]*.10],top+[top[0]*.2,1.9,top[2]*.2]]); rd=np.append(rd,[.13,.02]); tube(b,tp,rd,5 if far else 9,BARK,ao=np.linspace(.84,.74,len(tp)),flare=0 if far else .8,seed=seed); blobs=[(top+[top[0]*.1,.95,top[2]*.1],1.95)] if far else []   # 远处的粗模不画枝杈：主干直直伸进树冠，分叉的地方包一大团叶子
   for k,(a,L,h,q) in enumerate(rr):
     e=np.array([np.cos(a+j0)*L,h,np.sin(a+j0)*L])+top*[1,0,1]*.8; ki=len(tp)-3 if far else max(3,len(tp)-3-(k%3)); s=tp[ki]
     if not far and k<6:
