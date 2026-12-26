@@ -1,0 +1,61 @@
+"""第六章贴图：10 层、512×512、全部能无缝拼接。albedo.webp = 颜色倍数（0.5 = 不变）+ 粗糙度；normal.webp = 法线 xy + 凹缝 + 高度。竖着排成一长条，进游戏后切成贴图数组。
+层：0 雪 1 岩石 2 木纹（沿 u）3 刷漆木板 4 凿过的石块 5 冰 6 针叶/草皮 7 铁 8 毛线 9 细腻表面
+用法：python3 tex6.py <输出目录>"""
+import numpy as np, cv2, sys
+N=512; OUT=sys.argv[1] if len(sys.argv)>1 else '/home/claude/w6'; R=np.random.default_rng(6)
+fx=np.fft.fftfreq(N)*N; FX,FY=np.meshgrid(fx,fx); rad=np.hypot(FX,FY); rad[0,0]=1
+def spec(lo,hi,p=1.6,ax=1.,ay=1.,seed=0):
+  """能拼接的噪声：只留 lo..hi 这一段频率；ax、ay 拉伸方向"""
+  r=np.random.default_rng(seed+100); f=np.fft.fft2(r.normal(size=(N,N))); q=np.hypot(FX*ax,FY*ay)+1e-6; w=np.where((q>=lo)&(q<=hi),q**-p,0); v=np.fft.ifft2(f*w).real; v-=v.mean(); return v/(v.std()+1e-9)
+def worley(n,seed,k=2,stretch=1.):
+  r=np.random.default_rng(seed); P=r.random((n,2))*N; Y,X=np.mgrid[0:N,0:N].astype(np.float32); D=np.full((k,N,N),1e9,np.float32); I=np.zeros((N,N),int)
+  for i,(px,py) in enumerate(P):
+    dx=np.abs(X-px); dx=np.minimum(dx,N-dx); dy=np.abs(Y-py); dy=np.minimum(dy,N-dy); d=np.hypot(dx,dy*stretch)
+    m=d<D[0]; I=np.where(m,i,I); 
+    for j in range(k):
+      sw=d<D[j]; t=np.where(sw,D[j],d); D[j]=np.where(sw,d,D[j]); d=t
+  return D,I
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); n01=lambda v:(v-v.min())/(v.max()-v.min()+1e-9)
+L=[]
+def layer(h,col,rough,k,cav=None):
+  """h 高度（像素），col (N,N,3) 颜色倍数 1=不变，rough 0..1"""
+  gx=(np.roll(h,-1,1)-np.roll(h,1,1))*.5*k; gy=(np.roll(h,-1,0)-np.roll(h,1,0))*.5*k; n=1/np.sqrt(gx**2+gy**2+1); b=cv2.GaussianBlur(np.tile(h,(3,3)).astype(np.float32),(0,0),6)[N:2*N,N:2*N]; c=np.clip(.62+(h-b)*.10*k if cav is None else cav,0,1)
+  L.append((np.dstack([np.clip(col*.5,0,1),np.clip(rough,0,1)]),np.dstack([-gx*n*.5+.5,-gy*n*.5+.5,c,n01(h)])))
+one=np.ones((N,N,3)); g3=lambda v:np.repeat(v[...,None],3,2)
+# 0 雪：细颗粒 + 很淡的风纹
+h=spec(3,14,1.2,1,2.6,1)*1.5+spec(20,90,1.0,seed=2)*.55+spec(90,250,.4,seed=3)*.42; c=1+.014*spec(2,20,1.3,seed=4)+.022*spec(80,255,.2,seed=5); layer(h,g3(c)*[.995,1,1.006],.72+.05*spec(8,60,1,seed=6),.42)
+# 1 岩石：一层层的岩板 + 裂缝
+D,I=worley(20,11,2,2.6); D2,_=worley(90,12,2,2.0); r=np.random.default_rng(3).random(200); e=ss(0,18,D[1]-D[0]+spec(20,120,1,seed=18)*1.6); e2=ss(0,7,D2[1]-D2[0]+spec(30,200,1,seed=19)*1.0); h=e*7*(.6+.8*r[I%200])+e2*1.6+spec(3,40,1.4,1,.32,13)*4.2+spec(40,250,.9,seed=14)*1.1
+t=(r[I%200]-.5); c=1+.12*t+.10*spec(3,40,1.3,1,.3,15)+.045*spec(60,250,.5,seed=16); c*=.88+.12*e; c*=.95+.05*e2; layer(h,np.dstack([c*(1+.035*t),c,c*(1-.03*t)]),.86+.05*spec(10,90,1,seed=17),.55)
+# 2 木纹：沿 u 走
+w=spec(2,9,1.4,1,.12,21); y=np.mgrid[0:N,0:N][0]/N; g=np.sin((y*22+w*.55+spec(1,4,1.5,1,.2,22)*.6)*2*np.pi); fib=spec(20,255,.7,1,.03,23); h=g*1.1+fib*1.25+spec(1,5,1.2,1,.3,24)*.8; kn=np.zeros((N,N))
+for px,py in((120,150),(390,360)):
+  Y,X=np.mgrid[0:N,0:N]; d=np.hypot((X-px)/1.9,Y-py); kn=np.maximum(kn,np.exp(-(d/13)**2)); h+=np.cos(d*.55)*np.exp(-(d/34)**2)*1.7
+c=1+.085*g*.6+.09*fib*.55+.05*spec(1,6,1.2,1,.3,25)-.38*kn; layer(h,np.dstack([c*1.012,c,c*.975]),.80+.05*fib,.55)
+# 3 刷漆木板：刷痕 + 磨掉一点点
+f=spec(10,255,.8,1,.02,31); wr=ss(1.55,2.3,spec(4,60,1.1,1,.25,32)); h=f*.62+spec(2,8,1.2,1,.2,33)*.7-wr*.8; c=1+.045*f+.05*spec(1,7,1.2,1,.3,34); col=np.dstack([c,c,c]); col=col*(1-wr[...,None]*.5)+wr[...,None]*.5*np.array([1.18,1.24,1.26]); layer(h,col,.66+.05*f+.14*wr,.5)
+# 4 凿过的石块：小坑和凿痕
+D,_=worley(300,41,1); pit=ss(9,2,D[0]); h=spec(3,30,1.5,seed=42)*2.1+spec(40,250,.8,seed=43)*.9-pit*2.2+spec(8,60,1.1,.3,1,44)*.9; c=1+.075*spec(2,18,1.3,seed=45)+.05*spec(50,250,.4,seed=46)-.12*pit; layer(h,np.dstack([c*1.01,c,c*.99]),.85+.04*spec(5,50,1,seed=47),.5)
+# 5 冰：裂纹和气泡
+D,I=worley(16,51,2); e=ss(3.2,.2,D[1]-D[0]); D2,_=worley(60,52,2); e2=ss(2.,.1,D2[1]-D2[0]); b=ss(4,1.4,worley(150,53,1)[0][0]); h=spec(1,8,1.4,seed=54)*2.4+e*1.5+e2*.6; c=1+.06*spec(1,9,1.3,seed=55)+.30*e*.8+.12*e2+.22*b; layer(h,np.dstack([c*.985,c,c*1.02]),.22+.30*e+.2*b+.05*spec(4,40,1,seed=56),.34)
+# 6 针叶 / 草皮：一簇簇短纤维
+v=np.zeros((N,N),np.float32); hh=np.zeros((N,N),np.float32); r=np.random.default_rng(61)
+for i in range(5200):
+  x,y0=r.random(2)*N; a=np.pi/2+r.normal()*.55; l=r.uniform(13,30); s=float(r.uniform(.55,1.45)); z=i/5200
+  for ox in(-N,0,N):
+    for oy in(-N,0,N):
+      p=(int(x+ox),int(y0+oy)); q=(int(x+ox+np.cos(a)*l),int(y0+oy+np.sin(a)*l))
+      if max(p[0],q[0])<0 or min(p[0],q[0])>N or max(p[1],q[1])<0 or min(p[1],q[1])>N: continue
+      cv2.line(v,p,q,s,2,cv2.LINE_AA); cv2.line(hh,p,q,z*8,2,cv2.LINE_AA)
+c=.55+.45*v; layer(hh+v*2,np.dstack([c*.98,c,c*.94]),np.full((N,N),.86),.40)
+# 7 铁
+h=spec(6,60,1.2,seed=71)*.8+spec(60,255,.5,1,.1,72)*.45; ru=ss(.9,2.,spec(4,50,1.2,seed=73)); c=1+.06*spec(20,250,.5,1,.1,74); col=np.dstack([c,c,c]); col=col*(1-ru[...,None]*.6)+ru[...,None]*.6*np.array([1.5,.95,.62]); layer(h+ru,col,.42+.38*ru,.45)
+# 8 毛线：一针一针的 V 形
+Y,X=np.mgrid[0:N,0:N].astype(float); k=16; u=(X/N*k)%1; s=np.where(u<.5,u*2,2-u*2); ph=(Y/N*k*1.0+s*.55)%1; h=np.sin(np.pi*s)**.6*2.2+np.sin(np.pi*ph)**.7*3.2; layer(h,g3(.74+.26*n01(h)+.03*spec(60,250,.3,seed=81)),np.full((N,N),.95),.42)
+# 9 细腻表面
+h=spec(3,40,1.4,seed=91)*.9+spec(60,250,.6,seed=92)*.35; c=1+.03*spec(2,20,1.3,seed=93)+.02*spec(60,250,.4,seed=94); layer(h,g3(c),.78+.04*spec(5,60,1,seed=95),.4)
+A=np.concatenate([a for a,_ in L]); B=np.concatenate([b for _,b in L]); to=lambda a:(np.clip(a,0,1)*255+.5).astype(np.uint8)
+# 三通道 webp 比带透明的小很多：粗糙度和高度另存一张（R=粗糙度 G=高度 B=凹缝）
+cv2.imwrite(OUT+'/alb.webp',to(A[...,2::-1]),[cv2.IMWRITE_WEBP_QUALITY,84]); cv2.imwrite(OUT+'/nrm.webp',to(np.dstack([B[...,0]*0+.5,B[...,1],B[...,0]])),[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(OUT+'/orh.webp',to(np.dstack([B[...,2],B[...,3],A[...,3]])),[cv2.IMWRITE_WEBP_QUALITY,82])
+P=np.concatenate([np.concatenate([to(L[i][0][...,2::-1]) for i in range(5)],1),np.concatenate([to(L[i][0][...,2::-1]) for i in range(5,10)],1),np.concatenate([to(np.dstack([np.full((N,N),1.),L[i][1][...,1],L[i][1][...,0]])) for i in range(5)],1)]); cv2.imwrite(OUT+'/tex_preview.jpg',cv2.resize(P,None,fx=.55,fy=.55,interpolation=cv2.INTER_AREA))
+import os; print({f:os.path.getsize(OUT+'/'+f)//1024 for f in('alb.webp','nrm.webp','orh.webp')},'KB')

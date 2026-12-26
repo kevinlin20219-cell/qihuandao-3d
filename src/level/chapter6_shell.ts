@@ -13,6 +13,8 @@ export interface Ch6Shell {
   root: THREE.Group; world(x: number, y: number, z: number): THREE.Vector3; spawn: { pos: THREE.Vector3; yaw: number };
   stats: { regions: number; colliders: number; meshes: number };
   gate(id: GateId, open: boolean, now?: boolean): void; isOpen(id: GateId): boolean;
+  /** 门的那一组零件（美术换模型用） */
+  group(id: GateId): THREE.Group;
   /** 雪橇路：主路、绕圈的错路、断桥那条 */
   roads: { main: THREE.CatmullRomCurve3; loop: THREE.CatmullRomCurve3; dead: THREE.CatmullRomCurve3 };
   /** 外面的雪地有多高 */
@@ -111,7 +113,7 @@ export function buildChapter6Shell(scene: THREE.Scene, ph: Physics): Ch6Shell {
   return {
     root, world, spawn: { pos: world(SPAWN[0], 0.05, SPAWN[1]), yaw: Math.PI }, stats: { regions: RECTS.length, colliders: cols.size, meshes }, roads, ground,
     gate(id, open, now = false) { const q = gates[id]; if (q.open !== open) { q.open = open; if (open) { drop(q.col); q.col = null; } else if (!q.col) q.col = q.make(); } if (now) q.k = open ? 1 : 0; },
-    isOpen: (id) => gates[id].open,
+    isOpen: (id) => gates[id].open, group: (id) => gates[id].g,
     update(dt) { for (const id in gates) { const q = gates[id as GateId], w = q.open ? 1 : 0; if (q.k !== w) q.k += Math.max(-dt, Math.min(dt * (id === 'door' ? 0.28 : 0.8), w - q.k)); const e = q.k * q.k * (3 - 2 * q.k), sink = id !== 'door'; q.g.position.y = (id === 'court' || id === 'wheel2' ? Y1 : id === 'bridge' || id === 'door' ? Y2 : 0) + (sink ? -q.lift - 0.1 : q.lift * 0.86) * e; q.g.visible = !(sink && q.k > 0.98); } },
     dispose() { for (const c of cols) ph.remove(c); cols.clear(); scene.remove(root); for (const i of insts) i.dispose(); for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); },
   };

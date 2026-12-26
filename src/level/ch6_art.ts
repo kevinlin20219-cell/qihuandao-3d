@@ -1,0 +1,129 @@
+// 第六章正式美术：把雪山环境装进来，灰盒的地面、墙、方块道具收起来，会动的零件挂到原来的位置上。
+// 只管外观：碰撞、坐标、流程一律不动（只给水槽的木架加了几个细碰撞盒）。网址带 ?ch6art=0（或没有美术资源）时就是原来的灰盒。
+import * as THREE from 'three';
+import { veil } from '../ui2/chapter_ui';
+import type { Ch6Play } from './chapter6_play';
+import type { GateId } from './chapter6_shell';
+import { CELL, roomsAt, Y1, Y2 } from './ch6_layout';
+import { cloudMesh, CLOUD_Y, groundMat, noiseTex, propMat, skyMesh, SUN6, toneTo, uniforms6, waterMat, type Uni } from './ch6_mat';
+
+type Rng = [number, number, string]; interface MeshToc { cut?: number[] | null; c: number[]; q: number; n: number; p: Rng; nr: Rng; uv: Rng; col: Rng; bk: Rng; i: Rng }
+interface Toc { meshes: Record<string, MeshToc>; inst: Record<string, [number, number, string, number]>; legs: number[][] }
+interface Kind { lv: { m: THREE.InstancedMesh; far: number; ai: THREE.InstancedBufferAttribute }[]; d: Float32Array; n: number; r: number; q: { c: THREE.Vector3; q: number }[] }
+const TYPES: Record<string, any> = { i1: Int8Array, u1: Uint8Array, i2: Int16Array, u4: Uint32Array, f4: Float32Array };
+
+export class Ch6Art {
+  static start(P: Ch6Play): Ch6Art | null {
+    const q = new URLSearchParams(location.search), base = q.get('ch6art') ?? (window as any).__DEFAULT_MODELS?.ch6art; if (!base || base === '0' || q.has('gray')) return null;
+    const a = new Ch6Art(P, base); void a.load(); return a;
+  }
+  ready = false; loaded = false; group = new THREE.Group(); U: Uni; private dead = false; private veil: HTMLElement | null = null; private veilT = 0; private un: (() => void)[] = []; private res: { dispose(): void }[] = []; private toc!: Toc; private buf!: ArrayBuffer; private base0 = 0; private kinds: Kind[] = []; private eye = new THREE.Vector3(1e9, 0, 0); private dir = new THREE.Vector3(); private mat!: THREE.MeshStandardMaterial; private H = new THREE.MeshBasicMaterial({ visible: false }); private first = true; private parts: { b: THREE.Box3; g: THREE.BufferGeometry; far: number; all: number }[] = []; private cloths: { value: number }[] = [];
+  constructor(private P: Ch6Play, private base: string) { this.U = uniforms6(P.sh.world(0, 0, 0)); this.res.push(this.H); this.group.name = 'ch6_art'; }
+
+  private cover(on: boolean) {
+    if (on) { this.veil = veil('ch6veil', '雪正在落下来……', 'house'); this.veilT = window.setTimeout(() => this.cover(false), 45000); }
+    else if (this.veil) { clearTimeout(this.veilT); const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
+  }
+  private async load() {
+    const P = this.P, Q = (window as any).__qhd; this.cover(true);
+    try {
+      const img = (f: string) => fetch(this.base + f).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.blob(); }).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+      const data = async () => { const r = await fetch(this.base + 'ch6.wasm'); if (!r.ok) throw new Error('ch6.wasm ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); return b[0] === 0x1f && b[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b.buffer; };
+      const [raw, alb, nrm, orh, gnd, gnl] = await Promise.all([data(), img('alb.webp'), img('nrm.webp'), img('orh.webp'), img('gnd.webp'), img('gnl.webp')]); if (this.dead) return;
+      const h = new Uint32Array(raw, 0, 2); if (h[0] !== 0x36484351) throw new Error('ch6.wasm 不是第六章的模型包'); this.buf = raw; this.base0 = 8 + h[1]; this.toc = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, h[1])));
+      this.textures(alb, nrm, orh, gnd, gnl); this.build(); this.group.updateMatrixWorld(true);
+      try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); this.group.position.copy(P.root.position); const job = R.compileAsync(this.group, Q.camera, Q.scene); R.setRenderTarget(rt); this.group.position.set(0, 0, 0); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
+      if (this.dead) return; P.root.add(this.group); this.look(); this.dress(); this.ready = true; this.buf = null as unknown as ArrayBuffer;
+      const DM = (window as any).__DEFAULT_MODELS ?? {}, ids = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'].filter((id) => DM[id] && P.g.actors[id as 'oudi']); for (let i = 0; i < 100 && !this.dead && ids.some((id) => !P.g.actors[id as 'oudi']?.root.getObjectByName('model_' + id)); i++) await new Promise((ok) => setTimeout(ok, 150));
+    } catch (e) { console.error('第六章美术加载失败，先用灰盒', e); if (!this.ready) this.group.removeFromParent(); }
+    this.loaded = true; this.cover(false);
+  }
+  private own<T extends { dispose(): void }>(x: T) { this.res.push(x); return x; }
+
+  // ======================= 数据 =======================
+  private textures(alb: ImageBitmap, nrm: ImageBitmap, orh: ImageBitmap, gnd: ImageBitmap, gnl: ImageBitmap) {
+    const px = (b: ImageBitmap) => { const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0); b.close(); return x.getImageData(0, 0, c.width, c.height); }, A = px(alb), N = px(nrm), O = px(orh), w = A.width, n = A.height / w, a = A.data, b = N.data, o = O.data, D1 = new Uint8Array(a.length), D2 = new Uint8Array(a.length);
+    for (let i = 0; i < a.length; i += 4) { D1[i] = a[i]; D1[i + 1] = a[i + 1]; D1[i + 2] = a[i + 2]; D1[i + 3] = o[i]; D2[i] = b[i]; D2[i + 1] = b[i + 1]; D2[i + 2] = o[i + 2]; D2[i + 3] = o[i + 1]; }
+    const an = Math.min(8, (window as any).__qhd?.renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), arr = (d: Uint8Array) => { const t = new THREE.DataArrayTexture(d as unknown as Uint8Array<ArrayBuffer>, w, w, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; return this.own(t); };
+    this.U.tA.value = arr(D1); this.U.tB.value = arr(D2); this.U.tN.value = this.own(noiseTex());
+    const map = (m: ImageBitmap) => { const d = px(m), t = new THREE.DataTexture(new Uint8Array(d.data.buffer), d.width, d.height); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; return this.own(t); }; this.U.tG.value = map(gnd); this.U.tL.value = map(gnl);
+  }
+  private arr(r: Rng | [number, number, string, number]) { const T = TYPES[r[2]]; return new T(this.buf.slice(this.base0 + r[0], this.base0 + r[0] + r[1] * T.BYTES_PER_ELEMENT)); }
+  /** 原样的几何体：坐标是压过的，挂上去时用 c 和 q 还原 */
+  private geo(name: string, real = false) {
+    const t = this.toc.meshes[name], g = this.own(new THREE.BufferGeometry()), d = this.arr(t.i) as Uint32Array; for (let i = 1; i < d.length; i++) d[i] = (d[i] + d[i - 1]) >>> 0;
+    g.setIndex(new THREE.BufferAttribute(t.n < 65536 ? Uint16Array.from(d) : d, 1)); const p = this.arr(t.p) as Int16Array;
+    if (real) { const f = new Float32Array(t.n * 3); for (let i = 0; i < t.n; i++) for (let k = 0; k < 3; k++) f[i * 3 + k] = (p[i * 4 + k] / 32767) * t.q + t.c[k]; g.setAttribute('position', new THREE.BufferAttribute(f, 3)); } else g.setAttribute('position', new THREE.BufferAttribute(p, 4, true));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.arr(t.nr), 4, true)); g.setAttribute('aU', new THREE.BufferAttribute(this.arr(t.uv), 2)); g.setAttribute('aC', new THREE.BufferAttribute(this.arr(t.col), 4, true)); g.setAttribute('aB', new THREE.BufferAttribute(this.arr(t.bk), 4, true)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+  }
+  private mesh(name: string, m: THREE.Material = this.mat, cast = true) { const t = this.toc.meshes[name], o = new THREE.Mesh(this.geo(name), m); o.name = 'c6a_' + name; o.position.set(t.c[0], t.c[1], t.c[2]); o.scale.setScalar(t.q); o.castShadow = cast; o.receiveShadow = true; o.updateMatrix(); return o; }
+
+  // ======================= 搭起来 =======================
+  private build() {
+    const U = this.U, G = this.group; this.mat = this.own(propMat(U)); const gm = this.own(groundMat(U)), fm = this.own(groundMat(U, true));
+    for (const n of ['camp', 'snow', 'court', 'towers', 'bridge', 'gate', 'pool', 'way']) { const o = this.mesh(n), cut = this.toc.meshes[n].cut; o.matrixAutoUpdate = false; G.add(o); if (cut) { const g = o.geometry, all = g.index!.count, b = g.boundingBox!.clone().applyMatrix4(o.matrix); /* 影子只画大件；离远了不画小零件 */ o.onBeforeShadow = () => g.setDrawRange(0, cut[0]); o.onAfterShadow = () => g.setDrawRange(0, Infinity); this.parts.push({ b, g, far: cut[1], all }); o.onBeforeRender = () => { const p = this.parts.find((q) => q.g === g)!; g.setDrawRange(0, p.b.distanceToPoint(this.eye) > 34 ? p.far : p.all); }; } }
+    const gr = this.mesh('ground', gm, false); gr.matrixAutoUpdate = false; G.add(gr); const mt = this.mesh('mountains', fm, false); mt.receiveShadow = false; mt.matrixAutoUpdate = false; G.add(mt);
+    const sky = skyMesh(U), cl = cloudMesh(U); cl.position.y = CLOUD_Y; for (const o of [sky, cl]) { this.own(o.geometry); this.own(o.material as THREE.Material); G.add(o); }
+    // 树、石头、草：按远近换细的、粗的，太远的不画
+    const low = new URLSearchParams(location.search).get('quality') === 'low', K = low ? 0.6 : 1, sm = this.own(propMat(U, '#define SCAT')), sw = this.own(propMat(U, '#define SCAT\n#define SWAY'));
+    const add = (inst: string, lv: [string, number][], m: THREE.Material, cast: boolean, r: number) => { const t = this.toc.inst[inst]; if (!t) return; const d = this.arr(t) as Float32Array, n = t[3], L = lv.map(([name, far]) => { const g = this.geo(name), ai = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); ai.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aI', ai); const o = new THREE.InstancedMesh(g, m, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.name = 'c6i_' + name; o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = true; o.count = 0; G.add(o); this.own(o); return { m: o, far, ai }; }); this.kinds.push({ lv: L, d, n, r, q: lv.map(([name]) => { const q = this.toc.meshes[name]; return { c: new THREE.Vector3(...(q.c as [number, number, number])), q: q.q }; }) }); };
+    for (let i = 0; i < 3; i++) add('spruce' + i, [[`spruce${i}_0`, 13 * K], [`spruce${i}_1`, 44 * K], [`spruce${i}_2`, 260]], sw, true, 5);
+    for (let i = 0; i < 2; i++) add('birch' + i, [['birch' + i, 90 * K]], sw, true, 4); for (let i = 0; i < 5; i++) add('rock' + i, [['rock' + i, 80 * K]], sm, true, 1.2); for (let i = 0; i < 2; i++) add('crag' + i, [['crag' + i, 200]], sm, true, 3); add('bush', [['bush', 46 * K]], sw, false, 0.7); add('tuft', [['tuft', 30 * K]], sw, false, 0.4);
+  }
+  private M = new THREE.Matrix4(); private T = new THREE.Matrix4(); private Qt = new THREE.Quaternion(); private v = new THREE.Vector3(); private s = new THREE.Vector3(); private up = new THREE.Vector3(0, 1, 0);
+  /** 镜头走远了、转头了，重新挑一遍要画哪些树；身边 24 米内的一直留着（影子会落进画面） */
+  private sort(cam: THREE.PerspectiveCamera) {
+    cam.getWorldDirection(this.v); const O = this.P.O, ex = cam.position.x - O.x, ey = cam.position.y, ez = cam.position.z; if (this.eye.distanceToSquared(this.s.set(ex, ey, ez)) < 1 && this.dir.dot(this.v) > 0.995) return; this.eye.set(ex, ey, ez); this.dir.copy(this.v); const dx = this.v.x, dy = this.v.y, dz = this.v.z, half = Math.atan(Math.tan((cam.fov * Math.PI) / 360) * Math.hypot(1, cam.aspect)) + 0.14, ct = Math.cos(half), st = Math.sin(half);
+    for (const k of this.kinds) { const cnt = k.lv.map(() => 0);
+      for (let i = 0; i < k.n; i++) { const a = i * 8, D = k.d, sc = D[a + 4], x = D[a] - ex, y = D[a + 1] + k.r * 0.5 * sc - ey, z = D[a + 2] - ez, d = Math.hypot(x, y, z); if (d > 24) { const al = x * dx + y * dy + z * dz, pr = Math.sqrt(Math.max(0, d * d - al * al)); if (al * st < pr * ct - k.r * sc) continue; }
+        let l = 0; while (l < k.lv.length && d > k.lv[l].far) l++; if (l >= k.lv.length) continue; const L = k.lv[l], q = k.q[l], n = cnt[l]++; this.M.compose(this.v.set(D[a], D[a + 1], D[a + 2]), this.Qt.setFromAxisAngle(this.up, D[a + 3]), this.s.setScalar(sc)); this.T.makeScale(q.q, q.q, q.q).setPosition(q.c); this.M.multiply(this.T).toArray(L.m.instanceMatrix.array as Float32Array, n * 16); L.ai.setXYZ(n, D[a + 5], D[a + 6], D[a + 7]); }
+      k.lv.forEach((L, j) => { L.m.count = cnt[j]; L.m.visible = cnt[j] > 0; L.m.instanceMatrix.needsUpdate = true; L.ai.needsUpdate = true; }); }
+  }
+
+  // ======================= 灰盒换成正式模型 =======================
+  private hide(m: THREE.Mesh) { m.material = this.H; m.castShadow = false; }
+  /** 把一组灰盒零件收起来，挂上美术；keep 里的留着 */
+  private swap(g: THREE.Object3D, name: string, keep: THREE.Object3D[] = [], m?: THREE.Material) { const L: THREE.Mesh[] = [], go = (o: THREE.Object3D) => { if (keep.includes(o)) return; if ((o as THREE.Mesh).isMesh) L.push(o as THREE.Mesh); for (const c of o.children) go(c); }; for (const c of [...g.children]) go(c); if ((g as THREE.Mesh).isMesh) L.push(g as THREE.Mesh); for (const q of L) this.hide(q); const o = this.mesh(name, m); g.add(o); return o; }
+  private dress() {
+    const P = this.P, R = P.root, U = this.U, p = P as any;
+    for (const o of [...R.children]) if (/^ch6_(land|stills|ground|cloud|peaks|trunks|spruce|spruce_snow|sled_road|win|aurora)$/.test(o.name)) { o.visible = false; if ((o as THREE.Mesh).isMesh) { this.hide(o as THREE.Mesh); } }
+    const GT: Record<GateId, string> = { yard: 'gate_yard', wheel1: 'gate_w1', court: 'gate_court', wheel2: 'gate_w2', bridge: 'gate_bridge', door: 'door' }, dm = this.own(propMat(U, `#define CLIPY ${(Y2 + 6.1).toFixed(2)}`)); for (const id in GT) this.swap(P.sh.group(id as GateId), GT[id as GateId], [], id === 'door' ? dm : undefined);
+    this.swap(p.arrive.rim, 'mill'); this.swap(p.arrive.book, 'book'); this.swap(p.arrive.deer, 'deer'); p.towers.wheels.forEach((g: THREE.Object3D, i: number) => this.swap(g, 'valve' + i)); p.towers.sheets.forEach((o: THREE.Object3D) => { const a = this.swap(o, 'sheet'); a.position.y -= 0.01; });
+    this.swap(p.giant.body, 'giantB', [p.giant.head, ...p.giant.arms]); this.swap(p.giant.head, 'giantH'); p.giant.arms.forEach((g: THREE.Object3D, i: number) => { const a = this.swap(g, 'giantA'); if (i === 0) { a.scale.x *= -1; a.position.x *= -1; } }); this.swap(p.sled.body, 'sled');
+    for (const [o, c] of [[p.court.lever, 0xd23a2a], [p.court.lever2, 0xf0b52a]] as [THREE.Mesh, number][]) { this.swap(o, 'lever'); const k = new THREE.Mesh(this.own(new THREE.SphereGeometry(0.085, 14, 10)), this.own(new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, emissive: c, emissiveIntensity: 0.18 }))); k.position.y = 0.37; k.castShadow = true; o.add(k); }
+    { const b = p.locks.btn as THREE.Mesh, c = this.mesh('cup'); c.position.y -= 0.02; b.add(c); }
+    // 广场的冰砖、小风车、小旗：矩阵和颜色是玩法在写，几何体用还原过坐标的
+    const re = (o: THREE.InstancedMesh, name: string, k = 1) => { const g = this.geo(name, true); if (k !== 1) g.scale(k, k, k); o.geometry = g; o.material = this.mat; o.castShadow = name !== 'tile'; o.receiveShadow = true; }; void CELL; re(p.court.tiles, 'tile'); re(p.court.poles, 'pinpole'); re(p.court.blades, 'pinwheel'); re(p.court.flags, 'flag');
+    // 云桥石墙上的旗子
+    p.bridge.poles.forEach((g: THREE.Object3D, i: number) => { const c = p.bridge.cloth[i] as THREE.Mesh; this.swap(g, 'pole', [c, ...(i === 1 ? g.children.filter((o) => ((o as THREE.Mesh).geometry as THREE.BufferGeometry)?.type === 'ConeGeometry') : [])]); this.cloth(c, i === 1); });
+    // 水
+    const run = this.own(waterMat(U, 1)), pool = this.own(waterMat(U, 0)); for (const r of p.water.runs) r.o.material = run; p.water.falls.material = run; for (const q of p.towers.pipes) q.on.material = run; p.water.pool.material = pool; p.water.pool.castShadow = false; for (const o of [...p.water.runs.map((r: any) => r.o), ...p.towers.pipes.map((q: any) => q.on), p.water.falls]) o.castShadow = false;
+    for (const [x, y, z] of this.toc.legs) if (roomsAt(x, z, 0).length) P.col(x, y > 3 && z < -20 ? Y2 + 1.1 : Y1 + 1.1, z, 0.2, 2.2, 0.2);
+  }
+  /** 红旗：会飘的布，中间一朵雪花 */
+  private cloth(o: THREE.Mesh, frozen: boolean) {
+    const g = this.own(new THREE.PlaneGeometry(0.86, 0.46, 14, 4)), t = P_tex(this), w = { value: 0 }, m = this.own(new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.85 })); m.customProgramCacheKey = () => 'ch6_cloth'; m.onBeforeCompile = (s) => { s.uniforms.uW = w; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uW;').replace('#include <beginnormal_vertex>', 'float kx=position.x+.43; vec3 objectNormal=normalize(vec3(-cos(kx*9.-uW)*.55*kx,0.,1.));').replace('#include <begin_vertex>', 'vec3 transformed=position; transformed.z+=sin(kx*9.-uW)*.085*kx; transformed.y-=kx*kx*.06; transformed.y*=1.-kx*.22;'); };
+    o.geometry = g; o.material = m; o.castShadow = true; o.receiveShadow = true; if (!frozen) this.cloths.push(w);
+  }
+
+  // ======================= 光 =======================
+  private look() {
+    const q = (window as any).__qhd, un = this.un, r = q.renderer as THREE.WebGLRenderer, U = this.U; q.sunOff = SUN6.clone().multiplyScalar(40).toArray(); // SnowLook 离开时会还原
+    for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.12; b.strength = 0.20; un.push(() => { b.threshold = a; b.strength = c; }); }
+    for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: any }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; const k = ['uFx', 'sat', 'uContrast', 'uVig'].filter((n) => u[n]).map((n) => [n, u[n].value] as const), a = u.warmDark.value.clone(), b = u.gold.value.clone(); if (u.uFx) u.uFx.value = 1; u.sat.value = 1.04; u.uContrast.value = 1.05; u.uVig.value = 0.88; u.warmDark.value.set(-0.006, 0.0, 0.012); u.gold.value.set(1.02, 1.005, 0.98); un.push(() => { for (const [n, v] of k) u[n].value = v; u.warmDark.value.copy(a); u.gold.value.copy(b); }); }
+    (window as any).__qhdMsaa = true; un.push(() => { (window as any).__qhdMsaa = false; }); void r; toneTo(U, this.P.look6.sky, 1);
+    q.scene.traverse((o: THREE.Object3D) => { const l = o as THREE.DirectionalLight; if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = 0.05; l.shadow.radius = 1.9; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });
+    (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => this.sort(c); un.push(() => { (window as any).__qhdPreRender = undefined; });
+  }
+  update(dt: number, t: number) {
+    if (!this.ready) return; const U = this.U; toneTo(U, this.P.look6.sky, this.first ? 1 : Math.min(1, dt * 0.55)); this.first = false; U.uT.value = t; const st = this.P.look6.sky === 'storm' ? 1 : 0.12; U.uGust.value += (st - U.uGust.value) * Math.min(1, dt); for (const w of this.cloths) w.value += dt * (5 + U.uGust.value * 13);
+  }
+  /** 跳到某一段：天色马上换好 */
+  snap() { this.first = true; }
+  dispose() { this.dead = true; for (const f of this.un.reverse()) f(); this.un = []; if (this.veil) { clearTimeout(this.veilT); this.veil.remove(); this.veil = null; } this.group.removeFromParent(); for (const x of this.res) x.dispose(); this.res = []; this.kinds = []; }
+}
+let cv: HTMLCanvasElement | null = null;
+function P_tex(a: Ch6Art) {
+  if (!cv) { cv = document.createElement('canvas'); cv.width = 256; cv.height = 136; const c = cv.getContext('2d')!; c.fillStyle = '#c23126'; c.fillRect(0, 0, 256, 136); c.fillStyle = 'rgba(255,248,236,.95)'; c.fillRect(0, 12, 256, 7); c.fillRect(0, 117, 256, 7); c.strokeStyle = '#fff6e8'; c.lineWidth = 8; c.lineCap = 'round'; c.translate(118, 68); for (let i = 0; i < 6; i++) { c.rotate(Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -36); c.moveTo(0, -22); c.lineTo(-10, -31); c.moveTo(0, -22); c.lineTo(10, -31); c.stroke(); } }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; (a as any).res.push(t); return t;
+}

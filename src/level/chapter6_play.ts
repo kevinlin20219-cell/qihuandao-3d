@@ -29,6 +29,7 @@ import { Sled } from './ch6_sled';
 import { Giant } from './ch6_giant';
 import { Locks } from './ch6_locks';
 import { Water } from './ch6_water';
+import { Ch6Art } from './ch6_art';
 import { HINTS } from './ch6_hints';
 import { notesPage } from './ch6_notes';
 import { addPics, jumpList } from './ch6_hud';
@@ -71,8 +72,9 @@ export class Ch6Play {
     { const m = bake(this.root, this.stills, 'ch6_stills'); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } this.stills = []; } this.merge(this.ball.mesh);
     this.parts = [this.arrive, this.tracks, this.crack, this.windows, this.mend, this.court, this.towers, this.bridge, this.sled, this.giant, this.locks, this.water];
     g.ui.theme(true); this.hud = buildTools('ch6hud', { notes: () => this.openNotes(), hint: () => this.hint(), jump: () => this.openJump() }); this.tags = new Tags(() => Object.values(g.actors));
-    this.restore();
+    this.restore(); this.art = Ch6Art.start(this);
   }
+  art: Ch6Art | null = null;
 
   // ======================= 给各段用的小工具 =======================
   track<T extends THREE.BufferGeometry | THREE.Material | THREE.Texture>(x: T): T { if ((x as THREE.Material).isMaterial) this.mats.add(x as THREE.Material); else if ((x as THREE.Texture).isTexture) this.texs.add(x as THREE.Texture); else this.geos.add(x as THREE.BufferGeometry); return x; }
@@ -140,7 +142,7 @@ export class Ch6Play {
     this.row(D[st], st === 'sled' ? 'jiaxun' : lead); this.setSquad(st === 'sled' ? ['youyou'] : FOUR, lead);
     HOME.forEach((id, i) => this.place(id, this.past('sled') ? HOME_G[i] : st === 'arrive' && !s.met ? [(i % 2 ? 1 : -1) * (1.7 + (i > 1 ? 0.8 : 0)), 47.4 - Math.floor(i / 2) * 1.3] : HOME_AT[i], this.past('sled') ? Math.PI : Math.PI * 0.8));
     this.sh.gate('yard', s.book, true); this.sh.gate('wheel1', s.mended, true); this.sh.gate('court', this.past('court'), true); this.sh.gate('wheel2', this.past('towers'), true); this.sh.gate('bridge', this.past('towers'), true); this.sh.gate('door', s.open, true);
-    this.look6.set(SKY[st], true); this.look6.update(0, true); for (const p of this.parts) p.restore();
+    this.look6.set(SKY[st], true); this.look6.update(0, true); this.art?.snap(); for (const p of this.parts) p.restore();
     this.g.ui.leaves(['tangtuan', 'hanhan', 'paipai', 'youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo']); this.bag(); if (this.cam) this.cam.dist = 4.2;
   }
 
@@ -177,7 +179,7 @@ export class Ch6Play {
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
     for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1);
-    this.ball.update(dt); this.ball.mesh.visible = !this.sled.riding; if (!this.bridge.windy) { this.fx.wind.set(Math.sin(t * 0.3) * 0.5, 0, 0.3); this.fx.amount = this.look6.sky === 'storm' ? 0.8 : 0.13; this.snd.blow(this.look6.sky === 'storm' ? 0.35 : 0.06, 0); } this.fx.update(dt); this.prints.update(); this.scarf.update(dt); this.snd.update(dt); this.look6.update(dt);
+    this.ball.update(dt); this.ball.mesh.visible = !this.sled.riding; if (!this.bridge.windy) { this.fx.wind.set(Math.sin(t * 0.3) * 0.5, 0, 0.3); this.fx.amount = this.look6.sky === 'storm' ? 0.8 : 0.13; this.snd.blow(this.look6.sky === 'storm' ? 0.35 : 0.06, 0); } this.fx.update(dt); this.prints.update(); this.scarf.update(dt); this.snd.update(dt); this.look6.update(dt); this.art?.update(dt, t);
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.42, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
   }
@@ -278,7 +280,7 @@ export class Ch6Play {
 
   // ======================= 释放 =======================
   dispose() {
-    this.closePanel(); this.view(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.prints.dispose(); this.balls.dispose(); this.scarf.dispose(); this.snd.dispose(); this.look6.dispose();
+    this.closePanel(); this.view(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.prints.dispose(); this.balls.dispose(); this.scarf.dispose(); this.snd.dispose(); this.art?.dispose(); this.look6.dispose();
     const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉
