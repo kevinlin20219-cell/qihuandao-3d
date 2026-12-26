@@ -3,7 +3,7 @@
 import numpy as np, os, sys, hashlib
 HERE=os.path.dirname(os.path.abspath(__file__)); FN=HERE+'/out/ao.npz'
 ARCH=['dome4','hall4','walls4','floor4','bridge4','deck4']
-SOLO='bot4 tab1 tab2 cage4 nurs4 drawer4 rack4 bench4 lib4 can4 barrow4 sacks4 doorL doorR gateS gateX stone4 bpost4 potA potB potC shade4 dial4 gauge4 lant4 wheel4 step4 pipe4 vstU vstD arm4 bed4 wcan4 crate tray4 tray4a lev4 nook4 idoor4 jarl boil4 tank4b pist4a pist4b bulk4 bellyA bellyB spout4 lid4 citrus basket cactA'.split()
+SOLO='tab1 tab2 cage4 nurs4 drawer4 rack4 bench4 lib4 can4 barrow4 sacks4 doorL doorR gateS gateX stone4 bpost4 potA potB potC shade4 dial4 gauge4 lant4 wheel4 step4 pipe4 vstU vstD bed4 wcan4 crate tray4 tray4a lev4 nook4 idoor4 jarl boil4 tank4b pist4a pist4b bulk4 bellyA bellyB spout4 citrus basket cactA'.split()
 key=lambda m:hashlib.md5(np.round(np.asarray(m['p'],np.float32),3).tobytes()).hexdigest()
 def bake(ML,names):
   import bpy
