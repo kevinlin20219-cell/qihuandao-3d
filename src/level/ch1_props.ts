@@ -1,4 +1,4 @@
-// 第一章新内容的小道具：圆木、方木、两堆木料、实验桌、望远镜、鸟窝、小小鸟、松果、树根洞、岛之碎片。
+// 第一章新内容的小道具：圆木、方木、两堆木料、实验桌、望远镜、鸟窝、松果、树根洞、岛之碎片。
 // 和桥头木盒同一种做法、同一张木纹图（ch1_bench.ts）：每件合成一个网格，整套只用一份材质，省绘制次数。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -76,13 +76,6 @@ export function nest(trunk: THREE.Vector3) {
   const tube = (P: [number, number, number][], r: number, s: number) => bark(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(...p))), 12, r, 7), [.50, .40, .33], s, 'x');
   const t = trunk; l.push(tube([[t.x, t.y - .55, t.z], [t.x * .62, t.y * .5 - .34, t.z * .62], [t.x * .2, -.20, t.z * .2], [-t.x * .28, -.15, -t.z * .28], [-t.x * .62, -.02, -t.z * .62]], .042, 2), tube([[t.x * .16, -.19, t.z * .16], [-t.z * .35, -.13, t.x * .35], [-t.z * .62, .02, t.x * .62]], .026, 4));
   return mesh(join(l), 'nest');
-}
-/** 没长毛的小小鸟：粉粉的、闭着眼、张着大嘴。脚在原点，脸朝 +z */
-export function chick() {
-  const skin: C3 = [.66, .34, .28], l: G[] = [], ball = (r: number, x: number, y: number, z: number, c: C3, sy = 1) => { const g = new THREE.SphereGeometry(r, 12, 9); g.scale(1, sy, 1); l.push(at(flat(g, c), x, y, z)); };
-  ball(.075, 0, .075, 0, skin, .92); ball(.050, 0, .165, .035, skin); ball(.012, .033, .176, .066, [.16, .10, .14], .5); ball(.012, -.033, .176, .066, [.16, .10, .14], .5);
-  l.push(at(flat(new THREE.ConeGeometry(.020, .055, 6), [.80, .50, .08]), 0, .182, .088, Math.PI / 2 - .55), at(flat(new THREE.ConeGeometry(.018, .050, 6), [.76, .42, .06]), 0, .152, .086, Math.PI / 2 + .45), at(flat(new THREE.SphereGeometry(.014, 8, 6), [.90, .26, .22]), 0, .166, .074));
-  for (const s of [-1, 1]) l.push(at(flat(new THREE.ConeGeometry(.022, .075, 6), [.60, .29, .24]), s * .072, .085, -.012, .5, 0, s * 1.9)); for (let k = 0; k < 5; k++) l.push(at(plank(.004, .045, .004, [.72, .70, .68], k, .001), (k - 2) * .013, .222, .02, (k % 2 ? -1 : 1) * .3, 0, (k - 2) * -.22)); return mesh(join(l), 'chick', false);
 }
 /** 大松果：一层层鳞片。中心在原点，竖着，高约 0.24 */
 export function cone() {

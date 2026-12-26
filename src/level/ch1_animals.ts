@@ -6,7 +6,7 @@ type V3 = [number, number, number];
 interface Bones { names: string[]; parent: number[]; pos: V3[] }
 interface SqDef { tree: V3; a: number; climb: V3[]; n: number; routes: Record<string, V3[]> }
 interface BirdZone { n: number; ground: [number, number, number, number, number][]; perch: V3[] }
-interface Head { squirrel: { bones: Bones; geo: V3 }; bird: { bones: Bones; geo: V3[] }; squirrels: SqDef[]; birds: BirdZone[] }
+interface Head { chick?: { bones: Bones; geo: V3 }; squirrel: { bones: Bones; geo: V3 }; bird: { bones: Bones; geo: V3[] }; squirrels: SqDef[]; birds: BirdZone[] }
 
 const UP = new THREE.Vector3(0, 1, 0), T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), M1 = new THREE.Matrix4();
 const rnd = (a: number, b: number) => a + Math.random() * (b - a), ease = (t: number) => t * t * (3 - 2 * t);
@@ -128,10 +128,31 @@ export class PalBird extends Bird {
   }
 }
 
+/** 从窝里掉下来的小小鸟（12-26 加内容）：小鸟哥哥的弟弟，一身绒毛、翅膀还短。模型由 tools/envart/ch1/chick.py 加进 animals.wasm。
+ *  站在哪由 ch1_side.ts 管，这里只管表情：lost 在地上着急地叫，held 在手心里乖乖的，home 回到窝里高兴 */
+export class BabyBird extends Beast {
+  private cry = 0; private wait = .5; private blink = 0; private blinkT = 1.5; private lx = 0; private lz = 0; private tx = 0; private tz = 0; private lookT = 0; private flap = 0; private flapT = .8; private up = 0;
+  constructor(g: THREE.BufferGeometry, m: THREE.Material, B: Bones) { super(g, m, B, 1.22); this.mesh.name = 'ch1x_chick'; }
+  live(dt: number, mood: 'lost' | 'held' | 'home') {
+    this.clock += dt; const B = this.b, H = this.home, c = this.clock, lost = mood === 'lost', home = mood === 'home';
+    // 叫：一次叫三声，嘴一张一合，头跟着抬
+    this.cry = Math.max(0, this.cry - dt); if ((this.wait -= dt) < 0) { this.cry = mood === 'held' ? .42 : 1.02; this.wait = this.cry + (lost ? rnd(.7, 1.5) : home ? rnd(1.2, 2.6) : rnd(2.6, 4.5)); } const open = this.cry > 0 ? Math.pow(Math.abs(Math.sin(this.cry * Math.PI * 2.94)), .6) : 0;
+    B.jaw.rotation.x = .40 * open; this.up = damp(this.up, this.cry > 0 ? (home ? .34 : .24) : 0, 10, dt);
+    // 东张西望、歪头、眨眼
+    if ((this.lookT -= dt) < 0) { this.lookT = rnd(.6, 1.8); this.tx = rnd(-.75, .75); this.tz = rnd(-.32, .32); } this.lx = damp(this.lx, this.cry > 0 ? 0 : this.tx, 13, dt); this.lz = damp(this.lz, this.tz, 9, dt); B.head.rotation.set(-this.up + .03 * Math.sin(c * 2.2), this.lx, this.lz); B.head.position.y = H.head.y + .0025 * Math.sin(c * 4.4) + .004 * open;
+    if ((this.blinkT -= dt) < 0) { this.blinkT = rnd(1.6, 4.2); this.blink = 1; } this.blink = Math.max(0, this.blink - dt * 7); const e = 1 - .92 * Math.sin(Math.min(1, this.blink) * Math.PI); B.eyeL.scale.y = B.eyeR.scale.y = e;
+    // 短翅膀：着急、高兴的时候扑棱几下
+    if ((this.flapT -= dt) < 0) { this.flap = mood === 'held' ? .35 : rnd(.5, .9); this.flapT = this.flap + (mood === 'held' ? rnd(2.5, 5) : rnd(.5, 1.4)); } this.flap = Math.max(0, this.flap - dt); const w = this.flap > 0 ? .62 + .50 * Math.sin(c * 36) : .04 + .03 * Math.sin(c * 4.4); this.fw = damp(this.fw, w, this.flap > 0 ? 40 : 10, dt); B.wingL.rotation.z = this.fw; B.wingR.rotation.z = -this.fw;
+    const br = 1 + .018 * Math.sin(c * 4.4); B.body.scale.set(br, 1, br);
+  }
+  private fw = 0;
+}
+
 export class Ch1Animals {
-  private H: Head | null = null; private sg: THREE.BufferGeometry | null = null; private bg: THREE.BufferGeometry[] = [];
+  private H: Head | null = null; private sg: THREE.BufferGeometry | null = null; private cg: THREE.BufferGeometry | null = null; private bg: THREE.BufferGeometry[] = [];
   /** 另外加一只：带路的松鼠、跟着走的小鸟（模型和林子里的一样） */
   guide(at: V3) { return this.H && this.sg ? new GuideSquirrel(this.sg, this.mat, this.H.squirrel.bones, at) : null; }
+  baby() { return this.H?.chick && this.cg ? new BabyBird(this.cg, this.mat, this.H.chick.bones) : null; }
   pal(at: V3) { return this.H && this.bg.length ? new PalBird(this.bg[1 % this.bg.length], this.mat, this.H.bird.bones, at) : null; }
   group = new THREE.Group(); private sq: Squirrel[] = []; private birds: Bird[] = []; private geos: THREE.BufferGeometry[] = []; private mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   async load(url: string) {
@@ -141,7 +162,7 @@ export class Ch1Animals {
       const N3 = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) N3[i * 3 + k] = N[i * 4 + k] / 127; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N3, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, p, ni), 1)); this.geos.push(g); return g; };
     // 逆光时毛边透一点暖光，和旁边的草木接得上
     this.mat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n{ float rim = pow(1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.); reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1., .72, .38) * (.06 + rim * .7); }'); };
-    const sg = geo(H.squirrel.geo), bg = H.bird.geo.map(geo); this.H = H; this.sg = sg; this.bg = bg; H.squirrels.forEach((d) => this.sq.push(new Squirrel(sg, this.mat, H.squirrel.bones, d))); H.birds.forEach((z, k) => { const used = new Set<string>(); for (let i = 0; i < z.n; i++) this.birds.push(new Bird(bg[(i + k) % bg.length], this.mat, H.bird.bones, z, used)); });
+    const sg = geo(H.squirrel.geo), bg = H.bird.geo.map(geo); this.H = H; this.sg = sg; this.bg = bg; this.cg = H.chick ? geo(H.chick.geo) : null; H.squirrels.forEach((d) => this.sq.push(new Squirrel(sg, this.mat, H.squirrel.bones, d))); H.birds.forEach((z, k) => { const used = new Set<string>(); for (let i = 0; i < z.n; i++) this.birds.push(new Bird(bg[(i + k) % bg.length], this.mat, H.bird.bones, z, used)); });
     this.group.name = 'ch1w_animals'; for (const o of [...this.sq, ...this.birds]) { o.mesh.name = o instanceof Bird ? 'ch1w_bird' : 'ch1w_squirrel'; this.group.add(o.mesh); }
   }
   /** people = 队伍里每个人的位置 */

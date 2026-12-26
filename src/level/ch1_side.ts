@@ -5,9 +5,9 @@ import type { Actor } from '../actor';
 import type { CharId } from '../data/characters';
 import { phrases } from '../ui2/chapter_ui';
 import { pic, type Task } from '../ui2/ui2';
-import type { GuideSquirrel, PalBird } from './ch1_animals';
+import type { BabyBird, GuideSquirrel, PalBird } from './ch1_animals';
 import type { Ch1Extra } from './ch1_extra';
-import { chick, hole, nest, scope, shard } from './ch1_props';
+import { hole, nest, scope, shard } from './ch1_props';
 import { Scope, SEEN } from './ch1_scope';
 import { CHICK, FLOWER, GY, NEST, NEST_AT, SCOPE, SCOPE_AT, type XZ } from './ch1_spots';
 import { reach, sit } from './ch3_pose';
@@ -18,7 +18,7 @@ const PATH: V3[] = [[-7.5, GY, -45.3], [-9.4, GY, -44.5], [-9.2, GY, -42.5], [-7
 const V = (p: V3) => new THREE.Vector3(...p), ease = (k: number) => k * k * (3 - 2 * k), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Ch1Side {
-  private shards: { o: THREE.Group; at: THREE.Vector3; pop: number }[]; private sc = new Scope(); private lens = scope(); private bird = chick(); private bowl = nest(TRUNK.clone().sub(V(NEST))); private hole = hole();
+  private shards: { o: THREE.Group; at: THREE.Vector3; pop: number }[]; private sc = new Scope(); private lens = scope(); private bird = new THREE.Group(); private baby: BabyBird | null = null; private bowl = nest(TRUNK.clone().sub(V(NEST))); private hole = hole();
   private sq: GuideSquirrel | null = null; private pal: PalBird | null = null; private scareT = 0; private waitT = 0; private lidK = 0; private closeT = -1; private holeK = 0;
   /** 小小鸟：在地上 → 派派捧着 → 坐在汤团肩上 → 放回窝里 */
   nestSt: 'ground' | 'hand' | 'ride' | 'put' | 'home' = 'ground'; private up = 0; private from = new THREE.Vector3(); private fk = 1; private palHid = 0;
@@ -67,7 +67,7 @@ export class Ch1Side {
   private nestE(): boolean {
     const x = this.x, g = this.g, id = g.active, st = this.nestSt; if (!this.out || st === 'home' || st === 'put') return false;
     if (st === 'ground') { if (!x.near(CHICK, 1.5, .05)) return false; if (id !== 'paipai') { x.say(id, '它好小，我怕弄疼它。', 2); x.then('hanhan', '派派手最轻，让她来。', 2); return true; }
-      this.nestSt = 'hand'; this.from.copy(this.bird.position); this.fk = 0; x.progress(); x.sfx('pick'); x.say('paipai', '它还没长毛，飞不回去。', 2.2); x.then('hanhan', '你们看，窝就在那棵树上！', 2.2); return true; }
+      this.nestSt = 'hand'; this.from.copy(this.bird.position); this.fk = 0; x.progress(); x.sfx('pick'); x.say('paipai', '它只有绒毛，还飞不回去。', 2.2); x.then('hanhan', '你们看，窝就在那棵树上！', 2.2); return true; }
     if (st === 'hand') { if (id !== 'paipai') { x.say(id, '小小鸟在派派手里呢。', 1.8); return true; } if (!x.near(NEST_AT, 2.1, .05)) return false;
       x.blink(() => { const T = this.act('tangtuan'), P = this.act('paipai'); const x0 = NEST_AT[0] + 2.0, z0 = NEST_AT[1] - .95, w = Math.atan2(-2, .95); T.teleport(new THREE.Vector3(x0, .22, z0), w); P.teleport(new THREE.Vector3(x0, .5, z0), w); this.act('hanhan').teleport(new THREE.Vector3(x0 + .5, .22, z0 - 1.5), w); this.up = 0; this.nestSt = 'ride'; g.active = 'tangtuan'; g.crumbs = []; g.ui.party(g.squad, 'tangtuan'); const c = (window as any).__qhd?.cam; if (c) { c.yaw = Math.atan2(2, -.95); c.pitch = .16; } });
       x.say('paipai', '窝太高了，我够不着……', 1.8); x.then('tangtuan', '来，坐到我肩上！', 2); x.then('paipai', '慢一点……我有点怕。', 2.2); return true; }
@@ -146,9 +146,10 @@ export class Ch1Side {
   private onBridge() { const z = this.g.leader.pos.z, B = this.g.level.bridge; return z < B.startZ + .3 && z > B.endZ - .3; }
   /** 小小鸟在哪：地上扑腾、手心里、往窝里放 */
   private chickPose(dt: number, t: number) {
-    const b = this.bird, st = this.nestSt; this.fk = Math.min(1, this.fk + dt / (st === 'put' ? 1.6 : .45)); const hop = Math.abs(Math.sin(t * 5.2)) * (st === 'ground' ? .035 : .012);
+    const b = this.bird, st = this.nestSt; if (!this.baby) { this.baby = (window as any).__qhd?.ch1zoo?.baby?.() ?? null; if (this.baby) b.add(this.baby.mesh); } if (this.baby && b.visible) { this.baby.live(dt, st === 'ground' ? 'lost' : st === 'home' ? 'home' : 'held'); this.baby.mesh.castShadow = this.g.leader.pos.distanceTo(b.position) < 9; }
+    this.fk = Math.min(1, this.fk + dt / (st === 'put' ? 1.6 : .45)); const hop = Math.abs(Math.sin(t * 5.2)) * (st === 'ground' ? .035 : .012);
     if (st === 'ground') { b.position.set(CHICK[0], .06 + hop, CHICK[1]); b.rotation.set(0, 2.6 + Math.sin(t * 1.4) * .5, Math.sin(t * 9) * .06); }
-    else if (st === 'hand' || st === 'ride') { const P = this.act('paipai'), r = P.root.position, h = P.def.height, up = st === 'ride' ? h * .70 : h * .63, T = new THREE.Vector3(r.x + Math.sin(P.yaw) * .27, r.y + up + hop, r.z + Math.cos(P.yaw) * .27); if (this.fk < 1) b.position.lerpVectors(this.from, T, ease(this.fk)); else b.position.copy(T); b.rotation.set(0, P.yaw + Math.PI, 0); }
+    else if (st === 'hand' || st === 'ride') { const P = this.act('paipai'), r = P.root.position, h = P.def.height, up = st === 'ride' ? h * .645 : h * .585, T = new THREE.Vector3(r.x + Math.sin(P.yaw) * .33, r.y + up + hop * .4, r.z + Math.cos(P.yaw) * .33); if (this.fk < 1) b.position.lerpVectors(this.from, T, ease(this.fk)); else b.position.copy(T); b.rotation.set(0, P.yaw + Math.PI, 0); }
     else { const T = V(NEST); T.y -= .085; if (st === 'put' && this.fk < 1) { b.position.lerpVectors(this.from, T, ease(this.fk)); b.position.y += Math.sin(this.fk * Math.PI) * .16; } else b.position.copy(T).setY(T.y + hop); b.rotation.set(0, -2.3 + Math.sin(t * 1.1) * .4, 0); }
   }
   /** 动画之后：捧鸟的手、坐在肩上的腿、扶着她的手 */
