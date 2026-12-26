@@ -183,7 +183,7 @@ vec3 gN; float gAO, gCS, crk = 0., topE = 0., blk = .5;`)
   if (wy < 0. && vP.y < .0) { float ca = min(textureGrad(tD1, cuv, cg1, cg2).b, textureGrad(tD1, rp / 5. - vec2(uT * .017, uT * .011), cg1, cg2).b); c = c * mix(vec3(1.05, 1.1, 1.), vec3(.35, .62, .60), smoothstep(0., -1.6, wy)); c += c * smoothstep(.40, .52, ca) * .85 * smoothstep(-2., -.1, wy); }
   diffuseColor.rgb = c;`)
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(gN, 0.)).xyz); vec3 nonPerturbedNormal = normal;')
-        .replace('#include <lights_fragment_end>', ambient('gAO', 'gCS') + ' reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.20, 1.30, 1.98), max(wP, wS * .95) * (1. - st)); reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.34, 1.30, 1.24), st); /* 土路的影子里多一点天光：不再是一片死褐；崖面背光处也提一点，不像缺了一块 */');
+        .replace('#include <lights_fragment_end>', ambient('gAO', 'gCS') + ' reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.16, 1.32, 1.70), max(wP, wS * .95) * (1. - st)); reflectedLight.indirectDiffuse *= mix(vec3(1.), vec3(1.34, 1.30, 1.24), st); /* 土路的影子里多一点天光：不再是一片死褐；崖面背光处也提一点，不像缺了一块 */');
       s.fragmentShader = this.edgeFog(s.fragmentShader, 'vP');
     };
     for (const [vo, vn, io, n] of J.chunks) {
@@ -438,7 +438,7 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(${v3(t
     const hc = this.cfg.hills ?? { x: 0, z: 0, dense: 99 }, pos: number[] = [], hh: number[] = [], idx: number[] = [], wood: number[][] = []; const rnd = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
     const vn = (x: number, k: number, per: number) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return rnd(((i % per) + per) % per, k) * (1 - u) + rnd((((i + 1) % per) + per) % per, k) * u; };
     [[330, 106, 40, 5], [235, 62, 34, 9], [168, 30, 30, 13]].forEach(([R, H, seg0, per], k) => {
-      const seg = seg0 * (k === 2 ? 5 : 9), rows = k === 2 ? 7 : 5, base = pos.length / 3;
+      const seg = seg0 * (k === 2 ? 5 : 8), rows = k === 2 ? 7 : 5, base = pos.length / 3;
       const hAt = (t: number) => { const rid = 1 - Math.abs(vn(t * per, k, per) * 2 - 1), r2 = 1 - Math.abs(vn(t * per * 3, k + 29, per * 3) * 2 - 1); return k ? H * (.32 + .55 * rid * vn(t * per * 2, k + 7, per * 2) + .30 * vn(t * per * 4, k + 11, per * 4) + .12 * vn(t * per * 11, k + 17, per * 11) + (k === 1 ? .07 * vn(t * per * 19, 43, per * 19) : 0)) : H * (.20 + .80 * Math.pow(rid, 1.7) * (.45 + .55 * vn(t * per * 2, 7, per * 2)) + .24 * r2 * r2 + .10 * vn(t * per * 9, 17, per * 9) + .055 * vn(t * per * 23, 41, per * 23)); }; // 最远一层是尖的雪峰
       for (let i = 0; i <= seg; i++) { const t = i / seg, h = hAt(t), sl = (hAt(t + .010) - hAt(t - .010)) / H * 4; // sl：山脊往右是上坡还是下坡，用来分受光面和背光面
         for (let j = 0; j < rows; j++) { const u = j / (rows - 1), a = t * Math.PI * 2, wob = (vn(t * per * 9 + j * 1.7, k + 23, per * 9) - .5); const rr = R + u * 34 + wob * 14 * (1 - Math.abs(u - .5)), y = -6 + (h + 6) * Math.pow(u, .82) + wob * h * .10 * (u > 0 && u < 1 ? 1 : 0); pos.push(hc.x + Math.cos(a) * rr, y, hc.z + Math.sin(a) * rr); const face = hc.dense < 9 && Math.cos(a - hc.dense) > .55, cl = vn(t * per * 5, 61, per * 5); if (k === 2 && j > (face && cl > .66 ? 0 : 1) && j < rows - 1 && cl > .40 && rnd(i * 7 + j, 51) > .30) for (let q = 0; q < (face ? 6 : 3); q++) /* 一丛一丛的，丛和丛之间露出山坡；漂流正对的那一面种密一倍，有两丛一直长到水边 */ { const da = (rnd(i * 5 + q, j + 81) - .5) * .034, dr = (rnd(i * 3 + q, j + 83) - .5) * 7; wood.push([hc.x + Math.cos(a + da) * (rr + dr), Math.max(y - .5 + dr * .12, -.7), hc.z + Math.sin(a + da) * (rr + dr), rnd(i + j * 31 + q * 97, 77)]); }
@@ -462,10 +462,10 @@ void main(){ float k = vHh.y, az = atan(vP.z, vP.x) / 6.2831853; vec3 n = normal
   vec3 far = mix(mix(vec3(.62, .56, .54), vec3(.36, .41, .52), sh), snow, sn);
   // 三层远山：越远越淡、越偏蓝。每层自己有山梁和沟：梁朝太阳的一侧是金的，背着的一侧偏蓝；沟里积着淡雾
   { float Lg = k < .5 ? 74. : k < 1.5 ? 46. : 30., S = az * 6.2831853 * (k < .5 ? 345. : k < 1.5 ? 250. : 182.); vec2 q = vec2(S / Lg, vP.y / Lg * .42 + k * .37); q.x += (texture2D(tD1, q * vec2(.11, .19) + .3).g - .5) * 1.5; vec2 e = vec2(.05, 0.);
-    #define RG(P) (texture2D(tD1, (P) * vec2(.16, .10) + .13).g * .62 + texture2D(tD1, (P) * vec2(.43, .21) + .57).g * .38)
-    float h0 = RG(q), hx = (RG(q + e.xy) - RG(q - e.xy)) * 7.5, hy = (RG(q + e.yx) - RG(q - e.yx)) * 7.5; vec3 rd = normalize(vec3(vP.x, 0., vP.z)), ts = vec3(-rd.z, 0., rd.x), n2 = normalize(-rd * .75 + vec3(0., .62, 0.) - ts * hx * 1.5 - vec3(0., hy * .8, 0.));
-    float sd = clamp(dot(n2, normalize(uSun + ts * .35 * sign(dot(ts, uSun) + .001))) * 1.15 + .34, 0., 1.), lt = smoothstep(.22, .72, sd), gl = smoothstep(.62, .40, h0), ut = smoothstep(.0, 1., vHh.x); // gl：沟
-    near = mix(vec3(.165, .240, .205), vec3(.390, .405, .215), lt) * mix(.88, 1.10, c2) * mix(1., .84, gl); mid = mix(vec3(.262, .350, .415), vec3(.500, .505, .435), lt); mid = mix(mid, vec3(.440, .500, .500), gl * .38); far = mix(vec3(.330, .415, .525), vec3(.590, .560, .520), lt * (.55 + .45 * ut)); far = mix(far, vec3(.470, .530, .560), gl * .35); }
+    #define RG(P) (texture2D(tD1, (P) * vec2(.36, .17) + .13).g * .66 + texture2D(tD1, (P) * vec2(.95, .40) + .57).g * .34)
+    float h0 = RG(q), hx = (RG(q + e.xy) - RG(q - e.xy)) * 7., hy = (RG(q + e.yx) - RG(q - e.yx)) * 7.; vec3 rd = normalize(vec3(vP.x, 0., vP.z)), ts = vec3(-rd.z, 0., rd.x), n2 = normalize(-rd * .75 + vec3(0., .62, 0.) - ts * hx * 1.5 - vec3(0., hy * .8, 0.));
+    float sd = clamp(dot(n2, normalize(uSun + ts * .35 * sign(dot(ts, uSun) + .001))) * 1.15 + .34, 0., 1.), lt = smoothstep(.10, .86, sd), gl = smoothstep(.56, .34, h0), ut = smoothstep(.0, 1., vHh.x); // gl：沟
+    near = mix(vec3(.205, .280, .225), vec3(.395, .415, .230), lt) * mix(.88, 1.10, c2) * mix(1.06, .80, gl); mid = mix(vec3(.262, .350, .415), vec3(.500, .505, .435), lt); mid = mix(mid, vec3(.440, .500, .500), gl * .38); far = mix(vec3(.330, .415, .525), vec3(.590, .560, .520), lt * (.55 + .45 * ut)); far = mix(far, vec3(.470, .530, .560), gl * .35); }
   vec3 c = k < .5 ? far : k < 1.5 ? mid : near; c = mix(c, ${v3(this.look.haze)}, (1. - vHh.x) * (1. - vHh.x) * (k < .5 ? .55 : k < 1.5 ? .75 : 1.)); gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

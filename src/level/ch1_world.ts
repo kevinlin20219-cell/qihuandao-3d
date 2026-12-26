@@ -22,7 +22,7 @@ const CFG: EnvCfg = {
     arch: { near: ['arch'], max: 120, shadow: true, r: 6.5, kind: 'leaf' }, bramble: { near: ['bramble'], max: 90, shadow: true, r: 3, kind: 'leaf' },
     paver0: { near: ['paver0'], max: 60, r: .6, kind: 'rock' }, paver1: { near: ['paver1'], max: 60, r: .6, kind: 'rock' }, paver2: { near: ['paver2'], max: 60, r: .6, kind: 'rock' },
     tstone: { near: ['tstone0', 'tstone1', 'tstone2'], max: 45, r: .6, kind: 'rock' },
-    grass: { near: ['grass'], max: 42, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
+    grass: { near: ['grass'], max: 41.4, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
     fern: { near: ['fern'], max: 38, r: .9, kind: 'leaf' }, bushA: { near: ['bushA'], max: 74, shadow: true, r: 1.2, kind: 'leaf' },
     grassT: { near: ['grassT'], max: 38, r: .8, kind: 'grass' }, // 高草画到 38 米（共用设置是 52），远处看不出来，省面
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
@@ -93,7 +93,7 @@ function dapple(w: Ch1World) {
   if (vLf > .5 && vDW.y > 2.2) { vec2 p = vec2(dot(vDW, uE1), dot(vDW, uE2)); vec2 q = p + .55 * vec2(sin(p.y * 1.3), sin(p.x * 1.1 + 1.7));
     float n = sin(q.x * 1.55) * sin(q.y * 1.95 + .8) + .55 * sin(q.x * .62 + q.y * .81) + .30 * sin(q.x * 3.3 - q.y * 2.7);
     // 大影子的边和里头再按叶子大小打碎：树荫是一片叶影和一粒粒光点，不是一整块圆斑
-    vec2 a = mat2(.86, .51, -.51, .86) * p; float lf = dvn(a * vec2(3.1, 4.3)) * .62 + dvn(a.yx * vec2(8.7, 6.4) + 5.3) * .38; if (n + (lf - .5) * 3.0 > -.02) discard; }`); };
+    vec2 a = mat2(.86, .51, -.51, .86) * p; float lf = dvn(a * vec2(3.1, 4.3)) * .62 + dvn(a.yx * vec2(8.7, 6.4) + 5.3) * .38; if (n + (lf - .5) * 3.4 > -.04 || dvn(a * vec2(4.3, 5.2) + 11.7) > .70) discard; }`); };
   for (const o of w.group.children) if (/w_(elder|elder_b|young|young_b|broad|arch)$/.test(o.name)) (o as THREE.Mesh).customDepthMaterial = m;
 }
 
