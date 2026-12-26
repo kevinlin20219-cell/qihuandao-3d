@@ -19,7 +19,7 @@ def decals():
   D={'line':[],'hoof':[],'boot':[],'hare':[]}; inpit=lambda x,z,q:any((x-u)**2+(z-v)**2<q*q for u,v in PITS7)
   a,b=V(-15.4,0,25),V(3.6,0,34.3); L=np.linalg.norm(b-a); d=(b-a)/L; s=np.cross(V(0,1,0),d); n=int(L/.6); ang=math.atan2(d[0],d[2])
   for o in(-.28,.28):
-    for i in range(n): p=a+d*(i+.5)*L/n+s*o; inpit(p[0],p[2],1.16) or D['line'].append((p[0],gy(p[0],p[2])+.018,p[2],ang,.20*min(1,(i+1)/9,(n-i)/9,max(0,min(math.hypot(p[0]-u,p[2]-v) for u,v in PITS7)-1.1)/1.7),L/n))
+    for i in range(n): p=a+d*(i+.5)*L/n+s*o; inpit(p[0],p[2],1.16) or D['line'].append((p[0],gy(p[0],p[2])+.018,p[2],ang,.20*min(1,(i+.5)/9,(n-i-.5)/9,max(0,min(math.hypot(p[0]-u,p[2]-v) for u,v in PITS7)-1.1)/1.7),L/n))
   a,b=V(6,0,26.6),V(-8,0,21.6); d=nz(b-a); s=np.cross(V(0,1,0),d); ang=math.atan2(d[0],d[2]); H=[a+(b-a)*i/21+s*(.13 if i%2 else -.13) for i in range(22)]+[V(-4.05,0,22.95)]
   for p in H: q=min(math.hypot(p[0]-u,p[2]-v) for u,v in PITS7); y=-.030 if q<.60 else None if q<1.20 else gy(p[0],p[2])+.018; y is None or D['hoof'].append((p[0],y,p[2],ang,.21,.24))
   return D

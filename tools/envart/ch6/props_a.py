@@ -110,7 +110,7 @@ def boots(seed):
     P=np.stack([np.stack([x+(.050*(1+.16*np.cos(th)))*np.sin(th)*(k if k<1.2 else 1+(k-1)*1.1),np.full(13,h),z-.115*np.cos(th)*(k if k<1.2 else 1+(k-1)*.5)],-1) for k,h,_ in pr]); C=np.stack([np.broadcast_to(blue*.82 if c<.9 else np.ones(3)*c,(13,3)) for *_,c in pr]); grid(m,P,C,SNOW,None,0,True,flip=True)
   return m
 # ---------- 岩石 ----------
-ROCKS=[rock_mesh(s,(1,.72,.88),t,strata=q,cuts=c) for s,t,q,c in((11,420,.05,15),(12,420,.0,13),(13,420,.06,17),(14,620,.10,16),(15,620,.08,18))]
+ROCKS=[rock_mesh(s,(1,.74,.88),t,strata=q,cuts=c,soft=.022) for s,t,q,c in((21,400,.03,11),(12,400,.0,10),(23,400,.03,12),(24,560,.05,12),(35,560,.04,13))]      # 大切面、窄倒角
 def foot(P,n=22,y=0.,b=.16):
   """石头贴地那一圈有多大：每个方向最远的点"""
   a=np.arctan2(P[:,0],P[:,2]); q=np.hypot(P[:,0],P[:,2])*(np.abs(P[:,1]-y)<b); th=np.arange(n)*2*np.pi/n; R=np.array([max(q[np.abs((a-t+np.pi)%(2*np.pi)-np.pi)<2.2*np.pi/n].max(initial=.05),.05) for t in th]); R=(R+np.roll(R,1)+np.roll(R,-1))/3; return np.append(th,2*np.pi),np.append(R,R[0])
@@ -246,11 +246,12 @@ def pipe_burst(m):
       for sk in(0,1):                                      # 外皮、内皮
         row=[]
         for uu in u:
-          bend=uu**1.5; q=np.linspace(-1,1,nv); jag=.10*np.sin(q*5.1+i*2+s)+.07*np.sin(q*11.3+i); rr=.235+L*bend*.95-.030*sk*(1 if uu<.98 else .4); ax=s*(.34-(L*.80*uu*(1-.35*uu))*(1+jag*uu)); w_=hw*(1-.50*uu**1.4); an=a+q*w_; row.append(np.stack([np.full(nv,ax)+0*q-s*L*.25*uu*jag,rr*np.cos(an),rr*np.sin(an)],-1))
+          bend=uu**1.5; q=np.linspace(-1,1,nv); jag=.05*np.sin(q*5.1+i*2+s)+.03*np.sin(q*11.3+i); rr=.235+L*bend*.95-.030*sk*(1 if uu<.98 else .4); ax=s*(.34-(L*.80*uu*(1-.35*uu))*(1+jag*uu)); w_=hw*(1-.50*uu**1.4); an=a+q*w_; row.append(np.stack([np.full(nv,ax)+0*q-s*L*.25*uu*jag,rr*np.cos(an),rr*np.sin(an)],-1))
         G.append(np.array(row)+V(x,.3,z))
       O_,I_=G; grid(m,O_,ir*1.08,IRON,None,.35,flip=s>0); grid(m,I_,ir*.60,IRON,None,0,flip=s<0); rim=np.concatenate([O_[:,0],O_[-1,1:],O_[::-1,-1][1:]]); rin=np.concatenate([I_[:,0],I_[-1,1:],I_[::-1,-1][1:]]); grid(m,np.stack([rim,rin]),ir*1.35,IRON,None,0,flip=s<0)
     tube(m,[(x+s*.30,.3,z),(x+s*.36,.3,z)],.205,ir*.35,IRON,18)
-  add_org(m,rock_mesh(171,(.36,.30,.30),420,.0,15,.04,4),hexc(0xa9d6ee),ICE,.25,None,(x,.32,z),1.)                      # 从里面把管子撑破的大冰坨
+  for i in range(13):                                      # 从里面把管子撑破的冰：一簇有棱有角的大冰晶
+    a=i*2.4; up_=math.cos(a); d=nz(V((i%5-2)*.22+r.normal()*.08,up_,math.sin(a))); L=(.24+.12*max(0,up_))*r.uniform(.75,1.15); Q=frame(d); g=rock_mesh(400+i,(.36,1,.36),70,.0,8,.0,3); add_org(m,g,hexc((0xa9d8f0,0xc4e8f8,0x8ec8e8)[i%3]),ICE,.06,np.stack([Q[:,0],Q[:,2],-Q[:,1]],1),V(x+(i%5-2)*.05,.30,z)+d*L*.40,(.17,L*.62,.17))
   for i in range(11): a=r.uniform(0,6.28); t=r.uniform(.3,1); d=nz(V(r.normal()*.35,np.sin(a),np.cos(a))); L=r.uniform(.10,.24)*(1.2 if d[1]>0 else .7); Q=frame(d); N=Mesh(); lathe(N,[(.055,0),(.062,L*.55),(.004,L)],hexc(0xc6e6f7)*r.uniform(.9,1.08),ICE,6,wob=.10,rng=r); m.join(N,np.stack([Q[:,0],Q[:,2],-Q[:,1]],1),V(x,.3,z)+d*.10)
   mound(m,(x,-.02,z+.1),.95,.10,3,16)
 def jars_table(m): table(m,(3.4,0,30.6),1.95,.84,.76,rg(6)); mound(m,(2.56,0,30.92),.30,.09,2); mound(m,(4.245,0,30.28),.26,.08,3)

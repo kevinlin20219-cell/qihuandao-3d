@@ -19,18 +19,18 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.115,irr=0.):
       for j in range(ns if t<.93 else 4):
         n_=ns if t<.93 else 4; a=off+(j+r.normal()*.13)*2*np.pi/n_; jj=r.uniform(.68,1.24)*side(a); yj=r.normal()*.021*H; hw=np.pi/n_*1.38; g=[]; U=[]
         for q,h in rows: wd=max(q,.10)*R_*jj*hw; dv=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); g.append([dv*q*R_*jj+sd*s_*wd+up*(y+yj+(h-(.05*q if s_ else 0))*R_*jj) for s_ in(-1,1)]); U.append([(q*.98+.01,v) for v in(.06,.94)])
-        g=np.array(g); n=nz(V(np.sin(a),0,np.cos(a))*.62+up*.75); grid(m,g,np.ones(3)*r.uniform(.90,1.12),15,np.array(U).reshape(-1,2),0,N=np.broadcast_to(n,(g.shape[0]*2,3)),flip=True)
+        g=np.array(g); n=nz(V(np.sin(a),0,np.cos(a))*.62+up*.75); grid(m,g,np.array([.74,.82,.90])*r.uniform(.90,1.12),15,np.array(U).reshape(-1,2),0,N=np.broadcast_to(n,(g.shape[0]*2,3)),flip=True)
         if lod==2 and t<.8 and j%2==0:
           e=g[-1]; hC=R_*.34; q0=(g[-2]+e)/2; c=np.array([q0+up*.02*R_,q0-up*hC]); u0=r.random(); grid(m,c,np.ones(3)*.8,14,np.array([[u0,.05],[u0+1.6,.05],[u0,1.],[u0+1.6,1.]]),0,N=np.broadcast_to(nz(V(np.sin(a),.25,np.cos(a))),(4,3)),flip=True)
     lathe(m,[(.020*H,0),(.012*H,.03*H),(.002,.06*H)],(1,1,1),SNOW,5,(0,H*.945,0)); return ao(m,H,Rc,LO)
   # ---- 近处：一根枝一根枝长 ----
-  nw=(18,14)[lod]; n0=0
+  nw=(20,14)[lod]; n0=0
   for i in range(nw):
     t=(i/(nw-1))**.92*1.05; nb=5 if t<.80 else 4; off=i*2.39996*.8+r.normal()*.2
     for j in range(nb):
-      n0+=1; a=off+(j+r.normal()*.10)*2*np.pi/nb; tt=np.clip(t+r.normal()*.032,0,1.05); y0=H*(LO+(.92-LO)*tt)+r.normal()*.016*H; L=(Rc(tt)+.012*H*(tt>.9))*r.uniform(.70,1.24)*side(a)*(1.04 if lod else 1); dv=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); e0=-.02+.62*tt**1.3+r.normal()*.05; sag=(.52*max(0,1-tt)**.8+.10)*r.uniform(.8,1.2)*sagk; tip=.17*(1-.5*tt); bend=r.normal()*.10; W=L*r.uniform(.86,1.0)*(1.12 if lod else 1); tw=r.normal()*.10
+      n0+=1; a=off+(j+r.normal()*.10)*2*np.pi/nb; tt=np.clip(t+r.normal()*.032,0,1.05); y0=H*(LO+(.92-LO)*tt)+r.normal()*.022*H; L=(Rc(tt)+.012*H*(tt>.9))*r.uniform(.70,1.24)*side(a)*(1.04 if lod else 1); dv=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); e0=-.02+.62*tt**1.3+r.normal()*.05; sag=(.52*max(0,1-tt)**.8+.10)*r.uniform(.8,1.2)*sagk; tip=.17*(1-.5*tt); bend=r.normal()*.10; W=L*r.uniform(.86,1.0)*(1.12 if lod else 1); tw=r.normal()*.10
       X=lambda u,v,h=0.:V(0,y0,0)+dv*(np.asarray(u)*L)[...,None]+sd*(np.asarray(v)*W/2+bend*L*np.asarray(u)**2)[...,None]+up*(L*(e0*np.asarray(u)-sag*np.asarray(u)**1.7+tip*np.asarray(u)**4)-W*.17*np.abs(v)**1.6*(.4+.6*np.asarray(u))+tw*np.asarray(v)*W/2+h)[...,None]
-      soft=lambda n,q,s_:nz(n*.45+(dv*q+sd*s_*.45)*.55+up*.42); c0=np.array([1.,1.,1.])*(1+r.normal()*.09)*np.array([1+r.normal()*.05,1,1+r.normal()*.04])
+      soft=lambda n,q,s_:nz(n*.45+(dv*q+sd*s_*.45)*.55+up*.42); c0=np.array([1.10,1.07,1.02])*(1+r.normal()*.09)*np.array([1+r.normal()*.05,1,1+r.normal()*.04])
       def card(o,d,s_,l,wd,nu,nv,lay,tint,lift=0.,droop=.12,roof=.16):
         """一整枝：从 o 出发朝 d，长 l、宽 wd"""
         u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(-1,1,nv),indexing='ij'); p=o+d*(u*l)[...,None]+s_*(v*wd/2)[...,None]+up*(lift-droop*l*u**1.8-roof*wd*np.abs(v)**1.6)[...,None]; n=nz(np.cross(s_,d)); n=n if n[1]>0 else -n; N=np.stack([soft(n,.4+.6*uu,vv*.8) for uu,vv in zip(u.ravel(),v.ravel())]); grid(m,p,tint,lay,np.stack([.01+u*.98,.5+v*.47],-1).reshape(-1,2),0,N=N,flip=True)

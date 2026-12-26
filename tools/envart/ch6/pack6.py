@@ -76,6 +76,7 @@ for grp in(S,M,N):
       if k=='cliff':                                                                        # 石柱之间的缝里暗，探出来的面亮
         f=noise3(95,3); Sn=np.where(L==ROCK,np.clip(Sn*(.75+.8*np.clip(f(P*.42),-.5,.5)),0,1),Sn); from scipy.spatial import cKDTree; p_,nn_,top_,base_=m.wall; i=cKDTree(p_).query(P[:,[0,2]])[1]; o=((P[:,[0,2]]-p_[i])*nn_[i]).sum(1); Sn=Sn.copy(); w_=np.arange(len(P))>=len(P)-m.ncor; Sn=np.where(w_,ss(.10,.75,Nn[:,1]),Sn); q=ss(-.55,1.05,o-base_(top_[i]-P[:,1])); BK['sky'][k]=np.where(L==ROCK,np.maximum(BK['sky'][k],.42*ss(-9,2,P[:,1])+.10)*(.42+.62*q),np.maximum(BK['sky'][k],.72+.2*Nn[:,1]))
       if k in('snow','camp','court','towers'): P=P.copy(); P[:,1]-=np.where((L==SNOW)&(hg>-.12),.075*ss(.11,.0,hg),0)      # 雪堆、坑沿的边埋进地里，不露缝
+      if k=='snow': rp=np.min([np.hypot(P[:,0]-u,P[:,2]-v) for u,v in PITS7],0); Sn=np.where((L==SNOW)&(rp>.80)&(rp<2.6),np.maximum(Sn,ss(.80,1.12,rp)),Sn)
       if k=='snow' and k in BK['sky']:                                                       # 大脚印的雪沿：天光按平地算，免得发黄
         rp=np.min([np.hypot(P[:,0]-u,P[:,2]-v) for u,v in PITS7],0); BK['sky'][k]=np.where((L==SNOW)&(rp<1.6)&(rp>.78),np.maximum(BK['sky'][k],.98),BK['sky'][k])
     mesh(k,P,Nn,U,C,L,Sn,F,smooth(BK['sky'].get(k,z+.7),F,n),smooth(BK['lamp'].get(k,z),F,n),BK['sun'].get(k,z+1))
@@ -123,7 +124,10 @@ from mathutils.bvhtree import BVHTree
 _r=np.random.default_rng(66); _sp=[]                                    # 烘光时只分了三种雪松，这里打散成五种；换种类时高矮跟着折算
 for i in range(3): _sp+=[(q,SPR[i][1]) for q in SC.pop(f'spruce{i}')]
 for i in range(5): SC[f'spruce{i}']=[]
-for (x,y,z,ry,s,c),h in _sp: k=int(_r.choice(5,p=(.24,.20,.18,.18,.20))); SC[f'spruce{k}'].append((x,y,z,ry,s*h/SPR[k][1]*(1.18 if k==3 else 1.)*_r.uniform(.90,1.12),c))
+_rt=__import__('scipy.spatial',fromlist=['x']).cKDTree(np.concatenate([q[:,[0,2]] for q in ROAD]))
+for (x,y,z,ry,s,c),h in _sp:
+  if _rt.query((x,z))[0]<.30*s*h+1.6: continue      # 树枝不伸到雪橇路上
+  k=int(_r.choice(5,p=(.24,.20,.18,.18,.20))); SC[f'spruce{k}'].append((x,y,z,ry,s*h/SPR[k][1]*(1.18 if k==3 else 1.)*_r.uniform(.90,1.12),c))
 for k in('clod0','clod1'): SC[k]=SC[k][::2]
 def sprinkle(num=120):
   """空雪地上添一点东西：半埋在雪里的小雪松、枯枝，三三两两挨着，避开走路和驾雪橇的地方"""
@@ -154,6 +158,6 @@ for f in('alb','nrm','orh','farn','farm'): open(f'{DST}/{f}.webp','wb').write(op
 enc=lambda v:np.clip(v*.5+.5,0,1); W_=lambda f,a,q:cv2.imwrite(f'{DST}/{f}.webp',(np.clip(a[...,::-1],0,1)*255+.5).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,q])
 W_('gnd',np.dstack([enc(-_T['dnx']*1.0),enc(-_T['dnz']*1.0),_T['tmap']]),86)
 g=lambda k,s:gaussian_filter(BK[k]['near'].reshape(TH,TW),s); # 雪橇路挖开的那一段：光照原来是按埋在雪里烘的，会发黄，改成露天的
-zz,xx=np.meshgrid(BZ[0]+(np.arange(TH)+.5)/TH*(BZ[1]-BZ[0]),BX[0]+(np.arange(TW)+.5)/TW*(BX[1]-BX[0]),indexing='ij'); q_=np.stack([xx.ravel(),zz.ravel()*0,zz.ravel()],-1); h_=map_coordinates(_H,[(q_[:,2]-_Z0)/_ST,(q_[:,0]-_X0)/_ST],order=1,mode='nearest'); from scipy.spatial import cKDTree as _K; c_=ROAD[0]; l_=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c_,axis=0),axis=1))]); rn=_K(c_[l_>106][:,[0,2]]).query(q_[:,[0,2]])[0]; w_=np.maximum.reduce([ss(.02,.25,h_-diglim(q_)),ss(5.2,3.6,rn),ss(3.4,2.2,_K(S['cliff'].wall[0]).query(q_[:,[0,2]])[0])]).reshape(TH,TW); w_=np.clip(gaussian_filter(w_,2.)*1.15,0,1); g0=g; g=lambda k,s:g0(k,s)*(1-w_)+dict(sky=np.maximum(g0(k,s),.93),lamp=g0(k,s)*.4,sun=np.maximum(g0(k,s),.8))[k]*w_
+zz,xx=np.meshgrid(BZ[0]+(np.arange(TH)+.5)/TH*(BZ[1]-BZ[0]),BX[0]+(np.arange(TW)+.5)/TW*(BX[1]-BX[0]),indexing='ij'); q_=np.stack([xx.ravel(),zz.ravel()*0,zz.ravel()],-1); h_=map_coordinates(_H,[(q_[:,2]-_Z0)/_ST,(q_[:,0]-_X0)/_ST],order=1,mode='nearest'); from scipy.spatial import cKDTree as _K; c_=ROAD[0]; l_=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c_,axis=0),axis=1))]); rn=_K(c_[l_>106][:,[0,2]]).query(q_[:,[0,2]])[0]; w_=np.maximum.reduce([ss(.02,.25,h_-diglim(q_)),ss(5.2,3.6,rn),ss(3.4,2.2,_K(S['cliff'].wall[0]).query(q_[:,[0,2]])[0]),.85*ss(3.0,2.0,_K(np.array(PITS7)).query(q_[:,[0,2]])[0])]).reshape(TH,TW); w_=np.clip(gaussian_filter(w_,2.)*1.15,0,1); g0=g; g=lambda k,s:g0(k,s)*(1-w_)+dict(sky=np.maximum(g0(k,s),.93),lamp=g0(k,s)*.4,sun=np.maximum(g0(k,s),.8))[k]*w_
 W_('gnl',np.dstack([g('sky',.9),np.sqrt(np.clip(g('lamp',.9)/(1+.9*g('lamp',.9))*2,0,1)),g('sun',.7)]),90)
 print('原始',len(raw)//1024,'KB 压缩',len(z)//1024,'KB',{f:os.path.getsize(f'{DST}/{f}')//1024 for f in sorted(os.listdir(DST))})

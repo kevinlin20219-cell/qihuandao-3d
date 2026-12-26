@@ -130,7 +130,7 @@ def stonewall(m,o,w,h,d,rng,R=None,size=(.42,.24),col=0x8b97a1,var=.12,snow=.3,l
   while y<h-.02:
     hh=min(size[1]*rng.uniform(.8,1.25),h-y); hh=h-y if h-y-hh<size[1]*.45 else hh; x=-w/2; 
     while x<w/2-.02:
-      ww=min(size[0]*rng.uniform(.65,1.45),w/2-x); ww=w/2-x if w/2-x-ww<size[0]*.4 else ww; c=c0*(1+rng.normal()*var)*(1+rng.normal(size=3)*var*.18); p=V(x+ww/2,y+hh/2,rng.normal()*.012); s=(ww-.022,hh-.022,d+rng.uniform(-.02,.05))
+      ww=min(size[0]*rng.uniform(.65,1.45),w/2-x); ww=w/2-x if w/2-x-ww<size[0]*.4 else ww; c=c0*(1+np.clip(rng.normal(),-1.15,1.3)*var)*(1+rng.normal(size=3)*var*.18); p=V(x+ww/2,y+hh/2,rng.normal()*.012); s=(ww-.022,hh-.022,d+rng.uniform(-.02,.05))
       p2=p if R is None else R@p; box(m,V(*o)+p2,s,np.clip(c,0,1),lay,R,bev=min(.05,hh*.2),snow=snow,jit=.010,rng=rng); x+=ww
     y+=hh; r0+=1
 def planks(m,o,w,h,rng,R=None,pw=.17,th=.05,col=0xa5372b,lay=PAINT,vert=True,var=.07,gap=.008,snow=0.,ends=.0,cut=None):

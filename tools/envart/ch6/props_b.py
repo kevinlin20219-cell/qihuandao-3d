@@ -244,7 +244,7 @@ def gatewall(m):
 def door():
   """会升起来的大石门板（原点在门脚中间）：两扇浮雕门，一圈雪花、两把锁的记号"""
   m=Mesh(); r=rg(72); c=hexc(0x9aa6b0); w,h=6.,5.7
-  box(m,(0,h/2,0),(w,h,.50),c*.72,STONE,bev=.03)
+  c=c*.80; box(m,(0,h/2,0),(w,h,.50),c*.62,STONE,bev=.03)
   for s in(-1,1):
     for x,y0,ww,hh in((s*.10,h/2,.16,h-.1),(s*2.86,h/2,.24,h-.1)): box(m,(x,y0,.26),(ww,hh,.14),c*1.06,STONE,bev=.03,snow=.2)
     for y0,hh in((.17,.30),(h-.17,.30),(2.05,.18),(4.55,.18)): box(m,(s*1.48,y0,.26),(2.58,hh,.13),c*1.06,STONE,bev=.03,snow=.5)
@@ -301,7 +301,7 @@ def gsap():
   m=Mesh(); sp=spruce(7,1.05,0); m.join(sp,rotm(.10,0,-.22),(-1.10,2.92,-.12)); m.ao=sp.ao; return m
 def giant():
   """三块：身子、头、手臂（各自的原点和灰盒里的组一样）"""
-  st,dk,mo=hexc(0xa9b5b4),hexc(0x93a09f),hexc(0x7d9862); f=noise3(91,3)
+  st,dk,mo=hexc(0xc3cbc4),hexc(0xadb7b0),hexc(0x86a062); f=noise3(91,3)
   def put(m,g,R,t,c,sn=.5,moss=.0,cap=None):
     def col(P,N): 
       a=ss(.15,.65,N[:,1]+.45*f(P*1.9)-.25)*moss; b=c*(1+.10*f(P*2.6))[:,None]*(.82+.18*ss(-.7,.4,N[:,1]))[:,None]; return b*(1-a[:,None])+mo*(1+.18*f(P*5))[:,None]*a[:,None]
@@ -397,14 +397,24 @@ def pool(m):
     if z>-84.6 and abs(x)<3.4: continue
     k=r.uniform(.55,1.05); g=ROCKS[r.integers(5)]; R=rotm(0,r.uniform(0,6),0); t=(x,y+.10,z); q=(k,k*.62,k*.9); add_org(m,g,hexc(0x7f8a93)*(1+r.normal()*.07),ROCK,.5,R,t,q); snowcap(m,g,.15,.45,R,t,q,seed=i)
   th=np.arange(61)*2*np.pi/60; f=noise2(4); w=1+.055*f(np.sin(th)*2.4,np.cos(th)*2.4); P=np.stack([np.stack([cx+A*k*(1+(w-1)*(j<2)*2.2)*np.sin(th),np.full(61,y+h),cz+B*k*(1+(w-1)*(j<2)*2.2)*np.cos(th)],-1) for j,(k,h) in enumerate(((.86,.01),(.875,.05),(.95,.06),(1.03,.09)))]); P[:,-1]=P[:,0]; C=np.stack([np.broadcast_to(c,(61,3)) for c in(hexc(0x9fd3ee),hexc(0xd6eef9),hexc(0xf2f9fd),np.ones(3))]); grid(m,P,C,ICE,None,0,True)
-  # 冻瀑布：一整面起伏的冰帘，加几十根粗冰挂
-  nx,ny=120,16; X=np.linspace(-7.4,7.4,nx); f=noise2(31,5); g=noise2(32,3); col=sum(a*np.abs(np.sin(X*w+p))**.7 for a,w,p in((.34,2.3,.3),(.22,4.1,1.1),(.12,7.7,2.))); P=np.zeros((nx,ny,3)); C=np.zeros((nx,ny,3)); top=6.2+1.5*np.cos(X/6.6*1.25)+.35*g(X*.6,X*0)
-  for j in range(ny): v=j/(ny-1); P[:,j]=np.stack([X+.12*f(X*.8,v*2.+0*X),y-.15+top*v,-106.3+(.95*np.maximum(0,np.sin(X*.62+.7))**1.5-.75*np.maximum(0,np.sin(X*.95+2.6))**2)*(1-.25*v)+1.25*(1-v)**2.2+(col+.30*f(X*1.3,v*1.6+0*X))*(1-.45*v)-1.6*np.maximum(0,v-.86)*3*(v-.86)/.14],-1); C[:,j]=(hexc(0x9ccfec)+(hexc(0xe4f5fc)-hexc(0x9ccfec))*np.clip(col/.62*(.55+.6*v),0,1)[:,None])
-  grid(m,P,C,ICE,np.stack([P[...,0],P[...,1]],-1).reshape(-1,2)/SCALE[ICE],.35,flip=False)
-  for i in range(34): j=r.integers(4,nx-4); v=r.uniform(.45,.92); L=r.uniform(.7,2.0); q=P[j,int(v*(ny-1))]; lathe(m,[(.01,-L),(.07,-L*.7),(.13,-L*.25),(.12,0),(.04,.10)],hexc(0xd3eefa)*(.92+.12*r.random()),ICE,7,q+V(0,0,.10),.2)
+  # 冻瀑布：四股，有宽有窄、有前有后，一级一级鼓出来，中间露出后面的崖石
+  f=noise2(31,5); g3_=noise2(32,3)
+  for q_,(xc,w_,zf,tp,ph) in enumerate(((-5.0,1.35,.15,5.7,.3),(-1.9,1.95,.95,7.1,1.7),(1.65,1.30,.25,6.9,2.9),(4.7,1.75,.70,5.9,4.4))):
+    nx,ny=38,26; u=np.linspace(-1,1,nx); P=np.zeros((nx,ny,3)); C=np.zeros((nx,ny,3))
+    for j in range(ny):
+      v=j/(ny-1); wd=w_*(1.02+.42*(1-v)**2+.13*np.sin(v*7+ph)+.10*np.sin(v*17+ph*2)-.10*v); lv=(v*3.6+ph*.37+.10*g3_(u*1.1+ph,u*0+v)); fr=lv-np.floor(lv); tier=(1-fr)**1.5*np.minimum(1,fr*9); fl=.55*np.abs(np.sin(u*wd*2.6+ph+.5*np.sin(v*5)))**.7+.30*np.abs(np.sin(u*wd*5.9+ph*2))**.7; rd_=np.sqrt(np.clip(1-u**2,0,1)); x_=xc+u*wd+.16*f(u*2+ph,u*0+v*2.2); P[:,j]=np.stack([x_,y-.15+tp*v+.10*g3_(u*2,u*0+v*4),-106.9+zf+rd_*(.75+.75*(1-v)**2)+tier*.42*rd_+fl*.34*rd_*(1-.3*v)-1.5*np.maximum(0,v-.90)*10*(v-.90)*4],-1); C[:,j]=hexc(0x86c1e4)+(hexc(0xe9f7fd)-hexc(0x86c1e4))*np.clip(fl*.75+tier*.5-.15,0,1)[:,None]
+    grid(m,P,C,ICE,np.stack([P[...,0],P[...,1]],-1).reshape(-1,2)/SCALE[ICE],.30,flip=False)
+    for i in range(9): j_=r.integers(4,nx-4); lv=r.integers(1,4); v=np.clip((lv-ph*.37%1+.04)/3.6,.12,.92); L=r.uniform(.45,1.5); p_=P[j_,int(v*(ny-1))]; lathe(m,[(.01,-L),(.05,-L*.7),(.10,-L*.25),(.11,0),(.04,.10)],hexc(0xd3eefa)*(.92+.12*r.random()),ICE,7,p_+V(0,0,.16),.2)
+  # 几股后面还有一层薄冰，把它们连在一起；上沿齐着崖口往外翻
+  nx,ny=80,12; X=np.linspace(-6.9,6.9,nx); P=np.zeros((nx,ny,3)); C=np.zeros((nx,ny,3)); tp=5.7+1.3*np.cos(X/6.5*1.2)+.35*g3_(X*.7,X*0); fl=np.abs(np.sin(X*2.1+.4))**.7*.55+np.abs(np.sin(X*5.3))**.7*.25
+  for j in range(ny): v=j/(ny-1); P[:,j]=np.stack([X+.10*f(X*.8,X*0+v*2),y-.15+tp*v,-106.75+.45*fl+.35*f(X*.5,X*0+v*1.2)+.9*(1-v)**2.5-.9*np.maximum(0,v-.88)**2*70],-1); C[:,j]=hexc(0x6fa9cf)+(hexc(0xb9def1)-hexc(0x6fa9cf))*np.clip(fl*1.1,0,1)[:,None]
+  grid(m,P,C,ICE,np.stack([P[...,0],P[...,1]],-1).reshape(-1,2)/SCALE[ICE],.30,flip=False)
+  for i in range(26): j_=r.integers(2,nx-2); v=r.uniform(.72,.97); L=r.uniform(.5,1.6); p_=P[j_,int(v*(ny-1))]; lathe(m,[(.01,-L),(.05,-L*.7),(.10,-L*.25),(.11,0),(.04,.10)],hexc(0xd3eefa)*(.92+.12*r.random()),ICE,6,p_+V(0,0,.12),.2)
+  CL=[column(340+k) for k in range(5)]                      # 后面的崖：石柱一排排立着
+  for i in range(19): x=-8.4+i*.94+r.normal()*.12; h=r.uniform(2.6,3.5); tp=6.3+1.3*math.cos(x/6.5*1.2)+r.normal()*.45; R=rotm(-.05,r.uniform(-.5,.5),r.normal()*.05); T=(x,y+tp-h,-108.3-.35*(i%2)); q=(r.uniform(.75,1.05),h,.9); g,sm=CL[i%5]; add_org(m,g,hexc((0x6f7b86,0x65717c,0x7a8690)[i%3])*(1+r.normal()*.05),ROCK,.15,R,T,q); snowcap(m,sm,.24,.5,R,T,q,seed=i)
   for i in range(20): x=-7.4+i*.78+r.normal()*.3; k=r.choice([.35,.6,1.1],p=[.4,.4,.2])*r.uniform(.8,1.2); g=ROCKS[r.integers(5)]; R=rotm(r.normal()*.2,r.uniform(0,6),r.normal()*.2); add_org(m,g,hexc([0xa9d8f0,0xc4e5f5,0xd8eff9][r.integers(3)]),ICE,.8,R,(x,y+.05,-104.7+r.normal()*.55),(k,k*.7,k*.8))
   for x,z in ICELAMP: icelamp(m,x,y+.16,z)
   for i in range(18): s=-1 if i%2 else 1; x=s*(7.2+i*.62+r.normal()*.4); h=r.uniform(1.6,3.2); g=ROCKS[3+i%2]; R=rotm(0,r.uniform(0,6),0); t=(x,y+h*.35+.4*(i%3),-105.6-r.uniform(-.8,2.2)); q=(h*.75,h*1.05,h*.7); add_org(m,g,hexc(0x76828c)*(1+r.normal()*.06),ROCK,.5,R,t,q); snowcap(m,g,.26,.45,R,t,q,seed=i)
-  for i in range(9): x=-7.5+i*1.9; g=ROCKS[3+i%2]; R=rotm(0,r.uniform(0,6),0); t=(x,y+6.4+1.5*math.cos(x/6.5*1.2)+r.normal()*.2+(-.55,.45,-.2,.75,-.6,.3,-.45,.6,-.3)[i],-107.6+(.2,-.5,.35,-.3,.5,-.6,.1,-.4,.3)[i]); q=((1.3,1.0,1.2),(2.3,1.9,1.7),(1.2,.8,1.1),(2.0,2.2,1.7),(1.5,.9,1.4),(2.4,1.6,1.7),(1.1,.9,1.),(2.1,1.9,1.6),(1.4,1.1,1.3))[i]; add_org(m,g,hexc(0x76828c),ROCK,.5,R,t,q); snowcap(m,g,.30,.40,R,t,q,seed=i)
+  for i,(x,dy,dz,q) in enumerate(((-6.9,-.9,.7,(1.3,1.0,1.1)),(-3.1,.5,.2,(1.5,.95,1.2)),(.75,1.0,-.2,(1.1,.8,1.)),(3.7,.2,.4,(1.3,1.0,1.1)),(6.8,-1.3,.8,(1.5,1.2,1.2)))): g=ROCKS[3+i%2]; R=rotm(0,r.uniform(0,6),0); t=(x,y+6.0+1.3*math.cos(x/6.5*1.2)+dy*.6,-107.1+dz); add_org(m,g,hexc(0x76828c),ROCK,.5,R,t,q); snowcap(m,g,.30,.40,R,t,q,seed=i)      # 崖口只留几块大石头，嵌在石柱中间
   for s in(-1,1): post_stone(m,(s*3.0,Y2-.15,-82.6),1.5,r,w=.6); 
   for i in range(5): box(m,(-2.2+i*1.1,Y2-.03,-83.4),(1.07,.22,2.0),hexc(0x99a5ae)*(1+r.normal()*.05),STONE,bev=.05,jit=.012,rng=r,snow=.4)
