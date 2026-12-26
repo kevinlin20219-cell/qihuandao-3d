@@ -199,8 +199,8 @@ void main(){
   vec4 a=textureGrad(tF,u,gx,gy),b=textureGrad(tM,u,gx,gy); vec2 q=a.xy*2.-1.; vec3 Ng=normalize(vec3(q.x,sqrt(max(.03,1.-dot(q,q))),q.y));
   float n1=texture(tN,p.xz*.031+p.y*.021).r-.5,n2=texture(tN,vec2(p.x+p.z,p.y*1.4)*.021).g-.5,dt=1.-smoothstep(150.,300.,vDep); vec4 A,B,A2,B2; vec3 nn,n3; tri6(4.,p+texture(tN,p.xz*.006).xyz*14.,Ng,1./24.,A,B,nn); tri6(4.,p+texture(tN,p.xz*.02).xyz*3.,Ng,1./8.,A2,B2,n3);
   float h=mix(B.w,B2.w,.45*dt)-.5,w=.030+.00030*vDep; /* 岩层：一道一道斜着的棱，棱上积雪，棱下露石 */ float ly=p.y+n1*13.+p.x*.10-p.z*.06,s1=fract(ly*.118),s2=fract(ly*.305+n2*.8),l1=smoothstep(.0,.16,s1)*smoothstep(1.,.62,s1),l2=smoothstep(.0,.22,s2)*smoothstep(1.,.55,s2),lf=(1.-smoothstep(210.,360.,vDep))*smoothstep(.36,.62,texture(tN,p.xz*.011+p.y*.006).b); float rk=smoothstep(.5-w,.5+w,a.z+n1*.05+n2*.08+h*.26+((l1-.55)*.12+(l2-.5)*.06*dt)*lf);
-  vec3 r=vec3(.165,.180,.212)*mix(vec3(1.),A.rgb*2.,.85)*mix(vec3(1.),A2.rgb*2.,.55*dt); r*=mix(vec3(.72,.76,.84),vec3(1.26,1.18,1.06),b.z); r*=.80+.45*smoothstep(-.3,.3,h); r*=mix(1.,(.76+.36*l1)*(.90+.16*l2),lf); vec3 al=mix(vec3(.84,.885,.95),r,rk);
-  vec3 N=normalize(Ng+(nn*.62+n3*.50*dt)*mix(.10,1.,rk)+vec3(0.,(smoothstep(.70,1.,s1)-smoothstep(.22,.0,s1))*-.40*rk*lf,0.)); float gi=clamp(.20+b.x*.86,0.,1.)*mix(1.,.72+.40*smoothstep(0.,.6,B.z),rk); vec3 o=lit6(al,N,V,mix(.7,.86,rk),gi,0.,smoothstep(.08,.92,b.y),1.-rk,0.);
+  vec3 r=vec3(.165,.180,.212)*mix(vec3(1.),A.rgb*2.,.85)*mix(vec3(1.),A2.rgb*2.,.80*dt); r*=mix(vec3(.72,.76,.84),vec3(1.26,1.18,1.06),b.z); r*=.80+.45*smoothstep(-.3,.3,h); r*=mix(1.,(.76+.36*l1)*(.90+.16*l2),lf); vec3 al=mix(vec3(.84,.885,.95),r,rk);
+  vec3 N=normalize(Ng+(nn*.90+n3*.80*dt)*mix(.10,1.,rk)+vec3(0.,(smoothstep(.70,1.,s1)-smoothstep(.22,.0,s1))*-.40*rk*lf,0.)); float gi=clamp(.20+b.x*.86,0.,1.)*mix(1.,.72+.40*smoothstep(0.,.6,B.z),rk); vec3 o=lit6(al,N,V,mix(.7,.86,rk),gi,0.,smoothstep(.08,.92,b.y),1.-rk,0.);
   gl_FragColor=vec4(far6(o,vWP,vDep),1.);` + END;
 export const farMat = (U: Uni) => patch(new THREE.MeshStandardMaterial({ roughness: 0.9 }), U, 'far', FARG);
 /** 山脚的远林 */
@@ -224,7 +224,7 @@ export function cloudMesh(U: Uni) {
   const m = plain(U, /* glsl */`uniform sampler2D tN; uniform float uT; uniform vec3 uO; varying vec3 vW; varying float vD,vH; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 p=w.xz-uO.xz; float h=texture(tN,p*.0052+uT*.0012).r*.7+texture(tN,p*.0131-uT*.0010).g*.3; vH=h; w.y+=(h-.52)*13.; vW=w.xyz; vec4 q=viewMatrix*w; vD=-q.z; gl_Position=projectionMatrix*q; }`, /* glsl */`
 varying vec3 vW; varying float vD,vH;
 float H6(vec2 p){ return texture(tN,p*.0052+uT*.0012).r*.7+texture(tN,p*.0131-uT*.0010).g*.3+(texture(tN,p*.036+uT*.002).b-.5)*.26+(texture(tN,p*.095-uT*.003).r-.5)*.07; }
-void main(){ vec2 p=vW.xz-uO.xz; float h=H6(p),e=2.6; vec3 n=normalize(vec3(h-H6(p+vec2(e,0.)),.075,h-H6(p+vec2(0.,e)))); float l=clamp(dot(n,uSun)*.62+.46,0.,1.); vec3 c=mix(uCShade,uCloud,smoothstep(.34,.76,l))*(.74+.42*smoothstep(.34,.70,h)); c+=uSunC*.10*pow(l,3.);
+void main(){ vec2 p=vW.xz-uO.xz; float h=H6(p),e=2.6; vec3 n=normalize(vec3(h-H6(p+vec2(e,0.)),.075,h-H6(p+vec2(0.,e)))); float l=clamp(dot(n,uSun)*.62+.46,0.,1.); float bg=texture(tN,p*.0031-uT*.0006).b; vec3 c=mix(uCShade*.94,uCloud,smoothstep(.40,.88,l)*(.45+.55*smoothstep(.38,.62,bg)))*(.76+.38*smoothstep(.34,.70,h)); /* 谷底多半在影子里，偏冷；只有浪尖是亮的 */ c+=uSunC*.10*pow(l,3.);
   vec3 d=normalize(vW-cameraPosition); float f=smoothstep(60.,430.,vD)*max(uFogP.z,.86); f=max(f,smoothstep(uFogP.x,uFogP.y,vD)*uFogP.z); c=mix(c,horizon6(d),f); gl_FragColor=vec4(c,1.);` + END, { fog: false });
   const o = new THREE.Mesh(g, m); o.name = 'ch6_clouds'; o.frustumCulled = false; o.renderOrder = -50; return o;
 }

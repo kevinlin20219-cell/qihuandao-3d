@@ -192,7 +192,7 @@ def cliffs(m):
       for b in(-1,0,1): cu,cv_=(iu+a),(iv+b); I=(cu.astype(int)%512,cv_.astype(int)%64); px,py=cu+.15+.7*J[I][...,0],cv_+.15+.7*J[I][...,1]; e=(u-px)**2+(v-py)**2; w=e<best; val=H_[I]+T_[I][...,0]*(u-px)*.42+T_[I][...,1]*(v-py)*.30; out=np.where(w,val,out); best=np.where(w,e,best)
     return out
   disp=cells(1.9,4.6,1)*1.25+cells(.95,1.7,2)*.42; disp=gaussian_filter1d(disp,.45,axis=0)*np.concatenate([[0,.35,.75],np.ones(nv-3)]); ledge=((D_+cells(6,3,3)*1.2)%3.1); disp+=.55*ss(1.1,.0,ledge)*(D_>1.); o=off+disp
-  top=np.array([gy(x-nx*1.1,z-nz_*1.1) for (x,z),(nx,nz_) in zip(p,nn)]); top=gaussian_filter1d(top,1.2); P=np.stack([p[:,0:1]+nn[:,0:1]*o,top[:,None]-D_+np.array([.05,-.04]+[0]*(nv-2)),p[:,1:2]+nn[:,1:2]*o],-1); P[:,0,1]=gaussian_filter1d(np.maximum(np.array([gy(x,z) for x,z in P[:,0][:,[0,2]]]),top-1.2),1.5)+.03; mid=(np.abs(P[...,0])<3.3); P[...,1]=np.where(mid,np.minimum(P[...,1],Y2-.22),P[...,1]); f=noise3(94,4); c=hexc(0x76818b)*(1+.12*f(P*.5)+.10*(cells(1.9,4.6,1)-.5))[...,None]
+  top=np.array([gy(x-nx*1.1,z-nz_*1.1) for (x,z),(nx,nz_) in zip(p,nn)]); top=gaussian_filter1d(top,1.2); P=np.stack([p[:,0:1]+nn[:,0:1]*o,top[:,None]-D_+np.array([.05,.04,-.16]+[0]*(nv-3)),p[:,1:2]+nn[:,1:2]*o],-1); P[:,0,1]=gaussian_filter1d(np.maximum(np.array([gy(x,z) for x,z in P[:,0][:,[0,2]]]),top-1.2),1.5)+.12; mid=(np.abs(P[...,0])<3.3); P[...,1]=np.where(mid,np.minimum(P[...,1],Y2-.22),P[...,1]); f=noise3(94,4); c=hexc(0x76818b)*(1+.12*f(P*.5)+.10*(cells(1.9,4.6,1)-.5))[...,None]
   fl=np.cross(P[1,5]-P[0,5],P[0,6]-P[0,5])@np.array([nn[0,0],0,nn[0,1]])<0; grid(m,P,c,ROCK,np.stack([S_,D_],-1).reshape(-1,2)/SCALE[ROCK],.85,flip=bool(fl)); return m
 # ---------- 大石门 ----------
 def pillar(m,x,z,y,h,r,k=1.):

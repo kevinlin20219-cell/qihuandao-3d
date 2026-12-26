@@ -68,6 +68,10 @@ for grp in(S,M,N):
     if k.startswith('giant'): BK['sky'][k]=.40+.60*smooth(BK['sky'][k],F,n,5)            # 石巨人会动：贴身的暗部只留淡淡一层，不留死黑
     if grp is S:
       hg=P[:,1]-map_coordinates(_H,[(P[:,2]-_Z0)/_ST,(P[:,0]-_X0)/_ST],order=1,mode='nearest'); Sn=np.where((L==SNOW)&(Nn[:,1]>.1),ss(.15,.03,hg),Sn)
+      if k=='snow':                                                                          # 大脚印的外圈往外铺宽一点、压到雪地下面，盖住地面网格的缺口
+        q=np.array(PITS7,float); d2=np.hypot(P[:,0:1]-q[None,:,0],P[:,2:3]-q[None,:,1]); i=d2.argmin(1); rp=d2.min(1); e=(L==SNOW)&(rp>1.33)&(rp<1.60)&(np.abs(P[:,1])<.35); P=P.copy(); c=q[i][e]; v=(P[e][:,[0,2]]-c)*1.42; P[e,0]=c[:,0]+v[:,0]; P[e,2]=c[:,1]+v[:,1]; P[e,1]=map_coordinates(_H,[(P[e,2]-_Z0)/_ST,(P[e,0]-_X0)/_ST],order=1,mode='nearest')-.035; hg=np.where(rp<2.4,9.,hg); print('坑沿铺宽',int(e.sum()))
+      if k=='cliff': f=noise3(95,3); Sn=np.clip(Sn*(.62+1.15*np.clip(f(P*.42)+.12,-.5,.6)),0,1)
+      if k in('snow','camp','court','towers'): P=P.copy(); P[:,1]-=np.where((L==SNOW)&(hg>-.12),.075*ss(.11,.0,hg),0)      # 雪堆、坑沿的边埋进地里，不露缝
       if k=='snow' and k in BK['sky']:                                                       # 大脚印的雪沿：天光按平地算，免得发黄
         rp=np.min([np.hypot(P[:,0]-u,P[:,2]-v) for u,v in PITS7],0); BK['sky'][k]=np.where((L==SNOW)&(rp<1.6)&(rp>.78),np.maximum(BK['sky'][k],.98),BK['sky'][k])
     mesh(k,P,Nn,U,C,L,Sn,F,smooth(BK['sky'].get(k,z+.7),F,n),smooth(BK['lamp'].get(k,z),F,n),BK['sun'].get(k,z+1))
@@ -115,7 +119,7 @@ for k,L in SC.items():
   a[:,1]=np.minimum(a[:,1],diglim(a[:,:3].astype(float))+(-.05 if k!='skirt' else 0)); a[:,1]-=[settle(*q[:3]) for q in a]; toc['inst'][k]=add(a)+[len(L)]
 toc['inst']['wood']=add(_M['wood'].astype(np.float32))+[len(_M['wood'])]
 dc=decals()
-for k in('boot','hare'): dc[k]=[(x,y,z,ry,s,s) for x,y,z,ry,s,c in SC.get(k,[])]; toc['inst'].pop(k,None)
+for k in('boot','hare'): dc[k]=[(x+o*np.sin(ry),y,z+o*np.cos(ry),ry,s,s) for j,(x,y,z,ry,s,c) in enumerate(SC.get(k,[])) for o in[(.22 if j%2 else -.20)+_r.normal()*.05 if k=='boot' else 0.]]      # 两个人的靴子印错开半步，不要并排; toc['inst'].pop(k,None)
 toc['dec']={k:add(np.asarray(v,np.float32))+[len(v)] for k,v in dc.items() if v}
 h=json.dumps(toc,separators=(',',':')).encode(); h+=b' '*((-len(h))%4); raw=struct.pack('<II',0x36484351,len(h))+h+b''.join(dat); z=gzip.compress(raw,9); open(DST+'/ch6.wasm','wb').write(z)
 # ---- 贴图 ----

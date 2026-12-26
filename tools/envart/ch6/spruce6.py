@@ -10,7 +10,7 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.115,irr=0.):
   bark=hexc(0x7a6353)*(1+r.normal()*.05); k=(11,8,5,4)[lod]; th=np.arange(k+1)*2*np.pi/k; w=1+.06*np.sin(th*3+seed)+.04*np.sin(th*5+1); w[-1]=w[0]
   ys=np.array(((-.5,-.05,.05,.16,.40,1.2,.55*H,.95*H),(-.5,.0,.12,.40,.5*H,.95*H),(-.5,.2,.95*H),(-.5,.95*H))[lod]); rad=np.where(ys<.4,tr*(1+1.1*np.exp(-np.maximum(ys+.05,0)/.13)),tr*np.clip(1-ys/H,.05,1)**.85); fl=np.exp(-np.maximum(ys,0)/.22)[:,None]*.28*np.sin(th*4+seed)[None]
   P=np.stack([rad[:,None]*(w+fl)*np.sin(th),np.repeat(ys[:,None],k+1,1),rad[:,None]*(w+fl)*np.cos(th)],-1); grid(m,P,bark,WOOD,np.stack(np.broadcast_arrays(ys[:,None]/.8,th[None]/(2*np.pi)*max(1,round(tr*9))),-1).reshape(-1,2),.0,True,flip=True)
-  dark=hexc(0x3a4033); core=np.array([[.07,LO],[.15,LO+.07],[.13,.50],[.06,.80],[.01,.93]]); lathe(m,[(Rc((y-LO)/.85)*q*(.8,.95,1.25,1.6)[lod],y*H) for q,y in core],dark,LEAF,(9,8,6,5)[lod])      # 树心：暗绿，挡住对面透过来的光
+  dark=hexc(0x5b5444); core=np.array([[.07,LO],[.15,LO+.07],[.13,.50],[.06,.80],[.01,.93]]); lathe(m,[(Rc((y-LO)/.85)*q*(.8,.95,1.25,1.6)[lod],y*H) for q,y in core],dark,LEAF,(9,8,6,5)[lod])      # 树心：暗绿，挡住对面透过来的光
   # ---- 远处：一圈圈的枝，每一瓣是一整枝 ----
   if lod>=2:
     nt,ns=((11,8),(7,6))[lod-2]
@@ -24,7 +24,7 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.115,irr=0.):
           e=g[-1]; hC=R_*.34; q0=(g[-2]+e)/2; c=np.array([q0+up*.02*R_,q0-up*hC]); u0=r.random(); grid(m,c,np.ones(3)*.8,14,np.array([[u0,.05],[u0+1.6,.05],[u0,1.],[u0+1.6,1.]]),0,N=np.broadcast_to(nz(V(np.sin(a),.25,np.cos(a))),(4,3)),flip=True)
     lathe(m,[(.020*H,0),(.012*H,.03*H),(.002,.06*H)],(1,1,1),SNOW,5,(0,H*.945,0)); return ao(m,H,Rc,LO)
   # ---- 近处：一根枝一根枝长 ----
-  nw=(14,14)[lod]; n0=0
+  nw=(18,14)[lod]; n0=0
   for i in range(nw):
     t=(i/(nw-1))**.92*1.05; nb=5 if t<.80 else 4; off=i*2.39996*.8+r.normal()*.2
     for j in range(nb):
@@ -34,7 +34,7 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.115,irr=0.):
       def card(o,d,s_,l,wd,nu,nv,lay,tint,lift=0.,droop=.12,roof=.16):
         """一整枝：从 o 出发朝 d，长 l、宽 wd"""
         u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(-1,1,nv),indexing='ij'); p=o+d*(u*l)[...,None]+s_*(v*wd/2)[...,None]+up*(lift-droop*l*u**1.8-roof*wd*np.abs(v)**1.6)[...,None]; n=nz(np.cross(s_,d)); n=n if n[1]>0 else -n; N=np.stack([soft(n,.4+.6*uu,vv*.8) for uu,vv in zip(u.ravel(),v.ravel())]); grid(m,p,tint,lay,np.stack([.01+u*.98,.5+v*.47],-1).reshape(-1,2),0,N=N,flip=True)
-      nu,nv=((6,5),(4,3))[lod]; u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(-1,1,nv),indexing='ij'); p=X(u,v); N=np.stack([soft(up,.35+.65*uu,vv) for uu,vv in zip(u.ravel(),v.ravel())]); grid(m,p,c0,13 if lod==0 and r.random()<.45 else 15,np.stack([.01+u*.98,.5+v*.47],-1).reshape(-1,2),0,N=N,flip=True)
+      nu,nv=((6,5),(4,3))[lod]; u,v=np.meshgrid(np.linspace(0,1,nu),np.linspace(-1,1,nv),indexing='ij'); p=X(u,v); N=np.stack([soft(up,.35+.65*uu,vv) for uu,vv in zip(u.ravel(),v.ravel())]); grid(m,p,c0,13 if lod==0 and r.random()<.28 else 15,np.stack([.01+u*.98,.5+v*.47],-1).reshape(-1,2),0,N=N,flip=True)
       if lod==0 and tt<.90:                       # 两边再岔出两枝，一高一低，枝头就不是一个平面
         for s_ in(-1,1):
           uu=r.uniform(.22,.42); q=X(np.array(uu),np.array(s_*.10)); an=r.uniform(.55,.85)*s_; d=nz(dv*np.cos(an)+sd*np.sin(an)+up*(e0-sag*1.2*uu+r.uniform(-.10,.06))); card(q,d,nz(np.cross(up,d)),L*r.uniform(.52,.68),L*r.uniform(.46,.58),4,3,13,c0*r.uniform(.86,1.08),r.uniform(-.05,.03)*L)
@@ -44,10 +44,10 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.115,irr=0.):
         if tt>.66 or (lod and tt>.45 and j%2): continue
         hC=L*(.40-.16*tt)*kk*r.uniform(.8,1.2); uu=np.linspace(.10,.93 if not vv else .74,(5,3)[lod]); sway=r.normal(size=len(uu))*.03*L; q=X(uu,np.full(len(uu),vv)); g=np.stack([q+up*.015*L,q-up*hC*(.55+.45*np.sin(np.pi*np.clip(uu*.9+.12,0,1)))[:,None]+(dv*.10+sd*(vv*.25))*hC+sd*sway[:,None]]); u0=r.random(); UU=np.stack([np.stack([u0+uu*L*.83/hC,np.full(len(uu),vy)],-1) for vy in(.045,.985)]).reshape(-1,2); nn=nz(sd*(np.sign(vv) if vv else (1 if j%2 else -1))*.5+dv*.55+up*.25); grid(m,g,c0*.92,14,UU,0,N=np.broadcast_to(nn,(len(uu)*2,3)),flip=True)
       # 雪：一团团压在枝上，边上一瓣一瓣的，枝头露出来
-      if lod==0 and r.random()<(.80 if tt<.9 else .5):
-        a0,a1=((r.uniform(.02,.22),r.uniform(.55,.88)),(r.uniform(.08,.30),r.uniform(.52,.74)))[lod]; ns,nc=((11,8),(6,5))[lod]; uu=a0+(a1-a0)*np.linspace(0,1,ns); ph=r.uniform(0,6.28,4); T=(.085*L+.034)*r.uniform(.7,1.35); G=[]
+      if lod==0 and r.random()<(.42 if tt<.9 else .3):
+        a0,a1=((r.uniform(.02,.22),r.uniform(.55,.88)),(r.uniform(.08,.30),r.uniform(.52,.74)))[lod]; ns,nc=((11,8),(6,5))[lod]; uu=a0+(a1-a0)*np.linspace(0,1,ns); ph=r.uniform(0,6.28,4); T=(.105*L+.036)*r.uniform(.7,1.35); G=[]
         for z_,uq in enumerate(uu):
-          s=z_/(ns-1); en=np.sin(np.pi*np.clip(s*.93+.05,0,1))**.45; hw=(.50,.44)[lod]*np.sin(np.pi*(uq*.80+.16))**.8*en; lb=1+.30*np.sin(uq*21+ph[0])+.16*np.sin(uq*43+ph[1]); rb=1+.30*np.sin(uq*19+ph[2])+.16*np.sin(uq*39+ph[3]); vv=np.linspace(-1,1,nc); vv=np.sign(vv)*np.abs(vv)**.8; lat=np.where(vv<0,vv*hw*lb,vv*hw*rb); hh=T*en*(1-np.abs(vv)**2.2)**.7*(1+.42*np.sin(uq*15+ph[1]+vv*2.4)+.18*np.sin(uq*31+ph[3]-vv*3)); hh=np.where(np.abs(vv)>.999,-.022*L-.006,hh+.004); G.append(X(np.full(nc,uq),lat,hh))
+          s=z_/(ns-1); en=np.sin(np.pi*np.clip(s*.93+.05,0,1))**.45; hw=(.34,.44)[lod]*np.sin(np.pi*(uq*.80+.16))**.8*en; lb=1+.30*np.sin(uq*21+ph[0])+.16*np.sin(uq*43+ph[1]); rb=1+.30*np.sin(uq*19+ph[2])+.16*np.sin(uq*39+ph[3]); vv=np.linspace(-1,1,nc); vv=np.sign(vv)*np.abs(vv)**.8; lat=np.where(vv<0,vv*hw*lb,vv*hw*rb); hh=T*en*(1-np.abs(vv)**2.2)**.7*(1+.42*np.sin(uq*15+ph[1]+vv*2.4)+.18*np.sin(uq*31+ph[3]-vv*3)); hh=np.where(np.abs(vv)>.999,-.022*L-.006,hh+.004); G.append(X(np.full(nc,uq),lat,hh))
         G=np.array(G); G[0]=G[0]*.3+G[0].mean(0)*.7-up*.01; G[-1]=G[-1]*.35+G[-1].mean(0)*.65-up*.012; grid(m,G,(1,1,1),SNOW,None,0,flip=True)
   # 树尖：一根嫩枝立着，三片小枝围着，顶一小团雪
   lean=V(r.normal()*.02,0,r.normal()*.02)*H
@@ -56,7 +56,7 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.115,irr=0.):
   if seed%3!=1: lathe(m,[(.006*H,-.012*H),(.017*H,-.002*H),(.016*H,.012*H),(.008*H,.024*H),(.001,.028*H)],(1,1,1),SNOW,(8,6)[lod],V(0,H*.955,0)+lean*.6,wob=.12,rng=r)
   return ao(m,H,Rc,LO)
 def ao(m,H,Rc,LO):
-  P,N,U,C,L,S,F=m.arrays(); rho=np.hypot(P[:,0],P[:,2])/np.maximum(Rc((P[:,1]/H-LO)/.805),.02); a=.26+.74*ss(.12,.98,rho); a=np.where(L==SNOW,.62+.38*ss(.05,.7,rho),a); a=np.where(L==14,a*(.80+.20*ss(.05,.9,U[:,1]%1.0001)),a); a=np.where((L==WOOD),.52+.36*ss(.5,.0,P[:,1]),a); a=np.where(L==LEAF,.46,a); m.ao=np.clip(a,0,1).astype(np.float32); return m
+  P,N,U,C,L,S,F=m.arrays(); rho=np.hypot(P[:,0],P[:,2])/np.maximum(Rc((P[:,1]/H-LO)/.805),.02); a=.26+.74*ss(.12,.98,rho); a=np.where(L==SNOW,.62+.38*ss(.05,.7,rho),a); a=np.where(L==14,a*(.80+.20*ss(.05,.9,U[:,1]%1.0001)),a); a=np.where((L==WOOD),.60+.32*ss(.5,.0,P[:,1]),a); a=np.where(L==LEAF,.56,a); m.ao=np.clip(a,0,1).astype(np.float32); return m
 def wood(seed=5):
   """山脚远林用的小树：三层带尖角的塔，24 个面。上面挂雪，下面深绿"""
   m=Mesh(); r=np.random.default_rng(seed); g=hexc(0x24453c); w=V(.80,.86,.94); k=8; th=np.arange(k)*2*np.pi/k
