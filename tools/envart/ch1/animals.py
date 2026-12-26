@@ -115,7 +115,7 @@ def trunk_r(k,a,y):  # 从外面朝树心打一条水平射线，返回树皮的
 r3=lambda a:[round(float(q),3) for q in a]; SQR=[]
 for tx,tz,box in((-4.52,22.62,(-9,9,16.5,30)),(4.33,-1.51,(1,15,-9,9)),(-4.42,5.52,(-15,-1,-8,12)),(-5.2,-39.,(-9,9,-47,-31)),(9.,-85.1,(-7,9,-91,-75))):
   e=PL['elder']; q=e[np.argmin(np.hypot(e[:,0]-tx,e[:,2]-tz))]; assert np.hypot(q[0]-tx,q[2]-tz)<.1; var='elder_b' if int(np.float32(np.floor(q[5]*255.99)/255)*997)%2 else 'elder'; s=q[4]
-  ok=inw&~solidm&(GX>box[0])&(GX<box[1])&(GZ>box[2])&(GZ<box[3])&(np.hypot(GX-tx,GZ-tz)<9)&(np.hypot(GX-tx,GZ-tz)>2.2*s)&(pdm<.35); c_=np.stack([GX[ok],GZ[ok]],1); far=np.argmin(np.abs(np.hypot(c_[:,0]-tx,c_[:,1]-tz)-3.)); pts=[c_[far]]
+  ok=inw&~solidm&(GX>box[0])&(GX<box[1])&(GZ>box[2])&(GZ<box[3])&(np.hypot(GX-tx,GZ-tz)<9)&(np.hypot(GX-tx,GZ-tz)>2.2*s)&(pdm>.45)&(pdm<4.5); c_=np.stack([GX[ok],GZ[ok]],1); far=np.argmin(np.abs(np.hypot(c_[:,0]-tx,c_[:,1]-tz)-3.)); pts=[c_[far]]
   while len(pts)<7: d=np.min([np.hypot(*(c_-p).T) for p in pts],0)+R.uniform(0,1.6,len(c_)); pts.append(c_[np.argmax(d)])
   a=np.arctan2(pts[0][1]-tz,pts[0][0]-tx); cl=[]
   la=a+q[3]   # 模型自己的角度（绕 y 转 yaw：世界方位角 = 本地 - yaw）

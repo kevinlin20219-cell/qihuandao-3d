@@ -45,7 +45,7 @@ def clump(nm,seed,n,L,W,cols,vein,R_=.86,fold=.32,curl=.28,tip=.5,sprig=0,flat=.
   lob=[(r.uniform(0,6.28),r.uniform(.10,.24),k) for k in(2,3,5)]; P=[]
   for k in range(n*40):
     if len(P)>=n: break
-    a=r.uniform(0,6.283); q=math.sqrt(r.random()) if k>12 else r.uniform(0,.26);   # 先把正中间铺满，不留洞
+    a=r.uniform(0,6.283); q=math.sqrt(r.random()) if k>16 else r.uniform(0,.30);   # 先把正中间铺满，不留洞
     e=R_*(1+sum(b*math.cos(a*c+o) for o,b,c in lob)*.62)-L*.80; x,y=math.cos(a)*q*e*sq[0],math.sin(a)*q*e*sq[1]
     if any((x-u)**2+(y-v)**2<(L*(.50 if sprig else .42))**2 for u,v,_,_ in P): continue
     P.append((x,y,q,a))
@@ -56,9 +56,9 @@ def clump(nm,seed,n,L,W,cols,vein,R_=.86,fold=.32,curl=.28,tip=.5,sprig=0,flat=.
       z=flat*(1-q*q)*.62+j*.025+r.uniform(0,.05); pit=-(.15+.95*q)*r.uniform(.4,1.)+r.normal(0,.16)+.25; R=Euler((pit,r.normal(0,.30),0)).to_quaternion(); Y=Euler((0,0,yaw)).to_quaternion(); put(S,me[r.integers(2)],M,Vector((x,y,z)),(Y@R),r.uniform(.80,1.15))
   S.render.filepath=OUT+nm+'.png'; bpy.ops.render.render(write_still=True); print(nm,len(P))
 G=[(.060,.155,.022),(.105,.250,.035),(.165,.330,.050),(.235,.400,.070)]; D=[(.030,.115,.026),(.050,.165,.034),(.080,.215,.044),(.120,.265,.052)]; A=[(.30,.075,.018),(.46,.14,.022),(.58,.23,.030),(.66,.34,.05)]
-JOB={'oak0':lambda:clump('oak0',3,34,.36,.115,G,(.30,.45,.11)),'oak1':lambda:clump('oak1',8,24,.38,.120,G,(.30,.45,.11),sprig=1),
- 'bush0':lambda:clump('bush0',14,30,.34,.140,D,(.17,.33,.08),tip=.2,fold=.24),'birch0':lambda:clump('birch0',31,40,.27,.110,[(.105,.235,.035),(.165,.320,.050),(.240,.400,.075),(.33,.46,.10)],(.36,.48,.14),tip=.1,sprig=1),
- 'maple0':lambda:clump('maple0',21,32,.36,.125,A,(.72,.42,.10))}
+JOB={'oak0':lambda:clump('oak0',3,56,.265,.088,G,(.30,.45,.11)),'oak1':lambda:clump('oak1',8,38,.28,.092,G,(.30,.45,.11),sprig=1),
+ 'bush0':lambda:clump('bush0',14,46,.27,.110,D,(.17,.33,.08),tip=.2,fold=.24),'birch0':lambda:clump('birch0',31,48,.235,.095,[(.105,.235,.035),(.165,.320,.050),(.240,.400,.075),(.33,.46,.10)],(.36,.48,.14),tip=.1,sprig=1),
+ 'maple0':lambda:clump('maple0',21,50,.27,.096,A,(.72,.42,.10))}
 if __name__=='__main__':
   os.makedirs(OUT,exist_ok=True)
   for k in sys.argv[1:] or JOB: JOB[k]()

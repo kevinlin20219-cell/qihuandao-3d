@@ -93,7 +93,7 @@ def elder(seed,far=False):
     crotch(b,bones,600)
     for k in range(24):   # 一条常春藤从树杈绕着树干斜斜挂下来，越往下越细，正好压住接缝
       t=k/23; a=.4+6.6*t+r.normal(0,.10); d=np.array([np.cos(a),0,np.sin(a)]); y=5.15-1.15*t-1.5*max(0,t-.72)/.28+r.normal(0,.10); z=(.66-.34*t)*r.uniform(.85,1.2); card(b,ax_(y)+d*(rad_(y)+.05)+[0,y,0],nz(d+[0,.22,0]+r.normal(0,.12,3)),nz(np.array([r.normal(0,.3),1.,r.normal(0,.3)])),z,z,BU[0],nz(d+[0,.6,0]),[r.uniform(.46,.66),.05,r.random(),1],.07)
-  crown(b,blobs,1.35 if far else 7.0,OA,4.7 if far else 2.0,np.array([0,8.2,0])+lean,6.6,4.8,13.,r,flat=.72,bend=.2,wind=.45)
+  crown(b,blobs,1.35 if far else 6.3,OA,4.7 if far else 2.0,np.array([0,8.2,0])+lean,6.6,4.8,13.,r,flat=.72,bend=.2,wind=.45)
   if not far:
     for k in range(8):
       s,e=tips[r.integers(len(tips))]; t=r.uniform(.45,1.); o=s+(e-s)*t+[0,(1-t)*t*1.2,0]; strand(b,o+r.normal(0,.2,3)*[1,0,1],r.uniform(1.3,2.9),r.uniform(.55,.95),r.random()*6.28,r)
@@ -131,7 +131,7 @@ def rockivy(m,scale,yaw,arc,n,seed,ytop):
   return b.out()
 def arch(seed):
   """藤门上方的横枝：一条弯过去的老树干，从西边大石头搭到东边；两头垂着长藤把缝挡住，中间只有短的（藤门开了以后不挡路）。原点在门中央地面"""
-  r=np.random.default_rng(seed); b=B(); K=np.array([[-5.0,2.3,.5],[-4.1,3.6,.2],[-2.6,4.55,.05],[-.6,4.95,-.05],[1.5,4.85,.0],[3.1,4.2,.1],[4.1,3.0,.2],[4.7,1.4,.35]]); q=[]
+  r=np.random.default_rng(seed); b=B(); K=np.array([[-5.9,.9,.7],[-5.0,2.3,.5],[-4.1,3.6,.2],[-2.6,4.55,.05],[-.6,4.95,-.05],[1.5,4.85,.0],[3.1,4.2,.1],[4.1,3.0,.2],[4.7,1.4,.35],[5.0,-.1,.45]]); q=[]
   Q=np.vstack([2*K[0]-K[1],K,2*K[-1]-K[-2]])
   for i in range(1,len(Q)-2):
     for t in np.linspace(0,1,3,endpoint=False): q.append(.5*((2*Q[i])+(-Q[i-1]+Q[i+1])*t+(2*Q[i-1]-5*Q[i]+4*Q[i+1]-Q[i+2])*t*t+(-Q[i-1]+3*Q[i]-3*Q[i+1]+Q[i+2])*t**3))
@@ -184,7 +184,7 @@ def oak(seed,far=False,OA=OA_):
   if not far:   # 大叶团之间的缝里塞几小簇、往外挑一点：外轮廓碎一些，不是一颗颗分明的球
     B0=[(np.array(c,float),q) for c,q in blobs]
     for k in range(7): i,j=r.choice(len(B0),2,replace=False); (c1,q1),(c2,q2)=B0[i],B0[j]; m_=(c1+c2)/2; d_=nz((m_-np.array([0,5.2,0])-lean*.7)*[1,.8,1]); dist=np.linalg.norm(c1-c2); blobs.append((m_+d_*min(1.1,.30*dist+.25),r.uniform(.42,.66)))
-  crown(b,blobs,3.0 if far else 11.6,OA,2.7 if far else 1.62,np.array([0,5.2,0])+lean*.7,4.2,2.8,8.4,r,flat=.60,bend=.2,wind=.6,up=.5); return b.out()
+  crown(b,blobs,3.0 if far else 10.4,OA,2.7 if far else 1.62,np.array([0,5.2,0])+lean*.7,4.2,2.8,8.4,r,flat=.60,bend=.2,wind=.6,up=.5); return b.out()
 # ---------- 12-25 新增的草木（贴图在 leaf1.png，见 tiles1.py）----------
 Q=lambda x,y,w,h,m=.003:((x+m*2048)/2048,(y+m*2048)/2048,(x+w-m*2048)/2048,(y+h-m*2048)/2048)
 SPK=[Q(512+128*k,1024,128,512) for k in range(4)]; HOST=Q(1024,1024,256,256); BERY=Q(1280,1024,256,256); HYDR=Q(1024,1280,256,256,.006); CLOV=Q(1280,1280,256,256); GOLD=CELL(1,3); POPP=Q(1536,1792,192,192); COSM=Q(1728,1792,192,192); VFLW=Q(1920,1792,128,192)

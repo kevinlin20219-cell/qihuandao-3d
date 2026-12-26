@@ -74,13 +74,13 @@ export class Mark {
 
 /** 木盒整件：一次绘制 + 牌子上的画一次绘制 */
 export function buildBench() {
-  const W: C3 = [1, .93, .84], D: C3 = [.70, .60, .50], L: C3 = [1.16, 1.1, 1.0], g: THREE.BufferGeometry[] = []; let n = 1; const pl = (w: number, h: number, d: number, c: C3, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, bev = .014) => g.push(at(plank(w, h, d, c, n++, bev), x, y, z, rx, ry, rz));
+  const W: C3 = [.90, .87, .82], D: C3 = [.66, .59, .51], L: C3 = [1.03, 1.0, .95], g: THREE.BufferGeometry[] = []; let n = 1; const pl = (w: number, h: number, d: number, c: C3, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, bev = .014) => g.push(at(plank(w, h, d, c, n++, bev), x, y, z, rx, ry, rz));
   const X = .66, Z = .33, H = .60; // 半宽、半深、箱口高
-  for (let k = 0; k < 3; k++) { const y = .13 + k * .178; pl(X * 2, .165, .05, k === 1 ? L : W, 0, y, Z); pl(X * 2, .165, .05, W, 0, y, -Z); pl(.05, .165, Z * 2, W, X, y, 0); pl(.05, .165, Z * 2, W, -X, y, 0); }
+  for (let k = 0; k < 3; k++) { const y = .13 + k * .178; pl(X * 2, .1775, .05, k === 1 ? L : W, 0, y, Z); pl(X * 2, .1775, .05, W, 0, y, -Z); pl(.05, .1775, Z * 2, W, X, y, 0); pl(.05, .1775, Z * 2, W, -X, y, 0); }
   for (const a of [-1, 1]) for (const b of [-1, 1]) pl(.13, H + .06, .13, D, a * (X + .005), (H + .06) / 2, b * (Z + .005), 0, 0, 0, .02);
   pl(X * 2 - .06, .04, Z * 2 - .06, [.42, .33, .25], 0, .30, 0);                                                         // 箱底（抬高，东西放在上面看得见）
   pl(X * 2 + .16, .06, .09, D, 0, H, Z + .012); pl(X * 2 + .16, .06, .09, D, 0, H, -Z - .012);                          // 箱口压条
-  const lid = -1.18, lz = -Z - .03, ly = H + .04; for (let k = 0; k < 4; k++) { const q = .09 + k * .172; pl(X * 2 + .14, .162, .05, k % 2 ? W : L, 0, ly + Math.sin(-lid) * q, lz - Math.cos(lid) * q, -Math.PI / 2 - lid, 0, 0); } // 盖子往后敞开
+  const lid = -1.18, lz = -Z - .03, ly = H + .04; for (let k = 0; k < 4; k++) { const q = .09 + k * .172; pl(X * 2 + .14, .1715, .05, k % 2 ? W : L, 0, ly + Math.sin(-lid) * q, lz - Math.cos(lid) * q, -Math.PI / 2 - lid, 0, 0); } // 盖子往后敞开
   for (const a of [-.46, .46]) pl(.09, .66, .035, D, a, ly + Math.sin(-lid) * .35 + .012, lz - Math.cos(lid) * .35 + .036, -Math.PI / 2 - lid, 0, 0);
   // 左半边搭一块工作板：上面放木槌、铁钩；右半边是箱子里的绳子
   pl(.62, .05, Z * 2 + .10, L, -.31, H + .045, 0, 0, .02, 0); pl(.26, .11, .12, D, -.42, H + .125, .04, 0, .5, 0, .02); g.push(at(part(new THREE.CylinderGeometry(.018, .021, .34, 7), 'white', [.62, .40, .22]), -.27, H + .125, .12, 0, .5 + Math.PI / 2, Math.PI / 2));
