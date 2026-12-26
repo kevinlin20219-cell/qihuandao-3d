@@ -37,7 +37,7 @@ for P,w in PATHS: d,_=sdline(catmull([(a,b,0) for a,b in P])); pdm=np.minimum(pd
 pe=pdm+.30*n2+.26*n1+.12*n5; wp=ss(.30,-.30,pe)*(sd>.05); rh=np.hypot(X,Z+1); wp=np.maximum(wp,ss(4.9,4.2,rh+.3*n2)*ss(3.2,3.9,rh)*.9); wp=np.maximum(wp,ss(3.6,2.6,np.hypot(X-3.6,Z-39.5)+.35*n2)*.8)
 for tx_,tz_ in((-20,1),(19,1),(-5,-17.5)): wp=np.maximum(wp,ss(2.7,1.1,np.hypot(X-tx_,Z-tz_)+.75*n2+.55*n1)*.85*(sd>.05))      # 小路走到树根散成一片踩秃的土，不齐口断掉
 gx,gz=np.gradient(gf(H,1.2),C)[::-1]; slope=np.hypot(gx,gz); wr=ss(.70,1.15,slope+.18*n2)*(dw>.4)*(sd>0); wr=np.maximum(wr,ss(.7,.2,np.abs(sd-.3))*ss(.15,.7,n1)*(~on)*(dw>.3)*.7)
-ws=np.where(sd<.03,1,ss(.62,.05,sd+.30*n1+.18*n5+.55*np.clip(n1*1.6+n5*.9,-.4,1.4))); ws=np.maximum(ws,ss(3.55,3.30,rh)); wr*=1-.85*(sd<0); wp*=(1-wr)*(1-ss(3.6,3.3,rh)); ws*=1-wr*.8      # 石琴四周一圈耙过的白砂
+ws=np.where(sd<.03,1,ss(.92,.08,sd+.34*n1+.22*n5+.72*np.clip(n1*1.6+n5*.9,-.5,1.4))); ws=np.maximum(ws,ss(3.55,3.30,rh)); wr*=1-.85*(sd<0); wp*=(1-wr)*(1-ss(3.6,3.3,rh)); ws*=1-wr*.8      # 石琴四周一圈耙过的白砂
 # ---------- 色调：春天的嫩绿，雾林偏青苔，树下偏粉暖 ----------
 t=np.clip(.5+.5*n3+.25*n1,0,1); col=np.ones((N,N,3),np.float32)
 def tint(m,c):

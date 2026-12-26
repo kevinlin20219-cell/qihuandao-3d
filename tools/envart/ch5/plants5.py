@@ -55,8 +55,8 @@ def bamboo(seed,n,H,far=False):
       yk=r.uniform(.25,.55); gn=sw(26)
       while yk<h*.62:
         i=yk/h*(m-1); i0=min(int(i),m-2); ax=nz(P[i0+1]-P[i0]); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); rr=rd[i0]+(rd[i0+1]-rd[i0])*(i-i0); w5=.55*(yk/h)**2; tube(b,np.array([p-ax*.055,p-ax*.012]),[rr*1.03,rr*1.13],6,(*g,*g),ao=[.46,.40],wind=[w5,w5]); tube(b,np.array([p-ax*.012,p+ax*.012,p+ax*.040]),[rr*1.12,rr*1.19,rr*1.02],6,(*gn,*gn),ao=[.62,.80,.70],wind=[w5]*3); yk+=r.uniform(.52,.70)*(.85+.5*yk/h)
-    for j in range(4 if far else 14):
-      t_=.36+.64*(j+r.random())/(4 if far else 14); i=t_*(m-1); i0=min(int(i),m-2); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); a2=r.random()*6.283; s=(2.0 if far else 1.22)*r.uniform(.78,1.2)*(1.12-.35*t_); e=p+np.array([np.cos(a2)*.30,-.40+r.uniform(-.06,.08),np.sin(a2)*.30])*s; nr=lambda Q,cen=cen:nz((Q-cen)*[1,.45,1]+[0,1.1,0]); rn=r.random(); ao=np.clip(.20+.80*t_**1.25,.18,1)
+    for j in range(4 if far else 12):
+      t_=.50+.50*(j+r.random())/(4 if far else 12); i=t_*(m-1); i0=min(int(i),m-2); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); a2=r.random()*6.283; s=(1.75 if far else 1.02)*r.uniform(.78,1.2)*(1.12-.35*t_); e=p+np.array([np.cos(a2)*.30,-.40+r.uniform(-.06,.08),np.sin(a2)*.30])*s; nr=lambda Q,cen=cen:nz((Q-cen)*[1,.45,1]+[0,1.1,0]); rn=r.random(); ao=np.clip(.20+.80*t_**1.25,.18,1)
       card(b,e,nz(np.array([np.cos(a2+1.2),r.uniform(-.2,.7),np.sin(a2+1.2)])),nz(np.array([r.normal(0,.26),1,r.normal(0,.26)])),s,s,BLF[0] if r.random()<.5 else (BLF[0][2],BLF[0][1],BLF[0][0],BLF[0][3]),nr,[ao,.35+.45*t_,rn,1],.18*s)
   return b.out()
 def lily5(seed,fl):

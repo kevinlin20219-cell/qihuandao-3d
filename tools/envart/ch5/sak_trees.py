@@ -56,7 +56,8 @@ def old(seed):
 def young(seed):
   r=np.random.default_rng(seed); S=Skel(.17); S.rng=r; a0=r.random()*6; st=[]
   for k in range(4): a=a0+k*1.571+r.uniform(-.3,.3); d=np.array([np.cos(a),0,np.sin(a)]); H=r.uniform(3.2,4.2); st+=S.path([d*.07-[0,.4,0],d*.20+[0,H*.25,0],d*.42+[0,H*.58,0]+r.normal(0,.07,3),d*r.uniform(.85,1.35)+[0,H,0]])
-  A=crown(r,1500,1.75,lambda q:4.45-1.5*q**2,lambda q:1.75-.25*q+(1-ss(.0,.45,q))*.75,lobes=.16,void=6); S.grow(A,lambda i:S.P[i][1]>1.15,1.0,.40,lambda p:np.array([0,.20,0]),r); return S.finish(.0055,.105)
+  st+=S.path([[.02,-.4,.03],[-.05,1.1,.02],[.06,2.5,-.05],[.0,3.9,.04]])
+  A=crown(r,1800,1.75,lambda q:4.45-1.5*q**2,lambda q:1.75-.25*q+(1-ss(.0,.45,q))*.75,lobes=.16,void=6); S.grow(A,lambda i:S.P[i][1]>1.15,1.0,.40,lambda p:np.array([0,.20,0]),r); return S.finish(.0055,.105)
 def shidare(seed):
   """垂枝樱：几根枝先往上拱、再弯下来，细长的枝一条条垂着，长短差得多"""
   r=np.random.default_rng(seed); S=Skel(.2); S.zigm=.015; S.zig=.04; S.rng=r; tr=S.path([[0,-.5,0],[-.14,.5,.05],[-.02,1.35,.06],[.10,2.15,.02]]); a0=r.random()*6; tops=[]

@@ -91,6 +91,8 @@ class Skel:
       c=[i0]
       while len(ch[c[-1]])==1: c.append(ch[c[-1]][0])
       if len(c)>2: q=dep[c]/max(dep[c[-1]],1e-6); rr[c]*=1-s.taper*q**1.3
+    for i in order:                                       # 主枝离开树杈以后慢慢收细，进花里时不是一根粗桩
+      if mn[i] and par[i]>=0 and base<.9: rr[i]*=1-.36*ss(1.2,3.6,dep[i])
     for i in order:                                       # 往上只会越来越细
       if par[i]>=0: rr[i]=min(rr[i],rr[par[i]]*.985)
     tip=np.zeros(n)
@@ -132,9 +134,17 @@ def wood_mesh(S,rmin,h,tris,**kw):
   # 只留最大的一块
   from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
   e=np.vstack([f[:,[0,1]],f[:,[1,2]]]); _,l=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(len(v),len(v))),directed=False); z=np.bincount(l).argmax(); f=f[l[f[:,0]]==z]
-  out=[]
+  out=[]; vf=v[np.unique(f)]; pr=vf[np.random.default_rng(1).integers(len(vf),size=700)]
+  def cut_(tc):
+    """减面；减完每根枝都得还在（原来表面上的点，离新表面不远），不够就多留些"""
+    for _ in range(12):
+      if len(f)<=tc: return v.astype(np.float32),f
+      q,g=fs.simplify(v.astype(np.float32),f.astype(np.int32),target_count=int(max(tc,60)),agg=5); a=q[g]; s=np.concatenate([a.mean(1),*[a[:,i]*(1-t)+a[:,(i+1)%3]*t for i in range(3) for t in(0,.25,.5,.75)]]); d=cKDTree(s).query(pr)[0]
+      if np.quantile(d,.985)<h*4.5: return q,g
+      tc*=1.22
+    return q,g
   for tc in tris:
-    q,g=fs.simplify(v.astype(np.float32),f.astype(np.int32),target_count=max(tc,60)) if len(f)>tc else (v.astype(np.float32),f); q=np.asarray(q,float); g=np.asarray(g); g=g[(q[g][:,:,1].max(1)>cut+.02)]; u=np.unique(g); mp=-np.ones(len(q),int); mp[u]=np.arange(len(u)); q=q[u]; g=mp[g]
+    q,g=cut_(tc); q=np.asarray(q,float); g=np.asarray(g); g=g[(q[g][:,:,1].max(1)>cut+.02)]; u=np.unique(g); mp=-np.ones(len(q),int); mp[u]=np.arange(len(u)); q=q[u]; g=mp[g]
     from scipy.interpolate import RegularGridInterpolator as RGI
     I=RGI(ax,F,bounds_error=False,fill_value=1.); d=h*.9; n=nz(np.stack([I(q+[d,0,0])-I(q-[d,0,0]),I(q+[0,d,0])-I(q-[0,d,0]),I(q+[0,0,d])-I(q-[0,0,d])],1)); fn=np.cross(q[g[:,1]]-q[g[:,0]],q[g[:,2]]-q[g[:,0]])
     if np.mean(np.sum(fn*n[g[:,0]],1))<0: g=g[:,::-1]

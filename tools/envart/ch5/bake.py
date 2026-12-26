@@ -25,18 +25,18 @@ for w in WALL: row(*w)
 # 水边：可走的岸沿摆一溜石头，路口空着
 for x0,x1,z in((-9,1.6,-24.1),(4.5,9,-24.1),(-14,-3.6,-61.9),(-.4,14,-61.9)):
   x=x0
-  while x<x1: s_=R.uniform(.34,.62); add(f'rock{int(R.integers(5))}',x,z+(-.22 if z>-40 else .22)+R.normal(0,.06),s_,dy=-.14); x+=s_*1.25+R.uniform(.02,.26)
+  while x<x1: s_=[.28,.40,.54,.70][int(R.integers(4))]*R.uniform(.88,1.12); add(f'rock{int(R.integers(5))}',x,z+(-.22 if z>-40 else .22)+R.normal(0,.12),s_,dy=-.14); [add(('grassT','reed','grL')[int(R.integers(3))],x+R.normal(0,.35),z+(-.10 if z>-40 else .10)+R.normal(0,.12),R.uniform(.65,1.05)) for _ in range(2)]; x+=s_*1.15+(R.uniform(.7,1.3) if R.random()<.22 else R.uniform(.0,.15))
 for cx,cz,r in((10,-34,3.5),(-8,-46,4.5)):
   n=int(r*6.3/.8)
   for k in range(n):
     a=k/n*6.283+R.normal(0,.05); x,z=cx+np.cos(a)*(r+.18),cz+np.sin(a)*(r+.18)
     if min(np.hypot(x-p,z-q) for p,q in((7.42,-31.64),(7.05,-35.9),(-3.9,-44.0),(-6.4,-50.2)))<1.75 or R.random()<.18: continue
-    add(f'rock{int(R.integers(5))}',x,z,R.uniform(.34,.66),dy=-.16)
+    add(f'rock{int(R.integers(5))}',x,z,[.36,.52,.72][int(R.integers(3))]*R.uniform(.88,1.12),dy=-.16)
 for cx,cz,r in((10,-34,3.5),(-8,-46,4.5)):                 # 石头圈里还空着的地方补上小的：岸边是真石头，不露一截画上去的石子坡
   for a in np.arange(0,6.283,.30/r):
     x,z=cx+np.cos(a)*(r+.20),cz+np.sin(a)*(r+.20)
     if min(np.hypot(x-p,z-q) for p,q in((7.42,-31.64),(7.05,-35.9),(-3.9,-44.0),(-6.4,-50.2)))<1.45 or min([9]+[np.hypot(x-q[0],z-q[2])-.62*q[4] for k in range(5) for q in P.get(f'rock{k}',[])])<.10: continue
-    add(f'rock{int(R.integers(5))}',x,z,R.uniform(.26,.46),dy=-.13)
+    add(f'rock{int(R.integers(5))}',x+R.normal(0,.05),z+R.normal(0,.05),[.24,.34,.52][int(R.integers(3))]*R.uniform(.88,1.12),dy=-.13)
 # ---- 竹林：雾林两侧和北边、两棵管树背后、茶亭后面 ----
 bam=ss(.8,2.2,dw)*dry*(((ZZ>9)&(ZZ<36)&(np.abs(XX)>16)&(np.abs(XX)<31))|((np.abs(XX)>21)&(np.abs(XX)<34)&(np.abs(ZZ)<12)&(np.abs(ZZ)>5.5))|((XX>6.5)&(XX<17)&(ZZ>35.5)&(ZZ<46))|((np.abs(XX)>4)&(np.abs(XX)<15)&(ZZ>8.8)&(ZZ<11.4)&False))*(slope<.9)
 bam=bam*ss(3.0,4.1,tw)*np.where((XX>18)&(XX<27)&(ZZ<7.5),0.,1.)   # 总览的镜头底下和月光树右边不堵成一堵墙
@@ -61,7 +61,7 @@ for i5,(x,z,s_,zo,t) in enumerate(SK):
     s_*=R.uniform(.80,1.28)
     for _ in range(12):
       x1,z1=x+R.normal(0,1.6),z+R.normal(0,1.6)*(1 if abs(z)<60 else .6)
-      if at(sd,x1,z1)>1.6 and at(dw,x1,z1)>2.: x,z=x1,z1; break
+      if at(sd,x1,z1)>1.6 and at(dw,x1,z1)>2. and at(slope,x1,z1)<.48: x,z=x1,z1; break
     # 对岸的：高高低低、前前后后，不排成一行
   if i5==28: yw=2.6                                           # 入口镜头正上方那棵，大枝转开
   a_=np.arange(12)*.5236; lo5=min(float(np.min(E.hy(x+np.cos(a_)*q_*s_,z+np.sin(a_)*q_*s_))) for q_ in(.3,.55)); dy5=min(-.05,lo5-float(E.hy(x,z)[0])+.18)   # 坡上的树往下埋到最低那一侧，树根不悬空
@@ -73,7 +73,7 @@ for x,z,n,sp,ty in((-56,-30,3,3.6,'gbf'),(-54,-62,4,4.2,'aech'),(-33,-80,3,3.4,'
   for j in range(n):
     for _ in range(30):
       a=R.random()*6.283; d=sp*np.sqrt(R.random())*1.25; x1,z1=x+np.cos(a)*d*1.3,z+np.sin(a)*d
-      if at(sd,x1,z1)>2.2 and min([9]+[np.hypot(q[0]-x1,q[2]-z1) for K in 'ABCDEFGH' for q in P.get('sk'+K,[])])>3.4 and min([9]+[np.hypot(q[0]-x1,q[2]-z1) for K in('oak','pine','oakF','pineF') for q in P.get(K,[])])>3.3: K=ty[j].upper(); s_=R.uniform(.85,1.45); yw=R.random()*6.283; add('sk'+K,x1,z1,s_,yaw=yw,dy=-.12*s_); add('skt'+K,x1,z1,s_,yaw=yw,dy=-.12*s_); break
+      if at(sd,x1,z1)>2.2 and at(slope,x1,z1)<.48 and min([9]+[np.hypot(q[0]-x1,q[2]-z1) for K in 'ABCDEFGH' for q in P.get('sk'+K,[])])>3.4 and min([9]+[np.hypot(q[0]-x1,q[2]-z1) for K in('oak','pine','oakF','pineF') for q in P.get(K,[])])>3.3: K=ty[j].upper(); s_=R.uniform(.85,1.45); yw=R.random()*6.283; dy6=min(-.05,min(float(np.min(E.hy(x1+np.cos(np.arange(12)*.5236)*q_*s_,z1+np.sin(np.arange(12)*.5236)*q_*s_))) for q_ in(.3,.55))-float(E.hy(x1,z1)[0])+.18); add('sk'+K,x1,z1,s_,yaw=yw,dy=dy6); add('skt'+K,x1,z1,s_,yaw=yw,dy=dy6); break
 # ---- 树下：蕨、灌木、石头 ----
 ag2=[(q,.7) for q in('azal','azal_b','bushA','bushB')]
 scatter('fern',330,dry*ss(.4,1.4,dw)*ss(16,3,dw)*(1+1.4*(ZZ>9)*(ZZ<35)),.7,1.35,.8,against=ag2); scatter('bushA',90,dry*ss(1.6,3,dw)*ss(18,5,dw),.7,1.7,1.7,against=ag2); scatter('bushB',60,dry*ss(1.2,2.6,dw)*ss(12,4,dw),.7,1.5,1.9,against=ag2); scatter('azal',46,dry*ss(1.6,3,dw)*ss(10,3,dw),.8,1.3,2.0,against=ag2)
@@ -138,10 +138,11 @@ for k in range(5):                                        # 离路近的地方�
     x,z,a0=q[0],q[2],R.random()*6.283; add(f'rock{(k+1)%5}',x,z,R.uniform(1.0,1.18),dy=-.10)
     for j in range(5): a=a0+j*1.2566+R.normal(0,.25); d=R.uniform(.78,1.25)*(.62+.24*q[4]); add(f'rock{(k+j)%5}',x+np.cos(a)*d,z+np.sin(a)*d,[.86,.52,.72,.40,.62][j]*R.uniform(.88,1.12),dy=-.10)
     for j in range(4): a=a0+.6+j*1.5708+R.normal(0,.3); d=R.uniform(1.1,1.6)*(.62+.24*q[4]); add(['fern','bushC','grL','bushA'][j],x+np.cos(a)*d,z+np.sin(a)*d,R.uniform(.75,1.15),dy=-.04)
-scatter('bushA',46,steep*1.,.9,1.6,2.2); scatter('bushC',60,steep*1.,.9,1.5,1.6); scatter('fern',90,steep*1.,.9,1.6,1.0); scatter('grassT',700,ss(.30,.48,slope)*ss(1.5,1.1,slope)*(sd>.4)*(dw<40)*1.,.7,1.4,.55); scatter('grL',60,steep*1.,.8,1.3,1.5)
+scatter('bushA',74,steep*1.,.9,1.6,1.9); scatter('bushC',84,steep*1.,.9,1.5,1.5); scatter('azal',22,steep*1.,.9,1.4,2.6); scatter('fern',110,steep*1.,.9,1.6,1.0); scatter('grassT',700,ss(.30,.48,slope)*ss(1.5,1.1,slope)*(sd>.4)*(dw<40)*1.,.7,1.4,.55); scatter('grL',60,steep*1.,.8,1.3,1.5)
 glade=((XX>18)&(XX<30)&(ZZ>-8)&(ZZ<7.5)&(dw>1.6)).astype(np.float32)*dry; scatter('bushA',10,glade,.9,1.5,2.2); scatter('azal',7,glade,.9,1.3,2.2); scatter('grL',12,glade,.8,1.2,1.4)
 # 出口楼梯两边清空；树岛东南角的灌木不压到水上
 LAND=('fern','grL','grassT','bushA','bushB','bushC','azal','azal_b','flW','flY','flB','flP')
+RK=np.array([(q[0],q[2],q[4]) for k in range(5) for q in P.get(f'rock{k}',[])]); P['mush']=[q for q in P.get('mush',[]) if np.min(np.hypot(RK[:,0]-q[0],RK[:,1]-q[2])-.75*RK[:,2])>.12]      # 蘑菇不长进石头里
 for k in LAND: P[k]=[q for q in P.get(k,[]) if at(sd,q[0],q[2])>.16]          # 花草不长在水里
 def keep_(k,q): x,z,s_=q[0],q[2],q[4]; u=(x-9.5)*.929-(z+82.4)*.371; w=abs((x-9.5)*.371+(z+82.4)*.929); big=k in('bushA','bushB','bushC','grL','azal','azal_b','fern','grassT') or k[:4]=='rock' or k[:4]=='bamb'; return not(big and -1.<u<12.5 and w<1.55+.85*s_) and not(k in('oak','pine','oakF','pineF') and -1<u<13 and w<3.4) and not(k in('bushA','bushB','azal','azal_b') and at(sd,x,z)<.55)
 for k in list(P): P[k]=[q for q in P[k] if keep_(k,q)]

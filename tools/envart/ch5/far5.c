@@ -17,15 +17,15 @@ void far(int W,int H,float e0,float e1,float*o){float L[3]={-.62f,.62f,.42f};
 #pragma omp parallel for schedule(dynamic,32)
  for(int i=0;i<W;i++){float az=(i+.5f)/W*6.2831853f,ca=cosf(az),sa=sinf(az);int top=H;float d=92;
   while(d<6400&&top>0){float st=d*.0020f+.12f;d+=st;float x=ca*d,z=sa*d,h=hgt(x,z);float tr=0;
-   unsigned id=0;float cw=d<700?8.f:d<1500?11.f:16.f,q0=0;if(d<3400){float jx=(vn(x/2.6f,z/2.6f,201)-.5f)*2.6f,jz=(vn(x/2.6f,z/2.6f,202)-.5f)*2.6f;q0=tree(x+jx,z+jz,cw,&id);tr=cw*(.80f+.45f*((id>>6&255)/255.f))*q0*ss(3400,2200,d)*ss(330,210,h);h+=tr;}
+   unsigned id=0;float cw=d<700?8.f:d<1500?11.f:16.f,q0=0;if(d<3400){float jx=(vn(x/2.6f,z/2.6f,201)-.5f)*2.6f,jz=(vn(x/2.6f,z/2.6f,202)-.5f)*2.6f;q0=tree(x+jx,z+jz,cw,&id);tr=cw*(.55f+1.00f*((id>>6&255)/255.f))*q0*(.74f+.52f*vn(x/1.9f,z/1.9f,221))*ss(3400,2200,d)*ss(330,210,h);h+=tr;}
    float el=atan2f(h-14,d);int y=(int)((e1-el)/(e1-e0)*H);if(y<0)y=0;if(y>=top)continue;
    float e=fmaxf(6,d*.006f);float hx=(hgt(x+e,z)-hgt(x-e,z))/(2*e),hz=(hgt(x,z+e)-hgt(x,z-e))/(2*e);float n=1/sqrtf(1+hx*hx+hz*hz);float l=cl((-hx*L[0]+L[1]-hz*L[2])*n);float ny=n;
    float lt=vn(x/1.7f,z/1.7f,211)*.6f+vn(x/.8f,z/.8f,212)*.4f;float gr=fb(x/60,z/60,91,3),pk=ss(.58f,.66f,vn(x/16,z/16,101)*.55f+fb(x/210,z/210,103,3)*.62f)*ss(3300,1500,d);
-   float c[3]={.215f+.17f*gr,.335f+.20f*gr,.185f+.06f*gr};float k=q0;for(int q=0;q<3;q++)c[q]*=(.40f+.86f*k)*(1+.42f*(lt-.5f)*ss(900,200,d));
+   float c[3]={.215f+.17f*gr,.335f+.20f*gr,.185f+.06f*gr};float k=q0;for(int q=0;q<3;q++)c[q]*=(.40f+.86f*k)*(1+1.15f*(lt-.5f)*ss(1500,250,d));
    float pm=ss(.44f,.60f,fb(x/230,z/230,103,3));int pinkT=0;/* 远山上的粉树看着像石头，不画了 */float tv=(id>>14&255)/255.f;for(int q=0;q<3;q++)c[q]*=.86f+.30f*tv;c[0]*=1.f+.22f*((id>>9&255)/255.f-.4f);if(pinkT){float pc[3]={1.06f,.84f,.90f};for(int q=0;q<3;q++)c[q]=.10f*c[q]+.90f*pc[q]*(.74f+.26f*k)*(.88f+.18f*tv)*(1+.55f*(lt-.5f));}
    float rk=ss(.86f,.70f,ny)*ss(240,380,h);float rc[3]={.45f,.46f,.50f};if(d>1700)for(int q=0;q<3;q++)c[q]+=(rc[q]-c[q])*rk;
    float sn=ss(330,470,h+(gr-.5f)*260+(ny-.8f)*240)*ss(.50f,.70f,ny);float sc[3]={.97f,.96f,.98f};for(int q=0;q<3;q++)c[q]+=(sc[q]-c[q])*sn;
-   if(sn>.05f){float st_=l*1.15f+(gr-.5f)*.25f;st_=st_<.36f?.22f:st_<.62f?.58f:.98f;l=l+(st_-l)*sn*.8f;}float li[3]={.42f+.74f*l,.47f+.66f*l,.62f+.46f*l};float fg=1-expf(-powf(d/2050,1.15f)),vf=(1-expf(-d/900))*expf(-fmaxf(h,0)/75)*.72f;float f=1-(1-fg*.82f)*(1-vf);float hz_[3]={.79f,.81f,.89f};
+   if(sn>.05f){float st_=l*1.15f+(gr-.5f)*.25f;st_=st_<.36f?.22f:st_<.62f?.58f:.98f;l=l+(st_-l)*sn*.8f;}float li[3]={.42f+.74f*l,.47f+.66f*l,.62f+.46f*l};float fg=1-expf(-powf(d/1450,1.10f)),vf=(1-expf(-d/900))*expf(-fmaxf(h,0)/75)*.72f;float f=1-(1-fg*.82f)*(1-vf);float hz_[3]={.79f,.81f,.89f};
    for(int q=0;q<3;q++)c[q]=c[q]*li[q]*(1-f)+hz_[q]*f;
    float th=(tr>2?cw:d*.02f)/d/(e1-e0)*H*.95f;for(int r=y;r<top;r++){float*p=o+(r*W+i)*4;float u=1-(pinkT?.26f:tr>2?.62f:0)*ss(0,1,(r-y)/th);p[0]=cl(c[0]*u);p[1]=cl(c[1]*u);p[2]=cl(c[2]*u);p[3]=1;}top=y;}}
 }
