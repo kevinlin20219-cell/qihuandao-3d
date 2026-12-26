@@ -78,6 +78,14 @@ for _ in range(250):                                                          # 
 for _ in range(46):                                                           # 几片枯叶、几根草梗，很淡
   cx,cy=R.random(2)*K; th=R.random()*3.14; l_=R.uniform(6,12)
   for a,b in wrap(cx,cy,14): t=np.zeros((K,K),np.uint8) if False else None; cv2.ellipse(soil,(int(a),int(b)),(int(l_),max(2,int(l_*.36))),np.degrees(th),0,360,float(R.uniform(.36,.44)),-1,cv2.LINE_AA)
+gr=np.full((K,K),112,np.uint8); gr=cv2.add(gr,(n(4,4)*9).astype(np.int8),dtype=cv2.CV_8U)                                                       # 草地底子：一笔一笔的短草，后画的压在先画的上面，根暗尖亮
+for _ in range(5200):
+  cx,cy=R.random(2)*K; l_=R.uniform(26,64); th=R.normal(-1.57,.75); bd=R.uniform(-.5,.5); w=int(R.integers(3,8)); v=R.uniform(-1,1); P_=np.array([[cx+np.cos(th+bd*t)*l_*t,cy+np.sin(th+bd*t)*l_*t] for t in(0,.35,.7,1)])
+  for a,b in((0,0),(K,0),(-K,0),(0,K),(0,-K)):
+    Q_=P_+[a,b]
+    if Q_.max(0)[0]<-9 or Q_.min(0)[0]>K+9 or Q_.max(0)[1]<-9 or Q_.min(0)[1]>K+9: continue
+    q8=np.round(Q_*8).astype(np.int32); cv2.polylines(gr,[q8+[10,14]],False,float(70),w+2,cv2.LINE_AA,3); cv2.line(gr,tuple(map(int,q8[0])),tuple(map(int,q8[1])),float(98+16*v),w,cv2.LINE_AA,3); cv2.line(gr,tuple(map(int,q8[1])),tuple(map(int,q8[2])),float(128+20*v),max(2,w-1),cv2.LINE_AA,3); cv2.line(gr,tuple(map(int,q8[2])),tuple(map(int,q8[3])),float(162+24*v),max(1,w-3),cv2.LINE_AA,3)
+d[...,2]=cv2.GaussianBlur(gr,(0,0),.8)
 soil=np.clip(soil,.12,.92); B=d[...,0].astype(np.float32); bl=cv2.medianBlur(d[...,0],31).astype(np.float32); ln=np.clip((bl-B-6)/16,0,1); B2=bl*.72+B*.28+n(60,3)*5                     # 岩面：等粗的黑线抹掉八成
 d[...,1]=(soil*255).astype(np.uint8); d[...,0]=cv2.GaussianBlur(B2,(0,0),.8).clip(0,255).astype(np.uint8); cv2.imwrite(OUT+'/det3.png',d); cv2.imwrite(D+'/det0.webp',d,[cv2.IMWRITE_WEBP_QUALITY,80])
 bg=np.full(A.shape[:2]+(3,),(90,60,40),np.uint8); w=A[...,3:]/255.; o=(A[...,:3]*w+bg*(1-w)).astype(np.uint8); cv2.imwrite(OUT+'/leaf3_prev.jpg',np.hstack([cv2.resize(o,(1100,1100),interpolation=cv2.INTER_AREA),np.vstack([cv2.cvtColor(cv2.resize(d[...,1],(550,550)),cv2.COLOR_GRAY2BGR),cv2.cvtColor(cv2.resize(d[...,0],(550,550)),cv2.COLOR_GRAY2BGR)])]))
