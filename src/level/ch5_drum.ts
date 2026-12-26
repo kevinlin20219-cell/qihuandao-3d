@@ -6,6 +6,7 @@ import type { Ch5Play } from './chapter5_play';
 import { BIG, HUG, TABLE2, type XZ } from './ch5_layout';
 import type { Part, Step } from './ch5_state';
 import { Beast } from './ch5_beast';
+import { petalGeo } from './ch5_petals';
 import { skinTest } from './ch5_tests';
 
 export class DrumIsle implements Part {
@@ -14,7 +15,7 @@ export class DrumIsle implements Part {
     this.big = new Beast(P, BIG, 1.9, -1.02); this.big.hears = false; P.beasts.push(this.big);
     P.root.add(this.drum); P.mesh(new THREE.CylinderGeometry(0.42, 0.36, 0.5, 18), P.std(0xb5493a), 0, 0.55, 0, this.drum); this.skin = P.mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.04, 18), P.std(0xf3e3c0), 0, 0.82, 0, this.drum); for (let i = 0; i < 3; i++) { const a = i * 2.1; P.box(Math.cos(a) * 0.3, 0.16, Math.sin(a) * 0.3, 0.07, 0.34, 0.07, 0x6b4a34, 0, this.drum); }
     P.merge(this.drum, this.skin);
-    const pg = new THREE.CircleGeometry(0.05, 5); pg.rotateX(-Math.PI / 2); for (let i = 0; i < 9; i++) this.petals.push(P.mesh(pg, P.glow(0xf59ab8), Math.cos(i * 2.4) * 0.09 * Math.sqrt(i + 1), 0.85, Math.sin(i * 2.4) * 0.09 * Math.sqrt(i + 1), this.drum));
+    const pg = petalGeo(0.042); pg.name = 'tiny5'; for (let i = 0; i < 9; i++) { const a = i * 0.698 + 0.2, q = 0.265 + 0.045 * (i % 2), m = P.mesh(pg, P.glow(0xe2608a), Math.cos(a) * q, 0.85, Math.sin(a) * q, this.drum); m.rotation.y = i * 2.4; this.petals.push(m); } /* 实验用的散花瓣：撒在鼓面印的那朵花外面一圈，不和它叠在一起 */
   }
   restore() { const P = this.P, s = P.s; this.big.put(BIG, s.calm ? 'calm' : s.stage === 'drum' ? 'thump' : 'sleep'); this.big.hears = false; P.harp.covered = s.stage === 'drum' && !s.calm; P.uncol(this.solid); this.solid = P.past('path3') ? null : P.col(BIG[0], 0.8, BIG[1], 1.5, 1.6, 1.5, 0.55); this.drum.position.set(TABLE2[0], 0, TABLE2[1]); }
   /** 敲一下小鼓：花瓣跳多高 */

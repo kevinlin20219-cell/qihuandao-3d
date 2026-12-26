@@ -156,7 +156,7 @@ uniform vec4 uLamp[7]; vec3 gN; float gAO, gCS; uniform sampler2D tPetal, tPet; 
   if (st2 > 0.) { d0.r = mix(d0.r, SIDE(tD0, 3.1).r, st2); rk = mix(rk, SIDE(tD0, 6.5).b, st2); rk2 = mix(rk2, SIDE(tD0, 15.).b, st2); mossS = SIDE(tD1, 11.).g; }
   // 高度混合：石子先从土里露出来，草从路边一簇簇盖上去
   float wR = smoothstep(.34, .66, sp.g + (rk - .62) * .55), wP = smoothstep(.43, .57, sp.r + (.45 - g) * .62 + (mac2 - .5) * .30), wS = smoothstep(.30, .70, sp.b + (pe - .42) * .45);
-  vec3 cg = grassCol(tin, mac, mac2, .47 + (g - .5) * .60) * mix(.60, 1., smoothstep(5., 19., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
+  vec3 cg = grassCol(tin, mac, mac2, .47 + (g - .5) * .60) * mix(.60, 1., smoothstep(3., 11., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
   vec3 cs = ramp(${this.look.soil.map(v3).join(', ')}, clamp(so * 1.1 + (mac - .5) * .3 - .08, 0., 1.));
   pe = mix(.50, pe, .62); vec3 cb = ramp(${this.look.gravel.map(v3).join(', ')}, clamp(pe * 1.05 + (mac2 - .5) * .22, 0., 1.));
   // 岩石：裂纹放大、减弱；陡壁是一层层横向岩层，深浅交替，层沿上长草
@@ -249,7 +249,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
     const patchV = (s: { vertexShader: string }, fade: number) => {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + WIND).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal.xyz;').replace('#include <begin_vertex>', `#include <begin_vertex>
   { vC = vcol; vec3 ip = instanceMatrix[3].xyz; vH = fract(sin(dot(ip.xz, vec2(12.9898, 78.233))) * 43758.5453); vCS = cloudS(tD1, ip.xz + modelMatrix[3].xz - uO, uT); vec2 q = ip.xz;
-    ${fade ? `float cd = distance(ip.xz, uCamL.xz); transformed *= vec3(1. + smoothstep(5., 30., cd) * 1.5, 1. - smoothstep(${(fade * .55).toFixed(1)}, ${fade.toFixed(1)}, cd + vH * ${(fade * .25).toFixed(1)}), 1. + smoothstep(5., 30., cd) * 1.5);` : ''}
+    ${fade ? `float cd = distance(ip.xz, uCamL.xz); transformed *= vec3(1. + smoothstep(4., 20., cd) * 1.7, 1. - smoothstep(${(fade * .55).toFixed(1)}, ${fade.toFixed(1)}, cd + vH * ${(fade * .25).toFixed(1)}), 1. + smoothstep(4., 20., cd) * 1.7);` : ''}
     if (abs(ip.y - ${f1(wl + .02)}) < .006 && vcol.g < .06) transformed.y -= uDrop / length(instanceMatrix[1].xyz); // 睡莲：跟着水位降
     float gw = sin(dot(q, vec2(.105, .060)) - uT * .85 + sin(q.y * .09) * .9); float gu = smoothstep(.1, 1., gw) * 1.6 + .25; vG = smoothstep(.45, 1., gw); float a = (abs(vcol.a - .9686) < .0015 ? .16 * position.y : vcol.g) * (.05 + .10 * gu); float ph = uT * 1.7 + q.x * .6 + q.y * .45;
     transformed.x += a * (sin(ph) + .45 * sin(uT * 4.3 + position.x * 3.1 + position.y * 2.3)); transformed.z += a * .7 * (cos(ph * .83) + .45 * sin(uT * 3.7 + position.z * 3.3 + position.y * 1.7)); }`)

@@ -73,7 +73,7 @@ export class Ch5Art {
     L.sky.setRGB(.76, .78, .86); L.mistC.setRGB(.86, .765, .825); L.clear = [60, 430];
     for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.5; b.strength = .16; un.push(() => { b.threshold = a; b.strength = c; }); }
     for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: any }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; const k = ['uFx', 'sat', 'uContrast', 'uVig'].filter((n) => u[n]).map((n) => [n, u[n].value] as const), a = u.warmDark.value.clone(), b = u.gold.value.clone(); if (u.uFx) u.uFx.value = 1; u.sat.value = 1.06; u.uContrast.value = 1.03; u.uVig.value = .88; u.warmDark.value.set(.002, -.004, .010); u.gold.value.set(1.02, 1.005, .985); un.push(() => { for (const [n, v] of k) u[n].value = v; u.warmDark.value.copy(a); u.gold.value.copy(b); }); }
-    (window as any).__qhdMsaa = false; /* 不开多重采样：最费的一项（云端量到贵 2–4 倍），叶子和草多了更费；边缘靠后期柔化（uFx）抹平，和第一章一样 */ un.push(() => { (window as any).__qhdMsaa = false; });
+    (window as any).__qhdMsaa = true; /* 多重采样：花、草、栏杆的边不起锯齿。帧数连续 3 秒低于 45，main.ts 会自己关掉 */ un.push(() => { (window as any).__qhdMsaa = false; });
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight; if (!(l as unknown as THREE.Light).isLight) return; const c0 = l.color.clone(), k0 = l.intensity; un.push(() => { l.color.copy(c0); l.intensity = k0; });
       if (h.isHemisphereLight) { const g0 = h.groundColor.clone(); h.color.setHex(0xe8ecfa); h.groundColor.setHex(0xb09a94); h.intensity = 1.15; un.push(() => h.groundColor.copy(g0)); }
       else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 1.9; l.color.setHex(0xffe1ae); l.intensity = 3.15; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });
@@ -106,7 +106,7 @@ export class Ch5Art {
     // 鼓肚兽：一层层的绒毛；睡着时眼睛是两道弯弯的线；耳朵越听越红
     for (const b of P.beasts) { const B = any(b), body = B.body as THREE.Group, big = b.size > 1.2, F = K.mat({ fur: 1 }), E = K.mat({ fur: 2 }), H2 = K.mat({ fur: 2 }); E.glow.set(.62, .10, .05, 0); if (big) for (const k of [F, E, H2]) k.mul.setRGB(.80, .72, .70); off(body);
       const m = K.fur('bbody', F)!, e = K.fur('bear', E, 9, true)!, h = K.fur('bpaw', H2, 9, true)!; body.add(m, h); B.earG.add(e); b.ears = [new THREE.Object3D(), new THREE.Object3D()]; /* 两只耳朵一次画完：这两个只记位置 */ this.furs.push({ b, body: m, ear: e, hand: h, F, E, H: H2, paws: B.paws, eye: B.eyes[0] }); }
-    R.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.type === 'CircleGeometry' && (m.geometry as THREE.CircleGeometry).parameters.segments === 5) this.tiny.push({ o: m }); });
+    R.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.geometry.name === 'tiny5' || (m.geometry.type === 'CircleGeometry' && (m.geometry as THREE.CircleGeometry).parameters.segments === 5))) this.tiny.push({ o: m }); });
     for (const l of this.lampAt) this.base5.push([l.x, l.z, 1.15]); { const d = P.isle.drum.position; this.base5.push([d.x, d.z, 1.5], [d.x, d.z, 1.1]); }
     this.halo(); this.blobs();
   }

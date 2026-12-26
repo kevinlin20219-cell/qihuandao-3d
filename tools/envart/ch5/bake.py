@@ -64,7 +64,7 @@ for x,z in MISTT+[(-20,1),(19,1),(-5,-17.5)]:             # 树根旁边：青�
 walkg=inw*(1-wp)*(1-ss(.2,.5,ws))*dry; near=ss(17,2,dw)*dry; edge=ss(1.7,.15,din)*inw; tuft=E.patches(150,1.25,(walkg>.6))**1.5
 glen=((ZZ<34)&(ZZ>12)&(np.abs(XX)<18)).astype(np.float32); base=walkg*(.20+.55*edge)+tuft*walkg*.85
 scatter('grass',11500,(base*(1-.45*glen)+near*(~inw)*.8)*(1-wp)**2,.55,1.05,.19,kscale=.6); scatter('grassT',820,(walkg*edge*.8+near*(~inw)*.55)*(1-wp),.5,1.0,.55,kscale=.7,against=ag2)
-scatter('grass',2300,E.patches(120,.8,inw)*ss(.46,.04,np.abs(pdm-.20))*inw*dry*(1-ss(.2,.5,ws)),.38,.75,.13,kscale=.6); scatter('grassT',620,ss(.42,.05,np.abs(pdm-.20))*inw*dry*(1-wp)**.5,.24,.50,.30,kscale=.8); scatter('grassT',240,ss(.55,.0,np.abs(sd-.45))*(dw<3),.45,.95,.42,kscale=.8)                     # 小路边上一撮撮草
+scatter('grass',2300,E.patches(120,.8,inw)*ss(.46,.04,np.abs(pdm-.20))*(1-ss(.25,.55,wp))*inw*dry*(1-ss(.2,.5,ws)),.38,.75,.13,kscale=.6); scatter('grassT',620,ss(.42,.05,np.abs(pdm-.20))*inw*dry*(1-wp)**.5,.24,.50,.30,kscale=.8); scatter('grassT',240,ss(.55,.0,np.abs(sd-.45))*(dw<3),.45,.95,.42,kscale=.8)                     # 小路边上一撮撮草
 fm=(near>.35)&(slope<.7)
 for t_,m_ in(('flW',260),('flY',90),('flB',190),('flP',120)): scatter(t_,m_,E.patches(16,1.7,fm|(walkg>.6))*np.maximum(near*(~inw),walkg*edge)*dry,.75,1.25,.26,kscale=.8)
 lawn=(walkg>.7)*(dw<.01)*ss(.62,.80,E.patches(9,2.2,(walkg>.7)))
@@ -72,6 +72,10 @@ for t_,m_ in(('flW',150),('flB',90),('flY',60)): scatter(t_,m_,lawn*1.,.55,.85,.
 scatter('pebb',190,ss(.34,.0,np.abs(pdm-.10))*inw*dry,.32,.80,.80,kscale=.8); scatter('reed',70,((sd<.1)&(sd>-.7)&(dw>1.5)&(np.abs(XX)>11)).astype(np.float32),.7,1.05,.7,dy=.05); scatter('lily',34,((sd<-1.2)&(sd>-4.5)&(dw>2.2)&(np.abs(XX)>13)).astype(np.float32),.9,1.4,1.2)
 for q in P['lily']: q[1]=-.27
 for q in P.get('reed',[]): q[1]=max(q[1],-.42)
+steep=ss(.42,.62,slope)*ss(1.35,1.0,slope)*(sd>.5)*ss(0.,3.,dw)*(dw<34)      # 湖边的陡坡：放真的石头、灌木和蕨，不只靠一张糊的贴图
+for k in range(5): scatter(f'rock{k}',22,steep*1.,1.0,2.7,2.6,dy=-.25)
+scatter('bushA',46,steep*1.,.9,1.6,2.2); scatter('bushC',60,steep*1.,.9,1.5,1.6); scatter('fern',90,steep*1.,.9,1.6,1.0)
+glade=((XX>18)&(XX<30)&(ZZ>-8)&(ZZ<7.5)&(dw>1.6)).astype(np.float32)*dry; scatter('bushA',10,glade,.9,1.5,2.2); scatter('azal',7,glade,.9,1.3,2.2); scatter('grL',12,glade,.8,1.2,1.4)
 # 出口楼梯两边清空；树岛东南角的灌木不压到水上
 def keep_(k,q): x,z,s_=q[0],q[2],q[4]; u=(x-9.5)*.929-(z+82.4)*.371; w=abs((x-9.5)*.371+(z+82.4)*.929); big=k in('bushA','bushB','bushC','grL','azal','azal_b','fern','grassT') or k[:4]=='rock' or k[:4]=='bamb'; return not(big and -1.<u<12.5 and w<1.55+.85*s_) and not(k in('oak','pine','oakF','pineF') and -1<u<13 and w<3.4) and not(k in('bushA','bushB','azal','azal_b') and at(sd,x,z)<.55)
 for k in list(P): P[k]=[q for q in P[k] if keep_(k,q)]
