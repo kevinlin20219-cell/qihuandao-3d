@@ -190,7 +190,7 @@ def planks(b,r,x0,x1,z0,z1,alongx,y=3.,w=.29,rows=1):
   for i in range(n):
     q=a0+(i+.5)*w; cut=[c0]+[c0+(j+[.28,-.30,.02,-.12,.36][(i*2+j)%5]*r.uniform(.7,1.1))*Lr for j in range(1,rows)]+[c1]   # 板缝错开
     for j in range(rows):
-      s0=cut[j]+(.010 if j else -r.uniform(0,.10)); s1=cut[j+1]-(.010 if j<rows-1 else -r.uniform(0,.10)); h=y-.035+r.normal(0,.006); t=r.normal(0,.006); P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w-.022,.07,k=int(r.integers(4)),ao=r.uniform(.88,1.04))
+      s0=cut[j]+(.010 if j else -r.uniform(0,.10)); s1=cut[j+1]-(.010 if j<rows-1 else -r.uniform(0,.10)); h=y-.035+r.normal(0,.006); t=r.normal(0,.006); P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w-.014,.07,k=int(r.integers(4)),ao=r.uniform(.88,1.04))
 def rail(b,r,x0,z0,x1,z1,y=3.):
   L=np.hypot(x1-x0,z1-z0); n=max(1,int(round(L/1.9))); P=[V(x0+(x1-x0)*i/n,y,z0+(z1-z0)*i/n) for i in range(n+1)]
   for p in P: h=1.06+r.uniform(-.02,.05); log(b,p-V(0,.25,0),p+V(r.normal(0,.012),h,r.normal(0,.012)),.075,.068,7,seg=1); ring(b,p+V(0,.88,0),.082,.018)
@@ -207,7 +207,7 @@ def deckunder(b,r,legs,beams):
   for x,z in legs:
     log(b,(x,-.4,z),(x+r.normal(0,.03),2.8,z+r.normal(0,.03)),.19,.165,8,seg=1); ring(b,V(x,2.45,z),.18,.022); ring(b,V(x,2.50,z),.18,.022); lathe(b,[(.34,-.3),(.34,.16),(.26,.24),(.2,.25)],9,STONEM,o=(x,0,z))
   for p,q in beams: bar(b,p,q,.24,.24,s=2,cell=WOOD,ao=.75)
-def under(b,x0,x1,z0,z1,y=2.915): quad(b,[V(x0,y,z1),V(x1,y,z1),V(x1,y,z0),V(x0,y,z0)],V(0,1,0),None,DARK,.4)
+def under(b,x0,x1,z0,z1,y=2.915): quad(b,[V(x0,y,z1),V(x1,y,z1),V(x1,y,z0),V(x0,y,z0)],V(0,1,0),None,BRICK if False else SOIL,.62)
 def bridge():
   b=B(); r=rg(21); under(b,-16.95,-11.05,18,29.95); under(b,-16.95,-14.05,-12,18); planks(b,r,-17,-11,18,30,True,rows=2); planks(b,r,-17,-14,-12,18,True)
   for q in RAILS[:4]: rail(b,r,*q)
