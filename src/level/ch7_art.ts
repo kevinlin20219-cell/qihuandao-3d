@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { veil } from '../ui2/chapter_ui';
 import type { Ch7Play } from './chapter7_play';
 import { dress, live, shafts } from './ch7_dress';
-import { beam7, far7, glass7, mat7, mist7, sky7, SUN7, toneTo, uniforms7, water7, type Uni } from './ch7_mat';
+import { PIT } from './ch7_layout';
+import { beam7, glass7, mat7, mist7, peak7, peakGeo, PEAKS_LAND, PEAKS_SKY, sea7, sky7, SUN7, toneTo, uniforms7, water7, type Uni } from './ch7_mat';
 
 type Rng = [number, number, string]; interface MeshToc { us: number; c: number[]; q: number; n: number; p: Rng; nr: Rng; uv: Rng; m: Rng; col: Rng; l: Rng; i: Rng }
 interface Toc { meshes: Record<string, MeshToc>; inst: Record<string, any>; data: Record<string, Rng> }
@@ -29,20 +30,30 @@ export class Ch7Art {
     try {
       const img = (f: string) => fetch(this.base + f).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.blob(); }).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
       const data = async () => { const r = await fetch(this.base + 'ch7.wasm'); if (!r.ok) throw new Error('ch7.wasm ' + r.status); const b = new Uint8Array(await r.arrayBuffer()); return b[0] === 0x1f && b[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b.buffer; };
-      const [raw, col, hgt, leaf, mtn, mta] = await Promise.all([data(), img('tiles.webp'), img('tiles_h.webp'), img('leaf.webp'), img('mtn.webp'), img('mtn_a.webp')]); if (this.dead) return;
+      const [raw, col, hgt, leaf, seaB, pkC, pkL] = await Promise.all([data(), img('tiles.webp'), img('tiles_h.webp'), img('leaf.webp'), img('sea.webp'), img('peak.webp'), img('peak_l.webp')]); if (this.dead) return;
       const h = new Uint32Array(raw, 0, 2); if (h[0] !== 0x37484351) throw new Error('ch7.wasm 不是第七章的模型包'); this.buf = raw; this.b0 = 8 + h[1]; this.toc = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 8, h[1])));
-      this.textures(col, hgt, leaf, mtn, mta); this.build(); this.tone(true); P.root.add(this.sky, this.land, this.both); this.root0(); this.ready = true; this.buf = null as unknown as ArrayBuffer;
+      this.textures(col, hgt, leaf); this.seaTex(seaB); this.peakTex(pkC, pkL); this.build(); this.tone(true); P.root.add(this.sky, this.land, this.both); this.root0(); this.ready = true; this.buf = null as unknown as ArrayBuffer;
       try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(P.root, Q.camera, Q.scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
     } catch (e) { console.error('第七章美术加载失败，先用灰盒', e); if (!this.ready) for (const g of [this.sky, this.land, this.both]) g.removeFromParent(); }
     this.loaded = true; this.cover(false);
   }
   private own<T extends { dispose(): void }>(x: T) { this.res.push(x); return x; }
-  private textures(col: ImageBitmap, hgt: ImageBitmap, leaf: ImageBitmap, mtn: ImageBitmap, mta: ImageBitmap) {
+  private textures(col: ImageBitmap, hgt: ImageBitmap, leaf: ImageBitmap) {
     const px = (b: ImageBitmap, k: number, h: number) => { const c = document.createElement('canvas'); c.width = c.height = h; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, (k % 4) * (h + 32) + 16, (k >> 2) * (h + 32) + 16, h, h, 0, 0, h, h); return x.getImageData(0, 0, h, h).data; }, w = col.width / 4 - 32, n = 16, d = new Uint8Array(w * w * n * 4);
     for (let k = 0; k < n; k++) { const a = px(col, k, w), b = px(hgt, k, w), o = k * w * w * 4; for (let i = 0; i < a.length; i += 4) { d[o + i] = a[i]; d[o + i + 1] = a[i + 1]; d[o + i + 2] = a[i + 2]; d[o + i + 3] = b[i]; } } col.close(); hgt.close();
     const an = Math.min(8, (window as any).__qhd?.renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), t = this.own(new THREE.DataArrayTexture(d, w, w, n)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; this.U.tT.value = t; t.onUpdate = () => { (t.image as { data: any }).data = null; };
     const f = this.own(new THREE.Texture(leaf as unknown as HTMLImageElement)); f.flipY = false; f.premultiplyAlpha = false; f.magFilter = THREE.LinearFilter; f.minFilter = THREE.LinearMipmapLinearFilter; f.generateMipmaps = true; f.anisotropy = Math.min(4, an); f.needsUpdate = true; this.U.tF.value = f;
-    { const W = mtn.width, H = mtn.height, rd = (b: ImageBitmap) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0, W, H); b.close(); return x.getImageData(0, 0, W, H).data; }, a = rd(mtn), b = rd(mta), m = new Uint8Array(W * H * 4); for (let i = 0; i < m.length; i += 4) { m[i] = a[i]; m[i + 1] = a[i + 1]; m[i + 2] = a[i + 2]; m[i + 3] = b[i]; } const q = this.own(new THREE.DataTexture(m, W, H)); q.magFilter = THREE.LinearFilter; q.minFilter = THREE.LinearMipmapLinearFilter; q.generateMipmaps = true; q.needsUpdate = true; this.U.tM.value = q; }
+  }
+  /** 云海贴图：三张灰度图横着排（高低、受光、透气） */
+  private seaTex(b: ImageBitmap) {
+    const n = b.height, c = document.createElement('canvas'); c.width = b.width; c.height = n; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0); b.close(); const a = x.getImageData(0, 0, c.width, n).data, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) { const o = (y * n + i) * 4; for (let k = 0; k < 3; k++) d[o + k] = a[(y * c.width + i + k * n) * 4]; d[o + 3] = 255; }
+    const t = this.own(new THREE.DataTexture(d, n, n)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; this.U.tS.value = t;
+  }
+  /** 石峰：半大的一张（左边颜色、右边自己发亮），足尺的一张（受光、透气、朝上、轮廓，四张灰度图横着排） */
+  private peakTex(c: ImageBitmap, l: ImageBitmap) {
+    const rd = (b: ImageBitmap, k: number, n: number) => { const e = document.createElement('canvas'); e.width = b.width / n; e.height = b.height; const x = e.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, -k * e.width, 0); return x.getImageData(0, 0, e.width, e.height).data; };   // 一格一格读，整张太大有的平板画布装不下
+    const w = c.width / 2, h = c.height, W = l.width / 4, H = l.height, p = new Uint8Array(rd(c, 0, 2)), q = new Uint8Array(W * H * 4); { const e = rd(c, 1, 2); for (let i = 0; i < e.length; i += 4) p[i + 3] = e[i]; } for (let k = 0; k < 4; k++) { const g = rd(l, k, 4); for (let i = 0; i < g.length; i += 4) q[i + k] = g[i]; } c.close(); l.close();
+    for (const [n, d, x, y] of [['tP', p, w, h], ['tQ', q, W, H]] as const) { const t = this.own(new THREE.DataTexture(d, x, y)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; this.U[n].value = t; }
   }
   private arr(r: Rng) { const T = TYPES[r[2]]; return new T(this.buf.slice(this.b0 + r[0], this.b0 + r[0] + r[1] * T.BYTES_PER_ELEMENT)); }
   has(n: string) { return !!this.toc.meshes[n]; }
@@ -54,8 +65,8 @@ export class Ch7Art {
   /** 做好的一件：solid 实心、ground 能接住人物影子的地面、leaf 叶子 */
   mesh(name: string, m: string, parent?: THREE.Object3D) { const o = new THREE.Mesh(this.geo(name), this.M[m]); o.name = 'c7a_' + name; o.receiveShadow = m.startsWith('ground'); if (m === 'glass') o.renderOrder = 2; o.castShadow = false; parent?.add(o); return o; }
   private build() {
-    const U = this.U; this.M = { solid: this.own(mat7(U)), ground: this.own(mat7(U, { recv: true })), leaf: this.own(mat7(U, { leaf: true, sway: 0.018 })), crown: this.own(mat7(U, { leaf: true, sway: 0.05 })), solidT: this.own(mat7(U, { tree: true })), groundT: this.own(mat7(U, { recv: true, tree: true })), leafT: this.own(mat7(U, { leaf: true, sway: 0.018, tree: true })), far: this.own(far7(U)), water: this.own(water7(U)), beam: this.own(beam7(U)), glass: this.own(glass7(U)), mist: this.own(mist7(U, this.mistOp)), puff: this.own(mist7(U, this.puffOp)) };
-    const s = sky7(U); this.own(s.geometry); this.own(s.material as THREE.Material); this.both.add(s);
+    const U = this.U; this.M = { solid: this.own(mat7(U)), ground: this.own(mat7(U, { recv: true })), leaf: this.own(mat7(U, { leaf: true, sway: 0.018 })), crown: this.own(mat7(U, { leaf: true, sway: 0.05 })), solidT: this.own(mat7(U, { tree: true })), groundT: this.own(mat7(U, { recv: true, tree: true })), leafT: this.own(mat7(U, { leaf: true, sway: 0.018, tree: true })), water: this.own(water7(U)), beam: this.own(beam7(U)), glass: this.own(glass7(U)), mist: this.own(mist7(U, this.mistOp)), puff: this.own(mist7(U, this.puffOp)) };
+    const s = sky7(U); this.own(s.geometry); this.own(s.material as THREE.Material); this.both.add(s); { const low = new URLSearchParams(location.search).get('quality') === 'low', o = sea7(U, low ? 13 : 26); this.own(o.geometry); this.own(o.material as THREE.Material); this.sky.add(o); const T = this.arr(this.toc.data.peaks) as Float32Array, pm = this.own(peak7(U)); for (const [to, list, x, z, y] of [[this.sky, PEAKS_SKY, 0, -30, -24], [this.land, PEAKS_LAND, PIT[0], PIT[1], -3]] as const) { const p = new THREE.Mesh(this.own(peakGeo(T, list, x, z, y)), pm); p.name = 'c7a_peaks'; p.frustumCulled = false; p.renderOrder = -8; to.add(p); } }
     for (const n of Object.keys(this.toc.meshes)) { const [z, k] = n.split('.'); if (!k) continue; this.mesh(n, k.split('_')[0] + (k.includes('_pit') ? 'T' : ''), z.startsWith('land') ? this.land : z.startsWith('all') ? this.both : this.sky); }
     // 两盏跟着主角走的点光：最近的两盏亮着的灯，照在人身上（场景自己的灯光是烘好的，不受影响）
     if (this.toc.data.lamps) this.lampL = this.arr(this.toc.data.lamps) as Float32Array; for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffb066, 0, 9, 1.6); l.name = 'c7a_lamp'; this.both.add(l); this.pl.push(l); }

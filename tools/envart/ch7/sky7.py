@@ -1,5 +1,5 @@
 """第七章天上：平台、四座岛、桥、云海。每一块单独烘光，存成 z_*.pkl；pack7.py 再合到一起。
-用法：python3 sky7.py far plat cherry glass wheel gear（不写就全部）"""
+用法：python3 sky7.py plat cherry glass wheel gear（不写就全部）"""
 import sys, pickle, os
 from isle7 import *
 import tree7
@@ -51,15 +51,6 @@ def bridges():
     T = tree()
     for i, k in enumerate(ISLES):
         b = bridge(k, 200 + i); inv = -b['yaw']; occ = []; e = disc(DECK_R, -.1, 3, 40).move((0, 0, -b['L'] / 2 - DECK_R)); e2 = disc(ISLE_R, -.1, 3, 30).move((0, 0, b['L'] / 2 + ISLE_R)); s = rotq(quat([0, 1, 0], inv), SUN); cr = T['crown'].copy(); cr = cr.move((TREE[0] - b['c'][0], 0, TREE[1] - b['c'][1])).move(q=quat([0, 1, 0], inv)); tk = T['trunk'].copy().move((TREE[0] - b['c'][0], 0, TREE[1] - b['c'][1])).move(q=quat([0, 1, 0], inv)); bake([b['solid'], b['leaf']], b['lamps'], [e, e2, cr, tk], rays=80, sun=s); save('bridge_' + k, dict(solid=b['solid'], leaf=b['leaf']))
-def far():
-    ms = [clouds(TREE), mountains(-24.)]; r = np.random.default_rng(5); 
-    for a, d, s in ((-1.05, 235, 40), (-.62, 300, 52), (.55, 290, 46), (1.0, 240, 38), (1.7, 220, 34), (-1.8, 230, 36), (2.6, 210, 30), (-2.5, 240, 38), (3.1, 260, 40)): ms.append(cumulus(r, (TREE[0] + np.sin(a) * d, -27, TREE[1] - np.cos(a) * d), s))
-    fl = []
-    for i, (x, y, z, s) in enumerate([(-46, -6, -58, 3.4), (-58, 3, -20, 2.2), (47, -4, -72, 3.0), (56, 5, -30, 2.0), (-14, -11, -92, 4.2), (22, 2, -96, 2.4), (-36, 6, -84, 1.7), (64, -9, -2, 3.2), (-60, -10, 12, 3.6)]):
-        m = body(s, 40 + i, s * 1.5, 1500, cell=s / 14); c = lathe([(s * 1.02, -.12), (s * .85, .12), (0.01, .3)], 'moss', 14, col=(.36, .5, .3)); m.c = m.c * .55; tr = []
-        for j in range(7): a, d = r.random() * 6.28, s * .82 * np.sqrt(r.random()); hh = s * (.34 + .34 * r.random()); g = f32([.34, .50, .30]) * (.8 + .4 * r.random()); tr += [lathe([(hh * w, 0), (hh * w * .55, hh * .22), (.01, hh * .5)], 'moss', 7, col=g).move((np.sin(a) * d, .16 * (1 - d / s) + hh * y0, np.cos(a) * d)) for w, y0 in ((.36, .12), (.29, .36), (.20, .60))]
-        m = join([m, c, *tr]); m.p = m.p * f32([1 + .5 * r.random(), .75 + .6 * r.random(), 1]); m.move(q=quat([0, 1, 0], r.random() * 6.28)).move((x, y, z)); fl.append(m)
-    lh = lighthouse((98, 10), -24.); lh.c = lh.c; bakefar([*ms, *fl, lh], [0, 1] + [3] * (len(ms) - 2) + [2] * (len(fl) + 1)); save('far', dict(far=join([*ms, *fl, lh])))
 # ======================= 樱花石琴 =======================
 def poly(pts, z0, z1, col, layer='paint', flag=16):
     import mapbox_earcut as ec; p = np.asarray(pts, np.float32); 
@@ -371,4 +362,4 @@ def gear():
     room = join(R1); room.lit[room.flag == 2, 3] = np.where(room.p[room.flag == 2, 0] < 320, 16, 17)
     save('gear', dict(solid=at(join([bo, *So]), c), ground=at(to, c), leaf=at(L, c), lamps=La, items=dict(doorsign=ds, drumskin=skin, gdoor=door, cog0=CG[0], cog1=CG[1], cog2=CG[2], lever=lv, dialring=dlr, **{'sky.solid_room': room, 'sky.leaf_room': lv_})))
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ['far', 'plat', 'bridges', 'cherry', 'glass', 'rootpipe', 'wheel', 'gear']: globals()[n]()
+    for n in sys.argv[1:] or ['plat', 'bridges', 'cherry', 'glass', 'rootpipe', 'wheel', 'gear']: globals()[n]()

@@ -99,3 +99,13 @@ void erode(float *h, int W, int H, int drops, int seed, float inertia, float cap
       sp = sqrtf(fmaxf(0, sp * sp - dh * 4.f)); wa *= 1 - evap; if (wa < .01f) break; } }
 #undef RN
 }
+
+/* 云海贴图（四边能接上）：一颗颗圆团叠成高度图，再顺着太阳方向算软软的影子和缝里的暗 */
+void seaputs(float *h, int N, const float *P, int n, float k) {   /* P: x y（像素） 底高 半径（像素） 压扁 */
+  for (int i = 0; i < n; i++) { float cx = P[i * 5], cy = P[i * 5 + 1], z = P[i * 5 + 2], r = P[i * 5 + 3], f = P[i * 5 + 4]; int R = (int)r + 1; for (int y = -R; y <= R; y++) for (int x = -R; x <= R; x++) { float dx = (int)cx + x - cx, dy = (int)cy + y - cy, q = (dx * dx + dy * dy) / (r * r); if (q >= 1) continue; float v = z + r * f * sqrtf(1 - q); int X = (((int)cx + x) % N + N) % N, Y = (((int)cy + y) % N + N) % N; float *o = h + Y * N + X; float a = *o, m = a > v ? a : v, d = fabsf(a - v); if (d < k) m += (k - d) * (k - d) * .25f / k; *o = m; } }
+}
+void sealight(const float *h, int N, float lx, float ly, float lz, float dens, int steps, float *sun, float *occ) {
+  #pragma omp parallel for schedule(dynamic, 8)
+  for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float z0 = h[y * N + x], s = 0, st = 1.6f, px = x, py = y, z = z0 + .8f; for (int i = 0; i < steps; i++) { px += lx * st; py += ly * st; z += lz * st; int X = ((int)floorf(px) % N + N) % N, Y = ((int)floorf(py) % N + N) % N; float d = h[Y * N + X] - z; if (d > 0) s += fminf(d, 14.f) * st; st *= 1.09f; } sun[y * N + x] = expf(-s * dens);
+    float o = 0; for (int a = 0; a < 12; a++) { float ca = cosf(a * .5236f), sa = sinf(a * .5236f), m = 0, r = 3; for (int i = 0; i < 9; i++) { int X = ((int)(x + ca * r) % N + N) % N, Y = ((int)(y + sa * r) % N + N) % N; float e = (h[Y * N + X] - z0) / r; if (e > m) m = e; r *= 1.55f; } o += m / sqrtf(1 + m * m); } occ[y * N + x] = 1 - o / 12; }
+}

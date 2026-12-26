@@ -156,6 +156,6 @@ def landfar():
     li = []
     for (a, b, n, sp) in ((-62, 8, 9, 9), (44, -30, 8, 10), (74, 60, 8, 9), (-80, 70, 7, 9)):
         for _ in range(n): p = np.array([a, b]) + r.normal(size=2) * sp; li.append(lathe([(.001, .5), (.35, .35), (.5, 0), (.35, -.35), (.001, -.5)], 'paint', 7, col=(1.9, 1.5, .85), flag=2).move((p[0], float(f(p)[0]) + 4 + 7 * r.random(), p[1])))
-    lh = lighthouse((98, 10), -3.); li.append(lathe([(1.56, 23.7), (1.56, 26.2)], 'paint', 12, col=(1.9, 1.6, 1.0), flag=2).move((98, 0, 10))); so = join([hill, *So, *li]); L = join(Le); bake([so, L], (), (), rays=48); so.lit[so.flag == 2, 3] = 18; mt = mountains(-3., 60.); cu = [cumulus(r, (np.sin(a) * d, y0, 60 - np.cos(a) * d), s) for a, d, y0, s in ((-1.0, 250, 34, 30), (-.45, 320, 62, 44), (.38, 330, 58, 46), (.92, 250, 30, 32), (1.6, 240, 26, 30), (-1.7, 240, 24, 30), (2.7, 260, 26, 36), (-2.6, 260, 28, 34))]; bakefar([mt, *cu, lh], [1] + [0] * len(cu) + [2]); save('landfar', dict(solid=so, leaf=L, far=join([mt, *cu, lh])))
+    so = join([hill, *So, *li]); L = join(Le); bake([so, L], (), (), rays=48); so.lit[so.flag == 2, 3] = 18; save('landfar', dict(solid=so, leaf=L))
 if __name__ == '__main__':
     for n in [a for a in sys.argv[1:] if a in ('path', 'pit', 'landfar')] or ['path', 'pit', 'landfar']: globals()[n]()
