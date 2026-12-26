@@ -86,7 +86,7 @@ export function buildChapter5Shell(scene: THREE.Scene, ph: Physics): Ch5Shell {
     const r = roads[k], root_ = r.state === 'root', g = root_ ? 1 : r.k, e = g * g * (3 - 2 * g);
     for (let i = 0; i < PN; i++) {
       const u = (i + 0.5) / PN, off = (rnd(i * 3 + k) - 0.5) * (ROAD_W - 0.1), px = r.a[0] + (r.b[0] - r.a[0]) * u + r.nx * off, pz = r.a[1] + (r.b[1] - r.a[1]) * u + r.nz * off;
-      const sx = px + (rnd(i + 31 * k + 7) - 0.5) * 11, sz = pz + (rnd(i + 17 * k + 91) - 0.5) * 9, y = root_ ? 0.02 : WATER_Y + 0.03 + e * 0.27 + (i % 3) * 0.006, s = 1 + e * 0.9 - (root_ ? (i % 3 ? 1.9 : 0.6) : 0);
+      const sx = px + (rnd(i + 31 * k + 7) - 0.5) * 11, sz = pz + (rnd(i + 17 * k + 91) - 0.5) * 9, y = root_ ? 0.02 : WATER_Y + 0.03 + e * 0.27 + (i % 3) * 0.006, s = 1 + e * 0.9 - (root_ ? (i % 3 ? 1.9 : api?.art ? 1.42 : 0.6) : 0);
       M.compose(V.set(sx + (px - sx) * e, y, Math.max(-61.8, Math.min(-24.2, sz)) * (1 - e) + pz * e), Q.setFromEuler(E.set(0, rnd(i) * 6.28 + (1 - e) * 2, 0)), S.set(s, 1, s)); lakeP.setMatrixAt(k * PN + i, M); lakeP.setColorAt(k * PN + i, r.warn && !root_ ? C.setHex(0xffd34a) : pink(i + k * 50));
     }
     lakeP.instanceMatrix.needsUpdate = true; if (lakeP.instanceColor) lakeP.instanceColor.needsUpdate = true;

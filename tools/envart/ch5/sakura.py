@@ -42,14 +42,14 @@ def twig(x0,y0,a,L,w,r,dep,col,buds):
     if dep>0 and r.random()<.85: twig(*P[k],a+r.choice([-1,1])*r.uniform(.45,.95),L*r.uniform(.42,.62),w*.6,r,dep-1,col,buds)
     buds.append((*P[k],a))
 def bud(x,y,a,s,r):
-  c=[hexc('#d98aa4'),hexc('#e8a9bd'),hexc('#c8728f')][int(r.integers(3))]; st=np.array([x+np.cos(a)*s*.9,y+np.sin(a)*s*.9+s*.4]); poly([(x-1,y),(x+1,y),(st[0]+1,st[1]),(st[0]-1,st[1])],hexc('#7c8a45')); ell(st[0],st[1],s*.62,s*.42,a+.3,c); ell(st[0]-s*.1,st[1]-s*.16,s*.30,s*.16,a+.3,np.clip(c*1.28+.06,0,1)); ell(st[0]-np.cos(a)*s*.45,st[1]-np.sin(a)*s*.45,s*.24,s*.26,a,hexc('#8d4a4a'))
+  c=[hexc('#eba3b8'),hexc('#f4c0ce'),hexc('#dd8ba4')][int(r.integers(3))]; st=np.array([x+np.cos(a)*s*.9,y+np.sin(a)*s*.9+s*.4]); poly([(x-1,y),(x+1,y),(st[0]+1,st[1]),(st[0]-1,st[1])],hexc('#7c8a45')); ell(st[0],st[1],s*.62,s*.42,a+.3,c); ell(st[0]-s*.1,st[1]-s*.16,s*.30,s*.16,a+.3,np.clip(c*1.28+.06,0,1)); ell(st[0]-np.cos(a)*s*.45,st[1]-np.sin(a)*s*.45,s*.24,s*.26,a,hexc('#8d4a4a'))
 def buds(ox,oy,seed):
-  r=np.random.default_rng(seed); B_=[]; col=hexc('#5b4540')
+  r=np.random.default_rng(seed); B_=[]; col=hexc('#7d6258')
   for k in range(8): a=k*.785+r.uniform(-.25,.25); twig(ox+256,oy+270,a,r.uniform(135,172),4.4,r,2,col,B_)
   for x,y,a in B_:
     for j in range(2):
       x_,y_=x+r.normal(0,5),y+r.normal(0,5)
-      if r.random()<.10 and ox+16<x_<ox+496 and oy+16<y_<oy+490: bud(x_,y_,a+r.normal(0,.8),r.uniform(9,13),r)
+      if r.random()<.085 and ox+16<x_<ox+496 and oy+16<y_<oy+490: bud(x_,y_,a+r.normal(0,.8),r.uniform(9,13),r)
     if r.random()<.05 and ox+30<x<ox+480 and oy+30<y<oy+480: leaf_(x,y,a+r.normal(0,.5),r.uniform(16,24),hexc('#93a34a'))
 def strand(ox,oy,w,seed,open_):
   """垂枝：一根细枝挂下来，花一簇一簇（宽 w，高 512，上下能接上）"""
@@ -90,8 +90,8 @@ def petal(x,y,s,a,rank,sh):
       x0,y0=np.maximum(np.floor(Q.min(0)).astype(int)-4,0); x1,y1=np.minimum(np.ceil(Q.max(0)).astype(int)+5,n)
       if x1<=x0 or y1<=y0: continue
       m=np.zeros((y1-y0,x1-x0),np.uint8); cv2.fillPoly(m,[np.round((Q-[x0,y0])*16).astype(np.int32)],255,cv2.LINE_AA,4); e=cv2.dilate(m,np.ones((7,7),np.uint8))>0; k=(m/255.)[...,None]; t=pm_[y0:y1,x0:x1]; yy,xx=np.mgrid[y0:y1,x0:x1]; g=np.clip(.5+((xx-x-dx)*c_+(yy-y-dy)*s_)/s,0,1)
-      t[...,1]=np.where(e,rank,t[...,1]); t[...,0]=np.maximum(t[...,0],m/255.); t[...,2]=t[...,2]*(1-k[...,0])+k[...,0]*np.clip(sh*(.62+.42*g),0,1)
-for k in range(2300): u_=1-k/2300; petal(r.random()*n,r.random()*n,r.uniform(24,38),r.random()*6.283,.06+.86*u_**.75,r.uniform(.72,1.08))
+      rim=cv2.GaussianBlur(cv2.dilate(m,np.ones((9,9),np.uint8)),(0,0),2.2)/255.; t[...,2]*=1-.55*rim*(1-m/255.); t[...,1]=np.where(e,rank,t[...,1]); t[...,0]=np.maximum(t[...,0],m/255.); t[...,2]=t[...,2]*(1-k[...,0])+k[...,0]*np.clip(sh*(.46+.60*g),0,1)
+for k in range(2300): u_=1-k/2300; petal(r.random()*n,r.random()*n,r.uniform(24,38),r.random()*6.283,.06+.86*u_**.75,r.uniform(.62,1.08))
 cv2.imwrite(OUT+'/petal5.png',(pm_[...,::-1]*255).astype(np.uint8))
 # ---- 树 ----
 U=lambda cx,cy,w=512,h=512,m=5:((cx+m)/W,(cy+m)/Hh,(cx+w-m)/W,(cy+h-m)/Hh); PUF=[U(0,0),U(512,0),U(0,512)]; STR=[U(512,512,256,512,2),U(768,512,256,512,2)]
@@ -148,7 +148,7 @@ nn=normals(v,fa); ctr=v*[1,0,1];
 if np.mean(np.sum(nn*ctr,1))<0: fa=fa[:,::-1]; nn=-nn
 from scipy.interpolate import RegularGridInterpolator as RGI
 I_=RGI((xs,ys,xs),F,bounds_error=False,fill_value=2.); ao=np.zeros(len(v)); [ao.__iadd__(np.clip(I_(v+nn*s_)/s_,0,1)*w) for s_,w in((.12,.25),(.3,.35),(.7,.4))]; ao=np.clip(.28+.80*ao,0,1)*np.clip(.55+v[:,1]*.35,.45,1)
-us=np.unique(fa); mp=-np.ones(len(v),int); mp[us]=np.arange(len(us)); ML2['bigT']=dict(p=v[us],n=nn[us],u=np.zeros((len(us),2)),c=np.stack([ao[us],0*ao[us],0*ao[us]+.5,0*ao[us]],1),i=mp[fa]); print('树干',len(fa),'面',len(us),'点',v.min(0),v.max(0))
+us=np.unique(fa); mp=-np.ones(len(v),int); mp[us]=np.arange(len(us)); ML2['bigT']=dict(p=v[us],n=nn[us],u=np.zeros((len(us),2)),c=np.stack([ao[us],0*ao[us],0*ao[us]+.5,0*ao[us]+1],1),i=mp[fa]); print('树干',len(fa),'面',len(us),'点',v.min(0),v.max(0))
 tb=B(); bc=B(); BT=np.array([0,9.5,0])
 for k,P in enumerate(LB):                                # 大枝末梢、小枝
   bark(tb,P[8:],np.linspace(.27,.07,5),6,.8,.95,0,.15,seed=k)

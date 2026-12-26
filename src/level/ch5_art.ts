@@ -11,6 +11,7 @@ import { Mirror } from './ch5_mirror';
 
 /** 太阳：从左后方照过来，人的脸亮、花瓣边上透光 */
 const SUN5: [number, number, number] = [-21, 26, 10], SUN = new THREE.Vector3(...SUN5).normalize();
+const ONE = new THREE.Vector3(1, 1, 1);
 export class Ch5Art {
   static start(P: Ch5Play): Ch5Art | null {
     const q = new URLSearchParams(location.search), base = q.get('ch5art') ?? (window as any).__DEFAULT_MODELS?.ch5art; if (!base || base === '0' || q.has('gray')) return null;
@@ -43,13 +44,13 @@ export class Ch5Art {
     const so = q.sunOff, ex = r.toneMappingExposure; q.sunOff = SUN5.slice(); r.toneMappingExposure = 1.06; un.push(() => { (window as any).__qhd.sunOff = so; r.toneMappingExposure = ex; });
     L.sky.setRGB(.76, .78, .86); L.mistC.setRGB(.80, .77, .82); L.clear = [34, 300];
     for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = 1.15; b.strength = .22; un.push(() => { b.threshold = a; b.strength = c; }); }
-    for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: any }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; const k = ['uFx', 'sat', 'uContrast', 'uVig'].filter((n) => u[n]).map((n) => [n, u[n].value] as const), a = u.warmDark.value.clone(), b = u.gold.value.clone(); if (u.uFx) u.uFx.value = 1; u.sat.value = 1.0; u.uContrast.value = 1.06; u.uVig.value = .88; u.warmDark.value.set(.002, -.004, .010); u.gold.value.set(1.02, 1.005, .985); un.push(() => { for (const [n, v] of k) u[n].value = v; u.warmDark.value.copy(a); u.gold.value.copy(b); }); }
+    for (const ps of q.composer?.passes ?? []) { const u = (ps as { uniforms?: Record<string, { value: any }> }).uniforms; if (!u?.uVig || !u.warmDark) continue; const k = ['uFx', 'sat', 'uContrast', 'uVig'].filter((n) => u[n]).map((n) => [n, u[n].value] as const), a = u.warmDark.value.clone(), b = u.gold.value.clone(); if (u.uFx) u.uFx.value = 1; u.sat.value = 1.0; u.uContrast.value = 1.03; u.uVig.value = .88; u.warmDark.value.set(.002, -.004, .010); u.gold.value.set(1.02, 1.005, .985); un.push(() => { for (const [n, v] of k) u[n].value = v; u.warmDark.value.copy(a); u.gold.value.copy(b); }); }
     (window as any).__qhdMsaa = true; un.push(() => { (window as any).__qhdMsaa = false; });
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight; if (!(l as unknown as THREE.Light).isLight) return; const c0 = l.color.clone(), k0 = l.intensity; un.push(() => { l.color.copy(c0); l.intensity = k0; });
       if (h.isHemisphereLight) { const g0 = h.groundColor.clone(); h.color.setHex(0xe8ecfa); h.groundColor.setHex(0xb09a94); h.intensity = 1.15; un.push(() => h.groundColor.copy(g0)); }
       else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 1.9; l.color.setHex(0xffeccb); l.intensity = 2.9; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });
   }
-  private track: { k: KitMat; f: () => number }[] = []; private eyes: { b: Beast; e: THREE.Mesh; open: THREE.Object3D; shut: THREE.Object3D }[] = []; private furs: { b: Beast; o: THREE.InstancedMesh[]; ear: KitMat }[] = [];
+  private track: { k: KitMat; f: () => number }[] = []; private furs: { b: Beast; body: THREE.InstancedMesh; ear: THREE.InstancedMesh; hand: THREE.InstancedMesh; F: KitMat; E: KitMat; paws: THREE.Mesh[]; eye: THREE.Mesh }[] = [];
   /** 灰盒换成正式模型：灰盒零件变透明，正式模型挂在原来的位置上，跟着原来的动作走 */
   private dress() {
     const P = this.P, sh = P.sh, R = P.root, K = this.world!.kit!, H = this.own(new THREE.MeshBasicMaterial({ visible: false })); sh.art = true; sh.rate = .30;
@@ -71,15 +72,14 @@ export class Ch5Art {
       sh.roots.forEach((g, k) => { off(g); put('rb' + k, g); }); const pg = this.own(petalGeo(.17)); sh.lakeP.geometry = pg; }
     // 小鼓、巨树下的音管、刻字石、花铃、小苗、树枝桥
     { const Q = any(P.isle); put('kdrum', P.isle.drum); hide(Q.skin); const k = put('kskin', Q.skin); if (k) k.scale.set(1, 1, 1); }
-    { const Q = any(P.tree); (Q.pm as THREE.MeshStandardMaterial[]).forEach((m, i) => { const g = Q.pipes[i] as THREE.Group, k = lit(BAM, m, .6); off(g); put(i ? 'bpipeR' : 'bpipeL', g, k); }); { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === Q.stoneM) o = c as THREE.Mesh; }); if (o) { const k = lit([1, .74, .28], Q.stoneM, 2.4); hide(o); put('nstone', o, k); } } off(Q.chime); { const k = K.mat(); k.glow.set(1, .5, .68, .30); put('hchime', Q.chime, k); } { const t = Q.sprout.getObjectByName('third') as THREE.Mesh; off(Q.sprout); put('spot', Q.sprout); const l = put('sleaf', t); if (l) { l.scale.set(1 / 1.2, 1 / .35, 1 / .7); } } }
+    { const Q = any(P.tree); (Q.pm as THREE.MeshStandardMaterial[]).forEach((m, i) => { const g = Q.pipes[i] as THREE.Group, k = lit(BAM, m, .6); off(g); put(i ? 'bpipeR' : 'bpipeL', g, k); }); { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === Q.stoneM) o = c as THREE.Mesh; }); if (o) { const k = lit([1, .74, .28], Q.stoneM, 2.4); hide(o); put('nstone', o, k); } } off(Q.chime); { const k = K.mat(); k.glow.set(1, .5, .68, .30); put('hchime', Q.chime, k)?.scale.setScalar(1.5); } { const t = Q.sprout.getObjectByName('third') as THREE.Mesh; off(Q.sprout); put('spot', Q.sprout); const l = put('sleaf', t); if (l) { l.scale.set(1 / 1.2, 1 / .35, 1 / .7); } } }
     off(sh.exitG); put('exitbr', sh.exitG);
     // 鼓肚兽：一层层的绒毛；睡着时眼睛是两道弯弯的线；耳朵越听越红
-    for (const b of P.beasts) { const B = any(b), body = B.body as THREE.Group, big = b.size > 1.2, F = K.mat({ fur: 1 }), E = K.mat({ fur: 1 }); E.glow.set(.62, .10, .05, 0); if (big) for (const k of [F, E]) k.mul.setRGB(.80, .72, .70); off(body); const o: THREE.InstancedMesh[] = [], add = (n: string, k: KitMat, to: THREE.Object3D) => { const m = K.fur(n, k); if (m) { to.add(m); o.push(m); } return m; };
-      add('bbody', F, body); put('bface', body, undefined, false); add('bear', E, B.earG); (B.paws as THREE.Mesh[]).forEach((q, i) => { const m = add('bpaw', F, q); if (m) m.rotation.set(-.25, i ? .45 : -.45, 0); });
-      (B.eyes as THREE.Mesh[]).forEach((e) => { const p = e.position, a = put('beye', body, undefined, false)!, s = put('bshut', body, undefined, false)!; a.position.set(Math.sign(p.x) * .165, .752, .385); s.position.copy(a.position); s.position.z += .034; this.eyes.push({ b, e, open: a, shut: s }); }); this.furs.push({ b, o, ear: E }); }
+    for (const b of P.beasts) { const B = any(b), body = B.body as THREE.Group, big = b.size > 1.2, F = K.mat({ fur: 1 }), E = K.mat({ fur: 1 }), H2 = K.mat({ fur: 2 }); E.glow.set(.62, .10, .05, 0); if (big) for (const k of [F, E, H2]) k.mul.setRGB(.80, .72, .70); off(body);
+      const m = K.fur('bbody', F)!, e = K.fur('bear', E)!, h = K.fur('bpaw', H2, 9, true)!; body.add(m, h); B.earG.add(e); this.furs.push({ b, body: m, ear: e, hand: h, F, E, paws: B.paws, eye: B.eyes[0] }); }
     this.blobs();
   }
-  private mir: Mirror | null = null; private glass: KitMat | null = null; private foot: THREE.InstancedMesh | null = null;
+  private m4 = new THREE.Matrix4(); private q4 = new THREE.Quaternion(); private e4 = new THREE.Euler(); private mir: Mirror | null = null; private glass: KitMat | null = null; private foot: THREE.InstancedMesh | null = null;
   /** 每个人、小兽和足球脚下一小团影子：站在树荫里也看得出踩在地上 */
   private blobs() {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(24,14,18,.80)'); g.addColorStop(.35, 'rgba(24,14,18,.55)'); g.addColorStop(.7, 'rgba(26,16,20,.16)'); g.addColorStop(1, 'rgba(28,18,22,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
@@ -92,8 +92,12 @@ export class Ch5Art {
   update(dt: number, _t: number) {
     const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05));
     w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, -.28);
-    for (const x of this.track) x.k.glow.w = x.f(); for (const x of this.eyes) { const shut = x.e.scale.y < .5; x.open.visible = !shut; x.shut.visible = shut; }
-    const c = (q.camera as THREE.Camera).position; for (const x of this.furs) { const d = Math.hypot(c.x - P.O.x - x.b.at[0], c.z - x.b.at[1]) / x.b.size; for (const o of x.o) o.count = w.lite ? 3 : d < 7 ? 9 : d < 13 ? 6 : d < 24 ? 3 : 1; x.ear.glow.w = x.b.mode === 'sleep' ? Math.min(1, x.b.ear) : 0; }
+    for (const x of this.track) x.k.glow.w = x.f(); const c = (q.camera as THREE.Camera).position, M = this.m4, Q = this.q4, E = this.e4;
+    for (const x of this.furs) {
+      const d = Math.hypot(c.x - P.O.x - x.b.at[0], c.z - x.b.at[1]) / x.b.size, n = w.lite ? 3 : d < 7 ? 9 : d < 13 ? 6 : d < 24 ? 3 : 1; x.body.count = x.ear.count = n; x.hand.count = n * 2; x.ear.castShadow = x.hand.castShadow = d < 12;
+      x.E.glow.w = x.b.mode === 'sleep' ? Math.min(1, x.b.ear) : 0; x.F.glow.w = x.eye.scale.y < .5 ? 1 : 0;
+      x.paws.forEach((p, i) => { M.compose(p.position, Q.setFromEuler(E.set(-.25, i ? .45 : -.45, 0)), ONE); for (let k = 0; k < n; k++) x.hand.setMatrixAt(k * 2 + i, M); }); x.hand.instanceMatrix.needsUpdate = true;
+    }
     this.tickBlobs();
   }
   dispose() { this.dead = true; if (this.veil) { clearTimeout(this.veilT); this.veil.remove(); this.veil = null; } for (const f of this.un.reverse()) f(); this.un = []; this.mir?.dispose(); this.mir = null; if (this.world?.ready) this.world.dispose(); this.world = null; for (const r of this.res) r.dispose(); this.res = []; }

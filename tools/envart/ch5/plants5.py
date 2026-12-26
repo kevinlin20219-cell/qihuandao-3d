@@ -19,7 +19,7 @@ for x,y,a in tw: poly([(ox+256-1.6,oy+226),(ox+256+1.6,oy+226),(x+1.2,y),(x-1.2,
 for pas in range(3):
   for x,y,a in tw:
     for k in range((6,6,4)[pas]):
-      b=np.pi/2+(np.cos(a)*-.75)+r.normal(0,.62); c=[hexc('#4f7a2c'),hexc('#6f9c38'),hexc('#9cc254')][pas]*r.uniform(.88,1.12); blade_(x+r.normal(0,9),y+r.normal(0,7),b,r.uniform(70,118),r.uniform(6.5,9.5),c,ox,oy)
+      b=np.pi/2+(np.cos(a)*-.75)+r.normal(0,.62); c=[hexc('#3f6b2c'),hexc('#557f35'),hexc('#7a9f4a')][pas]*r.uniform(.88,1.12); blade_(x+r.normal(0,9),y+r.normal(0,7),b,r.uniform(70,118),r.uniform(6.5,9.5),c,ox,oy)
 # —— 杜鹃：小叶子垫底，上面一团团五瓣花
 r=np.random.default_rng(9); ox,oy=3*CLP,CLP; clear(ox,oy)
 def ell(x,y,rx,ry,a,col,n=12): t=np.arange(n)*6.2832/n; c,s=np.cos(a),np.sin(a); u,v=rx*np.cos(t),ry*np.sin(t); poly(np.stack([x+u*c-v*s,y+u*s+v*c],1),col)

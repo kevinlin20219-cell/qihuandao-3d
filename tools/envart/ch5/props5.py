@@ -216,8 +216,6 @@ def yotsu(x0,z0,x1,z1,hh=.72):
   for i in range(m+1): [ringrope(k,P(i/m,y),.050,.007,(0,1,0),'#3f3328',2,8) for y in(.22,.68)]
   return k
 for z,(x0,z0,x1,z1) in(('glade',(-23.3,-6.4,-23.3,6.4)),('glade',(23.3,-6.4,23.3,6.4)),('glade',(-8.5,-22.9,-8.5,-13)),('glade',(8.5,-22.9,8.5,-9.2)),('tree',(-13.4,-84,-13.4,-68)),('tree',(13.4,-81.6,13.4,-68.4))): k=yotsu(x0,z0,x1,z1); place(z,k,(0,0))
-for z,x0,z0,yy in(('mist',0,33.2,0),('glade',0,7.2,0),('glade',0,-8.6,0)):
-  k=K(200+int(z0)); [rock(k,(-.55+w*.56+(w%2)*.05,-.045,.12*(w%2)),(.27,.085,.22),'#a8a296',12,w+int(z0)*3+90,flat=.70) for w in range(3)]; place(z,k,(x0,z0))
 for k_,v in ST.items(): ML['st_'+k_]=v.out()
 # ==================== 鼓肚兽：距离场捏出来 ====================
 from skimage import measure; import fast_simplification as fs
@@ -242,4 +240,14 @@ k=K(141); a=np.linspace(-.05,pi+.05,11); k.tube(np.stack([np.cos(a)*.066,-np.sin
 zs=lambda x,y:(lambda z:float(z[np.argmin(np.abs(body(np.stack([0*z+x,0*z+y,z],1))))]))(np.linspace(.15,.62,470))   # 脸的表面在哪
 print('眼睛表面 z',round(zs(.165,.752),3),'鼻子',round(zs(0,.675),3))
 k=K(142); z0=zs(0,.675); k.ball((0,.675,z0+.012),(.050,.036,.030),CHINA,'#3a2522',12); a=np.linspace(pi*1.05,pi*1.95,9); [k.tube(np.array([[x,y,zs(x,y)+.020] for x,y in zip(s_*.042+np.cos(a)*.042,.632+np.sin(a)*.024)]),.0075,PLAIN,'#5a3a30',5) for s_ in(-1,1)]; [k.ball((s_*.25+j*.060,.055,.478-.03*abs(j)),(.030,.034,.026),PLAIN,'#d3a08a',8) for s_ in(-1,1) for j in(-1,0,1)]; ML['bface']=k.out(); ML['bface']['c'][:,3]=1
+# 脸、眼睛并进身体一起画：第三个通道 0.01 = 脸，0.03 = 睁着的眼，0.06 = 闭着的眼（着色器按睡没睡收起一种）
+def merge(L):
+  off=0; R={q:[] for q in 'pnucmi'}
+  for m,at,v in L:
+    for q in 'pnucm': R[q].append(m[q].copy())
+    R['p'][-1]=R['p'][-1]+np.asarray(at,float)
+    if v is not None: R['m'][-1][:,2]=v
+    R['i'].append(m['i']+off); off+=len(m['p'])
+  return {q:np.concatenate(R[q]) for q in R}
+ez=zs(.165,.752); print('body merged'); ML['bbody']=merge([(ML['bbody'],(0,0,0),None),(ML.pop('bface'),(0,0,0),.01)]+[(ML['beye'],(s_*.165,.752,ez-.002),.03) for s_ in(-1,1)]+[(ML['bshut'],(s_*.165,.752,ez+.032),.06) for s_ in(-1,1)]); ML.pop('beye'); ML.pop('bshut')
 save(OUT+'/props5.bin',ML)

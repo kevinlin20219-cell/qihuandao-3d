@@ -59,6 +59,8 @@ scatter('grass',11500,(base*(1-.45*glen)+near*(~inw)*.8)*(1-.8*wp),.55,1.05,.19,
 scatter('grassT',300,ss(.55,.1,np.abs(pdm-.12))*inw*dry,.32,.6,.5,kscale=.8)                     # 小路边上一撮撮草
 fm=(near>.35)&(slope<.7)
 for t_,m_ in(('flW',260),('flY',90),('flB',190),('flP',120)): scatter(t_,m_,E.patches(16,1.7,fm|(walkg>.6))*np.maximum(near*(~inw),walkg*edge)*dry,.75,1.25,.26,kscale=.8)
+lawn=(walkg>.7)*(dw<.01)*ss(.62,.80,E.patches(9,2.2,(walkg>.7)))
+for t_,m_ in(('flW',150),('flB',90),('flY',60)): scatter(t_,m_,lawn*1.,.55,.85,.30,kscale=.8)
 scatter('pebb',150,ss(.5,.0,np.abs(pdm))*inw*dry,.45,1.0,.8,kscale=.7); scatter('reed',70,((sd<.1)&(sd>-.7)&(dw>1.5)&(np.abs(XX)>11)).astype(np.float32),.7,1.05,.7,dy=.05); scatter('lily',34,((sd<-1.2)&(sd>-4.5)&(dw>2.2)&(np.abs(XX)>13)).astype(np.float32),.9,1.4,1.2)
 for q in P['lily']: q[1]=-.27
 for q in P.get('reed',[]): q[1]=max(q[1],-.42)
