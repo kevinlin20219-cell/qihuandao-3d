@@ -56,7 +56,7 @@ def bake_ao(p,n,I,ground,lo=.56):
   c=np.zeros((len(p),4)); c[:,0]=np.clip(ao,.08,1); c[:,3]=.2; return dict(p=p,n=n,u=np.zeros((len(p),2)),c=c,i=I)
 def rock(key,seed,nd=15,splits=2,soft=False,tris=1500,far_tris=190,dp=.052):   # soft：路边的小石头，更圆、不劈开
   V=E[key+'_p'].astype(float); r=np.random.default_rng(seed); g=np.arange(nd)+.5; y=np.maximum(-.02,np.linspace(-.12,.80 if not soft else .72,nd)+r.normal(0,.06,nd)); a=np.arange(nd)*2.39996+r.normal(0,.22,nd); q=np.sqrt(np.maximum(0,1-y*y)); D=np.r_[np.stack([np.cos(a)*q,y,np.sin(a)*q],1),nz(np.array([[r.normal(0,.16),1,r.normal(0,.16)],[0,-1.,0]]))]
-  H=env(V,D,1)*np.r_[r.uniform(.93,1.02,nd),.90 if soft else .96,1.]; H[-1]+=.30 if soft else .55; bm=poly(D,H,V.mean(0)); ext=np.ptp(V,axis=0); S_=ext.mean(); core=poly(D,H-dp*S_,V.mean(0))
+  H=env(V,D,1)*np.r_[r.uniform(.93,1.02,nd),.90 if soft else .96,1.]; H[-1]+=.60 if soft else .85; bm=poly(D,H,V.mean(0)); ext=np.ptp(V,axis=0); S_=ext.mean(); core=poly(D,H-dp*S_,V.mean(0))
   parts=[bm]
   for s_ in range(splits):   # 裂缝：斜着劈开，两半之间留一道窄沟，沟底是里面那块整石头
     i=int(np.argmax([b.calc_volume() for b in parts])); b=parts.pop(i); v=np.array([x.co[:] for x in b.verts]); c=v.mean(0)+r.normal(0,.10,3)*ext; n=nz(np.array([r.normal(0,1),r.normal(0,.35) if s_==0 else r.normal(1.2,.4),r.normal(0,1)])); two=cut(b,c.tolist(),n.tolist(),-.021*S_)

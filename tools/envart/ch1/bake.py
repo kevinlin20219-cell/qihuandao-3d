@@ -388,7 +388,7 @@ for t_,keep in(('foxg',(1.,.12,.10,.55)),('lupin',(.12,1.,.15,1.)),('goldr',(.10
 # 垂藤：崖沿只留一小半，成簇；桥上和桥头不长东西
 for t_,kp in(('ivy',.55),('vfl',.60)): P[t_]=[q for i,q in enumerate(P[t_]) if q[2]>-30 or .5+.5*np.sin(q[0]*.55+q[2]*.2)>1-kp]
 for t_ in P: 
-  if t_ not in('big0','big1','big2','big3','big4','rock0','rock1','rock3','slab') and len(P[t_]): P[t_]=[q for q in P[t_] if np.hypot(abs(q[0])-4.2,q[2]+81.5)>1.05 and not(abs(q[0])<1.9 and (-74.2<q[2]<-73. or -51.5<q[2]<-48.9 or -73.<q[2]<-51.5 and q[1]>-1.2))]
+  if t_ not in('big0','big1','big2','big3','big4','rock0','rock1','rock3','slab') and len(P[t_]): P[t_]=[q for q in P[t_] if np.hypot(abs(q[0])-4.2,q[2]+81.5)>1.48 and np.hypot(abs(q[0])-1.6,q[2]-18.2)>1.42 and not(abs(q[0])<1.9 and (-74.2<q[2]<-73. or -51.5<q[2]<-48.9 or -73.<q[2]<-51.5 and q[1]>-1.2))]
 # 石头换过外形：长在石头肚子里的草木清掉（不然叶尖从石面上戳出来、浮在半空）
 from scipy.spatial import Delaunay as _Dl
 SKIP=('big0','big1','big2','big3','big4','rock0','rock1','rock3','slab','ivy','vfl','ivyW','ivyE','arch','elder','broad','oak','oakF','pine','pineF','maple','mapleF','willow','fung','tstone','paver0','paver1','paver2')

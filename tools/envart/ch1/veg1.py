@@ -122,6 +122,7 @@ def rockivy(m,scale,yaw,arc,n,seed,ytop):
   c,s1=np.cos(yaw),np.sin(yaw); W=1/scale; ym=m['p'][:,1].max(); cl=np.sort(r.uniform(arc[0],arc[1],max(3,n//4)))
   for k in range(n):
     ph=np.clip(cl[k%len(cl)]+r.normal(0,.13),*arc); w_=np.array([np.cos(ph),0,np.sin(ph)]); d=np.array([w_[0]*c-w_[2]*s1,0,w_[0]*s1+w_[2]*c]); tg=np.cross([0,1,0],d); y0=ym*r.uniform(*ytop); L=(r.uniform(.6,1.1) if r.random()<.5 else r.uniform(1.4,2.7))*W; w=r.uniform(.30,.60)*W
+    while hit(d,y0)<=0 and y0>ym*.55: y0-=.03*ym   # 石头顶不圆：从顶上往下找到石面再挂
     if hit(d,y0)<=0: continue
     P=[];U=[];Cc=[]; rr=0; u0,v0,u1,v1=VINE; h0=u0+(u1-u0)*r.choice([0,.5]); h1=h0+(u1-u0)*.5; v00=v0+(v1-v0)*r.uniform(0,.25); nseg=5
     for j in range(nseg+1):
@@ -135,7 +136,20 @@ def arch(seed):
   Q=np.vstack([2*K[0]-K[1],K,2*K[-1]-K[-2]])
   for i in range(1,len(Q)-2):
     for t in np.linspace(0,1,3,endpoint=False): q.append(.5*((2*Q[i])+(-Q[i-1]+Q[i+1])*t+(2*Q[i-1]-5*Q[i]+4*Q[i+1]-Q[i+2])*t*t+(-Q[i-1]+3*Q[i]-3*Q[i+1]+Q[i+2])*t**3))
-  q.append(Q[-2]); q=np.array(q); n=len(q); t=np.linspace(0,1,n); trunk(b,q,.27+.20*np.abs(t-.5)*2+.03*np.sin(t*23),11,rep=2,ao=np.full(n,.72))
+  q.append(Q[-2]); q=np.array(q); n=len(q); t=np.linspace(0,1,n); fl_=np.zeros(n)
+  from scipy.spatial import Delaunay,cKDTree; r_=np.random.default_rng(404)
+  for m_,sc,yw_,of,step in((R0,3.3,2.2,(-5.75,-.3,1.2),-1),(R4,1.72,1.1,(4.85,-.22,1.4),1)):
+    c_,s_=np.cos(yw_),np.sin(yw_); V=m_['p']; Vw=np.stack([V[:,0]*c_+V[:,2]*s_,V[:,1],-V[:,0]*s_+V[:,2]*c_],1)*sc+np.array(of); F=np.asarray(m_['i']); A=Vw[F]; ar=np.linalg.norm(np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]),axis=1); k_=r_.choice(len(F),24000,p=ar/ar.sum()); uu,vv=r_.random(24000),r_.random(24000); fl=uu+vv>1; uu[fl],vv[fl]=1-uu[fl],1-vv[fl]; S=A[k_,0]+(A[k_,1]-A[k_,0])*uu[:,None]+(A[k_,2]-A[k_,0])*vv[:,None]; fn=nz(np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]))[k_]; fn*=np.sign((fn*(S-Vw.mean(0))).sum(1))[:,None]; T_=cKDTree(S); D_=Delaunay(Vw)
+    rg=range(n//2,-1,-1) if step<0 else range(n//2,n); ic=next((i for i in rg if D_.find_simplex(q[i])>=0),None)
+    if ic is None: continue
+    a_,b_=q[ic-step],q[ic]
+    for _ in range(14): md=(a_+b_)/2; a_,b_=(a_,md) if D_.find_simplex(md)>=0 else (md,b_)
+    fl_+=.42*np.exp(-(np.linalg.norm(q-b_,axis=1)/.55)**2); ax=nz(b_-q[ic-2*step]); e1=nz(np.cross(ax,[.2,1.,.1])); e2=np.cross(ax,e1)
+    for k in range(7):
+      a=k*.898+r_.normal(0,.16); rd=e1*np.cos(a)+e2*np.sin(a); L_=r_.uniform(.75,1.5)*(1.15 if sc>2 else .7); bend=r_.uniform(-.5,.5); P_=[b_-ax*.42+rd*.20]
+      for s1 in(.14,.32,.55,.78,1.): g_=b_+rd*(.30+L_*s1)+np.cross(ax,rd)*bend*L_*s1*s1*.6-np.array([0,.55*L_*s1,0]); j_=T_.query(g_,k=8)[1]; P_.append(S[j_].mean(0)+nz(fn[j_].mean(0))*.045*(1.2-s1))
+      trunk(b,np.array(P_),np.array([.17,.15,.115,.080,.050,.018])*(1. if sc>2 else .8),6,rep=1,ao=np.full(6,.66))
+  trunk(b,q,(.27+.20*np.abs(t-.5)*2+.03*np.sin(t*23))*(1+fl_),11,rep=2,ao=np.full(n,.72))
   q2=q+np.stack([np.zeros(n),np.sin(t*15)*.36,np.cos(t*15)*.36],1); trunk(b,q2[1:-1],np.interp(t[1:-1],[0,.5,1],[.13,.08,.12]),6,rep=1,ao=np.full(n-2,.62))
   for x0,a1 in((-2.6,(-.9,5.6)),(1.9,(.6,5.9))):  # 往上翘的两根小枝，带叶
     s0=q[np.argmin(np.abs(q[:,0]-x0))]; e=s0+np.array([a1[0]*.9,1.0,.3]); trunk(b,[s0,(s0+e)/2+[0,.12,0],e],[.09,.06,.03],5,rep=1,ao=[.6,.55,.5]); crown(b,[(e+[0,.1,0],.75),(e+[.5*np.sign(a1[0]),-.25,.1],.55)],16,OA,.95,e,1.3,e[1]-.8,e[1]+.9,r,wind=.4,up=.5)
@@ -277,9 +291,9 @@ def flowervine(seed):
     o=np.array([x+r.normal(0,.04),r.uniform(-.1,.08),r.uniform(0,.06)]); L*=r.uniform(.85,1.15); k1,k2=r.uniform(-.10,.10,2); fl=r.random()<.5; f=r.uniform(.6,1.); cx=lambda t:o+np.array([k1*np.sin(t*2.6),-L*t,.05+k2*np.sin(t*2.2)]); P=[];U=[];Cc=[]
     for t in(0,.33,.66,1): c=cx(t); q=(u1,u0) if fl else (u0,u1); w_=w*(1. if t<.9 else .62); P+=[c-[w_/2,0,0],c+[w_/2,0,0]]; U+=[(q[0],v0+(v1-v0)*(1-f+t*f)),(q[1],v0+(v1-v0)*(1-f+t*f))]; Cc+=[[.55+.2*t,.10+.8*t,.5*r.random(),1]]*2
     b.add(P,[0,.8,.6],U,Cc,sum([[[2*k,2*k+2,2*k+1],[2*k+1,2*k+2,2*k+3]] for k in range(3)],[]))
-    n=int(3+L*2.2); ts=np.sort(r.uniform(.05,.93,n)); rnd=r.random()
+    n=int(3+L*2.2); ts=np.sort(r.uniform(.05,.74,n)); rnd=r.random()
     for t in ts:
-      uv=[(f0,g0_,f1,g1),(f0,g0_,f1,gm),(f0,gm+.004,f1,g1),(f1,g0_,f0,g1),(f1,g0_,f0,gm)][r.integers(5)]; h=.27*r.uniform(.55,1.25)*(1.1-.35*t); asp=.67 if abs(uv[3]-uv[1])>.06 else 1.33; hh=h if asp<1 else h*.62; c=cx(t)+[r.uniform(-.30,.30)*w,0,.035]
+      uv=[(f0,g0_,f1,g1),(f0,g0_,f1,gm),(f0,gm+.004,f1,g1),(f1,g0_,f0,g1),(f1,g0_,f0,gm)][r.integers(5)]; h=.22*r.uniform(.6,1.2)*(1.1-.35*t); asp=.67 if abs(uv[3]-uv[1])>.06 else 1.33; hh=h if asp<1 else h*.62; c=cx(t)+[r.uniform(-.13,.13)*w,0,.03]
       card(b,c,nz(np.array([r.normal(0,.45),.25,1.])),nz(np.array([r.normal(0,.25),1,.01])),hh*asp,hh,uv,nz(np.array([0,.6,1.])),[r.uniform(.78,1.),.10+.7*t,.5*rnd,.7],-.02)
   for k in range(7): card(b,[r.uniform(-.7,.7),r.uniform(-.25,.12),r.uniform(-.04,.08)],nz(np.array([r.normal(0,.3),.6,1.])),[0,1,.01],r.uniform(.35,.55),.45,BU[0],nz(np.array([0,.6,1.])),[.8,.08,r.random(),1],.05)
   return b.out()
@@ -369,7 +383,7 @@ def willow1(seed):
   return b.out()
 def pine1(seed,far=False):
   """松树：枝层更密、长短不齐、每枝下垂不同，树尖收细；不再像一把把撑开的纸伞"""
-  r=np.random.default_rng(seed); b=B(); H=9.8; pts=[[0,-.4,0],[0,1.2,0],[0,H*.55,0],[0,H*.95,0]] if not far else [[0,-.4,0],[0,H*.6,0]]; tube(b,pts,[.34,.25,.14,.03] if not far else [.3,.12],6 if not far else 3,BARK,ao=[.7,.5,.4,.4] if not far else [.5,.3],flare=.35 if not far else 0); W=13 if not far else 7; u0,v0,u1,v1=PN; vm=(v0+v1)/2
+  r=np.random.default_rng(seed); b=B(); H=9.8; pts=[[0,-.4,0],[0,1.2,0],[0,H*.55,0],[0,H*.95,0]] if not far else [[0,-.4,0],[0,H*.97,0]]; tube(b,pts,[.34,.25,.14,.03] if not far else [.3,.05],6 if not far else 3,BARK,ao=[.7,.5,.4,.4] if not far else [.5,.3],flare=.35 if not far else 0); W=13 if not far else 11; u0,v0,u1,v1=PN; vm=(v0+v1)/2
   for w in range(W):
     t=w/(W-1); y=1.5+(H-1.5)*(t**.94); L=2.55*(1-t)**.86+.36; m=max(4,int(round((8 if not far else 6)*(1-t*.45)))); a0=w*2.4+r.random()*.8
     for k in range(m):
