@@ -39,3 +39,11 @@ export function waterStain(mat: THREE.MeshStandardMaterial, y0: number, h: numbe
   mat.customProgramCacheKey = () => 'ch2_stain';
   mat.needsUpdate = true;
 }
+
+/** 贴图太像照片的旧模型（闸门的石墩、木框）：把细碎的高频压掉一部分，和手绘的木屋、石龟放在一起不打架 */
+export function paintOver(mat: THREE.Material, k: number, tint: [number, number, number] = [1, 1, 1]) {
+  const f0 = mat.onBeforeCompile, k0 = mat.customProgramCacheKey.bind(mat); mat.onBeforeCompile = (sh, r) => { f0.call(mat, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+#ifdef USE_MAP
+  { vec3 lo = texture2D(map, vMapUv, 4.5).rgb, md = texture2D(map, vMapUv, 2.5).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * mix(md, lo, .45), ${k.toFixed(2)}) * vec3(${tint.map((v) => v.toFixed(3)).join(', ')}); }
+#endif`); }; mat.customProgramCacheKey = () => k0() + 'paint' + k + tint.join(); mat.needsUpdate = true;
+}

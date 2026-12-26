@@ -12,7 +12,7 @@ async def load(pg,url):
   t=time.time(); errs=[]; pg.on("pageerror",lambda e: errs.append(str(e)[:300])); pg.on("console",lambda m: errs.append(m.text[:300]) if m.type=="error" else None)
   await pg.goto(url); await pg.evaluate("localStorage.clear()")
   if SAVE: await pg.evaluate("s=>localStorage.setItem('qhd3d_save_v2',s)",SAVE)
-  await pg.add_init_script("window.__qhdManual=true; window.__qhdFixedDt=1/30; window.__qhdMsaaOff=true;"); await pg.reload(); await pg.wait_for_selector("#start:not([disabled])",state="attached"); await pg.evaluate("document.getElementById('startCh2').click()")
+  await pg.add_init_script("window.__qhdManual=true; window.__qhdFixedDt=1/30; window.__qhdMsaaOff=true;"+("Object.defineProperty(window,'__qhdKtx',{get(){},set(){}});" if os.environ.get("NOKTX") else "")); await pg.reload(); await pg.wait_for_selector("#start:not([disabled])",state="attached"); await pg.evaluate("document.getElementById('startCh2').click()")
   for _ in range(120):
     if await pg.evaluate("!!(window.__qhd&&__qhd.ch2art&&__qhd.game.ch2Play)"): break
     await asyncio.sleep(0.5)
