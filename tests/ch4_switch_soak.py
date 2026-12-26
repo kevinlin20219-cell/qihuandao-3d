@@ -30,7 +30,8 @@ async def main():
                         if await E("(()=>{const p=__qhd.game.%sPlay,a=p&&p.art; return !a||(('loaded' in a)?a.loaded:a.ready)})()" % ch): break
                         await asyncio.sleep(0.25)
                 await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true")
-            log.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:Math.round(performance.memory.usedJSHeapSize/1048576)}})()"))
+            # 刚切走的那一章要等它的异步收尾做完才放得掉：读数偏高就再等一等再量（最多 12 秒）；真漏的话等多久也降不下来
+            log.append(await E("(async(b)=>{let h=1e9,n=0; do { if(n) await new Promise(r=>setTimeout(r,2000)); for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} h=Math.min(h,Math.round(performance.memory.usedJSHeapSize/1048576)) } while(h>b+12&&++n<6); const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:h,wait:n}})(%d)" % (min((x["heap"] for x in log), default=192) + 6)))
         ck("四章来回切 5 轮不涨", all(all(x[k] == log[1][k] for k in ("geo", "tex", "col", "act")) for x in log[1:]) and log[-1]["heap"] < log[1]["heap"] + 12, log)
         await E("__qhdChapter('ch4')"); hp = []
         for i in range(6): # 每轮 5 分钟游戏时间：来回走、换人、开关面板

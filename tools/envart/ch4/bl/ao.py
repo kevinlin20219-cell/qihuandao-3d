@@ -44,5 +44,6 @@ def apply(ML,k=.80):
     if n in('dome4','hall4') or n not in ML or n+'|'+key(ML[n]) not in C: continue
     a=C[n+'|'+key(ML[n])].astype(np.float32)/255; a=np.where(a<.07,.38,a); a=np.clip(a*1.75,0,1)**1.1; c=np.array(ML[n]['c'],float); m=np.asarray(ML[n]['c'])[:,3]<.5
     if n in('deck4','bridge4'): m=m&(np.asarray(ML[n]['n'])[:,1]<.7)    # 木板面本身不压暗，只压侧面、梁、柱
+    if n=='floor4': m=m&~((np.asarray(ML[n]['p'])[:,0]>14.1)&(np.asarray(ML[n]['n'])[:,1]>.7))   # 种子库的木板面也一样：板子挨着板子，板边会被算成挡死
     if n=='walls4': u=np.asarray(ML[n]['u']); m=(u[:,0]>.875)&(u[:,1]>.5)&(u[:,1]<.75)   # 围墙只管砖和石头，细铁条不管
     c[m,0]=c[m,0]*(1-k+k*a[m]); ML[n]['c']=c

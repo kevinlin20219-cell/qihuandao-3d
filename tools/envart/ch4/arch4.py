@@ -109,7 +109,8 @@ def hall():
     for z in np.arange(26,36.1,2): bar(b,(x,2.7,z),(x,3,z),.2)
   N=12; Z=np.linspace(26,36.1,6)
   for i,z in enumerate(Z):
-    for j in range(N): bar(b,cr(j/N,z),cr((j+1)/N,z),.13 if i in(0,5) else .10,.2 if i in(0,5) else .15,up=cr((j+.5)/N,z)-V(0,ys,z),caps=False)
+    n9=N*3 if i in(0,5) else N*2
+    for j in range(n9): bar(b,cr(j/n9,z),cr((j+1)/n9,z),.13 if i in(0,5) else .10,.2 if i in(0,5) else .15,up=cr((j+.5)/n9,z)-V(0,ys,z),caps=False)
   for j in range(1,N): bar(b,cr(j/N,26),cr(j/N,36.1),.06 if j!=N//2 else .16,.08 if j!=N//2 else .2,up=cr(j/N,0)-V(0,ys,0))
   for i in range(5):
     for j in range(N): 
@@ -128,7 +129,7 @@ def hall():
   # 正门：砖墩、石柱、圆拱门头、一块刻着小苗的铜牌
   for s_ in(-1,1):
     boxc(b,(s_*3.45,.42,36.14),(3.3,.96,.34),BRK); boxc(b,(s_*3.45,.93,36.14),(3.4,.1,.46),STN); 
-    for x in(2.75,3.95): bar(b,(s_*x,.95,36.1),(s_*x,4.6 if x<3 else 4.2,36.1),.09)
+    for x in(2.75,3.95): bar(b,(s_*x,.95,36.1),(s_*x,3.0,36.1),.09)
     bar(b,(s_*1.75,2.95,36.1),(s_*5.1,2.95,36.1),.12)
     for x0,x1 in((1.75,2.75),(2.75,3.95),(3.95,5.05)): pane(g,[V(s_*x0,.98,36.1),V(s_*x1,.98,36.1),V(s_*x1,2.95,36.1),V(s_*x0,2.95,36.1)],r,V(0,0,1),.05)
     boxc(b,(s_*1.86,1.5,36.18),(.42,3.3,.5),STN,m=.55); boxc(b,(s_*1.86,3.22,36.2),(.58,.2,.66),STN); boxc(b,(s_*1.86,.14,36.2),(.58,.4,.66),STN); boxc(b,(s_*5.18,1.7,36.14),(.5,3.6,.5),BRK); boxc(b,(s_*5.18,3.56,36.14),(.64,.16,.64),STN); fin4(b,(s_*5.18,3.62,36.14),1.)
@@ -193,7 +194,7 @@ def planks(b,r,x0,x1,z0,z1,alongx,y=3.,w=.29,rows=1):
   for i in range(n):
     q=a0+(i+.5)*w; cut=[c0]+[c0+(j+[.28,-.30,.02,-.12,.36][(i*2+j)%5]*r.uniform(.7,1.1))*Lr for j in range(1,rows)]+[c1]   # 板缝错开
     for j in range(rows):
-      s0=cut[j]+(.0025 if j else -r.uniform(0,.10)); s1=cut[j+1]-(.0025 if j<rows-1 else -r.uniform(0,.10)); h=y-.035; t=0.; P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w-.012,.07,k=int(r.integers(4)),ao=r.uniform(.90,1.04))
+      s0=cut[j]+(.0025 if j else -r.uniform(0,.10)); s1=cut[j+1]-(.0025 if j<rows-1 else -r.uniform(0,.10)); h=y-.035; t=0.; P=((s0,h-t,q),(s1,h+t,q)) if alongx else ((q,h-t,s0),(q,h+t,s1)); beam(b,*P,w+.001,.07,k=int(r.integers(4)),ao=r.uniform(.90,1.04))
   m_=(a0+a1)/2; P=((c0,y-.038,m_),(c1,y-.038,m_)) if alongx else ((m_,y-.038,c0),(m_,y-.038,c1)); beam(b,*P,a1-a0,.07,k=1,ao=.58)   # 板缝底下垫一层暗木色：缝是一条柔的细线，不断成黑点
 def rail(b,r,x0,z0,x1,z1,y=3.):
   L=np.hypot(x1-x0,z1-z0); n=max(1,int(round(L/1.9))); P=[V(x0+(x1-x0)*i/n,y,z0+(z1-z0)*i/n) for i in range(n+1)]
@@ -231,7 +232,7 @@ def deck():
   for q in RAILS[4:]: rail(b,r,*q)
   for q in((-17,-12,-17,-24),(-17,-24,8,-24),(8,-24,8,-21)): irail(b,*q)
   L=[(x,z) for x in(-16.6,-11.6,-6.6,-1.6,3.4,7.6) for z in(-12.4,-18,-23.6)]+[(13.6,-15.4),(12.0,-20.6)]; Bm=[((-17,2.86,z),(8,2.86,z)) for z in(-12.3,-15,-18,-21,-23.7)]+[((x,2.7,-12),(x,2.7,-24)) for x in(-16.6,-11.6,-6.6,-1.6,3.4,7.6)]+[((8,2.8,-15.3),(18.2,2.8,-15.3)),((8,2.8,-20.7),(18.2,2.8,-20.7)),((8,2.8,-18),(18.2,2.8,-18))]; deckunder(b,r,L,Bm)
-  for x,z in((12.3,-21.06),(17.4,-14.94)): beam(b,(x,3.03,z),(18.5,3.03,z),.24,.20,k=1,ao=.9)
+  beam(b,(12.3,3.03,-21.06),(18.5,3.03,-21.06),.24,.20,k=1,ao=.9); beam(b,(17.4,2.962,-14.94),(18.5,2.962,-14.94),.24,.10,k=1,ao=.95)
   beam(b,(18.40,2.955,-21.0),(18.40,2.955,-15.0),.26,.12,k=2,ao=.85)
   # 出口的石门框（正好在穹顶边上）：两根石柱、一道拱、一盏铜灯
   q0,q1=[pol(np.radians(t),R0) for t in(306.6,323.4)]; ry=np.arctan2(-(q1-q0)[2],(q1-q0)[0]); nr=nz(V(-(q1-q0)[2],0,(q1-q0)[0]))
@@ -303,13 +304,13 @@ def floor():
   L=[(3,-1,1.75),(6.25,14.75,0),(2,8,.0)]
   for q,n,rd in((2.15,14,.42),(3.02,20,.45)):                             # 苗床四周两圈石板
     for k in range(n): a=k*2*np.pi/n+q; c=(3+np.cos(a)*q,-1+np.sin(a)*q); poly(b,c,rd,r,.032,n=5); L.append((*c,rd*.9))
-  import lib_terrain as lt
+  import lib_terrain as lt; from plan4 import FLOWERS4; cut=lambda p,rd: any(np.hypot(p[0]-a,p[1]-c)-rd<1.12*s_ for a,c,s_ in FLOWERS4)   # 喷嚏花底下不铺石板，不然石头从花瓣里顶出来
   for P,w in PATHS4+[([(0,54.0),(.3,49),(.4,44),(0,40),(0,36.4)],1.35),([(0,40),(2.4,39.4),(4,39)],.95),([(-5,44),(0,43),(6,44)],.9)]:
     q=lt.catmull([(a,c,0) for a,c in P],.12)[:,:2]
     for it in range(int(len(q)*w*9)):                                      # 先铺大块再用小块填缝，连成一条看得清的路
       p=q[r.integers(len(q))]+r.uniform(-1,1,2)*w*.72; rd=(.46 if it<len(q)*w*3 else .30 if it<len(q)*w*6 else .19)*r.uniform(.88,1.08)
       if near(p,L,rd*.90+.02): continue
-      poly(b,p,rd,r,.030 if p[1]<30 else .050); L.append((p[0],p[1],rd))
-  np.save(os.environ.get('OUT','/home/claude/w4')+'/slabs.npy',np.array(L[3:],float))
+      poly(B() if cut(p,rd) else b,p,rd,r,.030 if p[1]<30 else .050); L.append((p[0],p[1],rd))   # 随机数照样用掉，别的石板一块都不动
+  np.save(os.environ.get('OUT','/home/claude/w4')+'/slabs.npy',np.array(L[3:],float)); np.save(os.environ.get('OUT','/home/claude/w4')+'/slabs_cut.npy',np.array([bool(cut(q,q[2])) for q in L[3:]]))   # 第二个：哪几块没有真的铺
   planks(b,r,14.2,24,-4,8,True,y=.022,rows=3)                             # 种子库：木地板
   return b
