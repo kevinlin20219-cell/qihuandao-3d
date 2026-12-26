@@ -134,7 +134,10 @@ NEW={'gr5':gr5(1,17,.34,.0195,.17),'gr5_b':gr5(2,17,.38,.0180,.19),'grT5':gr5(3,
 rd=open(OUT+'/own_models.bin','rb').read(); hl=struct.unpack('<I',rd[:4])[0]; J=json.loads(rd[4:4+hl]); body=rd[4+hl:]; keep=['oak','oak_b','oak_c','oakF','oakF_b','pine','pine_b','pineF','pineF_b','fern','fence','fence_b','oak_d']; hd={}; bl=[]; off=0; ks=list(J); o_=sorted((v[0],k) for k,v in J.items()); nxt={k:(o_[i+1][0] if i+1<len(o_) else len(body)) for i,(_,k) in enumerate(o_)}
 for k in keep:
   if k not in J: print('没有',k); continue
-  q=body[J[k][0]:nxt[k]]; hd[k]=[off,*J[k][1:]]; bl.append(q); off+=len(q)
+  q=body[J[k][0]:nxt[k]]
+  if k[:4]=='pine':                                       # 松树尖：最上面几层往下靠拢，不像一节节脱开的箭头
+    nv=J[k][1]; P5=np.frombuffer(q[:nv*12],'<f4').reshape(-1,3).copy(); H5=P5[:,1].max(); y5=P5[:,1]; b5=.60*H5; t5=np.clip((y5-b5)/(H5-b5),0,1); P5[:,1]=np.where(y5>b5,b5+(y5-b5)*(1-.34*t5),y5); P5[:,[0,2]]*=(1+.30*np.clip((t5-.35)/.5,0,1)*(1-.0*t5))[:,None]; q=P5.astype('<f4').tobytes()+q[nv*12:]
+  hd[k]=[off,*J[k][1:]]; bl.append(q); off+=len(q)
 for k,m in NEW.items():
   p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*([1,1,1,1] if k in('gr5','gr5_b','grT5','pebb') else [.9,1,1,1])),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4); q=p+n+u+c+i; hd[k]=[off,len(m['p']),len(m['i'])*3]; bl.append(q); off+=len(q); print(k,len(m['i']),'tris')
 j=json.dumps(hd).encode(); j+=b' '*(-len(j)%4); open(OUT+'/own5.bin','wb').write(struct.pack('<I',len(j))+j+b''.join(bl)); print('own5.bin',off//1024,'KB',list(hd))

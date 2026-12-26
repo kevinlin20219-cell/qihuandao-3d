@@ -26,6 +26,7 @@ opn=1-.72*ss(26,8,np.abs(X-3))*ss(-90,-104,Z)-.35*ss(16,5,np.abs(X))*ss(56,66,Z)
 H=np.where((sd>0)&on,H+(berm+hill)*opn*ss(.2,10,hs)*ss(.3,1.2,dw),H)
 H=np.where((sd>0)&~on,H+(1-np.exp(-(np.clip(i_,0,None)/1.6)**1.4))*(.5+.5*n1)*ss(.2,1.2,dw)*(~inw),H)
 gk=ss(9,4,np.hypot(X-20,Z+88)); H=H*(1-gk)+gk*np.maximum(H,2.4)                    # 树枝桥那头的坡
+_e0,_e1=np.array([9.5,-82.4]),np.array([20.,-86.6]); _el=np.linalg.norm(_e1-_e0); _ed=(_e1-_e0)/_el; _eu=((X-_e0[0])*_ed[0]+(Z-_e0[1])*_ed[1])/_el; _ew=np.abs((X-_e0[0])*_ed[1]-(Z-_e0[1])*_ed[0]); _cap=np.clip(3.2*_eu-.75,-.05,None); _k=ss(2.9,1.7,_ew)*ss(-.05,.06,_eu)*ss(1.0,.90,_eu); H=np.where(inw,H,H*(1-_k)+np.minimum(H,_cap)*_k)   # 上山木梯底下的坡压低
 H=np.where(inw,H*(1-ss(.0,.40,sd+.10*n3))*(sd<.6),H); st=np.hypot(*np.gradient(gf(H,2),C)); H=(H+np.where(dw>.8,ss(.8,1.5,st)*(np.abs(noise(3.6,21,2))-.35)*.4,0)).astype(np.float32)
 # ---------- 路、砾石、岩石 ----------
 PATHS=[([(0,54),(.3,48),(-.3,42),(.5,37),(0,33.5)],1.75),([(0,33.5),(-3.6,31.4),(-7.2,29.4),(-4.6,26.4),(2,25.6),(8,23.6),(5.2,20),(-.6,18.2),(-3.4,16.0),(-1.0,13.6),(0,12)],.85),([(0,12),(0,8),(0,5.4)],1.15),

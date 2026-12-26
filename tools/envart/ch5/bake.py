@@ -54,7 +54,7 @@ for t in('bigT','bigC'): add(t,0,-77,1.,yaw=0.)
 # ---- 树下：蕨、灌木、石头 ----
 ag2=[(q,.7) for q in('azal','azal_b','bushA','bushB')]
 scatter('fern',330,dry*ss(.4,1.4,dw)*ss(16,3,dw)*(1+1.4*(ZZ>9)*(ZZ<35)),.7,1.35,.8,against=ag2); scatter('bushA',90,dry*ss(1.6,3,dw)*ss(18,5,dw),.7,1.7,1.7,against=ag2); scatter('bushB',60,dry*ss(1.2,2.6,dw)*ss(12,4,dw),.7,1.5,1.9,against=ag2); scatter('azal',46,dry*ss(1.6,3,dw)*ss(10,3,dw),.8,1.3,2.0,against=ag2)
-for k in range(5): scatter(f'rock{k}',26,(dw>1.4)*ss(24,4,dw)*dry,.4,1.5,2.4,dy=-.16)
+for k in range(5): scatter(f'rock{k}',26,(dw>1.4)*ss(24,4,dw)*dry,.4,1.12,2.4,dy=-.16)
 for k in range(5): scatter(f'rock{k}',7,((sd<-.1)&(sd>-2.4)&(dw>1.6)).astype(np.float32),.4,1.0,2.2,dy=-.2)
 MISTT=[(t[0],t[1]) for t in SK if 12<t[1]<34 and abs(t[0])<18]
 for x,z in MISTT+[(-20,1),(19,1),(-5,-17.5)]:             # 树根旁边：青苔石头、蕨、一两朵蘑菇

@@ -95,7 +95,7 @@ export class Ch5Art {
     // 石琴
     { const g = P.harp.g, M = any(P.harp).m as THREE.MeshStandardMaterial[]; put('hstand', g); M.forEach((m, i) => { const o = g.children.find((c) => (c as THREE.Mesh).material === m)!; const k = lit([m.emissive.r, m.emissive.g, m.emissive.b], m, .9); hide(o); put('hst' + i, o, k); }); }
     // 湖上的灯、镜子、镜片、树根桥、漂着的花瓣
-    { const Q = any(P.path); (Q.lamps as { m: THREE.MeshStandardMaterial; lid: THREE.Mesh | null }[]).forEach((l, i) => { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === l.m) o = c as THREE.Mesh; }); if (!o) return; const g = (o as THREE.Mesh).parent!; hide(o); this.lampAt.push({ x: g.position.x, z: g.position.z, f: () => l.m.emissiveIntensity * .7 }); const p = put('lpaper', g, lit(WARM, l.m)); if (p) p.rotation.y = .2 * i; if (l.lid) { hide(l.lid); for (let q = 0; q < 3; q++) { const b = this.world!.prop('bushA'); if (b) { b.scale.setScalar(.42); b.position.set((q - 1) * .13, -.34 + (q % 2) * .16, (q % 2) * .1); b.rotation.y = q * 2; l.lid.add(b); } } } });
+    { const Q = any(P.path); (Q.lamps as { m: THREE.MeshStandardMaterial; lid: THREE.Mesh | null }[]).forEach((l, i) => { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === l.m) o = c as THREE.Mesh; }); if (!o) return; const g = (o as THREE.Mesh).parent!; hide(o); this.lampAt.push({ x: g.position.x, z: g.position.z, f: () => l.m.emissiveIntensity * .7 }); const p = put('lpaper', g, lit(WARM, l.m)); if (p) p.rotation.y = .2 * i; if (l.lid) { hide(l.lid); put('lwrap', l.lid); } });
       const head = R.getObjectByName('head'); if (head) put('mhead', head); (Q.glass as THREE.Mesh[]).forEach((g, i) => { hide(g); const o = put('mgl' + i, g, undefined, false); if (o) o.position.copy(g.position).negate(); }); (Q.shards as THREE.Mesh[]).forEach((g, i) => { const k = K.mat(); k.glow.set(1, 1, 1, .35); hide(g); const o = put('shard' + i, g, k, false); if (o) o.scale.set(1 / 1.2, 1 / .35, 1 / .8); });
       for (const b of [Q.beamA, Q.beamB] as THREE.Mesh[]) { b.material = this.beam ??= this.own(beamMat()); b.renderOrder = 11; b.geometry.scale(1.35, 1.35, 1); }
       sh.roots.forEach((g, k) => { off(g); put('rb' + k, g); }); const pg = this.own(petalGeo(.085)); sh.lakeP.geometry = pg; }
@@ -128,7 +128,7 @@ export class Ch5Art {
   /** 每只鞋底下一小块实影：鞋踩在哪影子就在哪，抬脚时变小 */
   private shoes(a: { root: THREE.Object3D; model?: THREE.Object3D | null; pos: { x: number; z: number }; yaw: number; def: { height: number } }, put: (x: number, y: number, z: number, r: number) => void) {
     const m = a.model, O = this.P.O; if (!m) return; let f = this.feet.get(m); if (!f) { const F: THREE.Object3D[] = f = []; m.traverse((o) => { if ((o as THREE.Bone).isBone && /(Left|Right)Foot$/.test(o.name)) F.push(o); }); this.feet.set(m, f); }
-    const q = a.root.matrixWorld.elements; for (const b of f) { const e = b.matrixWorld.elements, h = a.def.height, fx = e[12] - q[12], fz = e[14] - q[14], x = a.pos.x + fx - O.x + Math.sin(a.yaw) * h * .045, z = a.pos.z + fz - O.z + Math.cos(a.yaw) * h * .045, y = floorY(x, z), up = Math.max(0, e[13] - q[13] - h * .075), r = h * .25 * Math.max(0, 1 - up * 3.2); if (r > .02 && Math.hypot(fx, fz) < h) for (let k = 0; k < 2; k++) put(x, y, z, r * (k ? .72 : 1)); }
+    const q = a.root.matrixWorld.elements; for (const b of f) { const e = b.matrixWorld.elements, h = a.def.height, fx = e[12] - q[12], fz = e[14] - q[14], x = a.pos.x + fx - O.x + Math.sin(a.yaw) * h * .045, z = a.pos.z + fz - O.z + Math.cos(a.yaw) * h * .045, y = floorY(x, z), up = Math.max(0, e[13] - q[13] - h * .075), r = h * .25 * Math.max(0, 1 - up * 3.2); if (r > .02 && Math.hypot(fx, fz) < h * .55) for (let k = 0; k < 3; k++) put(x, y, z, r * [1, .74, .5][k]); }
   }
   private v5 = new THREE.Vector3(); private s5 = new THREE.Vector3();
   private tickBlobs() {
@@ -149,7 +149,7 @@ export class Ch5Art {
       if (!this.lidDone.has(m) || !m.userData.ch5tint) { m.userData.ch5tint = true; m.traverse((o) => { const q = (o as THREE.Mesh).material; for (const w of (Array.isArray(q) ? q : q ? [q] : []) as THREE.MeshStandardMaterial[]) if (w.color && !this.tint.has(w)) this.tint.set(w, { c: w.color.clone(), id }); }); }
       this.shadeV[id] = s;
     }
-    for (const [w, t] of this.tint) { const s = this.shadeV[t.id] ?? 0; w.color.setRGB(t.c.r * (1 - .30 * s), t.c.g * (1 - .23 * s), t.c.b * (1 - .27 * s)); }
+    for (const [w, t] of this.tint) { const s = this.shadeV[t.id] ?? 0; w.color.setRGB(t.c.r * (1 - .42 * s), t.c.g * (1 - .34 * s), t.c.b * (1 - .37 * s)); }
   }
   private shadeV: Record<string, number> = {};
   private lidDone = new WeakSet<object>();
