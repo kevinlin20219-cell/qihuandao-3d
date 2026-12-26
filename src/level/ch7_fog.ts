@@ -38,8 +38,8 @@ export class FogPart implements Part {
   step(): Step { return this.dark === 'wheel' ? 'f_wheel' : this.dark === 'cherry' ? 'f_cherry' : 'watch'; }
   target(st: Step): XZ | null { return st === 'f_wheel' ? ROPE : st === 'f_cherry' ? [HARP[0], HARP[1] - 1.1] : null; }
   task(st: Step): Task {
-    const P = this.P, k = this.dark; if (!k || st === 'watch') return { title: '雾醒了', tip: '看它要往哪边吹' }; const list = ISLES.map((q) => ({ done: q !== k, who: TEAM[q][0], text: q === k ? `${ISLE_NAME[q]}：灯灭了` : ISLE_NAME[q] }));
-    if (P.s.isle !== k) return { title: `${ISLE_NAME[k]}的灯灭了`, tip: `按 [G] 去${ISLE_NAME[k]}`, list }; return k === 'wheel' ? { title: '让水车再转起来', tip: P.next('tangtuan', P.dist(ROPE) < 2.1 ? '按住 [E] 用力拉' : '走到水车前面'), list } : { title: '把樱花叫醒', tip: P.next('beibei', P.dist(HARP) < 2.4 ? '按 [J] 敲三下石琴' : '走到三块石琴旁'), list };
+    const P = this.P, k = this.dark; if (!k || st === 'watch') return { title: '雾醒了', tip: '看它要往哪边吹' };
+    if (P.s.isle !== k) return { title: `${ISLE_NAME[k]}的灯灭了`, tip: `按 [G] 去${ISLE_NAME[k]}` }; return k === 'wheel' ? { title: '让水车再转起来', tip: P.next('tangtuan', P.dist(ROPE) < 2.1 ? '按住 [E] 用力拉' : '走到水车前面') } : { title: '把樱花叫醒', tip: P.next('beibei', P.dist(HARP) < 2.4 ? '按 [J] 敲三下石琴' : '走到三块石琴旁') };
   }
   keys(k: [string, string][]) { const P = this.P; if (this.dark === 'wheel' && P.near('tangtuan', ROPE, 2.1)) k.push(['E', '按住拉']); if (this.dark === 'cherry' && P.near('beibei', HARP, 2.4)) k.push(['J K L', '敲']); }
   help() { const P = this.P; if (this.dark && P.s.isle !== this.dark) P.then('hanhan', `按 G，去${ISLE_NAME[this.dark]}。`, 2.2); }

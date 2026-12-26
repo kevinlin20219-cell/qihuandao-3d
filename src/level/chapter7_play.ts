@@ -33,6 +33,7 @@ import { HINTS } from './ch7_hints';
 import { notesPage } from './ch7_notes';
 import { addPics, jumpList, PICS } from './ch7_hud';
 import { closePanel, finale, openPanel, type Task } from '../ui2/ui2';
+import { isleMap } from '../ui2/isle_map';
 import { buildTools, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 
 const NEW: CharId[] = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'], BEAT = 0.95;
@@ -269,7 +270,13 @@ export class Ch7Play {
     else if (!this.busy) { if (!part.locked?.()) k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); if (this.s.stage === 'isles' || (this.s.stage === 'fog' && !this.fogPart.quiet)) k.push(['G', '换岛']); part.keys?.(k); }
     g.ui.keys(hotKeys(k, this.tip, (key) => key !== 'F' || (this.shout ? this.shout.beat >= this.shout.words.length : part.fNow?.() ?? true)));
   }
-  private showTask() { const part = this.part(), T: Task = { ...part.task(part.step()) }; if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`; if (this.s.stage === 'isles') T.list = this.teams.list(); this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); } }
+  /** 四岛小图：演出镜头里、甲溯在齿轮洞里先收起来（会挡住要看的东西），内容也先不换；镜头一回来，刚亮的那座岛正好跳给孩子看 */
+  private showMap() {
+    const st = this.s.stage; if (st !== 'isles' && st !== 'fog') { isleMap(null); return; }
+    const off = !!this.g.cinematic || (this.s.isle === 'gear' && !!this.isle.gear.inside && this.g.active === 'jiashuo'); if (!off) isleMap(this.teams.map());
+    const el = document.getElementById('isles'); if (el) { el.style.transition = 'opacity .25s'; el.style.opacity = off ? '0' : '1'; }
+  }
+  private showTask() { const part = this.part(), T: Task = { ...part.task(part.step()) }; if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`; this.showMap(); this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); } }
 
   // ======================= 面板 =======================
   panel(title: string, html: string, acts: Record<string, () => void>, kind: 'leaf' | 'water' | 'fine' = 'leaf') { if (!this.panelEl) { (window as any).__qhdPanel = true; this.g.input.releaseLock?.(); } this.panelEl = openPanel('ch7panel', title, html, acts, kind) as HTMLDivElement; }
@@ -295,7 +302,7 @@ export class Ch7Play {
   // ======================= 释放 =======================
   dispose() {
     removeEventListener('keydown', this.onL, true); this.unpose(); this.closePanel(); this.unview(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.mist.dispose(); this.snd.dispose(); this.look7.dispose();
-    const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
+    const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); isleMap(null); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉
       a.root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; m.skeleton?.dispose(); for (const mt of ([] as THREE.Material[]).concat(m.material)) for (const v of Object.values(mt)) if ((v as THREE.Texture)?.isTexture) (v as THREE.Texture).dispose(); }); a.dispose(g.ph); delete g.actors[a.def.id]; } this.extras = []; this.posts.clear(); this.pins.clear(); this.flights.clear();

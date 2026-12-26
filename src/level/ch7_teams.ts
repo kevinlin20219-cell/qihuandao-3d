@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { CharId } from '../data/characters';
 import type { Task } from '../ui2/ui2';
+import type { IsleMap } from '../ui2/isle_map';
 import type { Ch7Play } from './chapter7_play';
 import { BRIDGE, ISLE, ISLE_NAME, ISLES, TEAM, type IsleId, type XZ } from './ch7_layout';
 import type { Step } from './ch7_state';
@@ -38,7 +39,9 @@ export class Teams {
     const P = this.P, s = P.s; s.half[k] = 2; P.save(); P.progress(); P.snd.good(); P.snd.creak({ at: BRIDGE[k].p }); P.sh.isleLight(k, true); P.sh.bridge(k, true); P.sprout.set(P.leavesNow()); P.bag(); const { u, q } = BRIDGE[k], [x, z] = ISLE[k], sd = u[1];
     P.shot([x + u[0] * 2 + sd * 2.6, 3.6, z + u[1] * 2 - u[0] * 2.6], [x - u[0] * 1.5 + sd * 2.2, 3, z - u[1] * 1.5 - u[0] * 2.2], [q[0] - u[0] * 5, 0.4, q[1] - u[1] * 5], 3.4); P.play([[0.3, () => P.now(TEAM[k][0], '桥绷紧了，灯也亮了！', 2)], [3.5, () => { P.snd.leaf(P.leavesNow() - 1); P.talk([...lines, ['youyou', k === 'glass' ? '小苗又长了一片叶子！' : '（喇叭里）小苗又长了一片叶子！', 2.2]]); if (this.left === 0) P.fogPart.wake(); }]]);
   }
-  /** 任务卡上的四座岛：谁在那里、缺什么 */
-  list(): Task['list'] { const s = this.P.s; return ISLES.map((k) => { const h = s.half[k], n = ISLE_NAME[k]; return { done: h === 2, who: TEAM[k][0], text: h === 1 ? (this.got(k) ? `${n}：${NEED[k]}到了` : `${n}：缺${NEED[k]}`) : n }; }); }
+  /** 三级提示说「换岛」时，图上该亮圈的那座。只管眼前这一步的提示；在自己岛上有事可做时不亮，免得把人指走 */
+  private hot(dark: IsleId | null): IsleId | null { const P = this.P, st = P.part().step(), h = P.lastHint; if (h?.tier !== 3 || h.step !== st) return null; return P.s.stage === 'fog' ? (dark !== P.s.isle ? dark : null) : st === 'wait' || st === 'fin' ? this.nextId() : null; }
+  /** 右上角的四岛小图 */
+  map(): IsleMap { const P = this.P, s = P.s, dark = s.stage === 'fog' ? P.fogPart.dark : null, hot = this.hot(dark); return { at: s.isle, who: P.g.active, hot, list: ISLES.map((k) => ({ id: k, name: ISLE_NAME[k], need: NEED[k], state: s.half[k], got: this.got(k), dim: dark === k })) }; }
   readonly v = new THREE.Vector3();
 }
