@@ -5,6 +5,11 @@ import type { Step } from './ch7_state';
 type H = [CharId, string][];
 const one = (w: CharId, t: string): H => [[w, t], [w, t], [w, t]], h = (w: CharId, a: string, b: string, c: string): H => [[w, a], [w, b], [w, c]];
 export const HINTS: Record<Step, H> = {
+  l_walk: h('beibei', '小苗的叶子朝着哪边？', '叶子往哪边歪，就往哪边走。', '跟着小苗飘出来的绿光走。'),
+  l_look: h('beibei', '走哪一边，小苗知道。', '站住，按 Q 举起小苗看看。', '叶子歪向哪边，就走哪边。'),
+  l_lamp: h('jiashuo', '佑佑，我们看不见路！', '旁边有一盏没亮的路灯。', '走到路灯旁，按 E。'),
+  l_wait: h('hanhan', '我们来啦，等一等！', '甲溯腿最短，他在最后面。', '站在路灯旁，等七个人到齐。'),
+  l_out: h('hanhan', '都到齐了，继续走吧。', '前面的雾，好像变薄了。', '沿着小路，一直往前走。'),
   walk: h('hanhan', '小苗要带到哪里去？', '岛中央有我们的大树。', '一直往前走，走到圆坑边。'),
   root0: h('oudi', '有什么东西垂下来了？', '有一条根，快碰到地面了。', '走到亮圈里，按 E。'),
   signs: h('hanhan', '牌子上画了什么？谁会？', '桥头有路牌，画着两样东西。', '走到路牌旁按 E，挑两个人。'),

@@ -18,9 +18,9 @@ async def main():
             ys = await E("Object.keys(__qhd.game.actors).map(id=>[id,...__T.loc(id)])"); s = await E("__T.st()"); await E("__T.key('KeyH')"); await E("__T.key('KeyH')"); await E("__T.key('KeyH')"); h = await E("__T.P().lastHint") or {'tier': 0}
             ck("接上：" + name, all(-0.2 < y[2] < 7.6 for y in ys) and s["stage"] == sv["stage"] and (s["step"] in ("watch", "d_free") or h["tier"] == 3) and len(s["obj"]) > 4, [s["stage"], s["step"], s["obj"], [y for y in ys if not -0.2 < y[2] < 7.6]])
         # 演出放到一半就关掉网页：存档停在两段中间，读回来要直接接到下一段
-        full = dict(saves[5]); half = lambda g, w, c, r: {"glass": g, "wheel": w, "cherry": c, "gear": r}
-        for name, base_i, patch, want in (("分好组还没飞走", 1, {"told": True, "picked": ["glass", "wheel", "cherry", "gear"]}, "isles/g_book"), ("四座岛都好了雾还没醒", 5, {"stage": "isles"}, "fog/watch"), ("水路刚接通", 2, {"up": True, "rot": [2, 1, 2, 0, 2, 0, 1, 0, 2], "isle": "wheel"}, "isles/wait"), ("歌刚弹完", 2, {"seen": True, "heard": True, "note": 4, "isle": "cherry"}, "isles/wait"),
-                ("三轮花枝刚敲完", 4, {"round": 3}, "isles/fin"), ("转盘刚转好", 4, {"dials": [0, 1], "isle": "gear"}, "isles/fin"), ("第八捧土刚放好", 7, {"pstep": 5, "soil": 8}, "plant/y_water"), ("第八件刚放好", 8, {"slid": True, "seats": [0, 1, 2, 3, 4, 5, 6, 7]}, "pull/u_ask"), ("第三次刚拉完", 9, {"asked": True, "pulls": 3}, "done/watch")):
+        full = dict(saves[7]); half = lambda g, w, c, r: {"glass": g, "wheel": w, "cherry": c, "gear": r}
+        for name, base_i, patch, want in (("分好组还没飞走", 3, {"told": True, "picked": ["glass", "wheel", "cherry", "gear"]}, "isles/g_book"), ("四座岛都好了雾还没醒", 7, {"stage": "isles"}, "fog/watch"), ("水路刚接通", 4, {"up": True, "rot": [2, 1, 2, 0, 2, 0, 1, 0, 2], "isle": "wheel"}, "isles/wait"), ("歌刚弹完", 4, {"seen": True, "heard": True, "note": 4, "isle": "cherry"}, "isles/wait"),
+                ("三轮花枝刚敲完", 6, {"round": 3}, "isles/fin"), ("转盘刚转好", 6, {"dials": [0, 1], "isle": "gear"}, "isles/fin"), ("第八捧土刚放好", 9, {"pstep": 5, "soil": 8}, "plant/y_water"), ("第八件刚放好", 10, {"slid": True, "seats": [0, 1, 2, 3, 4, 5, 6, 7]}, "pull/u_ask"), ("第三次刚拉完", 11, {"asked": True, "pulls": 3}, "done/watch")):
             sv = {**saves[base_i], **patch}; await E("__qhdChapter('ch1')"); await E(f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters.ch7={json.dumps(sv)}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await E("__qhdChapter('ch7')"); await E("__T.step(6)"); s = await E("__T.st()"); ck("中途关网页：" + name, s["stage"] + "/" + s["step"] == want, [s["stage"], s["step"], want])
         await E("__qhdChapter('ch1')"); log = []
         for i in range(6):
@@ -42,7 +42,7 @@ async def main():
         for i in range(5):
             await E("__qhdChapter('ch7')"); await asyncio.sleep(3); await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true"); await E("__qhdChapter('ch1')"); await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true"); only.append(await E("(()=>{const m=__qhd.renderer.info.memory; return [m.geometries,m.textures,__qhd.ph.world.colliders.len(),Object.keys(__qhd.game.actors).length]})()"))
         ck("只进出第七章 5 次，一个也不多", all(o == only[0] for o in only), only)
-        await E(f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters.ch7={json.dumps(saves[3])}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await E("__qhdChapter('ch7')"); hp = []
+        await E(f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters.ch7={json.dumps(saves[5])}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await E("__qhdChapter('ch7')"); hp = []
         for i in range(6): # 每轮 5 分钟游戏时间：来回走、换人、开关面板
             await E("(()=>{for(let k=0;k<10;k++){ __T.walk(-22+(k%5)*1.6,-13+(k%2)*3,8); __T.key('Digit'+(1+k%2)); if(k%3===0) __T.key('KeyG'); __T.P().openNotes(k%2); __T.P().closePanel(); __T.step(220,0.1); }})()"); hp.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} return Math.round(performance.memory.usedJSHeapSize/1048576)})()"))
         ck("30 分钟内存不涨", max(hp[1:]) <= hp[0] + 8, hp); ck("没有报错", not errs, errs[:3]); await b.close()

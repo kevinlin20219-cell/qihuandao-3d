@@ -67,7 +67,20 @@ def stuck(done):
     n=[k for k in NEED if k not in done and all(q in done for q in NEED[k])]
     return not n or any(stuck(done|{k}) for k in n)
 ck(not stuck(frozenset()),'互相帮忙会卡死')
-T=dict(pit=2.5,pairs=2,glass=5,wheel=6,cherry=3.5,gear=3.5,fog=2,paipai=1.5,plant=3,ring=1.5,pull=1.5,done=2.5); print('合计',sum(T.values()),'分钟')
+# ---- 开头的林间小路（和 ch7_layout.ts 的 TRAIL、EDGES 一致）：空地不挨着，小路不穿过别的空地，每个岔口只有一条通
+TR=[(0,152,4),(0,140,3.1),(-9,131,3.3),(8.5,132.5,2.4),(-8,119.5,3.1),(1.5,111.5,3.3),(-16,112.5,2.4),(3,101,3.8),(-5,93,3.3),(4.6,89.8,2.2),(13,96.4,2.4)]; ED=[(0,1),(1,2),(1,3),(2,4),(4,5),(4,6),(5,7),(7,8),(7,9),(7,10),(8,-1)]; TW=2.4
+import re as _re, pathlib as _pl
+_src=(_pl.Path(__file__).parent.parent/'src/level/ch7_layout.ts').read_text(); _t=[(float(a),float(b),float(c)) for a,b,c in _re.findall(r'at: \[(-?[\d.]+), (-?[\d.]+)\], r: ([\d.]+)',_src)]; ck(_t==[tuple(map(float,q)) for q in TR],'小路坐标和 ch7_layout.ts 不一样')
+_e=[tuple(map(int,q)) for q in _re.findall(r'\[(\d+), (-?\d+)\]',_src[_src.index('EDGES = (['):_src.index('] as [number, number][]).map(([a, b])')])]; ck(_e==ED,'小路的连法和 ch7_layout.ts 不一样')
+def seg(p,a,b):
+    L=(b[0]-a[0])**2+(b[1]-a[1])**2; u=max(0,min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/L)); return d(p,(a[0]+u*(b[0]-a[0]),a[1]+u*(b[1]-a[1])))
+END=lambda i: (0,84.1) if i<0 else TR[i][:2]
+for i,j in itertools.combinations(range(len(TR)),2): ck(d(TR[i][:2],TR[j][:2])-TR[i][2]-TR[j][2]>=2,f'小路的空地 {i} 和 {j} 太近')
+for a,b in ED:
+    for i,n in enumerate(TR):
+        if i not in(a,b): ck(seg(n[:2],END(a),END(b))-n[2]-TW/2>=1,f'小路 {a}-{b} 穿过空地 {i}')
+ck({b for a,b in ED if a in(1,4,7)}=={2,3,5,6,8,9,10} and not any(a in(3,6,9,10) for a,b in ED),'岔口的死路没堵住')
+T=dict(lead=2,pit=2.5,pairs=2,glass=5,wheel=6,cherry=3.5,gear=3.5,fog=2,paipai=1.5,plant=3,ring=1.5,pull=1.5,done=2.5); print('合计',sum(T.values()),'分钟')
 print('全部通过' if not bad else '没通过：\n  '+'\n  '.join(bad))
 if len(sys.argv)>1:
     import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; from matplotlib import font_manager as fm; from matplotlib.patches import Circle,Rectangle,FancyArrowPatch

@@ -8,7 +8,7 @@ export const CH7_ORIGIN = new THREE.Vector3(-9000, 0, 0);
 export type XZ = [number, number];
 export type Rect = [number, number, number, number]; // x0, x1, z0, z1
 export type IsleId = 'glass' | 'wheel' | 'cherry' | 'gear';
-export type RoomId = 'ground' | 'plat' | IsleId | 'b_glass' | 'b_wheel' | 'b_cherry' | 'b_gear' | 'cave' | 'den';
+export type RoomId = `t_${number}` | `e_${number}` | 'ground' | 'plat' | IsleId | 'b_glass' | 'b_wheel' | 'b_cherry' | 'b_gear' | 'cave' | 'den';
 
 export const ISLES: IsleId[] = ['glass', 'wheel', 'cherry', 'gear'];
 export const TEAM: Record<IsleId, CharId[]> = { glass: ['youyou', 'oudi'], wheel: ['tangtuan', 'jiaxun'], cherry: ['paipai', 'beibei'], gear: ['jiashuo', 'hanhan'] };
@@ -44,6 +44,15 @@ export const HUT: XZ = [23.4, -51], DOOR: XZ = [21.2, -48.6], DRUM: XZ = [16.4, 
 export const CAVE: Rect = [300, 317, -1.1, 1.1], COGS = [304, 308, 312], CELLS = [301.6, 306, 310, 314], LEVER: XZ = [315.8, 0], DEN: Rect = [330, 337, -1.4, 1.4], DIALS: XZ[] = [[332, -0.9], [335, -0.9]];
 
 // ---- 地面 ----
+/** 开头的林间小路：起点 → 岔口 → 路灯 → 岔口 → 路灯 → 岔口 → 路灯 → 大圆坑。at = 小空地的中心，r = 半径（用户 12-26 加：佑佑提灯带路） */
+export const TRAIL: { at: XZ; r: number }[] = [{ at: [0, 152], r: 4 }, { at: [0, 140], r: 3.1 }, { at: [-9, 131], r: 3.3 }, { at: [8.5, 132.5], r: 2.4 }, { at: [-8, 119.5], r: 3.1 }, { at: [1.5, 111.5], r: 3.3 }, { at: [-16, 112.5], r: 2.4 }, { at: [3, 101], r: 3.8 }, { at: [-5, 93], r: 3.3 }, { at: [4.6, 89.8], r: 2.2 }, { at: [13, 96.4], r: 2.4 }];
+export const ENTRY: XZ = [0, 84.1], TRAIL_W = 2.4;
+/** 三段路，每段：从哪出发、岔口、路灯、死路 */
+export const LEGS = [{ from: 0, fork: 1, lamp: 2, dead: [3] }, { from: 2, fork: 4, lamp: 5, dead: [6] }, { from: 5, fork: 7, lamp: 8, dead: [9, 10] }];
+/** 小路：两块空地之间的一段（b = -1 是走出去到大圆坑） */
+export const EDGES = ([[0, 1], [1, 2], [1, 3], [2, 4], [4, 5], [4, 6], [5, 7], [7, 8], [7, 9], [7, 10], [8, -1]] as [number, number][]).map(([a, b]) => { const A = TRAIL[a], B = b < 0 ? { at: ENTRY, r: 0 } : TRAIL[b], dx = B.at[0] - A.at[0], dz = B.at[1] - A.at[1], L = Math.hypot(dx, dz), u: XZ = [dx / L, dz / L]; return { a, b, u, p: [A.at[0] + u[0] * A.r, A.at[1] + u[1] * A.r] as XZ, q: [B.at[0] - u[0] * B.r, B.at[1] - u[1] * B.r] as XZ, len: L - A.r - B.r }; });
+export const edge = (a: number, b: number) => EDGES.findIndex((e) => e.a === a && e.b === b);
+
 export const GROUND: Rect = [-18, 18, 42, 84], PIT: XZ = [0, 62], PIT_R = 6, RING_R = 9.2;
 export const SPAWN: XZ = [0, 81], CANAL: XZ = [-6, 79.5], STELE: XZ = [6.5, 76], ROOT: XZ = [0, 69.4], NOTE: XZ = [0, 51.2], CAMERA: XZ = [9.6, 46.6], PHOTO: XZ = [0, 46.5];
 /** 八块叶子石座，和第几块是谁的 */
@@ -57,12 +66,13 @@ const inR = (r: Rect, x: number, z: number, m: number) => x > r[0] - m && x < r[
 /** 这个位置属于哪几块（在口子上会同时属于两块） */
 export function roomsAt(x: number, z: number, m = 0.3): RoomId[] {
   const L: RoomId[] = []; if (inR(GROUND, x, z, m) && Math.hypot(x - PIT[0], z - PIT[1]) > PIT_R - m) L.push('ground'); if (inR(CAVE, x, z, m)) L.push('cave'); if (inR(DEN, x, z, m)) L.push('den');
+  if (z > 82 && x < 200) { TRAIL.forEach((n, i) => { if (Math.hypot(x - n.at[0], z - n.at[1]) < n.r + m) L.push(`t_${i}`); }); EDGES.forEach((e, i) => { const a = (x - e.p[0]) * e.u[0] + (z - e.p[1]) * e.u[1], b = Math.abs((x - e.p[0]) * e.u[1] - (z - e.p[1]) * e.u[0]); if (a > -0.6 - m && a < e.len + 0.6 + m && b < TRAIL_W / 2 + m) L.push(`e_${i}`); }); return L; }
   const d = Math.hypot(x - TREE[0], z - TREE[1]); if (d < DECK_R + m && d > TRUNK_R - m) L.push('plat');
   for (const k of ISLES) { if (Math.hypot(x - ISLE[k][0], z - ISLE[k][1]) < ISLE_R + m) L.push(k); const { u, p, q } = BRIDGE[k], a = (x - p[0]) * u[0] + (z - p[1]) * u[1], b = Math.abs((x - p[0]) * u[1] - (z - p[1]) * u[0]), len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (a > -0.5 - m && a < len + 0.5 + m && b < BRIDGE_W / 2 + m) L.push(('b_' + k) as RoomId); }
   return L;
 }
 export function floorY(x: number, z: number) { return Math.abs(x - TOWER[0]) < 0.62 && Math.abs(z - TOWER[1]) < 0.62 ? TOWER_H : 0; }
 /** 两块地方之间的口子 */
-export const LINKS: { a: RoomId; b: RoomId; at: XZ }[] = ISLES.flatMap((k) => [{ a: 'plat' as RoomId, b: ('b_' + k) as RoomId, at: BRIDGE[k].p }, { a: ('b_' + k) as RoomId, b: k as RoomId, at: BRIDGE[k].q }]);
+export const LINKS: { a: RoomId; b: RoomId; at: XZ }[] = ISLES.flatMap((k) => [{ a: 'plat' as RoomId, b: ('b_' + k) as RoomId, at: BRIDGE[k].p }, { a: ('b_' + k) as RoomId, b: k as RoomId, at: BRIDGE[k].q }]).concat(EDGES.flatMap((e, i) => [{ a: `t_${e.a}` as RoomId, b: `e_${i}` as RoomId, at: e.p }, { a: `e_${i}` as RoomId, b: (e.b < 0 ? 'ground' : `t_${e.b}`) as RoomId, at: e.q }]));
 /** 要绕着走的圆：大树干、大圆坑 */
 export const ROUNDS: { room: RoomId; c: XZ; r: number }[] = [{ room: 'plat', c: TREE, r: TRUNK_R + 0.75 }, { room: 'ground', c: PIT, r: PIT_R + 1.1 }];

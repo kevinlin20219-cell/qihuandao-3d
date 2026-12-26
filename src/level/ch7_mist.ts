@@ -40,12 +40,18 @@ export class Mist {
 }
 /** 佑佑抱着的小苗：n 片叶子 */
 export class Sprout {
-  g = new THREE.Group(); private leaves: THREE.Mesh[] = []; private pot: THREE.Object3D; private grow: number[] = []; n = 0;
+  g = new THREE.Group(); private top = new THREE.Group(); private q0 = new THREE.Quaternion(); private q1 = new THREE.Quaternion(); private ax = new THREE.Vector3(); private leaves: THREE.Mesh[] = []; private pot: THREE.Object3D; private grow: number[] = []; n = 0;
   constructor(P: Ch7Play) {
-    const lf = P.track(new THREE.SphereGeometry(0.075, 8, 6)), green = P.std(0x7cc05a, 0x5fae3a, 0.35); this.pot = P.mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.17, 12), P.std(0xc8693a), 0, 0.085, 0, this.g); P.mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.4, 6), P.std(0x4f8a45), 0, 0.36, 0, this.g);
-    for (let i = 0; i < 8; i++) { const a = i * 2.3, o = new THREE.Mesh(lf, green); o.position.set(Math.sin(a) * 0.1, 0.26 + i * 0.043, Math.cos(a) * 0.1); o.rotation.set(0.4, a, 0); o.scale.setScalar(0); this.g.add(o); this.leaves.push(o); this.grow.push(0); } P.root.add(this.g);
+    const lf = P.track(new THREE.SphereGeometry(0.075, 8, 6)), green = P.std(0x7cc05a, 0x5fae3a, 0.35); this.pot = P.mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.17, 12), P.std(0xc8693a), 0, 0.085, 0, this.g); this.top.position.y = 0.16; this.g.add(this.top); P.mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.4, 6), P.std(0x4f8a45), 0, 0.2, 0, this.top);
+    for (let i = 0; i < 8; i++) { const a = i * 2.3, o = new THREE.Mesh(lf, green); o.position.set(Math.sin(a) * 0.1, 0.1 + i * 0.043, Math.cos(a) * 0.1); o.rotation.set(0.4, a, 0); o.scale.setScalar(0); this.top.add(o); this.leaves.push(o); this.grow.push(0); } P.root.add(this.g);
   }
   set(n: number, now = false) { this.n = n; if (now) this.grow = this.grow.map((_, i) => (i < n ? 1 : 0)); }
+  /** 叶子朝世界方向 (x, z) 歪过去，k = 歪多少（弧度）；yaw = 花盆现在朝哪 */
+  lean(x: number, z: number, k: number, yaw: number) { const L = Math.hypot(x, z); if (L < 1e-3 || Math.abs(k) < 1e-3) this.q0.identity(); else { this.ax.set(z / L, 0, -x / L); this.q0.setFromAxisAngle(this.ax, k); this.q1.setFromAxisAngle(this.ax.set(0, 1, 0), yaw); this.q0.multiply(this.q1).premultiply(this.q1.invert()); } this.top.quaternion.slerp(this.q0, 0.16); }
+  /** 叶子伸长一点（指着天上的时候） */
+  stretch(k: number) { this.top.scale.set(1, k, 1); }
+  /** 叶尖在世界里的位置（局部坐标系里） */
+  tip(o: THREE.Vector3) { this.top.updateWorldMatrix(true, false); return o.set(0, 0.36, 0).applyMatrix4(this.top.matrixWorld); }
   bare(on: boolean) { this.pot.visible = !on; }
   update(dt: number, t: number) { this.leaves.forEach((o, i) => { const w = i < this.n ? 1 : 0; this.grow[i] += (w - this.grow[i]) * Math.min(1, dt * 2.4); const s = this.grow[i] * (1 + Math.sin(t * 2 + i) * 0.04); o.scale.set(s * 1.25, s * 0.35, s * 0.8); }); }
 }

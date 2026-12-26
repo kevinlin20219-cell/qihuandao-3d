@@ -1,9 +1,10 @@
 // 第七章的天空、光和雾：有极光的深夜 → 天边发粉 → 太阳出来；派派走进雾里时四周全白。收起第一章的背景，离开时全部还原。
 import * as THREE from 'three';
 
-export type Sky = 'night' | 'white' | 'dawn' | 'gold';
+export type Sky = 'haze' | 'night' | 'white' | 'dawn' | 'gold';
 interface Tone { sky: number; fog: [number, number]; sun: number; sunK: number; hi: number; lo: number; hemi: number; ex: number; aurora: number }
 const T: Record<Sky, Tone> = {
+  haze: { sky: 0x6f84a2, fog: [2.5, 20], sun: 0xb9ccf4, sunK: 0.95, hi: 0x9db4dc, lo: 0x55698a, hemi: 1.2, ex: 1.12, aurora: 0 },
   night: { sky: 0x22375f, fog: [60, 260], sun: 0xc4d6ff, sunK: 1.25, hi: 0x9db8e4, lo: 0x5f7596, hemi: 1.2, ex: 1.14, aurora: 1 },
   white: { sky: 0xdfe6ee, fog: [0.6, 6.5], sun: 0xe6ecf6, sunK: 0.9, hi: 0xe6edf6, lo: 0xb4bfcf, hemi: 1.35, ex: 0.95, aurora: 0 },
   dawn: { sky: 0xe3b9bd, fog: [55, 240], sun: 0xffc9a4, sunK: 1.9, hi: 0xf0dbe2, lo: 0xa99db4, hemi: 1.1, ex: 1, aurora: 0.12 },
