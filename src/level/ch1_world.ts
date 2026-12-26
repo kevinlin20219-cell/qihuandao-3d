@@ -22,11 +22,11 @@ const CFG: EnvCfg = {
     arch: { near: ['arch'], max: 120, shadow: true, r: 6.5, kind: 'leaf' }, bramble: { near: ['bramble'], max: 90, shadow: true, r: 3, kind: 'leaf' },
     paver0: { near: ['paver0'], max: 60, r: .6, kind: 'rock' }, paver1: { near: ['paver1'], max: 60, r: .6, kind: 'rock' }, paver2: { near: ['paver2'], max: 60, r: .6, kind: 'rock' },
     tstone: { near: ['tstone0', 'tstone1', 'tstone2'], max: 45, r: .6, kind: 'rock' },
-    grass: { near: ['grass'], max: 42, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
+    grass: { near: ['grass'], max: 40.8, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
     fern: { near: ['fern'], max: 38, r: .9, kind: 'leaf' }, bushA: { near: ['bushA'], max: 74, shadow: true, r: 1.2, kind: 'leaf' },
     grassT: { near: ['grassT'], max: 38, r: .8, kind: 'grass' }, // 高草画到 38 米（共用设置是 52），远处看不出来，省面
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
-    slab: { near: ['slabA', 'slabB', 'slabC'], far: ['slabA_f', 'slabB_f', 'slabC_f'], lod: 38, max: 260, shadow: true, r: 3, kind: 'rock' }, // 排得比原来密，近模少画几米
+    slab: { near: ['slabA', 'slabB', 'slabC'], far: ['slabA_f', 'slabB_f', 'slabC_f'], lod: 36.6, max: 260, shadow: true, r: 3, kind: 'rock' }, // 排得比原来密，近模少画几米
     ...Object.fromEntries([0, 1, 2, 3, 4].map((k) => ['big' + k, { near: ['big' + k], far: [`big${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' as const }])), // 大石头：Blender 里劈出来的，见 tools/envart/ch1/blender/rocks.py
     fall: { near: ['fall'], max: 26, r: .5, kind: 'leaf' }, maple: { near: ['maple', 'maple_b'], far: ['mapleF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, mapleF: { near: ['mapleF'], max: 400, r: 7, kind: 'leaf' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
     berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 60, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
@@ -89,11 +89,21 @@ function dapple(w: Ch1World) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { uE1: { value: e1 }, uE2: { value: e2 } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 vcol; varying vec3 vDW; varying float vLf;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nvDW = (modelMatrix * q).xyz; vLf = vcol.a; }');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDW; varying float vLf; uniform vec3 uE1, uE2;').replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDW; varying float vLf; uniform vec3 uE1, uE2; float dhs(vec2 p){ p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); } float dvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(dhs(i), dhs(i + vec2(1., 0.)), f.x), mix(dhs(i + vec2(0., 1.)), dhs(i + vec2(1., 1.)), f.x), f.y); }').replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
   if (vLf > .5 && vDW.y > 2.2) { vec2 p = vec2(dot(vDW, uE1), dot(vDW, uE2)); vec2 q = p + .55 * vec2(sin(p.y * 1.3), sin(p.x * 1.1 + 1.7));
-    float n = sin(q.x * 1.55) * sin(q.y * 1.95 + .8) + .55 * sin(q.x * .62 + q.y * .81) + .30 * sin(q.x * 3.3 - q.y * 2.7); if (n > -.21) discard; }`); };
+    float n = sin(q.x * 1.55) * sin(q.y * 1.95 + .8) + .55 * sin(q.x * .62 + q.y * .81) + .30 * sin(q.x * 3.3 - q.y * 2.7);
+    // 大影子的边和里头再按叶子大小打碎：树荫是一片叶影和一粒粒光点，不是一整块圆斑
+    vec2 a = mat2(.86, .51, -.51, .86) * p; float lf = dvn(a * vec2(3.1, 4.3)) * .62 + dvn(a.yx * vec2(8.7, 6.4) + 5.3) * .38; if (n + (lf - .5) * 3.4 > -.04 || dvn(a * vec2(4.3, 5.2) + 11.7) > .70) discard; }`); };
   for (const o of w.group.children) if (/w_(elder|elder_b|young|young_b|broad|arch)$/.test(o.name)) (o as THREE.Mesh).customDepthMaterial = m;
 }
+
+/** 阴影图跟着领队走，这里把取景框按像素格对齐（对着地面不动），走路时叶影的小光点不会一闪一闪。离开第一章还原 */
+function snap(sun: THREE.DirectionalLight | undefined, on: boolean) {
+  const c = sun?.shadow?.camera as THREE.OrthographicCamera | undefined; if (!sun || !c) return; const H = 26; let dx = 0, dy = 0;
+  if (on) { const t = 2 * H / sun.shadow.mapSize.x, p = sun.target.position, d = SX.copy(sun.position).sub(p).normalize(), x = SY.set(0, 1, 0).cross(d).normalize(), r = p.dot(x), y = SZ.copy(d).cross(x), u = p.dot(y); dx = Math.round(r / t) * t - r; dy = Math.round(u / t) * t - u; } else if (c.left === -H && c.top === H) return;
+  c.left = -H + dx; c.right = H + dx; c.top = H + dy; c.bottom = -H + dy; c.updateProjectionMatrix();
+}
+const SX = new THREE.Vector3(), SY = new THREE.Vector3(), SZ = new THREE.Vector3();
 
 /** 瀑布：北岸 x=-21 的豁口里流出来，先平流一小段再落进河里。竖向条纹往下跑、边缘破碎，脚下一团水雾 */
 function waterfall(tex: THREE.Texture) {
@@ -204,7 +214,7 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
       { const done = new Set<THREE.Material>(); level.vine.group.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(1.15, 1.42, .80)); } } }); }
       { const done = new Set<THREE.Material>(); level.boulder.mesh.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && m.visible && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(1.75, 1.7, 1.6)); } } }); } // 巨石原来几乎是黑的，和两边的石头接不上
       { const done = new Set<THREE.Material>(); for (const n of ['env_ch1_winch_v001_0', 'env_ch1_counterweight_v001_0', 'env_ch1_ropeclip_v001_0', 'env_ropeclip_post_0']) scene.getObjectByName(n)?.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (!c || done.has(m)) continue; done.add(m); if (/bronze|flange|ring|eye|binding/.test(o.name)) c.setHex(0xffb443); else if (/rope/.test(o.name)) c.multiplyScalar(1.7); else if (/stone/.test(o.name)) c.multiplyScalar(.86); else c.multiply(new THREE.Color(1.35, 1.18, .95)); } }); } // 三处机关提亮、铜件更亮，和黄土分开
-      dress(w, scene, level, new Set([...Object.values(Q.game.actors).map((a: any) => a.root), zoo.group].filter(Boolean))); level.gate.padVis.forEach((o) => { o.traverse((m) => { m.visible = false; }); });
+      dress(w, scene, level, new Set([...Object.values(Q.game.actors).map((a: any) => a.root), zoo.group].filter(Boolean)), SUN); level.gate.padVis.forEach((o) => { o.traverse((m) => { m.visible = false; }); });
       level.vine.footprints.forEach((p) => { p.position.y = .07; });
       // 站位光圈：新地面上有草、又是暖黄的土，原来的淡黄圈看不清。抬高一点、加亮，外面套一圈深色细边（颜色、亮暗变化还是游戏自己管）
       gray.traverse((o) => { const r = o as THREE.Mesh, g = r.geometry as THREE.RingGeometry; if (g?.type !== 'RingGeometry' || r.userData.ch1ring) return; const q0 = g.parameters, q = { innerRadius: q0.outerRadius - .11, outerRadius: q0.outerRadius }; r.geometry = new THREE.RingGeometry(q.innerRadius, q.outerRadius, 48); const edge = new THREE.Mesh(new THREE.RingGeometry(q.innerRadius - .055, q.outerRadius + .055, 40), new THREE.MeshBasicMaterial({ color: 0x2b1503, transparent: true, opacity: .34, depthWrite: false })); edge.userData.ch1ring = r.userData.ch1ring = true; edge.position.z = -.012; r.renderOrder = 7; edge.renderOrder = 6; r.position.y += r.name === 'glow' ? .02 : .065;
@@ -215,7 +225,7 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
       const grade = (on: boolean) => { if (!gu || on === graded) return; graded = on; if (rimL) (rimL as THREE.DirectionalLight).intensity = on ? rim0 * .35 : rim0; scene.getObjectByName('life')?.traverse((o: any) => { if (o.isPoints) { o.userData.sz ??= o.material.size; o.material.size = o.userData.sz * (on ? .5 : 1); } }); /* 光点离镜头近的时候比孩子的手还大：这一章缩一半 */ if (on) { gu.gold.value.set(1.12, 1.03, .80); gu.warmDark.value.set(.010, .026, .034); gu.sat.value = 1.03; gu.uContrast.value = 1.08; if (gu.uFx) gu.uFx.value = 1; W.__qhdMsaa = false; } else { gu.gold.value.copy(g0.gold); gu.warmDark.value.copy(g0.dark); gu.sat.value = g0.sat; gu.uContrast.value = g0.con; if (Q.game.chapter !== 'ch2') { if (gu.uFx) gu.uFx.value = 0; W.__qhdMsaa = false; } } }; // 边缘柔化用后期那一道（FXAA）。多重采样这一章不开：内存多约 190 MB、软件渲染慢 3 倍多，画面只差几粒边缘毛点（12-26 对比过）
       let toneOff = () => {}; let seen = -1; const old = scene.onBeforeRender;
       scene.onBeforeRender = function (this: unknown, ...a: any[]) { (old as any).apply(scene, a);
-        const on = Q.game.chapter === 'ch1'; w.group.visible = on; level.water.visible = on; grade(on); if (!on) { toneOff(); return; }
+        const on = Q.game.chapter === 'ch1'; snap(Q.sun, on); w.group.visible = on; level.water.visible = on; grade(on); if (!on) { toneOff(); return; }
         if (scene.children.length !== seen) { sweep(scene, gray, level, w.group); level.water.visible = true; seen = scene.children.length; } // 有几样是晚一两秒才加进来的
         w.lite = !!W.__qhdLite; if ((a[2] as THREE.PerspectiveCamera).isPerspectiveCamera) w.cull(a[2]);
       } as typeof scene.onBeforeRender;
