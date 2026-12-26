@@ -205,6 +205,7 @@ for _t in('banan','banan_b','palm_b'): drop(_t,lambda x,y,z:(-14.4<x<-10.6 and -
 drop('hib',lambda x,y,z:abs(x)<6 and 25.2<z<26.8); drop('hib',lambda x,y,z:4.2<x<5.6 and 27<z<29.5)                                  # 从门厅砖墙里戳出来的几簇花
 for _t in('banan','banan_b'): drop(_t,lambda x,y,z:abs(x)<7.6 and 25<z<37)   # 大叶子和花苞从门厅墙里戳出来
 drop('garl',lambda x,y,z:-8.5<x<3.2 and (abs(z-24.1)<.4 or abs(z+9.1)<.4)); drop('ivyw',lambda x,y,z:-4.2<x<2.6 and abs(z-24.1)<.6)   # 门厅正中看机器人的那条线上：花藤让开
+for z_ in(-3.7,-5.4,-2.2): own('ivyw_b',-11.28,z_,0,FACE(-1,0),.95)   # 栈桥上往下看，围墙砖脚从叶缝里露出一小块，补上
 drop('grassT',lambda x,y,z:2.9<y<3.1)                                     # 木板面上不长草
 for _t in('hibR','hibO','hibP','bushA','bushB','monst','monst_b','tfern','tfern_b','banan_b','crot','crot_b','fern'): drop(_t,lambda x,y,z:np.hypot(x+5.2,z-3)<29.0 and not(-11.2<x<14.2 and -9.2<z<24.2) and not(-5.6<x<5.6 and z>24) and _cl(x+1.5,z+2.)<.02 and y<2.)   # 围墙后面：一丛一丛，丛和丛之间留出安静的空地
 for _t in('ivyw','ivyw_b'): drop(_t,lambda x,y,z:-11.4<x<14.4 and -9.4<z<24.4 and _cl(x+2,z)<.12)

@@ -83,7 +83,7 @@ def vcol(seed,H=4.6):
   return b
 def hibis(seed,k0=0,s=1.):
   import tree4 as T4; r=rg(seed); q=T4.bush4(seed,BU,s)
-  for k in range(13): a=k*.7+r.random(); e=r.uniform(.2,1.2); n_=V(np.cos(a)*np.cos(e),np.sin(e),np.sin(a)*np.cos(e)); hibi(q,(V(0,.30,0)+n_*V(.86,.72,.86))*s,n_,r.uniform(.15,.21),k0 if r.random()<.8 else 3,r.random())
+  for k in range(13): a=k*.7+r.random(); e=r.uniform(.2,1.2); n_=V(np.cos(a)*np.cos(e),np.sin(e),np.sin(a)*np.cos(e)); hibi(q,(V(0,.30,0)+n_*V(.68,.60,.68))*s,n_,r.uniform(.15,.21),k0 if r.random()<.8 else 3,r.random())
   return q
 def terra(b,r0,h,o=(0,0,0),s=TERRA):
   lathe(b,[(r0*.62,0),(r0*.66,.02),(r0*.90,h*.78),(r0*1.02,h*.80),(r0*1.04,h),(r0*.92,h),(r0*.90,h*.9)],14,s,o=o); disc(b,V(*o)+V(0,h*.90,0),(0,1,0),r0*.9,SOIL,14,.8)
