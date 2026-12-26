@@ -147,12 +147,12 @@ def cabin(m):
     box(m,T(0,.045,0),(L+.02,.035,zl+.02),hexc(0xe6d6bf),FINE,R,bev=.008); f=noise2(20+s); n1,n2=26,30; A,B=np.meshgrid(np.linspace(-1,1,n1),np.linspace(-1,1,n2),indexing='ij'); e=np.clip(1-np.abs(A)**10,0,1)**.4*np.clip(1-np.abs(B)**10,0,1)**.4; Q=np.stack([A*(L/2+.05),.065+.17*e*(1+.25*f(A*3,B*3)),B*(zl/2+.05)],-1)@R.T+mid; gc=hexc(TURF)*(1+.22*f(A*5+2,B*6))[...,None]; gc=gc*(1-.35*ss(.90,1,np.maximum(np.abs(A),np.abs(B))))[...,None]; grid(m,Q,gc,LEAF,np.stack([A*L/2,B*zl/2],-1).reshape(-1,2)/SCALE[LEAF],.1,flip=True)
     for i in range(170):                                  # 屋檐边垂下来的草
       ed=r.random(); 
-      if ed<.6: a,b=s*(L/2+.04),r.uniform(-zl/2,zl/2); o=V(s*.5,0,0)
-      else: a,b=r.uniform(-L/2,L/2),(1 if r.random()<.5 else -1)*(zl/2+.04); o=V(0,0,np.sign(b)*.5)
-      p=T(a,.13,b); d=nz(R@o+V(0,.25*r.random(),0)); q=nz(np.cross(d,V(0,1,0))); w=r.uniform(.012,.02); L2=r.uniform(.07,.15); g=[p,p+d*L2*.55+V(0,-.005,0),p+d*L2*.85-V(0,L2*.45,0)]; lean=q*r.normal()*.03; blade(m,[[g_+lean*k-q*w*e,g_+lean*k+q*w*e] for g_,k,e in zip(g,(0,.5,1),(1,.8,.15))],hexc(0x8f9558)*r.uniform(.75,1.2),.1)
+      if ed<.6: a,b=s*(L/2+.04),r.uniform(-zl/2+.14,zl/2-.14); o=V(s*.5,0,0)
+      else: a,b=r.uniform(-L/2,L/2),(1 if r.random()<.5 else -1)*(zl/2-.13); o=V(0,0,np.sign(b)*.12)
+      p=T(a,.13,b); d=nz(R@o+V(0,.25*r.random(),0)); q=nz(np.cross(d,V(0,1,0))); w=r.uniform(.012,.02)*.45; L2=r.uniform(.07,.15)*.8; g=[p,p+d*L2*.55+V(0,-.005,0),p+d*L2*.85-V(0,L2*.45,0)]; lean=q*r.normal()*.03; blade(m,[[g_+lean*k-q*w*e,g_+lean*k+q*w*e] for g_,k,e in zip(g,(0,.5,1),(1,.8,.15))],hexc(0x8f9558)*r.uniform(.75,1.2),.1)
     pillow(m,L*.90,zl-.20,.30,R,T(-s*L*.045,.17,0),seed=30+s,nu=24,nv=30,lip=.05,droop=.07,lump=.30)
     for b in(-1,1): box(m,T(0,.03,b*(zl/2+.06)),(L+.10,.25,.055),wh,PAINT,R,bev=.014,snow=.6,grain=0); box(m,T(-s*(L/2+.12),.10,b*(zl/2+.06)),(.42,.12,.06),wh,PAINT,R,bev=.02,snow=.6)   # 山墙板在屋脊交叉
-    icicles(m,T(s*(L/2+.03),-.02,-zl/2+.3),T(s*(L/2+.03),-.02,zl/2-.3),15,r,.10,.42)
+    icicles(m,T(s*(L/2+.03),.015,-zl/2+.3),T(s*(L/2+.03),.015,zl/2-.3),15,r,.16,.50,rim=False)
   pillow(m,.9,zl-.18,.20,c=X(0,H+rise+.29,0),seed=9,nu=9,nv=26,lip=.06,droop=.10)
   # 烟囱
   stonewall(m,V(*X(-1.0,H+.9,-.7)),.66,2.25,.66,r,None,(.30,.17),0x9a9184,.14,.03); box(m,X(-1.0,H+3.20,-.7),(.80,.12,.80),hexc(0x8d8b86),STONE,bev=.03,snow=.8); pillow(m,.80,.80,.13,c=X(-1.0,H+3.25,-.7),seed=5,nu=8,nv=8,lip=.03)
@@ -178,7 +178,7 @@ def cabin(m):
     for j in range(5):
       if i<7 or j%2==0: q=X(W/2+.62+r.normal()*.02,.10+j*.152,-1.95+i*.172+(j%2)*.086); a=r.uniform(.092,.102); log(m,V(*q)-V(.52,0,0),V(*q)+V(.52,0,0),a,r,[0x9a7350,0x8b6a4d,0xa98662][r.integers(3)],.1,True,8)
   for a in(-1,1): box(m,X(W/2+.62+a*.52,.62,-2.10),(.07,1.24,.07),hexc(DARK),WOOD,bev=.012); box(m,X(W/2+.62+a*.52,.62,-.58),(.07,1.24,.07),hexc(DARK),WOOD,bev=.012)
-  box(m,X(W/2+.62,1.27,-1.34),(1.30,.05,1.72),hexc(RAW)*.9,WOOD,rotm(0,0,-.10),bev=.012); pillow(m,1.32,1.74,.17,rotm(0,0,-.10),X(W/2+.62,1.315,-1.34),seed=12,nu=11,nv=13,lip=.05,droop=.06); icicles(m,X(W/2+1.26,1.18,-2.1),X(W/2+1.26,1.18,-.6),7,r,.06,.20)
+  box(m,X(W/2+.62,1.27,-1.34),(1.30,.05,1.72),hexc(RAW)*.9,WOOD,rotm(0,0,-.10),bev=.012); pillow(m,1.36,1.78,.27,rotm(0,0,-.10),X(W/2+.62,1.36,-1.34),seed=12,nu=11,nv=13,lip=.05,droop=.06); icicles(m,X(W/2+1.26,1.18,-2.1),X(W/2+1.26,1.18,-.6),7,r,.06,.20)
   mound(m,X(1.10,-.01,Dp/2+.46),.46,.24,17)
   # 墙根的雪
   drift(m,X(-W/2-.05,0,Dp/2),X(W/2-.2,0,Dp/2),.62,.34,1); drift(m,X(-W/2,0,-Dp/2-.1),X(-W/2,0,Dp/2+.1),.7,.46,2); drift(m,X(W/2,0,Dp/2+.05),X(W/2,0,1.55),.5,.26,4,6)
@@ -281,9 +281,9 @@ def shed(m):
   for q in(-1.2,1.2): log(m,(a-1.95,2.34-.16*q,b+q),(a+1.95,2.34-.16*q,b+q),.085,r,DARK,.3,True,9)
   for i in range(16): box(m,(a-2.1+(i+.5)*4.2/16,2.46,b),(.255,.05,3.35),hexc(RED)*(1+r.normal()*.07),PAINT,R,bev=.012,grain=2)
   box(m,(a,2.44-.16*1.66,b+1.66),(4.24,.14,.05),wh,PAINT,R,bev=.014); [box(m,(a+s*2.12,2.46,b),(.05,.14,3.36),wh,PAINT,R,bev=.014) for s in(-1,1)]
-  pillow(m,4.46,3.74,.36,R,(a,2.50,b),seed=40,nu=26,nv=22,lip=.08,droop=.17,lump=.3); icicles(m,(a-2.05,2.035,b+1.86),(a+2.05,2.035,b+1.86),17,r,.12,.50)
+  pillow(m,4.46,3.74,.36,R,(a,2.50,b),seed=40,nu=26,nv=22,lip=.08,droop=.17,lump=.3); icicles(m,(a-2.12,2.05,b+1.84),(a+2.12,2.05,b+1.84),17,r,.30,.72,rim=False)
   # 木屑堆、木料、工具、锯木架
-  f=noise2(5); th=np.arange(19)*2*np.pi/18; P=np.stack([np.stack([k*(1+.10*f(np.sin(th)*2,np.cos(th)*2))*np.sin(th)*.82,np.full(19,h),k*(1+.10*f(np.sin(th)*2,np.cos(th)*2))*np.cos(th)*.82],-1) for k,h in((.02,.74),(.22,.64),(.5,.38),(.8,.12),(1.05,-.05))])+V(a+.8,0,b-.3); P[:,-1]=P[:,0]; grid(m,P,hexc(0xe2bd80),FINE,P[...,[0,2]].reshape(-1,2)*1.5,0,True); [box(m,(a+.8+r.normal()*.5,.04+max(0,.5-abs(r.normal())*.4)*0,b-.3+r.normal()*.5),(.09,.012,.03),hexc(0xeccb92),FINE,rotm(r.normal()*.4,r.uniform(0,6),0),bev=.003) for _ in range(26)]
+  f=noise2(5); th=np.arange(19)*2*np.pi/18; P=np.stack([np.stack([k*(1+.10*f(np.sin(th)*2,np.cos(th)*2))*np.sin(th)*.82,np.full(19,h),k*(1+.10*f(np.sin(th)*2,np.cos(th)*2))*np.cos(th)*.82],-1) for k,h in((.02,.62),(.22,.58),(.5,.37),(.8,.14),(1.05,-.05))])+V(a+.8,0,b-.3); P=P+np.stack([.05*f(P[...,0]*5,P[...,2]*5+P[...,1]*3),.10*f(P[...,0]*3.1+9,P[...,2]*3.1)*(P[...,1]>.05),.05*f(P[...,2]*5+4,P[...,0]*5)],-1); P[:,-1]=P[:,0]; grid(m,P,hexc(0xe2bd80),FINE,P[...,[0,2]].reshape(-1,2)*1.5,0,True); [box(m,(a+.8+r.normal()*.5,.04+max(0,.5-abs(r.normal())*.4)*0,b-.3+r.normal()*.5),(.09,.012,.03),hexc(0xeccb92),FINE,rotm(r.normal()*.4,r.uniform(0,6),0),bev=.003) for _ in range(26)]
   for i in range(9): box(m,(a-1.1+r.normal()*.03,.09+(i//3)*.09,b-.75+(i%3)*.20),(.95+r.uniform(-.1,.15),.07,.17),hexc(RAW)*(1+r.normal()*.1),WOOD,bev=.012,jit=.004,rng=r)
   for i,(q,h,c) in enumerate(((-1.0,1.55,0x59646c),(-.55,1.62,0x59646c),(0.1,1.6,0x59646c))): box(m,(a+q,h,b-1.20),(.04,.50,.03),hexc(RAW),WOOD,bev=.01); box(m,(a+q+(.07 if i<2 else 0),h+.22,b-1.19),(.20 if i<2 else .34,.11,.035),hexc(c),IRON,bev=.012)
   tube(m,[(a+1.25,1.70+.16*np.cos(t),b-1.19+.0) if 0 else (a+1.25+.17*np.sin(t),1.65+.17*np.cos(t),b-1.19) for t in np.linspace(0,2*np.pi,15)],.022,hexc(0xc9a56a),WOOL,6,0,False); lantern(m,(a+1.45,1.62,b+1.12),k=1.1)

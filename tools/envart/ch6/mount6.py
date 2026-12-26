@@ -11,7 +11,10 @@ def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def G(a,s): return cv2.GaussianBlur(a.astype(np.float32),(0,0),s,borderType=cv2.BORDER_REPLICATE)
 SUN=nz(V(-21,16,9)); CX,CZ=0.,-30.                       # 场地的中心
 N0,S0=1000,.9; R0,R1=98.,425.                             # 粗格 0.9 米；山从 98 米外开始
-PEAKS=(  # 方位（从正北往东）、离中心多远、多高、多宽
+PEAKS=(  # 方位（从正北往东）、离中心多远、多高、多宽。有主有次：几座大的，中间是连着的矮脊
+ (.08,238,118,80),(.32,228,80,60),(-.20,214,54,68),(-.46,206,90,58),(-.80,200,58,72),(-1.10,206,112,76),(-1.42,200,58,66),(-1.75,206,94,60),(.62,208,52,70),(.92,204,106,72),(1.24,198,64,62),(1.58,204,88,66),(1.95,208,56,68),(2.30,214,96,72),(2.65,222,60,72),(3.0,232,84,78),(-2.1,208,66,68),(-2.45,214,96,72),(-2.8,226,58,74),
+ (-.30,352,150,104),(.46,352,126,100),(-1.0,350,142,104),(1.3,354,130,100),(1.9,356,138,100),(-1.7,354,124,100),(2.7,358,134,104),(-2.5,356,142,104))
+_OLD=(
  (.06,236,158,60),(-.30,212,80,56),(.40,216,92,54),(-.72,196,104,62),(.86,200,84,56),(1.32,194,98,62),(-1.18,208,94,66),(1.9,204,76,66),(-1.75,204,102,62),(2.5,218,92,70),(-2.4,212,84,70),(3.1,232,70,76),
  (-.10,350,132,104),(.72,352,146,100),(-.98,350,150,104),(1.75,356,130,100),(-2.05,354,138,100),(2.75,358,130,104))
 def noise(n,cell,seed,ox=0,oz=0,octv=1):
@@ -36,13 +39,17 @@ def terrain(log=print):
   def terr(H,T,amt,lo,hi,sd): q=(H+tilt)/T+noise(n2,170,sd)*.7; fl=np.floor(q); tt=q-fl; return H+(fl+ss(lo,hi,tt)-q)*T*amt
   H=terr(H,13.*(1+.0),.52*m1*st,.22,.82,12); H=terr(H,6.2,.60*st*np.clip(.55+.6*noise(n2,60,13),0,1),.30,.80,14); H=terr(H,2.7,.45*st*np.clip(.4+.7*noise(n2,40,19),0,1),.25,.85,20)
   rg=1-np.abs(noise(n2,16,15,octv=2))*1.2; H=H+st*(rg*2.1+(1-np.abs(noise(n2,6.5,16)))*.75+noise(n2,3.,17)*.16)+(1-st)*noise(n2,22,18)*.5; H=G(H,.7)-26.; r2=np.hypot(X2-CX,Z2-CZ); H=np.ascontiguousarray(H.astype(np.float32)); log('细节 %.0fs'%(time.time()-t0)); return H,s2,X2,Z2,r2
-ROCK=57     # 看得见的山上，百分之几是雪
+ROCK=60     # 看得见的山上，百分之几是雪
 def maps(H,s,log=print):
   n=len(H); t0=time.time(); gz,gx=np.gradient(H,s); N=nz(np.dstack([-gx,np.ones_like(H),-gz])).astype(np.float32); sv=np.zeros((n,n),np.float32); C.sun(n,f_(s),fp(H),fp(SUN.astype(np.float32)),f_(.045),f_(float(H.max())),fp(sv)); sk=np.zeros((n,n),np.float32); C.sky(n,f_(s),fp(H),14,f_(160.),fp(sk)); log('影子天光 %.0fs'%(time.time()-t0))
   g3=G(H,3.); gz3,gx3=np.gradient(g3,s); s3=np.hypot(gx3,gz3); s1=np.hypot(G(gx,1.),G(gz,1.)); cv=np.clip((g3-G(H,9.))/2.2,-1.5,1.5); cv2_=np.clip((G(H,1.2)-G(H,4.))/.8,-1.5,1.5)
   fl=np.zeros((n,n),np.float32); C.flow(n,fp(np.ascontiguousarray(G(H,.8))),fp(fl)); f1=G(fl,1.1); f3=G(fl,2.6); ch=.5*np.clip((f1-G(fl,9.))/1.0,-1.2,2.2)+1.15*np.clip((G(fl,3.4)-G(fl,20.))/.8,-1.2,2.)*np.clip(.8+.7*noise(n,40,23),.1,1.6)          # 沟
-  s0=np.hypot(gx,gz); q=(.34*np.minimum(s0,2.6)+.24*s1+.26*np.minimum(s3,1.9))+.14*cv+.22*cv2_-.27*ch-.30*ss(18,85,H)+.09*noise(n,46,21)+.05*noise(n,5,22,octv=2)-.22*ss(.1,.8,N[...,0]*.8+N[...,2]*.6)-.25*ss(45,95,H)*ss(1.7,1.0,s3)      # 陡的、鼓的地方露石头；沟里、台阶上、背风面和高处积雪
-  R=np.hypot(*np.meshgrid((np.arange(n)-(n-1)/2)*s,(np.arange(n)-(n-1)/2)*s)); lv=np.percentile(q[(R>130)&(R<330)&(H>-8)],ROCK); rk=.5+(q-lv)*.55
+  s2=np.hypot(*np.gradient(G(H,2.4),s)); s6=np.hypot(*np.gradient(G(H,6.),s)); big=np.clip((G(fl,4.5)-G(fl,24.))/.75,-1.2,2.)*np.clip(.9+.5*noise(n,40,23),.3,1.5)      # 只认大坡度、大沟
+  q=.52*np.minimum(s2,2.2)+.34*np.minimum(s6,1.9)+.12*cv-.20*big+.05*noise(n,60,21)-.30*ss(18,85,H)-.22*ss(.1,.8,N[...,0]*.8+N[...,2]*.6)      # 陡的、鼓的地方露石头；沟里、台阶上、背风面和高处积雪
+  R=np.hypot(*np.meshgrid((np.arange(n)-(n-1)/2)*s,(np.arange(n)-(n-1)/2)*s)); lv=np.percentile(q[(R>130)&(R<330)&(H>-8)],ROCK); q=G(q.astype(np.float32),1.4)-lv
+  for sg,amin in((1,70.),(-1,45.),(1,70.)):                                              # 孤零零的小石块、小雪块并进周围，免得像豹纹
+    c,lab,st,_=cv2.connectedComponentsWithStats(((q*sg)>0).astype(np.uint8),connectivity=4); sm_=st[:,4]*s*s<amin; sm_[0]=False; w=G(sm_[lab].astype(np.float32),1.2); q=q*(1-np.minimum(1,w*1.6))-sg*.10*np.minimum(1,w*1.6)
+  rk=.5+q*1.05
   return N,np.clip(rk,0,1).astype(np.float32),sv,sk
 def shade(H,s,N,rk,sv,sk,eye,look,w=960,h=540,fov=55,tone='day'):
   """粗略看图：跟游戏里的上色差不多"""

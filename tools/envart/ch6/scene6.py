@@ -103,9 +103,10 @@ def movers():
   f=noise3(77,4); g=blobs([((0,0,0),1.)],.09,2,.30,lambda P,N:.050*f(P*2.6)+.018*f(P*7)); m=M['snowlump']=Mesh(); add_org(m,g,(1,1,1),SNOW)
   return M
 # ---------- 树、石头、草 ----------
+SPR=((11,5.6,1.02),(12,4.4,1.28),(13,6.8,.82),(14,7.6,.68,1.35),(15,6.0,1.12,.85,.19,.24))      # 五种雪松：种子、高、胖瘦、下垂、离地、歪
 def natures():
   N={}
-  for i,(s,H,ft) in enumerate(((11,5.6,1.02),(12,4.4,1.28),(13,6.8,.82))): [N.__setitem__(f'spruce{i}_{l}',spruce(s,H,l,ft)) for l in(0,1,2,3)]
+  for i,q in enumerate(SPR): [N.__setitem__(f'spruce{i}_{l}',spruce(q[0],q[1],l,*q[2:])) for l in(0,1,2,3)]
   N['wood']=wood(); N['birch0']=rowan(31,5.2,True); N['birch1']=rowan(33,4.6,True)
   for i in range(5): N[f'rock{i}']=rock(i); N[f'rock{i}_1']=rock(i,far=True)
   K=N['skirt']=Mesh(); mound(K,(0,-.05,0),1.36,.25,9,18); N['crag0']=crag(1); N['crag1']=crag(2); N['crag0_1']=crag(1,True); N['crag1_1']=crag(2,True); N['bush']=bush(5); N['tuft']=tuft(2); N['clod0']=clods(1); N['clod1']=clods(2); N['litter']=litter(4); N['hare']=prints(3); N['boot']=boots(1); return N

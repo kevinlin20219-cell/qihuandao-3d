@@ -10,7 +10,7 @@ import { SledFx } from './ch6_sledfx';
 import type { Part, Step } from './ch6_state';
 
 type Mode = 'ask' | 'ride' | 'fork' | 'wrong' | 'top' | 'slide' | 'end';
-const SEAT: Partial<Record<CharId, [number, number]>> = { youyou: [0, 0.92], hanhan: [-0.33, 0.12], beibei: [0.33, 0.12], oudi: [0, -0.68] }; // 右、前
+const SEAT: Partial<Record<CharId, [number, number]>> = { youyou: [0, 0.92], hanhan: [-0.30, 0.10], beibei: [0.30, 0.10], oudi: [0, -0.56] }; // 右、前
 // 用户 12-26 21:39：要快、要刺激、要留下痕迹。平路最快 6.2 米/秒（原来 2.5），大雪坡冲到 14；路上有雪坎，会腾空
 const SPEED = 6.2, SLIDE = 14, UMAX = 1.05, LOOK = 0.62, LEAD = 2.9, FOV = 55, TAU = Math.PI * 2;
 /** 雪坎：从 d 起跳，飞 l 米，最高 h 米；坎高 r */
@@ -39,7 +39,7 @@ export class Sled implements Part {
     // 掉头、换路的时候车头是转过去的，不是一下子跳过去
     if (this.lastYaw !== null) { const j = wrap(this.lastYaw - yT); if (Math.abs(j) > 0.3) this.yoff = wrap(this.yoff + j); } this.lastYaw = yT; this.yoff *= Math.exp(-this.dt * 4.2); const yaw = yT + this.yoff + this.skid, H = main ? this.hop(d) : { y: 0, s: 0, air: 0 }, HD = main ? this.hop(d + LEAD) : H;
     const pitch = -Math.atan2(f.y, h0) - Math.atan(H.s) * 0.75, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx, moving = v > 0.3, jog = moving && !H.air ? Math.sin(t * (11 + v * 1.4)) * Math.min(0.02, 0.005 + v * 0.0016) : 0; const gy = p.y; p.y += H.y; this.at0.copy(p); this.fw.set(fx, 0, fz);
-    this.body.position.set(p.x, p.y + 0.05 + jog, p.z); this.body.rotation.set(pitch, yaw, this.tilt, 'YXZ'); const s = -Math.sin(pitch) , y0 = p.y + 0.44 + jog + H.air * 0.05;
+    this.body.position.set(p.x, p.y + 0.05 + jog, p.z); this.body.rotation.set(pitch, yaw, this.tilt, 'YXZ'); const s = -Math.sin(pitch) , y0 = p.y + 0.53 + jog + H.air * 0.05;
     for (const id of HOME) { if (P.isFlying(id) || (id === 'oudi' && this.fell)) continue; const [a, b] = SEAT[id]!, A = P.g.actors[id], fy = yaw + (id === 'oudi' && this.mode === 'ask' && !P.s.asked && !this.turned ? Math.PI : 0); A.teleport(P.W(p.x + rx * a + fx * b, p.z + rz * a + fz * b, y0 + b * s - sitDrop(A)), fy); A.root.rotation.y = fy; A.root.rotation.z = -this.tilt * 0.8; A.pose = 'idle'; A.interWant = null; A.goal = null; }
     // 鹿一直在车前面拉着（用户 21:41：滑大雪坡时鹿和车分开了——原来那段把鹿摆到了旁边，还收了缰绳）
     const D = P.arrive.deer, G = this.gait; G.ph = (G.ph + this.dt * (moving ? 5 + v * 1.15 : 0)) % TAU; G.k += ((moving ? Math.min(1, 0.35 + v / 8) : 0) - G.k) * Math.min(1, this.dt * 6); const w = Math.min(1, Math.abs(this.yoff + this.skid) * 3), q = this.at(d + LEAD * back, u * 0.75, c), e = this.dir(d + LEAD * back, c).multiplyScalar(back), dy = Math.atan2(e.x, e.z);
@@ -114,7 +114,7 @@ export class Sled implements Part {
       if (this.d > this.fd[next] - 2.4) this.u += -this.u * Math.min(1, dt * 2); if (this.d >= this.fd[next] - 0.02) this.reach(next);
     } else if (this.mode === 'wrong') this.astray(dt);
     else if (this.mode === 'slide') { // 大雪坡：越滑越快，飞两道坎，最后横过来刹住，溅起一大片雪
-      const i = P.g.input, end = this.len - LEAD - 0.2, rest = end - this.d, d0 = this.d, air = this.hop(this.d).air > 0, st = (i.down('KeyA') || i.down('ArrowLeft') ? -1 : 0) + (i.down('KeyD') || i.down('ArrowRight') ? 1 : 0); this.v = Math.min(this.v + (air ? 0.6 : 4.2) * dt, SLIDE, 1.6 + Math.sqrt(2 * 8.5 * Math.max(0, rest))); this.drive(dt, st || Math.sin(this.t * 1.7) * 0.5, air); this.u = Math.max(-0.8, Math.min(0.8, this.u + this.steer * dt * 1.8)) * (1 - Math.min(1, dt * 2) * sm(12, 2, rest)); this.skid = 0.34 * sm(9, 1, rest); this.d += this.v * dt; this.jumps(d0, this.d); if (rest < 9 && Math.random() < dt * 60) { const p = this.at(this.d, 0.5); this.fx.burst(p, 2, 1.1); } if (rest < 9 && d0 < end - 9 + 1e-6 && this.d >= end - 9) P.snd.thump(0.5); if (rest < 0.12 || this.t > 12) { this.land(); return; } }
+      const i = P.g.input, end = this.len - LEAD - 0.2, rest = end - this.d, d0 = this.d, air = this.hop(this.d).air > 0, st = (i.down('KeyA') || i.down('ArrowLeft') ? -1 : 0) + (i.down('KeyD') || i.down('ArrowRight') ? 1 : 0); this.v = Math.min(this.v + (air ? 0.6 : 4.2) * dt, SLIDE, 1.6 + Math.sqrt(2 * 8.5 * Math.max(0, rest))); this.drive(dt, st || Math.sin(this.t * 1.7) * 0.5, air); this.u = Math.max(-0.8, Math.min(0.8, this.u + this.steer * dt * 1.8)) + (-0.45 - this.u) * Math.min(1, dt * 2.4) * sm(13, 5, rest); this.skid = 0.26 * sm(9, 1, rest); this.d += this.v * dt; this.jumps(d0, this.d); if (rest < 9 && Math.random() < dt * 60) { const p = this.at(this.d, 0.5); this.fx.burst(p, 2, 1.1); } if (rest < 9 && d0 < end - 9 + 1e-6 && this.d >= end - 9) P.snd.thump(0.5); if (rest < 0.12 || this.t > 12) { this.land(); return; } }
     if (this.mode === 'wrong') { const c = s.fork === 1 ? this.R().loop : this.R().dead; this.drive(dt, 0, false); this.pose(this.wrongD, 0, t, c, this.back); this.camera(dt, this.dir(this.wrongD, c).multiplyScalar(this.back)); } else { if (this.mode !== 'ride' && this.mode !== 'slide') this.drive(dt, 0, false); this.pose(this.d, this.u, t); this.camera(dt, this.dir(Math.min(this.len, this.d + 3 + this.v * 0.35))); } if (!this.hop(this.d).air) this.fx.spray(dt, this.at0, this.fw, Math.abs(this.v), this.steer + this.skid * 4, P.arrive.deer.position);
     this.bell -= dt * Math.abs(this.v); if (this.bell < 0 && Math.abs(this.v) > 0.5) { this.bell = 3.2; P.snd.bells({ vol: 0.5 }); }
   } private lastHit = -1;
