@@ -38,3 +38,25 @@ python3 tools/envart/hero/heropack.py take  site/models/hero_v1/hero.wasm site/m
 ## LIST.md 每件写一行
 
 名字、面数（近／中／远）、大小、用哪张贴图、适合哪几章、第几版、评审分。
+
+## 石头怎么做、怎么改（样品一起）
+
+| 文件 | 做什么 |
+|---|---|
+| `rocks_def.py` | 每件石头一刀一刀的定义：大块摆哪、多大、往哪边斜、砍哪个角、裂缝从哪到哪。**要改造型只改这里** |
+| `sculpt.py` | 工具：距离场雕刻、倒角磕碰、凿痕、裂缝、草皮和青苔的厚度 |
+| `paint.py` | 上色：大面分明暗 → 棱线提亮 → 凹处压暗 → 笔触 → 青苔。颜色画在图集里，法线是模型空间的 |
+| `build.py [名字…]` | 雕 → 减面 → 展开 → 画图集 → 写 `hero.wasm`，每件约半分钟。需要 `pip install bpy xatlas scikit-image numba --break-system-packages` |
+| `look.py` | 不进游戏快速看一眼，几秒一张 |
+| `try_ch1.patch`、`try_ch1.py`、`try_wall.py` | 样品一放进第一章的全部改动：代码补丁，和换模型、换布点、沉旧崖面的脚本 |
+
+材质是新的一类 `hero`（补丁里的 `src/level/hero_rock.ts`），普通石头的材质认不得这种图集。各章引擎里要加三处：读两张贴图、建一份材质、`lod` 里 `kind: 'hero'`；照补丁里 `ch1_envbase.ts` 的写法抄。
+
+第一章里重看样品一：
+
+```
+git apply tools/envart/hero/try_ch1.patch && python3 tools/envart/hero/try_ch1.py
+tools/envart/ch1/dev/regen.sh ts && tools/envart/ch1/dev/go.sh /tmp/new 05_vine,10_rock,12_bridge,13_canyonE
+```
+
+看完还原：`git checkout -- src/level site/models/ch1_env && rm src/level/hero_rock.ts`。`try_ch1.py` 每次都从 `origin/dev` 的旧文件重新换，重复跑结果一样；第一章重新布点（`bake.py`）以后要再跑一次。
