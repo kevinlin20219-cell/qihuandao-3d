@@ -80,7 +80,7 @@ scatter('fern3',14,gr*(slope<.75)*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3.
 fm=(dw<7)&gr&(wp<.1)&(ws<.3)&(sd>.6)
 for t,m_,c in(('flW',330,17),('flB',420,16),('flP',330,13),('flY',160,7)): scatter(t,m_,patches(c,1.9,fm)**1.5*(meadow*(dw<9)*(wp<.10)),.55 if t=='flW' else .7,.90 if t=='flW' else 1.15,.24,kscale=.7)
 gw=meadow*np.where(inw,1,ss(14,4,dw))*ss(.40,.12,wp); gsc=lambda x,z:float(.70+.5*np.clip(at(dw,x,z)/2.5,0,1)+.25*(1-min(1,max(0,at(sd,x,z))/2)))
-scatter('grass',38000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('weed',3000,gw,.75,1.45,.30,kscale=.6); scatter('litter',520,((wp>.30)*(dw<1.2)*(.35+.65*(wp<.80)))*1.,.8,1.25,.75,kscale=.5,dy=.004); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
+scatter('grass',42000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('weed',3000,gw,.75,1.45,.30,kscale=.6); scatter('litter',520,((wp>.30)*(dw<1.2)*(.35+.65*(wp<.80)))*1.,.8,1.25,.75,kscale=.5,dy=.004); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
 scatter('mush',90,gr*ss(.2,.9,dw)*ss(3,1.0,dw)*(1-wp),.9,1.7,1.2)
 for x,z in((-14.0,38.6),(13.8,38.9),(-24.4,-15.6),(23.6,-58.2)):
   for k in range(8): a=k*.785; add('mush',x+np.cos(a)*.9,z+np.sin(a)*.8,R.uniform(1.1,1.9))
@@ -96,16 +96,16 @@ own('flag3',-4.5,25); own('wreck3',-8.5,-22,y=-.35,yaw=-.80)
 from scipy.ndimage import gaussian_filter as gf_
 RB=np.random.default_rng(303); gz_,gx_=np.gradient(gf_(H,2),C); st_=np.hypot(gx_,gz_); B0=[]; BX=np.array([(a,b,c) for a in(-.95,0,.95) for b in(-.6,0,.6) for c in(-.55,0,.55)]); SX=np.array([(a,b,c) for a in(-1.6,0,1.6) for b in(-1.1,0,1.1) for c in(-.45,0,.45)])
 wall=(slope>.95)&(H>-.3)&(sd>.2)&(sd<34)&(dw>14)&on
-for kind,Q_,em_,L_ in(('slab',SX,.30,((60,2.3,3.7),(56,1.4,2.2))),('block',BX,.60,((60,2.1,3.5),(110,1.3,2.1)))):
+for kind,Q_,em_,L_ in(('slab',SX,.42,((60,2.3,3.7),(56,1.4,2.2))),('block',BX,.68,((60,2.1,3.5),(110,1.3,2.1)))):
   for n_k,s0,s1 in L_:
     w_=wall*np.clip(st_,0,2.5)*np.sqrt(1+st_**2)*ss(40,18,np.minimum(dw,40)-14+8); w_=wall*np.clip(st_,0,2.5); cp=w_.ravel().cumsum(); k=0
     if cp[-1]<=0: break
-    for _ in range(12000):
+    for _ in range(26000):
       if k>=n_k: break
       j,i=divmod(int(np.searchsorted(cp,RB.random()*cp[-1])),N); x,z=X0+(i+.5)*C,Z0+(j+.5)*C; s_=RB.uniform(s0,s1); g=np.array([-float(at(gx_,x,z)),-float(at(gz_,x,z))]); g/=np.hypot(*g)+1e-6; y=float(hy(x,z)[0])
       if at(dw,x,z)<8+1.5*s_ or any((x-a)**2+(z-b)**2+(y-c)**2<((.70 if kind=='slab' else .56)*(s_+d))**2 for a,b,c,d in B0): continue
       yw=np.arctan2(g[0],g[1])+RB.normal(0,.16 if kind=='slab' else .26); em=em_*s_; cx,cy,cz=x-g[0]*em,y-.08*s_,z-g[1]*em; q=Q_*s_; wx=cx+q[:,0]*np.cos(yw)+q[:,2]*np.sin(yw); wz=cz-q[:,0]*np.sin(yw)+q[:,2]*np.cos(yw); ins=hy(wx,wz)>cy+q[:,1]
-      if not .42<ins.mean()<.88 or ins[q[:,1]<0].mean()<.66: continue
+      if not .56<ins.mean()<.92 or ins[q[:,1]<0].mean()<.90: continue
       k+=1; B0.append((x,z,y,s_)); P.setdefault(kind,[]).append([cx,cy,cz,yw,s_,RB.random()])
 foot=(sd>-1.2)&(sd<3.4)&(dw>14)&on&(gf_((slope>1.0).astype(np.float32),14)>.10); cp=foot.ravel().cumsum(); k=0                      # 崖脚崩落的石堆
 for _ in range(4000):
@@ -151,6 +151,9 @@ for j,x in enumerate(np.linspace(5.9,10.3,13)): z=-41.75+.22*np.sin(j*2.3); P[f'
 for j,x in enumerate(np.linspace(5.6,10.6,9)): P['pebb'].append([float(x),float(hy(x,-42.15+.12*np.cos(j*3.))[0])+.01,float(-42.15+.12*np.cos(j*3.)),RB.random()*6.28,.8,RB.random()])
 P['pebb']=[q for q in P['pebb'] if not(5.4<q[0]<10.8 and -42.6<q[2]<-41.6)]
 for x,s_ in((5.7,.42),(6.5,.30),(7.7,.36),(8.9,.28),(9.6,.40),(10.5,.46)): z=-42.05+.18*np.sin(x*7); P['grassT'].append([x,float(hy(x,z)[0])-.04,z,RB.random()*6.28,s_,RB.random()])       # 上岸口水边几丛矮草，盖住那条直边
+scatter('scree',420,(wp>.35)*(dw<1.2)*1.,.75,1.35,.55,kscale=.5,dy=-.012)
+for t_ in('bushA','bushB'): P[t_]=[q for q in P[t_] if float(at(st_,q[0],q[2]))<1.45 or q[1]<.6]           # 陡壁中间不挂灌木团
+for q in [q for q in P['oakF'] if q[2]>12 and RB.random()<.38]: P['oakF'].remove(q); P['pineF'].append([q[0],q[1],q[2],q[3],q[4]*RB.uniform(.75,1.15),q[5]])           # 营地那一岸混进松树：远看不是一排同样的圆树冠
 A_=np.arange(8)*.7854
 for t_ in('oak','oakF','birch','pine','pineF','cherry'):                       # 树根悬在崖外的树：往山里挪，挪不到平处就不要
   L=[]

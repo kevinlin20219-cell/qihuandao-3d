@@ -49,18 +49,21 @@ def litter3(seed):
   for k in range(5):
     p=np.array([r.uniform(-.55,.55),.010,r.uniform(-.55,.55)]); a=r.random()*6.28; d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-d[2],0,d[0]]); l=r.uniform(.030,.056); w=l*r.uniform(.40,.55); c_=[17,14,4,17,3,16][int(r.integers(6))]; h=r.uniform(.006,.016); ao=r.uniform(.45,.80)
     b.add([p-d*l,p-d*l*.45-s*w*.9+[0,h,0],p+d*l*.35-s*w*.8+[0,h,0],p+d*l+[0,h*.6,0],p+d*l*.35+s*w*.8+[0,h,0],p-d*l*.45+s*w*.9+[0,h,0],p+[0,.003,0]],[0,1,0],np.tile(sw(c_),(7,1)),[[ao*.75,0,.5,0]]+[[ao,0,.5,0]]*5+[[ao*.60,0,.5,0]],[[j,6,(j+1)%6] for j in range(6)])
-  for k in range(4):
-    p=np.array([r.uniform(-.6,.6),0,r.uniform(-.6,.6)]); q=r.uniform(.022,.060) if k else r.uniform(.055,.095); a0=r.random()*6; m=5 if k else 6; P=[];Nn=[]
-    for hh,rr in((-.3,1.),(.24,.80)): P+=[p+[np.cos(a0+j*6.283/m)*q*rr*(1+.22*np.sin(j*2.7+a0)),q*hh,np.sin(a0+j*6.283/m)*q*rr*(1+.18*np.cos(j*1.9))] for j in range(m)]
-    P+=[p+[0,q*.42,0]]; P=np.array(P); I=[]
-    for i in range(1): I+=[t for j in range(m) for t in([i*m+j,(i+1)*m+j,i*m+(j+1)%m],[i*m+(j+1)%m,(i+1)*m+j,(i+1)*m+(j+1)%m])]
-    I+=[[m+j,2*m,m+(j+1)%m] for j in range(m)]; g_=r.uniform(.62,.95); b.add(P,nz(P-p+[0,q*.2,0]),np.tile(sw(11),(2*m+1,1)),[[g_*.45,0,.5,0]]*m+[[g_*.9,0,.5,0]]*m+[[g_,0,.5,0]],I)
   a=r.random()*6.28; q=np.array([r.uniform(-.3,.3),.012,r.uniform(-.3,.3)]); rad=.0095
   for k in range(3):                                                          # 枯枝：一节一节拐着长，中间岔出一根小的
     d=np.array([np.cos(a),0,np.sin(a)])*r.uniform(.045,.075); log(b,q,q+d,rad,rad*.78,4)
     if k==1: a2=a+r.choice([-1,1])*r.uniform(.6,1.); log(b,q+d*.4,q+d*.4+np.array([np.cos(a2),.12,np.sin(a2)])*.065,.006,.003,3)
     q=q+d; rad*=.78; a+=r.uniform(-.55,.55)
   return b.out()
+def scree(seed):
+  """小路上半埋着的真石子：一大两小，用岩石材质，有石纹、有影子"""
+  import veg
+  r=np.random.default_rng(seed); P=[];N_=[];C_=[];F=[];k0=0
+  for k in range(3):
+    v1,f1=veg.ico(1 if k==0 else 0); v1=np.asarray(v1,float); s=r.uniform(.060,.095) if k==0 else r.uniform(.022,.045); q=v1.copy()
+    for _ in range(7): n=nz(r.normal(0,1,3)); d=r.uniform(.68,.92); e=q@n-d; q=q-np.where(e>0,e,0)[:,None]*n*.9
+    a=r.random()*6.28; d=0 if k==0 else r.uniform(.14,.42); P.append(q*[s,s*.62,s*r.uniform(.7,1.)]+[np.cos(a)*d,s*.10,np.sin(a)*d]); N_.append(nz(q)); C_.append(np.tile([r.uniform(.16,.34),0,.16,0],(len(v1),1))); F.append(np.asarray(f1)+k0); k0+=len(v1)
+  P=np.concatenate(P); return dict(p=P,n=np.concatenate(N_),u=np.zeros((len(P),2)),c=np.concatenate(C_),i=np.concatenate(F))
 def willow3():
   """共用的柳树，树冠顶上那几团压暗，和垂下来的枝条一个颜色"""
   f=willow(1); f=dict(f); c=f['c'].copy(); u0,v0,u1,v1=CELL(2,0); uv=f['uv'] if 'uv' in f else f['u']; m=(uv[:,0]>=u0-1e-4)&(uv[:,0]<=u1+1e-4)&(uv[:,1]>=min(v0,v1)-1e-4)&(uv[:,1]<=max(v0,v1)+1e-4); c[m,0]*=.70; f['c']=c; return f
@@ -174,15 +177,15 @@ def pumpL():
   disc(b,[0,0,.098],.40,12,(0,0,1),20,dome=.012,ao=.62); disc(b,[0,0,.114],.29,0,(0,0,1),20,dome=.010,ao=.50); disc(b,[0,0,.128],.185,12,(0,0,1),18,dome=.008,ao=.66); disc(b,[0,0,.140],.085,0,(0,0,1),14,dome=.006,ao=.52); disc(b,[0,0,-.07],.50,9,(0,0,-1),18); return b.out()
 def pad(seed,R=.86):
   """能站人的大浮叶：边缘翘起一圈，叶脉、缺口在贴图里"""
-  r=rr_(seed); b=B(); u0,v0,u1,v1=LILY; uc,vc=(u0+u1)/2,(v0+v1)/2; m=26; rings=[0,.35,.7,.93,1.0]; hh=[.030,.026,.028,.038,.10]; P=[];U=[];Cc=[]; I=[]
+  r=rr_(seed); b=B(); u0,v0,u1,v1=LILY; uc,vc=(u0+u1)/2,(v0+v1)/2; m=26; rings=[0,.35,.7,.93,1.0]; hh=[.030,.026,.028,.036,.068]; P=[];U=[];Cc=[]; I=[]
   for k,(q,h) in enumerate(zip(rings,hh)):
-    for j in range(m): a=j*6.28318/m; w=1+.025*np.sin(a*5+seed); P.append([np.cos(a)*R*q*w,h+.008*np.sin(a*7+seed)*q,np.sin(a)*R*q*w]); e=.455*min(q,.965); U.append([uc+np.cos(a)*(u1-u0)*e,vc+np.sin(a)*(v1-v0)*e]); Cc.append([(.80+.2*q if q<1 else 1.)*(1.,.80,.90)[int(seed)%3],0,.5,0])
+    for j in range(m): a=j*6.28318/m; w=1+.025*np.sin(a*5+seed); P.append([np.cos(a)*R*q*w,h+.008*np.sin(a*7+seed)*q+(.017*np.sin(a*4+seed*1.7) if q==1 else 0),np.sin(a)*R*q*w]); e=.455*min(q,.965); U.append([uc+np.cos(a)*(u1-u0)*e,vc+np.sin(a)*(v1-v0)*e]); Cc.append([(.80+.2*q if q<1 else 1.)*(1.,.80,.90)[int(seed)%3],0,.5,0])
   for k in range(len(rings)-1):
     for j in range(m): a,c=k*m+j,k*m+(j+1)%m; I+=[[a,a+m,c],[c,a+m,c+m]]
   P=np.array(P); b.add(P,nz(np.stack([-P[:,0]*.35,np.full(len(P),1.),-P[:,2]*.35],1)),U,Cc,I)
   u,v=sw(5); O=[];I2=[]
-  for h,q in((.10,1.0),(-.02,.97),(-.07,.72)):
-    for j in range(m): a=j*6.28318/m; w=1+.025*np.sin(a*5+seed); O.append([np.cos(a)*R*q*w,h,np.sin(a)*R*q*w])
+  for h,q in((.066,1.0),(.012,.985),(-.03,.72)):
+    for j in range(m): a=j*6.28318/m; w=1+.025*np.sin(a*5+seed); O.append([np.cos(a)*R*q*w,h+(.017*np.sin(a*4+seed*1.7) if q>.98 else 0),np.sin(a)*R*q*w])
   for k in range(2):
     for j in range(m): a,c=k*m+j,k*m+(j+1)%m; I2+=[[a,c,a+m],[c,c+m,a+m]]
   O=np.array(O); b.add(O,nz(O*[1,0,1]+[0,-.15,0]),np.tile([u,v],(len(O),1)),[.8,0,.5,0],I2)
@@ -261,7 +264,7 @@ def lamp3():
   lathe(b,[(.44,2.98),(.40,3.05),(.17,3.22),(.05,3.36),(.05,3.42),(.09,3.46),(0,3.52)],10,9); ring(b,[0,2.99,0],.42,.018,sw_=9); return b.out()
 def stone3():
   """点灯人的笔记石：一块立石，刻着一盏小灯"""
-  g=rock(41,3,sc=(.92,1.12,.42),cuts=13,hard=.97); b=B(); b.add(g['p']*[.80,.80,.80]+[0,.02,0],g['n'],np.tile(sw(11),(len(g['p']),1)),np.stack([g['c'][:,0],g['c'][:,0]*0,g['c'][:,0]*0+.5,g['c'][:,0]*0],1),g['i'])
+  g=rock(41,3,sc=(.92,1.12,.42),cuts=13,hard=.97); g=dict(g); g['p']=np.array(g['p'],float); g['p'][:,[0,2]]*=1+np.clip(.62-g['p'][:,1:2],0,.75)*np.array([[.85,1.5]]); g['p'][:,1]-=np.clip(.30-g['p'][:,1],0,1)*.55; b=B(); b.add(g['p']*[.80,.80,.80]+[0,.02,0],g['n'],np.tile(sw(11),(len(g['p']),1)),np.stack([g['c'][:,0],g['c'][:,0]*0,g['c'][:,0]*0+.5,g['c'][:,0]*0],1),g['i'])
   yy=b.p[-1][:,1]; C_=np.array(b.c[-1]); C_[:,0]=C_[:,0]*np.clip(.45+.75*yy,.45,1.06); b.c[-1]=C_
   zf=lambda y,w=.12: float(np.max((g['p']*[.80,.80,.80]+[0,.02,0])[(abs(g['p'][:,0]*.8)<w)&(abs(g['p'][:,1]*.8+.02-y)<.12)][:,2]))+.012
   for k in range(7): a=k*.898; r_=.17; y=.78+np.sin(a)*r_; disc(b,[np.cos(a)*r_,y,zf(y)],.024,8,(0,0,1),8,glow=1.)
@@ -447,7 +450,7 @@ def lampN(): b=B(); log(b,[0,-.4,0],[0,2.15,0],.075,.055,8); log(b,[-.06,1.98,0]
 def gateD(): return ropeGate(24,8)
 def gateL(): return ropeGate(2.7,1)
 ML={'pine_n':spruce(3,10.2,2.7,20,7,tuft=True),'pine':spruce(3,10.2,2.7,18,6),'pine_b':spruce(7,12.6,2.25,20,6,lop=.25),'pine_c':spruce(12,8.4,2.9,16,7,lop=.8,bare=.12,top=.84),'pineF':spruce(3,10.2,3.0,9,4,True),'pineF_b':spruce(7,12.8,2.6,11,4,True,lop=.25),'pineF_c':spruce(12,8.4,3.2,8,5,True,lop=.8,bare=.08,top=.86),'pineH':spruce(9,10.,2.7,4,4,True),
- 'grass':meadow3(1,9,.33,.041,.27,(.12,.46),lite=True),'grass_b':meadow3(2,8,.44,.036,.30,(.18,.55),lite=True),'grassT':meadow3(3,11,.86,.040,.18,(.2,.7)),'weed':weed3(4),'weed_b':weed3(9,5,.13,.031),'litter':litter3(5),'litter_b':litter3(8),'willow':willow3(),'sign':sign3(),'fern3':None}; ML={k:v for k,v in ML.items() if v is not None}
+ 'grass':meadow3(1,9,.33,.041,.27,(.12,.46),lite=True),'grass_b':meadow3(2,8,.44,.036,.30,(.18,.55),lite=True),'grassT':meadow3(3,11,.86,.040,.18,(.2,.7)),'weed':weed3(4),'weed_b':weed3(9,5,.13,.031),'litter':litter3(5),'litter_b':litter3(8),'scree':scree(3),'scree_b':scree(12),'willow':willow3(),'sign':sign3(),'fern3':None}; ML={k:v for k,v in ML.items() if v is not None}
 ML|={f.__name__:f() for f in(lampN,fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3,lanH,towerL,clasp)}
 ML.update(padA=pad(1),padB=pad(2),padC=pad(5)); hd={};bl=[];off=0
 for k,m in ML.items():
