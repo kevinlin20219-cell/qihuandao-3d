@@ -22,4 +22,4 @@ for f in glob.glob('/tmp/ch5site/assets/main-*.js'):   # 开始界面的字写�
 assert hit==1,hit
 open('/tmp/ch5site/index.html','w').write(s)
 E
-python3 /home/claude/qihuandao-3d/tools/cloud/pack4.py /tmp/ch5site /tmp/ch5p
+python3 /home/claude/qihuandao-3d/tools/cloud/pack4.py /tmp/ch5site /home/claude/ch5p
