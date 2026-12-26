@@ -58,10 +58,18 @@ export class Robot implements Part {
   safe(): XZ { return [this.safeX || X0(this.cab) + 0.2, BELLY[1]]; }
   // ---------- 进机器人 ----------
   private ready() { return POST.every(([id]) => this.P.manned(id)); }
+  /** 甲溯跺脚：从 0 秒数起，连跺三下；-1 = 没在跺 */
+  private huff = -1;
+  private stamp(dt: number) {
+    if (this.huff < 0) return; const J = this.P.g.actors.jiashuo, m = J.root.getObjectByName('model_jiashuo'), N = 3, B = 0.34, k0 = Math.floor(this.huff / B); this.huff += dt; const k = Math.floor(this.huff / B);
+    if (k > k0 && k0 < N) this.P.sfx('stomp', { at: [HATCH[0], HATCH[1]], vol: 0.55 }); if (k >= N) { this.huff = -1; if (m) m.position.y = 0; return; } if (m) m.position.y = Math.sin((this.huff / B - k) * Math.PI) * 0.12;
+  }
   private enter() {
     const P = this.P, s = P.s, first = !s.posted; s.posted = true; P.save(); P.progress(); this.going = true; P.g.ui.clearLines();
-    if (first) P.talk([['jiaxun', '……', 1.2], ['jiaxun', '你行的。', 1.8], ['hanhan', '北北，准备好了吗？', 1.6], ['beibei', '嗯。我会一直哼。', 1.8], ['hanhan', '汤团？', 1], ['tangtuan', '顶住了！', 1.2], ['hanhan', '甲溯，慢慢来。我们都在外面。', 2.4]]);
-    P.play([[first ? 11.4 : 0.3, () => P.g.ui.fade(true)], [first ? 12 : 0.9, () => {
+    // 用户 12-26 18:21 加：「哼，你们太坏了！」是甲溯的口头禅，念得最响，边说边跺脚；涵涵哄他一句，再接甲寻的话
+    const J = P.g.actors.jiashuo, H = P.g.actors.hanhan, T = first ? 6.1 : 0; if (first) { J.faceTo(H.pos); H.faceTo(J.pos); this.huff = 0; }
+    if (first) P.talk([['jiashuo', '哼，你们太坏了！又欺负我！', 3.8], ['hanhan', '甲溯，你是最棒的！', 2.3], ['jiaxun', '……', 1.2], ['jiaxun', '你行的。', 1.8], ['hanhan', '北北，准备好了吗？', 1.6], ['beibei', '嗯。我会一直哼。', 1.8], ['hanhan', '汤团？', 1], ['tangtuan', '顶住了！', 1.2], ['hanhan', '甲溯，慢慢来。我们都在外面。', 2.4]]);
+    P.play([...(first ? [[T, () => J.faceTo(P.W(HATCH[0], HATCH[1] - 2))] as [number, () => void]] : []), [first ? T + 11.4 : 0.3, () => P.g.ui.fade(true)], [first ? T + 12 : 0.9, () => {
       this.going = false; this.inside = true; this.room.visible = true; this.safeX = X0(this.cab) + 0.2; this.songT = 0; this.pulling = null; this.pushes = 0; P.setSquad(['jiashuo'], 'jiashuo'); P.g.actors.jiashuo.teleport(P.sh.world(this.safeX, 0.05, BELLY[1]), Math.PI / 2); P.g.ui.fade(false);
       P.now('jiashuo', this.cab ? '我回来了！接着往前。' : '里面好黑……有好多会动的东西。', 2.2); P.then('paipai', '歌一停，红的就会动得飞快。快躲进绿格子！', 3.2, 'belly1');
     }]]);
@@ -78,6 +86,7 @@ export class Robot implements Part {
   }
   // ---------- 每帧 ----------
   update(dt: number, _t: number) {
+    this.stamp(dt);
     const P = this.P, s = P.s; if (s.stage === 'done') return; if (s.stage === 'sing') { if (s.sung && P.local().x > EXIT_X) P.finish(); return; } if (!this.inside) return;
     const a = P.g.actors.jiashuo, p = P.local(a), O = P.sh.world(0, 0, 0), q = (window as any).__qhd; this.x = p.x; if (q) q.camOverride = { pos: [O.x + p.x + 1.1, 1.6, O.z + BELLY[1] + 5], look: [O.x + p.x + 1.1, 1.32, O.z + BELLY[1]] };
     if (P.panelOpen) return; const u = p.x - X0(Math.min(2, Math.max(0, Math.floor((p.x - BELLY[0]) / CABIN)))), k = Math.min(2, Math.floor((p.x - BELLY[0]) / CABIN)), H = this.hum;
