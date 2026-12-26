@@ -201,7 +201,7 @@ export class Ch7Play {
     this.unpose(); for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
     this.mist.update(dt); for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) this.keepPose(id), squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1);
-    this.ball.update(dt); this.ball.mesh.visible = !this.gone.has('oudi'); this.holdSprout(dt, t); this.snd.update(dt); this.look7.update(dt); this.art?.update(dt, t); if (!this.viewSet) this.unview();
+    this.ball.update(dt); this.ball.mesh.visible = !this.gone.has('oudi'); this.holdSprout(dt, t); this.snd.update(dt); this.look7.ground = this.under(); this.look7.update(dt); this.art?.update(dt, t); if (!this.viewSet) this.unview();
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.42, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.lKey = false; this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
   }
@@ -214,6 +214,8 @@ export class Ch7Play {
     const c = this.g.cinematic; if (!c) return; const u = Math.min(1, c.t / c.dur), e = u * u * (3 - 2 * u), cam = new THREE.Vector3().lerpVectors(c.from, c.to, e), d = c.look.clone().sub(cam), L = d.length(); d.normalize();
     for (const a of Object.values(this.g.actors)) { const m = a.pos.clone().setY(a.pos.y + a.def.height * 0.6).sub(cam), k = m.dot(d), off = m.clone().addScaledVector(d, -k).length(); if (m.length() < 1.25 || (k > 0 && k < L * 0.55 && off < 0.5 + k * 0.06)) this.gone.add(a.def.id); }
   }
+  /** 主角脚下反上来的颜色：雪地蓝白，樱花地粉，草地绿 */
+  private under() { const p = this.local(), st = this.look7.sky; if (st === 'white' || st === 'haze') return null; const day = st === 'gold'; if (this.sh.place === 'sky') { if (Math.hypot(p.x + 20, p.z + 48) < 8.5) return 0xb4ccff; if (Math.hypot(p.x - 20, p.z + 12) < 8.5) return 0xc08aa6; } return day ? 0xb8d070 : 0x5f9a68; }
   private tickShout(dt: number) {
     const S = this.shout; if (!S) return; S.t += dt; const last = S.words.length - 1;
     while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: S.who, words: S.words, step: BEAT, win: S.win, key: 'F', again: 'F', tip: `数到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); this.snd.beat(S.beat === last); this.snd.count(S.who, S.words[S.beat]); S.beat++; }

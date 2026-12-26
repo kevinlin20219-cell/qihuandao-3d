@@ -120,12 +120,13 @@ void main() {
   if (lay == 1.) { float in1 = smoothstep(.45, .85, A == 1. ? 1. : wB), dm = 1. - smoothstep(16., 34., dv), big = textureLod(tT, vec3(vP.xz * .031 + .3, 1.), 3.6).a, mid = textureLod(tT, vec3(vP.zx * .11 + .7, 1.), 3.).a, wet = smoothstep(.50, .60, big + (mid - .5) * .35); al *= mix(1., mix(1.16, .70, wet) * (.72 + .56 * mid), in1 * dm);
     if (dm > .01) { vec4 g = grit(vP.xz * 1.9 + 3.3, .74, .40); float gk = g.z * dm * in1; al = mix(al * (1. - .42 * g.w * (1. - g.z) * dm * in1), vec3(.215, .20, .18) * g.w * (.80 + .5 * h), gk * .92); N = normalize(N + vec3(g.x, 0., g.y) * gk * .62); }
     if (dk > .01) { vec4 g = grit(vP.xz * 7., .66, .36); float gk = g.z * dk * in1; al = mix(al * (1. - .25 * g.w * (1. - g.z) * dk * in1), vec3(.16, .15, .145) * g.w * 1.5, gk * .85); N = normalize(N + vec3(g.x, 0., g.y) * gk * .75); } }
-  if (A == 6. && B == 1.) { h += (1. - wB) * 1.5; al *= 1. - .34 * smoothstep(.45, .75, wB) * smoothstep(1., .8, wB); }
+  if (lay == 6.) { float g1 = vn(vP.xz * 1.1) * .6 + vn(vP.xz * 3.1) * .4, g2 = vn(vP.xz * 34.) * .5 + vn(vP.zx * 71.) * .5; al = mix(al, vec3(.80, .845, .92) * vC.rgb, .82) * (.95 + .10 * g1 + (g2 - .5) * .12 * dk); h = .5 + (g1 - .5) * .9 + (g2 - .5) * .10 * dk; }
+  if (A == 6. && B == 1.) { h += smoothstep(.62, .12, wB) * 3.2; al *= 1. + .10 * smoothstep(.02, .20, wB) * smoothstep(.55, .30, wB); al *= 1. - .34 * smoothstep(.45, .75, wB) * smoothstep(1., .8, wB); }
   if (lay == 6. && dk > .01) { float sp = h12(floor(vP.xz * 120.)); al *= 1. + step(.988, sp) * smoothstep(.55, 1., sin(sp * 9000. + dot(V, vec3(31., 17., 23.)))) * dk * .8; }
 #endif
   if (near > .01) N = bump(N, h, .035 * near);
 #endif
-  float lampK = uG[int(vG + .5) & 31], sh = 1.; vec4 LT = vL;
+  float lampK = uG[int(vG + .5) & 31], sh = 1.; vec4 LT = vL; if (A == 10.) LT.y *= .30;
 #ifdef TREE
   gl = 0.; LT.z *= mix(1., vC.a, uDown); LT.x *= mix(1., .62 + .38 * vC.a, uDown);
 #endif
