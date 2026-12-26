@@ -32,7 +32,7 @@ for x,z,t,s in SMALL: add('young' if t=='birch' else 'broad',x,z,s,dy=-.1)
 # ---- 石头：大小、顶高跟碰撞一致（中心 x,z、宽、深、顶）----
 def rock_as(k,x,z,w,top,yaw=None,sink=0.):
   p=rk[f'{k}_p']; s=w/2/np.hypot(p[:,0],p[:,2]).max()*1.10; put(f'rock{k}',x,min(top-p[:,1].max()*s,float(hy(x,z)[0])-.02)-sink,z,s,yaw)
-for i,(x,z,w,top) in enumerate([(12.96,-18.32,3.,1.03),(-12.95,-18.33,2.9,1.),(-16.6,-17.5,2.1,.82),(16.6,-17.3,2.4,1.),(19.2,-17.0,2.8,1.15),(-19.1,-17.,2.6,1.1),(-17.76,-13.18,3.2,1.5),(17.94,-13.1,2.6,1.09),(18.14,-3.57,2.9,1.03),(-18.3,-3.68,2.4,.76),(-18.11,1.72,2.6,1.14),(18.02,2.28,2.7,1.05),(17.79,7.49,3.1,1.3),(-17.8,8.08,2.6,.96),(-17.94,13.23,2.6,1.15),(18.37,13.16,2.2,.76),(17.,17.3,2.6,.9),(19.4,16.6,2.8,1.06),(-19.3,16.8,2.8,1.1),(-16.9,17.6,2.8,1.2),(12.8,17.97,3.2,1.26),(-12.6,18.44,2.5,.8),(-5.3,18.6,2.6,.95),(-28.1,-9.7,2.0,1.0),(-28.2,-6.6,2.2,.85),(-28.0,-8.1,1.0,.42)]): rock_as(i*2%5 if i!=6 else 0,x,z,w,top)
+for i,(x,z,w,top) in enumerate([(12.96,-18.32,3.,1.03),(-12.95,-18.33,2.9,1.),(-16.6,-17.5,2.1,.82),(16.6,-17.3,2.4,1.),(19.2,-17.0,2.8,1.15),(-19.1,-17.,2.6,1.1),(-17.76,-13.18,3.2,1.5),(17.94,-13.1,2.6,1.09),(18.14,-3.57,2.9,1.03),(-18.3,-3.68,2.4,.76),(-18.11,1.72,2.6,1.14),(18.02,2.28,2.7,1.05),(17.79,7.49,3.1,1.3),(-17.8,8.08,2.6,.96),(-17.94,13.23,2.6,1.15),(18.37,13.16,2.2,.76),(17.,17.3,2.6,.9),(19.4,16.6,2.8,1.06),(-19.3,16.8,2.8,1.1),(-16.9,17.6,2.8,1.2),(12.8,17.97,3.2,1.26),(-12.6,18.44,2.5,.8),(-5.3,18.6,2.6,.95),(-28.1,-9.7,2.0,1.0),(-28.2,-6.6,2.2,.85),(-28.0,-8.1,1.0,.42)]): rock_as(i*2%5 if i!=6 else 0,x,z,w,top,sink=.07*w)
 for x,z,w,t in((-7.6,-11.9,1.3,.7),(-6.3,-11.4,1.5,.85),(-4.9,-11.5,1.2,.6),(-3.7,-11.9,1.0,.5),(3.9,-12.3,1.1,.55),(5.1,-12.0,1.5,.75),(6.5,-12.4,1.2,.65)): rock_as(int(R.integers(5)),x,z,w,t)
 # ---- 石板、踏脚石 ----
 for x,y,z,yw,a,b in M['pave']: put(f'paver{int(np.argmin(np.abs(np.array([.52,.66,.82])-b/a)))}',x,y+.008,z,a*1.03,yw)
@@ -303,17 +303,17 @@ def cap(row,t,n,pr=1.):   # 石块顶沿长出短草和垂下来的藤，不再�
   for k in range(n):
     if RC.random()>pr: continue
     u=RC.uniform(-W_,W_); h,zz=top_of(t,rd,u); px=x+(tx[0]*u+oz[0]*(zz+.10))*s_; pz=z+(tx[1]*u+oz[1]*(zz+.10))*s_; py=y+h*s_-.05; v=RC.random()
-    if v<.52: put('grassT',px,py-.03,pz,RC.uniform(.5,.95))
-    elif v<.62: put('fern',px,py-.03,pz,RC.uniform(.6,1.0))
+    if v<.40: pass   # 不放长草：悬在崖边的细叶远看是一串黑点
+    elif v<.58: put('fern',px,py-.03,pz,RC.uniform(.6,1.0))
     elif y>-6: put('ivy',px,py+.02,pz,RC.uniform(.55,1.45),yw+RC.normal(0,.2))
 ROWS=[(-1.05,1.25,.64),(-3.35,1.40,.76),(-8.1,1.35,.80)]
 def foot(w,ymax):   # 从崖面往外走，走到平一点的台子或岸边，放一大两小半埋的石头；落不了脚就不放（不再有单个方块贴在崖壁上）
   x,z,q=w
   for k in range(1,26):
     px,pz=x+q[0]*k*.25,z+q[1]*k*.25; h=float(hy(px,pz)[0])
-    if h<min(ymax,-8.2) and at(slope,px,pz)<.50 and at(slope,px+q[0]*.5,pz+q[1]*.5)<.6:
+    if h<min(ymax,-8.2) and at(slope,px,pz)<.33 and at(slope,px+q[0]*.5,pz+q[1]*.5)<.42:
       a=RC.uniform(0,6.28); s0=RC.uniform(.62,1.12)
-      for s1,d in((s0,0.),(s0*RC.uniform(.45,.62),s0*1.05)): u,v_=px+np.cos(a)*d,pz+np.sin(a)*d; put(f'rock{int(RC.integers(5))}',u,float(hy(u,v_)[0])-.42*s1,v_,s1); a+=RC.uniform(1.6,2.6)
+      for s1,d in((s0,0.),(s0*RC.uniform(.45,.62),s0*1.05)): u,v_=px+np.cos(a)*d,pz+np.sin(a)*d; put(f'rock{int(RC.integers(5))}',u,float(hy(u,v_)[0])-.48*s1,v_,s1); a+=RC.uniform(1.6,2.6)
       return
 def slabs(xs,z0f,dz,skip):
   for r_,(y0,sz,emb) in enumerate(ROWS):
@@ -361,12 +361,17 @@ for t_ in('grass','grassT','clov','fall','flW','flY','flP','flB','flO','flC'):  
   A_=np.array([[q[0],q[2]] for q in P[t_]]); d_,i_=_k.query(A_); P[t_]=[q for q,d,i in zip(P[t_],d_,i_) if d>_s[i,2]+.03]
 _g=np.array([[q[0],q[2]] for t_ in('grass','grassT') for q in P[t_]]); _kg=cKDTree(_g); c_=_kg.query_ball_point([[q[0],q[2]] for q in P['grass']],.45,return_length=True); P['grass']=[q for q,n_ in zip(P['grass'],c_) if n_>=4]   # 孤零零的草叶去掉，只留成簇的
 for t_ in list(P):   # 瀑布那一溜不长东西
-  if not t_.startswith(('isle','elder')): P[t_]=[q for q in P[t_] if not(abs(q[0]+21)<2.7 and -73.5<q[2]<-64.5 and q[1]<1.2)]
+  if not t_.startswith(('isle','elder')): P[t_]=[q for q in P[t_] if not(abs(q[0]+21)<2.7 and -73.5<q[2]<-64.5 and q[1]<1.2) and not(abs(q[0]+21)<3.4 and -82<q[2]<-69 and t_ not in('slab','block','grass'))]
 for x,z in((-4.2,-81.5),(4.2,-81.5)): wp=np.maximum(wp,.92*np.exp(-(np.hypot(XX-x,ZZ-z)/1.05)**4))   # 引鹿的两处苔花：地上露出一圈土，光圈看得清
 print('植物种类与数量',{k:len(v) for k,v in P.items() if k not in('grass','grassT') and not k.startswith(('rock','paver','isle','tstone'))})
 ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5),('hosta',.5,.22),('mapleF',3.6,.5),('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('willow',3.4,.36),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.95,.62) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.56,.24) for q in M['pave']]+[(q[0],q[2],.62,.16) if q[1]-float(hy(q[0],q[2])[0])>.105 else (q[0],q[2],.55,.26) for q in M['trail']]+[(0,-30,1.25,.42),(-4.6,-42.2,1.15,.55)]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
 # 天上的浮空岛这一章不放：林子里只从树冠缝里露出一个底，看着像穿帮（12-26 评审）
 for t_ in('mush','caps'): P[t_]=[q for q in P[t_] if at(pdm,q[0],q[2])>.30 and at(wp,q[0],q[2])<.30]   # 蘑菇只长在草里，不立在路面上
+P.pop('pamp',None); P['reed']=[q for q in P['reed'] if q[1]>-6]
+for t_ in('hosta','clov','fern'): P[t_]=[q for q in P[t_] if not(q[1]<-1.2 and at(slope,q[0],q[2])>.75 and t_!='fern')]   # 平贴在崖面上的大叶子像贴纸
+cl_=[(np.cos(t)*r,np.sin(t)*r) for t in np.arange(8)*.7854 for r in(.7,1.3)]; hq=lambda x,z:float(hy(x,z)[0])
+P['grassT']=[q for q in P['grassT'] if q[2]>-38 or q[2]<-84 or q[1]>-2.5 and min(hq(q[0]+u,q[2]+v) for u,v in cl_)>q[1]-.85]   # 峡谷边沿悬空的长草：细叶伸到水面上，远看是一串黑点
+for k_ in [k for k in P if not len(P[k])]: P.pop(k_)   # 过滤空了的种类不写进布点文件
 P.pop('pamp',None)   # 芒草远看只剩几根浅色秃杆，像插着的筷子
 for i,q in enumerate(P['young']):
   if np.hypot(q[0]-5.5,q[2]+87.5)<.6: P['young'].pop(i); P['birch'].append([*q[:4],1.05,q[5]]); break   # 鹿旁边那棵圆球树换成白桦，不压住后面的石头
@@ -379,4 +384,11 @@ lit_=back*ss(1.2,3.,dw)*ss(-.55,.65,.62*n9_+.50*n3_+.38*n1_); co=mx(co,(1.16,.80
 dp=-pdm; pm=ss(.16,-.10,pdm)*(1-wr); so=mx(np.ones((N,N,3),np.float32),(.80,.80,.84),ss(.62,.02,dp+.10*n3_)); so=mx(so,(1.14,1.07,.94),ss(.55,1.15,dp+.16*n3_)*.85*np.where(ZZ<-70,.25,1.))  # 路：中间踩亮，两边潮暗
 so=mx(so,(.92,.62,.38),ss(.25,.95,.70*n9_+.55*n1_+.25*n3_)*ss(1.6,.4,dp)*.85); so=mx(so,(.86,.90,.96),ss(.55,1.3,-n9_)*.55); co=mx(co,so,pm)
 rut=np.exp(-((dp-.62-.07*n9_)/.17)**2)*ss(-.9,.3,n9_)*(dp>.1); H0=E.H; so=mx(so,(.74,.72,.70),rut*.55); co=mx(co,so,pm); E.H=H0+pm*(-.085*rut+.022*n3_+.009*n1_)
+fd_=np.ones((N,N),np.float32)   # 路上每块石头脚边一圈潮暗的土：石头是半埋在土里的，不是摆上去的
+for x,y,z,yw,a,b in M['trail']:
+  if at(pdm,x,z)>.4: continue
+  hi_=y-float(hy(x,z)[0])>.105; r_=(a*.62 if hi_ else (a+b)/2*.60)+.10; k_=int(np.ceil((r_+.25)/C)); jj,ii=int((z-Z0)/C),int((x-X0)/C)
+  if not(k_<jj<N-k_ and k_<ii<N-k_): continue
+  w_=np.s_[jj-k_:jj+k_+1,ii-k_:ii+k_+1]; fd_[w_]=np.minimum(fd_[w_],1-(.62 if hi_ else .34)*ss(r_+.20,r_-.04,np.hypot(XX[w_]-x,ZZ[w_]-z)))
+co=co*(fd_[...,None]**np.array([.92,1.,1.04],np.float32))
 _T=E.T; E.T=dict(H=_T['H'],dw=_T['dw'],pd=_T['pd'],rap=(_T['rap']*np.clip(.18+.95*ss(3.4,.4,-_T['sd']),0,1)*ss(-.5,.9,n9_+.5*n30)).astype(np.float32),sd=_T['sd'],inw=_T['inw'],slope=_T['slope'],col=np.clip(co,0,1.98)); ws=np.maximum(ws,(.04+.50*ss(.35,1.5,.55*n9_+.55*n3_+.45*n1_)+.34*ss(.36,.10,dp)*ss(-.2,1.,n3_+.4*n1_))*pm); E.flow(river,level=-11.,still_level=-11.); E.maps(ao,ws,wr,wp); E.H=H0+.020*np.where(inw|(dw<.4),1,0)*ss(2.2,.6,pdm); E.fine=ss(1.8,.2,pdm)*(dw<1); E.mesh(bed=(sd<-.7)&(u_>0)); E.write()

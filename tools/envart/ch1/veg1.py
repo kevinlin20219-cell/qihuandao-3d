@@ -320,7 +320,7 @@ def bould(seed):
   C=nz(np.array([[.62,.50,.62],[-.70,-.05,.70],[.15,-.78,.62],[-.4,.7,-.6],[.8,-.3,-.5]])); m0=nz(np.array([.62,-.52,.42])); wv=r.uniform(0,6.28,6)
   def R_(d):
     x=np.concatenate([h/np.maximum(d@N_.T,.05),np.ones((len(d),1))*1.0],1); q=-np.log(np.exp(-46*x).sum(1))/46
-    for c,w,dp in zip(C,(.30,.26,.24,.28,.26),(.085,.075,.07,.08,.07)): a=np.arccos(np.clip(d@c,-1,1)); q=q-dp*np.clip(1-a/w,0,1)**.6
+    for c,w,dp in zip(C,(.30,.26,.24,.28,.26),(.085,.075,.0,.08,.07)): a=np.arccos(np.clip(d@c,-1,1)); q=q-dp*np.clip(1-a/w,0,1)**.6
     s=d@m0+.045*np.sin(d[:,0]*7+wv[0])+.030*np.sin(d[:,1]*13+wv[1])+.016*np.sin((d[:,2]-d[:,0])*25+wv[2]); on=np.clip((d[:,2]+.35)*2.2,0,1); ck=np.exp(-(s/.034)**2)*on
     s2=d@nz(np.array([-.5,-.35,.25]))-.10+.04*np.sin(d[:,1]*11+wv[3])+.02*np.sin(d[:,0]*23+wv[4]); ck2=np.exp(-(s2/.024)**2)*np.clip((d@nz(np.array([-.5,.45,.7]))-.45)*4,0,1)
     return q-.070*ck-.038*ck2,np.maximum(ck,ck2*.8)
