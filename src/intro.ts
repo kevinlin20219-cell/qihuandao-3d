@@ -132,17 +132,24 @@ export function setupIntro() {
     ch4Btn.style.cssText = ch2Base; chBox.appendChild(ch4Btn);
     ch4Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(4); });
   }
+  // 第五章灰盒试玩入口：同第四章，网址末尾带 #chapter-5，或构建时设 VITE_CH5=1 才出现
+  const ch5Btn = location.hash === '#chapter-5' || (import.meta as any).env?.VITE_CH5 === '1' ? document.createElement('button') : null;
+  if (ch5Btn) {
+    ch5Btn.id = 'startCh5'; ch5Btn.textContent = '第五章 ›';
+    ch5Btn.style.cssText = ch2Base; chBox.appendChild(ch5Btn);
+    ch5Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(5); });
+  }
   // 进第二章不放剪纸动画（用户 11-10）：还没加载完就留在简介卡上显示进度，加载好直接进
   let ch2Chosen = false;
-  const goCh2 = (n: 2 | 3 | 4 = 2) => {
+  const goCh2 = (n: 2 | 3 | 4 | 5 = 2) => {
     ch2Chosen = true;
     try { history.replaceState(null, '', '#chapter-' + n); } catch { location.hash = 'chapter-' + n; }
-    choice = true; animDone = true; label = `正在准备第${'二三四'[n - 2]}章`;
-    for (const x of [startBtn, fresh, ch2Btn, ch3Btn, ch4Btn]) if (x) x.disabled = true;
-    ((n === 3 && ch3Btn) || (n === 4 && ch4Btn) || ch2Btn).textContent = label + '…'; paint(); tryEnter();
+    choice = true; animDone = true; label = `正在准备第${'二三四五'[n - 2]}章`;
+    for (const x of [startBtn, fresh, ch2Btn, ch3Btn, ch4Btn, ch5Btn]) if (x) x.disabled = true;
+    ((n === 3 && ch3Btn) || (n === 4 && ch4Btn) || (n === 5 && ch5Btn) || ch2Btn).textContent = label + '…'; paint(); tryEnter();
   };
   ch2Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(); });
-  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : location.hash === '#chapter-3' ? goCh2(3) : location.hash === '#chapter-4' ? goCh2(4) : go(hasSave)));
+  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : location.hash === '#chapter-3' ? goCh2(3) : location.hash === '#chapter-4' ? goCh2(4) : location.hash === '#chapter-5' ? goCh2(5) : go(hasSave)));
   fresh?.addEventListener('click', () => go(false));
 
   return {
