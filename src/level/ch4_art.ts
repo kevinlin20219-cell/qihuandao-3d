@@ -55,7 +55,7 @@ export class Ch4Art {
       if (h.isHemisphereLight) { const g0 = h.groundColor.clone(); h.color.setHex(0xdcebe8); h.groundColor.setHex(0x74804a); h.intensity = 1.08; un.push(() => h.groundColor.copy(g0)); }
       else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .034; l.shadow.radius = 1.5; l.shadow.intensity = .78; l.color.setHex(0xffdca2); l.intensity = 3.1; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; l.shadow.intensity = 1; }); }
       this.lamps.push({ l, k: l.intensity }); un.push(() => { l.color.copy(c0); l.intensity = k0; }); });
-    if (f) { f.color.setRGB(.52, .72, .82); f.near = 40; f.far = 460; } r.toneMappingExposure = 1.17;
+    if (f) { f.color.setRGB(.56, .74, .80); f.near = 34; f.far = 285; } r.toneMappingExposure = 1.17;
   }
   /** 灰盒换成正式模型 */
   private dress(w: Ch4World, fx: Ch4Fx) {
@@ -140,6 +140,7 @@ export class Ch4Art {
   }
   private ballM: THREE.Mesh | null = null;
   private feetB = new Map<string, THREE.Object3D[]>();
+  private seedFx: ((i: number, on: boolean, x?: number, y?: number, z?: number, floor?: number) => void) | null = null;
   private blobTick() {
     this.camL.copy((window as any).__qhd.camera.position).sub(this.P.root.position); // 在肚子里也要跟着镜头更新，不然脚影被推到几米外
     const m = this.foot, P = this.P; if (!m) return; const O = P.sh.world(0, 0, 0), M = new THREE.Matrix4(), K = new THREE.Color(), v = new THREE.Vector3(), r0 = new THREE.Vector3(), TP: number[][] = [], TF: number[][] = []; let i = 0;
@@ -156,7 +157,7 @@ export class Ch4Art {
   /** 支线的道具：六颗种子、种子图书馆、拉杆和小铁门、喷水壶、六处要浇水的花、滑藤、瞭望台（模型在 tools/envart/ch4/side4.py） */
   private sidequest(put: (name: string, to: THREE.Object3D, p?: V3, s?: number, ry?: number, kind?: 'wood' | 'leaf') => THREE.InstancedMesh | null) {
     const P = this.P, S = P.side, R = P.root;
-    ['sdan', 'smap', 'scoc', 'sbur', 'sche', 'sbal'].forEach((n, i) => put(n, S.seeds[i])); put('lib4', R, [LIB[0], 0, LIB[1]]);
+    ['sdan', 'smap', 'scoc', 'sbur', 'sche', 'sbal'].forEach((n, i) => put(n, S.seeds[i])); this.seedFx = this.fx?.seedGlow(6) ?? null; put('lib4', R, [LIB[0], 0, LIB[1]]);
     { const g = this.own(new THREE.LatheGeometry([[0, -.16], [.115, -.16], [.128, -.13], [.128, .06], [.098, .125], [.088, .15]].map(([x, y]) => new THREE.Vector2(x, y)), 20)), m = this.own(new THREE.MeshStandardMaterial({ color: 0xd6f0ec, transparent: true, opacity: .13, roughness: .12, depthWrite: false })); for (const j of S.jars) { put('jarl', j); const o = new THREE.Mesh(g, m); o.renderOrder = 9; j.add(o); } }
     put('lev4', R, [LEVER[0], UP_Y, LEVER[1]]); put('lbar4', S.bar_); put('nook4', R, [NOOK[0], 0, NOOK[1]]); put('idoor4', S.door); put('wcan4', S.can, [0, -.02, 0], .74); put('crate', R, [CAN[0], 0, CAN[1]], .78, .3);
     THIRSTY.forEach((q, i) => { put(q.kind === 0 ? 'wtray4' : q.kind === 1 ? 'wpot4' : q.y > 5 ? 'whook4b' : 'whook4', R, [q.at[0], q.kind === 2 ? (q.y > 5 ? UP_Y : 0) : q.y, q.at[1]]); put('wdry' + q.kind, S.plants[i].dry, [0, 0, 0], 1, 0, 'leaf'); put('wok' + q.kind, S.plants[i].ok, [0, 0, 0], 1, 0, 'leaf'); });
@@ -209,6 +210,7 @@ export class Ch4Art {
     { const q = P.seeds.plant, held = Math.hypot(q.position.x - NURSERY[0], q.position.z - NURSERY[1]) > .6; q.scale.setScalar(held ? .56 : 1); if (held) { const y = P.g.actors.beibei?.yaw ?? 0; q.position.y -= .13; q.position.x += Math.sin(y) * .03; q.position.z += Math.cos(y) * .03; } /* 捧在胸前，不贴着脸（位置每帧由玩法重新给，这里只挪画面） */ }
     { const q = P.seeds.plant, on = q.visible && Math.hypot(q.position.x - NURSERY[0], q.position.z - NURSERY[1]) < .5; if (this.potSh) this.potSh.visible = on; }
     if ((this.smallT -= dt) <= 0) { this.smallT = .25; const c = (window as any).__qhd.camera.position as THREE.Vector3, v = new THREE.Vector3(); for (const q of this.small) { q.o.updateWorldMatrix(true, false); const d = v.setFromMatrixPosition(q.o.matrixWorld).distanceTo(c), k = q.r / Math.max(d - q.r, .1); q.o.layers.mask = k > .014 || q.o.name.endsWith('lid4') ? 1 : 0; q.o.castShadow = q.c && k > .034; } } /* 远处看不清的小道具不画、不投影，省绘制 */
+    this.P.side.seeds.forEach((g, i) => { const q = g.position, on = g.visible && g.scale.x > 1; /* 放进罐子里的会缩小，不再发光 */ this.seedFx?.(i, on, q.x, q.y, q.z, on ? Math.max(floorY(q.x, q.z), q.y < 1 ? P.sh.waterY : 0) : 0); });
     if ((this.charT -= dt) <= 0) { this.charT = 1.5; this.chars(); this.rimU.value = 1; } if (this.beam) this.beam.uniforms.uK.value = P.seeds.light;
     // 甲溯钻进花台底下时，台面和花淡成半透明；镜头自己钻进花台里时全部让开
     { const m = P.drain.slab, c = (window as any).__qhd.camera.position as THREE.Vector3, O = P.sh.world(0, 0, 0), cx = c.x - O.x, cz = c.z - O.z, inn = cx > BED[0] - .7 && cx < BED[1] + .7 && cz > BED[2] - .7 && cz < BED[3] + .7 && c.y < 2.9, under = m.opacity < .75; m.visible = P.drain.bush.visible = false; const k = Math.min(1, dt * 7); this.bedF.value += ((inn ? 0 : under ? .30 : 1) - this.bedF.value) * k; this.bedP.value += ((inn || under ? 0 : 1) - this.bedP.value) * k; this.bedB.value += ((inn ? 0 : 1) - this.bedB.value) * k; if (this.bedBase) { const v = this.bedB.value, q = this.bedBase; q.visible = v > .02; (q.material as THREE.Material).depthWrite = v > .97; q.renderOrder = v > .97 ? 0 : 12; } this.bed.forEach((o, i) => { const v = (i ? this.bedP : this.bedF).value; o.visible = v > .02; ((o as THREE.Mesh).material as THREE.Material).depthWrite = v > .97; o.renderOrder = v > .97 ? 0 : 12; }); }
