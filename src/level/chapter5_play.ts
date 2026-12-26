@@ -198,7 +198,7 @@ export class Ch5Play {
   }
   private tickShout(dt: number) {
     const S = this.shout; if (!S) return; S.t += dt; const last = S.words.length - 1;
-    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: S.who, words: S.words, step: BEAT, win: S.win, key: 'F', again: 'F', tip: `数到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); this.snd.beat(S.beat === last); this.fx.ring(this.harp.at[0], this.harp.at[1], 1 + (S.beat === last ? 1 : 0)); S.beat++; }
+    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: S.who, words: S.words, step: BEAT, win: S.win, key: 'F', again: 'F', tip: `数到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); this.snd.beat(S.beat === last); this.snd.count(S.who, S.words[S.beat]); this.fx.ring(this.harp.at[0], this.harp.at[1], 1 + (S.beat === last ? 1 : 0)); S.beat++; }
     if (S.t > last * BEAT + S.win) { this.g.ui.countEnd('miss'); this.shout = null; S.miss(false); }
   }
   private judge() { const S = this.shout!, d = S.t - (S.words.length - 1) * BEAT; if (S.t < 0) return; this.shout = null; if (d <= S.win && d >= -0.4) { this.g.ui.countEnd('ok'); S.ok(); } else { this.g.ui.countEnd('miss'); S.miss(d < 0); } }

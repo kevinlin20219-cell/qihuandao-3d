@@ -24,9 +24,11 @@ export class Ch5Sound {
   private tellT = 0; telling = false;
   /** 面板里的话（羊皮书）没有字幕条，配音从这里一句接一句念；关掉面板就停 */
   tell(who: string, L: string[]) { this.hush(); const v = this.book; if (!v) return; const go = () => { const t = L.shift(); if (!t) { this.telling = false; return; } this.telling = true; this.tellT = window.setTimeout(go, (v.speak(who, t) || 0.05) * 1000 + 240); }; go(); }
+  /** 数拍子：三、二、一，跟着石头声一起念 */
+  count(who: string, w: string) { const c = ({ 3: '三', 2: '二', 1: '一' } as Record<string, string>)[w] ?? w; this.book?.speak(who, c); }
   hush() { if (!this.telling) return; clearTimeout(this.tellT); this.telling = false; this.book?.stop(); }
   constructor(private P: Ch5Play) {
-    if (new URLSearchParams(location.search).get('music') === '0') return;
+    this.voice(); if (new URLSearchParams(location.search).get('music') === '0') return;
     try {
       const ac = this.ac = new (window.AudioContext || (window as any).webkitAudioContext)(); this.out = ac.createGain(); this.out.gain.value = 0.8; const lim = ac.createDynamicsCompressor(); this.out.connect(lim).connect(ac.destination);
       this.noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
