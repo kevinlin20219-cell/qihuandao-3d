@@ -189,9 +189,9 @@ def mound(r, w, h, q):
     m = lathe([(1.25, -.10), (1.08, .03), (.86, .22), (.60, .52), (.32, .78), (.001, .88)], 'snow', 18, flag=1, col=(1.0, 1.01, 1.03)); a = np.arctan2(m.p[:, 0], m.p[:, 2]); k = 1 + .16 * np.sin(a * 2 + r.random() * 6) + .08 * np.sin(a * 5 + r.random() * 6); m.p = m.p * np.stack([k * w, np.full(len(k), h), k * w * .8], 1).astype(np.float32); rr = np.hypot(m.p[:, 0], m.p[:, 2]) / w; m.n = f32(unit(np.stack([m.p[:, 0] / w * h * 1.6, 0 * a + w * .55, m.p[:, 2] / w * h * 1.6], 1))); return m.move(q=quat([0, 1, 0], r.random() * 6)).move((q[0], q[2] if len(q) > 2 else 0, q[1]))
 def snowpine(r, h):
     """雪松：九层枝往下垂，一层压一层，每层枝上托着雪"""
-    a, b = pine(r, h, 9, 0, (.86, 1.0, 1.02), .30); c, d = pine(r, h * .985, 8, 0, (.72, .88, .92), .27); d.move(q=quat([0, 1, 0], .5)); b.p[:, 1] = b.p[:, 1] * .93 + h * .06; d.p[:, 1] = d.p[:, 1] * .90 + h * .05; sn = []
+    a, b = pine(r, h, 6, 0, (.86, 1.0, 1.02), .30); c, d = pine(r, h * .985, 5, 0, (.72, .88, .92), .27); d.move(q=quat([0, 1, 0], .5)); b.p[:, 1] = b.p[:, 1] * .93 + h * .06; d.p[:, 1] = d.p[:, 1] * .90 + h * .05; sn = []
     for l in range(9):
-        u = l / 8; y = h * (.17 + .74 * u) * .93 + h * .06; R = (h * .30 * (1 - u) ** .82 + h * .05) * .86; dr = -.42 + .5 * u
+        u = l / 8; y = h * (.20 + .77 * u ** .94) * .93 + h * .075; R = PR(h, .30, u) * .98; dr = PDR(u)
         for i in range(int(16 - 9 * u)):
             t = (i + l * .5 + r.random() * .5) / int(16 - 9 * u) * 6.283; k = .40 + .46 * r.random(); o = np.array([np.sin(t), 0, np.cos(t)]); s = R * (.13 + .09 * r.random()); m = lathe([(1., -.28), (.96, .05), (.62, .34), (.001, .46)], 'snow', 8, col=(1.34, 1.22, 1.06)); m.p = m.p * f32([s * .85, s * .40, s * 1.7]); m.n = unit(m.n / f32([.85, .40, 1.7])); sn.append(m.move(q=quat([1, 0, 0], -dr * .8)).move(q=quat([0, 1, 0], t)).move(np.array([0, y + R * k * dr + .02 * h, 0]) + o * R * k))
     sn.append(lathe([(.09, -.12), (.07, .0), (.001, .10)], 'snow', 8, col=(1.02, 1.04, 1.08)).move(k=h * .32).move((0, h * .985, 0))); return a, join([b, d]), join(sn)
@@ -213,15 +213,20 @@ def spout(p, HGT=1.155):
 def trough(a, b, w=.5, h=1.1, layer='block', col=(.95, 1, 1.08)):
     """石水槽：两边高、中间有沟"""
     a, b = np.array(a, float), np.array(b, float); d = b - a; ln = np.linalg.norm(d); yaw = float(np.arctan2(d[0], d[1])); m = join([rbox(w, h - .12, ln, .03, layer, col, 1, .008, .55, along=2, seg=3).move((0, (h - .12) / 2 - .02, 0)), *[rbox(.13, .16, ln, .025, layer, np.array(col) * 1.06, 2 + s, .008, .55, along=2, seg=3).move((s * (w / 2 - .065), h - .07, 0)) for s in (-1, 1)]]); return m.move(q=quat([0, 1, 0], yaw)).move(((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2))
+PDR = lambda u: -.80 + .42 * u       # 枝往下垂多少：下面的垂得多
+PR = lambda h, w, u: h * w * (1 - u) ** .92 + h * .045
 def pine(r, h, layers=6, snow=0., tint=(1, 1, 1), w=.36):
-    """针叶树：一层层往下压的枝，枝尖翘起来"""
-    So = [tube(np.array([[0, -.2, 0], [.02 * h * .1, h * .5, 0], [0, h * .97, 0]]), [h * .038, h * .024, .01], 'bark', 7, (1, .5), (.8, .74, .68))]; C, N, Z, U, K = [], [], [], [], []
+    """针叶树：一层层往下垂的枝，像屋顶一样对折，从侧面看也是满的；顶上一根竖着的尖"""
+    So = [tube(np.array([[0, -.2, 0], [.02 * h * .1, h * .5, 0], [0, h * .97, 0]]), [h * .038, h * .024, .01], 'bark', 7, (1, .5), (.8, .74, .68))]; C, N, Z, U, K = [], [], [], [], []; layers = int(layers * 1.25 + 1)
     for l in range(layers):
-        u = l / (layers - 1); y = h * (.17 + .74 * u); R = h * w * (1 - u) ** .82 + h * .05; n = int(9 - 4 * u)
+        u = l / (layers - 1); y = h * (.20 + .77 * u ** .94); R = PR(h, w, u); n = int(8.4 - 3 * u)
         for i in range(n):
-            a = (i + l * .5 + r.random() * .35) / n * 6.283; out = np.array([np.sin(a), 0, np.cos(a)]); dr = -.42 + .5 * u + r.normal() * .05; d = unit(out + [0, dr, 0]); s = R * (1.12 + .16 * r.random()); nn = unit(np.cross(np.cross(d, [0, 1, 0]), d)); nn = nn if nn[1] > 0 else -nn; C.append(np.array([0, y, 0]) + d * s * .5); N.append(nn); Z.append(s); K.append(d); U.append(unit(out * .75 + [0, .65, 0]))
-    C, N, K, U = map(np.array, (C, N, K, U)); Z = np.array(Z); X = unit(np.cross(K, N)); V = np.stack([C + X * Z[:, None] * a * .36 + K * Z[:, None] * b * .5 + N * (-.10 * Z[:, None] * (abs(a))) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1); m = len(C); mid = C + N * (.06 * Z[:, None]); P = np.concatenate([V, (C - K * Z[:, None] * .5)[:, None], (C + K * Z[:, None] * .5)[:, None]], 1).reshape(-1, 3); T = (np.arange(m)[:, None] * 6 + np.array([[0, 4, 5, 0, 5, 3, 4, 1, 2, 4, 2, 5]])).reshape(-1, 3); u0, v0 = 0., .25; e = .004; q = np.array([[u0 + e, v0 + .25 - e], [u0 + .25 - e, v0 + .25 - e], [u0 + .25 - e, v0 + e], [u0 + e, v0 + e], [u0 + .125, v0 + .25 - e], [u0 + .125, v0 + e]]); lf = Mesh(P, T, np.repeat(U, 6, 0), np.tile(q, (m, 1)), 0, flag=12); lf.op = .6; lf.c = f32(np.repeat(f32(tint) * (.86 + .28 * r.random((m, 1))), 6, 0)); 
+            a = (i + l * .5 + r.random() * .35) / n * 6.283; out = np.array([np.sin(a), 0, np.cos(a)]); dr = PDR(u) + r.normal() * .07; d = unit(out + [0, dr, 0]); s = R * (1.20 + .20 * r.random()); nn = unit(np.cross(np.cross(d, [0, 1, 0]), d)); nn = nn if nn[1] > 0 else -nn; C.append(np.array([0, y, 0]) + d * s * .5); N.append(nn); Z.append(s); K.append(d); U.append(unit(out * .75 + [0, .65, 0]))
+    C, N, K, U = map(np.array, (C, N, K, U)); Z = np.array(Z); X = unit(np.cross(K, N)); V = np.stack([C + X * Z[:, None] * a * .40 + K * Z[:, None] * b * .5 + N * (-.24 * Z[:, None] * (abs(a))) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 1); m = len(C); P = np.concatenate([V, (C - K * Z[:, None] * .5)[:, None], (C + K * Z[:, None] * .5)[:, None]], 1).reshape(-1, 3); T = (np.arange(m)[:, None] * 6 + np.array([[0, 4, 5, 0, 5, 3, 4, 1, 2, 4, 2, 5]])).reshape(-1, 3); u0, v0 = 0., .25; e = .004; q = np.array([[u0 + e, v0 + .25 - e], [u0 + .25 - e, v0 + .25 - e], [u0 + .25 - e, v0 + e], [u0 + e, v0 + e], [u0 + .125, v0 + .25 - e], [u0 + .125, v0 + e]]); lf = Mesh(P, T, np.repeat(U, 6, 0), np.tile(q, (m, 1)), 0, flag=12); lf.op = .6; lf.c = f32(np.repeat(f32(tint) * (.86 + .28 * r.random((m, 1))), 6, 0)); 
     if snow: lf.c = lf.c * (1 + snow * np.repeat((r.random((m, 1)) * .5 + .5), 6, 0) * np.array([2.2, 1.6, 1.9]) * np.tile([[.2], [.2], [1], [1], [.1], [1.]], (m, 1)))
+    P2, N2 = [], []; t = h * .17   # 树尖：三片竖着交叉的枝
+    for k in range(3): a = k * 1.047 + r.random() * .4; x = np.array([np.cos(a), 0, -np.sin(a)]); b = np.array([0, h * .885, 0]); P2 += [b - x * t * .42, b + x * t * .42, b + x * t * .42 + [0, t, 0], b - x * t * .42 + [0, t, 0]]; N2 += [unit(np.array([np.sin(a), 1., np.cos(a)]))] * 4
+    tp = Mesh(P2, np.concatenate([np.array([[0, 1, 2], [0, 2, 3]]) + 4 * k for k in range(3)]), N2, np.tile([[u0 + .25 + e, v0 + .25 - e], [u0 + .5 - e, v0 + .25 - e], [u0 + .5 - e, v0 + e], [u0 + .25 + e, v0 + e]], (3, 1)), 0, flag=12); tp.c = f32(np.tile(f32(tint) * 1.05, (12, 1))); lf = join([lf, tp]); lf.op = .6
     return join(So), lf
 def wheel():
     c = np.array(ISLE['wheel']); r = np.random.default_rng(500); loc = lambda p: np.array(p, float) - c; WH, SL, TW, T2, SK, RP = map(loc, ((-24.2, -50.4), (-18.6, -51.2), (-14.8, -49.2), (-16.4, -45.2), (-21, -42.6), (-24.6, -46.6))); en = loc(Q0['wheel']); g = [float(np.arctan2(-DIR['wheel'][0], -DIR['wheel'][1]))]; SP = 1.6; slab = lambda i, j: SL + np.array([(j - 1) * SP, (i - 1) * SP])

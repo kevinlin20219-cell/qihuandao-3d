@@ -102,10 +102,12 @@ def lamps_at(l, c, yaw):
     q = quat([0, 1, 0], yaw); return [(*(rotq(q, np.array(x[:3])[None])[0] + [c[0], 0, c[1]]), *x[3:]) for x in l]
 
 # ---------- 云海、远山 ----------
-def domes(x, z, cell, seed, h):
-    """一堆圆鼓鼓的包，取最高的"""
-    gx, gz = np.floor(x / cell), np.floor(z / cell); best = np.zeros_like(x)
-    for i in (-1, 0, 1):
-        for j in (-1, 0, 1):
-            cx, cz = gx + i, gz + j; f = lambda a, b: np.modf(np.abs(np.sin(cx * a + cz * b + seed) * 43758.5453))[0]; px = (cx + .5 + .8 * (f(127.1, 311.7) - .5)) * cell; pz = (cz + .5 + .8 * (f(269.5, 183.3) - .5)) * cell; R = cell * (.5 + .38 * f(419.2, 371.9)); d2 = ((x - px) ** 2 + (z - pz) ** 2) / R ** 2; e = np.sqrt(np.clip(1 - d2, 0, 1)) * h * (.45 + .55 * f(91.7, 57.3)); best = np.log(np.exp(best * 3 / h) + np.exp(e * 3 / h)) * h / 3 if True else np.maximum(best, e)
-    return best
+def beam(a, b, w=.12, h=None, layer='wood', col=(1, 1, 1), seed=0, r=.018, **kw):
+    """从 a 到 b 的一根方木"""
+    a, b = np.array(a, float), np.array(b, float); d = b - a; ln = np.linalg.norm(d); m = rbox(w, ln, h or w, r, layer, col, seed, w * .05, .6, along=1, seg=2, **kw); u = d / ln; ax = np.cross([0, 1, 0], u); s = np.linalg.norm(ax); q = quat(ax if s > 1e-5 else [1, 0, 0], np.arctan2(s, u[1])); return m.move(q=q).move((a + b) / 2)
+def lash(p, ax, rad, seed=0):
+    """绑木头的绳子"""
+    return join([tube([np.array(p) + np.array([np.cos(t) * rad, 0, np.sin(t) * rad]) * 1. + np.array([0, (k - 1) * .035, 0]) for t in np.linspace(0, 6.283, 13)], .018, 'rope', 5, (1, 3), cap=False).move((0, 0, 0)) for k in range(3)])
+def pot(r, p, s=.2, cell=6, col=(1.25, .62, .42)):
+    """一盆小植物"""
+    a = lathe([(.001, 0), (.62, 0), (.66, .02), (.86, .92), (.98, .94), (1., 1.08), (.86, 1.08), (.8, .98), (.001, .94)], 'paint', 14, col=col).move(k=s).move(p); return a, bush(r, (p[0], p[1] + s * .8, p[2]), s * 1.35, cell, dense=.55)
