@@ -29,7 +29,7 @@ def fill(v,m,ss_=(16,40,100,260)):
     for s in ss_:
         b,w=mblur(v,m,s); u=(~done)&(w>1e-3); out[u]=b[u]; done|=u
     return out
-for _k in (os.environ.get('OPEN') or '').split(','): FACE.get(_k,{}).pop('shut',None) # shut：原来张着的嘴画成闭嘴微笑；OPEN=jiaxun 可以出回张嘴版
+for _k in FACE: 'shut' in FACE[_k] and _k not in (os.environ.get('SHUT') or '').split(',') and FACE[_k].pop('shut') # shut：闭嘴微笑版的嘴线。用户 12-26 11:36 定用张嘴版，要闭嘴就 SHUT=youyou,jiaxun
 class Face:
     def __init__(s,o):
         s.o=o; s.c=c=FACE[o.id]; s.cx=float(np.median(o.P[:,0][(o.P[:,1]>c['y0'])&(o.P[:,1]<c['y0']+.1)]))*0+.003; s.x0=s.cx-WM/2; s.y1=c['y0']+WM-.012; s.y0=s.y1-WM
