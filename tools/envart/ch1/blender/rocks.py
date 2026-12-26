@@ -76,7 +76,7 @@ def rock(key,seed,nd=15,splits=2,far=False,soft=False):   # soft：路边的小�
   H=env(V,D,1)*np.r_[r.uniform(.93,1.02,nd),.80 if soft else .96,1.]; bm=poly(D,H,V.mean(0)); ext=np.ptp(V,axis=0); core=poly(D,H-.135*ext.mean(),V.mean(0))
   parts=[bm]
   for s in range(splits):   # 裂缝：斜着劈开，两半错开几厘米
-    i=int(np.argmax([b.calc_volume() for b in parts])); b=parts.pop(i); v=np.array([x.co[:] for x in b.verts]); c=v.mean(0)+r.normal(0,.10,3)*ext; n=nz(np.array([r.normal(0,1),r.normal(0,.35) if s==0 else r.normal(1.2,.4),r.normal(0,1)])); two=cut(b,c.tolist(),n.tolist(),.030*ext.mean())
+    i=int(np.argmax([b.calc_volume() for b in parts])); b=parts.pop(i); v=np.array([x.co[:] for x in b.verts]); c=v.mean(0)+r.normal(0,.10,3)*ext; n=nz(np.array([r.normal(0,1),r.normal(0,.35) if s==0 else r.normal(1.2,.4),r.normal(0,1)])); two=cut(b,c.tolist(),n.tolist(),.014*ext.mean())
     for j,t in enumerate(two):
       sh=np.array([r.normal(0,.030),r.uniform(-.055,.0),r.normal(0,.030)])*j*ext.mean(); sh=sh-n*(sh@n)   # 只沿着裂面错开，不拉开缝：缝是两边倒角夹出来的浅 V 槽
       bmesh.ops.translate(t,verts=t.verts[:],vec=sh.tolist()); parts.append(t)

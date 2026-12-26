@@ -414,6 +414,13 @@ P['maple']=[q for q in P['maple'] if min([np.hypot(q[0]-w[0],q[2]-w[2]) for w in
 # 峡谷台子上的灌木：去掉一小半、大小拉开，不再是一排一样大的球；近处那道竖缝用灌木和蕨盖住
 for t_ in('bushA','bushB'): P[t_]=[([*q[:4],q[4]*R5.uniform(.5,1.55),q[5]] if q[1]<-1.5 else q) for q in P[t_] if q[1]>-1.5 or R5.random()>.42]
 for x,z,s_,t_ in((8.7,-51.2,1.15,'bushA'),(9.3,-51.7,1.3,'bushA'),(8.9,-52.3,1.0,'bushB'),(9.6,-51.0,1.2,'bushA'),(8.3,-51.7,.9,'fern'),(9.0,-50.8,1.0,'fern'),(9.9,-52.0,1.1,'bushB')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R5.random()*6.28,s_,R5.random()])
+# 点名补花：石门两边一丛丛粉色毛地黄，西边花田的紫、橙、粉
+P.pop('fung',None)   # 树干上的层菌远看像贴着的飞碟，不要了
+R6=np.random.default_rng(61)
+for t_,x0,z0,n_,r_,s0,s1 in(('foxg',7.1,18.4,7,1.0,.95,1.25),('foxg',6.8,15.8,5,.8,.9,1.15),('foxg',6.4,20.5,4,.6,.85,1.1),('foxg',-6.9,15.2,5,.8,.9,1.15),('lupin',-10.4,-1.2,8,1.1,.9,1.25),('lupin',-11.2,-4.2,6,1.0,.9,1.2),('flO',-9.2,-3.2,12,1.5,.9,1.25),('flP',-8.6,-1.6,9,1.3,.9,1.2),('flO',-12.,-6.,10,1.6,.9,1.25)):
+  for k in range(n_):
+    a=R6.random()*6.283; d=r_*np.sqrt(R6.random()); x,z=x0+np.cos(a)*d,z0+np.sin(a)*d
+    if float(at(pdm,x,z))>.25 and min(np.hypot(x-q[0],z-q[1])-.95*q[2] for q in BIG)>.25: P[t_].append([x,float(hy(x,z)[0])-.02,z,R6.random()*6.283,R6.uniform(s0,s1),R6.random()])
 # 路上的苔石：脚边挤几片三叶草、几片落叶，像在土里待了很久
 for x,y,z,yw,a,b in M['trail']:
   if y-float(hy(x,z)[0])>.105 and at(pdm,x,z)<.4:
