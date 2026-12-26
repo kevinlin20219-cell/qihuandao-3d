@@ -34,7 +34,7 @@ for cx,cz,r in((10,-34,3.5),(-8,-46,4.5)):
     add(f'rock{int(R.integers(5))}',x,z,R.uniform(.34,.66),dy=-.16)
 # ---- 竹林：雾林两侧和北边、两棵管树背后、茶亭后面 ----
 bam=ss(.8,2.2,dw)*dry*(((ZZ>9)&(ZZ<36)&(np.abs(XX)>16)&(np.abs(XX)<31))|((np.abs(XX)>21)&(np.abs(XX)<34)&(np.abs(ZZ)<12)&(np.abs(ZZ)>5.5))|((XX>6.5)&(XX<17)&(ZZ>35.5)&(ZZ<46))|((np.abs(XX)>4)&(np.abs(XX)<15)&(ZZ>8.8)&(ZZ<11.4)&False))*(slope<.9)
-bam=bam*np.where((XX>18)&(XX<27)&(ZZ<7.5),0.,1.)   # 总览的镜头底下和月光树右边不堵成一堵墙
+bam=bam*ss(3.0,4.1,tw)*np.where((XX>18)&(XX<27)&(ZZ<7.5),0.,1.)   # 总览的镜头底下和月光树右边不堵成一堵墙
 scatter('bamboo',46,bam*1.,.85,1.18,1.9); scatter('bamboo_b',34,bam*1.,.8,1.1,1.7,against=[('bamboo',1.3)]); far_b=ss(5,9,dw)*dry*(np.abs(XX)>27)*(np.abs(XX)<52)*(ZZ>2)*(ZZ<42)*(slope<1.0); scatter('bambF',90,far_b*1.,.95,1.3,2.4,against=[('bamboo',2.),('bamboo_b',2.)])
 # ---- 树林：近处阔叶，远处阔叶混松；正北压低，露出巨树和远山 ----
 opn=1-ss(22,9,np.abs(XX-2))*ss(-88,-98,ZZ); wood=ss(6,11,dw)*dry*opn*(slope<1.1)*ss(4.5,8.5,sd);   # 离水近的地方不种大树：不会直接站在水线上，也不挡住对岸的樱花
@@ -42,14 +42,18 @@ ag=[('bamboo',2.6),('bamboo_b',2.4),('bambF',1.8)]; notb=np.where((ZZ>4)&(ZZ<42)
 scatter('oak',70,wood*ss(34,16,dw)*notb*sk_,.72,1.08,6.4,against=ag); scatter('pine',34,wood*ss(40,20,dw)*notb*sk_,.75,1.1,5.2,against=ag+[('oak',4.6)])
 scatter('oakF',230,ss(24,34,dw)*dry*opn*notb*ss(4.5,8.5,sd),.85,1.35,6.2,against=[('oak',5),('pine',4)]); scatter('pineF',210,ss(26,40,dw)*dry*opn*ss(4.5,8.5,sd),.85,1.4,4.6,against=[('oak',4),('pine',3.4),('oakF',3.4)])
 # ---- 樱花树、回声巨树（树冠和树干各一份，朝向一样）----
-SET={0:'g',1:'b',2:'a',3:'f',4:'e',5:'h',6:'a',7:'f',8:'c',9:'g',10:'e',11:'d',12:'h',16:'b',17:'e',18:'a',19:'g',20:'f',21:'c',22:'f',23:'a',24:'d',25:'b',26:'h',27:'e',28:'f',29:'d',30:'e',31:'f',32:'d',33:'c',34:'g',35:'h',36:'e',37:'d',38:'f',39:'e',40:'b',41:'f',42:'d',43:'e',44:'g',45:'d',46:'e',47:'g',48:'h',49:'d',50:'f',51:'d',52:'e',53:'h',54:'c'}   # 13、14、15 挂着竹管，照旧用 a、b、c
+SET={0:'g',1:'b',2:'a',3:'f',4:'e',5:'h',6:'a',7:'f',8:'c',9:'g',10:'e',11:'d',12:'h',16:'b',17:'e',18:'a',19:'g',20:'f',21:'c',22:'f',23:'a',24:'d',25:'b',26:'h',27:'e',28:'h',29:'d',30:'e',31:'f',32:'d',33:'c',34:'g',35:'h',36:'e',37:'d',38:'f',39:'e',40:'b',41:'f',42:'d',43:'e',44:'g',45:'d',46:'e',47:'g',48:'h',49:'d',50:'f',51:'d',52:'e',53:'h',54:'c'}   # 13、14、15 挂着竹管，照旧用 a、b、c
+HANG=[]
 for i5,(x,z,s_,zo,t) in enumerate(SK):
   if i5 not in(13,14,15): t=SET.get(i5,'debfagdceh'[i5%10])
-  yw=R.random()*6.283; K=t.upper(); s_*={'g':.92,'e':1.04,'h':1.02,'f':.96}.get(t,1.); PD={(-20,1):0.,(19,1):np.pi,(-5,-17.5):.37}.get((x,z)); L5=json.load(open(OUT+'/limb.json')).get(t)
-  if PD is not None: yw=L5[0]+(int(L5[1]/2)+.5)*6.2832/L5[1]-PD                          # 挂竹管的树转一转：竹管正好在两根大枝中间，不夹在树杈里
-  if i5==2: yw=L5[0]+(int(L5[1]/2)+.5)*6.2832/L5[1]+3.08      # 路口那棵：大枝不横在镜头前
+  yw=R.random()*6.283; K=t.upper(); s_*={'g':.92,'e':1.04,'h':1.02,'f':.96}.get(t,1.)
+  if i5 in(13,14,15): yw=(0.,np.pi,-.3708)[i5-13]             # 挂竹管的树：朝 +X 的那根横枝正好伸到竹管上头（竹管在 ch5_pipes.ts 里，不动）
+  if i5==28: yw=2.6                                           # 入口镜头正上方那棵，大枝转开
+  if i5==2: yw=.35                                            # 路口那棵：横枝伸向路外，不挡镜头
   a_=np.arange(12)*.5236; lo5=min(float(np.min(E.hy(x+np.cos(a_)*q_*s_,z+np.sin(a_)*q_*s_))) for q_ in(.3,.55)); dy5=min(-.05,lo5-float(E.hy(x,z)[0])+.18)   # 坡上的树往下埋到最低那一侧，树根不悬空
   add('sk'+K,x,z,s_,yaw=yw,dy=dy5); add('skt'+K,x,z,s_,yaw=yw,dy=dy5)
+  if i5 in(13,14,15): L=json.load(open(OUT+'/pipe_limb.json'))[K]; HANG.append([float(E.hy(x,z)[0])+dy5+L[1]*s_-(3.7,4.6,3.1)[i5-13],L[2]*s_,L[3]*s_,yw])      # 横枝比竹管顶高多少、偏多少、多粗、朝哪
+json.dump(HANG,open(OUT+'/hang5.json','w')); print('竹管上头的横枝',np.round(HANG,3).tolist())
 for t in('bigT','bigC'): add(t,0,-77,1.,yaw=0.)
 # ---- 树下：蕨、灌木、石头 ----
 ag2=[(q,.7) for q in('azal','azal_b','bushA','bushB')]

@@ -1,5 +1,5 @@
-// 第五章的樱花：一片一片地开。花团卡片在着色器里朝镜头展开（四个顶点都在花团中心），到了自己的先后就从花苞弹成一团花；树皮、地上和水上的落花也在这里。
-// 模型和贴图由 tools/envart/ch5/sakura.py 生成；引擎 ch5_envbase.ts 负责摆放、剔除和影子。
+// 第五章的樱花：一片一片地开。花是一张张小卡片：近处一小把一小把，中景一小枝一小枝（顺着真的枝条放），远景一团；到了自己的先后就从花苞弹开。
+// 树皮、地上和水上的落花也在这里。模型和贴图由 tools/envart/ch5/sakura.py 生成；引擎 ch5_envbase.ts 负责摆放、三档切换、剔除和影子。
 import * as THREE from 'three';
 
 export type U = Record<string, THREE.IUniform>;
@@ -8,13 +8,41 @@ type Sh = { vertexShader: string; fragmentShader: string; uniforms: Record<strin
 const f1 = (n: number) => { const t = String(+n.toFixed(5)); return /[.e]/.test(t) ? t : t + '.'; };
 /** 每一片从哪里开始开（x、z、最远多少米），编号和灰盒的 ZONES 一致 */
 const FROM: V3[] = [[0, 53, 24], [-8, 30, 17], [9, 24, 17], [-4, 16.5, 17], [-20, 1, 20], [19, 1, 20], [-5, -17.5, 20], [0, -30, 62], [0, -77, 28]];
+/** 风：木头和花用同一个式子，花不会离开枝条。f = 这一点有多软（粗枝 0，垂下来的枝梢 1） */
+const SWAY = `vec3 sway6(vec3 p, float f, vec2 at, float t) { float gw = smoothstep(.1, 1., sin(dot(at, vec2(.105, .060)) - t * .85 + sin(at.y * .09) * .9)) * 1.4 + .35, ph = t * 1.2 + p.x * .5 + p.z * .42 + p.y * .22 + at.x * .3, a = (.055 * f + .20 * f * f) * gw; return vec3(a * (sin(ph) + .28 * sin(t * 2.6 + p.x * 1.4 + p.y)), 0., a * .75 * cos(ph * .83)); }\n`;
+
+/** 修枝：小路上头和镜头跟前的低枝不要。q = 局部坐标里的位置，r = 每片一个随机数；返回 0..1，1 = 剪掉 */
+const TRIM = (uv: string) => `uniform sampler2D tSplat; uniform vec4 uLead; float trim6(vec3 q, float r, float near) { vec2 lp = q.xz; float road = smoothstep(.05, .34, textureLod(tSplat, ${uv}, 4.).r), k = road * smoothstep(4.3, 3.5, q.y + (r - .5) * .9); vec3 cw = cameraPosition - vec3(uO.x, 0., uO.y), ab = uLead.xyz - cw; float L2 = max(dot(ab, ab), .01), t = clamp(dot(q - cw, ab) / L2, 0., .86), d = distance(q, cw + ab * t); return max(k, near * (1. - smoothstep(.75, 1.35, d + (r - .5) * .3)) * step(L2, 120.)); }
+`;
 
 export class Sakura {
   /** 每一片开了几成 */ readonly bloom = new Float32Array(9);
-  Z: U = {}; mat!: THREE.MeshLambertMaterial; depth!: THREE.MeshDepthMaterial; bark!: THREE.MeshLambertMaterial; readonly glB: string;
+  Z: U = {}; private readonly trim: string; readonly lead = new THREE.Vector4(0, -99, 0, 0); mat!: THREE.MeshLambertMaterial; depth!: THREE.MeshDepthMaterial; bark!: THREE.MeshLambertMaterial; readonly glB: string;
   constructor(private map: { x0: number; z0: number; span: number }, uv: string, private pre: string) {
+    this.trim = TRIM(uv);
     this.glB = `uniform sampler2D tZone; uniform float uB[9]; uniform vec3 uZc[9]; float bloomAt(vec2 lp) { int i = int(textureLod(tZone, ${uv}, 0.).r * 255. + .5); return clamp(uB[i] * 1.7 - .7 * min(1., distance(lp, uZc[i].xy) / uZc[i].z), 0., 1.); }\nfloat bloomSoft(vec2 lp, vec2 w) { vec2 q = lp + w; return .25 * (bloomAt(q + vec2(1.1, .5)) + bloomAt(q + vec2(-.5, 1.1)) + bloomAt(q + vec2(-1.1, -.5)) + bloomAt(q + vec2(.5, -1.1))); }\n`;
   }
+  /** 读 sak5.bin。花：一张卡存一份，展开成四个点（都在花的中心，着色器里再撑开）；木头：点 + 枝的走向 + 沿枝长度，树皮顺着枝条贴 */
+  read(mb: ArrayBuffer, geo: Map<string, THREE.BufferGeometry>, own: THREE.BufferGeometry[]) {
+    const hl = new Uint32Array(mb, 0, 1)[0], H = JSON.parse(new TextDecoder().decode(new Uint8Array(mb, 4, hl))) as Record<string, unknown>, base = 4 + hl, cell = H.cell as number[][], pq = H.pq as number, sz = H.sz as number, m = 2 / 2048; this.sz = sz;
+    for (const [k, v] of Object.entries(H)) {
+      if (!Array.isArray(v) || (v[0] !== 'c' && v[0] !== 'w')) continue; const [t, off, n, ni] = v as [string, number, number, number]; let p = base + off; const g = new THREE.BufferGeometry(), pad = (x: number) => (x + 3) & ~3, w = t === 'c' ? 3 : 4, P = new Int16Array(mb.slice(p, p + n * w * 2)); p += pad(n * w * 2); const A = new Int8Array(mb.slice(p, p += n * 4)), X = new Int8Array(mb.slice(p, p += n * 4)), C = new Uint8Array(mb.slice(p, p += n * 4)), S = (nm: string, a: THREE.TypedArray, s: number, nn: boolean) => { g.setAttribute(nm, new THREE.BufferAttribute(a, s, nn)); };
+      if (t === 'c') {
+        const T = new Uint8Array(mb.slice(p, p + n * 2)), pos = new Float32Array(n * 12), a4 = new Int8Array(n * 16), x4 = new Int8Array(n * 16), c4 = new Uint8Array(n * 16), uv = new Uint16Array(n * 16), I = new (n * 4 > 65535 ? Uint32Array : Uint16Array)(n * 6);
+        for (let i = 0; i < n; i++) {
+          const q = cell[T[i * 2] & 63], b = cell[T[i * 2 + 1]], fl = T[i * 2] & 64, u = (c: number[], x: number, y: number, e: number) => { uv[e] = ((c[0] + (x ? c[2] : 0)) / 2048 + (x ? -m : m)) * 65535; uv[e + 1] = ((c[1] + (y ? 0 : c[3])) / 2048 + (y ? m : -m)) * 65535; };
+          for (let j = 0; j < 4; j++) { const e = i * 4 + j, x = j === 1 || j === 2 ? 1 : 0, y = j >= 2 ? 1 : 0; for (let d = 0; d < 3; d++) pos[e * 3 + d] = P[i * 3 + d] * pq; for (let d = 0; d < 4; d++) { a4[e * 4 + d] = A[i * 4 + d]; x4[e * 4 + d] = X[i * 4 + d]; c4[e * 4 + d] = C[i * 4 + d]; } u(q, fl ? 1 - x : x, y, e * 4); u(b, x, y, e * 4 + 2); }
+          I.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+        }
+        S('position', pos, 3, false); S('normal', a4, 4, true); g.setAttribute('nrm6', g.getAttribute('normal')); S('aax', x4, 4, true); S('vcol', c4, 4, true); S('uvz', uv, 4, true); g.setIndex(new THREE.BufferAttribute(I, 1));
+      } else {
+        const pos = new Float32Array(n * 3), arc = new Float32Array(n); for (let i = 0; i < n; i++) { for (let d = 0; d < 3; d++) pos[i * 3 + d] = P[i * 4 + d] * pq; arc[i] = P[i * 4 + 3] / 1000; }
+        S('position', pos, 3, false); S('normal', A, 4, true); g.setAttribute('nrm6', g.getAttribute('normal')); S('aax', X, 4, true); S('vcol', C, 4, true); S('arc', arc, 1, false); g.setIndex(new THREE.BufferAttribute(new Uint16Array(mb.slice(p, p + ni * 2)), 1));
+      }
+      own.push(g); geo.set(k, g);
+    }
+  }
+  private sz = 2.4;
   /** 离哪棵树近就归哪一片；树底下落花多。T：x、z、大小、片区、是不是巨树 */
   trees: number[][] = [];
   zones(T: number[][]): THREE.Texture[] {
@@ -29,53 +57,56 @@ export class Sakura {
     const z = mk(a, THREE.NearestFilter), p = mk(b, THREE.LinearFilter); this.Z = { tZone: { value: z }, tPet: { value: p }, uB: { value: this.bloom }, uZc: { value: FROM.map((q) => new THREE.Vector3(...q)) } }; return [z, p];
   }
   private vert(s: Sh, dep: boolean, cloud: string) {
+    // vcol：明暗、大小、开花先后、转角；nrm6.w = 有多软（负的是垂枝樱，颜色深一点）；aax = 顺着哪根枝（全 0 = 正对镜头的一小把）；uvz = 花的格子、花苞的格子
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 vcol; uniform sampler2D tD1; uniform float uT; uniform vec2 uO; varying vec4 vC; varying float vH, vCS, vOp; varying vec3 vWP; varying vec2 vSu, vLc; varying float vEar; ${this.glB}${dep ? '' : cloud + 'uniform vec3 uSun;'}`)
-      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal.xyz;')
+attribute vec4 vcol, nrm6, aax, uvz; uniform sampler2D tD1; uniform float uT; uniform vec2 uO; varying vec4 vC; varying float vCS, vOp, vDp, vRn; varying vec3 vWP; varying vec2 vSu, vLc; ${this.glB}${SWAY}${this.trim}${dep ? '' : cloud + 'uniform vec3 uSun;'}`)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = nrm6.xyz;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-  vC = vcol; vec3 iw = (modelMatrix * instanceMatrix[3]).xyz - vec3(uO.x, 0., uO.y); vH = fract(sin(dot(iw.xz, vec2(12.9898, 78.233))) * 43758.5453); vCS = ${dep ? '1.' : 'cloudS(tD1, iw.xz, uT)'}; float isc = length(instanceMatrix[1].xyz);
+  vC = vcol; vec3 iw = (modelMatrix * instanceMatrix[3]).xyz - vec3(uO.x, 0., uO.y); vCS = ${dep ? '1.' : 'cloudS(tD1, iw.xz, uT)'}; float isc = length(instanceMatrix[1].xyz); vDp = nrm6.w < 0. ? 1. : 0.; vRn = fract(vcol.b * 17.3 + vcol.a * 5.1);
   float ev = clamp((bloomAt(iw.xz) * 1.24 - vcol.b) / .24, 0., 1.); vOp = step(.42, ev);
-  float pop = vOp > .5 ? .45 + .55 * (1. + .32 * sin(min(1., (ev - .42) / .58) * 3.1416)) * smoothstep(.42, .80, ev) : mix(length(iw.xz - vec2(0., -77.)) < .6 ? .92 : vcol.b < .46 ? .66 : .60, .45, ev / .42); vEar = vOp < .5 && (vcol.a > .5 || vcol.b < .46) ? 1. : 0.; /* 没开的时候花苞小小的，看得见枝条 */
-  int ci = gl_VertexID & 3; vec2 co = vec2(ci == 1 || ci == 2 ? .5 : -.5, ci >= 2 ? .5 : -.5); bool rib = vcol.a > .97, hang = vcol.a > .5; float cs = vcol.g * 4. * isc * (hang ? mix(.62, 1., vOp) : pop);
-  { float gw = smoothstep(.1, 1., sin(dot(iw.xz, vec2(.105, .060)) - uT * .85 + sin(iw.z * .09) * .9)) * 1.4 + .3, ph = uT * 1.25 + (hang ? position.x * 1.9 + position.z * 1.6 : position.x * .55 + position.z * .45); float am = hang ? .05 + .20 * vcol.b * vcol.b : .035;
-    transformed.x += am * gw * (sin(ph) + .35 * sin(uT * 2.9 + position.y * 1.7)); transformed.z += am * gw * .7 * cos(ph * .83); }`)
-      .replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * (instanceMatrix * vec4(transformed, 1.)); vec3 upV = mat3(viewMatrix) * vec3(0., 1., 0.), rV = normalize(vec3(upV.y, -upV.x, 1e-4)), offV;
-  vLc = hang ? vec2(0.) : co; if (rib) offV = rV * co.x * cs; else if (hang) offV = rV * co.x * cs + upV * co.y * cs * 2. * (vOp > .5 ? 1. : 1.62); else { float an = (vcol.a / .46 - .5) * 1.1 + .06 * sin(uT * 1.6 + position.x * 5. + position.z * 3.); offV = vec3(mat2(cos(an), sin(an), -sin(an), cos(an)) * co * cs, 0.); }
-  offV *= smoothstep(.8, 2.3, -mvPosition.z); mvPosition.xyz += offV; gl_Position = projectionMatrix * mvPosition; vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz - vec3(uO.x, 0., uO.y); vSu = uv + vec2(vOp > .5 || vEar > .5 ? 0. : .5, 0.);`);
-    // 每张卡像一个小球：四个角的法线往外张开；影子在花团中心、往太阳那边挪一点取
-    if (!dep) s.vertexShader = s.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\n{ int c0 = gl_VertexID & 3; transformedNormal = normalize(transformedNormal) + vec3(c0 == 1 || c0 == 2 ? .20 : -.20, c0 >= 2 ? .22 : -.22, .10); }')
-      .replace('#include <worldpos_vertex>', 'vec4 worldPosition = modelMatrix * (instanceMatrix * vec4(transformed, 1.)); worldPosition.xyz += uSun * .9 + transpose(mat3(viewMatrix)) * offV * .9;');
+  float pop = vOp > .5 ? .45 + .55 * (1. + .32 * sin(min(1., (ev - .42) / .58) * 3.1416)) * smoothstep(.42, .80, ev) : 1. - .45 * smoothstep(0., .42, ev);
+  int ci = gl_VertexID & 3; vec2 co = vec2(ci == 1 || ci == 2 ? .5 : -.5, ci >= 2 ? .5 : -.5); bool along = dot(aax.xyz, aax.xyz) > .2; float cs = vcol.g * ${f1(this.sz)} * isc * pop; { vec3 q6 = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz - vec3(uO.x, 0., uO.y); cs *= 1. - trim6(q6, fract(vcol.b * 7.7 + vcol.a * 3.3), ${dep ? '0.' : '1.'}); } vLc = along ? vec2(0.) : co;
+  transformed += sway6(position, abs(nrm6.w), iw.xz, uT);`)
+      .replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * (instanceMatrix * vec4(transformed, 1.)); vec3 offV;
+  if (along) { vec3 av = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * aax.xyz), vd = ${dep ? 'vec3(0., 0., -1.)' : 'normalize(mvPosition.xyz)'}, pr = cross(av, vd); float pl = length(pr); pr = pl > 1e-3 ? pr / pl : vec3(1., 0., 0.); offV = (av + cross(vd, pr) * .55 * (1. - smoothstep(.2, .6, pl))) * co.x * cs + pr * co.y * cs * .5; }
+  else { float an = (vcol.a - .5) * 1.5 + .05 * sin(uT * 1.6 + position.x * 5. + position.z * 3.); offV = vec3(mat2(cos(an), sin(an), -sin(an), cos(an)) * co * cs, 0.); }
+  ${dep ? '' : 'offV *= smoothstep(.5, 1.7, -mvPosition.z); '}mvPosition.xyz += offV; gl_Position = projectionMatrix * mvPosition; vWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz - vec3(uO.x, 0., uO.y); vSu = vOp > .5 ? uvz.xy : uvz.zw;`);
+    if (!dep) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition = modelMatrix * (instanceMatrix * vec4(transformed, 1.)); worldPosition.xyz += uSun * .45 + transpose(mat3(viewMatrix)) * offV * .9;');
   }
   /** own = 登记要释放的材质；E = 引擎里共用的着色器片段 */
   build(t: THREE.Texture, own: <M extends THREE.Material>(m: M) => M, E: { U: U; T: U; cloud: string; amb: string; soft: (s: Sh, k?: number) => void; ambient: (ao: string, cs?: string) => string }) {
     const m = this.mat = own(new THREE.MeshLambertMaterial({ map: t, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide })); m.shadowSide = THREE.DoubleSide; m.customProgramCacheKey = () => this.pre + 'sak';
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, E.U, this.Z, { tD1: E.T.tD1 }); this.vert(s, false, E.cloud); E.soft(s, .60);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC;\n#define vC clamp(vC, 0., 1.)\nvarying float vH, vCS, vOp, vEar; varying vec3 vWP; varying vec2 vSu, vLc; ${E.amb} uniform vec3 uSun, uSunC;`)
-        .replace('#include <map_fragment>', `  vec4 sx = texture2D(map, vSu); float a05 = sx.a; { vec2 du = dFdx(vSu) * vec2(2048., 2048.), dv = dFdy(vSu) * vec2(2048., 2048.); sx.a *= 1. + max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))) * (vOp > .5 || vEar > .5 ? (vC.a > .5 ? .30 : .12) : vC.a > .5 ? .34 : .04); float lo5 = .5 * log2(max(dot(du, du), dot(dv, dv))); sx.a *= mix(1., smoothstep(.52, .41, length(vLc)), clamp(lo5 - 1.6, 0., 1.)); /* 远处贴图缩小以后，花图会糊满整张方片，把方片的直边和尖角收掉 */ }
-  diffuseColor.a *= sx.a; sx.rgb = mix(textureLod(map, vSu, 5.).rgb, sx.rgb, mix(.80, .46, smoothstep(3., 9., length(vViewPosition)))); /* 一朵一朵的明暗压淡些，远看是一团云，不是一颗颗绒球 */ vec3 sc = pow(max(sx.rgb, vec3(.001)), vec3(.74, .84, .82)) * mix(vec3(.86, .70, .76), vec3(1.), smoothstep(.42, .96, a05)); /* 花团边上压深一点，不留一圈白边 */
-  if (vEar > .5) { sc = mix(sc, vec3(dot(sc, vec3(.35, .5, .15))) * vec3(1.10, .97, .98), .45) * mix(vec3(.98, .84, .89), vec3(1.04), smoothstep(.20, .75, vC.r)); } /* 没开的树上也有几簇先开的，颜色浅；远看和开了的树是同一种花 */ else if (vOp > .5) { float deep = vC.a > .5 ? .50 : vH * vH * .60; sc = mix(sc, sc * vec3(1., .84, .905), deep); sc *= mix(vec3(1.03, .84, .88), vec3(1.05, 1.02, 1.01), smoothstep(.20, .75, vC.r)); } else { float lu = dot(sc, vec3(.35, .5, .15)); sc = mix(sc, vec3(1.16, .78, .83) * (.40 + 1.02 * lu), .62) * (.90 + .24 * vC.r); sc = mix(sc, vec3(.70, .84, .40) * (.56 + .90 * lu), vC.a > .5 ? .30 : .10); } /* 没开的：一树干净的浅粉花苞带一点嫩绿，整棵一个颜色；垂枝是嫩绿的细条 */
-  diffuseColor.rgb = sc * .93;`)
-        .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
-        .replace('#include <lights_fragment_end>', E.ambient('(.60 + .66 * vC.r * vC.r)') + `
-  { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 2.5); reflectedLight.indirectDiffuse *= vec3(1.24, 1.02, 1.03); /* 背阴的花是玫粉，不往灰里走 */ reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.18, .80, .86) * uSunC * (.20 + .72 * bk) * vC.r * (.3 + .7 * vOp); }`);
+      Object.assign(s.uniforms, E.U, this.Z, { tD1: E.T.tD1, tSplat: E.T.tSplat, uLead: { value: this.lead } }); this.vert(s, false, E.cloud); E.soft(s, .55);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC;\n#define vC clamp(vC, 0., 1.)\nvarying float vCS, vOp, vDp, vRn; varying vec3 vWP; varying vec2 vSu, vLc; ${E.amb} uniform vec3 uSun, uSunC;`)
+        .replace('#include <map_fragment>', `  vec4 sx = texture2D(map, vSu, mix(.10, .80, smoothstep(5., 20., length(vViewPosition)))); { vec2 du = dFdx(vSu) * 2048., dv = dFdy(vSu) * 2048.; float lo6 = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); sx.a *= 1. + lo6 * (vOp > .5 ? .13 : .42); } /* 缩小以后花瓣边上变淡，补回来，远处的树不会变秃 */
+  diffuseColor.a *= sx.a; vec3 sc = sx.rgb; sc = mix(sc, sc * vec3(1., .80, .885), vDp * .85); sc *= mix(vec3(.985, .945, .960), vec3(1.02, 1.015, 1.01), vRn); diffuseColor.rgb = sc;`)
+        // 花瓣薄，不分正反面：先按正对太阳算出「照到多少光、有没有影子」，再按花在树冠哪一面分明暗
+        .replace('#include <normal_fragment_begin>', 'vec3 cn6 = normalize(vNormal); vec3 normal = normalize((viewMatrix * vec4(uSun, 0.)).xyz); vec3 nonPerturbedNormal = normal;')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+  { float ao = vC.r, nl = dot(cn6, normal), wl = smoothstep(-.60, .80, nl), bk = pow(clamp(dot(normalize(vViewPosition), -normal) * .5 + .5, 0., 1.), 2.); vec3 nw = inverseTransformDirection(cn6, viewMatrix), S6 = reflectedLight.directDiffuse * vCS;
+    reflectedLight.directDiffuse = S6 * (.70 * wl * mix(.72, 1., ao) + (.20 + .38 * bk) * mix(.58, 1., ao)) * mix(vec3(1.03, .94, 1.10), vec3(.965, 1., 1.13), wl * ao);
+    reflectedLight.indirectDiffuse = diffuseColor.rgb * mix(uAmbG, uAmbS, clamp(nw.y * .5 + .5, 0., 1.)) * (1.02 + .52 * ao) * mix(vec3(1.18, .97, 1.13), vec3(1.10, 1.04, 1.13), ao); }`);
     };
-    const d = this.depth = own(new THREE.MeshDepthMaterial({ map: t, alphaTest: .38, side: THREE.DoubleSide })); d.customProgramCacheKey = () => this.pre + 'sakd';
-    d.onBeforeCompile = (s) => { Object.assign(s.uniforms, E.U, this.Z, { tD1: E.T.tD1 }); this.vert(s, true, ''); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSu, vLc;').replace('#include <map_fragment>', 'diffuseColor.a *= texture2D(map, vSu).a * smoothstep(.52, .38, length(vLc)); /* 影子图很粗，花片会投出方方的影子，收成圆的 */'); };
-    // 树干：深紫褐，横着一道道浅色皮孔，朝上和根部长青苔
+    const d = this.depth = own(new THREE.MeshDepthMaterial({ map: t, alphaTest: .45, side: THREE.DoubleSide })); d.customProgramCacheKey = () => this.pre + 'sakd';
+    d.onBeforeCompile = (s) => { Object.assign(s.uniforms, E.U, this.Z, { tD1: E.T.tD1, tSplat: E.T.tSplat, uLead: { value: this.lead } }); this.vert(s, true, ''); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSu, vLc;').replace('#include <map_fragment>', 'diffuseColor.a *= texture2D(map, vSu, -1.6).a * smoothstep(.56, .42, length(vLc)); /* 影子图粗，取细一档的花图，影子里才有光斑 */'); };
+    // 树皮顺着枝条贴：绕一圈是一圈，不会斜着拉；灰褐色，横着一道道皮孔，根上和朝天的一面长青苔
     const b = this.bark = own(new THREE.MeshLambertMaterial({ color: 0xffffff })); b.customProgramCacheKey = () => this.pre + 'bark';
     b.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, E.U, E.T, { uB: this.Z.uB }); E.soft(s);
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 vcol; varying vec4 vC; varying float vH, vCS; varying vec3 vWP; uniform sampler2D tD1; uniform float uT; uniform vec2 uO; ${E.cloud}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal.xyz;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = vcol; { vec3 iw = (modelMatrix * instanceMatrix[3]).xyz - vec3(uO.x, 0., uO.y); vH = fract(sin(dot(iw.xz, vec2(12.9898, 78.233))) * 43758.5453); vCS = cloudS(tD1, iw.xz, uT); float gw = smoothstep(.1, 1., sin(dot(iw.xz, vec2(.105, .060)) - uT * .85 + sin(iw.z * .09) * .9)) * 1.4 + .3; transformed.x += .10 * vcol.g * gw * sin(uT * 1.25 + position.x * .55 + position.z * .45); }')
+      Object.assign(s.uniforms, E.U, E.T, { uB: this.Z.uB, uLead: { value: this.lead } }); E.soft(s);
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 vcol, nrm6, aax; attribute float arc; varying vec4 vC; varying float vCS, vAr; varying vec3 vWP; varying vec2 vTh; uniform sampler2D tD1; uniform float uT; uniform vec2 uO; ${E.cloud}${SWAY}${this.trim}${this.glB}varying float vTm, vBl;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = nrm6.xyz;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = vcol; vTh = vec2(aax.w, vcol.a * 2. - 1.); vAr = arc; { vec3 iw = (modelMatrix * instanceMatrix[3]).xyz - vec3(uO.x, 0., uO.y); vCS = cloudS(tD1, iw.xz, uT); transformed += sway6(position, nrm6.w, iw.xz, uT); float r6 = vcol.g * vcol.g * 1.5; vec3 q6 = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz - vec3(uO.x, 0., uO.y); vTm = r6 < .055 ? trim6(q6, .5, 1.) : 0.; if (r6 < .16) vTm = max(vTm, smoothstep(1.9, 1.2, distance(q6 + vec3(uO.x, 0., uO.y), cameraPosition))); transformed -= normalize(nrm6.xyz) * r6 * vTm * .9; vBl = smoothstep(.35, .8, bloomAt(iw.xz)); }')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz - vec3(uO.x, 0., uO.y);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC;\n#define vC clamp(vC, 0., 1.)\nvarying float vH, vCS; varying vec3 vWP; uniform float uB[9]; ${E.amb} uniform sampler2D tMat, tBk, tD0, tD1; uniform vec3 uSun, uSunC;`)
-        .replace('#include <map_fragment>', `vec3 nW = inverseTransformDirection(dot(vNormal, vNormal) > 1e-6 ? normalize(vNormal) : vec3(0., 0., 1.), viewMatrix), w3 = pow(abs(nW), vec3(7.)); w3 /= max(w3.x + w3.y + w3.z, 1e-6); vec3 q = vWP * (vC.a > .5 ? vec3(.70, .27, .70) : vec3(.62, .55, .62)), q2 = vWP * .19;
-  bool big5 = vC.a > .5; if (!big5 && vWP.y > 2.) { if (length(vViewPosition) < 2.9) discard; } /* 镜头钻到枝条跟前时，花会收起来，枝条也跟着淡掉 */ float old5 = 0., bh = !big5 ? texture2D(tBk, q.zy * vec2(1.15, 1.)).r * w3.x + texture2D(tBk, q.xz).r * w3.y + texture2D(tBk, q.xy * vec2(1.15, 1.)).r * w3.z : old5 > .5 ? texture2D(tMat, q.yz * vec2(.42, 1.5)).g * w3.x + texture2D(tMat, q.xz).b * w3.y + texture2D(tMat, q.yx * vec2(.42, 1.5)).g * w3.z : texture2D(tMat, q.zy).g * w3.x + texture2D(tMat, q.xz).g * w3.y + texture2D(tMat, q.xy).g * w3.z, bl = !big5 ? .5 + (texture2D(tD1, vec2(vWP.x + vWP.z, vWP.y * .45) * .62).g - .5) * .55 : old5 > .5 ? texture2D(tMat, q2.yz * vec2(.5, 1.6)).g * w3.x + .5 * w3.y + texture2D(tMat, q2.yx * vec2(.5, 1.6)).g * w3.z : texture2D(tMat, q2.zy).g * w3.x + texture2D(tMat, q2.xz).g * w3.y + texture2D(tMat, q2.xy).g * w3.z, mo = texture2D(tD1, vWP.xz * .31 + vWP.y * .17).g, gr = texture2D(tD0, vec2(vWP.x + vWP.y * .6, vWP.z - vWP.y * .5) / 1.3).r;
-  float bv = mix(bh * .62 + bl * .38, .5, .80 * step(.5, vC.a) * smoothstep(1.9, .7, vWP.y)); vec3 c = bv < .5 ? mix(vec3(.070, .046, .042), vec3(.215, .148, .128), bv * 2.) : mix(vec3(.215, .148, .128), vec3(.52, .41, .36), bv * 2. - 1.); c *= mix(.80, .95, step(.5, vC.a)) + mix(.42, .22, step(.5, vC.a)) * vC.r; if (!big5) c *= vec3(1.28, 1.22, 1.20);
-  float mk5 = smoothstep(.52, .74, nW.y * .55 + mo * .62 + (gr - .5) * .35 + smoothstep(1.6, 0., vWP.y) * .22 - .02 - .30 * smoothstep(1.3, 2.4, vWP.y)); { float k6 = clamp(vC.b * 2. - 1., 0., 1.) * mix(.62, 1., big5 ? uB[8] : uB[3]); c = mix(c, vec3(.56, .325, .375) * (.60 + .80 * bv), k6 * .88 * mix(big5 ? .30 : .62, 1., smoothstep(3., 9., length(vViewPosition)))); } /* 伸进花里的枝条染上花的暗色 */ if (big5) c = mix(c, vec3(.78, .54, .615), smoothstep(10.0, 11.0, vWP.y) * mix(.55, 1., uB[8])); c = mix(c, mix(vec3(.045, .075, .018), vec3(.215, .285, .075), gr), mk5 * .85); diffuseColor.rgb = c;`)
-        .replace('#include <normal_fragment_begin>', 'vec3 normal; { vec3 n0 = dot(vNormal, vNormal) > 1e-6 ? normalize(vNormal) : vec3(0., 0., 1.), px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, n0), r2 = cross(n0, px); float de = dot(px, r1); vec3 gd = sign(de) * (dFdx(bv) * r1 + dFdy(bv) * r2) * .060; normal = normalize(max(abs(de), 1e-8) * n0 - gd * smoothstep(26., 6., length(vViewPosition))); } vec3 nonPerturbedNormal = normal;')
-        .replace('#include <lights_fragment_end>', E.ambient('mix(vC.r, max(vC.r, .62), step(.5, vC.a))'));
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC;\n#define vC clamp(vC, 0., 1.)\nvarying float vCS, vAr, vTm, vBl; varying vec3 vWP; varying vec2 vTh; ${E.amb} uniform sampler2D tBk, tD0, tD1; uniform vec3 uSun, uSunC;
+vec3 bark6(float an, vec2 dx, vec2 dy, float k, float s) { vec2 S = vec2(k, s); return textureGrad(tBk, vec2(an, vAr) * S, dx * S, dy * S).rgb; }`)
+        .replace('#include <map_fragment>', `if (vTm > .55) discard; vec2 c6 = vTh, cx = dFdx(c6), cy = dFdy(c6); float q6 = max(dot(c6, c6), .02), an = atan(c6.y, c6.x) / 6.2831853; vec2 dx = vec2((c6.x * cx.y - c6.y * cx.x) / q6 / 6.2831853, dFdx(vAr)), dy = vec2((c6.x * cy.y - c6.y * cy.x) / q6 / 6.2831853, dFdy(vAr)); float rad = vC.g * vC.g * 1.5, big = vC.b;
+  float vs = big > .5 ? .27 : 1., kb = big > .5 ? 8. : 6.; /* 大树老皮：竖着的长沟，少横裂 */ vec3 bk = rad < .13 ? bark6(an, dx, dy, 1., 1.35) : rad > .50 ? bark6(an, dx, dy, kb, .80 * vs) : mix(bark6(an, dx, dy, 1., 1.35), bark6(an, dx, dy, big > .5 ? 3. : 2., 1.05 * vs), smoothstep(.13, .19, rad)); if (rad > .40 && rad <= .50) bk = mix(bk, bark6(an, dx, dy, kb, .80 * vs), smoothstep(.40, .50, rad));
+  if (big > .5) { float b2 = bark6(an, dx, dy, 3., .10).r, w2 = smoothstep(.12, .5, rad); bk.r *= mix(1., .42 + .58 * smoothstep(.14, .46, b2), w2); bk.g = mix(bk.g, bark6(an, dx, dy, 5., .7).g * .45, w2); }
+  vec3 nW = inverseTransformDirection(normalize(vNormal), viewMatrix); float mo = texture2D(tD1, vWP.xz * .31 + vWP.y * .17).g, gr = texture2D(tD0, vec2(vWP.x + vWP.y * .6, vWP.z - vWP.y * .5) / 1.3).r, thin = smoothstep(.035, .014, rad); float bv = mix(bk.r, .52, max(thin, .75 * smoothstep(1.2, .3, vWP.y) * step(.5, big)));
+  vec3 c = mix(vec3(.052, .037, .034), vec3(.200, .150, .130), smoothstep(.16, .50, bv)); c = mix(c, vec3(.36, .295, .255), smoothstep(.48, .80, bv)); c = mix(c, vec3(.45, .335, .265), bk.g * .55 * (1. - thin)); c *= .74 + .52 * bk.b; c = mix(c, vec3(.34, .37, .28) * (.7 + .6 * bv), smoothstep(.56, .78, bk.b * .55 + mo * .60 + nW.y * .12) * .42 * (1. - thin)); c = mix(c, vec3(.250, .165, .142), thin * .8); c = mix(c, vec3(.52, .33, .34), thin * vBl * smoothstep(6., 26., length(vViewPosition)) * .85); c *= mix(big > .5 ? .50 : .66, 1., vC.r);
+  float mk5 = smoothstep(.52, .74, nW.y * .55 + mo * .62 + (gr - .5) * .35 + smoothstep(1.4, 0., vWP.y) * .24 - .03 - .34 * smoothstep(1.0, 2.2, vWP.y)); c = mix(c, mix(vec3(.045, .075, .018), vec3(.215, .285, .075), gr), mk5 * .85 * (1. - thin)); diffuseColor.rgb = c;`)
+        .replace('#include <normal_fragment_begin>', 'vec3 normal; { vec3 n0 = normalize(vNormal), px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, n0), r2 = cross(n0, px); float de = dot(px, r1); vec3 gd = sign(de) * (dFdx(bv) * r1 + dFdy(bv) * r2) * .050; normal = normalize(max(abs(de), 1e-8) * n0 - gd * smoothstep(22., 5., length(vViewPosition))); } vec3 nonPerturbedNormal = normal;')
+        .replace('#include <lights_fragment_end>', E.ambient('vC.r'));
     };
   }
   /** 地面着色器里加的一段：开了的树底下一层花瓣，越靠近树越密 */
