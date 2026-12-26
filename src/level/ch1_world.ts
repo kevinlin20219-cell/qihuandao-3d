@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { EnvWorld, HAZE, type EnvCfg, type WorldOpts } from './ch1_envbase';
 import type { Level } from './chapter1';
 import { buildBench, Mark } from './ch1_bench';
-import { dress, fixRopes } from './ch1_dress';
+import { dress } from './ch1_dress';
 import type { Physics } from '../physics';
 import { manifestProgress } from '../scene_manifest';
 import { Ch1Animals } from './ch1_animals';
 
 const LV = -11; // 峡谷里的河面
 const CFG: EnvCfg = {
-  id: 'ch1', map: { x0: -112, z0: -142, span: 224 }, level: LV, models: true, water: { boil: { z: -40, at: [-21 * .75, -65.2] }, probes: [[3, -9.4, -61], [-32, -9.4, -73]] }, // 白沫在瀑布脚下
+  id: 'ch1', map: { x0: -112, z0: -142, span: 224 }, level: LV, models: true, water: { boil: { z: -40, at: [-21 * .75, -65.2] }, probes: [[3, -9.4, -61], [-32, -9.4, -61.5]] }, // 白沫在瀑布脚下
   lod: {
     elder: { near: ['elder', 'elder_b'], far: ['elderF'], lod: 52, max: 400, shadow: true, r: 9, kind: 'leaf' },
     young: { near: ['young'], max: 150, shadow: true, r: 5.5, kind: 'leaf' }, broad: { near: ['broad'], max: 260, shadow: true, r: 6.5, kind: 'leaf' },
@@ -22,23 +22,25 @@ const CFG: EnvCfg = {
     arch: { near: ['arch'], max: 120, shadow: true, r: 6.5, kind: 'leaf' }, bramble: { near: ['bramble'], max: 90, shadow: true, r: 3, kind: 'leaf' },
     paver0: { near: ['paver0'], max: 60, r: .6, kind: 'rock' }, paver1: { near: ['paver1'], max: 60, r: .6, kind: 'rock' }, paver2: { near: ['paver2'], max: 60, r: .6, kind: 'rock' },
     tstone: { near: ['tstone0', 'tstone1', 'tstone2'], max: 45, r: .6, kind: 'rock' },
-    grass: { near: ['grass'], max: 44, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
-    fern: { near: ['fern'], max: 42, r: .9, kind: 'leaf' }, bushA: { near: ['bushA'], max: 84, shadow: true, r: 1.2, kind: 'leaf' },
-    grassT: { near: ['grassT'], max: 40, r: .8, kind: 'grass' }, // 高草画到 40 米（共用设置是 52），远处看不出来，省面
+    grass: { near: ['grass'], max: 42, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
+    fern: { near: ['fern'], max: 38, r: .9, kind: 'leaf' }, bushA: { near: ['bushA'], max: 74, shadow: true, r: 1.2, kind: 'leaf' },
+    grassT: { near: ['grassT'], max: 38, r: .8, kind: 'grass' }, // 高草画到 38 米（共用设置是 52），远处看不出来，省面
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
+    slab: { near: ['slabA', 'slabB', 'slabC'], far: ['slabA_f', 'slabB_f', 'slabC_f'], lod: 38, max: 260, shadow: true, r: 3, kind: 'rock' }, // 排得比原来密，近模少画几米
+    ...Object.fromEntries([0, 1, 2, 3, 4].map((k) => ['big' + k, { near: ['big' + k], far: [`big${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' as const }])), // 大石头：Blender 里劈出来的，见 tools/envart/ch1/blender/rocks.py
     fall: { near: ['fall'], max: 26, r: .5, kind: 'leaf' }, maple: { near: ['maple', 'maple_b'], far: ['mapleF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, mapleF: { near: ['mapleF'], max: 400, r: 7, kind: 'leaf' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
-    berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 66, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
+    berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 60, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
     lupin: { near: ['lupin'], max: 48, r: .8, kind: 'leaf' }, foxg: { near: ['foxg'], max: 48, r: .9, kind: 'leaf' }, goldr: { near: ['goldr'], max: 48, r: .8, kind: 'leaf' }, pamp: { near: ['pamp'], max: 58, r: 1.6, kind: 'leaf' },
     flO: { near: ['flO'], max: 40, r: .5, kind: 'leaf' }, flC: { near: ['flC'], max: 40, r: .5, kind: 'leaf' }, clov: { near: ['clov'], max: 24, r: .5, kind: 'leaf' },
     caps: { near: ['caps'], max: 24, r: .4, kind: 'leaf' }, fung: { near: ['fung'], max: 34, r: .6, kind: 'leaf' }, vfl: { near: ['vfl'], max: 60, r: 1.8, kind: 'leaf' },
   },
   butterflies: [[-9, 3], [-11, 7], [-8, -1], [9, 4], [11.5, 1], [12, 8], [8, 9], [-12, 1], [3.2, 21], [-3, 19.5], [6, -5], [-6, -10], [13, -4], [-14, -6], [-4, -43], [5, -41], [-5, -79], [5, -83], [-3, -89], [4, -77], [7, -86]], fish: [],
-  birds: { x: 4, y: 4, z: -30 }, hills: { x: 0, z: -30, dense: 99 },
+  hills: { x: 0, z: -30, dense: 99 },
   // 下午四点：斜阳是金的，影子里留一点天空的冷色，天边和远山蒙一层金雾
   look: {
-    sun: [1, .74, .37], ambSky: [.250, .352, .470], ambGround: [.190, .180, .125],
-    grass: [[.054, .108, .026], [.166, .262, .052], [.375, .448, .115]], soil: [[.138, .086, .050], [.405, .268, .152], [.67, .485, .295]], gravel: [[.30, .220, .140], [.42, .325, .215], [.575, .475, .335]], rock: [[.092, .092, .100], [.35, .325, .285], [.68, .59, .46]],
-    sky: [[1.0, .79, .50], [.56, .66, .70], [.13, .33, .60]], cloud: [[.50, .47, .52], [1.06, .90, .66]], cloudAmount: 1,
+    sun: [1, .74, .37], ambSky: [.272, .362, .505], ambGround: [.195, .182, .140],
+    grass: [[.054, .108, .026], [.166, .262, .052], [.375, .448, .115]], soil: [[.172, .118, .080], [.375, .268, .172], [.60, .462, .318]], gravel: [[.30, .220, .140], [.42, .325, .215], [.575, .475, .335]], rock: [[.092, .092, .100], [.35, .325, .285], [.68, .59, .46]],
+    sky: [[1.0, .88, .64], [.25, .53, .88], [.09, .31, .74]], cloud: [[.56, .56, .66], [1.02, .92, .76]], cloudAmount: 1,
     haze: HAZE,
     reflect: [[1.0, .80, .50], [.28, .46, .66]],
   },
@@ -54,14 +56,13 @@ export class Ch1World extends EnvWorld {
   private paint() {
     const patch = (m: THREE.Material | null | undefined, V: [string, string][], F: [string, string][]) => { if (!m) return; const f0 = m.onBeforeCompile; const go = (src: string, L: [string, string][]) => { for (const [a, b] of L) { if (!src.includes(a)) console.warn('第一章着色补丁没对上：', a.slice(0, 60)); src = src.replace(a, () => b); } return src; }; m.onBeforeCompile = (s, r) => { f0.call(m, s, r); s.vertexShader = go(s.vertexShader, V); s.fragmentShader = go(s.fragmentShader, F); }; };
     // 树叶：离镜头很近的叶子压暗，当前景；树冠底下偏冷
-    const L: [string, string][] = [['mix(vec3(.64, .80, .78), vec3(1.26, 1.16, .88), smoothstep(-.35, .85, cy))', 'mix(vec3(.60, .80, .86), vec3(1.22, 1.12, .82), smoothstep(-.35, .85, cy)) * mix(.78, 1., smoothstep(1.8, 6.5, length(vViewPosition)))']];
+    const L: [string, string][] = [['mix(vec3(.64, .80, .78), vec3(1.26, 1.16, .88), smoothstep(-.35, .85, cy))', 'mix(vec3(.60, .80, .86), vec3(1.00, 1.05, .80), smoothstep(-.35, .85, cy)) * mix(.78, 1., smoothstep(1.8, 6.5, length(vViewPosition)))']];
     patch(this.leafMat, [], L); patch(this.woodMat, [], L);
     // 石头：石板、踏脚石（A 在 .01–.1）颜色和路边的石头接上
     patch(this.rockMat, [], [['c * vec3(1.40, 1.22, .98)', 'c * mix(vec3(.50, .47, .42), vec3(.66, .63, .57), vH) * (.72 + .56 * texture2D(tD1, vWP.xz / 1.7 + vH * 3.).r) * mix(vec3(.62, .52, .42), vec3(1.), smoothstep(.45, .95, vC.r))']]);
     // 地面：路按 tint 图上色（中间亮、两边潮暗、落叶色块）；土、石加一层细浮雕，斜阳下有手感
     patch(this.named('terrain'), [], [
       ['vec3 cb = ramp(', 'cs *= mix(vec3(1.), tin, .92); vec3 cb = ramp('],
-      ['wP = smoothstep(.32, .68, sp.r + (.45 - g) * .55 + (mac2 - .5) * .25)', 'wP = smoothstep(.36, .64, sp.r + (.45 - g) * .20 + (so - .57) * .55 + (mac2 - .5) * .25)'],
       ['diffuseColor.rgb = c;', '{ float hh = mix(mix(g * .35, so, wP), mix(so, pe, .18), wS); vec3 r1 = cross(gy3, gN), r2 = cross(gN, gx3); float dt = dot(gx3, r1); vec3 sg = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); gN = normalize(abs(dt) * gN - .055 * (1. - max(wR, st)) * smoothstep(26., 6., length(vViewPosition)) * sg); } diffuseColor.rgb = c;'],
     ]);
   }
@@ -77,7 +78,7 @@ function lightShafts() {
   S.forEach(([x, y, z, w, a], i) => { const n = i * 4; for (const [u, v] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { P.push(x + ax.x * v * 15, y + ax.y * v * 15 - .2, z + ax.z * v * 15); U.push(u, v); D.push(w, a); } I.push(n, n + 1, n + 2, n, n + 2, n + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aD', new THREE.Float32BufferAttribute(D, 2)); g.setIndex(I);
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uA: { value: ax } },
-    vertexShader: 'attribute vec2 aD; varying vec2 vU; varying float vA; uniform vec3 uA; uniform float uT; void main(){ vU = uv; vec3 w = (modelMatrix * vec4(position, 1.)).xyz; vec3 b = (modelMatrix * vec4(position - uA * uv.y * 15., 1.)).xyz; vec3 s = normalize(cross(uA, cameraPosition - w)); w += s * uv.x * aD.x * (1. + .35 * uv.y); vA = aD.y * (.8 + .2 * sin(uT * .35 + position.x)) * smoothstep(6., 15., distance(cameraPosition.xz, b.xz)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
+    vertexShader: 'attribute vec2 aD; varying vec2 vU; varying float vA; uniform vec3 uA; uniform float uT; void main(){ vU = uv; vec3 w = (modelMatrix * vec4(position, 1.)).xyz; vec3 b = (modelMatrix * vec4(position - uA * uv.y * 15., 1.)).xyz; vec3 s = normalize(cross(uA, cameraPosition - w)); w += s * uv.x * aD.x * (1. + .35 * uv.y); vA = aD.y * (.8 + .2 * sin(uT * .35 + position.x)) * smoothstep(6., 15., distance(cameraPosition.xz, b.xz)) * smoothstep(62., 34., distance(cameraPosition.xz, b.xz)); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); }',
     fragmentShader: 'varying vec2 vU; varying float vA; void main(){ float e = 1. - vU.x * vU.x; float a = e * e * smoothstep(0., .22, vU.y) * smoothstep(1., .45, vU.y); gl_FragColor = vec4(vec3(1., .68, .26) * a * vA * .34, 1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   const o = new THREE.Mesh(g, m); o.name = 'ch1w_shafts'; o.frustumCulled = false; o.renderOrder = 9; return o;
 }
@@ -96,26 +97,28 @@ function dapple(w: Ch1World) {
 
 /** 瀑布：北岸 x=-21 的豁口里流出来，先平流一小段再落进河里。竖向条纹往下跑、边缘破碎，脚下一团水雾 */
 function waterfall(tex: THREE.Texture) {
-  const g0 = new THREE.Group(); g0.name = 'ch1w_fall'; const nx = 12, ny = 34, X0 = -21, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const g0 = new THREE.Group(); g0.name = 'ch1w_fall'; const nx = 12, ny = 56, X0 = -21, pos: number[] = [], uv: number[] = [], idx: number[] = [];
   // 两叠：崖口平流一段 → 落到半山的石台（y≈-4.3）→ 再落进河里（y=-11）；台子的位置按地形量出来的
-  const prof = (t: number): [number, number, number] => { if (t < .14) return [-75.2 + t / .14 * 4.2, .98, 0]; if (t < .48) { const a = (t - .14) / .34; return [-71 + 2.1 * a ** .6, .95 - 5.2 * a ** 1.6, a]; } if (t < .56) { const a = (t - .48) / .08; return [-68.9 + .7 * a, -4.25 - .30 * a, .6]; } const b = (t - .56) / .44; return [-68.2 + 2.4 * b ** .6, -4.55 - 6.75 * b ** 1.5, b]; };
-  for (let l = 0; l < 2; l++) { const b = pos.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, t = j / ny, [z, y, a] = prof(t), w = (2.9 + .4 * Math.sin(t * 9 + l)) * (1 + t * .62 + .55 * Math.exp(-(((t - .54) * 9) ** 2)) + l * .16);
+  const prof = (t: number): [number, number, number] => { if (t < .055) return [-80.6 + t / .055 * 3.3, 2.56 - .10 * t / .055, 0]; if (t < .085) { const a = (t - .055) / .03; return [-77.3 + .7 * a, 2.46 - 1.46 * a, .35 * a]; } if (t < .14) return [-76.6 + (t - .085) / .055 * 5.6, .99, 0]; /* 上面一截小溪 → 跌一级 → 水潭 → 崖口 */ if (t < .48) { const a = (t - .14) / .34; return [-71 + 2.1 * a ** .6, .95 - 5.2 * a ** 1.6, a]; } if (t < .56) { const a = (t - .48) / .08; return [-68.9 + .7 * a, -4.25 - .30 * a, .6]; } const b = (t - .56) / .44; return [-68.2 + 2.4 * b ** .6, -4.55 - 6.75 * b ** 1.5, b]; };
+  for (let l = 0; l < 2; l++) { const b = pos.length / 3; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, t = j / ny, [z, y, a] = prof(t), w = (2.9 - 1.25 * Math.max(0, 1 - t / .085) ** .5 + .4 * Math.sin(t * 9 + l)) * (1 + t * .62 + .55 * Math.exp(-(((t - .54) * 9) ** 2)) + l * .16);
       pos.push(X0 + (u - .5) * w, y - .10 * Math.abs(u - .5), z + (.28 * Math.sin(u * 9 + l * 2) + l * .3) * a); uv.push(u + l * 2, t); }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = b + j * (nx + 1) + i; idx.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
   const T = { value: 0 }, m = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, forceSinglePass: true }); m.defines = { USE_UV: '' };
   m.onBeforeCompile = (s) => { Object.assign(s.uniforms, { tWatN: { value: tex }, uT: T }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tWatN; uniform float uT;').replace('#include <map_fragment>', `
-  float ly = step(1.5, vUv.x); float ux = vUv.x - ly * 2., t = vUv.y; vec2 q = vec2(ux + ly * .41, t + ly * .23); vec3 w1 = texture2D(tWatN, vec2(q.x * 1.1 + .1, q.y * .42 - uT * .30)).rgb, w2 = texture2D(tWatN, vec2(q.x * 3.4 + .3, q.y * .70 - uT * .52)).rgb, w3 = texture2D(tWatN, vec2(q.x * .55 + .6, q.y * .16 - uT * .05)).rgb; float s = w1.b * .55 + w2.b * .45;
+  float ly = step(1.5, vUv.x); float ux = vUv.x - ly * 2., t = vUv.y; vec2 q = vec2(ux + ly * .41, t + ly * .23); vec3 w1 = texture2D(tWatN, vec2(q.x * 2.3 + .1, q.y * .36 - uT * .30)).rgb, w2 = texture2D(tWatN, vec2(q.x * 7.1 + .3, q.y * .52 - uT * .52)).rgb, w3 = texture2D(tWatN, vec2(q.x * .55 + .6, q.y * .16 - uT * .05)).rgb; float s = w1.b * .55 + w2.b * .45;
   // 三股粗细不一的水，中间露出石头；石台那里（t≈.52）和落点摊开成一片白；边缘被碎浪咬得参差不齐
   float k = smoothstep(.10, .24, t), pool = exp(-pow((t - .52) * 13., 2.)), wob = (w3.b - .5) * .10 + .02 * sin(t * 13. + ux * 3.); float sx = ux + wob * k, st = 0.;
-  { vec3 c3 = vec3(.20, .53, .83), h3 = vec3(.135, .165, .095) * (1. + .55 * smoothstep(.2, 1., t)); for (int i = 0; i < 3; i++) { float dd = abs(sx - c3[i] - .02 * sin(t * 7. + float(i) * 2.)) / h3[i]; st = max(st, smoothstep(1.12, .55, dd + (w2.b - .5) * .9 * k)); } }
+  { vec3 c3 = vec3(.10, .47, .90), h3 = vec3(.050, .225, .060) * (1. + .55 * smoothstep(.2, 1., t)); for (int i = 0; i < 3; i++) { float dd = abs(sx - c3[i] - .02 * sin(t * 7. + float(i) * 2.)) / h3[i]; st = max(st, smoothstep(1.12, .55, dd + (w2.b - .5) * .9 * k)); } }
   float full = max(1. - k, pool), body = mix(st, 1., full); float ed = smoothstep(0., .10 + .10 * w2.b, min(ux, 1. - ux));
   float a = body * ed * (.62 + .60 * smoothstep(.30, .55, s)) + (1. - body) * ed * smoothstep(.60, .74, w2.b) * .55 * k; a *= smoothstep(0., .03, t);
-  diffuseColor.a = clamp(a, 0., .95); float wh = s + .20 * pool + .16 * smoothstep(.80, 1., t) + .10 * smoothstep(.14, .24, t) * smoothstep(.40, .22, t); diffuseColor.rgb = mix(mix(vec3(.13, .30, .34), vec3(.32, .52, .56), smoothstep(.34, .52, wh)), vec3(.84, .84, .78), smoothstep(.47, .66, wh));`); };
+  a *= 1. - smoothstep(.80, .97, t + (w2.b - .5) * .30 + (w1.b - .5) * .16); diffuseColor.a = clamp(a, 0., .95); float wh = s + .20 * pool + .16 * smoothstep(.80, 1., t) + .10 * smoothstep(.14, .24, t) * smoothstep(.40, .22, t); diffuseColor.rgb = mix(mix(vec3(.15, .29, .36), vec3(.32, .49, .56), smoothstep(.32, .52, wh)), vec3(.60, .70, .74), smoothstep(.50, .80, wh));`); };
   const f = new THREE.Mesh(g, m); f.renderOrder = 2; g0.add(f);
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.8)'); gr.addColorStop(.5, 'rgba(255,255,255,.26)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
-  const mt = new THREE.CanvasTexture(cv); mt.colorSpace = THREE.SRGBColorSpace; const sm = new THREE.SpriteMaterial({ map: mt, color: 0xfff0d2, transparent: true, opacity: .27, depthWrite: false }); // 水雾：离崖壁远一点、淡一点，不会被崖面切出一道道硬边
-  for (const [x, y, z, h] of [[-1.2, -4.0, -67.5, 1.5], [.9, -3.9, -67.4, 1.7], [-2.0, -10.3, -64.2, 2.0], [-.7, -10.0, -63.8, 2.5], [.8, -10.1, -63.9, 2.4], [2.1, -10.4, -64.3, 1.9], [.1, -9.4, -63.6, 2.9], [-1.5, -10.7, -64.6, 1.2], [.2, -10.7, -64.4, 1.4], [1.6, -10.7, -64.7, 1.1], [0, -4.4, -67.9, 1.1], [-.8, -8.6, -63.4, 3.6]]) { const sp = new THREE.Sprite(sm); sp.scale.set(h * 1.7, h, 1); sp.position.set(X0 + x, y, z); sp.renderOrder = 3; g0.add(sp); }
+  const mt = new THREE.CanvasTexture(cv); mt.colorSpace = THREE.SRGBColorSpace; const sm = new THREE.MeshBasicMaterial({ map: mt, color: 0xeaf2ee, transparent: true, opacity: .34, depthWrite: false }); // 水雾：离崖壁远一点、淡一点，不会被崖面切出一道道硬边
+  sm.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); mvPosition.xy += position.xy * vec2(instanceMatrix[0][0], instanceMatrix[1][1]); gl_Position = projectionMatrix * mvPosition;'); }; // 永远正对镜头；十几团雾一次画完
+  const PUFF = [[-1.2, -4.0, -67.5, 1.5], [.9, -3.9, -67.4, 1.7], [-2.0, -10.3, -64.2, 2.0], [-.7, -10.0, -63.8, 2.5], [.8, -10.1, -63.9, 2.4], [2.1, -10.4, -64.3, 1.9], [.1, -9.4, -63.6, 2.9], [-1.5, -10.7, -64.6, 1.2], [.2, -10.7, -64.4, 1.4], [1.6, -10.7, -64.7, 1.1], [0, -4.3, -67.7, 1.2], [-.9, -4.3, -67.8, 1.0], [.9, -4.3, -67.8, 1.05], [-.8, -8.6, -63.4, 3.6], [-1.9, -10.8, -64.9, 1.5], [.9, -10.8, -64.8, 1.6], [2.3, -10.8, -65.0, 1.3], [-.4, -10.9, -64.0, 1.7], [-1.6, -10.2, -65.3, 2.3], [-.5, -10.0, -65.2, 2.6], [.7, -10.1, -65.2, 2.5], [1.8, -10.3, -65.4, 2.2], [-.9, -9.2, -65.6, 2.2], [.5, -9.0, -65.7, 2.3], [2.7, -10.6, -65.8, 1.6], [-2.6, -10.6, -65.7, 1.6]], puff = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), sm, PUFF.length), M4 = new THREE.Matrix4();
+  PUFF.forEach(([x, y, z, h], i) => puff.setMatrixAt(i, M4.makeScale(h * 1.7, h, 1).setPosition(X0 + x, y, z))); puff.renderOrder = 3; puff.name = 'ch1w_puff'; g0.add(puff);
   return { group: g0, T };
 }
 
@@ -205,10 +208,11 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
       level.vine.footprints.forEach((p) => { p.position.y = .07; });
       // 站位光圈：新地面上有草、又是暖黄的土，原来的淡黄圈看不清。抬高一点、加亮，外面套一圈深色细边（颜色、亮暗变化还是游戏自己管）
       gray.traverse((o) => { const r = o as THREE.Mesh, g = r.geometry as THREE.RingGeometry; if (g?.type !== 'RingGeometry' || r.userData.ch1ring) return; const q0 = g.parameters, q = { innerRadius: q0.outerRadius - .11, outerRadius: q0.outerRadius }; r.geometry = new THREE.RingGeometry(q.innerRadius, q.outerRadius, 48); const edge = new THREE.Mesh(new THREE.RingGeometry(q.innerRadius - .055, q.outerRadius + .055, 40), new THREE.MeshBasicMaterial({ color: 0x2b1503, transparent: true, opacity: .34, depthWrite: false })); edge.userData.ch1ring = r.userData.ch1ring = true; edge.position.z = -.012; r.renderOrder = 7; edge.renderOrder = 6; r.position.y += r.name === 'glow' ? .02 : .065;
-        const m = r.material as THREE.MeshBasicMaterial; r.onBeforeRender = () => { m.opacity = Math.min(1, m.opacity * (r.name === 'glow' ? 1.1 : 1.75)); m.color.lerp(CREAM, .18); }; r.add(edge); });
+        const m = r.material as THREE.MeshBasicMaterial; m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vec3(.78, .70, .52);'); }; r.onBeforeRender = () => { m.opacity = Math.min(1, m.opacity * (r.name === 'glow' ? 1.1 : 1.75)); m.color.lerp(CREAM, .18); }; r.add(edge); });
       // 整章偏暖的调色（最后一道后期）：亮部偏金、暗部偏暖棕。第二章不管这几个数，所以按章节来回换
       const gu = (Q.composer?.passes ?? []).map((p: any) => p.uniforms).find((u: any) => u?.warmDark && u?.gold), g0 = gu && { gold: gu.gold.value.clone(), dark: gu.warmDark.value.clone(), sat: gu.sat.value, con: gu.uContrast.value }; let graded = false;
-      const grade = (on: boolean) => { if (!gu || on === graded) return; graded = on; if (on) { gu.gold.value.set(1.12, 1.03, .80); gu.warmDark.value.set(.010, .026, .034); gu.sat.value = 1.03; gu.uContrast.value = 1.08; if (gu.uFx) gu.uFx.value = 1; W.__qhdMsaa = true; } else { gu.gold.value.copy(g0.gold); gu.warmDark.value.copy(g0.dark); gu.sat.value = g0.sat; gu.uContrast.value = g0.con; if (Q.game.chapter !== 'ch2') { if (gu.uFx) gu.uFx.value = 0; W.__qhdMsaa = false; } } }; // 边缘柔化 + 多重采样：和第二章同一套开关（第二章自己管自己的）
+      let rimL: THREE.DirectionalLight | null = null, rim0 = 0; scene.traverse((o) => { const l = o as THREE.DirectionalLight; if (l.isDirectionalLight && !l.castShadow && l.color.getHex() === 0xffd28a) { rimL = l; rim0 = l.intensity; } }); // 背后那盏勾边灯：这一章不开多重采样，太强的话头发丝上全是一粒粒亮点
+      const grade = (on: boolean) => { if (!gu || on === graded) return; graded = on; if (rimL) (rimL as THREE.DirectionalLight).intensity = on ? rim0 * .35 : rim0; scene.getObjectByName('life')?.traverse((o: any) => { if (o.isPoints) { o.userData.sz ??= o.material.size; o.material.size = o.userData.sz * (on ? .5 : 1); } }); /* 光点离镜头近的时候比孩子的手还大：这一章缩一半 */ if (on) { gu.gold.value.set(1.12, 1.03, .80); gu.warmDark.value.set(.010, .026, .034); gu.sat.value = 1.03; gu.uContrast.value = 1.08; if (gu.uFx) gu.uFx.value = 1; W.__qhdMsaa = false; } else { gu.gold.value.copy(g0.gold); gu.warmDark.value.copy(g0.dark); gu.sat.value = g0.sat; gu.uContrast.value = g0.con; if (Q.game.chapter !== 'ch2') { if (gu.uFx) gu.uFx.value = 0; W.__qhdMsaa = false; } } }; // 边缘柔化用后期那一道（FXAA）。多重采样这一章不开：内存多约 190 MB、软件渲染慢 3 倍多，画面只差几粒边缘毛点（12-26 对比过）
       let toneOff = () => {}; let seen = -1; const old = scene.onBeforeRender;
       scene.onBeforeRender = function (this: unknown, ...a: any[]) { (old as any).apply(scene, a);
         const on = Q.game.chapter === 'ch1'; w.group.visible = on; level.water.visible = on; grade(on); if (!on) { toneOff(); return; }
@@ -221,17 +225,18 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
         const miss = need && !have ? level.pickups.find((k) => !k.taken && k.visible && !bag.includes(k.id)) : undefined; if (miss) mk2.set(miss.id === 'iron_hook' ? 'hook' : 'vine', miss.pos.x, miss.pos.y + 1.25, miss.pos.z); mk2.show = on && !!miss;
         mk.tick(dt, cam); mk2.tick(dt, cam); const a = need && !have ? .34 + Math.sin(fall.T.value * 3) * .10 : 0, sm = spot.material as THREE.MeshBasicMaterial; sm.opacity += (a - sm.opacity) * Math.min(1, dt * 5); spot.visible = sm.opacity > .01; };
       // 站在地上的东西登记脚的位置：地面给它压一块接触暗斑，花草往外让
-      let roped = false; const FT = w.feet, feet = () => { const G = Q.game, cam = Q.camera.position as THREE.Vector3; let n = 0; for (let i = 0; i < 3; i++) { const p = G.actors[G.squad[i]]?.pos; if (p) FT[n].set(p.x, p.y, p.z, .27); else FT[n].set(0, -99, 0, 0); n++; }
-        const b = level.boulder; if (!b.gone || b.mesh.visible) FT[n++].set(b.mesh.position.x, b.mesh.position.y - b.radius, b.mesh.position.z, .72);
-        const d = level.deer; if (d.visible && cam.distanceTo(d.position) < 40) { const s = Math.sin(d.rotation.y), c = Math.cos(d.rotation.y); for (const k of [-.55, .55]) FT[n++].set(d.position.x + s * k, d.position.y, d.position.z + c * k, .46); }
+      const FB = new Map<any, THREE.Object3D[]>(), FV = new THREE.Vector3(), FV2 = new THREE.Vector3(), FT = w.feet, feet = () => { const G = Q.game, cam = Q.camera.position as THREE.Vector3; let n = 0; for (let i = 0; i < 3; i++) { const p = G.actors[G.squad[i]]?.pos; if (p) FT[n].set(p.x, p.y - .02, p.z, .25); else FT[n].set(0, -99, 0, 0); n++; }
+        for (let i = 0; i < 3; i++) { const a = G.actors[G.squad[i]]; if (!a?.root) continue; let b = FB.get(a); if (!b || b.length < 2) { b = []; a.root.traverse((o: any) => { if (o.isBone && /(Left|Right)ToeBase$/i.test(o.name)) b!.push(o); }); FB.set(a, b); } for (const o of b) { o.getWorldPosition(FV); if (o.parent) { FV2.setFromMatrixPosition(o.parent.matrixWorld); FV.x += (FV2.x - FV.x) * .42; FV.z += (FV2.z - FV.z) * .42; } FT[n++].set(FV.x, a.pos.y - .02, FV.z, Math.max(.02, .135 - Math.max(0, FV.y - a.pos.y - .10) * .5)); } } // 每只脚底下一小块深的，抬脚就变小
+        const b = level.boulder; if ((!b.gone || b.mesh.visible) && n < FT.length && cam.distanceTo(b.mesh.position) < 34) FT[n++].set(b.mesh.position.x, b.mesh.position.y - b.radius, b.mesh.position.z, .72);
+        const d = level.deer; if (d.visible && cam.distanceTo(d.position) < 40) { const s = Math.sin(d.rotation.y), c = Math.cos(d.rotation.y); for (const k of [-.55, .55]) if (n < FT.length) FT[n++].set(d.position.x + s * k, d.position.y, d.position.z + c * k, .46); }
         if (live) for (const p of zoo.near(cam)) { if (n >= FT.length) break; FT[n++].set(p.x, p.y, p.z, .15); } while (n < FT.length) FT[n++].w = 0; };
       // 人物的明暗跟着脚下的光走：站进树荫就暗一点、冷一点（shade.webp：每半米一格，离地 0.9 米处晒得到多少太阳，由 tools/envart/ch1/shade.py 算好）
-      const TN = new Map<any, { k: number; m: { c: THREE.Color; b: THREE.Color }[] }>(), CS = new THREE.Color(.60, .67, .82), CL = new THREE.Color(1.04, 1.0, .95), CT = new THREE.Color();
+      const TN = new Map<any, { k: number; m: { c: THREE.Color; b: THREE.Color }[] }>(), CS = new THREE.Color(.42, .50, .68), CL = new THREE.Color(1.04, 1.0, .95), CT = new THREE.Color();
       const tone = (dt: number) => { if (!SH) return; for (const id of Object.keys(Q.game.actors)) { const a = Q.game.actors[id]; if (!a?.root?.visible) continue; let t = TN.get(a);
         if (!t || (t.m.length < 2 && a.anim)) { const m: { c: THREE.Color; b: THREE.Color }[] = [], had = new Set(); a.root.traverse((o: any) => { for (const k of ([] as any[]).concat(o.isMesh ? o.material : [])) if (k?.isMeshStandardMaterial && !had.has(k)) { had.add(k); m.push({ c: k.color, b: k.color.clone() }); } }); TN.set(a, t = { k: -1, m }); }
         const p = a.pos, v = SH(p.x, p.z); t.k = t.k < 0 ? v : t.k + (v - t.k) * Math.min(1, dt * 5); CT.copy(CS).lerp(CL, t.k); for (const q of t.m) q.c.copy(q.b).multiply(CT); } };
       toneOff = () => { TN.forEach((t) => t.m.forEach((q) => q.c.copy(q.b))); TN.clear(); };
-      level.env = { tick: (dt) => { w.update(dt, SUN, LV); if (!roped && level.bridge.raised >= 1) { roped = true; fixRopes(scene); } feet(); tone(dt); guide(dt); w.reflectStep(Q.renderer, scene, [...Q.game.squad.map((i: string) => Q.game.actors[i]?.root), zoo.group, w.shafts, fall.group].filter(Boolean)); fall.T.value += dt; pen.T.value += dt; (w.shafts!.material as THREE.ShaderMaterial).uniforms.uT.value += dt; if (live) zoo.update(dt, Q.camera.position, Q.game.squad.map((id: string) => Q.game.actors[id]?.pos).filter(Boolean)); } };
+      level.env = { tick: (dt) => { w.update(dt, SUN, LV); feet(); tone(dt); guide(dt); if (!Q.sun?.castShadow || Q.sun.shadow.map) /* 阴影图还没有时不画倒影，不然显卡报错 */ w.reflectStep(Q.renderer, scene, [...Q.game.squad.map((i: string) => Q.game.actors[i]?.root), zoo.group, w.shafts, fall.group].filter(Boolean)); fall.T.value += dt; pen.T.value += dt; (w.shafts!.material as THREE.ShaderMaterial).uniforms.uT.value += dt; if (live) zoo.update(dt, Q.camera.position, Q.game.squad.map((id: string) => Q.game.actors[id]?.pos).filter(Boolean)); } };
       Q.ch1env = w.info; Q.ch1zoo = zoo; };
     if (Q.game.chapter === 'ch1') await mount(); else void mount();
     try { sessionStorage.removeItem(RETRY); } catch { /* */ }

@@ -53,11 +53,11 @@ class Squirrel extends Beast {
     if (Math.random() < dt * .5) this.flick = 1; this.flick = Math.max(0, this.flick - dt * 1.6); if (Math.random() < dt * .7) this.lookTo = rnd(-.8, .8); this.look = damp(this.look, nb > .5 ? 0 : this.lookTo, 10, dt);
     const fl = Math.sin(this.flick * 14) * this.flick;
     B.hips.position.y = H.hips.y + g * .034 * Math.max(0, Math.sin(w)) - S * .012; B.hips.rotation.x = g * .16 * Math.sin(w + .8);
-    B.torso.rotation.x = -1.02 * S + g * .24 * Math.sin(w) + (1 - S) * .02 * Math.sin(c * 3); B.head.rotation.x = .92 * S - g * .16 * Math.sin(w) + nb * (.10 + .05 * Math.sin(c * 26)); B.head.rotation.y = this.look * (1 - g); B.head.rotation.z = this.look * .18;
+    B.torso.rotation.x = -1.02 * S + g * .24 * Math.sin(w) + (1 - S) * .02 * Math.sin(c * 3); B.head.rotation.x = .92 * S - this.hang * .72 /* 趴在树上时抬头往外看 */ - g * .16 * Math.sin(w) + nb * (.10 + .05 * Math.sin(c * 26)); B.head.rotation.y = this.look * (1 - g); B.head.rotation.z = this.look * .18;
     const arm = -.30 * S - nb * (.42 + .05 * Math.sin(c * 26)); B.armL.rotation.x = arm + g * .95 * Math.sin(w + 2.4); B.armR.rotation.x = arm + g * .95 * Math.sin(w + 2.0); B.armL.rotation.z = -.26 * S; B.armR.rotation.z = .26 * S;
     B.legL.rotation.x = g * .95 * Math.sin(w + .2) + S * .05; B.legR.rotation.x = g * .95 * Math.sin(w - .2) + S * .05;
     if (onTree) { const k = this.st === 'cling' ? 1 : .4; this.hang = damp(this.hang, k, 6, dt); } else this.hang = damp(this.hang, 0, 8, dt);
-    B.tail1.rotation.x = S * (.34 + .10 * fl) - (1 - S) * (.40 + .16 * Math.sin(w + 1)); B.tail2.rotation.x = S * (.10 + .22 * fl) - (1 - S) * (.42 + .14 * Math.sin(w + .2)); B.tail3.rotation.x = -S * (.50 - .28 * fl) - (1 - S) * (.30 + .18 * Math.sin(w - .6)); B.tail1.rotation.x += this.hang * (.75 + .12 * fl); B.tail2.rotation.x += this.hang * (.55 + .2 * fl); B.tail3.rotation.x -= this.hang * .25; B.tail1.rotation.y = .10 * Math.sin(c * 1.3) * S;
+    B.tail1.rotation.x = S * (.34 + .10 * fl) - (1 - S) * (.40 + .16 * Math.sin(w + 1)); B.tail2.rotation.x = S * (.10 + .22 * fl) - (1 - S) * (.42 + .14 * Math.sin(w + .2)); B.tail3.rotation.x = -S * (.50 - .28 * fl) - (1 - S) * (.30 + .18 * Math.sin(w - .6)); B.tail1.rotation.x += this.hang * (-.42 + .12 * fl); B.tail2.rotation.x += this.hang * (.10 + .2 * fl); B.tail3.rotation.x += this.hang * .62; /* 尾巴顺着树干垂下来，尾尖往外翘 */ B.tail1.rotation.y = .10 * Math.sin(c * 1.3) * S;
     B.nut.scale.setScalar(nb > .05 ? Math.max(.001, nb) : .001); B.nut.position.set(H.nut.x, H.nut.y + .012 * nb, H.nut.z + .01 * nb);
   }
   private toTree() { this.node = 0; this.st = 'up'; this.s = 0; }

@@ -13,3 +13,6 @@ q={}
 for k,(nv,ni,b) in R.items():
   if re.fullmatch(r'rock\d|block.|slab.',k): p=np.frombuffer(b,'<f4',nv*3).reshape(-1,3); n=np.frombuffer(b,'i1',nv*4,nv*12).reshape(-1,4)[:,:3]/127.; i=k.replace('rock',''); q[i+'_p']=p; q[i+'_n']=n; print(k,p.min(0).round(2),p.max(0).round(2))
 np.savez(OUT+'/rocks.npz',**q)
+# 石头的烘焙图集缩到 1024²（原来 2048²，显存多 16 MB）：大石头近看的细节来自 rockn.webp，图集只管棱角和大明暗
+import cv2; from PIL import Image
+_a=cv2.imread(S+'env_common/rockb.webp',-1); _a=cv2.resize(_a,(1024,1024),interpolation=cv2.INTER_AREA); Image.fromarray(cv2.cvtColor(_a,cv2.COLOR_BGRA2RGBA)).save(S+'ch1_env/rockb.webp',quality=88,alpha_quality=88,method=6,exact=True)
