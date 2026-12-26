@@ -106,5 +106,7 @@ export class Ch1Animals {
   }
   /** people = 队伍里每个人的位置 */
   update(dt: number, cam: THREE.Vector3, people: THREE.Vector3[]) { dt = Math.min(dt, .05); for (const o of [...this.sq, ...this.birds]) { if (o.lod(cam) > 60) continue; let d = 1e9, w = people[0] ?? cam; for (const q of people) { const e = Math.hypot(q.x - o.mesh.position.x, q.z - o.mesh.position.z); if (e < d) { d = e; w = q; } } o.update(dt, d, w); } }
+  /** 镜头近处的松鼠站在哪（给脚下压暗斑用），由近到远 */
+  near(cam: THREE.Vector3) { return this.sq.map((o) => o.mesh.position).filter((p) => p.distanceToSquared(cam) < 400).sort((a, b) => a.distanceToSquared(cam) - b.distanceToSquared(cam)); }
   dispose() { this.group.removeFromParent(); for (const o of [...this.sq, ...this.birds]) o.mesh.skeleton.dispose(); this.geos.forEach((g) => g.dispose()); this.mat.dispose(); }
 }

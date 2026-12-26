@@ -2,6 +2,7 @@
 // 不挡主线：主线走到哪都能做，不做也能通关。比赛进行时主线先停一停（busy）。
 import * as THREE from 'three';
 import { pic, type Task } from '../ui2/ui2';
+import { phrases } from '../ui2/chapter_ui';
 import type { CharId } from '../data/characters';
 import type { Ch3Play } from './chapter3_play';
 import { BOAT_E, FERRY_E, FLAG, SHARD_TREE, SHARD_1, SLAMPS, STARS, WRECK, WATER_Y, type XZ } from './ch3_layout';
@@ -104,13 +105,13 @@ export class Side {
     const P = this.P; if (this.race?.phase === 'run' || this.race?.phase === 'count' || this.ferryT > 0) return true;
     const L = this.lampNear(); if (L >= 0) { this.light(L); return true; }
     if (P.dist(FLAG) < 1.9 && P.s.stage !== 'lantern') { this.openRace(); return true; }
-    if (this.late() && !P.boat.riding && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2 && !P.posts.size && !P.tower.relay) { this.ferry(); return true; }
+    if (this.late() && !P.boat.riding && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2 && !P.posts.size && !P.tower.relay) { if (P.g.active !== 'hanhan') { P.now(P.g.active, '开船的事，要涵涵来安排。', 2.2); return true; } this.ferry(); return true; }
     return false;
   }
   q(): boolean { const R = this.race; if (R && R.phase !== 'count' && this.P.g.active === 'jiaxun') { this.draw(); this.P.sfx('tick'); const c = this.P.cam; if (R.phase === 'look' && c) { this.view ??= [c.dist, c.pitch]; c.dist = 9.5; c.pitch = 0.62; } return true; } return this.kickTree(); }
   keys(k: [string, string][]) {
     const P = this.P, R = this.race; if (R) { k.push(['Q', '看路线']); if (R.phase === 'look') k.push(['E', '开跑']); return; }
-    if (this.lampNear() >= 0) k.push(['E', '点小路灯']); else if (P.dist(FLAG) < 1.9 && P.s.stage !== 'lantern') k.push(['E', this.canRace() ? '甲寻的挑战' : '看看小旗']); else if (this.late() && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2) k.push(['E', this.ashore ? '坐船去灯塔岛' : '坐船回湖岸']);
+    if (this.lampNear() >= 0) k.push(['E', '点小路灯']); else if (P.dist(FLAG) < 1.9 && P.s.stage !== 'lantern') k.push(['E', this.canRace() ? '甲寻的挑战' : '看看小旗']); else if (this.late() && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2) k.push(P.g.active === 'hanhan' ? ['E', this.ashore ? '坐船去灯塔岛' : '坐船回湖岸'] : [String(P.g.squad.indexOf('hanhan') + 1), '换涵涵来开船']);
     if (P.g.active === 'oudi' && this.treeOk() && P.dist([SHARD_TREE[0], SHARD_TREE[1]]) < 11) k.push(['Q', '踢树上的碎片']);
   }
   update(dt: number, t: number) {
@@ -133,7 +134,7 @@ export class Side {
         if (!s.lamps.length && SLAMPS.some((q) => P.dist(q) < 4) && this.once('lamp')) { P.then('paipai', '这里有一盏小路灯，没有亮。', 2.2); P.then('hanhan', '提灯里的萤火虫，能分几只给它吗？走过去按 E。', 3); }
         else if (!s.tree && P.dist([SHARD_TREE[0], SHARD_TREE[1]]) < 9 && this.once(this.treeOk() ? 'tree2' : 'tree')) { P.then('paipai', '樱花树上有东西在闪！', 2); if (this.treeOk()) P.then('oudi', '够不着？换我，按 Q 踢球！', 2.2); }
         else if (this.canRace() && P.dist(FLAG) < 6 && s.best === null && this.once('flag')) P.then('jiaxun', '这面小旗子是我插的！要不要来个挑战？', 2.4);
-        else if (this.late() && !this.ashore && st !== 'lamps' && (s.lamps.length < 6 || s.shards.length < 3) && P.dist(FERRY_E) < 5 && this.once('ferry')) P.then('hanhan', '小船还在这儿。想回湖岸那边转转，就到船边按 E。', 3); }
+        else if (this.late() && !this.ashore && st !== 'lamps' && (s.lamps.length < 6 || s.shards.length < 3) && P.dist(FERRY_E) < 5 && this.once('ferry')) P.then('hanhan', '小船还在这儿。想回湖岸那边转转，换我到船边按 E。', 3); }
     }
     { // 沉船：第一条大鱼过去以后，它就在正前方；快到第四条时再补一句
       const B = P.boat.riding; if (B?.phase === 'row') { if (!s.wreck && B.k === 1 && B.d > 17) { s.wreck = true; P.save(); P.sfx('deep'); P.then('paipai', '你们看，那边有一条沉船！', 2.2); P.then('jiaxun', '一大群发光的小鱼围着它，船过不去。', 2.6); } else if (s.wreck && B.k === 3 && this.once('wreck2')) P.then('hanhan', '沉船里好像有东西在闪……先记下来，以后再来。', 2.8); } }
@@ -155,8 +156,8 @@ export class Side {
   task(): Task | null { const R = this.race; return !R ? null : R.phase === 'look' ? { title: '甲寻的挑战', tip: '想好路线，按 [E] 开跑' } : { title: '甲寻的挑战', tip: '跑过去，就能拿到星星' }; }
   /** 笔记第 3 页用 */
   html() {
-    const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${tip}</div></div></div>`;
-    return row('slamp', '小路灯', s.lamps.length, 6, s.lamps.length === 6 ? '全都亮了！' : '湖岸有 4 盏，灯塔岛有 2 盏。') + row('gem', '岛之碎片', n.length, 4, !n.includes(1) ? '樱花树上有一块，欧弟踢球够得着。' : !n.includes(0) ? '湖岸的灯笼旁边有一块。' : !n.includes(2) ? '六盏小路灯都亮了，会出现一块。' : '最后一块在沉船里。') + row('wreck', '沉船', s.wreck ? 1 : 0, 1, s.wreck ? '小鱼围着它。等北北学会新曲子再来。' : '过湖的时候，看看湖面。') + row('star', '甲寻的挑战', s.best !== null ? 1 : 0, 1, s.best !== null ? `最快 ${s.best} 秒，得到星星徽章。` : '找到小红旗，一口气拿全八颗星星。');
+    const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${phrases(tip)}</div></div></div>`;
+    return row('slamp', '小路灯', s.lamps.length, 6, s.lamps.length === 6 ? '全都亮了！' : '湖岸有 4 盏，灯塔岛有 2 盏。') + row('gem', '岛之碎片', n.length, 4, !n.includes(1) ? '樱花树上有一块，欧弟踢球够得着。' : !n.includes(0) ? '湖岸的灯笼旁边有一块。' : !n.includes(2) ? '六盏小路灯都亮了，会出现一块。' : '最后一块在沉船里。') + row('wreck', '沉船', s.wreck ? 1 : 0, 1, s.wreck ? '小鱼围着它。北北学会新歌，再来看看。' : '过湖的时候，看看湖面。') + row('star', '甲寻的挑战', s.best !== null ? 1 : 0, 1, s.best !== null ? `最快 ${s.best} 秒，得到星星徽章。` : '找到小红旗，一口气拿全 8 颗星星。');
   }
   dispose() { this.race = null; this.line.dispose(); }
 }

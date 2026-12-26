@@ -10,6 +10,12 @@ const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1b1410 });
 export class Actor {
   def: CharDef;
   root = new THREE.Group();
+  private headB: THREE.Object3D | null = null;
+  /** 头顶现在在哪里（世界坐标）：站着按身高算；蹲下、趴下时跟着头低下来。名牌和对话泡用 */
+  headTop(out: THREE.Vector3) {
+    if (!this.headB && this.model) this.headB = this.model.getObjectByName('Head') ?? null; const h = this.def.height, y = this.root.position.y + h; out.copy(this.root.position); out.y = y;
+    if (this.headB?.parent) { const x = out.x, z = out.z; this.headB.getWorldPosition(out); out.y += h * 0.2; if (out.y > y - h * 0.18 || out.y < y - h) out.set(x, y, z); } return out;
+  }
   body: RAPIER.RigidBody;
   collider: RAPIER.Collider;
   ctrl: RAPIER.KinematicCharacterController;

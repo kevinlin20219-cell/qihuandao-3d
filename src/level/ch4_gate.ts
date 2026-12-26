@@ -53,6 +53,6 @@ export class Gate implements Part {
   step(): Step { const s = this.P.s; return s.stage === 'flood' ? 'hall' : s.demo ? 'sneeze' : 'door'; }
   target(st: Step): XZ | null { return st === 'hall' ? [-6, 28] : FLOWER0; }
   fNow() { return this.flower.now(this.easy); }
-  task(st: Step): Task { const P = this.P; return st === 'hall' ? { title: '进温室看看', tip: '走进大门，上左边的楼梯' } : { title: '打开温室的门', tip: st === 'door' ? '门闩太高了，去看看粉色大花' : P.dist(FLOWER0) < 2.8 ? '花鼓到最大，按 [F] 挠它' : '走到粉色大花旁边' }; }
+  task(st: Step): Task { const P = this.P; return st === 'hall' ? { title: '进温室看看', tip: '走进大门，上左边的楼梯' } : { title: '打开温室的门', tip: st === 'door' ? '门开不了，去看看粉色的大花' : P.dist(FLOWER0) < 2.8 ? '花鼓到最大，按 [F] 挠它' : '走到粉色的大花旁边' }; }
   keys(k: [string, string][]) { const P = this.P; if (P.s.stage !== 'gate') return; if (P.s.demo && P.dist(FLOWER0) < 2.8) k.push(['F', '挠花']); else if (P.dist(DOOR) < 2.4) k.push(['E', '看看门闩']); }
 }

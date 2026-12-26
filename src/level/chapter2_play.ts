@@ -3,6 +3,7 @@
 // 依据：Codex《第二章落地设计 v002》（区域、坐标、状态名）+ Claude《第二章设计与任务单 v0.1》（两个实验、提示、笔记、30 分钟）。
 // 用户已定：分队时西岸由涵涵、东岸由佑佑发起全队动作；木筏上「用力」由佑佑喊；答错不惩罚。
 // 全部东西挂在第二章 shell 的 root 下；离开章节时 dispose() 释放自己建的网格、碰撞、DOM 面板和临时角色。
+import { chapterOpen, Tags, TRIAL, phrases } from '../ui2/chapter_ui';
 import { ico, pic, tool, rich, fontReady, Task, openPanel, closePanel, option, finale } from '../ui2/ui2';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -18,6 +19,7 @@ import { Ch2World } from './ch2_world';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildRescueKit, type Ch2RescueKit, BRACE, LEVER, SENSE_EAST, SEG_END_X, SEGMENTS, STONE_Z, STONE_TOPS } from './chapter2_rescue_kit';
 import { CH2_SPAWN, CH2_WATER_Y, CH2_WALK } from './chapter2_shell';
+import { paintOver } from './ch2_envfix';
 /** 0413 地面混合图对应的可走区（局部 x0,x1,z0,z1） */
 
 export type Ch2Stage = 'tracks' | 'spotted' | 'reunited' | 'raft' | 'turtle' | 'done';
@@ -121,7 +123,7 @@ export class Ch2Play {
 
   constructor(g: Game) {
     this.g = g; const sh = g.ch2!; this.root = sh.root; g.ui.theme(true); g.ui.party(g.squad, g.active); // 12-25 界面标准 v1：先在第二章用
-    void fontReady().then(() => { if (!this.disposed) { this.fontOn = true; for (const a of Object.values(g.actors)) a.nameTag(true); for (const d of this.redraw) d(); } });
+    void fontReady().then(() => { if (!this.disposed) { this.fontOn = true; for (const d of this.redraw) d(); } });
     const raw = readChapter('ch2') as any;
     this.s = Object.assign(FRESH(), raw && raw.v === 2 ? raw : {}, raw && raw.v !== 2 && raw ? { time: raw.time || 0, clues: raw.clues || [], stage: raw.stage === 'spotted' ? 'spotted' : 'tracks' } : {});
     this.tracks = buildTracks(this.root);
@@ -235,7 +237,7 @@ export class Ch2Play {
   private buildHud() {
     const d = document.createElement('div'); d.id = 'ch2hud'; d.className = 'qtools';
     d.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:25;display:flex;gap:10px';
-    d.innerHTML = tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"');
+    d.innerHTML = tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + (TRIAL ? tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"') : '');
     d.addEventListener('mousedown', (e) => e.stopPropagation());
     d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b || !b.dataset.h) return; e.stopPropagation(); if (b.dataset.h === 'hint') this.hint(); else if (b.dataset.h === 'jump') this.openJump(); else this.openNotes(); });
     document.body.appendChild(d); const sb = document.getElementById('sndBtn'); if (sb) d.prepend(sb); // 喇叭按钮和这一排放在一起
@@ -389,6 +391,7 @@ export class Ch2Play {
       { const done = new Set<THREE.Material>(); sluiceM.traverse((c) => { const m = c as THREE.Mesh, t = m.isMesh ? m.material as THREE.MeshStandardMaterial : null; if (t && !done.has(t) && t.name === 'aged_oak_neutral') { done.add(t); t.color.multiply(new THREE.Color(0.80, 0.60, 0.46)); } }); // 导柱、绞盘棚原来灰扑扑，压到和闸门同一个棕
         const bd = this.mesh(new THREE.BoxGeometry(7.5, 2.45, 0.05), this.std(0x4a2e1c)); bd.position.set(0, 0.36, -0.12); bd.name = 'ch2_gate_back'; sluiceM.add(bd);
         const sill = this.mesh(new THREE.BoxGeometry(7.6, 0.45, 0.16), this.std(0x3f2a1b)); sill.position.set(0, -0.62, 0.28); sill.castShadow = true; sluiceM.add(sill); } // 闸板背后垫一块深色板：板缝不再透出后面的亮水
+      { const seen = new Set<THREE.Material>(); sluiceM.traverse((c) => { const m = (c as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!m || seen.has(m)) return; seen.add(m); if (/^tripo|mineral_stone|moss/.test(m.name)) paintOver(m, .62, /mineral_stone/.test(m.name) ? [.60, .55, .46] : [1, 1, 1]); else if (m.name === 'aged_oak_neutral') paintOver(m, .45); if (m.normalScale) m.normalScale.multiplyScalar(.6); }); } // 闸门的照片质感压掉一半，和手绘木屋统一
       sluiceM.position.set(0, 0, -24); sluiceM.name = 'ch2_art_sluice'; this.root.add(sluiceM); }
     // 浮木：挂到灰盒圆柱上（圆柱长轴是本地 y，模型长轴是 x）
     for (const m of MATS) if ((m.kind === 'dry' && dryM) || (m.kind === 'soaked' && soakM)) {
@@ -397,7 +400,7 @@ export class Ch2Play {
     // 木筏：模型筏心放到灰盒筏心，座位用模型自己的 MK_ch2_seat_*（0403 问的：程序侧按最终椅位节点对齐）
     if (raftM) {
       prep(raftM); const box = new THREE.Box3().setFromObject(raftM), c = box.getCenter(new THREE.Vector3());
-      raftM.position.set(-c.x, -0.32 - box.min.y, -c.z); this.rollCanopy(raftM, box.min.y); skin(this.raftMesh, raftM); // 12-19 美术评审：原来 -0.2 圆木整个端面露在水上，浮得太高；再沉 12 cm（座位在模型里，人跟着一起下）
+      raftM.position.set(-c.x, -0.43 - box.min.y, -c.z); this.rollCanopy(raftM, box.min.y - 0.11); skin(this.raftMesh, raftM); // 12-19 美术评审：原来 -0.2 圆木整个端面露在水上，浮得太高；再沉 12 cm（座位在模型里，人跟着一起下）
       // 大桨和筏身共用一张贴图，桨那块偏白发黄像塑料：桨单独复制一份材质，乘一个暖棕色
       { let oarMat: THREE.MeshStandardMaterial | null = null; raftM.traverse((c) => { const m = c as THREE.Mesh; if (!m.isMesh || !/^VIS_oar_0/.test(m.parent?.name ?? '')) return;
         if (!oarMat) { oarMat = (m.material as THREE.MeshStandardMaterial).clone(); oarMat.color.setRGB(0.85, 0.72, 0.55); this.artTexMats.push(oarMat); } m.material = oarMat; }); }
@@ -538,7 +541,7 @@ export class Ch2Play {
   }
   /** 世界还没到之前盖一层纸色的幕（不挡点击），免得第一眼看到灰盒 */
   private veil: HTMLDivElement | null = null;
-  private veilT = 0;
+  private veilT = 0; private tags = new Tags(() => Object.values(this.g.actors));
   private loadVeil(on: boolean) {
     if (on) { const d = document.createElement('div'); d.id = 'ch2veil'; d.className = 'qveil'; d.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fbf5e2,#dfe8d2 70%,#b9d0c0);transition:opacity .8s;font:700 22px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#2f5a3e;text-align:center'; d.innerHTML = '<div><div class="lf"><i></i><i></i><i></i></div>河谷正在醒来……</div>'; document.body.appendChild(d); this.veil = d; this.veilT = window.setTimeout(() => this.loadVeil(false), 45000); }
     else { clearTimeout(this.veilT); this.veilT = 0; }   // 计时器不取消，离开后整章内容会被它拽住 45 秒
@@ -594,7 +597,7 @@ export class Ch2Play {
   private feet: THREE.InstancedMesh | null = null; private feetM = new THREE.Matrix4();
   private updateFeet() {
     if (!this.world?.ready) return;
-    if (!this.feet) { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vU; void main(){ float r = dot(vU, vU); if (r > 1.) discard; gl_FragColor = vec4(.035, .040, .055, .90 * (1. - r) * (1. - r) * (1. - .35 * r)); }' }); this.mats.push(m); this.feet = new THREE.InstancedMesh(g, m, 5); this.feet.name = 'ch2_feet_shadow'; this.feet.frustumCulled = false; this.feet.renderOrder = 6; this.root.add(this.feet); }
+    if (!this.feet) { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 vU; void main(){ float r = dot(vU, vU); if (r > 1.) discard; gl_FragColor = vec4(.062, .040, .024, .96 * (1. - r) * (1. - r) * (1. - .35 * r)); }' }); this.mats.push(m); this.feet = new THREE.InstancedMesh(g, m, 5); this.feet.name = 'ch2_feet_shadow'; this.feet.frustumCulled = false; this.feet.renderOrder = 6; this.root.add(this.feet); }
     let n = 0; const O = this.g.ch2!.world(0, 0, 0); if (!this.raft) for (const a of Object.values(this.g.actors)) { if (n >= 5 || !a.grounded) continue; this.feetM.makeRotationY(a.yaw).scale(new THREE.Vector3(.86, 1, .70)).setPosition(a.pos.x - O.x, a.pos.y - O.y + .02, a.pos.z - O.z); this.feet.setMatrixAt(n++, this.feetM); }
     this.feet.count = n; this.feet.visible = n > 0; this.feet.instanceMatrix.needsUpdate = true;
   }
@@ -689,7 +692,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     if (this.yaw0 !== null) { const c = (window as any).__qhd?.cam; if (c) { c.yaw = this.yaw0; this.yaw0 = null; } }
     if (this.waterU) this.waterU.uT.value += dt;
     if (this.world?.ready) { const lite = !!(window as any).__qhdLite || this.world.lite; /* 降过一次就保持到离开本章，草不会忽疏忽密 */ if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
-    if (this.fontOn) { const cp = ((window as any).__qhd?.camera as THREE.PerspectiveCamera | undefined), sp = this.g.ui.current?.who; if (cp) for (const a of Object.values(this.g.actors)) a.tagSize(cp, !this.raft && a.def.id !== sp); } // 木筏上挤在一起不显示；谁在说话，名字已经在气泡上
+    this.tags.tick(this.g.ui.current?.who, !this.raft && !document.body.classList.contains('panel')); // 木筏上挤在一起不显示
     this.updateArt(dt); this.updateExitBars(dt); this.refreshBag(); this.updateTurtleHead(dt, t);
     const g = this.g, inp = g.input, lead = g.leader, s = this.s;
     g.ch2Time += dt;
@@ -1283,7 +1286,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     const T = this.turtle, g = this.g;
     if (T.rhythm) {
       const Rh = T.rhythm; Rh.t += dt;
-      while (Rh.beat < 3 && Rh.t >= Rh.beat * 1.2) { g.ui.shout({ who: 'beibei', words: ['咚', '咚', '压'], step: 1.2, win: this.beatWin(0.8), key: 'E', tip: '数到「压」再按', now: '现在按！' }, Rh.beat); Rh.beat++; }
+      while (Rh.beat < 3 && Rh.t >= Rh.beat * 1.2) { g.ui.shout({ who: 'beibei', words: ['咚', '咚', '压'], step: 1.2, win: this.beatWin(0.8), key: 'E', again: 'E', tip: '数到「压」再按', now: '现在按！' }, Rh.beat); Rh.beat++; }
       if (Rh.t > 2.4 + this.beatWin(0.8)) { this.beatMiss++; g.ui.countEnd('miss'); T.rhythm = null; this.stepErr++; g.ui.say('beibei', '慢了一点……没关系，再来一次（按 E）。', 2.4, undefined, true); }
     }
     const tt = g.actors.tangtuan; if (tt) tt.interWant = T.rhythm ? 'push_stone' : null; // C12：数心跳时汤团推石
@@ -1293,8 +1296,8 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     const s = this.s, g = this.g; s.stage = 'done'; this.save();
     const m = Math.floor(g.ch2Time / 60), sec = Math.round(g.ch2Time % 60);
     g.ui.say('hanhan', '大家跟上，灯塔就在前面。', 2.4, undefined, true);
-    const result = () => this.panel('第二章完成！', finale('你们漂过了急流，还帮了石龟！', ALL5, [...g.leaves, ...s.leaves], [['stones', '石头路'], ['raft', '木筏'], ['turtle', '石龟']], `湖那边的灯塔一直没有亮……第三章快来了。　用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
-      + '<div class="row" style="justify-content:center"><button data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button><button class="alt" data-a="ch1">回到第一章</button></div>', {
+    const result = () => this.panel('第二章完成！', finale('你们漂过了急流，还帮了石龟！', ALL5, [...g.leaves, ...s.leaves], [['stones', '石头路'], ['raft', '木筏'], ['turtle', '石龟']], `湖那边的灯塔，一直没有亮……　用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
+      + '<div class="row" style="justify-content:center">' + (chapterOpen(3) ? '<button data-a="ch3">去第三章</button><button class="alt" data-a="notes">看实验笔记</button>' : '<button data-a="notes">看实验笔记</button>') + '<button class="alt" data-a="again">再玩一次</button><button class="alt" data-a="ch1">回到第一章</button></div>', { ch3: () => { this.closePanel(); g.enterChapter('ch3'); },
       notes: () => this.openNotes(0, result), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章的进度会从头开始，光之叶也要重新找。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: result, yes: () => { this.closePanel(); writeChapter('ch2', FRESH() as any); g.enterChapter('ch1'); g.enterChapter('ch2'); } }),
     }, 'star');
@@ -1397,16 +1400,16 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     this.notesBack = back;
     const s = this.s, F = s.float, L = s.lever;
     const tabs = `<div class="row" style="margin:0 0 14px"><button data-a="p0" class="${page === 0 ? 'on' : 'alt'}">浮力</button><button data-a="p1" class="${page === 1 ? 'on' : 'alt'}">杠杆</button></div>`;
-    const box = (icon: string, title: string, body: string) => `<div class="nt"><b>${ico(icon)}${title}</b>${body}</div>`;
+    const box = (icon: string, title: string, body: string) => `<div class="nt"><b>${ico(icon)}${title}</b>${body.includes('<') ? body : phrases(body)}</div>`;
     let body = '';
     if (page === 0) {
       if (!F.done) body = `<p>${rich('还没做这个实验。码头边有试水槽，走过去按 [E]。')}</p>`;
       else body = box('think', '我猜', F.guess && F.guess.length ? `能浮的是${F.guess.join('、')}。` : '都会沉。')
-        + box('eye', '我看到', `<div class="fig">${this.svgFloat(0)}</div>`) + box('star', '我知道了', '一样大的东西，越轻浮得越高，能坐的人也越多。泡水木太重，不能做木筏。');
+        + box('eye', '我看到', `<div class="fig">${this.svgFloat(0)}</div>`) + box('star', '我的结论', '一样大的东西，越轻浮得越高，能坐的人也越多。泡水木太重，不能做木筏。');
     } else {
       if (!L.done) body = `<p>${rich('还没做这个实验。石龟旁边有一块练习石，走过去按 [E]。')}</p>`;
       else body = box('think', '我猜', `垫石放在槽 ${(L.guess ?? 0) + 1} 最省力。`)
-        + box('eye', '我看到', `<div class="fig">${this.svgLever(L.tried)}</div>`) + box('star', '我知道了', '支点离石头越近，越省力。');
+        + box('eye', '我看到', `<div class="fig">${this.svgLever(L.tried)}</div>`) + box('star', '我的结论', '支点离石头越近，越省力。');
     }
     this.panel('实验笔记', tabs + body + '<div class="row end"><button data-a="close">' + (back ? '回到结算' : '合上笔记') + '</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), close: () => (back ? back() : this.closePanel()) }, 'book');
   }
@@ -1507,7 +1510,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   // ======================= 释放 =======================
   dispose() {
     this.g.ui.theme(false); // 界面标准先只在第二章：离开就换回原来的样式
-    this.disposed = true; clearTimeout(this.veilT); this.raftCamEnd(); for (const a of Object.values(this.g.actors)) a.nameTag(false);
+    this.disposed = true; clearTimeout(this.veilT); this.raftCamEnd(); this.tags.off();
     this.restoreLook();
     { this.g.ui.bag([]); const el = document.getElementById('bag'); if (el) el.style.bottom = '20px'; }
     this.loadVeil(false); for (const p of this.exitBars) p.removeFromParent(); this.exitBars = [];

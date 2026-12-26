@@ -453,7 +453,8 @@ export class Game {
 
   /** F：所有机关都有人时开始倒数 */
   startShout(): boolean {
-    if (this.shout || this.cinematic) return false;
+    if (this.shout) { this.interact(); return true; } // 数拍的时候按 F 和按 E 一样算
+    if (this.cinematic) return false;
     const G = this.level.gate, lp = this.leader.pos;
     // v55（用户 2026-11-01）：派伙伴、喊口令这类大家合力的事，只能由涵涵发起
     const wantsTeam = (!G.opening && lp.z > 13.5) || this.stage === Stage.Deer || this.stage === Stage.ThreePoints;
@@ -464,7 +465,7 @@ export class Game {
     }
     if (this.stage === Stage.Deer) { this.postToDeer(); return true; }
     if (this.stage !== Stage.ThreePoints) return false;
-    if (this.level.pads.filter((p) => p.occupant).length < 3) { this.ui.say('hanhan', '还有机关没人守，先派好人再喊。', 2.4, undefined, true); return true; }
+    if (this.level.pads.filter((p) => p.occupant).length < 3) { this.command(new THREE.Vector3()); return true; } // 没站齐时 F = 派人，和石门、苔鹿那里一样（Q 照旧能用）
     this.shout = { t: this.flagLead(), beat: 0, target: 'bridge' };
     return true;
   }
@@ -673,6 +674,7 @@ export class Game {
       this.save();
     }
   }
+  private gateHeld = 0;
   /** 石门：踏石占用、只一个人踩时开一条缝 */
   updateGate(dt: number) {
     const G = this.level.gate;
@@ -681,7 +683,8 @@ export class Game {
     const n = G.pads.filter((pd) => pd.occupant).length;
     G.crack += ((n === 1 ? 0.07 : 0) - G.crack) * Math.min(1, dt * 4);
     if (n === 1 && G.pads.some((pd) => pd.occupant === this.active)) this.ui.say(this.active, '门开了一条缝……一个人不够。', 2.6, 'gate_crack');
-    if (n === 2 && !this.shout) this.ui.say('hanhan', '两块都踩住了！喊口令（F），喊到「一」一起踩下去！', 3.2, 'gate_ready');
+    this.gateHeld = n === 2 ? this.gateHeld + dt : 0; // 踩稳半秒才说，跟着跑的伙伴从踏石上路过不算
+    if (n === 2 && this.gateHeld > 0.5 && !this.shout) this.ui.say('hanhan', '两块都踩住了！喊口令（F），喊到「一」一起踩下去！', 3.2, 'gate_ready');
     if (this.leader.pos.distanceTo(G.plaque) < 3.2) this.ui.say('tangtuan', '门上刻着字，看不清……得先把门打开。', 2.6, 'gate_plaque');
   }
   /** 口令倒数（石门和吊桥共用） */

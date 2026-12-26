@@ -9,7 +9,7 @@ export type XZ = [number, number];
 export const UP_Y = 3;
 
 export const WALK: { id: string; xz: Rect; y: number; color: number }[] = [
-  { id: 'A_yard', xz: [-10, 10, 36, 48], y: 0, color: 0x9a9a70 },
+  { id: 'A_yard', xz: [-10, 10, 36, 52.7], y: 0, color: 0x9a9a70 },
   { id: 'hall', xz: [-5, 5, 26, 36], y: 0, color: 0xb0a484 },
   { id: 'landing', xz: [-17, -11, 18, 30], y: UP_Y, color: 0xb98a5a },
   { id: 'west_bridge', xz: [-17, -14, -12, 18], y: UP_Y, color: 0xb98a5a },
@@ -48,7 +48,7 @@ export const RACK: XZ = [-15.9, 12], GAP: XZ = [-14.5, 6], CATCH: XZ = [-10.3, 6
 export const TABLE1: XZ = [2, 8];
 export const VALVE_U: XZ = [-16.3, -1], VALVE_U_ST: XZ = [-15.4, -1], GAUGE: XZ = [-16.5, -6];
 export const VALVE_D: XZ = [9, 0.2], VALVE_D_ST: XZ[] = [[8.2, 1.2], [9.8, 1.2]], DIAL: XZ = [12.6, -2.2];
-export const PONDS = ['高水塔', '门前水池', '地下水窖'];
+export const PONDS = ['高水塔', '门前水池', '地下水池'];
 // 种子库、苗床
 export const SEED_DOOR: [number, number] = [0.5, 3.5];               // x=14 墙上的门，z 从几到几
 export const TRAYS: XZ[] = [[17, -2.8], [19.5, -2.8], [22, -2.8]], ALIVE = 2, TABLE2: XZ = [20, 5.6];

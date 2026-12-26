@@ -29,6 +29,8 @@ export class Tower implements Part {
     const g = this.spirit = new THREE.Group(); g.name = 'ch3_spirit'; P.root.add(g); P.mesh(new THREE.SphereGeometry(1.5, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), P.track(new THREE.MeshStandardMaterial({ color: 0xb8a8ff, emissive: 0x8a78ff, emissiveIntensity: 0.9, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false })), 0, 0, 0, g); const tm = P.std(0xcfc4ff, 0x9a88ff, 0.8); for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; P.mesh(new THREE.CylinderGeometry(0.05, 0.02, 2.4, 5), tm, Math.cos(a) * 1.0, -1.1, Math.sin(a) * 1.0, g); }
     P.box(STONE[0], 0.45, STONE[1], 0.9, 0.9, 0.35, 0x9aa0a8, 0x3a4a6a); P.col(STONE[0], 0.5, STONE[1], 0.9, 1, 0.4);
   }
+  /** 镜头转向要看的地方（之后孩子还是可以自己转） */
+  private frame(at: XZ, dist: number, pitch: number) { const P = this.P, p = P.local(), c = P.cam; P.look(Math.atan2(p.x - at[0], p.z - at[1])); if (c) { c.dist = dist; c.pitch = pitch; } }
   private show(i: number) { this.bench.flat.visible = i === 1; this.bench.bowl.visible = i === 2; this.boards.forEach((b, k) => { (b.material as THREE.MeshStandardMaterial).emissiveIntensity = i >= k ? 0.9 : 0; }); }
   restore() { const s = this.P.s; if (s.stage === 'spirit' || s.stage === 'done') { this.lamps.forEach((l) => { l.on = 1; }); this.openRoad(); this.sT = 99; } if (s.stage === 'lamps' && s.order) this.guard(); }
   begin() { const P = this.P; P.then('hanhan', '灯能亮了！……咦，光怎么散开了，照不远？', 2.8); P.then('paipai', '你们看水里，那只大水母一直在撞岸边。', 2.6); P.then('paipai', '它不是生气……它是看不见路。', 2.8); P.then('oudi', '那边台子上有几样东西，试试怎么让灯照得更远！', 2.8); }
@@ -44,7 +46,7 @@ export class Tower implements Part {
   private orderPanel(msg = '') {
     const P = this.P, X = (x: number) => 150 + (x + 4) * 11, Y = (z: number) => 34 + (z + 58) * 7.2;
     const map = `<svg viewBox="0 0 340 160"><rect width="340" height="160" rx="12" fill="#2b5f8c"/><path d="M${X(-1)} 160V${Y(-46)}q10-60 70-62h120V160z" fill="#7fb06a"/><circle cx="${X(8)}" cy="${Y(-54)}" r="17" fill="#fffaf0" stroke="#cb3c18" stroke-width="5"/>${[0, 1, 2].map((i) => { const x = X(LAMPS[i][0]), y = Y(LAMPS[i][1]); return `<circle cx="${x}" cy="${y}" r="14" fill="#ffd873" stroke="#8a5a00" stroke-width="3"/><text x="${x}" y="${y + 6}" font-size="17" font-weight="700" text-anchor="middle" fill="#3c2700">${i + 1}</text>`; }).join('')}<g transform="translate(${X(-12.500)} ${Y(-55)})"><path d="M-17 2a17 17 0 0 1 34 0z" fill="#b8f0ff"/><path d="M-11 3v12M-4 3v16M4 3v13M11 3v15" stroke="#b8f0ff" stroke-width="3.500" stroke-linecap="round"/><circle cx="-5" cy="-5" r="2.200" fill="#14342a"/><circle cx="5" cy="-5" r="2.200" fill="#14342a"/><text y="37" font-size="15" text-anchor="middle" fill="#fff">湖灵</text></g><text x="${X(8)}" y="${Y(-54) + 36}" font-size="15" text-anchor="middle" fill="#14342a">灯塔</text></svg>`;
-    P.panel('先点哪一盏？', `<p class="q">${msg || '要把湖灵一步一步引到灯塔来'}</p><div class="fig big">${map}</div><div class="cards tx">${[0, 1, 2].map((i) => `<button data-a="o${i}"><kbd class="kn">${i + 1}</kbd>${i + 1} 号灯</button>`).join('')}</div>`, Object.fromEntries([0, 1, 2].map((i) => ['o' + i, () => {
+    P.panel('把湖灵引回灯塔', `<p class="q">${msg || '湖灵只看得见近的灯。先点哪一盏？'}</p><div class="fig big">${map}</div><div class="cards tx">${[0, 1, 2].map((i) => `<button data-a="o${i}"><kbd class="kn">${i + 1}</kbd>${i + 1} 号灯</button>`).join('')}</div>`, Object.fromEntries([0, 1, 2].map((i) => ['o' + i, () => {
       if (i !== 0) { P.err(); this.orderPanel('这盏太远了，它看不见。哪盏离它最近？'); return; }
       P.s.order = true; P.save(); P.progress(); P.closePanel(); this.guard(); P.now('hanhan', '汤团守 1 号，佑佑守 2 号，北北守 3 号。欧弟开球！', 3); P.then('hanhan', '等大家站好，再按 F，我来喊。', 2.2);
     }])), 'water');
@@ -57,7 +59,7 @@ export class Tower implements Part {
     const P = this.P, s = P.s, R = this.relay; if (this.lost > 0) { this.lost -= dt; if (this.lost <= 0) P.ball.foot(); }
     if (s.stage === 'spirit') { if (P.local().z < EXIT_Z) P.finish(); return; } if (!R) return; R.t += dt;
     if (R.phase === 'count') {
-      while (R.beat < 3 && R.t >= R.beat * 0.8) { P.g.ui.shout({ who: 'hanhan', words: ['3', '2', '开球'], step: 0.8, win: 0.8, to: 'oudi', tip: '看好球往哪里飞', now: '球飞到灯边，按 [F]' }, R.beat); P.sfx(R.beat < 2 ? 'beep' : 'go', { vol: 0.6 }); P.shout('hanhan', ['三', '二', '开球'][R.beat]); R.beat++; }
+      while (R.beat < 3 && R.t >= R.beat * 0.8) { P.g.ui.shout({ who: 'hanhan', words: ['3', '2', '开球'], step: 0.8, win: 0.8, to: 'oudi', tip: '看好球往哪里飞', now: '看球！' }, R.beat); P.sfx(R.beat < 2 ? 'beep' : 'go', { vol: 0.6 }); P.shout('hanhan', ['三', '二', '开球'][R.beat]); R.beat++; }
       if (R.t > 1.9) { P.g.ui.countEnd(); R.first = 0; this.startLeg(0); } return;
     }
     R.first += dt; const D = this.legT, W = this.win; P.bar(R.t < D ? `球飞向${CHARS[LAMP_WHO[R.k]].name}` : '现在按！', R.t < D ? R.t / D : 1 - (R.t - D) / W, LAMP_WHO[R.k], 'F', R.t >= D);
@@ -66,7 +68,7 @@ export class Tower implements Part {
   private hit() { const R = this.relay!, P = this.P; this.lamps[R.k].on = 1; P.sfx('lamp', { n: R.k + 1, at: LAMPS[R.k] }); if (R.k < 2) { this.startLeg(R.k + 1); return; } this.took = R.first; this.relay = null; P.bar(null, 0); this.win3(); }
   private miss(line: string) { const P = this.P; this.relay = null; P.sfx('soft'); P.bar(null, 0); this.lamps.forEach((l) => { l.on = 0; }); P.s.lampFails++; P.save(); P.err(); P.ball.kick(new V(KICK_ST[0] + 2, 0.17, KICK_ST[1] + 3), 0.6, 0.5, null); this.lost = 1.4; P.now('hanhan', P.s.lampFails === 3 ? '我们传慢一点，看清楚了再按。再来一次（按 F）！' : line, 2.8); }
   private win3() {
-    const P = this.P; for (const id of [...P.posts.keys()]) P.unpost(id); P.goto('spirit'); this.sT = 0; P.sfx('spirit'); P.ball.kick(new V(KICK_ST[0], 0.17, KICK_ST[1] + 1), 0.7, 0.8, () => P.ball.foot());
+    const P = this.P; for (const id of [...P.posts.keys()]) P.unpost(id); P.goto('spirit'); this.sT = 0; /* 镜头见 anim：站在岛上看灯光把湖灵送回湖心 */ P.sfx('spirit'); P.ball.kick(new V(KICK_ST[0], 0.17, KICK_ST[1] + 1), 0.7, 0.8, () => P.ball.foot());
     P.now('beibei', '三盏都亮了！', 1.8); P.giveLeaf('oudi'); P.then('jiaxun', '八片叶子……全都亮了！', 2.4); P.then('paipai', '它看见了。它跟着灯光回家了。', 2.8); P.then('hanhan', '湖面上……出现了一条路！', 2.4);
     const l = P.g.leader.pos; P.g.cinematic = { t: 0, dur: 7, from: l.clone().add(new V(3, 3.2, 3)), to: P.W(5, -40, 5.5), look: P.W(-8, -40, -0.2) };
   }
@@ -88,8 +90,8 @@ export class Tower implements Part {
     if (this.lost > 0) return true; P.g.ui.clearLines(); P.progress(); this.relay = { phase: 'count', t: -0.3, beat: 0, k: 0, pressed: false, first: 0 }; return true;
   }
   anim(dt: number, t: number) {
-    const s = this.P.s; this.lamps.forEach((l) => { l.bowl.visible = s.backs; l.beam.visible = l.on > 0; const m = l.bulb.material as THREE.MeshStandardMaterial; m.emissiveIntensity = l.on ? 1.6 : ['lamps'].includes(s.stage) ? 0.5 : 0.05; (l.beam.material as THREE.MeshBasicMaterial).opacity = 0.14 + Math.sin(t * 2) * 0.03; });
-    const g = this.spirit, bob = Math.sin(t * 1.2) * 0.18; if (this.sT >= 0 && this.sT < 90) { this.sT += dt; if (this.sT > 9) { this.sT = 99; this.openRoad(); this.P.progress(); } }
+    const s = this.P.s; this.lamps.forEach((l) => { l.bowl.visible = s.backs; l.beam.visible = l.on > 0; const m = l.bulb.material as THREE.MeshStandardMaterial; m.emissiveIntensity = l.on ? 1.6 : 0.05; (l.beam.material as THREE.MeshBasicMaterial).opacity = 0.14 + Math.sin(t * 2) * 0.03; });
+    const P0 = this.P, g = this.spirit, bob = Math.sin(t * 1.2) * 0.18; if (this.relay) P0.direct([10.9, 6.5, -45.3], [-1.9, 0.5, -47.7]); if (this.sT >= 0 && this.sT < 8.6) P0.direct([g.position.x - 7.9, 2.5, g.position.z - 5.3], [g.position.x + 1.5, 1.6, g.position.z - 0.1]); /* 从湖面上看：湖灵在前，灯、灯塔在后 */ if (this.sT >= 0 && this.sT < 90) { this.sT += dt; if (this.sT > 9) { this.sT = 99; this.openRoad(); this.frame([8, -100], 5.4, 0.30); this.P.progress(); } }
     if (this.sT < 0) g.position.set(-11.5 + Math.sin(t * 0.8) * 2.6, 0.5 + bob, -55 + Math.sin(t * 0.37) * 2); // 看不见路，一下一下撞向岸边
     else { const u = Math.min(1, this.sT / 8) * (SPIRIT.length - 1), i = Math.min(SPIRIT.length - 2, Math.floor(u)), f = u - i; g.position.set(SPIRIT[i][0] + (SPIRIT[i + 1][0] - SPIRIT[i][0]) * f, 0.5 + bob - Math.max(0, u - 2) * 3.4, SPIRIT[i][1] + (SPIRIT[i + 1][1] - SPIRIT[i][1]) * f); }
     g.scale.set(1 + Math.sin(t * 2.4) * 0.05, 1 - Math.sin(t * 2.4) * 0.06, 1 + Math.sin(t * 2.4) * 0.05); g.visible = this.sT < 90;

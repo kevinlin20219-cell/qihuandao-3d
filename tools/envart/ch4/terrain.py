@@ -6,7 +6,7 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as gf
 OUT=os.environ.get('OUT','/home/claude/w4'); N=2048; X0,Z0,S=-112.,-107.,224.; C=S/N
 G=Grid(X0,Z0,S,N); X,Z,noise,sdline=G.X,G.Z,G.noise,G.sdline
-WALK=[(-10,10,36,48),(-5,5,26,36),(-11,14,-9,24),(14,24,-4,8),(24.6,30,-4,8),(-11,-5,26.5,29.5)]; UP=[(-17,-11,18,30),(-17,-14,-12,18),(-17,8,-24,-12),(8,18,-21,-15)]
+WALK=[(-10,10,36,52.7),(-5,5,26,36),(-11,14,-9,24),(14,24,-4,8),(24.6,30,-4,8),(-11,-5,26.5,29.5)]; UP=[(-17,-11,18,30),(-17,-14,-12,18),(-17,8,-24,-12),(8,18,-21,-15)]
 rect=lambda a,b,c,d,X=X,Z=Z:np.hypot(np.maximum(np.maximum(a-X,X-b),0),np.maximum(np.maximum(c-Z,Z-d),0))
 n1=noise(7,1,3); n2=noise(2.2,2,2); n3=noise(26,3,3,.42); n4=noise(64,4,4,.4); n5=noise(1.1,5,2)
 inw=np.zeros((N,N),bool); up=np.zeros((N,N),bool)
@@ -16,11 +16,12 @@ dw=edt(~inw).astype(np.float32)*C; din=edt(inw).astype(np.float32)*C; du=edt(~up
 rD=np.hypot(X+5.2,Z-3.); dome=rD<29.6
 H=ss(.25,2.2,dw)*(.16+.22*n1+.10*n3)*dome                                                        # 苗圃：小起伏
 H=H+dome*(ss(3,7,dw)*ss(-17.6,-20.5,X)*(.35+.4*n1)+ss(2,5,dw)*ss(14.6,16.5,X)*ss(6.6,9,np.abs(Z-2))*(.25+.3*n1))
-out=~dome; far=np.hypot(X-0,(Z-12)*.92); H=np.where(out,(ss(1,8,dw)*(.10+.12*n1)+ss(38,96,far)*(8+7*n4+3*n3)+ss(48,60,Z)*ss(10,30,np.abs(X))*(1.2+.8*n3))*ss(.4,3,rD-29.6)*ss(.2,1.2,dw),H)
-P=catmull([(14,-18,0),(22,-18.6,0),(32,-22,0),(46,-31,0),(64,-44,0)],.4); dp_,_=sdline(P); wd=5.5+ss(16,40,X)*9      # 出口外的草坡：3 米高
+out=~dome; far=np.hypot(X-0,(Z-12)*.92); H=np.where(out,(ss(1,8,dw)*(.10+.12*n1)+ss(38,96,far)*(8+7*n4+3*n3)+ss(53,65,Z)*ss(10,30,np.abs(X))*(1.2+.8*n3))*ss(.4,3,rD-29.6)*ss(.2,1.2,dw),H)
+P=catmull([(14,-18,0),(22,-18.6,0),(32,-21.5,0),(43,-27,0),(52,-37,0),(55,-51,0),(48,-66,0),(33,-78,0)],.4); dp_,_=sdline(P); wd=5.5+ss(16,40,X)*9      # 出口外的草坡：3 米高
 hill=3.0+ss(20,60,X)*1.6+.15*n1*ss(1.6,4,dp_); k=ss(wd+9,wd,dp_+1.2*n1)*ss(29.55,30.0,rD)*ss(.3,6.5,rect(24.6,30,-4,8)); H=np.where(out,np.maximum(H,0)*(1-k)+np.maximum(hill,H)*k,H)
 H=np.where(out&(dp_<2.6)&(X<19),2.985*ss(29.55,29.8,rD)+0*H,H)                                      # 和栈桥板面齐平
 H=np.where(out&(rect(8,18.5,-21.1,-14.9)<.12),np.minimum(H,2.84),H)                                # 板子底下压低一点，草坡不戳上来
+Hs=gf(H,26); H=np.where(out,H+(Hs-H)*ss(31.5,38,rD)*ss(1.5,6,dw)*ss(.0,3.,np.abs(X-13)+np.abs(Z+18)-12),H)                       # 坡脚放缓：平地慢慢变成坡，不再有一条硬折线
 H=np.where(inw,-.006,H); H=np.where((~inw)&(dw<.35)&dome,np.minimum(H,.02),H).astype(np.float32)
 # ---- 路 / 岩 / 碎石 ----
 gz,gx=np.gradient(gf(H,1.2),C); slope=np.hypot(gx,gz)

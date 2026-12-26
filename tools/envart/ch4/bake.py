@@ -24,12 +24,12 @@ def hedge(x0,z0,x1,z1):
   L=np.hypot(x1-x0,z1-z0); n=int(L/.62); d=np.array([x1-x0,z1-z0])/L
   for i in range(n+1):
     for o,y,s in((-.32,.0,1.25),(.32,.0,1.25),(0,.52,1.15)): x,z=x0+d[0]*L*i/n-d[1]*o,z0+d[1]*L*i/n+d[0]*o; own('bushB' if R.random()<.18 else 'bushA',x+R.normal(0,.04),z+R.normal(0,.04),y,R.random()*6,s*R.uniform(.92,1.08))
-hedge(-10.75,36.9,-10.75,48.6); hedge(10.75,36.9,10.75,48.6); hedge(-10.6,48.75,-3.1,48.75); hedge(3.1,48.75,10.6,48.75); own('gate',0,48.8,0,0,1.); hedge(-2.4,50.2,2.4,50.2)
+hedge(-10.75,36.9,-10.75,53.3); hedge(10.75,36.9,10.75,53.3); hedge(-10.6,53.45,-3.1,53.45); hedge(3.1,53.45,10.6,53.45); own('gate',0,53.5,0,0,1.)
 for x in(-3.6,3.6): own('lamp',x,46.6,0,3.14 if x<0 else 0)
 for x0,x1 in((-9.8,-5.9),(5.9,9.8)):
   for k in range(16): x=R.uniform(x0,x1); own(['hibR','flW','hibO','flP','hibP','flB','monst'][k%7],x,36.45+R.uniform(0,.55),0,R.random()*6,R.uniform(.5,.95))
   own('ivyw_b',(x0+x1)/2,36.2,0,0,1.1)
-for t,x,z,s in [('oak',-15.5,41,1.25),('oak',16.2,45.5,1.3),('oak',-14.6,52.6,1.1),('oak',14.6,54.4,1.2),('cherry',-17.8,47.6,1.0),('cherry',15.4,38.6,.85),('cherry',13.4,51.6,.8),('oak',-8.6,56.6,1.0),('oak',7.6,57.4,.95),('oak',34.6,14.6,1.1),('oak',36.5,-1.5,1.2),('cherry',34.4,7.2,.8)]: add(t,x,z,s,dy=-.12)
+for t,x,z,s in [('oak',-15.5,41,1.25),('oak',16.2,45.5,1.3),('oak',-16.4,55.6,1.05),('oak',23.5,57.0,1.05),('cherry',-17.8,47.6,1.0),('cherry',15.4,38.6,.85),('cherry',15.6,49.0,.72),('oak',-10.6,63.6,.9),('oak',27.0,68.0,.95),('oak',34.6,14.6,1.1),('oak',36.5,-1.5,1.2),('cherry',34.4,7.2,.8)]: add(t,x,z,s,dy=-.12)
 # ---- 温室里：西边蕨庭、南北东三块苗圃 ----
 J=(rD<28.2)&(~inw)&(dw>.55)&(~up); low=J&(du<3.4); tall=J&(du>3.2)&(dw>1.7); inst=[('palm',2.6),('banan',2.2),('tfern',1.7),('oak',4)]
 add('oak',-23.6,-7.2,1.78,.7,dy=-.1);                                     # 顶破穹顶的大树：树冠从西边的破洞冒出去
@@ -123,17 +123,32 @@ for x0,x1,z0,z1 in PLANTERS: low_[(XX>x0-.1)&(XX<x1+.1)&(ZZ>z0-.1)&(ZZ<z1+.1)]=0
 scatter('fern',44,low_*1.,.35,.62,1.5); scatter('monst',22,low_*ss(3.5,.5,din),.34,.5,1.8); tufts=E.patches(26,1.25,(low_>.5)&(path>.75))**1.4; scatter('grass',1500,low_*np.where(din<1.6,.55,0)+tufts,.7,1.2,.2,kscale=.7); scatter('grassT',130,low_*ss(2.2,.5,din)+.8*tufts,.5,.85,.6)
 for t,m_ in(('flW',34),('flP',30),('flY',26),('flB',30)): scatter(t,m_,E.patches(9,1.5,low_>.5)*low_,.8,1.25,.32,kscale=.8)
 scatter('reed',34,(gard&inw&(path>.5))*ss(1.1,.4,din)*(low_>0),.55,.85,.55,dy=.28); scatter('fern',40,low_*ss(4,.6,din),.5,.8,.9); scatter('mush',26,low_*1.,.9,1.5,1.4); scatter('pebb',60,(gard&inw)*1.,.6,1.1,1.2)
-for x,z in((-3.6,10.6),(-7.4,12.6),(10.6,6.0),(-3.4,2.4),(6.4,5.2),(-7.6,1.4)): own('lily',x,z,.30,R.random()*6,R.uniform(.85,1.15))
+for x,z in((-5.0,10.8),(-7.6,13.4),(10.4,6.2),(-6.6,4.4),(6.6,5.6),(-8.2,1.0)): own('lily',x,z,.30,R.random()*6,R.uniform(.85,1.15))
+# 石板边上：缝里长出来的矮草、崩下来的小石子，石头不再像摊在地上的饼
+S_=np.load(OUT+'/slabs.npy'); 
+for x,z,rd in S_:
+  if not at(gard,x,z) or rd<.22: continue
+  if R.random()<.30: continue                                            # 有几块干干净净，不要每块都一样
+  a0_=R.random()*6.283
+  for q in range(int(1+rd*7)):
+    a=a0_+R.normal(0,.85); k=rd*R.uniform(1.04,1.22)+.03; X_,Z_=x+np.cos(a)*k,z+np.sin(a)*k
+    if np.any(np.hypot(S_[:,0]-X_,S_[:,1]-Z_)<S_[:,2]*.92) or at(din,X_,Z_)<.15: continue
+    if R.random()<.72: add('grass',X_,Z_,R.uniform(.28,.62))
+    elif R.random()<.5: add('pebb',X_,Z_,R.uniform(.35,.6))
 # ---- 外面：草坪、花、树林 ----
-lawn=((rD>30.2)&(ws<.3)).astype(np.float32); near=ss(46,20,np.minimum(np.minimum(np.hypot(XX,ZZ-44),np.hypot(XX-28,ZZ-2)*1.2),np.hypot(XX-24,ZZ+20)*1.1)); hx=((np.abs(np.abs(XX)-10.75)<.8)&(ZZ>36)&(ZZ<49.4))|((np.abs(ZZ-48.8)<.8)&(np.abs(XX)<11.2))
+lawn=((rD>30.2)&(ws<.3)).astype(np.float32); near=np.maximum(ss(46,20,np.minimum(np.minimum(np.hypot(XX,ZZ-44),np.hypot(XX-28,ZZ-2)*1.2),np.hypot(XX-24,ZZ+20)*1.1)),.8*ss(26,8,np.hypot((XX-44)*.8,ZZ+29))); hx=((np.abs(np.abs(XX)-10.75)<.8)&(ZZ>36)&(ZZ<54.1))|((np.abs(ZZ-53.5)<.8)&(np.abs(XX)<11.2))
 lawn[hx]=0; lawn[(XX>7)&(XX<18.9)&(ZZ>-21.5)&(ZZ<-14.5)]=0; bay=(XX>-10)&(XX<10)&(ZZ<36.8)&(ZZ>30); lawn[bay]=0
-scatter('grass',12000,lawn*near*(1-.7*wp),.8,1.4,.2,kscale=.6); scatter('grassT',900,lawn*near*(ss(.5,-.3,-dw+din*.0+.6)+.12)*(~inw),.7,1.2,.6)
+scatter('grass',14500,lawn*near*(1-.7*wp),.8,1.4,.2,kscale=.6); scatter('grassT',900,lawn*near*(ss(.5,-.3,-dw+din*.0+.6)+.12)*(~inw),.7,1.2,.6)
 fm=(lawn>.5)&(near>.35)
 for t,m_ in(('flW',240),('flY',170),('flP',200),('flB',170)): scatter(t,m_,E.patches(12,2.2,fm)*lawn,.8,1.35,.28)
 for (x0,x1,z0,z1) in((30.4,31.6,-4.6,8.6),): scatter('bushA',14,((XX>x0)&(XX<x1)&(ZZ>z0)&(ZZ<z1))*1.,1.,1.4,.9); scatter('bushB',6,((XX>x0)&(XX<x1)&(ZZ>z0)&(ZZ<z1))*1.,.9,1.2,1.4)
 scatter('bushA',60,lawn*((rD<33)&(dw>1.2)&(dp>3.4)),.8,1.4,1.5); scatter('hibR',18,lawn*((rD<32.5)&(dw>1.2)&(dp>3.2)),.8,1.2,2.); scatter('hibP',18,lawn*((rD<32.5)&(dw>1.2)&(dp>3.2)),.8,1.2,2.)
-E.fence(16.2,-14.3,24,-14.9); E.fence(16.2,-21.9,24,-23.2); own('lamp',19.0,-15.3,float(E.hy(19.0,-15.3)[0]),1.6); own('sign',20.2,-16.0,float(E.hy(20.2,-16.0)[0]),2.6); 
-o2=lawn*(rD>36)*(dw>6)*(dp>5.5); an=[('oak',6),('cherry',5),('birch',3),('pine',3.4),('willow',6)]; c_=np.hypot(XX,ZZ-10)
+E.fence(16.2,-14.3,24,-14.9); E.fence(16.2,-21.9,24,-23.2); own('lamp',19.0,-15.3,float(E.hy(19.0,-15.3)[0]),1.6); own('sign4',20.2,-16.0,float(E.hy(20.2,-16.0)[0]),0.);
+# 小路拐弯进树林的地方：两边的树丛和花，把路尾巴遮住
+for t,x,z,s_ in(('oak',47.5,-38.5,1.05),('oak',61.5,-35.0,1.15),('oak',52.0,-58.0,1.1),('cherry',44.0,-24.5,.95),('oak',66.0,-52.0,1.1)): add(t,x,z,s_,dy=-.12)
+for k in range(26): a_=R.random(); q_=np.array([[36,-24],[45,-29.5],[53,-39],[56,-50]]); i_=int(a_*3); p_=q_[i_]+(q_[i_+1]-q_[i_])*(a_*3-i_); sd_=1 if k%2 else -1; add(['bushA','bushB','hibR','hibP'][k%4],p_[0]+sd_*R.uniform(2.6,4.4),p_[1]-sd_*R.uniform(1.0,2.2),R.uniform(1.1,1.7)) 
+o2=lawn*(rD>36)*(dw>6)*(dp>5.5)*(1-ss(9,4,np.abs(XX-(3+(ZZ-52)*.28)))*(ZZ>52)*(ZZ<92));   # 从南边高处看过来的那条视线上不种大树
+an=[('oak',6),('cherry',5),('birch',3),('pine',3.4),('willow',6)]; c_=np.hypot(XX,ZZ-10)
 scatter('oak',26,o2*(c_<62),.9,1.4,7.5,against=an,dy=-.12);  scatter('cherry',9,o2*(c_<56),.8,1.05,8,against=an,dy=-.12); scatter('pine',26,o2*(c_>48)*(c_<78),.9,1.3,4,against=an,dy=-.15)
 scatter('oakF',230,o2*(c_>58)*(c_<106),.95,1.6,5.2,dy=-.2); scatter('pineF',300,o2*(c_>62)*(c_<108),.9,1.7,3.9,against=[('oakF',4)],dy=-.2)
 for k in range(5): scatter(f'rock{k}',12,lawn*(dw>1.5)*(c_<60)*(dp>2.4),.4,1.2,3,dy=-.18)
@@ -147,4 +162,4 @@ ao=E.shade([('oak',4.5,.34),('crot',.7,.45),('crot_b',.6,.45),('debris',1.1,.45)
 rim=np.ones((1024,1024),np.float32); 
 b=lambda A:cv2.resize(A.astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
 ao=ao*(1-.45*b(np.clip(1-np.abs(dw-.0)/.7,0,1)*(rD<29)*(~inw)))*(1-.38*b(gf(up.astype(np.float32),6)))*(1-.28*b(np.clip(1-din/.8,0,1)*gard*inw)); ao=np.clip(ao,.12,1)
-E.maps(ao,ws,T['wr'],wp); E.mesh(max_error=.05); E.write(); cv2.imwrite(OUT+'/leaf4.webp',cv2.imread(OUT+'/leaf4.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88]); open(OUT+'/extra.json','w').write('{}')
+E.maps(ao,ws,T['wr'],wp); E.mesh(max_error=.014); E.write(); cv2.imwrite(OUT+'/leaf4.webp',cv2.imread(OUT+'/leaf4.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88]); open(OUT+'/extra.json','w').write('{}')

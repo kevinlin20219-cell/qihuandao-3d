@@ -87,9 +87,9 @@ async def main():
         await press("KeyE", 0.5)
         print("deer freed", await pg.evaluate("__qhd.game.level.deerState.freed"), "leaves", await pg.evaluate("__qhd.game.leaves"), flush=True)
         for _ in range(300):
-            if await pg.evaluate("!document.querySelector('#done').hidden"): break
+            if await pg.evaluate("!!document.querySelector('#ch1panel .fin')||!document.querySelector('#done').hidden"): break
             await asyncio.sleep(0.2)
-        done = await pg.evaluate("!document.querySelector('#done').hidden")
+        done = await pg.evaluate("!!document.querySelector('#ch1panel .fin')||!document.querySelector('#done').hidden")
         print("game time stage", await pg.evaluate("[__qhd.game.stage, __qhd.game.level.deerState.leave]"), flush=True)
         await shot("done" if done else "not_done")
         print(json.dumps({"done": done}), "errors:", [l for l in logs if "error" in l.lower()][:8], flush=True)

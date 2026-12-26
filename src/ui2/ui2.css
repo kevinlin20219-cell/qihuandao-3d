@@ -111,7 +111,7 @@ body.ui2 #toast{top:calc(22px*var(--u));background:var(--sheet);color:var(--deep
 #hold2 .bar{height:calc(14px*var(--u));margin-top:.28em;border-radius:99px;background:#cfe3e2;overflow:hidden;border:2px solid var(--river3);box-sizing:border-box}
 #hold2 .bar i{display:block;height:100%;background:var(--river);border-radius:99px;transition:width .12s linear}
 #hold2 .s{font:700 calc(40px*var(--u))/1 var(--f);color:var(--river3);min-width:1.1em;text-align:center}
-#hold2.last .bar i{background:var(--go)} #hold2.last .bar{border-color:var(--go3);background:#f7d9cc} #hold2.last .s{color:var(--go3)}
+#hold2.last .bar i{background:#f2a11f} #hold2.last .bar{border-color:#8a5a00;background:#fbe9c4} #hold2.last .s{color:#8a4b00} /* 快到时间用橙色；红色只留给「现在按」 */
 
 /* ---------- 右下：工具按钮、背包 ---------- */
 body.ui2 .qtools{align-items:flex-end;right:calc(16px*var(--u))!important;bottom:calc(14px*var(--u))!important;gap:calc(9px*var(--u))!important}
@@ -413,3 +413,57 @@ body.ui2 .qpanel .seats button.has{background:#e6f3dc;box-shadow:0 0 0 3px var(-
 #hold2.gg.rest .bar{background:#cfe3e2;border-color:var(--river3)} #hold2.gg.rest .bar i{background:repeating-linear-gradient(115deg,var(--river) 0 9px,#6fb6c4 9px 18px)}
 .qpanel .fig.big svg{max-height:calc(226px*var(--u))}
 body.ui2.panel :is(#hold2,#cd),body.ui2:has(.qveil) :is(.qtools,#hold2){visibility:hidden}
+/* ---------- 评审后（12-26） ---------- */
+#nmts{position:fixed;inset:0;z-index:12;pointer-events:none;overflow:hidden}
+.nmt{position:absolute;left:0;top:0;min-width:calc(58px*var(--u));box-sizing:border-box;padding:calc(3px*var(--u)) calc(12px*var(--u)) calc(4px*var(--u));text-align:center;font:700 max(15px,calc(16px*var(--u)))/1.35 var(--f);color:var(--deep);background:var(--cut);border-radius:calc(12px*var(--u)) calc(10px*var(--u)) calc(13px*var(--u)) calc(9px*var(--u));box-shadow:0 calc(3px*var(--u)) 0 rgba(20,52,42,.42);opacity:0;transition:opacity .18s;will-change:transform}
+.nmt.on{opacity:.96}
+body.panel #nmts,body:has(.qveil) #nmts,body:has(.screen:not([hidden])) #nmts{display:none}
+#keys:empty{display:none!important}
+#objective .ls .nob{width:1.75em;height:1.75em;flex:none;box-sizing:border-box;border:2.5px dashed #b4a878;border-radius:50%}
+#hold2 .s small{font:700 var(--t4)/1 var(--f);margin-left:.15em}
+#cd.miss .kw{display:none}
+#cd .key .tx kbd{font-size:calc(22px*var(--u));background:var(--sun2);color:#3c2700;border-color:#8a5a00}
+#cd .conf{z-index:0} #cd .num{z-index:3}
+body.ui2.panel #toast{visibility:hidden}
+/* 面板内容多的时候：里面滚动，外面的白边一直包到底 */
+body.ui2 .qpanel{display:flex;flex-direction:column}
+.qpanel .hd{flex:none}
+.qpanel .bd{flex:0 1 auto;min-height:0;max-height:none}
+.qpanel .fig.big svg{max-height:min(calc(226px*var(--u)),32vh)}
+.qpanel .fig.ask svg{max-height:26vh}
+.qpanel .seen{margin-bottom:calc(12px*var(--u))}
+/* 只是看的卡片：不像按钮 */
+.qpanel .pick.info{cursor:default;box-shadow:none;background:#fffef8}
+.qpanel .pick.info:hover{background:#fffef8}
+body.ui2 .qpanel .cards button.tried{background:#f1ecd9;box-shadow:0 0 0 2.5px #b4a878;color:var(--soft)}
+.qpanel .cards button.tried::after{content:"试过了";position:absolute;right:calc(-4px*var(--u));top:calc(-9px*var(--u));padding:.1em .6em;border-radius:99px;background:var(--soft);color:#fff;font:700 var(--t4)/1.4 var(--f)}
+/* 排座位：俯视的船，座位就在船上 */
+.qpanel .deck{position:relative;flex:0 0 46%;align-self:stretch;min-height:calc(226px*var(--u))}
+.qpanel .deck>svg{position:absolute;inset:0;width:100%;height:100%}
+body.ui2 .qpanel .deck button{position:absolute;transform:translate(-50%,-50%);width:calc(66px*var(--u));min-height:0;height:calc(68px*var(--u));padding:calc(3px*var(--u));display:grid;justify-items:center;align-content:center;gap:0;border-radius:calc(16px*var(--u));background:rgba(255,254,248,.94);color:var(--deep);box-shadow:0 0 0 2px #8a5526}
+body.ui2 .qpanel .deck button:hover{background:#fff4cf}
+body.ui2 .qpanel .deck button.has{background:#e6f3dc;box-shadow:0 0 0 3px var(--leaf2)}
+.qpanel .deck .ava,.qpanel .deck .no{width:calc(38px*var(--u));height:calc(38px*var(--u));border-width:2px}
+.qpanel .deck small{font:700 max(14px,calc(15px*var(--u)))/1.2 var(--f)}
+.qpanel .side2{flex:1;display:grid;gap:calc(8px*var(--u))}
+.qpanel .side2 .fig{margin:0}.qpanel .side2 .seen{margin:0}
+.qpanel .crew small .ico{color:var(--leaf2);font-size:1.2em;vertical-align:-.2em}
+/* 地图下面的图例 */
+.qpanel .lg{display:flex;flex-wrap:wrap;gap:calc(4px*var(--u)) calc(16px*var(--u));margin:0 0 calc(12px*var(--u));font:400 var(--t4)/1.5 var(--f);color:var(--deep)}
+.qpanel .lg span{display:inline-flex;align-items:center;gap:.35em}.qpanel .lg svg{width:1.35em;height:1.35em;flex:none}
+.qpanel .fk>div.cur{background:var(--sun2);border-radius:12px;margin:calc(-3px*var(--u));padding:calc(3px*var(--u))}
+/* 开始页：后面是森林，标题大一点，几章排成一排 */
+body.ui2 #title{background:linear-gradient(rgba(8,28,20,.10),rgba(8,28,20,.42)),url(./title.webp) center/cover no-repeat #14342a}
+body.ui2 #title .card h1{font-size:calc(58px*var(--u));line-height:1.1;letter-spacing:.06em;color:var(--leaf3)}
+body.ui2 #title .card>#start{font-size:calc(24px*var(--u));min-height:calc(60px*var(--u))}
+#chBtns{display:flex;gap:calc(12px*var(--u));flex-wrap:wrap}
+body.ui2 #chBtns button{flex:1;background:#fff!important;color:var(--deep)!important;border:0!important;box-shadow:0 0 0 2px #c9cfb8,0 4px 0 1px #b4bca4!important;border-radius:15px 13px 16px 12px!important}
+body.ui2 #chBtns button:hover{background:#fff4cf!important}
+body.ui2 #title details summary{display:inline-flex;align-items:center;min-height:calc(38px*var(--u));padding:0 1em;border-radius:12px;background:#fff;color:var(--deep);box-shadow:0 0 0 2px #c9cfb8;font:700 var(--t4)/1 var(--f);cursor:pointer;list-style:none}
+body.ui2 #title details summary::-webkit-details-marker{display:none}
+/* 休息页：和面板同一种头 */
+body.ui2 #pause .card{width:min(calc(480px*var(--u)),100%);padding-top:0;box-sizing:border-box}
+body.ui2 #pause .card h1{margin:0 calc(-32px) calc(4px*var(--u));padding:calc(13px*var(--u)) calc(24px*var(--u)) calc(15px*var(--u)) calc(80px*var(--u));border-radius:21px 17px 0 0/17px 22px 0 0;background:var(--leaf3);color:#fff;font-size:var(--t1)}
+.qpanel .deck .no{border-radius:50%;border:3px dashed #b98a52;box-sizing:border-box}
+.qpanel .crew small .ico{display:inline-block;width:1.15em;height:1.15em;margin-right:.15em;vertical-align:-.2em}
+#cd .key .tx kbd{margin:0 .22em}

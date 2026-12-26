@@ -15,6 +15,7 @@ def pane(g,P,r,n=None,brk=.07,ao=1.,shard=False):
     for i in range(4):
       if r.random()<(.04 if shard else .35): continue
       a,b=P[i],P[(i+1)%4]; q=(a+b)/2+(c-(a+b)/2)*r.uniform(.45 if shard else .25,1.05 if shard else .75)+(b-a)*r.uniform(-.3,.3); T=np.array([a,b,q]); m=nz(np.cross(b-a,q-a)); g.add(T,m,[(0,1),(1,1),(.5,.4)],[ao,0,r.random(),0],[[0,1,2]])
+      for e in(a,b): w=nz((a+b)/2-(e+q)/2)*.045; g.add([e,q,q+w,e+w],m,np.tile((-2.,0.),(4,1)),[ao,0,.5,0],[[0,1,2],[0,2,3]])   # uv.x = -2：断口的亮边
     return
   quad(g,P,n,(0,0,1,1),ao=ao,rnd=r.random())
 inhall=lambda p:abs(p[0])<5.45 and p[2]>24
@@ -118,24 +119,38 @@ def hall():
     for x in(2.75,3.95): bar(b,(s_*x,.95,36.1),(s_*x,4.6 if x<3 else 4.2,36.1),.09)
     bar(b,(s_*1.75,2.95,36.1),(s_*5.1,2.95,36.1),.12)
     for x0,x1 in((1.75,2.75),(2.75,3.95),(3.95,5.05)): pane(g,[V(s_*x0,.98,36.1),V(s_*x1,.98,36.1),V(s_*x1,2.95,36.1),V(s_*x0,2.95,36.1)],r,V(0,0,1),.05)
-    boxc(b,(s_*1.86,1.5,36.18),(.42,3.3,.5),STN,m=.55); boxc(b,(s_*1.86,3.22,36.2),(.58,.2,.66),STN); boxc(b,(s_*1.86,.14,36.2),(.58,.4,.66),STN); boxc(b,(s_*5.18,1.7,36.14),(.5,3.6,.5),BRK); boxc(b,(s_*5.18,3.56,36.14),(.64,.16,.64),STN); lathe(b,[(.2,3.6),(.3,3.75),(.34,4.0),(.24,4.25),(.06,4.5),(0,4.7)],10,TERRA,o=(s_*5.18,0,36.14))
+    boxc(b,(s_*1.86,1.5,36.18),(.42,3.3,.5),STN,m=.55); boxc(b,(s_*1.86,3.22,36.2),(.58,.2,.66),STN); boxc(b,(s_*1.86,.14,36.2),(.58,.4,.66),STN); boxc(b,(s_*5.18,1.7,36.14),(.5,3.6,.5),BRK); boxc(b,(s_*5.18,3.56,36.14),(.64,.16,.64),STN); fin4(b,(s_*5.18,3.62,36.14),1.)
   for j in range(9):                                                      # 门头石拱
     u,w=j/9*np.pi,(j+1)/9*np.pi; f=lambda a,R_:V(-np.cos(a)*R_,3.30+np.sin(a)*R_*.62,0); a_=V(0,0,36.42); c_=V(0,0,35.98); k_=.94 if j%2 else 1.04; quad(b,[f(w,1.62)+a_,f(u,1.62)+a_,f(u,2.12)+a_,f(w,2.12)+a_],V(0,0,1),STN,ao=k_); quad(b,[f(u,2.12)+a_,f(u,2.12)+c_,f(w,2.12)+c_,f(w,2.12)+a_],nz(f((u+w)/2,1)-V(0,3.3,0)),STN); quad(b,[f(w,1.62)+a_,f(w,1.62)+c_,f(u,1.62)+c_,f(u,1.62)+a_],-nz(f((u+w)/2,1)-V(0,3.3,0)),STN,ao=.6)
-  lathe(b,[(0,0),(.40,0),(.44,.05),(.40,.10),(.34,.12),(0,.12)],20,BRASS); n0=len(b.p[-1]); P=b.p[-1]; b.p[-1]=np.stack([P[:,0],4.52+P[:,2],36.40+P[:,1]],1); b.n[-1]=np.tile(V(0,.1,1),(n0,1)); 
-  for s_ in(-1,1): leafp(b,(0,4.44,36.54),(s_*.24,.20),.16,LEAFL)
-  bar(b,(0,4.22,36.53),(0,4.52,36.53),.035,s=LEAFM)
+  # 门头的铜牌：绳纹边、一圈光芒、中间一棵鼓起来的小苗
+  o=V(0,4.50,36.42); th=lambda r_,z:[o+V(np.cos(a)*r_,np.sin(a)*r_,z) for a in np.linspace(0,2*np.pi,37)]; prof=[(.0,.05),(.40,.05),(.42,.10),(.50,.12),(.54,.08),(.55,.0),(.55,-.06)]
+  for (r0,z0),(r1,z1) in zip(prof,prof[1:]):
+    A_,Z_=th(r0,z0),th(r1,z1); nn=nz(V(0,0,1)*(r1-r0)+V(0,1e-6,0)) if abs(r1-r0)>abs(z1-z0) else None; N0=[nz(V(np.cos(a)*max(.0,z0-z1),np.sin(a)*max(.0,z0-z1),abs(r1-r0)+1e-3)) for a in np.linspace(0,2*np.pi,37)]; b.add(A_+Z_,N0+N0,np.tile(sw(TEALD if r1<.41 else BRASS),(74,1)),[1.,0,.5,0],[t for k in range(36) for t in([k,37+k,k+1],[k+1,37+k,38+k])])
+  for k in range(24): a=k*np.pi/12; blob(b,o+V(np.cos(a)*.465,np.sin(a)*.465,.115),(.030,.030,.022),BRASSD,1,8,5)
+  for k in range(16): a=k*np.pi/8; d=V(np.cos(a),np.sin(a),0); q=V(-d[1],d[0],0); L=.36 if k%2 else .39; b.add([o+d*.23-q*.014+V(0,0,.056),o+d*.23+q*.014+V(0,0,.056),o+d*L+V(0,0,.056)],(0,0,1),np.tile(sw(BRASS),(3,1)),[1.05,0,.5,0],[[0,1,2],[0,2,1]])
+  pipe(b,smooth([o+V(0,-.26,.075),o+V(.01,-.12,.10),o+V(0,.02,.10)],5),.026,LEAFM,8); leaf3(b,o+V(0,-.01,.09),(-.80,.62,0),.30,.20,LEAFM,LEAFL); leaf3(b,o+V(0,-.01,.09),(.80,.62,0),.30,.20,LEAFL,LEAFM); leaf3(b,o+V(0,.0,.09),(.02,1,0),.22,.11,LEAFL,LEAFL); blob(b,o+V(0,-.27,.06),(.13,.045,.05),BRASSD,1,12,6)
   bar(b,(0,3.52,36.2),(0,3.52,36.0),3.3,.22,s=CREAM); 
   for j in range(11): z=26+j*1.01; rod(b,(0,ys+Rv+.08,z),(0,ys+Rv+.62,z),.05,CREAM,6,r1=.012,caps=False); blob(b,(0,ys+Rv+.36,z),(.10,.10,.10),BRASS,1,8,6)
   lathe(b,[(.5,8.1),(.42,8.35),(.18,8.6),(.14,9.0),(.32,9.35),(.36,9.6),(.2,9.95),(.04,10.7),(0,11.0)],12,BRASS,o=(0,0,36.1))
   # 门厅两边到花园篱笆的玻璃侧翼
   for s_ in(-1,1): gwall(b,g,s_*5.5,36.05,s_*10.3,36.05,r=r,brk=.12,plinth=.7,s0=CREAM,s1=CREAM)
   return b,g
+def fin4(b,o,k):
+  """陶土尖顶：底座、圆肚、铜尖"""
+  P=[(.20,0),(.25,.03),(.25,.08),(.17,.12),(.17,.16)]+[(.31*np.sin(t)**.8,.16+.34*(1-np.cos(t))) for t in np.linspace(.62,2.35,9)]+[(.12,.82),(.075,.90)]; lathe(b,[(x*k,y*k) for x,y in P],22,TERRA,o=o); lathe(b,[(x*k,y*k) for x,y in((.085,.88),(.10,.92),(.06,.97),(.045,1.02),(.07,1.06),(.04,1.12),(0,1.22))],14,BRASS,o=o)
+def leaf3(b,o,d,L,W,s0,s1,n=(0,0,1)):
+  """鼓起来的一片叶子（浮雕用）"""
+  o,d,n=V(*o),nz(V(*d)),nz(V(*n)); q=np.cross(n,d); P=[];U=[];C=[]
+  for i in range(9):
+    t=i/8; w=W*np.sin(np.pi*min(1,t*.93+.05))**.8*(1-.25*t)
+    for j in range(5): u=(j-2)/2; P.append(o+d*L*t+q*u*w*.5+n*(.055*W/.2*np.sqrt(max(0,1-u*u))*np.sin(np.pi*min(1,t+.06))+.012*(j==2))); U.append(sw(s0 if j<2 else s1)); C.append([.9 if j==2 else 1.05,0,.5,0])
+  P=np.array(P); N_=[nz(n+q*((k%5)-2)/2*.8) for k in range(45)]; b.add(P,N_,U,C,[t for i in range(8) for j in range(4) for t in([i*5+j,i*5+5+j,i*5+j+1],[i*5+j+1,i*5+5+j,i*5+6+j])]); b.add(P,N_,U,C,[t[::-1] for i in range(8) for j in range(4) for t in([i*5+j,i*5+5+j,i*5+j+1],[i*5+j+1,i*5+5+j,i*5+6+j])])
 def leafp(b,o,e,w,s):
   o=V(*o); d=V(e[0],e[1],0); L=np.linalg.norm(d); d=d/L; q=V(-d[1],d[0],0); P=[o,o+d*L*.35+q*w*.5,o+d*L,o+d*L*.35-q*w*.5]; b.add(P,(0,0,1),np.tile(sw(s),(4,1)),[1,0,.5,0],[[0,1,2],[0,2,3]]); b.add(P,(0,0,1),np.tile(sw(s),(4,1)),[1,0,.5,0],[[0,2,1],[0,3,2]])
 def walls():
   b=B(); g=B(); r=rg(15)
   for q in((-11.1,-9.1,-11.1,24.1),(-11.1,24.1,14.1,24.1),(14.1,-9.1,-11.1,-9.1),(14.1,.5,14.1,-9.1),(14.1,24.1,14.1,3.5),(14.1,-4.1,24.1,-4.1),(24.1,8.1,14.1,8.1),(24.1,-4.1,24.1,8.1)): gwall(b,g,*q,r=r,brk=.09)
-  for z in(.5,3.5): boxc(b,(14.1,1.35,z),(.34,2.9,.34),STN,m=.5); boxc(b,(14.1,2.86,z),(.48,.16,.48),STN); lathe(b,[(.16,2.9),(.24,3.02),(.26,3.2),(.12,3.42),(0,3.5)],10,TERRA,o=(14.1,0,z))
+  for z in(.5,3.5): boxc(b,(14.1,1.35,z),(.34,2.9,.34),STN,m=.5); boxc(b,(14.1,2.86,z),(.48,.16,.48),STN); fin4(b,(14.1,2.93,z),.74)
   bar(b,(14.1,2.8,.5),(14.1,2.8,3.5),.24,.2,s=VERDD)
   from plan4 import PLANTERS
   for x0,x1,z0,z1 in PLANTERS:
@@ -200,14 +215,23 @@ def deck():
   # 出口的石门框（正好在穹顶边上）：两根石柱、一道拱、一盏铜灯
   q0,q1=[pol(np.radians(t),R0) for t in(306.6,323.4)]; ry=np.arctan2(-(q1-q0)[2],(q1-q0)[0]); nr=nz(V(-(q1-q0)[2],0,(q1-q0)[0]))
   for q in(q0,q1): boxc(b,q+V(0,4.45,0),(.72,3.7,.72),STN,ry=ry,m=.72); boxc(b,q+V(0,3.12,0),(.92,.34,.92),STN,ry=ry); boxc(b,q+V(0,6.35,0),(.94,.2,.94),STN,ry=ry); None
-  for j in range(12): f=lambda u,k=0.:(q0+q1)/2+(q1-q0)*.5*-np.cos(u*np.pi)+V(0,6.42+(1.7+k)*np.sin(u*np.pi),0); bar(b,f(j/12+.004),f((j+1)/12-.004),.56,.42,up=nz(f((j+.5)/12)-(q0+q1)/2-V(0,5.6,0)),cell=STN,ao=.94+.1*(j%2))
+  e_=nz(q1-q0); mid=(q0+q1)/2; Rr=np.linalg.norm(q1-q0)/2; g_=lambda u,k:mid+e_*(-np.cos(u*np.pi)*(Rr+k))+V(0,6.44+np.sin(u*np.pi)*(1.72+k),0); nr=nz(np.cross(e_,V(0,1,0))); NA=13
+  for j in range(NA):
+    u,w=j/NA,(j+1)/NA; k_=[1.,.90,1.06][j%3]; o0=.30 if j!=NA//2 else .42; T=.30
+    A_=[g_(u,-.24),g_(w,-.24),g_(w,o0),g_(u,o0)]
+    for s_ in(-1,1): P=[p+nr*T*s_ for p in A_]; P=P if (np.cross(P[1]-P[0],P[3]-P[0])@nr)*s_>0 else P[::-1]; quad(b,P,nr*s_,STN,ao=k_)
+    for p0,p1,n_ in((A_[3],A_[2],nz((A_[3]+A_[2])/2-mid-V(0,6.0,0))),(A_[0],A_[1],-nz((A_[0]+A_[1])/2-mid-V(0,6.0,0)))): P=[p0+nr*T,p1+nr*T,p1-nr*T,p0-nr*T]; P=P if np.cross(P[1]-P[0],P[3]-P[0])@n_>0 else P[::-1]; quad(b,P,n_,STN,ao=k_*(.62 if n_[1]<0 else 1.))
   return b
 def step(): b=B(); r=rg(5); [beam(b,(x,.10,-1.5),(x,.10,1.5),.29,.08,k=k+1,ao=1-.1*k) for k,x in enumerate((-.15,.15))]; [beam(b,(-.28,-.02,z),(.28,-.02,z),.09,.16,k=2,ao=.7) for z in(-1.2,1.2)]; return b
 def poly(b,c,rad,r,y,s=None,n=None,sink=.0):
-  """一块不规则石板：顶面 + 一圈斜边"""
-  n=n or int(r.integers(5,8)); a=np.sort((np.arange(n)+r.uniform(-.28,.28,n))*2*np.pi/n+r.random()*6); q=rad*r.uniform(.86,1.10,n); T=np.stack([c[0]+np.cos(a)*q,np.full(n,y),c[1]+np.sin(a)*q],1); D=np.stack([c[0]+np.cos(a)*(q+.05),np.full(n,y-.07),c[1]+np.sin(a)*(q+.05)],1); k=r.uniform(.80,1.08); w=(STN[2]-STN[0])/2; uc=((STN[0]+STN[2])/2,(STN[1]+STN[3])/2); U=np.stack([uc[0]+np.cos(a)*w*.92,uc[1]+np.sin(a)*(STN[3]-STN[1])/2*.92],1)
-  b.add(np.vstack([[[c[0],y+.004,c[1]]],T]),(0,1,0),np.vstack([[uc],U]) if s is None else np.tile(sw(s),(n+1,1)),[k,0,.5,0],[[0,1+(j+1)%n,1+j] for j in range(n)]); 
-  for j in range(n): m=(j+1)%n; quad(b,[D[m],D[j],T[j],T[m]],None,None,STONEM,.62)
+  """一块不规则石板：角磨圆了、边上一圈倒角受光，中间微微凹一点（踩出来的）"""
+  n=n or int(r.integers(5,8)); a=np.sort((np.arange(n)+r.uniform(-.28,.28,n))*2*np.pi/n+r.random()*6); q=rad*r.uniform(.86,1.10,n); K=np.stack([np.cos(a)*q,np.sin(a)*q],1); E=[]
+  for j in range(n):                                                        # 每个角切成三个点，边中间再随机推一下
+    p0,p1,p2=K[j-1],K[j],K[(j+1)%n]; t=r.uniform(.16,.26); A_,Z_=p1+(p0-p1)*t,p1+(p2-p1)*t; E+=[A_,(A_+Z_)/2*.42+p1*.58,Z_,(p1+p2)/2*r.uniform(.965,1.03)]
+  E=np.array(E); m=len(E); L=np.hypot(E[:,0],E[:,1])[:,None]; d=E/L; k=r.uniform(.84,1.08); w=(STN[2]-STN[0])/2; uc=np.array([(STN[0]+STN[2])/2,(STN[1]+STN[3])/2]); ph=r.random()*6.28; ro=np.array([[np.cos(ph),-np.sin(ph)],[np.sin(ph),np.cos(ph)]]); uv=lambda P:uc+np.clip((P/rad*.60)@ro,-.66,.66)*np.array([w,(STN[3]-STN[1])/2])
+  ring3=lambda P,h:np.stack([c[0]+P[:,0],np.full(m,h),c[1]+P[:,1]],1); bv=min(.05,rad*.13); T=E-d*bv; P0=ring3(T,y+.002); P1=ring3(E,y-.016); P2=ring3(E+d*.022,y-.075); up=np.tile([0,1.,0],(m,1)); od=np.stack([d[:,0],0*d[:,0],d[:,1]],1); U_=uv if s is None else (lambda P:np.tile(sw(s),(len(P),1)))
+  I=[[0,1+(j+1)%m,1+j] for j in range(m)]; f=lambda o0,o1:[t for j in range(m) for t in ([o0+j,o0+(j+1)%m,o1+j],[o0+(j+1)%m,o1+(j+1)%m,o1+j])]
+  b.add(np.vstack([[[c[0],y-.004,c[1]]],P0,P1,P2]),nz(np.vstack([[[0,1,0]],up,up+od*1.1,od+up*.15])),np.vstack([U_(np.zeros((1,2))),U_(T),U_(E),U_(E*1.04)]),np.vstack([np.tile([k*.95,0,.5,0],(m+1,1)),np.tile([k*1.10,0,.5,0],(m,1)),np.tile([.40,0,.5,0],(m,1))]),I+f(1,1+m)+f(1+m,1+2*m))
 from arch4_paths import PATHS4
 def floor():
   b=B(); r=rg(31)
@@ -219,13 +243,14 @@ def floor():
   def near(p,L,d): return any((np.hypot(p[0]-a,p[1]-c)<d+q) for a,c,q in L)
   L=[(3,-1,1.75),(6.25,14.75,0),(2,8,.0)]
   for q,n,rd in((2.15,14,.42),(3.02,20,.45)):                             # 苗床四周两圈石板
-    for k in range(n): a=k*2*np.pi/n+q; c=(3+np.cos(a)*q,-1+np.sin(a)*q); poly(b,c,rd,r,.022,n=5); L.append((*c,rd*.9))
+    for k in range(n): a=k*2*np.pi/n+q; c=(3+np.cos(a)*q,-1+np.sin(a)*q); poly(b,c,rd,r,.032,n=5); L.append((*c,rd*.9))
   import lib_terrain as lt
-  for P,w in PATHS4+[([(0,48.5),(.4,44),(0,40),(0,36.4)],1.35),([(0,40),(2.4,39.4),(4,39)],.95),([(-5,44),(0,43),(6,44)],.9)]:
+  for P,w in PATHS4+[([(0,54.0),(.3,49),(.4,44),(0,40),(0,36.4)],1.35),([(0,40),(2.4,39.4),(4,39)],.95),([(-5,44),(0,43),(6,44)],.9)]:
     q=lt.catmull([(a,c,0) for a,c in P],.12)[:,:2]
     for it in range(int(len(q)*w*9)):                                      # 先铺大块再用小块填缝，连成一条看得清的路
       p=q[r.integers(len(q))]+r.uniform(-1,1,2)*w*.72; rd=(.46 if it<len(q)*w*3 else .30 if it<len(q)*w*6 else .19)*r.uniform(.88,1.08)
       if near(p,L,rd*.90+.02): continue
-      poly(b,p,rd,r,.020); L.append((p[0],p[1],rd))
+      poly(b,p,rd,r,.030); L.append((p[0],p[1],rd))
+  np.save(os.environ.get('OUT','/home/claude/w4')+'/slabs.npy',np.array(L[3:],float))
   planks(b,r,14.2,24,-4,8,True,y=.022,rows=3)                             # 种子库：木地板
   return b
