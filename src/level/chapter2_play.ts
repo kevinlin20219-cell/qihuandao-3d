@@ -21,6 +21,8 @@ import { buildRescueKit, type Ch2RescueKit, BRACE, LEVER, SENSE_EAST, SEG_END_X,
 import { CH2_SPAWN, CH2_WATER_Y, CH2_WALK } from './chapter2_shell';
 import { paintOver } from './ch2_envfix';
 import { crispChar } from '../char_crisp';
+import { makeCh2Audio } from './ch2_audio';
+import type { ChapterTune } from './ch1_audio';
 /** 0413 地面混合图对应的可走区（局部 x0,x1,z0,z1） */
 
 export type Ch2Stage = 'tracks' | 'spotted' | 'reunited' | 'raft' | 'turtle' | 'done';
@@ -91,7 +93,7 @@ const HINTS: Record<Step, [CharId, string][]> = {
 };
 
 export class Ch2Play {
-  g: Game; root: THREE.Group;
+  g: Game; root: THREE.Group; tune: ChapterTune;
   tracks: Ch2Tracks; kit: Ch2RescueKit;
   s: Save;
   extras: Actor[] = [];
@@ -139,6 +141,7 @@ export class Ch2Play {
     void this.loadArt();
     this.applyLook(); this.buildWater();
     this.restore();
+    this.tune = makeCh2Audio(this, () => !!this.world?.ready); // 背景音乐、风声、鸟叫
   }
 
   // ======================= 搭场景 =======================
@@ -1511,7 +1514,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   // ======================= 释放 =======================
   dispose() {
     this.g.ui.theme(false); // 界面标准先只在第二章：离开就换回原来的样式
-    this.disposed = true; clearTimeout(this.veilT); this.raftCamEnd(); this.tags.off();
+    this.tune.dispose(); this.disposed = true; clearTimeout(this.veilT); this.raftCamEnd(); this.tags.off();
     this.restoreLook();
     { this.g.ui.bag([]); const el = document.getElementById('bag'); if (el) el.style.bottom = '20px'; }
     this.loadVeil(false); for (const p of this.exitBars) p.removeFromParent(); this.exitBars = [];
