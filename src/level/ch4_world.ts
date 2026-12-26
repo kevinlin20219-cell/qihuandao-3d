@@ -14,7 +14,7 @@ const CFG: EnvCfg = {
     ...one('hang hang_b hang_c', 110, 3.8, 'leaf', false), ...one('garl', 70, 2.4, 'leaf', false), ...one('ivyw ivyw_b', 100, 2.8, 'leaf', false), ...one('vcol', 100, 4.8, 'leaf', false), ...one('basket', 90, 2.8, 'leaf', false), ...one('crot crot_b', 80, 1.1, 'leaf', false), ...one('boug boug_b', 110, 2.8, 'leaf', false), ...one('pitch', 60, 1.4, 'leaf', false), ...one('cactA cactB', 80, 1.4, 'wood'), ...one('lant4', 90, 1.6, 'wood', false), ...one('sign4', 90, 1.6, 'wood'), ...one('debris', 70, 1.8, 'wood'), ...one('litter litter_b', 34, 1.1, 'wood', false),
     ['lily', { near: ['lily', 'lily_b'], max: 70, r: 1.4, kind: 'wood' }],
     // 外面的树隔着玻璃看：早一点换成粗模型
-    ['oak', { near: ['oak', 'oak_b'], far: ['oakF'], lod: 38, max: 400, shadow: true, r: 6.5, kind: 'leaf' }],
+    ['oak', { near: ['oak', 'oak_b', 'oak_c'], far: ['oakF'], lod: 38, max: 400, shadow: true, r: 6.5, kind: 'leaf' }],
     ...['monst', 'monst_b'].map((n) => [n, { near: [n], far: ['monF'], lod: 20, max: 80, r: 1.6, shadow: false, kind: 'leaf' as const }] as const),
   ]) as EnvCfg['lod'],
   // 上午十点：金色的光从破洞斜着照进来，影子里带一点天空的蓝和叶子反出来的绿
