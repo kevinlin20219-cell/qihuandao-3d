@@ -174,6 +174,7 @@ drop('bushA',lambda x,y,z:29.5<x<34.5 and -24.5<z<-19.5)                  # 出�
 drop('fern',lambda x,y,z:2.9<y<3.4 and -17.1<x<-13.8 and -12<z<18)        # 西栈桥木板上的蕨
 drop('boug',lambda x,y,z:22.3<x<24.3 and 1.0<z<3.8 and y<2.2)             # 从种子架背板里穿出来的粉花
 drop('hib',lambda x,y,z:16.5<x<22 and -18<z<-13)                        # 出口灯柱前面那几朵比灯还大的花
+drop('cherry',lambda x,y,z:17<x<24 and -31<z<-23)                         # 紧挨出口的那棵：离镜头太近，花片看着像碎纸
 drop('cherry',lambda x,y,z:z<-22 and -26<x<18)                            # 机器人背后的粉花树：下半截被挡住，像一头飘着的粉色大象
 _pd=lambda x,z:float(dp[int(np.clip((z-Z0)/C,0,N-1)),int(np.clip((x-X0)/C,0,N-1))])
 for _t in('bush','hib','fern','crot','reed'): drop(_t,lambda x,y,z:x>17 and z<-14 and _pd(x,z)<2.4)   # 出口小路上和路边不长灌木
@@ -186,16 +187,13 @@ for _t in[f'rock{k}' for k in range(5)]: drop(_t,lambda x,y,z:16<x<34 and -30<z<
 drop('pebb',lambda x,y,z:(x*53.1+z*29.7)%1<.35)                           # 小石子稀一点
 _r2=np.random.default_rng(4411)                                           # 下面自己的随机数，不动前面的布点
 def lay(t,x,z,s_,dy=0.): P.setdefault(t,[]).append([x,float(E.hy(x,z)[0])+dy,z,_r2.random()*6.283,s_,_r2.random()])
-for x0,x1,z0,z1,n_ in((9.6,13.6,.2,6.4,13),(-9.8,-1.0,-7.6,-.5,12),(-2.0,5.5,3.8,11.5,12),(-9.5,9.5,12.5,21.5,20)):      # 光秃秃的泥地：落叶、贴地的矮草和小苗
-  for k in range(n_):
-    x,z=_r2.uniform(x0,x1),_r2.uniform(z0,z1)
-    if any(a-.4<x<b+.4 and c-.4<z<d+.4 for a,b,c,d in PLANTERS): continue
-    lay('litter' if k%2 else 'litter_b',x,z,_r2.uniform(.5,.85),.015)
-    if k%3==0:
-      for j in range(4): lay('grass',x+_r2.normal(0,.28),z+_r2.normal(0,.28),_r2.uniform(.32,.62))
-for x,z in((13.4,2.9),(13.3,4.6),(12.9,5.6),(12.2,1.2),(11.3,.7),(13.5,1.6)):                                           # 种子库砖墙脚下：一溜草和小苗，墙和地接得上
-  for j in range(9): lay('grass',x+_r2.normal(0,.34),z+_r2.normal(0,.34),_r2.uniform(.45,.95))
-  lay('fern',min(x+.2,13.75),z+.3,_r2.uniform(.34,.52))
+def heap(x,z,n_,sd=.32):                                                  # 一小堆落叶：中间密、外面零星几片，大小拉开
+  for _ in range(n_): lay('litter' if _r2.random()<.5 else 'litter_b',x+_r2.normal(0,sd),z+_r2.normal(0,sd),_r2.uniform(.34,.60) if _r2.random()<.7 else _r2.uniform(.75,1.0),.012)
+def tuft(x,z,n_=6,k=.6):                                                  # 一簇挨在一起、往上长的草
+  for _ in range(n_): lay('grassT' if _%3==0 else 'grass',x+_r2.normal(0,.07),z+_r2.normal(0,.07),_r2.uniform(.7,1.1)*k)
+for x,z in((13.55,1.2),(13.6,4.4),(13.45,6.0),(11.6,.5),(-9.9,-6.8),(-8.6,-1.2),(-2.6,-7.6),(-.6,4.4),(5.2,10.6),(-7.4,13.2),(8.8,20.8),(-1.4,20.6),(3.4,15.2)): heap(x,z,int(_r2.integers(4,8)))
+for x,z in((13.62,.95),(13.7,1.9),(13.66,2.5),(13.7,3.9),(13.62,4.8),(13.7,5.7),(13.5,6.5),(12.7,7.1),(11.9,2.0),(10.7,1.1),(-9.8,-5.9),(-9.9,-4.4),(-6.1,-7.9),(-1.6,-7.8)): tuft(x,z,7,_r2.uniform(.5,.8))
+for x,z in((13.6,3.2),(13.62,5.2),(13.55,.5)): lay('fern',x,z,_r2.uniform(.36,.5))
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
 n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)

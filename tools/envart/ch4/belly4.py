@@ -80,7 +80,7 @@ def bellyA():
   for i,x in enumerate(np.arange(XL+1.2,XR,3.05)):
     c=V(x,-1.02,.40); a=np.linspace(0,2*np.pi,29); u,v=sw(STEELD); tube(b,np.stack([x+np.cos(a)*.52,-1.02+np.sin(a)*.52,np.full(29,.40)],1),np.full(29,.115),9,(u,v,u,v)); rod(b,c-V(0,0,.12),c+V(0,0,.10),.44,YEL if i%2 else ORG,22); rod(b,c+V(0,0,.10),c+V(0,0,.15),.17,RED,16); blob(b,c+V(0,0,.16),(.07,.07,.05),BRASS,1,10,6); [blob(b,c+V(np.cos(t)*.31,np.sin(t)*.31,.10),(.032,.032,.028),BRASSD,1,8,5) for t in np.arange(6)*1.047]
     bar(b,(x,-1.02,.18),(x,-.40,.18),.12,s=VERDD); sp=np.linspace(0,1,34); X_=x+1.52; u,v=sw(STEEL); tube(b,np.stack([X_+np.cos(sp*31)*.095,-.42-.44*sp,.12+np.sin(sp*31)*.095],1),np.full(34,.024),6,(u,v,u,v)); rod(b,(X_,-.95,.12),(X_,-.89,.12),.130,BRASSD,18); rod(b,(X_,-.44,.10),(X_,-.40,.10),.19,BRASSD,18)
-  bar(b,(XL,-1.04,.12),(XR,-1.04,.12),.30,.20,s=VERDD); [rod(b,(x_,-1.04,.28),(x_,-1.04,.30),.035,BRASS,8) for x_ in np.arange(XL+.3,XR,.6)]
+  bar(b,(XL,-1.04,.12),(XR,-1.04,.12),.30,.20,s=STEELD); bar(b,(XL,-.925,.275),(XR,-.925,.275),.035,.035,s=BRASSD); [rod(b,(x_,-1.04,.28),(x_,-1.04,.30),.035,BRASS,8) for x_ in np.arange(XL+.3,XR,.6)]
   bake(b,k0,True,.62,.62)
   return A,b
 def bellyP():

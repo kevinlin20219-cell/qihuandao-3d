@@ -25,7 +25,7 @@ for s,sg in T:
   for j in range(1,len(P)):
     t=j/(len(P)-1); dd=P[j]-P[j-1]; dd/=np.hypot(*dd)+1e-6
     for q in(-1,1,-1,1):
-      a=q*np.deg2rad(R.uniform(22,50)); v=np.array([dd[0]*np.cos(a)-dd[1]*np.sin(a),dd[0]*np.sin(a)+dd[1]*np.cos(a)]); ln=R.uniform(26,42)*(1-.35*t); lit=np.clip(.22+.50*t+.20*(1 if q*sg<0 else -.4)+tone+R.uniform(-.14,.14),0,1); c=lerp((52,86,42),(140,196,120),lit); line(col,al,P[j],P[j]+v*ln,c,7)
+      a=q*np.deg2rad(R.uniform(22,50)); v=np.array([dd[0]*np.cos(a)-dd[1]*np.sin(a),dd[0]*np.sin(a)+dd[1]*np.cos(a)]); ln=R.uniform(26,42)*(1-.35*t); lit=np.clip(.22+.50*t+.20*(1 if q*sg<0 else -.4)+tone+R.uniform(-.14,.14),0,1); c=lerp((58,88,48),(112,162,96),lit); line(col,al,P[j],P[j]+v*ln,c,7)
 put(3,0,finish(col,al))
 _im=A.astype(np.float32)/255; im=_im[...,2::-1].copy(); al=_im[...,3].copy(); A=2048; CLP=512; SH=4; F=16
 def clear(x0,y0,w,h): al[y0:y0+h,x0:x0+w]=0
@@ -43,10 +43,10 @@ def blo(x,y,s,c,rot):
 for x,y,q in cl: ell(x,y,q*.86,q*.80,0,hexc('#e88fb2'),1,20)
 for pas in range(3):
   for x,y,q in sorted(cl,key=lambda c:c[1]+r.normal(0,30),reverse=True):
-    for k in range((14,14,10)[pas]):
-      a=r.random()*6.283; d=q*np.sqrt(r.random())*(1.12,1.0,.80)[pas]; px,py=x+np.cos(a)*d,y+np.sin(a)*d-(0,3,q*.20)[pas]; s=r.uniform(12.,19.); up=np.clip(.5-(py-y)/q*.5-(py-oy-256)/900,0,1)
-      c=[hexc('#eda0bf'),hexc('#f7b7cf'),hexc('#ffdbe6')][pas]*(1-up*.35)+[hexc('#f3a5c3'),hexc('#ffc7d9'),hexc('#fff0f3')][pas]*up*.35
-      if inside([(px-s*1.2,py-s*1.2),(px+s*1.2,py+s*1.2)],ox,oy): blo(px,py,s,c,r.random()*6)
+    for k in range((13,12,9)[pas]):
+      a=r.random()*6.283; d=q*np.sqrt(r.random())*(1.12,1.0,.80)[pas]; px,py=x+np.cos(a)*d,y+np.sin(a)*d-(0,3,q*.20)[pas]; s=r.uniform(14.,22.); up=np.clip(.5-(py-y)/q*.5-(py-oy-256)/900,0,1)
+      c=[hexc('#e695b6'),hexc('#f6b3cc'),hexc('#ffdce7')][pas]*(1-up*.35)+[hexc('#f3a5c3'),hexc('#ffc7d9'),hexc('#fff0f3')][pas]*up*.35
+      if inside([(px-s*1.3,py-s*1.3),(px+s*1.3,py+s*1.3)],ox,oy): ell(px+1.5,py+3.,s*1.12,s*1.12,0,hexc('#cf6f97'),.34 if np.hypot(px-ox-256,py-oy-256)<205 else 0.,12); blo(px,py,s,c,r.random()*6)
       if pas==2 and k%2==0: ell(px,py,3.0,3.0,0,hexc('#f3bf73'))
 for k in range(46):   # 边上散开的单朵
   a=r.random()*6.283; d=r.uniform(196,236); px,py=ox+256+np.cos(a)*d,oy+256+np.sin(a)*d*.92; s=r.uniform(7,10)
