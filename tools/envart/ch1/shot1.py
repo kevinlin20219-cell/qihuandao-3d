@@ -5,7 +5,7 @@
 import asyncio, json, sys, subprocess, time, os, base64
 from playwright.async_api import async_playwright
 PORT=int(os.environ.get('SPORT','9341')); URLF=f'/tmp/shot1_url_{PORT}'
-FL=["--headless=new","--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--mute-audio","--autoplay-policy=no-user-gesture-required",f"--remote-debugging-port={PORT}",f"--user-data-dir=/tmp/shot1_prof_{PORT}","--js-flags=--expose-gc","--hide-scrollbars"]
+FL=["--headless=new","--disable-http-cache","--disk-cache-size=1","--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--mute-audio","--autoplay-policy=no-user-gesture-required",f"--remote-debugging-port={PORT}",f"--user-data-dir=/tmp/shot1_prof_{PORT}","--js-flags=--expose-gc","--hide-scrollbars"]
 async def conn(pw):
   b=await pw.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}",timeout=600000); pg=b.contexts[0].pages[0]; pg.set_default_timeout(1500000); return b,pg
 async def load(pg,url):
@@ -18,7 +18,7 @@ async def load(pg,url):
   await pg.add_style_tag(content="body>*:not(#view):not(script){visibility:hidden!important} #view{visibility:visible!important}")
   print("loaded %.0fs"%(time.time()-t),"errs",errs[:6])
 CAM="""c=>{const Q=__qhd,g=Q.game; if(c.pre) (new Function('g','Q',c.pre))(g,Q); const V=g.leader.pos.constructor; const a=c.at||[0,.05,21];
- if(!c.stay) Object.values(g.actors).forEach((x,i)=>{ let ox=c.line?0:c.play||c.who?[0,-1.1,1.2][i]||0:(i-1)*.8, oz=x===g.leader?0:c.line?i*1.1:c.play||c.who?1.0:.8; const w=c.yaw||0, X=ox*Math.cos(w)+oz*Math.sin(w), Z=-ox*Math.sin(w)+oz*Math.cos(w); x.teleport(new V(a[0]+X,a[1]+.1,a[2]+Z),w+Math.PI) });
+ if(!c.stay) Object.values(g.actors).forEach((x,i)=>{ let ox=c.line?[0,-.42,.45][i]||0:c.play||c.who?[0,-1.1,1.2][i]||0:(i-1)*.8, oz=x===g.leader?0:c.line?i*1.1:c.play||c.who?1.0:.8; const w=c.yaw||0, X=ox*Math.cos(w)+oz*Math.sin(w), Z=-ox*Math.sin(w)+oz*Math.cos(w); x.teleport(new V(a[0]+X,a[1]+.1,a[2]+Z),w+Math.PI) });
  Q.cam.yaw=c.yaw||0; Q.cam.pitch=c.pitch??.24; Q.cam.dist=c.dist||3.9; Q.cam.target.copy(g.leader.pos); Q.cam.target.y+=1.3;
  Q.camOverride=c.play?undefined:{pos:c.p,look:c.l}; Object.values(g.actors).forEach(x=>{x.root.visible=!!(c.play||c.who); if(x.label)x.label.layers.set(c.who?9:0)});
  if(c.walk) dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',key:'w'}));

@@ -122,7 +122,7 @@ void ao(const float*h,int n,float c,float*o){int D=16;for(int j=0;j<n;j++)for(in
     from pydelatin import Delatin
     N,S,X0,Z0,H,dw=s.N,s.S,s.X0,s.Z0,s.H,s.T['dw']; far=np.clip((dw-14)/30,0,1); hm=H*(1-far)+gf(H,9)*far
     if bed is not None: hm=np.where(bed,np.minimum(hm,-1.0),hm)
-    hm=hm.astype(np.float32); K2=2; hs=np.ascontiguousarray(cv2.resize(hm,(N//K2+1,N//K2+1),interpolation=cv2.INTER_LINEAR)); wgt=1/(1+3.2*np.clip((cv2.resize(dw,(N//K2+1,)*2)-10)/40,0,1))
+    hm=hm.astype(np.float32); K2=2; hs=np.ascontiguousarray(cv2.resize(hm,(N//K2+1,N//K2+1),interpolation=cv2.INTER_LINEAR)); wgt=1/(1+3.2*np.clip((cv2.resize(dw,(N//K2+1,)*2)-10)/40,0,1)); wgt=wgt*(1+1.6*cv2.resize(s.fine.astype(np.float32),(N//K2+1,)*2)) if hasattr(s,'fine') else wgt  # fine：人走的地方误差压到 2 厘米
     tin=Delatin((hs*wgt).astype(np.float32),max_error=max_error); V=tin.vertices.reshape(-1,3); F=tin.triangles.reshape(-1,3); mm=N//K2; x=X0+V[:,0]*S/mm; z=Z0+(V[:,1])*S/mm; ii=V[:,0].astype(int); jj=V[:,1].astype(int); y=hs[jj,ii]
     if abs(hs[jj,ii]*wgt[jj,ii]-V[:,2]).max()>1e-2: jj=mm-jj; z=Z0+jj*S/mm; y=hs[jj,ii]; assert abs(y*wgt[jj,ii]-V[:,2]).max()<1e-2
     v=np.stack([x,y,z],1); a,b,c=v[F[:,0]],v[F[:,1]],v[F[:,2]]; ny=np.cross(b-a,c-a)[:,1]; F[ny<0]=F[ny<0][:,::-1]
