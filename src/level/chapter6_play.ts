@@ -127,7 +127,7 @@ export class Ch6Play {
     const s = this.s, L: { icon: string; name: string; pic: string; n?: number }[] = [], add = (pic: string, name: string, n?: number) => L.push({ icon: '', name, pic, n });
     if (s.book) add('c6book', '推理本'); if (s.frost.length === 3 && !this.past('windows')) add('c6view', '画本'); if (s.pages.length && !this.past('towers')) add('c6page', '日记', s.pages.length); if (this.past('arrive')) add('c6map', '旧水路图'); this.g.ui.bag(L);
   }
-  waits(_id: CharId) { return false; }
+  waits(id: CharId) { return id === 'tangtuan' && this.court.stays(); }
 
   // ======================= 存档 =======================
   save() { if (this.g.noSave) return; writeChapter('ch6', this.s as unknown as Record<string, unknown>); }

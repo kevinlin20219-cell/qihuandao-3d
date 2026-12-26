@@ -14,7 +14,7 @@ export interface Ch6Save {
   clue: boolean; why: number[]; whyOk: boolean; freeze: TestNote; // 裂口的线索；试过哪几个原因；实验一
   frost: number[]; round: 0 | 1 | 2; pipe: Cell3[]; // 擦亮的冰窗；接好了几轮；现在接到一半的水管
   saw: TestNote; pour: number[]; mended: boolean;   // 实验二；倒过哪几条线；水管装好了
-  at: number; known: number[]; flags: number[];     // 风口广场：站在哪格、走过哪些、插了哪些旗（格号 = j*5+i）
+  cround: 0 | 1; at: number; known: number[]; flags: number[]; // 风口广场：第几轮、站在哪格、走过哪些、插了哪些旗（格号 = j*边长+i）
   pages: number[]; order: boolean; valves: number; vfails: number; // 三座塔
   wall: number; bfails: number; rescued: boolean;   // 云桥
   fork: 0 | 1 | 2 | 3; asked: boolean; forgot: number; // 雪橇走到哪：0 木屋 1 岔口一 2 岔口二 3 坡顶
@@ -24,10 +24,10 @@ export interface Ch6Save {
 }
 const note = (): TestNote => ({ guess: null, tried: [], concl: null, done: false });
 export const FRESH6 = (): Ch6Save => ({ v: 1, time: 0, stage: 'arrive', met: false, book: false, cross: [], clue: false, why: [], whyOk: false, freeze: note(), frost: [], round: 0, pipe: [], saw: note(), pour: [], mended: false,
-  at: 2, known: [], flags: [], pages: [], order: false, valves: 0, vfails: 0, wall: 0, bfails: 0, rescued: false, fork: 0, asked: false, forgot: 0, gsaw: [], gwhy: [], braced: false,
+  cround: 0, at: 2, known: [], flags: [], pages: [], order: false, valves: 0, vfails: 0, wall: 0, bfails: 0, rescued: false, fork: 0, asked: false, forgot: 0, gsaw: [], gwhy: [], braced: false,
   ball: false, wiped: false, line: [], upper: false, dug: false, lfails: 0, open: false, closed: false, thanked: false, stone: false });
 
-export type Step = 'walk' | 'book' | 'go' | 'cross' | 'order' | 'spot' | 'why' | 'freeze' | 'frost' | 'mould' | 'build' | 'saw' | 'pour' | 'enter' | 'court' | 'handle' | 'pages' | 'plan' | 'call' | 'valve' | 'hide' | 'cross3' | 'save' | 'leave'
+export type Step = 'walk' | 'book' | 'go' | 'cross' | 'order' | 'spot' | 'why' | 'freeze' | 'frost' | 'mould' | 'build' | 'saw' | 'pour' | 'enter' | 'court' | 'court2' | 'handle' | 'pages' | 'plan' | 'call' | 'valve' | 'hide' | 'cross3' | 'save' | 'leave'
   | 'ask' | 'ride' | 'fork1' | 'fork2' | 'top' | 'slide' | 'near' | 'clues' | 'guess' | 'ball' | 'wipe' | 'line' | 'dig' | 'count' | 'case' | 'thank' | 'stone' | 'view' | 'watch' | 'done';
 
 /** 一段玩法。e/q/f 返回 true 表示「这个键我处理了」 */

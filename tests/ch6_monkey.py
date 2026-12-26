@@ -8,8 +8,8 @@ MONKEY = r"""((seed,N)=>{ let s=seed; const rnd=()=>{ s=(s*1664525+1013904223)>>
   for(let i=0;i<N;i++){ seen.add(P().s.stage+'/'+P().part().step()); const b=[...document.querySelectorAll('#ch6panel button')].filter(x=>!x.disabled&&!/^j/.test(x.dataset.a||'')&&!['ch1','again'].includes(x.dataset.a)); if(b.length){ b[Math.floor(rnd()*b.length)].click(); __T.step(1); continue; }
     const r=rnd(); if(r<0.4){ { const p=__T.loc(), near=spots.map(q=>[q,Math.hypot(q[0]-p[0],q[1]-p[2])]).sort((a,b)=>a[1]-b[1]).slice(0,9), q=near[Math.floor(rnd()*near.length)][0]; __T.walk(q[0],q[1],6); } }
     else if(r<0.5) __T.hold('KeyE',2); else if(r<0.6&&P().part().locked&&P().part().locked()) __T.hold('KeyW',3); else { __T.key(K[Math.floor(rnd()*K.length)]); __T.step(1+Math.floor(rnd()*6)); } }
-  P().closePanel(); let t=0; while((P().busy||P().shout)&&t<40){ __T.step(1); t+=.1; } const a=__T.loc(); window.__qhdTestWish={x:0.7,z:0.7}; __T.step(5); window.__qhdTestWish={x:-0.7,z:-0.7}; __T.step(10); window.__qhdTestWish=null; const c=__T.loc();
-  return {stage:P().s.stage, busy:P().busy, moved:Math.hypot(a[0]-c[0],a[2]-c[2])>0.05||!!P().part().locked?.()||P().pins.has(__qhd.game.active), ys:Object.keys(__qhd.game.actors).map(id=>[id,...__T.loc(id)]), seen:[...seen], why:[!!P().script,[...P().flights.keys()],!!__qhd.game.cinematic,!!P().shout,__qhd.game.active]}; })"""
+  P().closePanel(); let t=0; while((P().busy||P().shout)&&t<40){ __T.step(1); t+=.1; } const a=__T.loc(); window.__qhdTestWish={x:0.7,z:0.7}; __T.step(5); const m=__T.loc(); window.__qhdTestWish={x:-0.7,z:-0.7}; __T.step(10); window.__qhdTestWish=null; const c=__T.loc(), go=(p,q)=>Math.hypot(p[0]-q[0],p[2]-q[2])>0.05;
+  return {stage:P().s.stage, busy:P().busy, moved:go(a,m)||go(m,c)||!!P().part().locked?.()||P().pins.has(__qhd.game.active), ys:Object.keys(__qhd.game.actors).map(id=>[id,...__T.loc(id)]), seen:[...seen], why:[a,m,c,!!P().script,[...P().flights.keys()],!!__qhd.game.cinematic,!!P().shout,__qhd.game.active]}; })"""
 async def main():
     bad = []; N = int(sys.argv[2]) if len(sys.argv) > 2 else 260
     async with async_playwright() as pw:
@@ -18,6 +18,7 @@ async def main():
         await pg.goto(sys.argv[1]); await pg.wait_for_selector("#start:not([disabled])", timeout=600000, state="attached"); await pg.evaluate("localStorage.clear()"); await pg.evaluate("document.getElementById('start').click()"); await asyncio.sleep(2)
         await pg.evaluate("window.__qhdManual=true; window.__qhdNoRender=true"); await pg.evaluate(H); E = lambda s: pg.evaluate(s); await E("__T.step(10)"); await E("__qhdChapter('ch6')"); saves = await E("__qhd.game.ch6Play.jumps()"); allseen = set()
         for i, (name, sv) in enumerate(saves):
+            if len(sys.argv) > 3 and sys.argv[3] not in name: continue
             for seed in (11 + i, 977 + i * 31):
                 await E("__qhdChapter('ch1')"); await E(f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters.ch6={json.dumps(sv)}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await E("__qhdChapter('ch6')"); await E("__T.step(10)"); r = await E(f"{MONKEY}({seed},{N})"); allseen |= set(r["seen"])
                 off = [y for y in r["ys"] if not -0.7 < y[2] < 8]; ok = not errs and not r["busy"] and r["moved"] and not off

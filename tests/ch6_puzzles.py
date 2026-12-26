@@ -9,20 +9,28 @@ pg = re.search(r"PAGES = \[(.*?)\]", rd("ch6_towers.ts"), re.S).group(1); ck("�
 R = [lambda o: o.index(1) != 0, lambda o: o.index(2) > o.index(0), lambda o: o.index(1) != 2]; P = list(itertools.permutations(range(3))); full = [o for o in P if all(f(o) for f in R)]; less = [sum(all(f(o) for j, f in enumerate(R) if j != i) for o in P) for i in range(3)]
 right = json.loads(re.search(r"right: (\[[\d, ]+\]), why: bad", rd("ch6_towers.ts")).group(1)); ck("三座塔：唯一顺序，缺一页就不止一种", full == [tuple(right)] and min(less) >= 2, [full, less])
 # ---- 数字格子 ----
-N = 5; nb = lambda c: [(a, b) for a, b in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)) if 0 <= a < N and 0 <= b < N]
-def walk(V, s, g):
-    known, steps = {s}, 0
+def walk(N, V, s, g):
+    """返回（推几次，其中几次非把两个以上的数字合起来想不可）；要猜就返回 None"""
+    nb = lambda c: [(a, b) for a, b in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)) if 0 <= a < N and 0 <= b < N]
+    num = lambda c: sum(n in V for n in nb(c)); known, steps, both = {s}, 0, 0
     while g not in known:
-        fr = sorted({n for c in known for n in nb(c)} - known); ok = []
-        for bits in itertools.product((0, 1), repeat=len(fr)):
-            d = dict(zip(fr, bits))
-            if all(sum(d.get(n, 0) for n in nb(c)) == sum(n in V for n in nb(c)) for c in known): ok.append(d)
-        safe = {f for f in fr if all(d[f] == 0 for d in ok)}
-        if not safe: return None
-        assert not safe & V; known |= safe; steps += 1
-    return steps
+        vent, easy, more = set(), set(), True
+        while more:
+            more = False
+            for c in known:
+                u = [n for n in nb(c) if n not in known]; a = [n for n in u if n in vent]; q = [n for n in u if n not in vent and n not in easy]
+                if q and len(a) == num(c): easy |= set(q); more = True
+                elif q and len(a) + len(q) == num(c): vent |= set(q); more = True
+        if not easy:
+            fr = sorted({n for c in known for n in nb(c)} - known); ok = [d for d in (dict(zip(fr, bits)) for bits in itertools.product((0, 1), repeat=len(fr))) if all(sum(d.get(n, 0) for n in nb(c)) == num(c) for c in known)]; easy = {f for f in fr if all(d[f] == 0 for d in ok)}; both += 1
+        if not easy: return None
+        assert not easy & V; known |= easy; steps += 1
+    return steps, both
+WANT = {"COURT": (5, 0), "COURT2": (6, 2), "LOCK": (5, 0)}; seen = set()
 for name, rows, s, g in re.findall(r"export const (\w+) = new Grid\(\[(.*?)\], ([\d *+]+), ([\d *+]+)\)", rd("ch6_grid.ts")):
-    rows = re.findall(r"'([x.]+)'", rows); V = {(i, N - 1 - k) for k, r in enumerate(rows) for i, c in enumerate(r) if c == "x"}; s, g = eval(s), eval(g); cell = lambda c: (c % N, c // N); n = walk(V, cell(s), cell(g)); ck(f"{name}：不用猜就走得到", n is not None and cell(s) not in V and cell(g) not in V, f"推 {n} 次")
+    rows = re.findall(r"'([x.]+)'", rows); N = len(rows); V = {(i, N - 1 - k) for k, r in enumerate(rows) for i, c in enumerate(r) if c == "x"}; s, g = eval(s), eval(g); cell = lambda c: (c % N, c // N); n = walk(N, V, cell(s), cell(g)); seen.add(name)
+    ck(f"{name}：{N}×{N}，不用猜就走得到", n is not None and N == WANT[name][0] and n[1] >= WANT[name][1] and cell(s) not in V and cell(g) not in V and all(len(r) == N for r in rows), n and f"推 {n[0]} 次，{n[1]} 次要把两个数字合起来想")
+ck("三张图都核对到了", seen == set(WANT), sorted(seen))
 # ---- 三扇冰窗 ----
 rounds = json.loads(re.search(r"PIPES: Cell3\[\]\[\] = (\[.*?\]);", rd("ch6_windows.ts")).group(1)); F = [lambda c: (c[0], c[1]), lambda c: (c[2], c[1]), lambda c: (c[0], c[2])]; near = lambda c: [tuple(c[i] + (d if i == k else 0) for i in range(3)) for k in range(3) for d in (1, -1) if 0 <= c[k] + d < 3]
 def ways(p, use):

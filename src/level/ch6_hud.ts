@@ -1,7 +1,7 @@
 // 第六章自己的小图、试玩用的跳段清单（样式都用 src/ui2，这里只画图形）。
 import { addPic } from '../ui2/ui2';
 import { FRESH6, type Ch6Save } from './ch6_state';
-import { COURT, LOCK } from './ch6_grid';
+import { COURT, COURT2, LOCK } from './ch6_grid';
 import { PIPES } from './ch6_windows';
 
 let done = false;
@@ -17,11 +17,11 @@ export function addPics() {
 }
 
 /** 从起点走到终点的一条安全路（跳段时当作「走过的格子」） */
-const path = (g: typeof COURT) => { const k = [g.start]; for (let i = 0; i < 25; i++) { const n = g.next(k); if (n === null) break; k.push(n); } return k; };
+const path = (g: typeof COURT) => { const k = [g.start]; for (let i = 0; i < 36; i++) { const n = g.next(k); if (n === null) break; k.push(n); } return k; };
 /** 试玩用：每一段一份存档 */
 export function jumpList(): [string, Ch6Save][] {
   const S = (o: Partial<Ch6Save>): Ch6Save => Object.assign(FRESH6(), o), freeze = { guess: 0, tried: [0, 1, 2], concl: 0, done: true }, saw = { guess: 2, tried: [0, 1, 2], concl: 0, done: true };
-  const a: Partial<Ch6Save> = { met: true, book: true }, b: Partial<Ch6Save> = { ...a, cross: [0, 1] }, c: Partial<Ch6Save> = { ...b, clue: true, whyOk: true, freeze }, d: Partial<Ch6Save> = { ...c, frost: [0, 1, 2], round: 2, pipe: PIPES[1].slice() }, e: Partial<Ch6Save> = { ...d, saw, mended: true }, f: Partial<Ch6Save> = { ...e, known: path(COURT), at: COURT.goal }, g: Partial<Ch6Save> = { ...f, pages: [0, 1, 2], order: true, valves: 3 }, h: Partial<Ch6Save> = { ...g, wall: 3, rescued: true }, i: Partial<Ch6Save> = { ...h, fork: 3, asked: true }, j: Partial<Ch6Save> = { ...i, gsaw: ['hands', 'seep', 'ear'], braced: true }, k: Partial<Ch6Save> = { ...j, ball: true, wiped: true, line: path(LOCK), upper: true, dug: true, open: true };
-  return [['开头：雪山上的红房子', S({})], ['雪地脚印', S({ ...a, stage: 'tracks' })], ['裂开的水管、实验一', S({ ...b, stage: 'crack' })], ['派派的三扇冰窗', S({ ...c, stage: 'windows' })], ['木屑冰、补水管', S({ ...d, stage: 'mend' })], ['风口广场', S({ ...e, stage: 'court' })], ['三座塔', S({ ...f, stage: 'towers' })], ['风暴云桥', S({ ...g, stage: 'bridge' })],
+  const a: Partial<Ch6Save> = { met: true, book: true }, b: Partial<Ch6Save> = { ...a, cross: [0, 1] }, c: Partial<Ch6Save> = { ...b, clue: true, whyOk: true, freeze }, d: Partial<Ch6Save> = { ...c, frost: [0, 1, 2], round: 2, pipe: PIPES[1].slice() }, e: Partial<Ch6Save> = { ...d, saw, mended: true }, f: Partial<Ch6Save> = { ...e, cround: 1, known: path(COURT2), at: COURT2.goal }, g: Partial<Ch6Save> = { ...f, pages: [0, 1, 2], order: true, valves: 3 }, h: Partial<Ch6Save> = { ...g, wall: 3, rescued: true }, i: Partial<Ch6Save> = { ...h, fork: 3, asked: true }, j: Partial<Ch6Save> = { ...i, gsaw: ['hands', 'seep', 'ear'], braced: true }, k: Partial<Ch6Save> = { ...j, ball: true, wiped: true, line: path(LOCK), upper: true, dug: true, open: true };
+  return [['开头：雪山上的红房子', S({})], ['雪地脚印', S({ ...a, stage: 'tracks' })], ['裂开的水管、实验一', S({ ...b, stage: 'crack' })], ['派派的三扇冰窗', S({ ...c, stage: 'windows' })], ['木屑冰、补水管', S({ ...d, stage: 'mend' })], ['风口广场第一轮', S({ ...e, stage: 'court' })], ['风口广场第二轮', S({ ...e, stage: 'court', cround: 1, known: [COURT2.start], at: COURT2.start })], ['三座塔', S({ ...f, stage: 'towers' })], ['风暴云桥', S({ ...g, stage: 'bridge' })],
     ['佑佑驾雪橇', S({ ...h, stage: 'sled' })], ['石巨人', S({ ...i, stage: 'giant' })], ['双锁石门', S({ ...j, stage: 'locks' })], ['水来了、结案', S({ ...k, stage: 'water' })]];
 }

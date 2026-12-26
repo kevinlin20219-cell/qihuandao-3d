@@ -51,7 +51,7 @@ export const WINS: XZ[] = [[10, 24.6], [12.6, 22], [7.6, 21.8]], MOULD: XZ = [3.
 export const SHED: XZ = [-10.5, 20.4], TABLE2: XZ = [-7.4, 24.6], VAT: XZ = [-10.2, 22.4];
 // 风口广场：5×5，每格 2.2 米；第 0 行在南边
 export const CELL = 2.2, cellAt = (i: number, j: number): XZ => [-5.5 + CELL * (i + 0.5), 11 - CELL * (j + 0.5)], cellOf = (x: number, z: number): [number, number] => [Math.floor((x + 5.5) / CELL), Math.floor((11 - z) / CELL)];
-export const HANDLE: XZ = [3.9, 0.7], COURT_BACK: XZ = [0, 12.4];
+export const HANDLE: XZ = [3.9, 0.7], HANDLE2: XZ = [-4.5, 10], COURT_BACK: XZ = [0, 12.4];
 // 三座塔：鹿、熊、狐狸
 export const TOWERS: { id: 'deer' | 'bear' | 'fox'; at: XZ; st: XZ; page: XZ; who: CharId }[] = [
   { id: 'deer', at: [-15, -9], st: [-15, -6.9], page: [-12.9, -7.2], who: 'paipai' }, { id: 'bear', at: [4.5, -14.8], st: [4.5, -12.7], page: [2.3, -13], who: 'tangtuan' }, { id: 'fox', at: [15, -9], st: [15, -6.7], page: [12.6, -7.4], who: 'jiashuo' },
