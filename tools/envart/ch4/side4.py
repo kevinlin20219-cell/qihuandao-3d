@@ -153,7 +153,7 @@ def svine4():
   b=B(); r=rg(58); u,v=sw(14); X=-9.2
   for s in(-1,1): log(b,(X+s*.55,2.9,-12.12),(X+s*.55,4.30,-12.12),.080,.070,8); blob(b,(X+s*.55,4.36,-12.12),(.095,.075,.095),BRASS,1,10,7)
   log(b,(X-.62,4.12,-12.12),(X+.62,4.12,-12.12),.056,.052,7)
-  P=smooth([[X,4.18,-12.10],[X+.02,3.90,-11.80],[X+.15,2.85,-11.0],[X+.35,1.70,-10.1],[X+.55,.82,-9.3],[X+.70,.28,-8.75],[X+.78,.05,-8.35]],7); tube(b,P,np.linspace(.100,.080,len(P)),9,(u,v,u,v))
+  P=smooth([[X,4.18,-12.10],[X+.02,3.90,-11.80],[X+.15,2.85,-11.0],[X+.35,1.70,-10.1],[X+.55,.82,-9.3],[X+.70,.28,-8.75],[X+.78,.05,-8.35]],7); tube(b,P,np.linspace(.100,.080,len(P)),9,(*sw(MOSS),*sw(MOSS)))
   for off in(0,np.pi): Q=[p+V(np.cos(i*.62+off)*.105,np.sin(i*.62+off)*.095,0) for i,p in enumerate(P)]; pipe(b,Q,.032,MOSS,5)
   for i in range(3,len(P)-2,2): a=r.random()*6.28; [strip(b,P[i],dirv(a+q*2.6),r.uniform(.28,.42),.16,BAN,up=.5,droop=1.2,seg=3,ao=(.7,1.),wind=.2,rnd=r.random()) for q in range(2)]
   for i in range(5,len(P)-3,8): hibi(b,P[i]+V(.10,.10,.04),nz(V(.5,.8,.4)),.22,(i//8)%3,r.random())

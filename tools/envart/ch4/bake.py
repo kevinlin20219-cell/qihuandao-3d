@@ -30,7 +30,7 @@ for x in(-3.6,3.6): own('lamp',x,46.6,0,3.14 if x<0 else 0)
 for x0,x1 in((-9.8,-5.9),(5.9,9.8)):
   for k in range(16): x=R.uniform(x0,x1); own(['hibR','flW','hibO','flP','hibP','flB','monst'][k%7],x,36.45+R.uniform(0,.55),0,R.random()*6,R.uniform(.5,.95))
   own('ivyw_b',(x0+x1)/2,36.2,0,0,1.1)
-for t,x,z,s in [('oak',-15.5,41,1.25),('oak',16.2,45.5,1.3),('oak',-16.4,55.6,1.05),('oak',23.5,57.0,1.05),('cherry',-17.8,47.6,1.0),('cherry',15.4,38.6,.85),('cherry',15.6,49.0,.72),('oak',-10.6,63.6,.9),('oak',27.0,68.0,.95),('oak',39.5,21.0,1.1),('oak',36.5,-1.5,1.2),('cherry',34.4,7.2,.8)]: add(t,x,z,s,dy=-.12)
+for t,x,z,s in [('oak',-24.0,38.0,1.25),('oak',16.2,45.5,1.3),('oak',-16.4,55.6,1.05),('oak',23.5,57.0,1.05),('cherry',-17.8,47.6,1.0),('cherry',15.4,38.6,.85),('cherry',15.6,49.0,.72),('oak',-10.6,63.6,.9),('oak',27.0,68.0,.95),('oak',39.5,21.0,1.1),('oak',36.5,-1.5,1.2),('cherry',34.4,7.2,.8)]: add(t,x,z,s,dy=-.12)
 # ---- 温室里：西边蕨庭、南北东三块苗圃 ----
 J=(rD<28.2)&(~inw)&(dw>.55)&(~up); low=J&(du<3.4); tall=J&(du>3.2)&(dw>1.7); inst=[('palm',2.6),('banan',2.2),('tfern',1.7),('oak',4)]
 add('oak',-23.6,-7.2,1.5,.7,dy=-.1);                                     # 顶破穹顶的大树：树冠从西边的破洞冒出去
@@ -73,7 +73,7 @@ for x in np.arange(-12.6,7.6,1.9): own('hang_b',x+R.normal(0,.3),-11.93,2.92,0,R
 for z in np.arange(19,30,2.1): own('hang_b',-10.93,z,2.9,1.57,R.uniform(.4,.7)) if not 26<z<30 else None
 for x in np.arange(15,24,1.5):
   for u in(-1,1): own('hang_b',x+R.normal(0,.3),2+u*R.uniform(1.6,5.4),3.9,R.random()*6,R.uniform(.28,.46))
-for x,z in((-2.9,28.6),(2.9,31.0),(-2.9,33.4)): own('basket',x,z,6.9,R.random()*6,1.25)
+for x,z in((2.9,31.0),(-2.9,33.4)): own('basket',x,z,6.9,R.random()*6,1.25)
 LS={}
 for x,z,y,s in((-2.3,29.6,8.0,1.4),(2.3,32.6,8.0,1.4),(17.43,-.6,3.88,1.05),(21,2,4.62,1.05),(15.0,-18.0,8.2,1.5)): own('lant4',x,z,y,.4,s); LS[(round(x,1),round(z,1))]=s
 for x,z,y in((9.5,6.,8.4),): own('basket',x,z,y,R.random()*6,1.4)
@@ -155,14 +155,14 @@ o2=lawn*(rD>36)*(dw>6)*(dp>5.5)*(1-ss(9,4,np.abs(XX-(3+(ZZ-52)*.28)))*(ZZ>52)*(Z
 o2=o2*(np.hypot(XX-10,ZZ-70)>25)                                          # 从南边高处看过来的那块坡地空出来，不让树冠糊住镜头
 an=[('oak',6),('cherry',5),('birch',3),('pine',3.4),('willow',6)]; c_=np.hypot(XX,ZZ-10)
 scatter('oak',26,o2*(c_<62),.9,1.4,7.5,against=an,dy=-.12);  scatter('cherry',9,o2*(c_<56),.8,1.05,8,against=an,dy=-.12); scatter('pine',26,o2*(c_>48)*(c_<78),.9,1.3,4,against=an,dy=-.15)
-scatter('oakF',230,o2*(c_>58)*(c_<106),.95,1.6,5.2,dy=-.2); scatter('pineF',300,o2*(c_>62)*(c_<108),.9,1.7,3.9,against=[('oakF',4)],dy=-.2)
+scatter('oakF',230,o2*(c_>58)*(c_<106),.95,1.6,5.2,dy=-.2); P['oakF']=[[*q[:4],q[4]*(.66 if np.hypot(q[0]-12.4,q[2]+17.6)<27 else 1.),*q[5:]] for q in P['oakF']]; scatter('pineF',300,o2*(c_>62)*(c_<108),.9,1.7,3.9,against=[('oakF',4)],dy=-.2)
 for k in range(5): scatter(f'rock{k}',12,lawn*(dw>1.5)*(c_<60)*(dp>2.4),.4,1.2,3,dy=-.18)
 for x,z,t,s_ in((-20.4,5.2,'monst',1.2),(-21.4,6.0,'tfern_b',1.1),(-20.0,4.2,'fern',1.3),(-21.2,4.6,'monst_b',1.1),(-19.7,6.3,'fern',1.2)): add(t,x,z,s_)            # 栈桥西边露出来的空地补上
 for k in range(9): add(['bushA','bushB','fern'][k%3],10.2+k*.95+R.normal(0,.2),-22.6-.35*(k%3)-k*.12,R.uniform(1.0,1.5))   # 出口左边玻璃后面的坡
 for k in range(5): add(['bushA','monst','fern'][k%3],15.5+k*1.1,-13.4+R.normal(0,.3),R.uniform(.9,1.3))
 E.ground_rocks()
 for x,z,t,s_ in((8.5,-22.3,'fern',1.2),(9.2,-22.2,'fern',1.4),(9.9,-22.1,'bushA',.8),(10.6,-21.35,'fern',1.2),(8.9,-22.6,'bushB',1.0),(11.4,-22.9,'bushA',1.3),(12.4,-23.0,'bushA',1.2)): add(t,x,z,s_)            # 出口栈桥左边露出来的一溜空地
-for a_ in(-68,-64.5,-61,-57.5,-33,-29.5,-26): own('ivyw_b' if int(a_)%2 else 'ivyw',-5.2+np.cos(np.radians(a_))*28.55,3+np.sin(np.radians(a_))*28.55,0.,FACE(-np.cos(np.radians(a_)),-np.sin(np.radians(a_))),1.20+.15*(int(a_)%3),.5)   # 出口两边：玻璃外面贴着土坡，里面爬一片藤挡住
+for a_ in(-68,-64.5,-61,-33,-29.5,-26): own('ivyw_b' if int(a_)%2 else 'ivyw',-5.2+np.cos(np.radians(a_))*28.55,3+np.sin(np.radians(a_))*28.55,0.,FACE(-np.cos(np.radians(a_)),-np.sin(np.radians(a_))),1.20+.15*(int(a_)%3),.5)   # 出口两边：玻璃外面贴着土坡，里面爬一片藤挡住
 for t in('pine','pineF'):                                                 # 机器人身后那片天空前面的几棵松树拿掉，免得黑乎乎地戳在头顶
   if t in P: P[t]=[q for q in P[t] if not(q[2]<-24 and -14<q[0]<16+.35*(-24-q[2]) and np.hypot(q[0]+1.7,q[2]+10.3)<78)]
 lw2=low_*((XX>-9.6)&(XX<-1.2)&(ZZ>-4.6)&(ZZ<1.6))*ss(.60,.35,wp); scatter('grass',150,lw2,.45,.85,.26,kscale=.6)      # 喷嚏花前面那块草皮补几丛
@@ -209,11 +209,13 @@ for z_ in(-3.7,-5.4,-2.2): own('ivyw_b',-11.28,z_,0,FACE(-1,0),.95)   # 栈桥�
 drop('boug',lambda x,y,z:y>1.9)                                       # 二层那几团悬在半空的粉花
 for q in list(P.get('boug',[]))+list(P.get('boug_b',[])):                 # 三角梅的根脚围一圈矮灌木，不露一根细棍
   if -11.3<q[0]<14.3 and -9.3<q[2]<24.3: own('bushB',q[0]+np.sin(q[3])*.25,q[2]+np.cos(q[3])*.25,q[1]-.42 if q[1]>.4 else q[1],q[0]*2.1,.62)
+P['bushA']=[[*q[:4],q[4]*(.72 if 14<q[0]<18 and q[2]<-21 else 1.),*q[5:]] for q in P['bushA']]
 drop('grassT',lambda x,y,z:2.9<y<3.1)                                     # 木板面上不长草
 for _t in('hibR','hibO','hibP','bushA','bushB','monst','monst_b','tfern','tfern_b','banan_b','crot','crot_b','fern'): drop(_t,lambda x,y,z:np.hypot(x+5.2,z-3)<29.0 and not(-11.2<x<14.2 and -9.2<z<24.2) and not(-5.6<x<5.6 and z>24) and _cl(x+1.5,z+2.)<.02 and y<2.)   # 围墙后面：一丛一丛，丛和丛之间留出安静的空地
 for _t in('ivyw','ivyw_b'): drop(_t,lambda x,y,z:-11.4<x<14.4 and -9.4<z<24.4 and _cl(x+2,z)<.12)
 gr_=np.clip(low_*ss(.50,.24,wp),0,1)*(din>.25); scatter('grass',5200,gr_,.36,.60,.13,kscale=.5)      # 草皮上铺一层矮草：鞋底踩进草里，脚边有草叶挡着
 drop('hang',lambda x,y,z:14<x<24.4 and -4.2<z<8.3 and 3.<y<4.4)           # 种子库里挂在半空、看不出吊在哪的几小束
+own('bushB',-11.50,-3.25,0,1.2,.74,.5); own('bushA',-11.62,-4.10,0,2.6,.62,.5)   # 从栈桥上看，挡住叶缝里露出的那块砖脚
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
 n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)

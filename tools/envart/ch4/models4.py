@@ -136,7 +136,7 @@ def boug(seed,W=1.5,H=2.4,n=22):
     for i,p in enumerate(P[3:]):
       t=i/(len(P)-4); m=3 if t>.3 else 1
       for c in range(m):
-        pk=(i*7+c*3+k)%5<3 and t>.18; s_=r.choice([.18,.26,.36,.48])*r.uniform(.85,1.15) if pk else r.uniform(.26,.52); n_=nz(V(r.normal(0,.4),.30+r.normal(0,.3),1)); card(b,p+V(r.normal(0,.10),r.normal(0,.09),r.uniform(.02,.12)),n_,[r.normal(0,.9),1,0],s_,s_,CELL(2,3) if pk else BU[0],nz(V(p[0]*.3,.6,1)),[.74+.26*(p[1]/H),.14,r.random(),.7 if pk else 1],.06)
+        pk=(i*7+c*3+k)%5<3 and t>.18 and p[1]<.84*H; s_=r.choice([.18,.26,.36,.48])*r.uniform(.85,1.15) if pk else r.uniform(.26,.52); n_=nz(V(r.normal(0,.4),.30+r.normal(0,.3),1)); card(b,p+V(r.normal(0,.10),r.normal(0,.09),r.uniform(.02,.12)),n_,[r.normal(0,.9),1,0],s_,s_,CELL(2,3) if pk else BU[0],nz(V(p[0]*.3,.6,1)),[.74+.26*(p[1]/H),.14,r.random(),.7 if pk else 1],.06)
   return b
 def cactus(b,o,h,r0,ribs=10,s=60,fl=True,seed=0):
   """一根有棱的仙人柱：棱用正反面深浅做出来"""
@@ -459,7 +459,7 @@ def gateV(L=3.,H=2.7,seed=0):
   """拦路的藤墙：面朝 +z，宽 L；几根粗藤 + 密密的叶子 + 花"""
   b=B(); r=rg(seed+70)
   for k in range(7): x=-L/2+L*(k+.5)/7; P=smooth([[x,-.05,r.normal(0,.05)],[x+r.uniform(-.4,.4),H*.35,r.normal(0,.08)],[x+r.uniform(-.5,.5),H*.7,r.normal(0,.08)],[x+r.uniform(-.4,.4),H,0]],5); tube(b,P,np.linspace(.06,.03,len(P)),6,BARK,ao=np.full(len(P),.6))
-  for k in range(int(34*L/3)): s_=1 if k%2 else -1; x=r.uniform(-.5,.5)*L; y=r.uniform(.1,H); card(b,(x,y,s_*r.uniform(.05,.18)),nz(V(r.normal(0,.3),.35,s_)),[r.normal(0,.3),1,0],r.uniform(.6,.95),r.uniform(.6,.95),(FB if k%5==0 else BU)[0],nz(V(x*.1,.6,s_)),[.65+.35*y/H,.15,r.random(),1],.08)
+  for k in range(int(34*L/3)): s_=1 if k%2 else -1; x=r.uniform(-.40,.40)*L; y=r.uniform(.42,H-.1); card(b,(x,y,s_*r.uniform(.03,.09)),nz(V(r.normal(0,.3),.35,s_)),[r.normal(0,.3),1,0],r.uniform(.6,.95),r.uniform(.6,.95),(FB if k%5==0 else BU)[0],nz(V(x*.1,.6,s_)),[.65+.35*y/H,.15,r.random(),1],.08)
   return b
 def gateS(): return gateV(3.,2.6,1)
 def gateX(): return gateV(6.,2.4,2)
