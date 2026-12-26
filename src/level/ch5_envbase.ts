@@ -150,7 +150,7 @@ uniform vec4 uLamp[7]; vec3 gN; float gAO, gCS; uniform sampler2D tPetal, tPet; 
   float gSl = 1. - mix(gN.y, gG.y, .15); vec2 ax = pow(abs(gN.xz) + 1e-3, vec2(5.)); float sX = ax.x / (ax.x + ax.y);
   vec2 sA = vec2(vP.z, vP.y * 1.25), sB2 = vec2(vP.x, vP.y * 1.25), sAx = vec2(gx3.z, gx3.y * 1.25), sAy = vec2(gy3.z, gy3.y * 1.25), sBx = vec2(gx3.x, gx3.y * 1.25), sBy = vec2(gy3.x, gy3.y * 1.25);
   #define SIDE(T, S) mix(textureGrad(T, sB2 / S, sBx / S, sBy / S), textureGrad(T, sA / S, sAx / S, sAy / S), sX)
-  { float k3 = smoothstep(.24, .42, gSl); if (k3 > 0.) { pe = mix(pe, SIDE(tD1, 2.3).r, k3); so = mix(so, SIDE(tD0, 3.1).g, k3); } } // 砾石坡：陡一点就改用侧向投影，不再被俯视投影拉长
+  { float k3 = smoothstep(.10, .26, gSl); if (k3 > 0.) { pe = mix(pe, SIDE(tD1, 2.3).r, k3); so = mix(so, SIDE(tD0, 3.1).g, k3); } } // 砾石坡：陡一点就改用侧向投影，不再被俯视投影拉长
   // 岩石：陡处改用侧向投影，贴图不拉长
   float st = smoothstep(.42, .70, 1. - mix(gG.y, gN.y, .85)), st2 = max(st, smoothstep(.12, .30, gSl)); float rk = texture2D(tD0, rp / 5.2).b, rk2 = texture2D(tD0, rp / 13.).b, mossS = 0.;
   if (st2 > 0.) { d0.r = mix(d0.r, SIDE(tD0, 3.1).r, st2); rk = mix(rk, SIDE(tD0, 6.5).b, st2); rk2 = mix(rk2, SIDE(tD0, 15.).b, st2); mossS = SIDE(tD1, 11.).g; }
@@ -266,7 +266,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
   bool isFl = vC.a > .9 && vMapUv.x < .25 && vMapUv.y > .75; // 花头：不透光、压一点，白花不再糊成光团
   { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= 1. + mip * .28; float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5 && abs(vC.a - .949) > .012) diffuseColor.a *= smoothstep(9., 4., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
     if (vC.a > .5) { if (vC.a > .9) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .5, .17))) * vec3(1.05, 1.02, .90), diffuseColor.rgb, .72); diffuseColor.rgb *= vC.a > .9 ? mix(vec3(.70, .90, .76), vec3(1.02, 1.0, .74), vH) * (.90 + .20 * vC.b) : vec3(1.04, .94, 1.0) * (.94 + .12 * vC.b);
-      float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.70, .68, .64) : mix(vec3(.86, 1.02, .92), vec3(1.72, 1.40, .92), smoothstep(-.35, .85, cy)) : mix(vec3(.80, .62, .82), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); } } 
+      float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.70, .68, .64) : mix(vec3(.86, 1.02, .92), vec3(1.44, 1.27, .92), smoothstep(-.35, .85, cy)) : mix(vec3(.80, .62, .82), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); } } 
   if (vC.a > .9) { float lu = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, lu * vec3(.96, 1.06, .92), .26 * smoothstep(16., 55., length(vViewPosition))); } // 一团一团的：顶上黄绿发亮、底下深绿`)
         .replace('#include <normal_fragment_begin>', flatN)
         .replace('#include <lights_fragment_end>', ambient('(vC.a > .9 ? .36 + vC.r * vC.r * .86 : vC.a > .5 ? .42 + vC.r * .62 : vC.r * vC.r * 1.15)') + `
@@ -279,8 +279,8 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
       Object.assign(s.uniforms, this.U, T); patchV(s, 46); softEdge(s);
       // 颜色在顶点算好（按草的位置取一次地面色），片元不再采样
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vGC; varying float vGA; uniform sampler2D tTint, tNao; ${this.GRASS}`).replace('#include <project_vertex>', `#include <project_vertex>
-  { vec2 lp = instanceMatrix[3].xz, uv = ${this.UV}; vec3 tin = textureLod(tTint, uv, 0.).rgb * 2.; float mac = textureLod(tD1, lp / 47., 2.).g, mac2 = textureLod(tD1, (mat2(.8, .6, -.6, .8) * lp) / 17., 2.).g; vGA = textureLod(tNao, uv, 0.).b;
-    float t = vC.a; vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.60, mix(.98 + vG * .26, .80, smoothstep(5., 20., distance(instanceMatrix[3].xz, uCamL.xz))), smoothstep(.05, 1., t)) * (.92 + .16 * vH) * mix(vec3(.46, .56, .42), vec3(1.), smoothstep(.22, .86, vGA)); }`);
+  { vec2 lp = instanceMatrix[3].xz, uv = ${this.UV}; vec3 tin = textureLod(tTint, uv, 0.).rgb * 2.; float mac = textureLod(tD1, lp / 47., 2.).g, mac2 = textureLod(tD1, (mat2(.8, .6, -.6, .8) * lp) / 17., 2.).g; float t = vC.a; vGA = textureLod(tNao, uv, 0.).b; vGA = mix(vGA, max(vGA, .74), smoothstep(.15, .7, t)); // 草尖伸到亮处，不跟着草根一起发黑
+    vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.60, mix(.98 + vG * .26, .80, smoothstep(5., 20., distance(instanceMatrix[3].xz, uCamL.xz))), smoothstep(.05, 1., t)) * (.92 + .16 * vH) * mix(vec3(.46, .56, .42), vec3(1.), smoothstep(.22, .86, vGA)); }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC;\n#define vC clamp(vC, 0., 1.)\n varying vec3 vGC; varying float vGA, vCS; ${GL_AMB} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', 'diffuseColor.rgb = clamp(vGC, 0., .9); // 侧对镜头的草叶只有一丝宽，颜色会被外推到几百倍，泛光后变成一个大光球')
         .replace('#include <normal_fragment_begin>', flatN)

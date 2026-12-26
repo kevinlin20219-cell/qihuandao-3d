@@ -3,7 +3,7 @@
 import numpy as np, os, sys, json
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); from lib_bake import *
 OUT=os.environ.get('OUT','/home/claude/e5'); SK=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'trees5.json')))   # 樱花树的位置 [x,z,大小,片区,类型]
-KEEP=[(3.6,39.5,2.7),(0,-1,1.4),(3.5,13.1,1.5),(0,10,1.6),(-11,-5,1.5),(-1,-12.5,1.5),(8.2,-35,.8),(-10,-44,.9),(-4.9,-47.9,2.2),(0,-77,4.2),(0,-70.4,1.),(3.6,-70.2,1.4),(-7,-71.5,.8),(7.4,-71.6,.8),(11.8,-74,1.1),(-11.5,-65,1.),(11,-64.7,2.5),*[(x,z,1.5) for x,z in((-8,30),(9,24),(-4,16.5),(4.6,-21.5),(12.4,-32.2),(-5.2,-44.2),(-4,-63.2),(-17.2,.6))],*[(t[0],t[1],.5*t[2]) for t in SK]]
+KEEP=[(3.6,39.5,2.7),(0,-1,3.7),(3.5,13.1,1.5),(0,10,1.6),(-11,-5,1.5),(-1,-12.5,1.5),(8.2,-35,.8),(-10,-44,.9),(-4.9,-47.9,2.2),(0,-77,4.2),(0,-70.4,1.),(3.6,-70.2,1.4),(-7,-71.5,.8),(7.4,-71.6,.8),(11.8,-74,1.1),(-11.5,-65,1.),(11,-64.7,2.5),*[(x,z,1.5) for x,z in((-8,30),(9,24),(-4,16.5),(4.6,-21.5),(12.4,-32.2),(-5.2,-44.2),(-4,-63.2),(-17.2,.6))],*[(t[0],t[1],.5*t[2]) for t in SK]]
 E=Bake(OUT,KEEP,55,ban=lambda x,z:(abs((x-9.5)*.371+(z+82.4)*.929)<1.75 and 8.2<x<24.5) or abs(x-3)<2.4 and -30<z<-22 or abs(x+2)<2.4 and -64<z<-56); T,H,N,C,S,X0,Z0,P,R=E.T,E.H,E.N,E.C,E.S,E.X0,E.Z0,E.P,E.R; at,add,scatter,XX,ZZ=E.at,E.add,E.scatter,E.XX,E.ZZ
 dw,din,wp,ws,wr,slope,inw,sd,on,pdm=[T[k] for k in('dw','din','wp','ws','wr','slope','inw','sd','on','pdm')]; dry=(sd>.35).astype(np.float32); tw=np.full((N,N),99,np.float32)
 for t in SK: tw=np.minimum(tw,np.hypot(XX-t[0],ZZ-t[1])/t[2])
@@ -34,6 +34,7 @@ for cx,cz,r in((10,-34,3.5),(-8,-46,4.5)):
     add(f'rock{int(R.integers(5))}',x,z,R.uniform(.34,.66),dy=-.16)
 # ---- 竹林：雾林两侧和北边、两棵管树背后、茶亭后面 ----
 bam=ss(.8,2.2,dw)*dry*(((ZZ>9)&(ZZ<36)&(np.abs(XX)>16)&(np.abs(XX)<31))|((np.abs(XX)>21)&(np.abs(XX)<34)&(np.abs(ZZ)<12)&(np.abs(ZZ)>5.5))|((XX>6.5)&(XX<17)&(ZZ>35.5)&(ZZ<46))|((np.abs(XX)>4)&(np.abs(XX)<15)&(ZZ>8.8)&(ZZ<11.4)&False))*(slope<.9)
+bam=bam*np.where((XX>18)&(XX<27)&(ZZ<7.5),0.,1.)   # 总览的镜头底下和月光树右边不堵成一堵墙
 scatter('bamboo',46,bam*1.,.85,1.18,1.9); scatter('bamboo_b',34,bam*1.,.8,1.1,1.7,against=[('bamboo',1.3)]); far_b=ss(5,9,dw)*dry*(np.abs(XX)>27)*(np.abs(XX)<52)*(ZZ>2)*(ZZ<42)*(slope<1.0); scatter('bambF',90,far_b*1.,.95,1.3,2.4,against=[('bamboo',2.),('bamboo_b',2.)])
 # ---- 树林：近处阔叶，远处阔叶混松；正北压低，露出巨树和远山 ----
 opn=1-ss(22,9,np.abs(XX-2))*ss(-88,-98,ZZ); wood=ss(6,11,dw)*dry*opn*(slope<1.1)*ss(4.5,8.5,sd);   # 离水近的地方不种大树：不会直接站在水线上，也不挡住对岸的樱花
@@ -46,7 +47,7 @@ for i5,(x,z,s_,zo,t) in enumerate(SK):
   if i5 not in(13,14,15): t=SET.get(i5,'debfagdceh'[i5%10])
   yw=R.random()*6.283; K=t.upper(); s_*={'g':.92,'e':1.04,'h':1.02,'f':.96}.get(t,1.); PD={(-20,1):0.,(19,1):np.pi,(-5,-17.5):.37}.get((x,z)); L5=json.load(open(OUT+'/limb.json')).get(t)
   if PD is not None: yw=L5[0]+(int(L5[1]/2)+.5)*6.2832/L5[1]-PD                          # 挂竹管的树转一转：竹管正好在两根大枝中间，不夹在树杈里
-  if i5==2: yw=3.898                                                                       # 路口那棵：大枝不横在镜头前
+  if i5==2: yw=L5[0]+(int(L5[1]/2)+.5)*6.2832/L5[1]+3.08      # 路口那棵：大枝不横在镜头前
   add('sk'+K,x,z,s_,yaw=yw,dy=-.05); add('skt'+K,x,z,s_,yaw=yw,dy=-.05)
 for t in('bigT','bigC'): add(t,0,-77,1.,yaw=0.)
 # ---- 树下：蕨、灌木、石头 ----
@@ -63,7 +64,7 @@ for x,z in MISTT+[(-20,1),(19,1),(-5,-17.5)]:             # 树根旁边：青�
 walkg=inw*(1-wp)*(1-ss(.2,.5,ws))*dry; near=ss(17,2,dw)*dry; edge=ss(1.7,.15,din)*inw; tuft=E.patches(150,1.25,(walkg>.6))**1.5
 glen=((ZZ<34)&(ZZ>12)&(np.abs(XX)<18)).astype(np.float32); base=walkg*(.20+.55*edge)+tuft*walkg*.85
 scatter('grass',11500,(base*(1-.45*glen)+near*(~inw)*.8)*(1-wp)**2,.55,1.05,.19,kscale=.6); scatter('grassT',820,(walkg*edge*.8+near*(~inw)*.55)*(1-wp),.5,1.0,.55,kscale=.7,against=ag2)
-scatter('grass',2600,ss(.34,.04,np.abs(pdm-.13))*inw*dry*(1-ss(.2,.5,ws)),.38,.75,.13,kscale=.6); scatter('grassT',620,ss(.42,.05,np.abs(pdm-.20))*inw*dry*(1-wp)**.5,.24,.50,.30,kscale=.8); scatter('grassT',240,ss(.55,.0,np.abs(sd-.45))*(dw<3),.45,.95,.42,kscale=.8)                     # 小路边上一撮撮草
+scatter('grass',2300,E.patches(120,.8,inw)*ss(.46,.04,np.abs(pdm-.20))*inw*dry*(1-ss(.2,.5,ws)),.38,.75,.13,kscale=.6); scatter('grassT',620,ss(.42,.05,np.abs(pdm-.20))*inw*dry*(1-wp)**.5,.24,.50,.30,kscale=.8); scatter('grassT',240,ss(.55,.0,np.abs(sd-.45))*(dw<3),.45,.95,.42,kscale=.8)                     # 小路边上一撮撮草
 fm=(near>.35)&(slope<.7)
 for t_,m_ in(('flW',260),('flY',90),('flB',190),('flP',120)): scatter(t_,m_,E.patches(16,1.7,fm|(walkg>.6))*np.maximum(near*(~inw),walkg*edge)*dry,.75,1.25,.26,kscale=.8)
 lawn=(walkg>.7)*(dw<.01)*ss(.62,.80,E.patches(9,2.2,(walkg>.7)))
