@@ -192,8 +192,8 @@ def snowpine(r, h):
     a, b = pine(r, h, 6, 0, (.86, 1.0, 1.02), .30); c, d = pine(r, h * .985, 5, 0, (.72, .88, .92), .27); d.move(q=quat([0, 1, 0], .5)); b.p[:, 1] = b.p[:, 1] * .93 + h * .06; d.p[:, 1] = d.p[:, 1] * .90 + h * .05; sn = []
     for l in range(9):
         u = l / 8; y = h * (.20 + .77 * u ** .94) * .93 + h * .075; R = PR(h, .30, u) * .98; dr = PDR(u)
-        for i in range(int(16 - 9 * u)):
-            t = (i + l * .5 + r.random() * .5) / int(16 - 9 * u) * 6.283; k = .40 + .46 * r.random(); o = np.array([np.sin(t), 0, np.cos(t)]); s = R * (.13 + .09 * r.random()); m = lathe([(1., -.28), (.96, .05), (.62, .34), (.001, .46)], 'snow', 8, col=(1.34, 1.22, 1.06)); m.p = m.p * f32([s * .85, s * .40, s * 1.7]); m.n = unit(m.n / f32([.85, .40, 1.7])); sn.append(m.move(q=quat([1, 0, 0], -dr * .8)).move(q=quat([0, 1, 0], t)).move(np.array([0, y + R * k * dr + .02 * h, 0]) + o * R * k))
+        for i in range(int(21 - 11 * u)):
+            t = (i + l * .5 + r.random() * .5) / int(21 - 11 * u) * 6.283; k = .34 + .56 * r.random(); o = np.array([np.sin(t), 0, np.cos(t)]); s = R * (.095 + .075 * r.random()) * (.72 + .28 * u); m = lathe([(.86, -.42), (1., -.12), (.88, .20), (.52, .42), (.001, .50)], 'snow', 10, col=(1.34, 1.22, 1.06)); m.p = m.p * f32([s * .92, s * .55, s * 1.45]); m.n = unit(m.n / f32([.92, .55, 1.45])); sn.append(m.move(q=quat([1, 0, 0], -dr * .8)).move(q=quat([0, 1, 0], t)).move(np.array([0, y + R * k * dr + .02 * h, 0]) + o * R * k))
     sn.append(lathe([(.09, -.12), (.07, .0), (.001, .10)], 'snow', 8, col=(1.02, 1.04, 1.08)).move(k=h * .32).move((0, h * .985, 0))); return a, join([b, d]), join(sn)
 def snowcap(r, w, d, y, h=.12, c=(0, 0), step=.09):
     """盖在东西顶上的一层雪：边上圆、往下垂一点"""

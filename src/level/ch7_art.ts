@@ -38,22 +38,24 @@ export class Ch7Art {
     this.loaded = true; this.cover(false);
   }
   private own<T extends { dispose(): void }>(x: T) { this.res.push(x); return x; }
+  /** 传到显卡以后，内存里这份就不留了 */
+  private free(t: THREE.Texture) { t.onUpdate = () => { (t.image as { data: any }).data = null; }; }
   private textures(col: ImageBitmap, hgt: ImageBitmap, leaf: ImageBitmap) {
     const px = (b: ImageBitmap, k: number, h: number) => { const c = document.createElement('canvas'); c.width = c.height = h; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, (k % 4) * (h + 32) + 16, (k >> 2) * (h + 32) + 16, h, h, 0, 0, h, h); return x.getImageData(0, 0, h, h).data; }, w = col.width / 4 - 32, n = 16, d = new Uint8Array(w * w * n * 4);
     for (let k = 0; k < n; k++) { const a = px(col, k, w), b = px(hgt, k, w), o = k * w * w * 4; for (let i = 0; i < a.length; i += 4) { d[o + i] = a[i]; d[o + i + 1] = a[i + 1]; d[o + i + 2] = a[i + 2]; d[o + i + 3] = b[i]; } } col.close(); hgt.close();
-    const an = Math.min(8, (window as any).__qhd?.renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), t = this.own(new THREE.DataArrayTexture(d, w, w, n)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; this.U.tT.value = t; t.onUpdate = () => { (t.image as { data: any }).data = null; };
+    const an = Math.min(8, (window as any).__qhd?.renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), t = this.own(new THREE.DataArrayTexture(d, w, w, n)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = an; t.needsUpdate = true; this.U.tT.value = t; this.free(t);
     const f = this.own(new THREE.Texture(leaf as unknown as HTMLImageElement)); f.flipY = false; f.premultiplyAlpha = false; f.magFilter = THREE.LinearFilter; f.minFilter = THREE.LinearMipmapLinearFilter; f.generateMipmaps = true; f.anisotropy = Math.min(4, an); f.needsUpdate = true; this.U.tF.value = f;
   }
   /** 云海贴图：三张灰度图横着排（高低、受光、透气） */
   private seaTex(b: ImageBitmap) {
     const n = b.height, c = document.createElement('canvas'); c.width = b.width; c.height = n; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0); b.close(); const a = x.getImageData(0, 0, c.width, n).data, d = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) { const o = (y * n + i) * 4; for (let k = 0; k < 3; k++) d[o + k] = a[(y * c.width + i + k * n) * 4]; d[o + 3] = 255; }
-    const t = this.own(new THREE.DataTexture(d, n, n)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; this.U.tS.value = t;
+    const t = this.own(new THREE.DataTexture(d, n, n)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; this.free(t); this.U.tS.value = t;
   }
   /** 石峰：半大的一张（左边颜色、右边自己发亮），足尺的一张（受光、透气、朝上、轮廓，四张灰度图横着排） */
   private peakTex(c: ImageBitmap, l: ImageBitmap) {
     const rd = (b: ImageBitmap, k: number, n: number) => { const e = document.createElement('canvas'); e.width = b.width / n; e.height = b.height; const x = e.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, -k * e.width, 0); return x.getImageData(0, 0, e.width, e.height).data; };   // 一格一格读，整张太大有的平板画布装不下
     const w = c.width / 2, h = c.height, W = l.width / 4, H = l.height, p = new Uint8Array(rd(c, 0, 2)), q = new Uint8Array(W * H * 4); { const e = rd(c, 1, 2); for (let i = 0; i < e.length; i += 4) p[i + 3] = e[i]; } for (let k = 0; k < 4; k++) { const g = rd(l, k, 4); for (let i = 0; i < g.length; i += 4) q[i + k] = g[i]; } c.close(); l.close();
-    for (const [n, d, x, y] of [['tP', p, w, h], ['tQ', q, W, H]] as const) { const t = this.own(new THREE.DataTexture(d, x, y)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; this.U[n].value = t; }
+    for (const [n, d, x, y] of [['tP', p, w, h], ['tQ', q, W, H]] as const) { const t = this.own(new THREE.DataTexture(d, x, y)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; this.free(t); this.U[n].value = t; }
   }
   private arr(r: Rng) { const T = TYPES[r[2]]; return new T(this.buf.slice(this.b0 + r[0], this.b0 + r[0] + r[1] * T.BYTES_PER_ELEMENT)); }
   has(n: string) { return !!this.toc.meshes[n]; }

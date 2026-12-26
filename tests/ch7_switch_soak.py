@@ -42,7 +42,7 @@ async def main():
         for i in range(5):
             await E("__qhdChapter('ch7')"); await asyncio.sleep(3); await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true"); await E("__qhdChapter('ch1')"); await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true"); only.append(await E("(()=>{const m=__qhd.renderer.info.memory; return [m.geometries,m.textures,__qhd.ph.world.colliders.len(),Object.keys(__qhd.game.actors).length]})()"))
         ck("只进出第七章 5 次，一个也不多", all(o == only[0] for o in only), only)
-        await E(f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters.ch7={json.dumps(saves[5])}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await E("__qhdChapter('ch7')"); hp = []
+        await E(f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters.ch7={json.dumps(saves[5])}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await E("__qhdChapter('ch7')"); await E("new Promise(r=>{const f=()=>{const P=__qhd.game.ch7Play; (!P.art||P.art.loaded)?r():setTimeout(f,200)};f()})"); await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true"); hp = []   # 等美术到齐、画过一次再开始量
         for i in range(6): # 每轮 5 分钟游戏时间：来回走、换人、开关面板
             await E("(()=>{for(let k=0;k<10;k++){ __T.walk(-22+(k%5)*1.6,-13+(k%2)*3,8); __T.key('Digit'+(1+k%2)); if(k%3===0) __T.key('KeyG'); __T.P().openNotes(k%2); __T.P().closePanel(); __T.step(220,0.1); }})()"); hp.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} return Math.round(performance.memory.usedJSHeapSize/1048576)})()"))
         ck("30 分钟内存不涨", max(hp[1:]) <= hp[0] + 8, hp); ck("没有报错", not errs, errs[:3]); await b.close()
