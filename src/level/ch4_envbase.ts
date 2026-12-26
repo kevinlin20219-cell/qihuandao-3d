@@ -186,8 +186,11 @@ vec3 gN; float gAO, gCS;`)
     const geo = this.geoMap, wl = this.cfg.level;
     const WIND = `${GL_CLOUD}varying vec4 vC; varying float vH, vG, vCS; varying vec3 vWP; attribute vec4 vcol; uniform sampler2D tD1; uniform float uT, uDrop; uniform vec2 uO; uniform vec3 uCamL;\n`;
     /** 风：整棵慢慢摇 + 叶子小幅抖；草按离镜头距离缩短，到边界正好没有，不会突然冒出来 */
+    /** 蓬松叶团：顶点色 A 在两段特定范围里的方片转向镜头，大小、转角都存在顶点色里；稍微顺着团面弯一点，团和团分得开 */
+    const GL_PUFF = `vec3 objectNormal = normal.xyz; vec3 pfP = position; { float bA = floor(vcol.a * 255. + .5), bS = bA > 231. && bA < 253. ? .16 * exp((bA - 232.) * .155) : bA > 133. && bA < 167. ? .16 * exp((bA - 134.) * .09) : 0.;
+    if (bS > 0.) { vec2 cr = (step(.5, fract(uv * 4.)) - .5) * bS; pfP -= vec3(cr.x, 0., cr.y); float an = (vcol.b - .5) * 2.2, ca = cos(an), sa = sin(an); vec2 o2 = vec2(ca * cr.x + sa * cr.y, sa * cr.x - ca * cr.y); mat3 M = mat3(modelViewMatrix * instanceMatrix); float sc = length(M[1]); vec3 nv = normalize(M * normal.xyz), of = transpose(M) * vec3(o2, clamp(-dot(o2, nv.xy) * .55, -.4 * bS, .4 * bS)) / sc; pfP += of; objectNormal = normalize(normal.xyz + of / bS * .62); } }`;
     const patchV = (s: { vertexShader: string }, fade: number) => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + WIND).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normal.xyz;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + WIND).replace('#include <beginnormal_vertex>', fade ? 'vec3 objectNormal = normal.xyz;' : GL_PUFF).replace('#include <begin_vertex>', `#include <begin_vertex>${fade ? '' : '\n  transformed = pfP;'}
   { vC = vcol; vec3 ip = instanceMatrix[3].xyz; vH = fract(sin(dot(ip.xz, vec2(12.9898, 78.233))) * 43758.5453); vCS = cloudS(tD1, ip.xz + modelMatrix[3].xz - uO, uT); vec2 q = ip.xz;
     ${fade ? `float cd = distance(ip.xz, uCamL.xz); transformed *= vec3(1. + smoothstep(8., 40., cd) * .9, 1. - smoothstep(${(fade * .55).toFixed(1)}, ${fade.toFixed(1)}, cd + vH * ${(fade * .25).toFixed(1)}), 1. + smoothstep(8., 40., cd) * .9);` : ''}
     if (abs(ip.y - ${f1(wl + .02)}) < .006 && vcol.g < .06) transformed.y -= uDrop / length(instanceMatrix[1].xyz); // 睡莲：跟着水位降
@@ -202,10 +205,11 @@ vec3 gN; float gAO, gCS;`)
       Object.assign(s.uniforms, this.U, { tD1: T.tD1 }); patchV(s, 0); softEdge(s);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH, vCS; varying vec3 vWP; ${GL_AMB} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', `#include <map_fragment>
+  bool isPf = (vC.a > .9075 && vC.a < .991) || (vC.a > .523 && vC.a < .655); if (isPf) diffuseColor.rgb = mix(textureLod(map, vMapUv, 5.2).rgb, diffuseColor.rgb, mix(.62, .34, smoothstep(10., 60., length(vViewPosition))) * (vC.a > .9 ? 1. : .72)); // 叶团里面的纹理压平，大块的明暗说了算
   bool isFl = vC.a > .9 && vMapUv.x < .25 && vMapUv.y > .75; // 花头：不透光、压一点，白花不再糊成光团
   { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= 1. + mip * .28; float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5) diffuseColor.a *= smoothstep(16., 7., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
     if (vC.a > .5) { if (vC.a > .9) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .5, .17))) * vec3(1.05, 1.02, .90), diffuseColor.rgb, .72); diffuseColor.rgb *= vC.a > .9 ? mix(vec3(.70, .90, .76), vec3(1.02, 1.0, .74), vH) * (.90 + .20 * vC.b) : vec3(1.04, .94, 1.0) * (.94 + .12 * vC.b);
-      float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.62, .60, .56) : mix(vec3(.64, .80, .78), vec3(1.26, 1.16, .88), smoothstep(-.35, .85, cy)) : mix(vec3(.80, .62, .82), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); } } // 一团一团的：顶上黄绿发亮、底下深绿`)
+      float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.62, .60, .56) : mix(vec3(.64, .80, .78), vec3(1.26, 1.16, .88), smoothstep(-.35, .85, cy)) : mix(isPf ? vec3(.90, .72, .83) : vec3(.80, .62, .82), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); } } // 一团一团的：顶上黄绿发亮、底下深绿`)
         .replace('#include <normal_fragment_begin>', flatN)
         .replace('#include <lights_fragment_end>', ambient('(vC.a > .9 ? .29 + vC.r * vC.r * .90 : vC.a > .5 ? .42 + vC.r * .62 : vC.r * vC.r * 1.15)') + `
   if (vC.a > .5) { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * (vC.a > .9 ? vec3(.95, 1.2, .60) : vec3(1.3, .85, 1.0)) * uSunC * (.10 + .75 * bk) * (isFl ? .25 : vC.r * vC.r); } else if (vC.b > .9) totalEmissiveRadiance += diffuseColor.rgb * vec3(.80, .47, .17) * vC.r * vC.r; // 灯笼的光`);
@@ -404,7 +408,7 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(${v3(t
   vec2 p = d.xz / (y + .22); float ci = texture2D(tD1, p * .10 + uT * .0004).g * .6 + texture2D(tD1, p * vec2(.31, .16) + .4).g * .4; c = mix(c, vec3(.86, .92, .96), smoothstep(.52, .80, ci) * smoothstep(.12, .4, y) * .42);
   float az = atan(d.z, d.x) / 6.2831853, el = asin(clamp(d.y, -1., 1.)) / 1.0472; vec2 gx = dFdx(d.xz), gy = dFdy(d.xz); vec4 cl = textureGrad(tCloud, vec2(az + uT * .00012, 1. - el), gx * .16, gy * .16) * step(0., el);
   float lt = cl.r; vec3 cc = mix(${v3(this.look.cloud[0])}, ${v3(this.look.cloud[1])}, smoothstep(.34, .84, lt)); cc += uSunC * pow(sd, 6.) * .10; cc = mix(cc, ${v3([this.look.sky[0][0], this.look.sky[0][1] - .02, this.look.sky[0][2]])}, .50 * smoothstep(.16, .0, y)); c = mix(c, cc, cl.g * ${f1(.96 * this.look.cloudAmount)});
-  { float eh = asin(clamp(d.y, -1., 1.)) * 57.2958; vec4 hi = textureGrad(tHill, vec2(az, (25. - eh) / 26.2), gx * .16, gy * .36); float hz = .05 + .34 * smoothstep(4., -.8, eh); c = mix(c, mix(hi.rgb * .86, ${v3(this.look.haze)}, hz), hi.a * step(eh, 24.9)); } // 离线画好的一圈远山（tools/envart/ch4/far4.py）
+  { float eh = asin(clamp(d.y, -1., 1.)) * 57.2958; vec4 hi = textureGrad(tHill, vec2(az, (25. - eh) / 26.2), gx * .16, gy * .36); float hz = .16 + .16 * smoothstep(4., -.8, eh); c = mix(c, mix(hi.rgb * .92, ${v3(this.look.haze)} * vec3(.92, .96, 1.), hz), hi.a * step(eh, 24.9)); } // 离线画好的一圈远山（tools/envart/ch4/far4.py）
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

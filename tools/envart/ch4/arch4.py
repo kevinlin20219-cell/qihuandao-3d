@@ -25,8 +25,8 @@ def dome():
   b=B(); g=B(); r=rg(4); K=48; A=np.arange(K+1)*2*np.pi/K+.0; LV=np.linspace(0,.9025,10); inH=lambda p,k=1.:any(np.hypot(p[0]-x,p[2]-z)<R_*k for x,z,R_ in HOLES)
   for k in range(K):
     a0,a1,am=A[k],A[k+1],(A[k]+A[k+1])/2; p0,p1,pm=pol(a0,R0),pol(a1,R0),pol(am,R0); hall=inhall(pm) or (inhall(p0) and inhall(p1)); ex=k in EXB; dn=nz(pm-V(CX,0,CZ))
-    if k==43: a0=np.radians(324.6); p0=pol(a0,R0); pm=(p0+p1)/2
-    if k==40: a1=np.radians(305.4); p1=pol(a1,R0); pm=(p0+p1)/2
+    if k==43: a0=np.radians(324.15); p0=pol(a0,R0); pm=(p0+p1)/2
+    if k==40: a1=np.radians(305.85); p1=pol(a1,R0); pm=(p0+p1)/2
     if not hall:
       L=np.linalg.norm(p1-p0); ry=np.arctan2(-(p1-p0)[2],(p1-p0)[0]); top=2.55 if ex else .95
       boxc(b,pm+V(0,top/2-.2,0),(L+.05,top+.4,.42),BRK,ry=ry); boxc(b,pm+V(0,top+.05,0),(L+.12,.12,.56),STN,ry=ry)
@@ -38,7 +38,8 @@ def dome():
           f=lambda u:p0+(p1-p0)*(.5-.5*np.cos(u*np.pi))+V(0,5.15+1.45*np.sin(u*np.pi),0); bar(b,f(j/7),f((j+1)/7),.09,.10,up=dn,caps=False)
         for m in range(3):
           u0,u1=m/3,(m+1)/3; q0,q1=p0+(p1-p0)*u0,p0+(p1-p0)*u1
-          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9)): pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.20,shard=r.random()<0)
+          for y0,y1 in((1.0,3.05),(3.05,5.05),(5.05,6.9))[:2 if k in(40,43) else 3]: pane(g,[q0+V(0,y0,0),q1+V(0,y0,0),q1+V(0,y1,0),q0+V(0,y1,0)],r,dn,.20,shard=r.random()<0)
+    if k in(40,43): qe=p1 if k==40 else p0; bar(b,qe+V(0,1,0),qe+V(0,6.55,0),.16,.18,up=dn); boxc(b,qe+V(0,5.18,0),(.26,.10,.26),IRON,ry=-am,m=2.)
     a0,a1=A[k],A[k+1]; p0,p1=pol(a0,R0),pol(a1,R0)
     if not(inhall(p0)) and k not in(41,42,43): bar(b,p0+V(0,.9,0),p0+V(0,7,0),.24,.24,up=dn); boxc(b,p0+V(0,6.55,0),(.36,.16,.36),IRON,ry=-a0,m=2.); boxc(b,p0+V(0,1.15,0),(.36,.3,.36),IRON,ry=-a0,m=2.)
     if not ex: bar(b,p0+V(0,7.05,0),p1+V(0,7.05,0),.5,.34,cell=IRON); bar(b,p0+dn*.12+V(0,7.28,0),p1+dn*.12+V(0,7.28,0),.62,.10); rod(b,p0+dn*.3+V(0,7.3,0),p0+dn*.3+V(0,7.95,0),.045,CREAM,6,r1=.012,caps=False); blob(b,p0+dn*.3+V(0,7.62,0),(.09,.09,.09),BRASS,1,8,6)
@@ -163,6 +164,8 @@ def walls():
   for q in((-11.1,-9.1,-11.1,24.1),(-11.1,24.1,14.1,24.1),(14.1,-9.1,-11.1,-9.1),(14.1,.5,14.1,-9.1),(14.1,24.1,14.1,3.5),(14.1,-4.1,24.1,-4.1),(24.1,8.1,14.1,8.1),(24.1,-4.1,24.1,8.1)): gwall(b,g,*q,r=r,brk=.09,arch=5 if q[0]==-11.1 and q[1]==24.1 else None,shift=-.54)
   for z in(.5,3.5): boxc(b,(14.1,1.35,z),(.34,2.9,.34),STN,m=.5); boxc(b,(14.1,2.86,z),(.48,.16,.48),STN); fin4(b,(14.1,2.93,z),.74)
   bar(b,(14.1,2.8,.5),(14.1,2.8,3.5),.24,.2,s=VERDD)
+  for z,s_ in((.5,-1),(3.5,1)):
+    for y,w_,h_ in((2.75,.26,.24),(2.24,.17,.17),(.62,.20,.30)): boxc(b,(14.1,y,z+s_*.185),(w_,h_,.05),IRON,m=2.); [rod(b,(14.1+q*w_*.32,y,z+s_*.21),(14.1+q*w_*.32,y,z+s_*.225),.018,BRASSD,6) for q in(-1,1)]
   from plan4 import PLANTERS
   for x0,x1,z0,z1 in PLANTERS:
     cx,cz=(x0+x1)/2,(z0+z1)/2; w,d=x1-x0,z1-z0
@@ -207,7 +210,7 @@ def deckunder(b,r,legs,beams):
   for x,z in legs:
     log(b,(x,-.4,z),(x+r.normal(0,.03),2.8,z+r.normal(0,.03)),.19,.165,8,seg=1); ring(b,V(x,2.45,z),.18,.022); ring(b,V(x,2.50,z),.18,.022); lathe(b,[(.34,-.3),(.34,.16),(.26,.24),(.2,.25)],9,STONEM,o=(x,0,z))
   for p,q in beams: bar(b,p,q,.24,.24,s=2,cell=WOOD,ao=.75)
-def under(b,x0,x1,z0,z1,y=2.915): quad(b,[V(x0,y,z1),V(x1,y,z1),V(x1,y,z0),V(x0,y,z0)],V(0,1,0),None,BRICK if False else SOIL,.62)
+def under(b,x0,x1,z0,z1,y=2.984): quad(b,[V(x0,y,z1),V(x1,y,z1),V(x1,y,z0),V(x0,y,z0)],V(0,1,0),None,2,.80)
 def bridge():
   b=B(); r=rg(21); under(b,-16.95,-11.05,18,29.95); under(b,-16.95,-14.05,-12,18); planks(b,r,-17,-11,18,30,True,rows=2); planks(b,r,-17,-14,-12,18,True)
   for q in RAILS[:4]: rail(b,r,*q)
@@ -277,11 +280,15 @@ def medal(b,x,z,y):
   for k in range(30):                                                     # 最外面一圈整石边，把方砖的碎角压住
     a0,a1=(k+.045)*2*np.pi/30,(k+.955)*2*np.pi/30; Q([P(2.05,a0,.019),P(2.39,a0,.019),P(2.39,a1,.019),P(2.05,a1,.019)],V(0,1,0),STN,CREAM,r.uniform(.86,1.04),r.random(),.0)
   for s_ in(-1,1):                                                        # 两片叶子，朝着进门的方向立着
-    for k in range(9):
-      t0,t1=(k+.04)/9,(k+.96)/9; c=lambda t:V(x+s_*(.04+.78*t),y+.004,z+.12-.62*t+.30*t*t); w=lambda t:.27*np.sin(np.pi*min(1,t*.93+.05))**.8
-      p,q=c(t0),c(t1); d=nz(q-p); n_=V(-d[2],0,d[0])
-      for e in(-1,1): Q([p+n_*.012*e,p+n_*w(t0)*e,q+n_*w(t1)*e,q+n_*.012*e],V(0,1,0),None,LEAFL if e*s_>0 else LEAFM,r.uniform(.84,1.02),r.random(),.45)
-  for k in range(9): z0=z+.10+k*.112; Q([V(x-.05,y+.004,z0+.108),V(x+.05,y+.004,z0+.108),V(x+.05,y+.004,z0),V(x-.05,y+.004,z0)],V(0,1,0),None,MOSS if k%2 else LEAFM,r.uniform(.84,1.),r.random(),.45)
+    c=lambda t:V(x+s_*(.04+.80*t),y,z+.12-.62*t+.30*t*t); w=lambda t:.29*np.sin(np.pi*min(1,t*.93+.05))**.8; nn_=lambda t:(lambda d:V(-d[2],0,d[0]))(nz(c(min(1,t+.02))-c(max(0,t-.02))))
+    for k in range(12):
+      t0,t1=k/12,(k+1)/12; g_=.020; Q([c(t0)-nn_(t0)*(w(t0)+g_)+V(0,.008,0),c(t0)+nn_(t0)*(w(t0)+g_)+V(0,.008,0),c(t1)+nn_(t1)*(w(t1)+g_)+V(0,.008,0),c(t1)-nn_(t1)*(w(t1)+g_)+V(0,.008,0)],V(0,1,0),None,STONEM,.50,.5,.45)
+    for k in range(7):
+      for e in(-1,1):
+        for j in(0,1):
+          t0,t1=(k+.05+.18*j)/7.4,(k+.94+.18*j)/7.4; u0,u1=(.05+.49*j),(.49+.49*j); t1=min(t1,.995); Q([c(t0)+nn_(t0)*w(t0)*u0*e+V(0,.013,0),c(t0)+nn_(t0)*w(t0)*u1*e+V(0,.013,0),c(t1)+nn_(t1)*w(t1)*u1*e+V(0,.013,0),c(t1)+nn_(t1)*w(t1)*u0*e+V(0,.013,0)],V(0,1,0),None,(LEAFL if e*s_>0 else LEAFM) if j else (LEAFM if e*s_>0 else MOSS),r.uniform(.80,1.06),r.random(),.45)
+  Q([V(x-.075,y+.008,z+1.13),V(x+.075,y+.008,z+1.13),V(x+.075,y+.008,z+.08),V(x-.075,y+.008,z+.08)],V(0,1,0),None,STONEM,.50,.5,.45)
+  for k in range(9): z0=z+.10+k*.112; Q([V(x-.05,y+.013,z0+.100),V(x+.05,y+.013,z0+.100),V(x+.05,y+.013,z0),V(x-.05,y+.013,z0)],V(0,1,0),None,MOSS if k%2 else LEAFM,r.uniform(.84,1.),r.random(),.45)
 def floor():
   b=B(); r=rg(31)
   for i in range(16):                                                     # 门厅：石砖和陶砖一块隔一块

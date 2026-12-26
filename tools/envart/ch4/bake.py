@@ -74,7 +74,7 @@ for x in np.arange(15,24,1.5):
   for u in(-1,1): own('hang_b',x+R.normal(0,.3),2+u*R.uniform(1.6,5.4),3.9,R.random()*6,R.uniform(.28,.46))
 for x,z in((-2.9,28.6),(2.9,31.0),(-2.9,33.4)): own('basket',x,z,6.9,R.random()*6,1.25)
 LS={}
-for x,z,y,s in((-2.3,29.6,8.0,1.4),(2.3,32.6,8.0,1.4),(17,2,4.62,1.05),(21,2,4.62,1.05),(15.0,-18.0,8.2,1.5)): own('lant4',x,z,y,.4,s); LS[(round(x,1),round(z,1))]=s
+for x,z,y,s in((-2.3,29.6,8.0,1.4),(2.3,32.6,8.0,1.4),(17.43,-.6,3.88,1.05),(21,2,4.62,1.05),(15.0,-18.0,8.2,1.5)): own('lant4',x,z,y,.4,s); LS[(round(x,1),round(z,1))]=s
 for x,z,y in((-3.0,13.0,8.4),(9.5,6.,8.4),(-6.4,8.,8.8)): own('basket',x,z,y,R.random()*6,1.4)
 # 贴墙的藤：花圃四面墙里外都有，留出门和水阀
 def ivy(x0,z0,x1,z1,nx,nz,step=1.7,p=.68,s=(.55,1.2),y=0.):
@@ -161,7 +161,7 @@ for k in range(9): add(['bushA','bushB','fern'][k%3],10.2+k*.95+R.normal(0,.2),-
 for k in range(5): add(['bushA','monst','fern'][k%3],15.5+k*1.1,-13.4+R.normal(0,.3),R.uniform(.9,1.3))
 E.ground_rocks()
 for x,z,t,s_ in((8.5,-22.1,'monst',1.0),(9.2,-21.8,'fern',1.4),(9.9,-21.5,'bushA',.9),(10.6,-21.35,'fern',1.2),(8.9,-22.6,'bushB',1.0),(11.4,-22.9,'bushA',1.3),(12.4,-23.0,'bushA',1.2)): add(t,x,z,s_)            # 出口栈桥左边露出来的一溜空地
-for a_ in(-68,-64.5,-61,-57.5,-33,-29.5,-26): own('ivyw_b' if int(a_)%2 else 'ivyw',-5.2+np.cos(np.radians(a_))*29.05,3+np.sin(np.radians(a_))*29.05,0.,FACE(-np.cos(np.radians(a_)),-np.sin(np.radians(a_))),1.75+.25*(int(a_)%3),.5)   # 出口两边：玻璃外面贴着土坡，里面爬一片藤挡住
+for a_ in(-68,-64.5,-61,-57.5,-33,-29.5,-26): own('ivyw_b' if int(a_)%2 else 'ivyw',-5.2+np.cos(np.radians(a_))*29.05,3+np.sin(np.radians(a_))*29.05,0.,FACE(-np.cos(np.radians(a_)),-np.sin(np.radians(a_))),1.20+.15*(int(a_)%3),.5)   # 出口两边：玻璃外面贴着土坡，里面爬一片藤挡住
 for t in('pine','pineF'):                                                 # 机器人身后那片天空前面的几棵松树拿掉，免得黑乎乎地戳在头顶
   if t in P: P[t]=[q for q in P[t] if not(q[2]<-24 and -14<q[0]<16+.35*(-24-q[2]) and np.hypot(q[0]+1.7,q[2]+10.3)<78)]
 lw2=low_*((XX>-9.6)&(XX<-1.2)&(ZZ>-4.6)&(ZZ<1.6))*ss(.60,.35,wp); scatter('grass',150,lw2,.45,.85,.26,kscale=.6)      # 喷嚏花前面那块草皮补几丛
@@ -200,6 +200,12 @@ for x,z in((13.6,3.2),(13.62,5.2),(13.55,.5)): lay('fern',x,z,_r2.uniform(.36,.5
 _cl=lambda x,z:np.sin(x*.62+1.3)*.6+np.sin(z*.55+.4)*.6+np.sin((x+z)*.31+2.)*.5                                           # 一团一团的疏密
 for _t in('ivyw','garl','hang_b','hang_c'): drop(_t,lambda x,y,z:-17.5<x<24.5 and -13<z<37 and _cl(x,z)<-.05)          # 花圃围墙、栈桥边上的藤：聚成几丛，中间留白
 for _t in('vcol','tfern','monst','fern','crot'): drop(_t,lambda x,y,z:np.hypot(x+5.2,z-3)<29.5 and not(-11<x<14 and -9<z<24) and not(-5.4<x<5.4 and z>24) and _cl(x+3,z-5)<-.30)   # 围墙和穹顶之间的大叶子也稀一点
+for _t in('banan','banan_b','palm_b'): drop(_t,lambda x,y,z:(-14.4<x<-10.6 and -12.5<z<19) or (-18.9<x<-16.8 and -13<z<31))      # 栈桥两边：大芭蕉叶会穿过铁栏和玻璃
+drop('hib',lambda x,y,z:abs(x)<6 and 25.2<z<26.8); drop('hib',lambda x,y,z:4.2<x<5.6 and 27<z<29.5)                                  # 从门厅砖墙里戳出来的几簇花
+drop('grassT',lambda x,y,z:2.9<y<3.1)                                     # 木板面上不长草
+for _t in('hibR','hibO','hibP','bushA','bushB','monst','monst_b','tfern','tfern_b','banan_b','crot','crot_b','fern'): drop(_t,lambda x,y,z:np.hypot(x+5.2,z-3)<29.0 and not(-11.2<x<14.2 and -9.2<z<24.2) and not(-5.6<x<5.6 and z>24) and _cl(x+1.5,z+2.)<.02 and y<2.)   # 围墙后面：一丛一丛，丛和丛之间留出安静的空地
+for _t in('ivyw','ivyw_b'): drop(_t,lambda x,y,z:-11.4<x<14.4 and -9.4<z<24.4 and _cl(x+2,z)<.12)
+gr_=np.clip(low_*ss(.50,.24,wp),0,1)*(din>.25); scatter('grass',5200,gr_,.36,.60,.13,kscale=.5)      # 草皮上铺一层矮草：鞋底踩进草里，脚边有草叶挡着
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
 n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)
@@ -212,4 +218,4 @@ ao=ao*(1-.45*b(np.clip(1-np.abs(dw-.0)/.7,0,1)*(rD<29)*(~inw)))*(1-.38*b(gf(up.a
 sk=np.zeros(XX.shape,np.float32)
 for x,z,rd in SL: q=np.hypot(XX-x,ZZ-z)-rd*.90; sk=np.maximum(sk,np.where(q<0,1.,np.exp(-(q/.24)**2)))   # 石板四周压一圈暗：是埋在土里的，不是贴上去的
 ao=np.clip(ao*(1-.58*cv2.resize(sk,ao.shape[::-1],interpolation=cv2.INTER_AREA)),.10,1)
-E.maps(ao,ws,T['wr'],wp); E.mesh(max_error=.014); E.write(); cv2.imwrite(OUT+'/leaf4.webp',cv2.imread(OUT+'/leaf4.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88]); open(OUT+'/extra.json','w').write(json.dumps(dict(lamps=[[round(float(x),2),round(float(y-1.06*s_),2),round(float(z),2),round(float(s_),2)] for x,y,z,s_ in [(q[0],q[1],q[2],LS.get((round(float(q[0]),1),round(float(q[2]),1)),1.4)) for q in P.get('lant4',[])]])))
+E.maps(ao,ws,T['wr'],wp); E.mesh(max_error=.014); E.write(); cv2.imwrite(OUT+'/leaf4.webp',cv2.imread(OUT+'/leaf4.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88]); open(OUT+'/extra.json','w').write(json.dumps(dict(slabs=[[round(float(v),2) for v in q] for q in S_],lamps=[[round(float(x),2),round(float(y-1.06*s_),2),round(float(z),2),round(float(s_),2)] for x,y,z,s_ in [(q[0],q[1],q[2],LS.get((round(float(q[0]),1),round(float(q[2]),1)),1.4)) for q in P.get('lant4',[])]])))

@@ -33,16 +33,20 @@ def heightpass(name,z0,z1):
 def finish(name,m,mt,z0,z1,res=1024,**kw):
   scene((res,res),1.,(.5,.5),transparent=False,**kw); obj(m,mt); c=shoot(f'{BL}/{name}_c.png')[...,:3]; h=heightpass(name,z0,z1)[...,0]; cv2.imwrite(f'{BL}/{name}.png',np.dstack([c,h])); print(name,'面',sum(len(f) for f in m.f),'高',h.min(),h.max(),'平均色',c.reshape(-1,3).mean(0)[::-1].round(),flush=True)
 if 'soil' in SEL:                                                          # 一张 = 3.1 米
-  reset(); r=np.random.default_rng(301); n=512; m=W(); H=noise(n,3,r,3)*.0085+noise(n,14,r,3)*.0036+noise(n,60,r,2)*.0012
-  yy,xx=np.mgrid[0:n,0:n]/n
-  for _ in range(560):                                                     # 土疙瘩
-    x,y=r.random(2); s=r.uniform(.006,.022); d2=((xx-x+.5)%1-.5)**2+((yy-y+.5)%1-.5)**2; H+=s*.66*np.exp(-(d2/(s*s))**1.6)*(1 if r.random()<.75 else -.7)
-  for _ in range(5):                                                       # 几道浅浅的裂缝
-    x,y=r.random(2); a=r.random()*6.28
-    for k in range(34): a+=r.normal(0,.35); x=(x+np.cos(a)*.011)%1; y=(y+np.sin(a)*.011)%1; d2=((xx-x+.5)%1-.5)**2+((yy-y+.5)%1-.5)**2; H-=.0040*np.exp(-d2/(.0035**2))*(1-k/40)
-  t=ss(-1.6,1.6,noise(n,5,r,4)); C=hexc('#5a3d24')*(1-t[...,None])+hexc('#8a6440')*t[...,None]; w=ss(.7,1.7,noise(n,4,r,3)); C=C*(1-.22*w[...,None]); C=C*(1+.05*noise(n,90,r,2)[...,None]); mo=ss(1.1,2.0,noise(n,6,r,4)); C=C*(1-.30*mo[...,None]); plane(m,H,np.clip(C,0,1)); at=lambda x,y:H[int(y*n)%n,int(x*n)%n]
-  for k in range(620):                                                     # 石子：大的少、小的多，三分之二埋着
-    x,y=r.random(2); s=[r.uniform(.0025,.006),r.uniform(.006,.012),r.uniform(.013,.021)][0 if k<430 else 1 if k<590 else 2]; col=rnd_=np.clip(hexc(['#9a8a72','#7f776c','#a99878','#6e675e','#8c7458'][int(r.integers(5))])*r.uniform(.82,1.1),0,1); q=rock(r,s,col); q.p=[p+V(0,0,at(x,y)) for p in q.p]; m.put(q,x,y,s*2)
+  from scipy.spatial import cKDTree
+  reset(); r=np.random.default_rng(301); n=1024; m=W(); yy,xx=(np.mgrid[0:n,0:n]+.5)/n; tr=ss(-.35,.75,noise(n,3,r,3))                     # tr：踩实的地方 = 1，松土 = 0
+  H=noise(n,3,r,3)*.0070+noise(n,12,r,3)*.0022+noise(n,48,r,3)*.0011*(1.3-tr)
+  S=r.random((150,2)); S9=np.concatenate([S+[i,j] for i in(-1,0,1) for j in(-1,0,1)]); wx,wy=xx+noise(n,9,r,3)*.006,yy+noise(n,9,r,3)*.006; dd,_=cKDTree(S9).query(np.stack([wx,wy],-1).reshape(-1,2),k=2); ed=(dd[:,1]-dd[:,0]).reshape(n,n); ck=ss(.25,.8,tr)*ss(-.3,.5,noise(n,4,r,2)); wd=.0032*(1+.5*noise(n,20,r,2)); cr=np.clip(1-ed/np.maximum(wd,.0012),0,1)*ck; H-=.0075*cr**.7; H+=.0022*ss(0,.022,ed)*ck   # 踩实的泥皮：干裂成一块块，边上微微翘
+  for _ in range(16):                                                      # 小脚印、小坑
+    x,y=r.random(2); a=r.random()*6.28; dx,dy=(xx-x+.5)%1-.5,(yy-y+.5)%1-.5; u,v=dx*np.cos(a)+dy*np.sin(a),-dx*np.sin(a)+dy*np.cos(a); q=(u/.030)**2+(v/(.013+.004*u/.03))**2; H-=.0052*np.exp(-q**2)*(1-.5*ss(.2,.0,tr)); H+=.0022*np.exp(-((np.sqrt(q)-1.25)/.22)**2)
+  t=ss(-1.6,1.6,noise(n,5,r,3)); C=hexc('#6a4a2e')*(1-t[...,None])+hexc('#80603e')*t[...,None]; C=C*(1+.045*noise(n,70,r,3)[...,None]); C=C*(1-.42*cr[...,None]); C=C*(1+.10*(tr-.4)[...,None]); plane(m,H,np.clip(C,0,1)); at=lambda x,y:H[int(y*n)%n,int(x*n)%n]
+  k=0; dn=noise(n,6,r,3)
+  while k<5200:                                                            # 松土：一颗颗土粒、土块，成片地堆着，边缘清清楚楚
+    x,y=r.random(2); iy,ix=int(y*n)%n,int(x*n)%n
+    if r.random()>.06+.94*(1-tr[iy,ix])*ss(-1.2,.6,dn[iy,ix]): continue
+    k+=1; s=r.uniform(.0022,.0050) if k%5 else r.uniform(.0050,.0085) if k%35 else r.uniform(.010,.015); q=rock(r,s,np.clip(hexc(['#7a5838','#8a6643','#6b4b2f','#946f4a'][int(r.integers(4))])*r.uniform(.86,1.12),0,1)); q.p=[p+V(0,0,at(x,y)+s*.22) for p in q.p]; m.put(q,x,y,s*2)
+  for k in range(170):                                                     # 石子：少一点，颜色压进土里
+    x,y=r.random(2); s=[r.uniform(.003,.006),r.uniform(.006,.012),r.uniform(.013,.019)][0 if k<110 else 1 if k<158 else 2]; col=np.clip(hexc(['#8d7d64','#7b7164','#978566','#6f6558'][int(r.integers(4))])*r.uniform(.84,1.04),0,1); q=rock(r,s,col); q.p=[p+V(0,0,at(x,y)-s*.10) for p in q.p]; m.put(q,x,y,s*2)
   for k in range(30):                                                      # 枯叶、碎枝
     x,y=r.random(2); a=r.random()*6.28; q=M(); z=at(x,y)+.004; leaf(q,V(0,0,z),V(np.cos(a),np.sin(a),.10),V(r.normal(0,.35),r.normal(0,.35),1),r.uniform(.016,.028),r.uniform(.009,.015),hexc(['#a8742e','#8a5426','#b98a3e','#7a5a34'][k%4]),fold=.35,curl=.35,vk=.08); m.put(q,x,y,.05)
   for k in range(46):

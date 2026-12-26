@@ -60,7 +60,7 @@ def blossom(seed,R=.36,N=215,name='cherry',pal=(('#e986ad','#f9bfd3'),('#f3a6c3'
       g=(k+.5)/(N/6.0); ph=np.arccos(1-1.55*g); th=k*2.399+r.random()*.5; d=V(np.sin(ph)*np.cos(th),np.sin(ph)*np.sin(th),np.cos(ph)); c0,c1=pal[int(r.integers(len(pal)))]; f=.92+.10*d[1]; flower(m,r,V(.5+x,.5+y,z)+d*s*r.uniform(.90,1.02),nz(d+r.normal(0,.20,3)),r.uniform(*fr),hexc(c0)*f,np.clip(hexc(c1)*f,0,1),core='#f0b660',stam=4,cup=.22)
   for k in range(16): x,y,z,s=B[int(r.integers(len(B)))]; th=r.random()*6.283; d=V(np.cos(th),np.sin(th),.1); leaf(m,V(.5+x,.5+y,z)+d*s*.8,d,V(0,0,1),.075,.030,rnd(r,leaves[k%2]),fold=.4,curl=.5)
   render(name,m,material(trans=.30,rough=.7,spec=.12))
-if want('cherry'): reset(); blossom(51,shape=lambda t:1.06+.10*np.sin(t*3+1.))
+if want('cherry'): reset(); blossom(51,N=112,fr=(.060,.082),shape=lambda t:1.06+.10*np.sin(t*3+1.))   # 花朵画大一点：树上看得出一朵朵花，不会糊成纸团
 # ---- 彩叶 ----
 if want('croton'):
   reset(); r0=np.random.default_rng(61); m=M(); P=[]
@@ -89,10 +89,15 @@ if want('spruce'):
 # ---- 垂藤：八根，两格高（uv 每根占 1/8 宽） ----
 if want('vine'):
   reset(); r=np.random.default_rng(81); m=M(); LN=[1.96,1.32,1.86,1.96,1.18,1.74,1.56,1.94]
-  for k in range(8):
-    x0=(k+.5)/8; L=LN[k]; n=int(L/.027); P=[V(x0+.012*np.sin(t*L*4.2+k*1.7),1.995-t*L,.02*np.sin(t*7+k)) for t in np.linspace(0,1,60)]; stick(m,P,np.linspace(.0050,.0022,60),hexc('#6d8a3c'),5)
-    for j in range(n):
-      t=(j+.5)/n; o=V(*[np.interp(t,np.linspace(0,1,60),np.array(P)[:,i]) for i in range(3)]); sg=1 if j%2 else -1; big=(1-.45*t**2)*r.uniform(.85,1.12); d=nz(V(sg*r.uniform(.42,.80),-r.uniform(.65,1.0),r.uniform(.05,.45))); l=min(.094*big,(.060-abs(o[0]-x0))/max(abs(d[0]),.3)); leaf(m,o,d,V(sg*.25,.25,1),l,l*.66,rnd(r,['#5b9a36','#6cab3e','#4d8a32','#82bd4a'][int(r.integers(4))]),prof=OVA,fold=.30,curl=.30,tip=rnd(r,'#a0cf5c'),na=9,nb=7,vein=4)
+  for k in range(8):                                                       # 三种藤：0 1 4 心形大叶、疏；2 5 细圆小叶；3 6 7 长叶。叶子一段密一段疏，不再像编好的辫子
+    ty=(0,0,1,2,0,1,2,2)[k]; x0=(k+.5)/8; L=LN[k]; P=[V(x0+.016*np.sin(t*L*3.4+k*1.7)*(1-.5*t)+.005*np.sin(t*L*11+k),1.995-t*L,.02*np.sin(t*7+k)) for t in np.linspace(0,1,80)]; stick(m,P,np.linspace(.0046,.0018,80),hexc(['#7d8f45','#8a7a4a','#6d8a3c'][ty]),5); t=.004; j=0; A_=np.array(P); T_=np.linspace(0,1,80)
+    while t<1.:
+      j+=1; gap=[.050,.024,.036][ty]*(1+.75*np.sin(t*L*5.2+k*2.1))*r.uniform(.6,1.4); o=V(*[np.interp(t,T_,A_[:,i]) for i in range(3)]); sg=1 if (j+int(r.random()<.25))%2 else -1; big=(1-.50*t**2)*r.uniform(.70,1.18); room=.058
+      if ty==0: d=nz(V(sg*r.uniform(.55,1.),-r.uniform(.25,.9),r.uniform(.05,.6))); l=min(.078*big,(room-abs(o[0]-x0))/max(abs(d[0]),.3)); st_=o+d*l*.22; stick(m,[o,st_],[.0018,.0014],hexc('#7d8f45'),4); leaf(m,st_,d,V(sg*.2,.45,1),l*.86,l*.86,rnd(r,['#5b9a3c','#6fae48','#4c8a34','#86bd57'][int(r.integers(4))]),prof=lambda q:np.sin(np.pi*np.clip(q*.90+.09,0,1)**.62)**.8,fold=.30,curl=.35,vein=4,vk=.05)
+      elif ty==1:
+        for s2 in(-1,1): d=nz(V(s2*r.uniform(.6,1.),r.uniform(-.7,.2),r.uniform(.1,.6))); l=.030*big; leaf(m,o,d,V(0,.3,1),l,l*.95,rnd(r,['#7fb050','#93c062','#6a9c42'][int(r.integers(3))]),prof=lambda q:np.sin(np.pi*np.clip(q*.86+.08,0,1))**.6,fold=.2,curl=.1,vein=0,vk=0)
+      else: d=nz(V(sg*r.uniform(.30,.85),-r.uniform(.55,1.0),r.uniform(.05,.5))); l=min(.082*big,(room-abs(o[0]-x0))/max(abs(d[0]),.3)); leaf(m,o,d,V(sg*.25,.25,1),l,l*.52,rnd(r,['#5b9a36','#6cab42','#4b8a30','#7fb94c'][int(r.integers(4))]),fold=.4,curl=.4)
+      t+=gap/L
   render('vine',m,res=(1024,2048),scale=2.,center=(.5,1.))
 # ---- 蕨：一片大羽叶 ----
 if want('fern'):

@@ -42,7 +42,7 @@ def apply(ML,k=.80):
     B=bake(ML,need); C={q:v for q,v in C.items() if q.split('|')[0] not in need}; C.update({n+'|'+key(ML[n]):np.round(v*255).clip(0,255).astype(np.uint8) for n,v in B.items()}); np.savez_compressed(FN,**C)
   for n in ARCH+SOLO:                                                       # 竖面挨着地本来就只见半边天（0.5），所以 0.57 以上都算亮；插在别的零件里的顶点（接近 0）不当真，免得整根杆子发黑
     if n in('dome4','hall4') or n not in ML or n+'|'+key(ML[n]) not in C: continue
-    a=C[n+'|'+key(ML[n])].astype(np.float32)/255; a=np.where(a<.07,.38,a); a=np.clip(a*1.75,0,1)**1.1; c=np.array(ML[n]['c'],float); m=np.ones(len(a),bool)
+    a=C[n+'|'+key(ML[n])].astype(np.float32)/255; a=np.where(a<.07,.38,a); a=np.clip(a*1.75,0,1)**1.1; c=np.array(ML[n]['c'],float); m=np.asarray(ML[n]['c'])[:,3]<.5
     if n in('deck4','bridge4'): m=m&(np.asarray(ML[n]['n'])[:,1]<.7)    # 木板面本身不压暗，只压侧面、梁、柱
     if n=='walls4': u=np.asarray(ML[n]['u']); m=(u[:,0]>.875)&(u[:,1]>.5)&(u[:,1]<.75)   # 围墙只管砖和石头，细铁条不管
     c[m,0]=c[m,0]*(1-k+k*a[m]); ML[n]['c']=c

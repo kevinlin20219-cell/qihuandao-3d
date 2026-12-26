@@ -23,7 +23,21 @@ def pine2(seed,far=0,tall=1.,lean=0.):
   for k in range(3 if not far else 1):   # 树尖
     a=k*2.09+.3; d=np.array([np.cos(a),0,np.sin(a)]); c=tp(H-.42); s=np.cross(d,[0,1,0]); P=[c-s*.15+d*.04,c+s*.15+d*.04,tp(H)+[0,.42,0]+s*.008,tp(H)+[0,.42,0]-s*.008]; b.add(P,nz(d*.6+[0,.8,0]),[(u0+.02,v0+.05),(u0+.02,v1-.05),(u1,vm+.01),(u1,vm-.01)],[[.7,.3,.5,1]]*2+[[1,.35,.5,1]]*2,[[0,1,2],[0,2,3]])
   return b.out()
-def crown2(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat=.8,bend=.22,wind=.6,up=.35): crown(b,blobs,cards,uvs,size,cen,R,H0,H1,r,flat,bend,wind,up)
+def puff(b,blobs,den,uvs,size,cen,H0,H1,r,pink=False,flat=.86,wind=.6,core=True,lo=.24):
+  """蓬松的叶团：每片叶丛只存中心、大小和朝外的方向，画的时候由着色器转向镜头（ch4_envbase.ts 的 GL_PUFF），到轮廓上也不会被拉成长条。
+  顶点色 A 记大小：见 kit4.pz；存成平躺的方片，投影子用。每一团自己亮顶暗底"""
+  cen=np.array(cen,float)
+  for bi,(bc,br) in enumerate(blobs):
+    bc=np.array(bc,float); m=max(4,int(den*br*br)); g=np.arange(m)+.5; ph=np.arccos(1-2*g/m); th=np.pi*(1+5**.5)*g+r.random()*6; D=np.stack([np.cos(th)*np.sin(ph),np.cos(ph),np.sin(th)*np.sin(ph)],1)
+    it=[(d,r.uniform(.56,.86),size*r.uniform(.80,1.18)*min(1.,.55+br*.42),1.) for d in D if not(d[1]<-.70 and r.random()<.6)]
+    if core and br>.7: it+=[(V(0,-.1,0),1.,br*1.55,.55),(V(.2,.35,.1),1.,br*1.35,.70)]          # 里面垫两片大的深色叶丛：看不穿、不漏白洞
+    for d,k,s,dk in it:
+      p=bc+d*V(1,flat,1)*br*k; q=float(pq(pink,s)); s=float(pz(pink,q)); fl=float(pa(pink,q))
+      n=nz(.80*nz(d)+.20*nz((p-cen)*V(1,1.2,1))+V(0,.10,0)); hh=np.clip((p[1]-H0)/(H1-H0),0,1); loc=np.clip(d[1]*.5+.5,0,1); ao=np.clip((lo+.46*loc**1.15+.34*hh)*dk,.12,1); uv=uvs[r.integers(len(uvs))]
+      um,vm=(uv[0]+uv[2])/2,(uv[1]+uv[3])/2; P=[p+V(x*s/2,0,y*s/2) for x,y in((-1,1),(1,1),(1,-1),(-1,-1))]; U=[(uv[2] if x>0 else uv[0],uv[3] if y>0 else uv[1]) for x,y in((-1,1),(1,1),(1,-1),(-1,-1))]; b.add(P,n,U,[ao,wind*(.4+.6*hh)*.8,r.random(),fl],[[0,1,2],[0,2,3]])
+def bush4(seed,uvs,s=1.,den=26,size=.56):
+  """灌木：一大四小五个叶团，挨着地长"""
+  r=np.random.default_rng(seed); b=B(); puff(b,[(V(0,.40,0)*s,.60*s),(V(.44,.30,.16)*s,.42*s),(V(-.38,.28,-.24)*s,.44*s),(V(.06,.26,-.46)*s,.38*s),(V(-.12,.28,.44)*s,.40*s)],den/s/s,uvs,size*s,V(0,.2,0),-.05,1.0*s,r,flat=.84,wind=.35,lo=.16); return b
 def tree(seed,kind,far=False,uvs=None,den=None,size=None):
   """阔叶树四种剪影：wide 横展、tall 高瘦、lean 偏冠、tier 一层层的云片；树冠留洞，看得见枝干和天"""
   uvs=uvs or OA; pk=uvs is CH; r=np.random.default_rng(seed); b=B()
@@ -40,4 +54,4 @@ def tree(seed,kind,far=False,uvs=None,den=None,size=None):
     fl=.72 if kind=='tier' else 1.; blobs.append((e+[0,.30,0],q*(1.06 if pk else 1)*r.uniform(.94,1.06)))
     if not far:
       for _ in range(2): a2=r.random()*6.28; blobs.append((e+np.array([np.cos(a2),r.uniform(-.35,.45),np.sin(a2)])*q*.88,q*r.uniform(.40,.56)))   # 大团边上再鼓两小团，轮廓有大有小
-  hs=[q[0][1] for q in blobs]; cen=np.array([top[0]*.8,np.mean(hs)-.2,top[2]*.8]); crown(b,blobs,den or (2.9 if far else 10.5),uvs,size or (2.7 if far else 1.18 if pk else 1.62),cen,4.3 if kind!='tall' else 3.4,min(hs)-1.2,max(hs)+1.3,r,flat=.70 if kind=='tier' else .82,wind=.6); return b.out()
+  hs=[q[0][1] for q in blobs]; cen=np.array([top[0]*.8,np.mean(hs)-.2,top[2]*.8]); puff(b,blobs,den or (4.2 if far else 9.5),uvs,size or (2.5 if far else 1.30 if pk else 1.62),cen,min(hs)-1.2,max(hs)+1.3,r,pk,flat=.72 if kind=='tier' else .86); return b.out()
