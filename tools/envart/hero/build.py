@@ -7,9 +7,12 @@
 import sys,os,time,pickle,numpy as np,cv2; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 from sculpt import *; from sculpt import _ao; from paint import *; import rocks_def, heropack; from PIL import Image
 SITE=os.path.join(HERE,'../../../site/models/hero_v1'); W=os.environ.get('HERO_OUT','/home/claude/w_hero'); os.makedirs(W,exist_ok=True); os.makedirs(SITE,exist_ok=True); QK=float(os.environ.get('Q','1'))
-AT=(2048,1024)   # 图集 宽 高
+AT=(2048,2048)   # 图集 宽 高
 # 名字: (图集格子 x y w h, 近模面数, 远模面数, 雕刻格子大小)
-SLOT={'rockA':((0,0,704,768),3000,300,.021),'wallA':((704,0,448,768),3600,600,.040),'wallB':((1152,0,448,768),3600,600,.040),'wallC':((1600,0,448,768),3600,600,.040),'rootA':((0,768,512,256),1300,170,.017),'talusA':((512,768,640,256),1500,180,.030)}
+SLOT={'rockA':((0,0,704,768),3000,300,.021),'wallA':((704,0,448,768),3600,600,.040),'wallB':((1152,0,448,768),3600,600,.040),'wallC':((1600,0,448,768),3600,600,.040),'rootA':((0,768,512,256),1300,170,.017),'talusA':((512,768,640,256),1500,180,.030),
+ 'pebA':((1152,768,298,256),420,90,.0085),'pebB':((1450,768,298,256),420,90,.0085),'pebC':((1748,768,300,256),420,90,.0085),'wallD':((0,1024,448,768),3600,600,.040),'wallE':((448,1024,448,768),3600,600,.040),
+ 'rockB':((896,1024,576,341),1900,220,.015),'rockC':((1472,1024,576,341),1900,220,.015),'rockD':((896,1365,576,341),1900,220,.015),'rockE':((1472,1365,576,341),1900,220,.015),'rockF':((896,1706,576,342),1900,220,.015),   # (1472,1706) 往右下 576×342 还空着
+ **{'step'+c:((i*149,1792,149,256),150,0,.0068) for i,c in enumerate('ABCDEF')}}
 KIND={'rootA':128}   # 顶点颜色 B：0 近看的石头，128 树根，255 岩壁（着色器按它选细节贴图的大小）
 @njit(**J)
 def raster(uv,F,w,h):
@@ -88,15 +91,16 @@ def tube(k):
 def one(k):
   t0=time.time(); (X,Y,w,h),nn,nf,vx=SLOT[k]; info=getattr(rocks_def,k).__dict__; g=getattr(rocks_def,k)(vx*QK); ground=info.get('ground',0.); foot=info.get('foot',0.); sd=info.get('sd',0.)
   g=prep(g,info.get('k',1.)); p,f=g.mesh(2,info.get('soft',.085*g.k)); f=f[info['keep'](p[f].mean(1))]
-  p,f=parts(p,f,400); print(k,'细模',len(f),'面 %.0fs'%(time.time()-t0))
+  p,f=parts(p,f,400 if g.v>.01 else 120); print(k,'细模',len(f),'面 %.0fs'%(time.time()-t0))
   M={};out=np.zeros((h,w,4),np.float32);on=np.zeros((h,w,3),np.float32);cov=np.zeros((h,w),bool); fh=h//11
-  for sfx,n_,box in(('',nn,(0,0,w,h-fh)),('_f',nf,(0,h-fh,w,fh))):
+  fh=fh if nf else 0
+  for sfx,n_,box in((('',nn,(0,0,w,h-fh)),('_f',nf,(0,h-fh,w,fh))) if nf else (('',nn,(0,0,w,h)),)):
     q,i=simp(p,f,n_); nr=grad(g.b1,g.lo,g.v,q.astype(np.float32),g.v*2); v,i,uv=unwrap(q,nr,i,box[2],box[3],3 if not sfx else 2); q,nr=q[v],nr[v]; uv=uv+[box[0],box[1]]
     I,B=raster(uv.astype(np.float64),i,w,h); m=(I>=0)&~cov; tr=i[I[m]]; b=B[m][...,None]; P0=(q[tr]*b).sum(1); N0=(nr[tr]*b).sum(1); N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=True),1e-6); P=P0.astype(np.float32); L=.12*g.k
     for _ in range(4): P=P-(np.clip(sample(g.d,g.lo,g.v,P),-L,L)[:,None]*N0).astype(np.float32)*.8
     P=snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76)),fade=info.get('fade')); out[m]=np.c_[c,mk];on[m]=n2;cov|=m
     va=_ao(g.b1,g.lo,g.v,q.astype(np.float32),nr,2.6*g.k,48,ground); vc=np.zeros((len(q),4)); vc[:,0]=np.clip(.30+va*1.05,.2,1)*255; vc[:,2]=KIND.get(k,255 if k.startswith(('wall','talus')) else 0); U=np.c_[(uv[:,0]+X)/AT[0],(uv[:,1]+Y)/AT[1]]
-    M[k+sfx]=dict(p=q.astype('<f4'),n=np.c_[np.round(nr*127),np.zeros(len(q))].astype('i1'),u=np.round(np.clip(U,0,1)*65535).astype('<u2'),c=vc.astype('u1'),i=i.astype('<u2')); print('  ',k+sfx,len(i),'面',len(q),'点',q.min(0).round(2),q.max(0).round(2),'%.0fs'%(time.time()-t0))
+    M[k+sfx]=dict(p=(q*info.get('scale',1.)).astype('<f4'),n=np.c_[np.round(nr*127),np.zeros(len(q))].astype('i1'),u=np.round(np.clip(U,0,1)*65535).astype('<u2'),c=vc.astype('u1'),i=i.astype('<u2')); print('  ',k+sfx,len(i),'面',len(q),'点',q.min(0).round(2),q.max(0).round(2),'%.0fs'%(time.time()-t0))
   # 边上的空白用最近的颜色填满：缩小的时候不会渗黑边
   from scipy.ndimage import distance_transform_edt as edt; ix=edt(~cov,return_distances=False,return_indices=True); out=out[ix[0],ix[1]]; on=on[ix[0],ix[1]]; out[...,:3]=np.clip(sharp(out[...,:3],.45),.003,.95); on=sharp(on,.55); on/=np.maximum(np.linalg.norm(on,axis=-1,keepdims=True),1e-6); C=out.copy(); a=out[...,:3]; C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=(np.clip(on*.5+.5,0,1)*255+.5).astype(np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb')); print('  画完 %.0fs'%(time.time()-t0))
 def out_(m):

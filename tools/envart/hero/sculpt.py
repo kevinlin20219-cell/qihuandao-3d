@@ -54,7 +54,15 @@ class Rock:
     split：劈成几片；amp：片和片之间进出差多少（米）；dip：岩层往 x、z 倾斜多少；flat：横着劈的机会（越大越像一层层，越小越像一根根）；side：侧面进出的比例"""
     r=s.r; clump=s.clump if clump is None else clump; R=rot(yaw,pitch,roll); L=np.tan(np.array(lean)); c=np.asarray(c,float); h=np.asarray(h,float); un=h[1] if under is None else under; F=[]
     for n,d,k in(((0,L[0],1),(0,0,h[2]),1.),((0,L[1],-1),(0,0,-h[2]),side),((1,L[2],0),(h[0],0,0),side),((-1,L[3],0),(-h[0],0,0),side),((top[0],1,top[1]),(0,h[1],0),.8),((0,-1,0),(0,-un,0),0.)): F.append((nz(n),np.asarray(d,float),k))
-    cells=[(np.array([-h[0],-un,-h[2]])*1.25,h*1.25,[])]
+    return s._cells(F,np.array([-h[0],-un,-h[2]])*1.25,h*1.25,R,c,h,cuts,split,amp,dip,flat,facet,tilt,tone,wear,clump)
+  def hull(s,PL,split=1,amp=.12,dip=(0.,0.),flat=.6,facet=1,tilt=.09,wear=.03,tone=0.,cuts=(),clump=None,side=1.,low=-.8):
+    """外壳照着给定的大切面来：PL [(法线 x,y,z, 离原点多远)…]。换旧石头用：切面从旧石头上量出来，碰撞就还对得上。别的参数和 block 一样，cuts 用绝对坐标"""
+    PL=[(nz(np.array(q[:3],float)),float(q[3])) for q in PL]; hi=np.array([max(q[1]*max(q[0][k],0)/max(abs(q[0][k]),.3)**1. for q in PL) for k in range(3)])+.15; hi=np.maximum(hi,.4)*1.15
+    F=[(n,n*d,.8 if n[1]>.8 else side) for n,d in PL]+[(np.array([0.,-1.,0.]),np.array([0.,low,0.]),0.)]
+    return s._cells(F,np.array([-hi[0],low,-hi[2]]),hi,np.eye(3),np.zeros(3),hi,cuts,split,amp,dip,flat,facet,tilt,tone,wear,s.clump if clump is None else clump)
+  def _cells(s,F,lo_,hi_,R,c,h,cuts,split,amp,dip,flat,facet,tilt,tone,wear,clump):
+    r=s.r
+    cells=[(np.asarray(lo_,float),np.asarray(hi_,float),[])]
     while len(cells)<split:
       vol=[np.prod(b-a)*r.uniform(.45,1.) for a,b,_ in cells]; j_=int(np.argmax(vol))
       if clump and len(cells)>1 and r.random()<clump:   # 多半去劈已经小的那块：大面留整，碎块聚成一堆

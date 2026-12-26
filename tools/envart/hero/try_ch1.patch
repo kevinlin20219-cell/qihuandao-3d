@@ -50,20 +50,31 @@ index eac6566..c11011e 100644
          }
        }
 diff --git a/src/level/ch1_world.ts b/src/level/ch1_world.ts
-index e66c133..214b743 100644
+index e66c133..5f899f6 100644
 --- a/src/level/ch1_world.ts
 +++ b/src/level/ch1_world.ts
-@@ -28,6 +28,7 @@ const CFG: EnvCfg = {
+@@ -28,6 +28,9 @@ const CFG: EnvCfg = {
      // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
      slab: { near: ['slabA', 'slabB', 'slabC'], far: ['slabA_f', 'slabB_f', 'slabC_f'], lod: 36.6, max: 260, shadow: true, r: 3, kind: 'rock' }, // 排得比原来密，近模少画几米
      ...Object.fromEntries([0, 1, 2, 3, 4].map((k) => ['big' + k, { near: ['big' + k], far: [`big${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' as const }])), // 大石头：Blender 里劈出来的，见 tools/envart/ch1/blender/rocks.py
-+    ...Object.fromEntries((['rockA', 'rootA', 'talusA', 'talusAx', 'wallA', 'wallAx', 'wallB', 'wallBx', 'wallC', 'wallCx'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: k.startsWith('wall') ? 28 : 22, max: k === 'rootA' ? 70 : 300, shadow: true, r: k.startsWith('wall') ? 9 : 4, kind: 'hero' as const }])), // 通用精修石头（tools/envart/hero）
++    ...Object.fromEntries((['rockA', 'rootA', 'talusA', 'talusAx', 'wallA', 'wallAx', 'wallB', 'wallBx', 'wallC', 'wallCx', 'wallD', 'wallDx', 'wallE', 'wallEx'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: k.startsWith('wall') ? 28 : 22, max: k === 'rootA' ? 70 : 300, shadow: true, r: k.startsWith('wall') ? 9 : 4, kind: 'hero' as const }])), // 通用精修石头（tools/envart/hero）
++    ...Object.fromEntries((['rockB', 'rockC', 'rockD', 'rockE', 'rockF', 'pebA', 'pebB', 'pebC'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])), // 一对一换掉 big0–4、rock0/1/3
++    ...Object.fromEntries((['stepA', 'stepB', 'stepC', 'stepD', 'stepE', 'stepF'] as const).map((k) => [k, { near: [k], max: 52, r: .7, kind: 'hero' as const }])), // 换掉踏脚石
      fall: { near: ['fall'], max: 26, r: .5, kind: 'leaf' }, maple: { near: ['maple', 'maple_b'], far: ['mapleF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, mapleF: { near: ['mapleF'], max: 400, r: 7, kind: 'leaf' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
      berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 60, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
      lupin: { near: ['lupin'], max: 48, r: .8, kind: 'leaf' }, foxg: { near: ['foxg'], max: 48, r: .9, kind: 'leaf' }, goldr: { near: ['goldr'], max: 48, r: .8, kind: 'leaf' }, pamp: { near: ['pamp'], max: 58, r: 1.6, kind: 'leaf' },
+@@ -39,7 +42,7 @@ const CFG: EnvCfg = {
+   // 下午四点：斜阳是金的，影子里留一点天空的冷色，天边和远山蒙一层金雾
+   look: {
+     sun: [1, .74, .37], ambSky: [.272, .362, .505], ambGround: [.195, .182, .140],
+-    grass: [[.054, .108, .026], [.166, .262, .052], [.375, .448, .115]], soil: [[.172, .118, .080], [.375, .268, .172], [.60, .462, .318]], gravel: [[.30, .220, .140], [.42, .325, .215], [.575, .475, .335]], rock: [[.092, .092, .100], [.35, .325, .285], [.68, .59, .46]],
++    grass: [[.054, .108, .026], [.166, .262, .052], [.375, .448, .115]], soil: [[.172, .118, .080], [.375, .268, .172], [.60, .462, .318]], gravel: [[.30, .220, .140], [.42, .325, .215], [.575, .475, .335]], rock: [[.095, .090, .084], [.36, .322, .262], [.66, .57, .435]],
+     sky: [[1.0, .88, .64], [.25, .53, .88], [.09, .31, .74]], cloud: [[.56, .56, .66], [1.02, .92, .76]], cloudAmount: 1,
+     haze: HAZE,
+     reflect: [[1.0, .80, .50], [.28, .46, .66]],
 diff --git a/src/level/hero_rock.ts b/src/level/hero_rock.ts
 new file mode 100644
-index 0000000..f94e01d
+index 0000000..66ae40b
 --- /dev/null
 +++ b/src/level/hero_rock.ts
 @@ -0,0 +1,33 @@
@@ -90,8 +101,8 @@ index 0000000..f94e01d
 +  c *= 1. + (hd.b - .5) * (wood ? .45 : vC.b > .75 ? .72 : 1.0); c *= mix(1., .66, smoothstep(.20, .52, mr)); vec3 nR = normalize(nW + dn * (wood ? .25 : vC.b > .75 ? .50 : .62));
 +  { float mv = texture2D(tD1, vWP.xz / 3.7).g, t = .34 + .30 * nW.y + (hd.a - .5) * .95 + (mv - .5) * .50 + (vC.r - .8) * .35; vec3 mc = mix(${v3(M[0])}, ${v3(M[1])}, smoothstep(-.05, .48, t)); mc = mix(mc, ${v3(M[2])}, smoothstep(.45, 1.05, t)); mc *= mix(vec3(1.), vec3(1.16, 1.02, .72), smoothstep(.50, .78, mv)) * mix(.50, 1., smoothstep(.50, .86, mr)); if (vC.b > .75) mc *= mix(.60, 1., smoothstep(3., 15., vd)); /* 崖顶种了真草：脚边草根底下压暗，和本章的草地一样 */ c = mix(c, mc, gk); }
 +  vec3 nM = nW; if (vd < 12.) { vec3 px = dFdx(vWP), py = dFdy(vWP), r1 = cross(py, nW), r2 = cross(nW, px); float dt = dot(px, r1); nM = normalize(abs(dt) * nW - sign(dt) * (dFdx(hd.a) * r1 + dFdy(hd.a) * r2) * .035 * smoothstep(12., 6., vd)); } nW = normalize(mix(nR, nM, gk));
-+  c *= mix(vec3(1.03, 1.0, .96), vec3(.96, .985, 1.02), vH); if (!wood) { float lm = dot(c, vec3(.3, .55, .15)); c *= mix(clamp(pow(lm / .40, .30), .86, 1.02) * (vC.b > .75 ? vec3(.905, .89, .865) : vec3(.97, .965, .955)), vec3(1.), gk); } /* 深浅拉开一点 */ if (vd < 18.) c *= mix(vec3(.40, .40, .44), vec3(1.), footAO(vWP));
-+  ${o.level === null ? '' : `{ float wy = vWP.y + ${o.WL} + uDrop; if (wy < 2.) { float en = texture2D(tD1, vec2(vWP.x + vWP.z, vWP.y * 1.6) / 2.3).g; c *= mix(vec3(1.), vec3(.34, .38, .40), smoothstep(.95, .30, wy + (en - .5) * .85)); c = mix(c, vec3(.045, .115, .110), smoothstep(.03, -.38, wy) * .93); // 水面上一截打湿，边缘高高低低；水下很快融进水色
++  c *= mix(vec3(1.03, 1.0, .96), vec3(.96, .985, 1.02), vH); if (!wood) { float lm = dot(c, vec3(.3, .55, .15)); c *= mix(clamp(pow(lm / .40, .30), .86, 1.02) * (vC.b > .75 ? vec3(.86, .845, .815) : vec3(.83, .82, .80)), vec3(1.), gk); } /* 深浅拉开一点 */ if (vd < 18.) c *= mix(vec3(.40, .40, .44), vec3(1.), footAO(vWP));
++  ${o.level === null ? '' : `{ float wy = vWP.y + ${o.WL} + uDrop; if (wy < 2.) { float en = texture2D(tD1, vec2(vWP.x + vWP.z, vWP.y * 1.6) / 2.3).g; c *= mix(vec3(1.), vec3(.46, .49, .50), smoothstep(.95, .30, wy + (en - .5) * .85)); c = mix(c, vec3(.045, .115, .110), smoothstep(.03, -.38, wy) * .93); // 水面上一截打湿，边缘高高低低；水下很快融进水色
 +    float fw = max(fwidth(wy), .004) * 1.5, h0 = .075 + .02 * sin(uT * 1.4 + vWP.x * 2.3 + vWP.z * 1.7), pt = smoothstep(.50, .66, texture2D(tD1, vec2(vWP.x * .55 + uT * .015, vWP.z * .55)).r * .62 + en * .42); c = mix(c, vec3(.72, .80, .79), smoothstep(h0 + fw + .03, h0, wy) * smoothstep(-.08 - fw, -.01, wy) * pt * smoothstep(.22, .05, fw) * .60); } }`}
 +  diffuseColor.rgb = c;`)
 +    .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(nW, 0.)).xyz); vec3 nonPerturbedNormal = normalize(vNormal);')

@@ -42,5 +42,22 @@ def main(old):
         x,z=ROCK[0]+c[0]+np.sin(w)*r.uniform(*rr),ROCK[2]+c[1]+np.cos(w)*r.uniform(*rr); t=T.at(x,z)
         if t and 2.5<t[0][0]<3.6 and t[0][1]>.85: add(k,x,t[0][0]-.04,z,r.uniform(0,6.28),r.uniform(a,b),r.random())
   if 'wallA' in names: import try_wall; try_wall.go(P,add,drop,xyz); try_wall.sink(f+'terrain.wasm')
-  wr(f+'place.wasm',P); print({k:len(P[k]) for k in P if k.startswith(('rockA','rootA','talus','wall'))})
+  # 藤门右边那块：旧藤是照旧石头的外形贴的，新石头一换就穿过去；拿掉，照新石头的边重新垂几条
+  if 'rockF' in names and 'ivyE' in P:
+    import try_wall as tw; (x0,y0,z0),=xyz(P.pop('ivyE')); q=P['big4']; j=np.hypot(xyz(q)[:,0]-x0,xyz(q)[:,2]-z0).argmin(); s_=q['p'][j,3]/3000.; w=q['y'][j]/255*2*np.pi; T=tw.Tops(tw.tris([('rockF',*xyz(q)[j],w,s_)])); r=np.random.default_rng(4)
+    for a in np.r_[r.uniform(-1.2,1.2,7),r.uniform(1.9,4.4,2)]:   # 多数朝着镜头和路
+      d=np.array([np.sin(a),np.cos(a)]); h=None
+      for u in np.arange(.1,2.3,.06):
+        t=T.at(x0+d[0]*u,z0+d[1]*u)
+        if t and t[0][1]>.62 and t[0][0]>y0+.9*s_: h=(u,t[0][0])
+      if h: add('ivy',x0+d[0]*(h[0]+.05),h[1]+.02,z0+d[1]*(h[0]+.05),float(a+r.normal(0,.2)),r.uniform(.40,.72),r.random())
+  # ---- 剩下的旧石头一对一换掉：位置、朝向、大小都不动（外壳是照旧石头量的，碰撞还对得上） ----
+  for a,b in(('big0','rockB'),('big1','rockC'),('big2','rockD'),('big3','rockE'),('big4','rockF'),('rock0','pebA'),('rock1','pebB'),('rock3','pebC')):
+    if b in names and a in P: P[b]=P.pop(a)
+  if 'stepA' in names:
+    import try_wall as tw; v=np.concatenate([P.pop(k) for k in('tstone','paver0','paver1','paver2') if k in P]); q=xyz(v); s_=v['p'][:,3]/3000.; g=tw.hy(q[:,0],q[:,2])-q[:,1]
+    y=np.maximum(q[:,1]-.012*s_,q[:,1]+g+.024-.035*s_); v['p'][:,1]=np.round((y+256)*128).astype('u2'); v=v[g<.03]   # 要么整块露出地面两厘米多，要么不要：半埋的只露一角，像碎玻璃片
+    j=np.random.default_rng(9).integers(0,6,len(v))
+    for i,c in enumerate('ABCDEF'): P['step'+c]=v[j==i]
+  wr(f+'place.wasm',P); print({k:len(P[k]) for k in P if k.startswith(('rock','root','talus','wall','peb','step'))})
 if __name__=='__main__': main('old' in sys.argv)

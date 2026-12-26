@@ -1,10 +1,10 @@
-"""第一章岩壁全换：峡谷两岸（x -82 到 82，跟着拐弯走）和西边天坑靠里的大半圈。沿崖边自动排六种岩壁（三种，各有左右反过来的一份），接缝脚下堆碎石。
+"""第一章岩壁全换：峡谷两岸（x -82 到 82，跟着拐弯走）和西边天坑靠里的大半圈。沿崖边自动排十种岩壁（五种，各有左右反过来的一份），接缝脚下堆碎石。
 拿掉嵌在崖上的旧石板，长在崖上的草木挪到新的台子上，崖沿、台沿重新挂藤。瀑布那一段（x -24 到 -18）的旧地形留着，水要从上面流。
 ONLY=near 只换桥右手边一段（样品一原来的范围）。"""
 import os,sys,struct,subprocess,numpy as np; HERE=os.path.dirname(os.path.abspath(__file__)); import heropack, cliffs
 from scipy.interpolate import LinearNDInterpolator
 from scipy.ndimage import map_coordinates
-G=os.path.abspath(HERE+'/../../..'); KIND=['wallA','wallB','wallC','wallAx','wallBx','wallCx']; NEAR=os.environ.get('ONLY')=='near'
+G=os.path.abspath(HERE+'/../../..'); KIND=['wall'+c+x for x in('','x') for c in'ABCDE']; NEAR=os.environ.get('ONLY')=='near'
 b=subprocess.check_output(['git','-C',G,'show','origin/dev:site/models/ch1_env/terrain.wasm']); a_,c_,_=struct.unpack('<3I',b[:12]); V0=np.frombuffer(b,'<f4',c_//4,12+a_).reshape(-1,3)
 xs=np.arange(-111,111.5,.5); zs=np.arange(-141,81.5,.5); H=LinearNDInterpolator(V0[:,[0,2]],V0[:,1])(*np.meshgrid(xs,zs)); H=np.where(np.isfinite(H),H,6.)
 hy=lambda x,q:map_coordinates(H,[(np.asarray(q,float)-zs[0])/.5,(np.asarray(x,float)-xs[0])/.5],order=1,mode='nearest')
@@ -115,7 +115,7 @@ def go(P,add,drop,xyz):
           if g: add('ivy',g[0]+d[0]*.10,g[2]+r.uniform(-.06,.05),g[1]+d[1]*.10,float(np.arctan2(d[0],d[1])+r.normal(0,.22)),r.uniform(.45,1.25),r.random()); m+=1
       s+=r.uniform(1.0,2.0) if r.random()<.5 else r.uniform(2.6,5.0)
     for w_,x,y,z,yw,sc,s in q.W:   # 每块岩壁：台沿垂一两条短藤；隔一块种一棵树蕨，给崖壁一个大小参照
-      d=np.array([np.sin(yw),np.cos(yw)]); f=np.where((N[:,1]>.88)&(A>.18)&(C[:,1]<y-2.4)&(C[:,1]>max(q.base+1.6,-10.2))&(np.hypot(C[:,0]-x,C[:,2]-z)<5.4))[0]
+      d=np.array([np.sin(yw),np.cos(yw)]); f=np.where((N[:,1]>.88)&(A>.18)&(C[:,1]<y-2.4)&(C[:,1]>max(q.base+1.6,-9.3))&(np.hypot(C[:,0]-x,C[:,2]-z)<5.4))[0]
       f=np.array([i for i in f if A[f][(np.hypot(C[f,0]-C[i,0],C[f,2]-C[i,2])<1.)&(np.abs(C[f,1]-C[i,1])<.5)].sum()>.95],int)   # 台面够大才挂，不然像凭空贴在石面上
       for i in r.permutation(f)[:2]:
         g=edge(C[i,0],C[i,2],C[i,1],d)

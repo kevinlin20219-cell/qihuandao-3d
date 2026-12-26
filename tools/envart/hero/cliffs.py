@@ -34,7 +34,7 @@ def lay(rim,s0,s1,kinds,base,seed=0,mid=None,drop=.15,low=(),skip=(),H0=12.15,W=
     g=np.linspace(a,b,max(3,int((b-a)/.8))); q=np.array([1/(W*high(u)[3]) for u in g]); q=np.r_[0,np.cumsum((q[1:]+q[:-1])/2*np.diff(g))]; n=max(1,int(np.ceil(q[-1]-.06))); C+=np.interp((np.arange(n)+.5)/n*q[-1],q,g).tolist()   # 每块占多宽，按它自己的大小算
   C=sorted(C)
   for s in C:
-    p,n,y,k=high(s); past=[o[0] for o in O]; c=[q for q in kinds if q[:5] not in [w[:5] for w in past[-2:]] and q not in past[-5:]] or [q for q in kinds if q[:5] not in [w[:5] for w in past[-2:]]] or kinds;   # 同一种隔开至少两块；镜像也算同一种
+    p,n,y,k=high(s); past=[o[0] for o in O]; nb=max(1,len({q[:5] for q in kinds})-2); c=[q for q in kinds if q[:5] not in [w[:5] for w in past[-nb:]] and q not in past[-2*nb:]] or [q for q in kinds if q[:5] not in [w[:5] for w in past[-2:]]] or kinds;   # 同一种隔开至少三块（五种的时候）；镜像也算同一种
     o=r.uniform(-.34,.30); O.append((c[int(r.integers(len(c)))],p[0]+n[0]*o,y,p[1]+n[1]*o,float(np.arctan2(n[0],n[1])+r.normal(0,.07)),k,s))
   T=[]
   for a,b in zip(O[:-1],O[1:]):   # 接缝脚下堆碎石；偶尔空一处
