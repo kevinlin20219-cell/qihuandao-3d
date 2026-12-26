@@ -408,27 +408,37 @@ for t_ in P:
   P[t_]=[q for q,b_ in zip(P[t_],bad) if not b_]
 print('石头里清掉',n0_-sum(len(v) for v in P.values()),'株')
 # 点名清掉的：贴在陡崖上没有支撑的小石头、露出空壳的石板、漂着的平板、和垂柳长在一起的金枫
-for t_ in('rock0','rock1','rock3'): P[t_]=[q for q in P[t_] if not(q[1]<-1 and at(slope,q[0],q[2])>.75) and not(-1<=q[1] and min(float(hy(q[0]+u*q[4],q[2]+v*q[4])[0]) for u,v in((1.1,0),(-1.1,0),(0,1.1),(0,-1.1)))<q[1]-.75)]   # 崖沿上露出半截底的也不要
-P['slab']=[q for q in P['slab'] if not any(np.hypot(q[0]-x,q[2]-z)<r and y0<q[1]<y1 for x,z,r,y0,y1 in((-1.85,-69.84,.6,-9,-4),(15.24,-50.31,.6,-6,-1),(51.7,-65.,3.6,-.9,3)))]
+for t_ in('rock0','rock1','rock3'): P[t_]=[q for q in P[t_] if not(q[1]<-1 and at(slope,q[0],q[2])>.75) and not(-1<=q[1] and min(float(hy(q[0]+u*q[4],q[2]+v*q[4])[0]) for u,v in((1.1,0),(-1.1,0),(0,1.1),(0,-1.1)))<q[1]-.42)]   # 崖沿上露出半截底的也不要
+for t_ in('big0','big1','big2','big3','big4'): P[t_]=[q for q in P[t_] if not(q[4]<1.45 and q[1]>-1 and min(float(hy(q[0]+u*q[4],q[2]+v*q[4])[0]) for u,v in((1.,0),(-1.,0),(0,1.),(0,-1.)))<q[1]-.55)]
+P['slab']=[q for q in P['slab'] if not any(np.hypot(q[0]-x,q[2]-z)<r and y0<q[1]<y1 for x,z,r,y0,y1 in((-1.85,-69.84,.6,-9,-4),(-2.9,-69.0,1.7,-9,-4),(15.24,-50.31,.6,-6,-1),(51.7,-65.,3.6,-.9,3)))]
 P['maple']=[q for q in P['maple'] if min([np.hypot(q[0]-w[0],q[2]-w[2]) for w in P.get('willow',[])]+[99])>7.5]; P['mapleF']=[q for q in P['mapleF'] if min([np.hypot(q[0]-w[0],q[2]-w[2]) for w in P.get('willow',[])]+[99])>7.5]
 # 峡谷台子上的灌木：去掉一小半、大小拉开，不再是一排一样大的球；近处那道竖缝用灌木和蕨盖住
 for t_ in('bushA','bushB'): P[t_]=[([*q[:4],q[4]*R5.uniform(.5,1.55),q[5]] if q[1]<-1.5 else q) for q in P[t_] if q[1]>-1.5 or R5.random()>.42]
-for x,z,s_,t_ in((8.7,-51.2,1.15,'bushA'),(9.3,-51.7,1.3,'bushA'),(8.9,-52.3,1.0,'bushB'),(9.6,-51.0,1.2,'bushA'),(8.3,-51.7,.9,'fern'),(9.0,-50.8,1.0,'fern'),(9.9,-52.0,1.1,'bushB')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R5.random()*6.28,s_,R5.random()])
+for x,z,s_,t_ in((8.7,-51.2,1.15,'bushA'),(9.3,-51.7,1.3,'bushA'),(8.9,-52.3,1.0,'bushB'),(9.6,-51.0,1.2,'bushA'),(8.3,-51.7,.9,'fern'),(9.0,-50.8,1.0,'fern'),(9.9,-52.0,1.1,'bushB'),(8.6,-51.5,1.2,'bushB'),(9.0,-51.4,1.1,'bushA'),(7.9,-50.4,1.1,'fern'),(8.5,-50.1,1.2,'bushB'),(9.1,-50.4,1.0,'fern'),(7.5,-50.8,.9,'fern'),(8.2,-50.7,.9,'bushA'),(-2.4,-68.5,1.1,'bushA'),(-3.4,-68.6,1.1,'bushB'),(-4.2,-68.7,1.0,'fern'),(-1.5,-68.3,.9,'fern'),(-.6,-68.5,1.2,'bushB'),(.4,-68.3,1.1,'fern'),(1.3,-68.4,1.2,'bushA'),(2.4,-68.3,1.0,'fern'),(3.3,-68.5,1.2,'bushB')): P[t_].append([x,float(hy(x,z)[0])-.10,z,R5.random()*6.28,s_,R5.random()])
 # 点名补花：石门两边一丛丛粉色毛地黄，西边花田的紫、橙、粉
+P['elder']=[q for q in P['elder'] if np.hypot(q[0]-15.8,q[2]+31.5)>1]   # 俯瞰镜头跟前那棵没有碰撞的古树：叶子糊在镜头上，挡住桥头
 P.pop('fung',None)   # 树干上的层菌远看像贴着的飞碟，不要了
 R6=np.random.default_rng(61)
 for t_,x0,z0,n_,r_,s0,s1 in(('foxg',7.1,18.4,7,1.0,.95,1.25),('foxg',6.8,15.8,5,.8,.9,1.15),('foxg',6.4,20.5,4,.6,.85,1.1),('foxg',-6.9,15.2,5,.8,.9,1.15),('lupin',-10.4,-1.2,8,1.1,.9,1.25),('lupin',-11.2,-4.2,6,1.0,.9,1.2),('flO',-9.2,-3.2,12,1.5,.9,1.25),('flP',-8.6,-1.6,9,1.3,.9,1.2),('flO',-12.,-6.,10,1.6,.9,1.25)):
   for k in range(n_):
     a=R6.random()*6.283; d=r_*np.sqrt(R6.random()); x,z=x0+np.cos(a)*d,z0+np.sin(a)*d
     if float(at(pdm,x,z))>.25 and min(np.hypot(x-q[0],z-q[1])-.95*q[2] for q in BIG)>.25: P[t_].append([x,float(hy(x,z)[0])-.02,z,R6.random()*6.283,R6.uniform(s0,s1),R6.random()])
-# 路上的苔石：脚边挤几片三叶草、几片落叶，像在土里待了很久
+# 路上的踏脚石：贴着地面，只露一点边
+P['tstone']=[list(q) for q in P['tstone']]
 for x,y,z,yw,a,b in M['trail']:
-  if y-float(hy(x,z)[0])>.105 and at(pdm,x,z)<.4:
-    for k in range(3): t_=R5.uniform(0,6.28); d_=a*.62; P['clov' if k<2 else 'fall'].append([x+np.cos(t_)*d_,float(hy(x+np.cos(t_)*d_,z+np.sin(t_)*d_)[0])+.005,z+np.sin(t_)*d_,R5.uniform(0,6.28),R5.uniform(.34,.52) if k<2 else .55,R5.random()])
+  if y-float(hy(x,z)[0])>.105:
+    for t_ in('rock0','rock1','rock3'): P[t_]=[q for q in P[t_] if np.hypot(q[0]-x,q[2]-z)>.08]   # 换成平放的踏脚石：石头歪着露半边，怎么看都像浮着
+    P['tstone'].append([x,float(hy(x,z)[0])+float(np.clip((y-float(hy(x,z)[0]))*.6,.05,.10)),z,yw,(a+b)/2*1.30,R5.random()])
+  else:
+    for q in P['tstone']:
+      if np.hypot(q[0]-x,q[2]-z)<.05: q[1]=float(hy(x,z)[0])+float(np.clip((y-float(hy(x,z)[0]))*.6,.028,.055))
 # 瀑布上面那截小溪：两岸石头、水口两块分水石
 for x,z,s_,k in((-22.35,-78.3,.85,0),(-19.7,-78.0,.75,1),(-22.1,-79.7,.60,3),(-19.9,-79.6,.55,0),(-21.75,-76.7,.50,1),(-20.35,-76.6,.46,3),(-22.55,-71.6,.55,3),(-19.5,-71.4,.60,1)): P[f'rock{k}'].append([x,max(float(hy(x,z)[0]),.6)-.12,z,R5.random()*6.28,s_,R5.random()])
 for t_ in P:
   if t_ not in SKIP and len(P[t_]): P[t_]=[q for q in P[t_] if not(abs(q[0]+21)<1.05 and -81.2<q[2]<-70)]
+# 草顺着一个方向长：每片地有自己的风向，稍微打散
+_w1=lambda x,z:1.1+.9*np.sin(x*.11+z*.07)+.6*np.sin(z*.17-x*.05)
+for t_ in('grass','grassT'): P[t_]=[[*q[:3],float(-_w1(q[0],q[2])+R5.normal(0,.75)),*q[4:]] for q in P[t_]]
 for k_ in [k for k in P if not len(P[k])]: P.pop(k_)   # 过滤空了的种类不写进布点文件
 P.pop('pamp',None)   # 芒草远看只剩几根浅色秃杆，像插着的筷子
 for i,q in enumerate(P['young']):
@@ -447,6 +457,6 @@ for x,y,z,yw,a,b in M['trail']:
   if at(pdm,x,z)>.4: continue
   hi_=y-float(hy(x,z)[0])>.105; r_=(a*.62 if hi_ else (a+b)/2*.60)+.10; k_=int(np.ceil((r_+.25)/C)); jj,ii=int((z-Z0)/C),int((x-X0)/C)
   if not(k_<jj<N-k_ and k_<ii<N-k_): continue
-  w_=np.s_[jj-k_:jj+k_+1,ii-k_:ii+k_+1]; fd_[w_]=np.minimum(fd_[w_],1-(.62 if hi_ else .34)*ss(r_+.20,r_-.04,np.hypot(XX[w_]-x,ZZ[w_]-z)))
+  w_=np.s_[jj-k_:jj+k_+1,ii-k_:ii+k_+1]; fd_[w_]=np.minimum(fd_[w_],1-(.26 if hi_ else .20)*ss(r_+.20,r_-.04,np.hypot(XX[w_]-x,ZZ[w_]-z)))
 co=co*(fd_[...,None]**np.array([.92,1.,1.04],np.float32))
 _T=E.T; E.T=dict(H=_T['H'],dw=_T['dw'],pd=_T['pd'],rap=(_T['rap']*np.clip(.18+.95*ss(3.4,.4,-_T['sd']),0,1)*ss(-.5,.9,n9_+.5*n30)).astype(np.float32),sd=_T['sd'],inw=_T['inw'],slope=_T['slope'],col=np.clip(co,0,1.98)); ws=np.maximum(ws,(.04+.50*ss(.35,1.5,.55*n9_+.55*n3_+.45*n1_)+.34*ss(.36,.10,dp)*ss(-.2,1.,n3_+.4*n1_))*pm); E.flow(river,level=-11.,still_level=-11.); E.maps(ao,ws,wr,wp); E.H=H0+.020*np.where(inw|(dw<.4),1,0)*ss(2.2,.6,pdm); E.fine=ss(1.8,.2,pdm)*(dw<1); E.mesh(bed=(sd<-.7)&(u_>0)); E.write()

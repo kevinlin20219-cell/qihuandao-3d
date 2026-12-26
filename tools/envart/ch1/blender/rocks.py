@@ -64,8 +64,8 @@ def finish(parts,bev,ground=None,back=None,far=False,nobev=False,core=None):   #
       if hit[0] is not None: h+=1-hit[3]/(size*.45)*.55
       elif ground is not None and d[1]<-.05: t_=(o.y-ground)/-d[1]; h+=max(0,1-t_/(size*.30))*.8 if t_>=0 else 1
     a_=1-h/K*1.15; raw.append(1-h/K if m!=2 else 1)
-    if ground is not None and co.y<ground: a_=min(a_,.36)
-    ao.append(.60 if m==2 else np.clip(a_,.30,1)*(1.0 if m else .88 if nobev else .85)+(.03 if m and a_>.6 else 0))
+    if ground is not None and co.y<ground: a_=min(a_,.60)
+    ao.append(.60 if m==2 else np.clip(a_,.46,1)*(1.0 if m else .88 if nobev else .85)+(.03 if m and a_>.6 else 0))
   I=np.array(I); 
   if not far:   # 埋在缝里、谁也看不见的面不要
     op=np.array(raw); keep=(op[I].max(1)>.07); I=I[keep]; us=np.unique(I); mp=np.full(len(P),-1); mp[us]=np.arange(len(us)); I=mp[I]; P=[P[j] for j in us]; N=[N[j] for j in us]; ao=[ao[j] for j in us]
@@ -73,7 +73,7 @@ def finish(parts,bev,ground=None,back=None,far=False,nobev=False,core=None):   #
 def env(V,D,k): return (V@D.T).max(0)*k
 def rock(key,seed,nd=15,splits=2,far=False,soft=False):   # soft：路边的小石头，圆润、不劈开
   V=E[key+'_p'].astype(float); r=np.random.default_rng(seed); g=np.arange(nd)+.5; y=np.maximum(-.02,np.linspace(-.12,.80 if not soft else .42,nd)+r.normal(0,.06,nd)); a=np.arange(nd)*2.39996+r.normal(0,.22,nd); q=np.sqrt(np.maximum(0,1-y*y)); D=np.r_[np.stack([np.cos(a)*q,y,np.sin(a)*q],1),nz(np.array([[r.normal(0,.16),1,r.normal(0,.16)],[0,-1.,0]]))]
-  H=env(V,D,1)*np.r_[r.uniform(.93,1.02,nd),.80 if soft else .96,1.]; bm=poly(D,H,V.mean(0)); ext=np.ptp(V,axis=0); core=poly(D,H-.135*ext.mean(),V.mean(0))
+  H=env(V,D,1)*np.r_[r.uniform(.93,1.02,nd),.80 if soft else .96,1.]; H[-1]+=.30 if soft else .55; bm=poly(D,H,V.mean(0)); ext=np.ptp(V,axis=0); core=poly(D,H-.135*ext.mean(),V.mean(0))
   parts=[bm]
   for s in range(splits):   # 裂缝：斜着劈开，两半错开几厘米
     i=int(np.argmax([b.calc_volume() for b in parts])); b=parts.pop(i); v=np.array([x.co[:] for x in b.verts]); c=v.mean(0)+r.normal(0,.10,3)*ext; n=nz(np.array([r.normal(0,1),r.normal(0,.35) if s==0 else r.normal(1.2,.4),r.normal(0,1)])); two=cut(b,c.tolist(),n.tolist(),.014*ext.mean())
@@ -89,7 +89,7 @@ def pack(m):
   p=m['p'].astype('<f4'); n=np.c_[np.clip(m['n']*127,-127,127).round().astype('i1'),np.zeros(len(p),'i1')]; u=(np.clip(m['u'],0,1)*65535).astype('<u2'); c=(np.clip(m['c'],0,1)*255+.5).astype('u1'); i=m['i'].astype('<u2').reshape(-1); return len(p),len(i),p.tobytes()+n.tobytes()+u.tobytes()+c.tobytes()+i.tobytes()
 if __name__=='__main__':
   bpy.ops.wm.read_factory_settings(use_empty=True); M={}
-  for k,(s,nd,sp) in enumerate([(5,19,1),(12,18,2),(23,19,1),(31,17,1),(44,20,2)]): M[f'big{k}']=rock(str(k),s,nd,sp); M[f'big{k}_f']=rock(str(k),s,nd,sp,True)
+  for k,(s,nd,sp) in enumerate([(5,19,1),(12,18,1),(23,19,1),(31,17,1),(44,20,2)]): M[f'big{k}']=rock(str(k),s,nd,sp); M[f'big{k}_f']=rock(str(k),s,nd,sp,True)
   for k,s in((0,107),(1,118),(3,131)): M[f'rock{k}']=rock(str(k),s,12,0,soft=True); M[f'rock{k}_f']=rock(str(k),s,12,0,True,True)
   b=open(S,'rb').read(); n=struct.unpack('<I',b[:4])[0]; H=json.loads(b[4:4+n]); R={k:(nv,ni,b[4+n+o:4+n+o+nv*24+ni*2]) for k,(o,nv,ni) in H.items() if not (k.startswith('rock') and k.endswith('_m'))}
   for k,m in M.items():

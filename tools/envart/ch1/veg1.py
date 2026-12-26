@@ -93,7 +93,7 @@ def elder(seed,far=False):
     crotch(b,bones,600)
     for k in range(24):   # 一条常春藤从树杈绕着树干斜斜挂下来，越往下越细，正好压住接缝
       t=k/23; a=.4+6.6*t+r.normal(0,.10); d=np.array([np.cos(a),0,np.sin(a)]); y=5.15-1.15*t-1.5*max(0,t-.72)/.28+r.normal(0,.10); z=(.66-.34*t)*r.uniform(.85,1.2); card(b,ax_(y)+d*(rad_(y)+.05)+[0,y,0],nz(d+[0,.22,0]+r.normal(0,.12,3)),nz(np.array([r.normal(0,.3),1.,r.normal(0,.3)])),z,z,BU[0],nz(d+[0,.6,0]),[r.uniform(.46,.66),.05,r.random(),1],.07)
-  crown(b,blobs,1.35 if far else 6.3,OA,4.7 if far else 2.0,np.array([0,8.2,0])+lean,6.6,4.8,13.,r,flat=.72,bend=.2,wind=.45)
+  crown(b,blobs,1.35 if far else 7.6,OA,4.7 if far else 1.72,np.array([0,8.2,0])+lean,6.6,4.8,13.,r,flat=.72,bend=.2,wind=.45)
   if not far:
     for k in range(8):
       s,e=tips[r.integers(len(tips))]; t=r.uniform(.45,1.); o=s+(e-s)*t+[0,(1-t)*t*1.2,0]; strand(b,o+r.normal(0,.2,3)*[1,0,1],r.uniform(1.3,2.9),r.uniform(.55,.95),r.random()*6.28,r)
@@ -291,7 +291,7 @@ def soft(m):  # 白花：不走逆光透亮那套，大太阳下不发白
   m['c'][:,3]=np.where(m['c'][:,3]>.9,.7,m['c'][:,3]); m['c'][:,0]*=np.where(m['c'][:,3]>.5,.84,1.); return m
 def tuft(seed,n,L,w,rad,segs,tip=0.):   # tip：叶尖留一点宽度，远处不会细到不足一个像素、断成一串点
   r=np.random.default_rng(seed); b=B(); a0=r.random()*6.283
-  for k in range(n): a=a0+r.normal(0,.95); q=rad*np.sqrt(r.random()); t=r.random()*6.283; blade(b,[np.cos(t)*q,-.03,np.sin(t)*q],np.array([np.cos(a),0,np.sin(a)]),L*r.uniform(.5,1.18),w*r.uniform(.8,1.25),r.uniform(.45,1.05),segs,(0,0),.25,1,r.random(),tipw=tip)
+  for k in range(n): a=a0+r.normal(0,.95); q=rad*np.sqrt(r.random()); t=r.random()*6.283; blade(b,[np.cos(t)*q,-.03,np.sin(t)*q],np.array([np.cos(a),0,np.sin(a)]),L*r.uniform(.5,1.18),w*r.uniform(.8,1.25),r.uniform(.10,.55),segs,(0,0),.25,1,r.random(),tipw=tip)
   return b.out()
 def root(m):
   """草根收尖：贴地的两个点往中间并，再沉下去一点，路边看不到一排平切的草茬"""
@@ -332,7 +332,7 @@ def bould(seed):
   t1=nz(np.cross(d,[.31,.2,.93])); t2=np.cross(d,t1); e=.012; g=lambda t_:(lambda a,b_:a[0][:,None]*nz(d+t_*e)-b_[0][:,None]*nz(d-t_*e))(R_(nz(d+t_*e)),R_(nz(d-t_*e))); n=nz(np.cross(g(t2),g(t1))); n=np.where(((n*d).sum(1)<0)[:,None],-n,n)
   fn=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); f=np.where(((fn*d[f[:,0]]).sum(1)<0)[:,None],f[:,::-1],f); c=np.zeros((len(p),4)); c[:,0]=np.clip(.92-.72*ck-.9*np.clip(np.linalg.norm(p,axis=1).mean()-np.linalg.norm(p,axis=1),0,.1),.12,1); c[:,3]=.2
   print('巨石',len(f),'面，半径',np.linalg.norm(p,axis=1).min().round(3),np.linalg.norm(p,axis=1).max().round(3)); return dict(p=p,n=n,u=np.zeros((len(p),2)),c=c,i=f)
-NEW={'bould':bould(9),'fall':fall(5),'grass':root(tuft(1,8,.42,.052,.22,2,.008)),'grassT':root(tuft(3,7,.80,.056,.17,3,.009)),'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'bushA':skirt(bush(1,BU),21),'bushB':skirt(bush(2,FB),22),'flW':soft(flower(1,0,.30,.115,6)),'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':skirt(bush(9,[BERY,BERY,BU[0]],34),23),'hydr':skirt(hydrangea(4),24,.72),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.42,.118,7),'flC':bloomf(10,COSM,.46,.120,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
+NEW={'bould':bould(9),'fall':fall(5),'grass':root(tuft(1,8,.37,.052,.22,2,.008)),'grassT':root(tuft(3,7,.70,.056,.17,3,.009)),'oak':oak(1),'oak_b':oak(4),'oakF':oak(2,True),'bushA':skirt(bush(1,BU),21),'bushB':skirt(bush(2,FB),22),'flW':soft(flower(1,0,.30,.115,6)),'maple':golden(12),'maple_b':golden(17),'mapleF':golden(12,True),'tfern':treefern(3),'berry':skirt(bush(9,[BERY,BERY,BU[0]],34),23),'hydr':skirt(hydrangea(4),24,.72),'hosta':hosta(2),'lupin':spikes(5,0,6,.82,.20,.20),'foxg':spikes(6,1,4,1.12,.24,.17),'goldr':spikes(7,2,6,.88,.21,.19,4),'pamp':pampas(8),'flO':bloomf(9,POPP,.42,.118,7),'flC':bloomf(10,COSM,.46,.120,7),'clov':clover(11),'caps':caps(12),'fung':shelfungus(13),'vfl':flowervine(14)}
 def flag(seed,asp,sides=7,flat=.86,soil=True):
   """铺地石：圆钝的多边形，顶面放平、微微起伏，边缘一圈磨圆的倒角带几个小缺口，往下直插进土里。长边 1 米，顶在 y=0（A=.012：着色器认的「石板」）"""
   r=np.random.default_rng(seed); a=np.sort((np.arange(sides)+r.uniform(-.26,.26,sides))*6.2831853/sides); q=np.stack([np.cos(a)*r.uniform(.86,1.04,sides),np.sin(a)*r.uniform(.86,1.04,sides)],1)
@@ -379,7 +379,7 @@ def pine1(seed,far=False):
   for k in range(2):
     d=np.array([[1.,0,0],[0,0,1.]][k]); P=[np.array([0,H-1.05,0])-d*.46,np.array([0,H-1.05,0])+d*.46,[0,H+.5,0]]; b.add(P,nz(np.array([-d*.8+[0,.5,0],d*.8+[0,.5,0],[0,1,0]])),[(u0+.05,v0+.03),(u0+.05,v1-.03),(u1,vm)],[[.7,.2,.5,1]]*2+[[1,.35,.5,1]],[[0,1,2]])
   return b.out()
-ML={**NEW,'willow':willow1(1),'pine':pine1(1),'pineF':pine1(2,True),'broad':oak(7),'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(-.15,2.5),24,5,(.90,1.0)),'ivyE':rockivy(R4,1.72,1.1,(.5,3.2),16,8,(.90,1.0)),'arch':arch(4),'bramble':bramble(6),**{f'tstone{k}':flag(70+k,a,n_) for k,(a,n_) in enumerate(((.80,7),(.70,6),(.88,8)))},**{f'paver{k}':flag(40+k,a,n_,.88,False) for k,(a,n_) in enumerate(((.56,7),(.68,6),(.84,7)))}}
+ML={**NEW,'willow':willow1(1),'pine':pine1(1),'pineF':pine1(2,True),'broad':oak(7),'young':young(3),'young_b':young(8),'elder':elder(11),'elder_b':elder(23),'elderF':elder(11,True),'ivy':ivy(3),'ivyW':rockivy(R0,3.30,2.2,(.15,2.0),18,5,(.90,1.0)),'ivyE':rockivy(R4,1.72,1.1,(.8,2.8),13,8,(.90,1.0)),'arch':arch(4),'bramble':bramble(6),**{f'tstone{k}':flag(70+k,a,n_) for k,(a,n_) in enumerate(((.80,7),(.70,6),(.88,8)))},**{f'paver{k}':flag(40+k,a,n_,.88,False) for k,(a,n_) in enumerate(((.56,7),(.68,6),(.84,7)))}}
 hd={};bl=[];off=0
 for k,m in ML.items():
   assert len(m['p'])<65536; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)

@@ -26,7 +26,7 @@ const CFG: EnvCfg = {
     fern: { near: ['fern'], max: 38, r: .9, kind: 'leaf' }, bushA: { near: ['bushA'], max: 74, shadow: true, r: 1.2, kind: 'leaf' },
     grassT: { near: ['grassT'], max: 38, r: .8, kind: 'grass' }, // 高草画到 38 米（共用设置是 52），远处看不出来，省面
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
-    slab: { near: ['slabA', 'slabB', 'slabC'], far: ['slabA_f', 'slabB_f', 'slabC_f'], lod: 25, max: 260, shadow: true, r: 3, kind: 'rock' }, // 排得比原来密，近模少画几米
+    slab: { near: ['slabA', 'slabB', 'slabC'], far: ['slabA_f', 'slabB_f', 'slabC_f'], lod: 38, max: 260, shadow: true, r: 3, kind: 'rock' }, // 排得比原来密，近模少画几米
     ...Object.fromEntries([0, 1, 2, 3, 4].map((k) => ['big' + k, { near: ['big' + k], far: [`big${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' as const }])), // 大石头：Blender 里劈出来的，见 tools/envart/ch1/blender/rocks.py
     fall: { near: ['fall'], max: 26, r: .5, kind: 'leaf' }, maple: { near: ['maple', 'maple_b'], far: ['mapleF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, mapleF: { near: ['mapleF'], max: 400, r: 7, kind: 'leaf' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
     berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 60, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
@@ -40,7 +40,7 @@ const CFG: EnvCfg = {
   look: {
     sun: [1, .74, .37], ambSky: [.272, .362, .505], ambGround: [.195, .182, .140],
     grass: [[.054, .108, .026], [.166, .262, .052], [.375, .448, .115]], soil: [[.172, .118, .080], [.375, .268, .172], [.60, .462, .318]], gravel: [[.30, .220, .140], [.42, .325, .215], [.575, .475, .335]], rock: [[.092, .092, .100], [.35, .325, .285], [.68, .59, .46]],
-    sky: [[1.0, .84, .60], [.45, .64, .78], [.12, .34, .66]], cloud: [[.60, .57, .63], [1.12, 1.0, .82]], cloudAmount: 1,
+    sky: [[1.0, .88, .64], [.25, .53, .88], [.09, .31, .74]], cloud: [[.62, .60, .68], [1.20, 1.06, .86]], cloudAmount: 1,
     haze: HAZE,
     reflect: [[1.0, .80, .50], [.28, .46, .66]],
   },
@@ -226,7 +226,7 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
         mk.tick(dt, cam); mk2.tick(dt, cam); const a = need && !have ? .34 + Math.sin(fall.T.value * 3) * .10 : 0, sm = spot.material as THREE.MeshBasicMaterial; sm.opacity += (a - sm.opacity) * Math.min(1, dt * 5); spot.visible = sm.opacity > .01; };
       // 站在地上的东西登记脚的位置：地面给它压一块接触暗斑，花草往外让
       const FB = new Map<any, THREE.Object3D[]>(), FV = new THREE.Vector3(), FV2 = new THREE.Vector3(), FT = w.feet, feet = () => { const G = Q.game, cam = Q.camera.position as THREE.Vector3; let n = 0; for (let i = 0; i < 3; i++) { const p = G.actors[G.squad[i]]?.pos; if (p) FT[n].set(p.x, p.y - .02, p.z, .25); else FT[n].set(0, -99, 0, 0); n++; }
-        for (let i = 0; i < 3; i++) { const a = G.actors[G.squad[i]]; if (!a?.root) continue; let b = FB.get(a); if (!b || b.length < 2) { b = []; a.root.traverse((o: any) => { if (o.isBone && /(Left|Right)ToeBase$/i.test(o.name)) b!.push(o); }); FB.set(a, b); } for (const o of b) { o.getWorldPosition(FV); if (o.parent) { FV2.setFromMatrixPosition(o.parent.matrixWorld); FV.x += (FV2.x - FV.x) * .42; FV.z += (FV2.z - FV.z) * .42; } FT[n++].set(FV.x, a.pos.y - .02, FV.z, Math.max(.02, .125 - Math.max(0, FV.y - a.pos.y - .10) * .5)); } } // 每只脚底下一小块深的，抬脚就变小
+        for (let i = 0; i < 3; i++) { const a = G.actors[G.squad[i]]; if (!a?.root) continue; let b = FB.get(a); if (!b || b.length < 2) { b = []; a.root.traverse((o: any) => { if (o.isBone && /(Left|Right)ToeBase$/i.test(o.name)) b!.push(o); }); FB.set(a, b); } for (const o of b) { o.getWorldPosition(FV); if (o.parent) { FV2.setFromMatrixPosition(o.parent.matrixWorld); FV.x += (FV2.x - FV.x) * .42; FV.z += (FV2.z - FV.z) * .42; } FT[n++].set(FV.x, a.pos.y - .02, FV.z, Math.max(.02, .135 - Math.max(0, FV.y - a.pos.y - .10) * .5)); } } // 每只脚底下一小块深的，抬脚就变小
         const b = level.boulder; if ((!b.gone || b.mesh.visible) && n < FT.length && cam.distanceTo(b.mesh.position) < 34) FT[n++].set(b.mesh.position.x, b.mesh.position.y - b.radius, b.mesh.position.z, .72);
         const d = level.deer; if (d.visible && cam.distanceTo(d.position) < 40) { const s = Math.sin(d.rotation.y), c = Math.cos(d.rotation.y); for (const k of [-.55, .55]) if (n < FT.length) FT[n++].set(d.position.x + s * k, d.position.y, d.position.z + c * k, .46); }
         if (live) for (const p of zoo.near(cam)) { if (n >= FT.length) break; FT[n++].set(p.x, p.y, p.z, .15); } while (n < FT.length) FT[n++].w = 0; };
