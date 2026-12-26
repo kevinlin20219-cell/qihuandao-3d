@@ -3,6 +3,7 @@ import { boardPose } from '../codex/bridge_pose';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Physics } from '../physics';
 import type { CharId } from '../data/characters';
+import { wakeCh1Audio } from './ch1_audio';
 
 // 第一章前半段灰盒布局。坐标单位：米。+Y 向上，前进方向为 -Z。
 // 正式场景由 Codex 在 Blender 中按同样尺寸搭建（见 docs/灰盒布局说明_第一章.md）。
@@ -510,6 +511,7 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
     deerState: { group: deer, low: 0, lureT: 0, cool: 0, side: 0, freed: false, leave: 0, calmPad },
     water,
     update(dt: number, t: number) {
+      wakeCh1Audio(); // 背景音乐、风声、鸟叫：在第一章里就开着，离开时自己收掉
       this.env?.tick(dt);
       // 吊桥：raised 0 = 垂在对岸崖壁，1 = 铺平
       const r = this.bridge.raised, B = this.bridge;
