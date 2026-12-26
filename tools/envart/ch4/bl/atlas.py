@@ -31,7 +31,12 @@ want=lambda n:SEL is None or n in SEL
 # ---- 阔叶树两团 ----
 OAK=['#4c8a34','#5a9a3a','#6bab42','#437c33']
 if want('oak0'): reset(); m,_,_=clump(11,.150,.082,OAK,rose=19,cnt=9,R=.365,shape=lambda t:1+.10*np.sin(t*3+.6),tips='#8cc552',wave=.03); render('oak0',m)
-if want('oak1'): reset(); m,_,_=clump(23,.150,.082,OAK,rose=18,cnt=9,R=.365,shape=lambda t:1+.15*np.sin(t*2+2.1)+.06*np.sin(t*5),tips='#8cc552',wave=.03); render('oak1',m)
+if want('oak1'):                                                          # 这一格改成藤叶：十几片大大的心形叶，一片片朝外、朝下搭着，边缘看得见单片叶子
+  reset(); r=np.random.default_rng(23); m=M(); hp=lambda q:np.sin(np.pi*np.clip(q*.90+.09,0,1)**.60)**.78; pal=['#3f7a30','#4f8f38','#62a343','#79b850']
+  for lay,(n_,q0,q1,L0,z) in enumerate(((9,.17,.27,.25,-.05),(8,.08,.20,.23,.05),(5,.0,.10,.20,.13))):
+    for k in range(n_):
+      th=k*2*np.pi/n_+lay*.5+r.normal(0,.14); q=r.uniform(q0,q1); o=V(.5+np.cos(th)*q*.95,.5+np.sin(th)*q*.95,z+r.uniform(-.015,.015)); d=nz(V(np.cos(th)+r.normal(0,.25),np.sin(th)*.8-.35+r.normal(0,.2),-.10)); l=L0*r.uniform(.78,1.10); stick(m,[o-V(np.cos(th),np.sin(th),0)*.05-V(0,0,.03),o],[.006,.004],hexc('#8a9a50'),5); leaf(m,o,d,V(np.cos(th)*.35+r.normal(0,.15),np.sin(th)*.35+.25,1),l,l*.92,rnd(r,pal[min(3,lay+int(r.integers(2)))],.06),prof=hp,fold=.26,curl=.34,vein=5,vk=.07,tip=rnd(r,'#93cc62'),na=23,nb=13,rib=hexc('#b8d98a'))
+  render('oak1',m)
 # ---- 灌木 ----
 if want('bush'): reset(); m,_,_=clump(31,.112,.070,['#3f7a33','#4a8838','#5a9840','#376e31'],rose=24,cnt=8,R=.345,sq=(1.05,.86),tips='#79b44c',prof=OBO,fill=80); render('bush',m)
 # ---- 开白花的灌木、樱花 ----
@@ -90,7 +95,7 @@ if want('spruce'):
 if want('vine'):
   reset(); r=np.random.default_rng(81); m=M(); LN=[1.96,1.32,1.86,1.96,1.18,1.74,1.56,1.94]
   for k in range(8):                                                       # 三种藤：0 1 4 心形大叶、疏；2 5 细圆小叶；3 6 7 长叶。叶子一段密一段疏，不再像编好的辫子
-    ty=(0,0,1,2,0,1,2,2)[k]; x0=(k+.5)/8; L=LN[k]; P=[V(x0+.016*np.sin(t*L*3.4+k*1.7)*(1-.5*t)+.005*np.sin(t*L*11+k),1.995-t*L,.02*np.sin(t*7+k)) for t in np.linspace(0,1,80)]; stick(m,P,np.linspace(.0046,.0018,80),hexc(['#7d8f45','#8a7a4a','#6d8a3c'][ty]),5); t=.004; j=0; A_=np.array(P); T_=np.linspace(0,1,80)
+    ty=(0,0,1,2,0,1,2,2)[k]; x0=(k+.5)/8; L=LN[k]; P=[V(x0+.016*np.sin(t*L*3.4+k*1.7)*(1-.5*t)+.005*np.sin(t*L*11+k),1.995-t*L,.02*np.sin(t*7+k)) for t in np.linspace(0,1,80)]; stick(m,P,np.linspace(.0095,.0045,80),hexc(['#7d8f45','#8a7a4a','#6d8a3c'][ty]),5); t=.004; j=0; A_=np.array(P); T_=np.linspace(0,1,80)
     while t<1.:
       j+=1; gap=[.050,.024,.036][ty]*(1+.75*np.sin(t*L*5.2+k*2.1))*r.uniform(.6,1.4); o=V(*[np.interp(t,T_,A_[:,i]) for i in range(3)]); sg=1 if (j+int(r.random()<.25))%2 else -1; big=(1-.50*t**2)*r.uniform(.70,1.18); room=.058
       if ty==0: d=nz(V(sg*r.uniform(.55,1.),-r.uniform(.25,.9),r.uniform(.05,.6))); l=min(.078*big,(room-abs(o[0]-x0))/max(abs(d[0]),.3)); st_=o+d*l*.22; stick(m,[o,st_],[.0018,.0014],hexc('#7d8f45'),4); leaf(m,st_,d,V(sg*.2,.45,1),l*.86,l*.86,rnd(r,['#5b9a3c','#6fae48','#4c8a34','#86bd57'][int(r.integers(4))]),prof=lambda q:np.sin(np.pi*np.clip(q*.90+.09,0,1)**.62)**.8,fold=.30,curl=.35,vein=4,vk=.05)

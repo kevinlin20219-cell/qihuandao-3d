@@ -55,7 +55,7 @@ def hang(seed,n=11,L=3.4,w=1.):
 def garl(seed,L=3.9,sag=.55):
   """挂在两根柱子之间的一条花藤：沿 x，原点在正中的挂点高度"""
   r=rg(seed); b=B(); f=lambda t:V((t-.5)*L,-sag*4*t*(1-t),0); u,v=sw(14); tube(b,[f(t) for t in np.linspace(0,1,6)],np.full(6,.022),3,(u,v,u,v))
-  for k in range(15): t=(k+.5)/15; a=r.uniform(-1,1); n_=nz(V(r.normal(0,.3),.35+.4*a,1 if k%2 else -1)); card(b,f(t)+n_*.05,n_,[r.normal(0,.4),1,0],r.uniform(.26,.40),r.uniform(.26,.40),(FB if k%4==1 else BU)[0],nz(n_+V(0,.7,0)),[.92,.12,r.random(),1],.05)
+  for k in range(15): t=(k+.5)/15; a=r.uniform(-1,1); n_=nz(V(r.normal(0,.3),.35+.4*a,1 if k%2 else -1)); card(b,f(t)+n_*.05,n_,[r.normal(0,.4),1,0],r.uniform(.26,.44),r.uniform(.26,.44),FB[0] if k%5==1 else IVY,nz(n_+V(0,.7,0)),[.92,.12,r.random(),1],.05)
   for k in range(9): t=(k+.6)/9.4; strand(b,f(t),(1,0,0),r.uniform(.35,1.2),int(r.integers(8)),r.random(),.05,1.3)
   return b
 def monF(seed):
@@ -63,27 +63,23 @@ def monF(seed):
   r=rg(seed); b=B()
   for k in range(6): a=k*1.05+r.uniform(-.2,.2); d=dirv(a); strip(b,d*.25+V(0,.55+.25*(k%2),0),d,.85,.85,MON,up=.25,droop=.9,seg=1,ao=(.6,1.),wind=.3,rnd=r.random(),fold=.05)
   return b
+IVY=OA[1]   # 图集这一格是一簇心形大叶
 def ivyw(seed,W=1.1,H=2.0,n=17):
-  """贴着墙爬的藤：墙面是 z=0，叶子朝 +z。几根茎从墙脚散开往上，叶子跟着茎长：下面大、越往上越小，梢上只剩几片小的"""
-  r=rg(seed); b=B(); u,v=sw(14); S=[]
-  for k in range(4):
-    x0=r.normal(0,.10*W); lean=(k-1.5)/1.5*W*.62+r.normal(0,.08); h=H*r.uniform(.72,1.08)*(1-.22*abs(k-1.5)/1.5); P=smooth([[x0,-.05,.04],[x0+lean*.22+r.normal(0,.05),h*.30,.05],[x0+lean*.60+r.normal(0,.07),h*.62,.05],[x0+lean+r.normal(0,.08),h,.04]],4); tube(b,P,np.linspace(.024,.006,len(P)),3,(u,v,u,v),ao=np.full(len(P),.7)); S.append((P,h))
-    if k%2: q=P[len(P)//2]; e=[q,q+V(np.sign(lean or 1)*.16,.16,0),q+V(np.sign(lean or 1)*.38,.24,.02)]; Q=smooth(e,4); tube(b,Q,np.linspace(.012,.005,len(Q)),3,(u,v,u,v)); S.append((Q,h))
-  for P,h in S:
-    m=len(P)
-    for i in range(1,m):
-      t=P[i][1]/(H*1.05); 
-      for c in range(1 if (i+len(P))%3 else 2):
-        s=(.46-.26*t)*r.uniform(.72,1.18); sd=(-1)**(i+c); p=P[i]+V(sd*s*.26+r.normal(0,.03),r.normal(0,.04),.05+r.uniform(0,.10)); n_=nz(V(sd*.35+r.normal(0,.22),.25+r.normal(0,.2),1)); a=sd*r.uniform(.4,1.3); z=r.random(); cell=OA[0] if z<.40 else BU[0] if z<.62 else OA[1] if z<.88 else FB[0]; card(b,p,n_,[np.sin(a),np.cos(a),0],s,s*r.uniform(.82,1.),cell,nz(V(p[0]*.4,.55,1)),[.60+.42*t+r.uniform(-.07,.07),.12,r.random(),1],.06)
-    for i in range(2,m,3):
-      if P[i][1]>.45: strand(b,P[i]+V(r.normal(0,.06),.05,.08+r.uniform(0,.06)),(1,0,0),min(P[i][1]-.05,r.uniform(.45,1.15)),int(r.integers(8)),r.random(),.05,2.1,top=r.uniform(.70,.95))
+  """贴着墙爬的一片藤：墙面是 z=0，叶子朝 +z。整片有自己的轮廓——墙脚厚、叶子大，往上越来越薄、越小，梢上伸出两三根细蔓"""
+  r=rg(seed); b=B(); u,v=sw(LEAFM); pk=r.uniform(-.25,.25)*W; top=lambda x:H*(.50+.42*np.exp(-((x-pk)/(W*.42))**2)+.12*np.sin(x*5.3+seed))*(1-.55*(abs(x)/W)**2.2)
+  for k in range(int(26*W*H/2.2)):
+    x=r.uniform(-1,1)**1*W*.92; h=top(x); y=h*r.random()**1.25; q=y/max(h,.1); s=(.74-.40*q)*r.uniform(.70,1.25); n_=nz(V(np.sign(x)*.25*abs(x)/W+r.normal(0,.15),.35+r.normal(0,.12),1)); card(b,V(x,y+.05,.05+.20*(1-q)*r.random()),n_,[r.normal(0,.3),1,0],s,s,IVY if k%9 else FB[0],nz(V(x*.5,.45+.4*q,1)),[(.40+.52*q)*r.uniform(.88,1.10),.10,r.random(),1],0)
+  for k in range(3):
+    x=pk+(k-1)*W*.42+r.normal(0,.05); h=top(x); P=smooth([V(x,h*.55,.05),V(x+r.normal(0,.05),h*.95,.06),V(x+r.normal(0,.14),h*1.12+.06,.05),V(x+r.normal(0,.22),h*1.24+.12,.05)],4); tube(b,P,np.linspace(.014,.004,len(P)),3,(u,v,u,v),ao=np.full(len(P),.6))
+    for q in range(4): p=P[4+q*2]; card(b,p+V((-1)**q*.07,0,.03),(0,.2,1),[(-1)**q*.8,1,0],.30-.03*q,.30-.03*q,IVY,(0,.5,1),[.95,.14,r.random(),1],0)
+  for k in range(int(3*W)): x=r.uniform(-.8,.8)*W; y=top(x)*r.uniform(.45,.85); strand(b,V(x,y,.16),(1,0,0),min(y-.05,r.uniform(.45,1.0)),int(r.integers(8)),r.random(),.05,2.3,top=r.uniform(.70,.92))
   return b
 def vcol(seed,H=4.6):
   """绕着柱子往上爬的藤"""
   r=rg(seed); b=B(); P=[];R_=.30
   for k in range(31): t=k/30; a=t*11+seed; P.append([np.cos(a)*R_*(1-.3*t),H*t-.1,np.sin(a)*R_*(1-.3*t)])
   u,v=sw(14); tube(b,P,np.linspace(.04,.014,31),4,(u,v,u,v),ao=np.full(31,.7))
-  for k in range(26): p=V(*P[int(r.integers(31))]); n_=nz(V(p[0],.12,p[2])); card(b,p+n_*.10,nz(n_+r.normal(0,.2,3)),[0,1,.01],r.uniform(.5,.8),r.uniform(.5,.8),(FB if r.random()<.3 else BU)[0],nz(n_+V(0,.5,0)),[.85,.15,r.random(),1],.08)
+  for k in range(26): q=r.random()**1.4; p=V(*P[int(q*30.9)]); n_=nz(V(p[0],.12,p[2])); s_=(.86-.50*q)*r.uniform(.75,1.2); card(b,p+n_*.10,nz(n_+r.normal(0,.2,3)),[0,1,.01],s_,s_,FB[0] if r.random()<.14 else IVY,nz(n_+V(0,.5,0)),[.55+.40*q,.15,r.random(),1],.08)
   return b
 def hibis(seed,k0=0,s=1.):
   import tree4 as T4; r=rg(seed); q=T4.bush4(seed,BU,s)
@@ -598,7 +594,7 @@ def dvine(seed=61):
     tube(b,P,np.linspace(.085,.022,len(P)),4,(u,v,u,v))
     for i,p in enumerate(P):
       q=i/len(P); t=T1*i/n; n0=nz(nd(a0,t)); tg=nz(P[min(i+1,len(P)-1)]-P[max(i-1,0)]); sd=np.cross(tg,n0)
-      for c in range(max(2,int(4.4*(1-.5*q)+r.random()))): s_=r.uniform(.40,.74)*(1-.30*q); o=p+sd*np.clip(r.normal(0,.42*w0*(1-.70*q)),-.42,.42)+n0*r.uniform(.02,.16); z=r.random(); nn=nz(n0+r.normal(0,.20,3)); card(b,o,nn,nz(tg+sd*r.uniform(-.9,.9)),s_,s_,BU[0] if z<.5 else OA[0] if z<.72 else OA[1] if z<.86 else FB[0],nz(n0+V(0,.35,0)),[r.uniform(.80,1.),.10,r.random(),1],.10)
+      for c in range(max(2,int(4.4*(1-.5*q)+r.random()))): s_=r.uniform(.40,.74)*(1-.30*q); o=p+sd*np.clip(r.normal(0,.42*w0*(1-.70*q)),-.42,.42)+n0*r.uniform(.02,.16); z=r.random(); nn=nz(n0+r.normal(0,.20,3)); card(b,o,nn,nz(tg+sd*r.uniform(-.9,.9)),s_,s_,IVY if z<.86 else FB[0],nz(n0+V(0,.35,0)),[r.uniform(.80,1.),.10,r.random(),1],.10)
       if i%2==0 and r.random()<.7: strand(b,p+V(0,.1,0)+n0*.25+sd*r.normal(0,.25),sd,r.uniform(.6,1.5),int(r.integers(8)),r.random(),.05,1.4)
   return b
 def wvine(seed=63):
@@ -685,4 +681,4 @@ if __name__=='__main__':
   ML.update(bridge4=bridge(),deck4=deck(),floor4=floor(),step4=step())
   ML.update(monst=monst(1),monst_b=monst(2,9,1.25,.95),banan=banan(3),banan_b=banan(4,1.9,8,1.9),palm=palm(5),palm_b=palm(6,4.2,15,2.3),tfern=tfern(7),tfern_b=tfern(8,1.1,13,1.5),hang=hang(1),hang_b=hang(2,9,2.4,.8),hang_c=hang(9,13,4.2,1.25),garl=garl(3),monF=monF(3),ivyw=ivyw(3),ivyw_b=ivyw(4,1.4,2.5,22),vcol=vcol(5),hibR=hibis(21,0),hibO=hibis(22,1),hibP=hibis(23,2),pebb=pebb4(),lily=lily_(1),lily_b=lily_(2),crot=crot(31),crot_b=crot(32,7),boug=boug(33),boug_b=boug(34,1.1,1.8,15),pitch=pitch(35),litter=litter(36),litter_b=litter(37),debris=debris(38),dvine=cutbox(dvine(),(12.6,18.6),(6.2,9.4),(-21.2,-15.0)),wvine=wvine(),straw4=straw4())
   for f in(potA,potB,potC,basket,citrus,bed4,bedT,bedP,rack4,pipe4,bhead,brush4,drain4,mark4,gap4,wheel4,vstU,vstD,dial4,need4,sock4,gauge4,tab1,tab2,drawer4,seed4,nurs4,cage4,cageP,nursP,bellk,pot4,cloth4,wire4,shade4,cactA,cactB,lant4,handle4,latch4,doorL,doorR,gateS,gateX,stone4,bpost4,btn4,bot4,botP,arm4,lid4,spout4,barrow4,can4,bench4,sacks4): ML[f.__name__]=f()
-  import tree4 as T4; ML.update(cherry=T4.tree(11,'tier',uvs=CH,den=12.),oak=T4.tree(1,'wide'),oak_b=T4.tree(2,'lean'),oak_c=T4.tree(6,'tall',den=12.),oakF=T4.tree(3,'wide',True),bushA=T4.bush4(41,BU),bushB=T4.bush4(42,FB+BU[:1])); ML.update(flW=flower4(1,0,.30,.125,6),flY=flower4(2,1,.26,.11,6),flP=flower4(3,2,.36,.11,6),flB=flower4(4,3,.24,.095,7),grass=grass4(1,13,.20,.032,.20,1),grass_b=grass4(2,13,.235,.030,.23,1),mush=mush(1),pine=T4.pine2(1),pineF=T4.pine2(2,1),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); ML={k:(v.out() if hasattr(v,'out') else v) for k,v in ML.items()}; ML={k:(v if k in('oak','oak_b','oak_c','oakF','cherry','bushA','bushB') else puffize(v)) for k,v in ML.items()}; from bl import ao; ao.apply(ML); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py
+  import tree4 as T4; ML['tread4']=grass4(77,7,.150,.034,.055,1); ML.update(cherry=T4.tree(11,'tier',uvs=CH,den=12.),oak=T4.tree(1,'wide'),oak_b=T4.tree(2,'lean'),oak_c=T4.tree(6,'tall',den=12.),oakF=T4.tree(3,'wide',True),bushA=T4.bush4(41,BU),bushB=T4.bush4(42,FB+BU[:1])); ML.update(flW=flower4(1,0,.30,.125,6),flY=flower4(2,1,.26,.11,6),flP=flower4(3,2,.36,.11,6),flB=flower4(4,3,.24,.095,7),grass=grass4(1,13,.20,.032,.20,1),grass_b=grass4(2,13,.235,.030,.23,1),mush=mush(1),pine=T4.pine2(1),pineF=T4.pine2(2,1),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); ML={k:(v.out() if hasattr(v,'out') else v) for k,v in ML.items()}; ML={k:(v if k in('oak','oak_b','oak_c','oakF','cherry','bushA','bushB') else puffize(v)) for k,v in ML.items()}; from bl import ao; ao.apply(ML); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py

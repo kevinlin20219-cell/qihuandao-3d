@@ -205,9 +205,9 @@ vec3 gN; float gAO, gCS;`)
       Object.assign(s.uniforms, this.U, { tD1: T.tD1 }); patchV(s, 0); softEdge(s);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH, vCS; varying vec3 vWP; ${GL_AMB} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', `#include <map_fragment>
-  bool isPf = (vC.a > .9075 && vC.a < .991) || (vC.a > .523 && vC.a < .655); if (isPf) diffuseColor.rgb = mix(textureLod(map, vMapUv, 5.2).rgb, diffuseColor.rgb, mix(.62, .34, smoothstep(10., 60., length(vViewPosition))) * (vC.a > .9 ? 1. : .72)); // 叶团里面的纹理压平，大块的明暗说了算
+  bool isPf = (vC.a > .9075 && vC.a < .991) || (vC.a > .523 && vC.a < .655); bool isIv = isPf && vC.a > .9 && vMapUv.x > .25 && vMapUv.x < .5 && vMapUv.y < .25; /* 心形藤叶：叶子大，纹理留着，看得出一片片 */ if (vMapUv.x > .75 && vMapUv.y < .25 && vC.a > .5) diffuseColor.rgb = mix(textureLod(map, vMapUv, 4.5).rgb, diffuseColor.rgb, .45); /* 松枝：远看是一整片，不碎 */ if (isPf && !isIv) diffuseColor.rgb = mix(textureLod(map, vMapUv, 5.2).rgb, diffuseColor.rgb, mix(.62, .34, smoothstep(10., 60., length(vViewPosition))) * (vC.a > .9 ? 1. : .72)); // 叶团里面的纹理压平，大块的明暗说了算
   bool isFl = vC.a > .9 && vMapUv.x < .25 && vMapUv.y > .75; // 花头：不透光、压一点，白花不再糊成光团
-  { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= 1. + mip * .28; float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5) diffuseColor.a *= smoothstep(16., 7., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
+  { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= 1. + mip * (vMapUv.x < .25 && vMapUv.y > .25 && vMapUv.y < .75 && vC.a > .5 ? .70 : .28); float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5) diffuseColor.a *= smoothstep(16., 7., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
     if (vC.a > .5) { if (vC.a > .9) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .5, .17))) * vec3(1.05, 1.02, .90), diffuseColor.rgb, .72); diffuseColor.rgb *= vC.a > .9 ? mix(vec3(.70, .90, .76), vec3(1.02, 1.0, .74), vH) * (.90 + .20 * vC.b) : vec3(1.04, .94, 1.0) * (.94 + .12 * vC.b);
       float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.62, .60, .56) : mix(vec3(.64, .80, .78), vec3(1.26, 1.16, .88), smoothstep(-.35, .85, cy)) : mix(isPf ? vec3(.90, .72, .83) : vec3(.80, .62, .82), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); } } // 一团一团的：顶上黄绿发亮、底下深绿`)
         .replace('#include <normal_fragment_begin>', flatN)
@@ -502,7 +502,7 @@ void main(){ vU = uv; vec3 p; float t = uT + aK.y; if (aK.x < .5) { float fl = s
   }
   /** 单独拿一件自制模型来用（挂在石龟身上的苔藓、出口的木栏门……） */
   prop(name: string, kind: 'leaf' | 'rock' | 'wood' = 'leaf') { const g = this.geoMap.get(name), m = kind === 'leaf' ? this.leafMat : kind === 'wood' ? this.woodMat : this.rockMat; if (!g || !m) return null; const im = new THREE.InstancedMesh(g, m, 1); im.setMatrixAt(0, new THREE.Matrix4()); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = this.pre + 'prop_' + name; this.steps.push(im); return im; }
-  private steps: THREE.InstancedMesh[] = []; private geoMap = new Map<string, THREE.BufferGeometry>();
+  private steps: THREE.InstancedMesh[] = []; protected geoMap = new Map<string, THREE.BufferGeometry>();
 
   update(dt: number, sunDir: THREE.Vector3 | null, waterY: number) {
     if (!this.ready) return; const u = this.U; u.uT.value += dt; u.uDrop.value = this.cfg.level - waterY; if (sunDir) u.uSun.value.copy(sunDir).normalize();

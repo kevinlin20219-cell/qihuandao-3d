@@ -36,10 +36,10 @@ if 'soil' in SEL:                                                          # 一
   from scipy.spatial import cKDTree
   reset(); r=np.random.default_rng(301); n=1024; m=W(); yy,xx=(np.mgrid[0:n,0:n]+.5)/n; tr=ss(-.35,.75,noise(n,3,r,3))                     # tr：踩实的地方 = 1，松土 = 0
   H=noise(n,3,r,3)*.0070+noise(n,12,r,3)*.0022+noise(n,48,r,3)*.0011*(1.3-tr)
-  S=r.random((150,2)); S9=np.concatenate([S+[i,j] for i in(-1,0,1) for j in(-1,0,1)]); wx,wy=xx+noise(n,9,r,3)*.006,yy+noise(n,9,r,3)*.006; dd,_=cKDTree(S9).query(np.stack([wx,wy],-1).reshape(-1,2),k=2); ed=(dd[:,1]-dd[:,0]).reshape(n,n); ck=ss(.25,.8,tr)*ss(-.3,.5,noise(n,4,r,2)); wd=.0032*(1+.5*noise(n,20,r,2)); cr=np.clip(1-ed/np.maximum(wd,.0012),0,1)*ck; H-=.0075*cr**.7; H+=.0022*ss(0,.022,ed)*ck   # 踩实的泥皮：干裂成一块块，边上微微翘
+  S=r.random((150,2)); S9=np.concatenate([S+[i,j] for i in(-1,0,1) for j in(-1,0,1)]); wx,wy=xx+noise(n,9,r,3)*.006,yy+noise(n,9,r,3)*.006; dd,_=cKDTree(S9).query(np.stack([wx,wy],-1).reshape(-1,2),k=2); ed=(dd[:,1]-dd[:,0]).reshape(n,n); ck=ss(.45,.95,tr)*ss(.0,.8,noise(n,4,r,2)); wd=.0024*(1+.5*noise(n,20,r,2)); cr=np.clip(1-ed/np.maximum(wd,.0012),0,1)*ck; H-=.0040*cr**.8; H+=.0014*ss(0,.022,ed)*ck   # 踩实的泥皮：干裂成一块块，边上微微翘
   for _ in range(16):                                                      # 小脚印、小坑
     x,y=r.random(2); a=r.random()*6.28; dx,dy=(xx-x+.5)%1-.5,(yy-y+.5)%1-.5; u,v=dx*np.cos(a)+dy*np.sin(a),-dx*np.sin(a)+dy*np.cos(a); q=(u/.030)**2+(v/(.013+.004*u/.03))**2; H-=.0052*np.exp(-q**2)*(1-.5*ss(.2,.0,tr)); H+=.0022*np.exp(-((np.sqrt(q)-1.25)/.22)**2)
-  t=ss(-1.6,1.6,noise(n,5,r,3)); C=hexc('#6a4a2e')*(1-t[...,None])+hexc('#80603e')*t[...,None]; C=C*(1+.045*noise(n,70,r,3)[...,None]); C=C*(1-.42*cr[...,None]); C=C*(1+.10*(tr-.4)[...,None]); plane(m,H,np.clip(C,0,1)); at=lambda x,y:H[int(y*n)%n,int(x*n)%n]
+  t=ss(-1.6,1.6,noise(n,5,r,3)); C=hexc('#6a4a2e')*(1-t[...,None])+hexc('#80603e')*t[...,None]; C=C*(1+.045*noise(n,70,r,3)[...,None]); C=C*(1-.20*cr[...,None]); C=C*(1+.10*(tr-.4)[...,None]); plane(m,H,np.clip(C,0,1)); at=lambda x,y:H[int(y*n)%n,int(x*n)%n]
   k=0; dn=noise(n,6,r,3)
   while k<5200:                                                            # 松土：一颗颗土粒、土块，成片地堆着，边缘清清楚楚
     x,y=r.random(2); iy,ix=int(y*n)%n,int(x*n)%n

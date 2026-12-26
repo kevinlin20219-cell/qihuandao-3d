@@ -116,7 +116,7 @@ for k in range(9):
 for q in((10.9,21.6),(3.0,22.8),(13.0,14.2),(12.2,-7.4),(4.4,-8.0),(-10.0,13.2)): own('crot',q[0]+R.normal(0,.2),q[1]+R.normal(0,.2),.42,R.random()*6,R.uniform(.8,1.0))
 # ---- 荒了多年的痕迹：破洞下面塌下来的断梁和碎玻璃、到处的落叶 ----
 own('debris',-20.6,-5.4,float(E.hy(-20.6,-5.4)[0]),.5,1.3); own('debris',15.9,16.6,float(E.hy(15.9,16.6)[0]),1.9,1.15); own('debris',-24.4,8.0,float(E.hy(-24.4,8.)[0]),2.6,1.2)
-for x0,x1,z0,z1,y,n_ in((-16.8,-14.2,-11.5,17.5,3.0,26),(-16.6,-11.4,18.5,29.5,3.0,16),(-16.5,7.5,-23.5,-12.5,3.0,36),(9,17,-20.5,-15.5,3.0,9),(-4.6,4.6,26.4,35.6,.02,16),(14.6,23.6,-3,7.4,.025,12),(-9,9,37,47.5,.02,14)):
+for x0,x1,z0,z1,y,n_ in((-16.0,-15.0,-11.0,17.0,3.0,26),(-15.8,-12.2,19.3,28.7,3.0,16),(-15.8,6.8,-22.8,-13.2,3.0,36),(9,17,-20.5,-15.5,3.0,9),(-4.6,4.6,26.4,35.6,.02,16),(14.6,23.6,-3,7.4,.025,12),(-9,9,37,47.5,.02,14)):
   for _ in range(n_): x,z=R.uniform(x0,x1),R.uniform(z0,z1); q_=('litter' if R.random()<.5 else 'litter_b',x,z,y+(float(E.hy(x,z)[0]) if y<.021 and z>36 else 0),R.random()*6,R.uniform(.7,1.2),R.random()); (own(*q_) if y!=.025 or _%2 else None)   # 种子库里少一半落叶（随机数照取，别的布点不变）
 # ---- 花圃地上：贴地的小东西（可以走过去）----
 low_=(gard&inw&(path>.25)).astype(np.float32); SL=np.load(OUT+'/slabs.npy')
@@ -206,6 +206,7 @@ drop('grassT',lambda x,y,z:2.9<y<3.1)                                     # 木�
 for _t in('hibR','hibO','hibP','bushA','bushB','monst','monst_b','tfern','tfern_b','banan_b','crot','crot_b','fern'): drop(_t,lambda x,y,z:np.hypot(x+5.2,z-3)<29.0 and not(-11.2<x<14.2 and -9.2<z<24.2) and not(-5.6<x<5.6 and z>24) and _cl(x+1.5,z+2.)<.02 and y<2.)   # 围墙后面：一丛一丛，丛和丛之间留出安静的空地
 for _t in('ivyw','ivyw_b'): drop(_t,lambda x,y,z:-11.4<x<14.4 and -9.4<z<24.4 and _cl(x+2,z)<.12)
 gr_=np.clip(low_*ss(.50,.24,wp),0,1)*(din>.25); scatter('grass',5200,gr_,.36,.60,.13,kscale=.5)      # 草皮上铺一层矮草：鞋底踩进草里，脚边有草叶挡着
+drop('hang',lambda x,y,z:14<x<24.4 and -4.2<z<8.3 and 3.<y<4.4)           # 种子库里挂在半空、看不出吊在哪的几小束
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
 n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)
@@ -218,4 +219,5 @@ ao=ao*(1-.45*b(np.clip(1-np.abs(dw-.0)/.7,0,1)*(rD<29)*(~inw)))*(1-.38*b(gf(up.a
 sk=np.zeros(XX.shape,np.float32)
 for x,z,rd in SL: q=np.hypot(XX-x,ZZ-z)-rd*.90; sk=np.maximum(sk,np.where(q<0,1.,np.exp(-(q/.24)**2)))   # 石板四周压一圈暗：是埋在土里的，不是贴上去的
 ao=np.clip(ao*(1-.58*cv2.resize(sk,ao.shape[::-1],interpolation=cv2.INTER_AREA)),.10,1)
+wp=np.maximum(wp,(np.clip(sk-.10,0,1)*.95*gard*inw).astype(np.float32))    # 石板四周露一圈土：是陷在地里的
 E.maps(ao,ws,T['wr'],wp); E.mesh(max_error=.014); E.write(); cv2.imwrite(OUT+'/leaf4.webp',cv2.imread(OUT+'/leaf4.png',-1),[cv2.IMWRITE_WEBP_QUALITY,88]); open(OUT+'/extra.json','w').write(json.dumps(dict(slabs=[[round(float(v),2) for v in q] for q in S_],lamps=[[round(float(x),2),round(float(y-1.06*s_),2),round(float(z),2),round(float(s_),2)] for x,y,z,s_ in [(q[0],q[1],q[2],LS.get((round(float(q[0]),1),round(float(q[2]),1)),1.4)) for q in P.get('lant4',[])]])))
