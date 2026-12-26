@@ -23,7 +23,7 @@ CARDS = {   # 每座：x z 半径x 半径z 高 顶上斜 四周台阶 尖不尖 
 }
 def farset(n, kind, hw, top, seed):
     """远处的一片山：几座高的错开站，矮的填在中间。kind 0 一座独高、1 两头高、2 一排差不多高"""
-    r = np.random.default_rng(seed); X = np.linspace(-hw * .80, hw * .80, n) + r.normal(size=n) * hw * .07; e = X / hw; h = {0: 1.05 - 1.1 * np.abs(e - r.uniform(-.35, .35)), 1: .42 + .75 * np.abs(e + r.uniform(-.2, .2)), 2: .62 + .22 * r.random(n)}[kind]; h = np.clip(h * (.66 + .44 * r.random(n)), .22, .92) * (top - 14); out = []
+    r = np.random.default_rng(seed); X = np.linspace(-hw * .80, hw * .80, n) + r.normal(size=n) * hw * .07; e = X / hw; h = {0: 1.05 - 1.1 * np.abs(e - r.uniform(-.35, .35)), 1: .42 + .75 * np.abs(e + r.uniform(-.2, .2)), 2: .40 + .55 * r.random(n) ** 1.3 + .12 * np.cos(e * 4 + r.random() * 6)}[kind]; h = np.clip(h * (.66 + .44 * r.random(n)), .22, .92) * (top - 14); out = []
     for x, y in zip(X, h): w = (6.5 + 7 * r.random()) * (.8 + .35 * y / top); x = float(np.clip(x, -hw + w * 1.7 + 4, hw - w * 1.7 - 4)); out.append((x, r.uniform(-8, 10), w, w * .92, y, r.uniform(-.7, .7), .3 + .2 * r.random(), r.choice([.1, .2, .45, .7]), r.uniform(-.06, .06), .5 + .3 * r.random(), r.uniform(0, .2), r.uniform(0, .14)))
     return out
 def tint(h): return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255

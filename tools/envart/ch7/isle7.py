@@ -7,6 +7,10 @@ ISLE = dict(glass=(-20, -12), wheel=(-20, -48), cherry=(20, -12), gear=(20, -48)
 DIR = {k: unit(np.array(ISLE[k], float) - TREE).astype(float) for k in ISLES}; P0 = {k: TREE + DIR[k] * DECK_R for k in ISLES}; Q0 = {k: np.array(ISLE[k]) - DIR[k] * ISLE_R for k in ISLES}
 def dseg(p, a, b): a, b = np.asarray(a, float), np.asarray(b, float); ab = b - a; t = np.clip(((p - a) @ ab) / (ab @ ab + 1e-9), 0, 1); return np.linalg.norm(p - a - t[:, None] * ab, axis=1)
 LASTB = []
+def calm(P, n):
+    """过这几个点的平滑线，绝不甩出去（点挨得近、忽远忽近时用它，不用 spline）"""
+    from scipy.interpolate import PchipInterpolator
+    p = np.asarray(P, float); t = np.r_[0, np.cumsum(np.maximum(np.linalg.norm(np.diff(p, axis=0), axis=1), .02))]; return PchipInterpolator(t, p)(np.linspace(0, t[-1], n))
 def body(R, seed, depth, tris, base=(1, 1, 1), snow=False, cell=None):
     """岛的下半截：一圈大石块挤在一起，往下收成尖，有主裂、有崩掉的角"""
     r = np.random.default_rng(seed); S = Sculpt(.05, .55, 3); S.hull((0, -depth * .30, 0), (R * .86, depth * .42, R * .86), rockplanes(r, 7, 12, .8), bev=.25, k=.2)
@@ -22,6 +26,9 @@ def top(R, seed, paths, layer='turf', under='dirt', tint=(1, 1, 1), step=.17, cl
     """岛面：草皮（或雪、花瓣地），踩出来的小路露出土；边上往下卷"""
     n = int(R / step); a_n = int(6.283 * R / step); m = disc(1, 0, n, a_n, layer, hole=hole / R); p = m.p; rr = np.hypot(p[:, 0], p[:, 2]); a = np.arctan2(p[:, 0], p[:, 2]); wob = 1 + .02 * np.sin(a * 5 + seed) + .016 * np.sin(a * 11 + seed * 2) + .01 * np.sin(a * 23); rad = rr * (R + .2 + edge) * (1 + (wob - 1) * np.clip((rr - .7) / .3, 0, 1)); x, z = np.sin(a) * rad, np.cos(a) * rad; q = np.stack([x, z], 1); d = np.min([dseg(q, A, B) - w for A, B, w in paths], 0) if len(paths) else np.full(len(q), 9.); P3 = np.stack([x, 0 * x + seed, z], 1); nz = noise(P3, .8, 3); nf = noise(P3, 2.6, 2); path = np.clip(.5 - (d + nz * .28 + nf * .1) * 1.7, 0, 1); lip = np.clip((rr - .93) / .07, 0, 1)
     y = nz * .022 * (1 - lip) + .012 + .012 - path * .006 - lip ** 2 * droop; m.p = f32(np.stack([x, y, z], 1)); m.n = normals(m.p, m.t); m.n[m.n[:, 1] < 0] *= -1; m.flag[:] = 1; m.B[:] = TI[under]; patch = np.clip((noise(P3, .33, 3) + nf * .2 - .42 + bare) * 2.2, 0, 1) * .7; m.w = f32(np.clip(np.maximum(path, patch), 0, 1)); m.rg = (n + 1, a_n + 1); W = m.w.reshape(n + 1, a_n + 1); i0 = int(n * .90); W[i0:] = W[i0]; m.w = f32(W.reshape(-1)); hue = noise(P3 + 30, .25, 3); m.c = f32(tint) * (1 + hue[:, None] * f32([.16, .05, -.10])) * (1 + nz[:, None] * .07); m.q = q; m.d = d; m.path = path; return m
+def dig(m, hi, lo):
+    """按「露出土的多少」把地面压低：hi = 没踩过的地方多高，lo = 路面多高"""
+    w = np.clip((m.w - .30) / .40, 0, 1); w = w * w * (3 - 2 * w); m.p[:, 1] += f32(hi + (lo - hi) * w); m.n = normals(m.p, m.t); m.n[m.n[:, 1] < 0] *= -1; return m
 def gtint(x, z, seed, tint): P3 = np.stack([x, 0 * x + seed, z], 1); hue = noise(P3 + 30, .25, 3); return f32(tint) * (1 + hue[:, None] * f32([.16, .05, -.10]))
 def scatter(r, R, n, ok, gap=0.): 
     a = r.random(n) * 6.283; q = np.stack([np.sin(a), np.cos(a)], 1) * (R * np.sqrt(r.random(n)))[:, None]; q = q[ok(q)]
@@ -55,7 +62,7 @@ def skirt(r, R, tint=(1, 1, 1), gaps=(), n=130, paths=()):
     for i in range(20):
         b = r.random() * 6.283; o3 = np.array([np.sin(b), 0, np.cos(b)]); t = np.array([np.cos(b), 0, -np.sin(b)]) * r.normal() * .35; l = .5 + 1.0 * r.random(); w = .035 + .05 * r.random(); P = []
         for q, (y, e) in enumerate(((-.42, 0), (-.50 - .15 * l, .3), (-.50 - l * .6, .8), (-.50 - l, 1.3), (-.55 - l * 1.35, 1.6))): c = o3 * R + t * e; h = np.hypot(c[0], c[2]); c = c / h; P.append([c[0] * rockR(c, y, R), y, c[2] * rockR(c, y, R)])
-        P[0] = [P[0][0] * .97, P[0][1] - .02, P[0][2] * .97]; So.append(tube(spline(P, 12)[0], np.linspace(w, w * .2, 12), 'bark', 6, (1, .7), (1.15, 1.0, .85)))
+        P[0] = [P[0][0] * .97, P[0][1] - .02, P[0][2] * .97]; So.append(tube(calm(P, 12), np.linspace(w, w * .2, 12), 'bark', 6, (1, .7), (1.15, 1.0, .85)))
     return So, Le
 def stone(r, s, sides=9, rings=4):
     """路边圆圆的小石头：压扁的球，随便鼓一鼓"""

@@ -96,8 +96,18 @@ def leafseat(i):
     r = np.random.default_rng(900 + i); S = Sculpt(.012, 2.4, 3); a = np.linspace(0, 6.283, 17)[:-1]; wd = lambda t: (np.sin(np.pi * np.clip(t * .97 + .015, 0, 1) ** .82) ** .85) * .74; t = (1 - np.cos(np.linspace(0, np.pi, 10))) / 2; z = -1.0 + 2.1 * t; O = np.r_[np.c_[wd(t), z], np.c_[-wd(t), z][::-1][1:-1]]; c = O.mean(0); A, B = O, np.roll(O, -1, 0); e = B - A; ln = np.hypot(*e.T); k = ln > .05; A, B, e, ln = A[k], B[k], e[k], ln[k]; n = np.stack([e[:, 1], -e[:, 0]], 1) / ln[:, None]; n *= np.sign(((A + B) / 2 - c) @ np.eye(2) * n).sum(1, keepdims=True).clip(-1, 1); of = ((A - c) * n).sum(1); pl = [[nx * .985, -.17, nz * .985, d] for (nx, nz), d in zip(n, of)] + [[r.normal() * .02, 1, r.normal() * .02, .20], [0, -1, 0, .5]]
     S.hull((c[0], .18, c[1]), (1, 1, 1), pl, bev=.045, k=.02)
     for _ in range(3): b = r.random() * 6.283; S.box((np.sin(b) * .8, .1, np.cos(b) * 1.0), (.5, .5, .012), .001, .03, euler(r.normal() * .2, b + r.normal() * .4, r.normal() * .2), op=1)
-    v, t2 = S.mesh(.030, 5200); m = paint_rock(S, v, t2, f32([1.10, 1.10, 1.04]) * (.92 + .16 * r.random()), .0, .05, i, scale=.7); m.w = f32(np.clip(np.clip(noise(v + i * 5, 1.1, 3) * 1.1 - .10 + np.clip(np.abs(v[:, 0]) - .42, 0, 1) * 1.1, 0, 1) * (m.n[:, 1] > .5) * 1.5, 0, .95)); L = [m]; top_ = float(np.median(v[(m.n[:, 1] > .95)][:, 1])); V2 = [((0, -.86), (0, .84))] + [((0, -.60 + k * .33), (s * (.47 - .075 * k), -.26 + k * .33)) for k in range(4) for s in (-1, 1)]
-    for q, (a, b) in enumerate(V2): w = .070 if q == 0 else .046; L.append(tube([(a[0], top_ - .010, a[1]), ((a[0] + b[0]) / 2, top_ - .008, (a[1] + b[1]) / 2 - (.02 if q else 0)), (b[0], top_ - .012, b[1])], np.array([w * .62, w * .55, .014]), 'paint', 8, flat=.34, col=(1.7, 1.25, .62), flag=2))
+    def drop(x, z):
+        """这一点石面多高：从上往下走到表面"""
+        q = f32([[x, .8, z]])
+        for _ in range(14): q[0, 1] -= S.d(q)[0][0] * .9
+        return float(q[0, 1])
+    bz = lambda a, m, b, n: np.array([(1 - t) ** 2 * np.array(a) + 2 * t * (1 - t) * np.array(m) + t * t * np.array(b) for t in np.linspace(0, 1, n)]); V2 = [(bz((0, -.88), (.03, 0), (0, .86), 13), .050, .030)]
+    for k in range(4):
+        for s in (-1, 1): z0 = -.62 + k * .33; V2.append((bz((s * .035, z0), (s * (.26 - .04 * k), z0 + .10), (s * (.48 - .075 * k), z0 + .33), 8), .036, .020))
+    V2 = [(np.array([[x, drop(x, z), z] for x, z in p]), g0, g1) for p, g0, g1 in V2]
+    for p, g0, g1 in V2: g = np.linspace(g0, g1, len(p)); [S.cap(p[q] + [0, .004, 0], p[q + 1] + [0, .004, 0], g[q], g[q + 1], .010, 1) for q in range(len(p) - 1)]
+    v, t2 = S.mesh(.025, 6600); m = paint_rock(S, v, t2, f32([1.10, 1.10, 1.04]) * (.92 + .16 * r.random()), .0, .05, i, scale=.7); m.w = f32(np.clip(np.clip(noise(v + i * 5, 1.1, 3) * 1.1 - .10 + np.clip(np.abs(v[:, 0]) - .42, 0, 1) * 1.1, 0, 1) * (m.n[:, 1] > .5) * 1.5, 0, .95)); L = [m]
+    for p, g0, g1 in V2: g = np.linspace(g0, g1, len(p)); L.append(tube(p - np.stack([0 * g, g * .58, 0 * g], 1), g * .92, 'paint', 7, flat=.34, col=(1.7, 1.25, .62), flag=2))
     return join(L)
 def gshade(ms, nolit):
     """有树和没树两次烘焙的比值，存进光泽那一栏"""
@@ -115,7 +125,7 @@ def pit():
     seats = []
     for i in range(8): w = np.radians(22.5 + 45 * i); p = PIT + RING_R * np.array([np.sin(w), np.cos(w)]); m = leafseat(i).move(q=quat([0, 1, 0], float(np.arctan2(PIT[0] - p[0], PIT[1] - p[1]) + np.pi))).move((p[0], 0, p[1])); seats.append(m)
     # 石碑、笔记石、放掌机的石头
-    st = join([stone_slab(820, 1.15, 1.85, .40, (1.05, 1.05, 1.0), .9), poly(sym(0, .26), .12, .20, (1.7, 1.45, .85)).move((0, 1.18, 0)), *[rbox(.62 - .1 * (k % 2), .035, .03, .008, 'rock', (.35, .35, .36), k).move((0, .84 - k * .12, .185)) for k in range(4)]]); st.flag[(st.flag == 16)] = 2; So.append(st.move(q=quat([0, 1, 0], -.5 + 0)).move((6.5, 0, 76))); So.append(rock(830, (.72, .52, .56), .8, tris=1300).move((0, -.02, 51.2))); So.append(lathe([(.72, -.1), (.68, .08), (.56, .16), (.52, .56), (.62, .66), (.60, .75), (.001, .75)], 'rock', 14, (3, .7), col=(1.08, 1.08, 1.02)).move((9.6, 0, 46.6)))
+    st = join([stone_slab(820, 1.15, 1.85, .40, (1.05, 1.05, 1.0), .9, rec=(1.18, .32)), poly(sym(0, .26), .14, .172, (1.7, 1.45, .85)).move((0, 1.18, 0)), *[rbox(.62 - .1 * (k % 2), .035, .03, .008, 'rock', (.35, .35, .36), k).move((0, .84 - k * .12, .185)) for k in range(4)]]); st.flag[(st.flag == 16)] = 2; So.append(st.move(q=quat([0, 1, 0], -.5 + 0)).move((6.5, 0, 76))); So.append(rock(830, (.72, .52, .56), .8, tris=1300).move((0, -.02, 51.2))); So.append(lathe([(.72, -.1), (.68, .08), (.56, .16), (.52, .56), (.62, .66), (.60, .75), (.001, .75)], 'rock', 14, (3, .7), col=(1.08, 1.08, 1.02)).move((9.6, 0, 46.6)))
     # 水渠：从涵洞里出来，到坑边断了
     So += [trough((-6, 79.4), (-6, 87.4), 1.7, .36, 'block', (.95, 1, 1.05)), *[rock(840 + i, s, .9, tris=500).move(p) for i, (s, p) in enumerate((((.5, .35, .4), (-6.6, -.05, 79.1)), ((.4, .28, .35), (-5.3, -.05, 79.0)), ((.9, .8, .7), (-7.2, -.1, 88.2)), ((.8, .7, .7), (-4.8, -.1, 88.3)), ((1.1, .6, .7), (-6.0, .55, 88.6))))]]
     # 四周的树：近处阔叶，后面一层层松树

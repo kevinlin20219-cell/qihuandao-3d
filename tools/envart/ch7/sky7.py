@@ -36,7 +36,7 @@ def gtop(m, lm): return m
 # ======================= 平台 =======================
 def plat():
     r = np.random.default_rng(100); T = tree(); g = [float(np.arctan2(DIR[k][0], DIR[k][1])) for k in ISLES]; bed = np.array([0, 7.4])
-    paths = [(DIR[k] * 4.9, DIR[k] * 11.3, .75) for k in ISLES] + [(np.array([np.sin(a), np.cos(a)]) * 5., np.array([np.sin(a + .4), np.cos(a + .4)]) * 5., .7) for a in np.arange(0, 6.28, .4)] + [(bed - [0, 2], bed + [0, 2.4], 1.7)]; to = top(DECK_R, 11, paths, tint=(.92, .98, .92), hole=1.2); bo = body(DECK_R, 12, 11.5, 42000)
+    paths = [(DIR[k] * 4.9, DIR[k] * 11.3, .75) for k in ISLES] + [(np.array([np.sin(a), np.cos(a)]) * 5., np.array([np.sin(a + .4), np.cos(a + .4)]) * 5., .7) for a in np.arange(0, 6.28, .4)] + [(bed - [0, 2], bed + [0, 2.4], 1.7)]; to = top(DECK_R, 11, paths, tint=(.92, .98, .92), hole=1.2); dig(to, .010, -.014); bo = body(DECK_R, 12, 11.5, 42000)
     So, Le, La = rimdecor(r, DECK_R, g, 0, nlamp=14, seed=1, tint=(.95, 1, .95)); ok = lambda q: (np.min([dseg(q, A, B) - w for A, B, w in paths], 0) > .12) & (np.hypot(*q.T) > 3.5)
     q = scatter(r, DECK_R - .1, 7600, ok); Le.append(tufts(r, q, (.13, .27), 8, (1.3, 1.24, 1.2), 11)); q = scatter(r, DECK_R - .3, 420, lambda q: ok(q) & (noise(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], .5, 2) > .12)); Le.append(tufts(r, q, (.28, .42), 10, (1.25, 1.2, 1.2), 11)); a = r.random(46) * 6.283; d = 3.0 + .5 * r.random(46); q = np.stack([np.sin(a) * d, np.cos(a) * d], 1); q = q[tree7.ang(np.arctan2(q[:, 0], q[:, 1]), 0) > .5]; Le.append(tufts(r, q, (.45, .8), 7, (.8, .95, .85), 11, -.05, planes=3))
     bs = disc(1.16, .045, 6, 34, 'dirt', flag=1, col=(.72, .64, .56)); bs.p[:, 1] += noise(bs.p, 3, 2) * .03; bs.p = bs.p + f32([bed[0], 0, bed[1]]); So.append(bs); So += [rock(720 + i, (.19 + .05 * (i % 3), .15 + .03 * (i % 2), .18), .5, tris=300, cracks=0).move((bed[0] + np.sin(i / 14 * 6.283) * 1.2, -.105, bed[1] + np.cos(i / 14 * 6.283) * 1.2), quat([0, 1, 0], i * 2.2)) for i in range(14)] + [heap(r, bed[0] + np.sin(i / 14 * 6.283) * 1.2, bed[1] + np.cos(i / 14 * 6.283) * 1.2, .27, .055) for i in range(14)]
@@ -76,13 +76,14 @@ def sym(k, R):
     if k == 1: a = np.linspace(.62, 5.66, 24); o = np.c_[np.cos(a), np.sin(a)] * R * .92; b = np.linspace(5.2, 1.08, 18); i = np.c_[np.cos(b) * .74 + .42, np.sin(b) * .74] * R * .95; return np.r_[o, i]
     a = np.arange(10) * np.pi / 5 + np.pi / 2; return np.c_[np.cos(a), np.sin(a)] * R * np.where(np.arange(10) % 2, .45, 1.)[:, None]
 SYMC = [(.55, 1.5, .5), (1.9, 1.35, .35), (.5, 1.05, 2.)]
-def stone_slab(seed, w, h, d, base=(1, 1, 1), moss=.7):
+def stone_slab(seed, w, h, d, base=(1, 1, 1), moss=.7, rec=None):
     r = np.random.default_rng(seed); S = Sculpt(.012, 2.5, 3); pl = [[0, 0, 1, .92], [0, 0, -1, .92], [1, .06, 0, .92], [-1, .05, 0, .92], [0, 1, .05, .95], [0, -1, 0, 1]] + [[*unit(np.array([s * (.75 + .2 * r.random()), .55 + .2 * r.random(), 0])), .98 + .06 * r.random()] for s in (-1, 1)] + [[*unit(np.array([s, .2 * r.normal(), .9])), 1.18] for s in (-1, 1)] + [[*unit(np.array([.1 * r.normal(), 1, .8])), 1.16]]; S.hull((0, h / 2, 0), (w / 2, h / 2, d / 2), pl, bev=.03); 
     for _ in range(4): S.hull((r.choice([-1, 1]) * w * .5, h * r.random(), d * .4 * r.choice([-1, 1])), (.09, .09, .09), rockplanes(r), bev=.01, k=.02, op=1)
-    v, t = S.mesh(max(w, h) / 34, 1500); return paint_rock(S, v, t, base, moss, .05, seed, scale=.6)
+    if rec: S.box((0, rec[0], d * .46 + .05), (rec[1], rec[1], .076), .035, .012, op=1)
+    v, t = S.mesh(max(w, h) / (52 if rec else 34), 2300 if rec else 1500); return paint_rock(S, v, t, base, moss, .05, seed, scale=.6)
 def cherry():
     c = np.array(ISLE['cherry']); r = np.random.default_rng(300); g = [float(np.arctan2(-DIR['cherry'][0], -DIR['cherry'][1]))]; loc = lambda p: np.array(p, float) - c; SK, HP, PU, PE, WT = map(loc, ((24.2, -14.8), (17, -9.4), (21.6, -7.4), (20, -16.6), (21.2, -11.6))); en = loc(Q0['cherry']); paths = [(en, HP + [0, 1.6], .8), (HP + [0, 1.7], WT, .7), (WT, PE + [0, 1.7], .75), (WT, PU + [0, -.9], .6)]
-    to = top(ISLE_R, 31, paths, 'petal', tint=(1.0, .97, .98), under='dirt', step=.15); bo = body(ISLE_R, 32, 8.6, 24000, (1.06, .97, .98)); So, Le, La = rimdecor(r, ISLE_R, g, 3, seed=3, tint=(1, 1, .92), nlamp=12, bushes=.7)
+    to = top(ISLE_R, 31, paths, 'petal', tint=(1.0, .97, .98), under='dirt', step=.15); dig(to, .008, -.014); bo = body(ISLE_R, 32, 8.6, 24000, (1.06, .97, .98)); So, Le, La = rimdecor(r, ISLE_R, g, 3, seed=3, tint=(1, 1, .92), nlamp=12, bushes=.7)
     # 樱花树：老树，斜着长，树干有扭
     S = Sculpt(.03, 1.6, 3); P = []; 
     def limb(pts, rad, n=18, k=.12): p, _ = spline(pts, n); rr = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(rad)), rad); P.append((p, rr)); [S.cap(p[i], p[i + 1], rr[i], rr[i + 1], k, 0, len(P) - 1) for i in range(n - 1)]; return p
@@ -101,7 +102,7 @@ def cherry():
     # 散落的小石头、花
     ok = lambda q: (np.min([dseg(q, A, B) - w for A, B, w in paths], 0) > .1) & (np.hypot(*(q - SK).T) > .8) & (np.hypot(*(q - HP).T) > 1.2) & (np.abs(q[:, 0] - PE[0]) + np.abs(q[:, 1] - PE[1]) * 2 > 2); q = patchy(scatter(r, ISLE_R - .1, 7400, ok), 31, .30, .12); Le.append(tufts(r, q, (.12, .34), 8, (1.3, 1.12, 1.1), 31)); q = scatter(r, ISLE_R - .3, 160, ok, .35); Le.append(tufts(r, q, (.26, .4), 10, (1.35, 1.1, 1.25), 31))
     harp = []
-    for i in range(3): m = stone_slab(340 + i, .74, 1.0 + i * .17, .44, (.98, 1, 1.05)); s = poly(sym(i, .22), .19, .2245, SYMC[i]); s.p[:, 1] += (1.0 + i * .17) * .60; s.flag[:] = 2; m2 = join([m, s]); m2.gid = 20 + i; harp.append(m2)
+    for i in range(3): m = stone_slab(340 + i, .74, 1.0 + i * .17, .44, (.98, 1, 1.05), rec=((1.0 + i * .17) * .60, .265)); s = poly(sym(i, .215), .165, .1915, SYMC[i]); s.p[:, 1] += (1.0 + i * .17) * .60; s.flag[:] = 2; m2 = join([m, s]); m2.gid = 20 + i; harp.append(m2)
     H = []; HL = []
     for i, m in enumerate(harp): a = (i - 1) * .85; h = m.copy().move((HP[0] + a, 0, HP[1] + .1 - abs(i - 1) * .12), quat([0, 1, 0], -(i - 1) * .3)); H.append(h)
     # 会跳的树根
@@ -125,7 +126,7 @@ def leafgeo(kind, s):
 # ======================= 小温室 =======================
 def glass():
     c = np.array(ISLE['glass']); r = np.random.default_rng(400); loc = lambda p: np.array(p, float) - c; HO, RK, KI, T1, SP, PO = map(loc, ((-23.4, -14.6), (-20.6, -17.4), (-18.6, -14.8), (-16.6, -10.2), (-25.4, -10.4), (-20.4, -7.6))); en = loc(Q0['glass']); g = [float(np.arctan2(-DIR['glass'][0], -DIR['glass'][1]))]
-    paths = [(en, KI + [.2, .8], .75), (KI + [0, .6], RK + [0, 1.3], .7), (KI, HO + [1.9, .4], .6), (T1 + [-.3, 1.2], KI, .6), (PO + [.5, -.6], T1 + [-.8, .6], .6), (SP + [1.2, .4], PO + [-.6, -.9], .55)]; to = top(ISLE_R, 41, paths, tint=(1.02, 1., .86)); bo = body(ISLE_R, 42, 8.2, 24000, (1.02, 1, .96)); So, Le, La = rimdecor(r, ISLE_R, g, 1, seed=4, tint=(1.05, 1.05, .9), bushes=1.25); Gl = []
+    paths = [(en, KI + [.2, .8], .75), (KI + [0, .6], RK + [0, 1.3], .7), (KI, HO + [1.9, .4], .6), (T1 + [-.3, 1.2], KI, .6), (PO + [.5, -.6], T1 + [-.8, .6], .6), (SP + [1.2, .4], PO + [-.6, -.9], .55)]; to = top(ISLE_R, 41, paths, tint=(1.02, 1., .86)); dig(to, .010, -.014); bo = body(ISLE_R, 42, 8.2, 24000, (1.02, 1, .96)); So, Le, La = rimdecor(r, ISLE_R, g, 1, seed=4, tint=(1.05, 1.05, .9), bushes=1.25); Gl = []
     W = (1.0, 1.02, .98); x, z = HO; X, Zz, H = 1.55, 1.35, 2.15; ridge = 3.35; FR = []; wd = lambda a, b, w=.09, s=0: FR.append(beam(np.array(a) + [x, 0, z], np.array(b) + [x, 0, z], w, layer='paint', col=W, seed=s))
     So.append(rbox(3.42, .34, 3.02, .05, 'block', (1, .98, .95), 3, .01, .45).move((x, .12, z)))
     for sx in (-1, 1):
@@ -213,7 +214,7 @@ def bough(br, r, ky, y0, h, q=None):
 def snowpine(r, h):
     """雪松：枝往下垂，一层压一层，每根枝上面盖着一条雪"""
     a, b = pine(r, h, 6, 0, (.86, 1.0, 1.02), .30); c, d = pine(r, h * .985, 5, 0, (.72, .88, .92), .27); q = quat([0, 1, 0], .5); sn = [bough(b.br, r, .93, .06, h), bough(d.br, r, .90, .05, h, q)]; d.move(q=q); b.p[:, 1] = b.p[:, 1] * .93 + h * .06; d.p[:, 1] = d.p[:, 1] * .90 + h * .05
-    sn.append(lathe([(.030, -.05), (.036, .0), (.020, .05), (.001, .07)], 'snow', 8, col=(1.25, 1.22, 1.15)).move(k=h * .8).move((0, h * 1.02, 0))); return a, join([b, d]), join(sn)
+    sn += [lathe([(.001, -.012), (.020, -.008), (.022, .002), (.012, .014), (.001, .018)], 'snow', 7, col=(1.25, 1.22, 1.15)).move(k=h * k).move((h * .012 * np.sin(j * 2.4), h * y, h * .012 * np.cos(j * 2.4))) for j, (y, k) in enumerate(((.955, 1.25), (.995, .95), (1.03, .6)))]; return a, join([b, d]), join(sn)
 def heap(r, x, z, R, h, layer='dirt', col=(.80, .72, .64)):
     """柱脚、石头脚下堆的一圈土：把底边盖住，看着是埋进去的"""
     m = lathe([(1.35, -.6), (1.12, .10), (.86, .55), (.55, .92), (.001, 1.)], layer, 12, flag=1, col=col); a = np.arctan2(m.p[:, 0], m.p[:, 2]); k = 1 + .16 * np.sin(a * 2 + r.random() * 6) + .10 * np.sin(a * 3 + r.random() * 6); m.p = f32(m.p * np.stack([k * R, np.full(len(k), h), k * R], 1)); m.n = f32(unit(np.stack([m.p[:, 0] / R * h * 1.4, 0 * a + R * .6, m.p[:, 2] / R * h * 1.4], 1))); return m.move((x, 0, z))
@@ -252,7 +253,7 @@ def pine(r, h, layers=6, snow=0., tint=(1, 1, 1), w=.36):
     return join(So), lf
 def wheel():
     c = np.array(ISLE['wheel']); r = np.random.default_rng(500); loc = lambda p: np.array(p, float) - c; WH, SL, TW, T2, SK, RP = map(loc, ((-24.2, -50.4), (-18.6, -51.2), (-14.8, -49.2), (-16.4, -45.2), (-21, -42.6), (-24.6, -46.6))); en = loc(Q0['wheel']); g = [float(np.arctan2(-DIR['wheel'][0], -DIR['wheel'][1]))]; SP = 1.6; slab = lambda i, j: SL + np.array([(j - 1) * SP, (i - 1) * SP])
-    paths = [(en, SL + [.6, 2.9], .7), (SL + [0, 2.9], RP + [.4, .3], .6), (RP + [.6, .4], SK + [0, -.9], .55), (T2 + [0, .8], en, .5), (TW + [0, .9], en, .5)]; to = top(ISLE_R, 51, paths, 'snow', 'dirt', (1.02, 1.02, 1.02), step=.15); to.w = f32(to.w * .62 * np.clip((to.path - .02) / .22, 0, 1)); d2 = np.hypot(*(to.q - WH).T); bo = body(ISLE_R, 52, 8.8, 24000, (.98, 1.03, 1.12), snow=True); So, Le, La = rimdecor(r, ISLE_R, g, 2, seed=5, tint=(.8, .95, .95), bushes=.12, rockcol=(.98, 1.03, 1.12), moss=1., snow=True); HGT = 1.155
+    paths = [(en, SL + [.6, 2.9], .7), (SL + [0, 2.9], RP + [.4, .3], .6), (RP + [.6, .4], SK + [0, -.9], .55), (T2 + [0, .8], en, .5), (TW + [0, .9], en, .5)]; to = top(ISLE_R, 51, paths, 'snow', 'dirt', (1.02, 1.02, 1.02), step=.15); to.w = f32(to.w * .62 * np.clip((to.path - .02) / .22, 0, 1)); to.w[:] = np.clip(to.w * 1.15, 0, 1); dig(to, .042, -.014); d2 = np.hypot(*(to.q - WH).T); bo = body(ISLE_R, 52, 8.8, 24000, (.98, 1.03, 1.12), snow=True); So, Le, La = rimdecor(r, ISLE_R, g, 2, seed=5, tint=(.8, .95, .95), bushes=.12, rockcol=(.98, 1.03, 1.12), moss=1., snow=True); HGT = 1.155
     # 踩出来的雪沟边上堆起来的雪
     for _ in range(26): a = r.random() * 6.28; d = 7.1 * np.sqrt(r.random()); q = np.array([np.sin(a) * d, np.cos(a) * d]); s = .3 + .5 * r.random(); k = np.min([dseg(q[None], A, B)[0] - w for A, B, w in paths]); clear = min(np.hypot(*(q - WH)) - 2.0, np.max(np.abs(q - SL)) - 2.9, np.hypot(*(q - TW)) - 1.3, np.hypot(*(q - T2)) - 1.3, np.hypot(*(q - SK)) - .8, np.max(np.abs(q - (RP + [0, -.7])) - [2.2, .9])); k > .75 and clear > .2 and So.append(mound(r, s * 1.05, .10 + .10 * s, q))
     # 水车架子和轮子
@@ -325,7 +326,7 @@ def cog(R, teeth, th, layer='metal', col=(1, 1, 1), hub=.22, spokes=5, bev=.02):
     return join(ms)
 def stonebox(sx, sy, sz, p, seed, col=(1, 1, 1), layer='block', q=None): return rbox(sx, sy, sz, .04, layer, col, seed, .012, .5, seg=3).move(p, q)
 def gear():
-    c = np.array(ISLE['gear']); r = np.random.default_rng(600); loc = lambda p: np.array(p, float) - c; HU, DO, DR, LM, HN = map(loc, ((23.4, -51), (21.2, -48.6), (16.4, -46.6), (20.4, -42.8), (15.6, -50.6))); en = loc(Q0['gear']); g = [float(np.arctan2(-DIR['gear'][0], -DIR['gear'][1]))]; paths = [(en, DO + [-.8, .8], .8), (DO + [-.7, .7], DR + [.9, .5], .7), (DR + [1, .6], LM + [-.3, -1.2], .65), (en, HN + [.7, .5], .5)]; to = top(ISLE_R, 61, paths, 'turf', 'block', (1.12, 1.0, .74), step=.15, bare=.05); to.w = np.where(to.B == TI['block'], np.clip(to.w * 1.1, 0, 1), to.w); bo = body(ISLE_R, 62, 8.4, 24000, (1.12, 1.03, .9)); So, Le, La = rimdecor(r, ISLE_R, g, 4, seed=6, tint=(1.12, 1.02, .78), bushes=.9, rockcol=(1.12, 1.03, .9))
+    c = np.array(ISLE['gear']); r = np.random.default_rng(600); loc = lambda p: np.array(p, float) - c; HU, DO, DR, LM, HN = map(loc, ((23.4, -51), (21.2, -48.6), (16.4, -46.6), (20.4, -42.8), (15.6, -50.6))); en = loc(Q0['gear']); g = [float(np.arctan2(-DIR['gear'][0], -DIR['gear'][1]))]; paths = [(en, DO + [-.8, .8], .8), (DO + [-.7, .7], DR + [.9, .5], .7), (DR + [1, .6], LM + [-.3, -1.2], .65), (en, HN + [.7, .5], .5)]; to = top(ISLE_R, 61, paths, 'turf', 'block', (1.12, 1.0, .74), step=.15, bare=.05); to.w = np.where(to.B == TI['block'], np.clip(to.w * 1.1, 0, 1), to.w); dig(to, .012, -.010); bo = body(ISLE_R, 62, 8.4, 24000, (1.12, 1.03, .9)); So, Le, La = rimdecor(r, ISLE_R, g, 4, seed=6, tint=(1.12, 1.02, .78), bushes=.9, rockcol=(1.12, 1.03, .9))
     x, z = HU; h0 = []; face = float(np.arctan2(DO[0] - x, DO[1] - z)); WL = 1.95
     # 圆石屋：一圈圈砌起来的石块，石块之间真的有缝
     for j in range(7):
