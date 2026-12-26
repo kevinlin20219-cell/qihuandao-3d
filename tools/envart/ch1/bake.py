@@ -174,7 +174,7 @@ def swap(a,b,pr,cond=lambda q:True,k=1.):
     else: keep.append(q)
   P[a]=keep
 dq=lambda q:float(at(dw,q[0],q[2])); pq=lambda q:float(at(pdm,q[0],q[2]))
-swap('oak','birch',.16,lambda q:True,1.08); swap('oak','maple',.17); swap('oakF','mapleF',.13)                     # 林子里点缀金枫
+swap('oak','birch',.16,lambda q:True,1.08); swap('oak','maple',.09); swap('oakF','mapleF',.06)                     # 林子里点缀金枫
 swap('bushA','hydr',.15,lambda q:dq(q)<3.5 and q[1]>-1); swap('bushA','berry',.20,lambda q:dq(q)<9)
 swap('fern','hosta',.24,lambda q:dq(q)<4,1.05); swap('mush','caps',.36); swap('ivy','vfl',.42)
 for x,z,s_ in((-13.6,21.4,1.05),(14.3,-19.6,1.0),(-15.4,-54.2+4.4,1.1),(13.4,-86.6,1.05),(-12.6,-94.4,1.0)): add('maple',x,z,s_,dy=-.12)   # 几棵放在一眼看得到的地方
@@ -196,7 +196,7 @@ gb=(u_>0)&(np.abs(XX)<90); scatter('reed',90,gb*(np.abs(sd-.25)<.55),.75,1.15,.5
 for x,z,s in BIG:   # 古树干上的层菌：朝着路那一侧
   if R2.random()<.36:
     n_=1; a0=np.arctan2((0 if abs(x)<30 else x)-x,(z+3)-z)
-    for k in range(n_): a=a0+R2.normal(0,.55)+k*.9; y=.55+R2.random()*1.0+k*.55; rr=float(np.interp(y,[0,.45,1.1,2.2,3.6],[.98,.93,.87,.78,.70]))*s*.97; put('fung',x+np.sin(a)*rr,float(hy(x,z)[0])+y,z+np.cos(a)*rr,R2.uniform(.9,1.35),a)
+    for k in range(n_): a=a0+R2.normal(0,.55)+k*.9; y=.55+R2.random()*1.0+k*.55; rr=float(np.interp(y,[0,.45,1.1,2.2,3.6],[.98,.93,.87,.78,.70]))*s*.86; put('fung',x+np.sin(a)*rr,float(hy(x,z)[0])+y,z+np.cos(a)*rr,R2.uniform(.9,1.35),a)
 for t_,r_ in(('maple',.62),('tfern',.34),('hydr',.8),('berry',.8)):
   for q in list(P.get(t_,[])):
     if dq(q)>3 or q[1]<-1: continue
@@ -313,7 +313,7 @@ def foot(w,ymax):   # 从崖面往外走，走到平一点的台子或岸边，�
     px,pz=x+q[0]*k*.25,z+q[1]*k*.25; h=float(hy(px,pz)[0])
     if h<min(ymax,-8.2) and at(slope,px,pz)<.50 and at(slope,px+q[0]*.5,pz+q[1]*.5)<.6:
       a=RC.uniform(0,6.28); s0=RC.uniform(.62,1.12)
-      for s1,d in((s0,0.),(s0*RC.uniform(.45,.62),s0*1.05)): u,v_=px+np.cos(a)*d,pz+np.sin(a)*d; put(f'rock{int(RC.integers(5))}',u,float(hy(u,v_)[0])-.10*s1,v_,s1); a+=RC.uniform(1.6,2.6)
+      for s1,d in((s0,0.),(s0*RC.uniform(.45,.62),s0*1.05)): u,v_=px+np.cos(a)*d,pz+np.sin(a)*d; put(f'rock{int(RC.integers(5))}',u,float(hy(u,v_)[0])-.42*s1,v_,s1); a+=RC.uniform(1.6,2.6)
       return
 def slabs(xs,z0f,dz,skip):
   for r_,(y0,sz,emb) in enumerate(ROWS):
@@ -342,7 +342,7 @@ for x,y,s_,k in((-24.6,.10,1.0,'block'),(-17.2,.05,1.0,'block'),(-25.2,-2.6,1.15
   if w: row=[w[0]-w[2][0]*s_*.55,y,w[1]-w[2][1]*s_*.55,float(np.arctan2(w[2][0],w[2][1])),s_,RC.random()]; P.setdefault(k,[]).append(row); cap(row,k,3)
 for k in range(18):   # 西边悬崖
   z=RC.uniform(-20,5); y=float((-.9,-3.4,-7.2)[k%3])+RC.normal(0,.15); l_=np.where((H[int((z-Z0)/C)]<y)&(XX[0]<-29)&(XX[0]>-62))[0]
-  if len(l_): i=l_[0]; j=int((z-Z0)/C); n=np.array([-GX[j,i],-GZ[j,i]]); n/=max(np.hypot(*n),1e-3); s_=RC.uniform(1.25,1.7); row=[XX[0][i]-n[0]*s_*.55,y,z-n[1]*s_*.55,float(np.arctan2(n[0],n[1])),s_,RC.random()]; P.setdefault('slab',[]).append(row); cap(row,'slab',4)
+  if len(l_): i=l_[0]; j=int((z-Z0)/C); n=np.array([-GX[j,i],-GZ[j,i]]); n/=max(np.hypot(*n),1e-3); s_=RC.uniform(1.25,1.7); row=[XX[0][i]-n[0]*s_*.85,y,z-n[1]*s_*.85,float(np.arctan2(n[0],n[1])),s_,RC.random()]; P.setdefault('slab',[]).append(row); cap(row,'slab',4)
 P['grassT']=[q for q in P['grassT'] if not(q[1]<-1.2 and at(slope,q[0],q[2])>.9 and at(gorge,q[0],q[2])>.5 and q[4]<1.5 and not any(abs(q[0]-w[0])+abs(q[2]-w[2])<3.4*w[4] and q[1]>w[1] for w in WL))]   # 贴在陡崖面上的小草团看着像污渍
 for t_ in('lupin','foxg'):   # 大石头身上、石头后面不长高花：只露半截花穗，像断在半空
   _rk=np.array([[q[0],q[2],q[4]] for k in range(5) for q in P[f'rock{k}'] if q[4]>.7 and q[1]>-1]); P[t_]=[q for q in P[t_] if not (np.hypot(_rk[:,0]-q[0],_rk[:,1]-q[2])<_rk[:,2]*1.25).any()]
@@ -364,8 +364,12 @@ for t_ in list(P):   # 瀑布那一溜不长东西
   if not t_.startswith(('isle','elder')): P[t_]=[q for q in P[t_] if not(abs(q[0]+21)<2.7 and -73.5<q[2]<-64.5 and q[1]<1.2)]
 for x,z in((-4.2,-81.5),(4.2,-81.5)): wp=np.maximum(wp,.92*np.exp(-(np.hypot(XX-x,ZZ-z)/1.05)**4))   # 引鹿的两处苔花：地上露出一圈土，光圈看得清
 print('植物种类与数量',{k:len(v) for k,v in P.items() if k not in('grass','grassT') and not k.startswith(('rock','paver','isle','tstone'))})
-ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5),('hosta',.5,.22),('mapleF',3.6,.5),('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('willow',3.4,.36),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.95,.62) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.56,.24) for q in M['pave']]+[(q[0],q[2],.55,.26) for q in M['trail']]+[(0,-30,1.25,.42),(-4.6,-42.2,1.15,.55)]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
+ao=E.shade([('maple',4.9,.40),('tfern',1.9,.36),('hydr',.78,.5),('berry',.78,.5),('hosta',.5,.22),('mapleF',3.6,.5),('elder',6.0,.34),('oak',4.9,.42),('broad',4.9,.42),('birch',2.3,.30),('young',2.3,.30),('willow',3.4,.36),('pine',1.8,.42),('oakF',3.6,.5),('pineF',2.2,.55),('bushA',.78,.5),('bushB',.7,.45),*[(f'rock{k}',.95,.62) for k in range(5)],('stump',.62,.55),('mlog',1.,.5),('fern',.5,.22)],[(x,z,1.5*s,.45) for x,z,s in BIG]+[(q[0],q[2],.56,.24) for q in M['pave']]+[(q[0],q[2],.62,.16) if q[1]-float(hy(q[0],q[2])[0])>.105 else (q[0],q[2],.55,.26) for q in M['trail']]+[(0,-30,1.25,.42),(-4.6,-42.2,1.15,.55)]+[(sx*k,15.6,.9,.32) for sx in(-1,1) for k in(2.9,3.9,4.9)])
 # 天上的浮空岛这一章不放：林子里只从树冠缝里露出一个底，看着像穿帮（12-26 评审）
+P['mush']=[q for q in P['mush'] if at(pdm,q[0],q[2])>.30]; P['caps']=[q for q in P['caps'] if at(pdm,q[0],q[2])>.30]   # 蘑菇只长在草里，不立在路面上
+P.pop('pamp',None)   # 芒草远看只剩几根浅色秃杆，像插着的筷子
+for i,q in enumerate(P['young']):
+  if np.hypot(q[0]-5.5,q[2]+87.5)<.6: P['young'].pop(i); P['birch'].append([*q[:4],1.05,q[5]]); break   # 鹿旁边那棵圆球树换成白桦，不压住后面的石头
 # ---- 地面上色（tint 图：草地上乘在草色上，路面上乘在土色上）+ 路面浮雕（只进法线，不改地形网格）----
 fr=lambda q:(lambda a:a/a.std())(gf(E.noise1,q)); n1_,n3_,n9_,n30=fr(1.2),fr(3.2),fr(9.),fr(30.); mx=lambda a,b,t:a+(np.asarray(b,np.float32)-a)*t[...,None]
 co=E.T['col'].astype(np.float32).copy()

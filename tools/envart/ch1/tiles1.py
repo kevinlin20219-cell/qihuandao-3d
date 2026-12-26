@@ -108,6 +108,9 @@ for cx,cy,sc,n1_ in((0,0,.57,9),(1,0,.57,8),(1,3,.66,7)):
     C1=C1*(1-sh*(1-a1)*A1[...,None]); C1=I1*g+C1*(1-a1); A1=(a1+A1[...,None]*(1-a1))[...,0]
   im[s_]=np.clip(C1/np.maximum(A1,1e-3)[...,None],0,1); al[s_]=np.where(A1>.5,np.maximum(A1,.95),A1)
 # 透明处填邻近颜色（只重算改过的几格，其余沿用原图）
+# 金枫的叶团：借橡树那一格的叶子形状，只换成柔和的橙褐色；明暗只来自叶片，不再是中间一块亮、边上一圈红
+_s=np.s_[0:512,0:512]; _d=np.s_[1536:2048,512:1024]; _I=im[_s][:,::-1]; _A=al[_s][:,::-1]; _L=(_I@np.array([.30,.59,.11],np.float32)); _m=_A>.5; _lo,_hi=np.percentile(_L[_m],[4,96]); _t=np.clip((_L-_lo)/(_hi-_lo),0,1)[...,None]; _C=lambda *c:np.array(c,np.float32)
+im[_d]=np.where(_t<.5,_C(.44,.28,.12)+(_C(.70,.49,.21)-_C(.44,.28,.12))*_t*2,_C(.70,.49,.21)+(_C(.85,.67,.35)-_C(.70,.49,.21))*(_t*2-1)); al[_d]=_A
 # 柳条：叶子之间的小缝用深一点的绿垫实，远看不再是一排黑色小方孔
 _a=al[512:1536,0:512]; _c=cv2.morphologyEx((_a>.5).astype(np.uint8),cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,33)))*(_a<=.5); _w=cv2.GaussianBlur((_a>.5).astype(np.float32),(0,0),9)[...,None]+1e-4; _b=cv2.GaussianBlur(im[512:1536,0:512]*(_a>.5)[...,None].astype(np.float32),(0,0),9)/_w; _c=_c[...,None]>0; im[512:1536,0:512]=np.where(_c,_b*.70,im[512:1536,0:512]); al[512:1536,0:512]=np.where(_c[...,0],1.,_a)
 so_=(al>.93).astype(np.float32); f=im.copy(); a=so_.copy()[...,None]
