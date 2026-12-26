@@ -48,7 +48,8 @@ for i5,(x,z,s_,zo,t) in enumerate(SK):
   yw=R.random()*6.283; K=t.upper(); s_*={'g':.92,'e':1.04,'h':1.02,'f':.96}.get(t,1.); PD={(-20,1):0.,(19,1):np.pi,(-5,-17.5):.37}.get((x,z)); L5=json.load(open(OUT+'/limb.json')).get(t)
   if PD is not None: yw=L5[0]+(int(L5[1]/2)+.5)*6.2832/L5[1]-PD                          # 挂竹管的树转一转：竹管正好在两根大枝中间，不夹在树杈里
   if i5==2: yw=L5[0]+(int(L5[1]/2)+.5)*6.2832/L5[1]+3.08      # 路口那棵：大枝不横在镜头前
-  add('sk'+K,x,z,s_,yaw=yw,dy=-.05); add('skt'+K,x,z,s_,yaw=yw,dy=-.05)
+  a_=np.arange(12)*.5236; lo5=min(float(np.min(E.hy(x+np.cos(a_)*q_*s_,z+np.sin(a_)*q_*s_))) for q_ in(.3,.55)); dy5=min(-.05,lo5-float(E.hy(x,z)[0])+.18)   # 坡上的树往下埋到最低那一侧，树根不悬空
+  add('sk'+K,x,z,s_,yaw=yw,dy=dy5); add('skt'+K,x,z,s_,yaw=yw,dy=dy5)
 for t in('bigT','bigC'): add(t,0,-77,1.,yaw=0.)
 # ---- 树下：蕨、灌木、石头 ----
 ag2=[(q,.7) for q in('azal','azal_b','bushA','bushB')]
@@ -74,7 +75,7 @@ for q in P['lily']: q[1]=-.27
 for q in P.get('reed',[]): q[1]=max(q[1],-.42)
 steep=ss(.42,.62,slope)*ss(1.35,1.0,slope)*(sd>.5)*ss(0.,3.,dw)*(dw<34)      # 湖边的陡坡：放真的石头、灌木和蕨，不只靠一张糊的贴图
 for k in range(5): scatter(f'rock{k}',22,steep*1.,1.0,2.7,2.6,dy=-.25)
-scatter('bushA',46,steep*1.,.9,1.6,2.2); scatter('bushC',60,steep*1.,.9,1.5,1.6); scatter('fern',90,steep*1.,.9,1.6,1.0)
+scatter('bushA',46,steep*1.,.9,1.6,2.2); scatter('bushC',60,steep*1.,.9,1.5,1.6); scatter('fern',90,steep*1.,.9,1.6,1.0); scatter('grassT',700,ss(.30,.48,slope)*ss(1.5,1.1,slope)*(sd>.4)*(dw<40)*1.,.7,1.4,.55); scatter('grL',60,steep*1.,.8,1.3,1.5)
 glade=((XX>18)&(XX<30)&(ZZ>-8)&(ZZ<7.5)&(dw>1.6)).astype(np.float32)*dry; scatter('bushA',10,glade,.9,1.5,2.2); scatter('azal',7,glade,.9,1.3,2.2); scatter('grL',12,glade,.8,1.2,1.4)
 # 出口楼梯两边清空；树岛东南角的灌木不压到水上
 def keep_(k,q): x,z,s_=q[0],q[2],q[4]; u=(x-9.5)*.929-(z+82.4)*.371; w=abs((x-9.5)*.371+(z+82.4)*.929); big=k in('bushA','bushB','bushC','grL','azal','azal_b','fern','grassT') or k[:4]=='rock' or k[:4]=='bamb'; return not(big and -1.<u<12.5 and w<1.55+.85*s_) and not(k in('oak','pine','oakF','pineF') and -1<u<13 and w<3.4) and not(k in('bushA','bushB','azal','azal_b') and at(sd,x,z)<.55)

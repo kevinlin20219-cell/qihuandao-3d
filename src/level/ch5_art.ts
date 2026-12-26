@@ -133,11 +133,25 @@ export class Ch5Art {
   private v5 = new THREE.Vector3(); private s5 = new THREE.Vector3();
   private tickBlobs() {
     const m = this.foot; if (!m) return; const P = this.P, O = P.O, M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { if (i >= 90) return; const f = floorY(x, z), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .85 * (1 + h * .5)); M.setPosition(x, f + .03, z); if (h > 1.6 || h < -.12) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
-    for (const a of Object.values(P.g.actors)) if (a.root.visible) { put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .66); this.shoes(a, put); } for (const b of P.beasts) put(b.at[0], b.g.position.y, b.at[1], 1.5 * b.size); { const q = P.ball.pos; put(q.x, q.y - .17, q.z, .50); put(q.x, q.y - .17, q.z, .30); } for (const [x, z, r] of this.base5) put(x, floorY(x, z), z, r); m.count = i; m.instanceMatrix.needsUpdate = true;
+    for (const a of Object.values(P.g.actors)) if (a.root.visible) { put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .66); this.shoes(a, put); } for (const b of P.beasts) put(b.at[0], b.g.position.y, b.at[1], 1.5 * b.size); { const q = P.ball.pos; put(q.x, q.y - .17, q.z, .60); put(q.x, q.y - .17, q.z, .40); put(q.x, q.y - .17, q.z, .28); } for (const [x, z, r] of this.base5) put(x, floorY(x, z), z, r); m.count = i; m.instanceMatrix.needsUpdate = true;
     // 腿太细，影子一柔化就没了，看着像影子和脚断开：从鞋底往影子的方向补一条，接上身体的影子
     const g = this.legs; if (g) { let n = 0; const L = Math.hypot(SUN.x, SUN.z), dx = -SUN.x / L, dz = -SUN.z / L, k = L / SUN.y, yw = Math.atan2(-dz, dx); for (const a of Object.values(P.g.actors)) if (a.root.visible && n < 10) { const h = a.def.height, len = h * .62 * k, x = a.pos.x - O.x + dx * len * .40, z = a.pos.z - O.z + dz * len * .40, y0 = floorY(a.pos.x - O.x, a.pos.z - O.z); if (a.pos.y - y0 > .5 || a.pos.y - y0 < -.12) continue; M.compose(this.v5.set(x, Math.max(y0, floorY(x, z)) + .035, z), this.q4.setFromAxisAngle(UP5, yw), this.s5.set(len, 1, h * .30)); g.setMatrixAt(n++, M); } g.count = n; g.instanceMatrix.needsUpdate = true; }
   }
   private hold: Hold | null = null; private hdt = 0;
+  private tint = new Map<THREE.MeshStandardMaterial, { c: THREE.Color; id: string }>(); private shade: Record<string, number> = {};
+  /** 孩子走进树荫，身上也暗一点、带一点草地的绿；出来再亮回去。只改颜色的倍数，离开这一章全部还原 */
+  private shadeKids(dt: number) {
+    const O = this.P.O, T = this.world?.sak?.trees ?? [], kx = SUN.x / SUN.y, kz = SUN.z / SUN.y;
+    for (const [id, a] of Object.entries(this.P.g.actors)) {
+      const m = a.model as THREE.Object3D | null; if (!m || !a.root.visible) continue; const x = a.pos.x - O.x + kx * 3.4, z = a.pos.z - O.z + kz * 3.4; let k = 0;
+      for (const [tx, tz, ts, , big] of T) { const R = (big ? 8.5 : 3.2) * ts, X = big ? x + kx * 5 : x, Z = big ? z + kz * 5 : z, d = Math.hypot(X - tx, Z - tz) / R; if (d < 1.15) k = Math.max(k, Math.min(1, (1.15 - d) / .4)); }
+      const s = this.shade[id] = (this.shade[id] ?? k) + (k - (this.shade[id] ?? k)) * Math.min(1, dt * 5);
+      if (!this.lidDone.has(m) || !m.userData.ch5tint) { m.userData.ch5tint = true; m.traverse((o) => { const q = (o as THREE.Mesh).material; for (const w of (Array.isArray(q) ? q : q ? [q] : []) as THREE.MeshStandardMaterial[]) if (w.color && !this.tint.has(w)) this.tint.set(w, { c: w.color.clone(), id }); }); }
+      this.shadeV[id] = s;
+    }
+    for (const [w, t] of this.tint) { const s = this.shadeV[t.id] ?? 0; w.color.setRGB(t.c.r * (1 - .30 * s), t.c.g * (1 - .23 * s), t.c.b * (1 - .27 * s)); }
+  }
+  private shadeV: Record<string, number> = {};
   private lidDone = new WeakSet<object>();
   /** 眼皮不用投影子（八个人省八次绘制） */
   private lids() { for (const a of Object.values(this.P.g.actors)) { const m = a.model as THREE.Object3D | null; if (!m || this.lidDone.has(m)) continue; this.lidDone.add(m); m.traverse((o) => { if (o.name === 'lids') o.castShadow = false; }); } }
@@ -161,7 +175,7 @@ export class Ch5Art {
       x.E.glow.w = x.b.mode === 'sleep' ? Math.min(1, x.b.ear) : 0; x.F.glow.w = x.eye.scale.y < .5 ? 1 : 0;
       x.paws.forEach((p, i) => { M.compose(p.position, Q.setFromEuler(E.set(-.25, i ? .45 : -.45, 0)), ONE); for (let k = 0; k < n; k++) x.hand.setMatrixAt(k * 2 + i, M); }); x.hand.instanceMatrix.needsUpdate = true; x.b.ears?.forEach((e, i) => { M.compose(e.position, e.quaternion, ONE); for (let k = 0; k < n; k++) x.ear.setMatrixAt(k * 2 + i, M); }); x.ear.instanceMatrix.needsUpdate = true;
     }
-    this.lampAt.forEach((l, i) => w.setLamp(i, l.x, l.z, l.f())); this.tickBlobs(); for (const h of this.halos) { const o = Math.min(1, L.mist * 1.3) * h.f(); h.s.visible = o > .02; (h.s.material as THREE.SpriteMaterial).opacity = o; }
+    this.lampAt.forEach((l, i) => w.setLamp(i, l.x, l.z, l.f())); this.tickBlobs(); if (this.ready) this.shadeKids(dt); for (const h of this.halos) { const o = Math.min(1, L.mist * 1.3) * h.f(); h.s.visible = o > .02; (h.s.material as THREE.SpriteMaterial).opacity = o; }
   }
-  dispose() { this.dead = true; for (const a of Object.values(this.P.g.actors)) if (a.model) a.model.visible = true; if (this.veil) { clearTimeout(this.veilT); this.veil.remove(); this.veil = null; } for (const f of this.un.reverse()) f(); this.un = []; this.mir?.dispose(); this.mir = null; if (this.world?.ready) this.world.dispose(); this.world = null; for (const r of this.res) r.dispose(); this.res = []; }
+  dispose() { this.dead = true; for (const [w, t] of this.tint) w.color.copy(t.c); this.tint.clear(); for (const a of Object.values(this.P.g.actors)) if (a.model) delete (a.model as THREE.Object3D).userData.ch5tint; for (const a of Object.values(this.P.g.actors)) if (a.model) a.model.visible = true; if (this.veil) { clearTimeout(this.veilT); this.veil.remove(); this.veil = null; } for (const f of this.un.reverse()) f(); this.un = []; this.mir?.dispose(); this.mir = null; if (this.world?.ready) this.world.dispose(); this.world = null; for (const r of this.res) r.dispose(); this.res = []; }
 }
