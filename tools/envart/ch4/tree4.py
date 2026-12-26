@@ -10,9 +10,9 @@ def pine2(seed,far=0,tall=1.,lean=0.):
     rings=((1.0,.46,1.),(.70,.04,.82)) if not far else ((1.0,.10,1.),)
     for R1,R0,sh in rings:
       if R0>.3 and L<.75: R0=.05
-      m=max(4,int(round(([12,8,6][far] if R1==1. else 6)*(L/2.9)**.62+2-far)))
+      m=max(4,int(round(([17,8,6][far] if R1==1. else 8)*(L/2.9)**.62+2-far)))
       for k in range(m):
-        a=a0+k*6.283/m+r.uniform(-.13,.13)+(.2 if R1<1 else 0); d=np.array([np.cos(a),0,np.sin(a)]); s=np.cross(d,[0,1,0]); l=L*r.uniform(.86,1.12); wd=max(l*(R1-R0)*(.36 if not far else .44),.17)*r.uniform(.9,1.12)*(1.55 if far==2 else 1.25 if far else 1.); rnd=r.random(); tilt=r.uniform(-.34,.34); dy=r.uniform(-.30,.30)*sp; P=[];U=[];Cc=[]; ts=(0,.55,1.) if not far else (0,1.)
+        a=a0+k*6.283/m+r.uniform(-.13,.13)+(.2 if R1<1 else 0); d=np.array([np.cos(a),0,np.sin(a)]); s=np.cross(d,[0,1,0]); l=L*r.uniform(.86,1.12); wd=max(l*(R1-R0)*(.25 if not far else .44),.15)*r.uniform(.9,1.12)*(1.55 if far==2 else 1.25 if far else 1.); rnd=r.random(); tilt=r.uniform(-.34,.34)*(1 if far else 1.7); dy=r.uniform(-.30,.30)*sp; P=[];U=[];Cc=[]; ts=(0,.55,1.) if not far else (0,1.)
         for q in ts:
           e=R0+(R1-R0)*q; yy=y+dy+sp*.62*(1-e)*min(1,L)-l*(.16*e+.40*e**2.4)*(1-.40*t); c=tp(y)*[1,0,1]+d*l*e+[0,yy,0]
           for j in(-1,0,1): P.append(c+s*wd*j*np.cos(tilt)+[0,wd*j*np.sin(tilt)-abs(j)*wd*.24,0]); U.append((u0+(u1-u0)*q,[v0,vm,v1][j+1])); Cc.append([np.clip((.24+.52*e**1.2+.26*t-(.05 if j else 0))*sh,.12,1),.30*e,rnd,1])

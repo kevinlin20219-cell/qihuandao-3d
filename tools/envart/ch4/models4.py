@@ -613,7 +613,7 @@ def cutbox(b,X,Y,Z):
 def pebb4():
   """半埋在土里的小石子：扁圆、有深有浅，不再是一堆掰开的馒头"""
   b=B(); r=rg(77)
-  for k in range(6): a=k*2.4; q=.05+.15*np.sqrt(k/6); s=r.uniform(.026,.058); blob(b,(np.cos(a)*q,.004,np.sin(a)*q),(s*1.25,s*.52,s*r.uniform(.8,1.1)),[STONEM,STEEL,STONEM,51,STEELD,STONEM][k],.92,8,3,ao0=.34,ao1=.74,bot=-.12)
+  for k in range(6): a=k*2.4; q=.03+.20*np.sqrt(k/6); s=(.060,.018,.034,.014,.024,.012)[k]*r.uniform(.85,1.15); blob(b,(np.cos(a)*q,-s*.12,np.sin(a)*q),(s*1.2,s*.62,s*r.uniform(.8,1.1)),[STEEL,STONEM,STEELD,STEEL,STONEM,STEELD][k],.92,8,3,ao0=.22,ao1=.56,bot=-.12)
   return b
 def pineh4():
   """最远山坡上的小松树：四层枝裙 + 深色的芯，轮廓是完整的锯齿锥"""

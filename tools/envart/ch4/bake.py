@@ -182,6 +182,20 @@ for _t in('flP','flB','flY','flW','reed'): drop(_t,lambda x,y,z:-11<x<14 and -9<
 drop('boug',lambda x,y,z:22.3<x<24.4 and -3.4<z<-.8)                      # 种子库墙角那丛没有根的粉花
 for _t in('vcol','ivyw','fern','tfern','monst'): drop(_t,lambda x,y,z:abs(x)<3.6 and 19.5<z<25.9)   # 门厅玻璃墙后面正中让开一块，看得见里面
 drop('hang',lambda x,y,z:y>4.4 and (x*37.17+z*17.31)%1<.30)               # 头顶的垂藤稀三成，给天空留地方
+for _t in[f'rock{k}' for k in range(5)]: drop(_t,lambda x,y,z:16<x<34 and -30<z<-12)   # 出口小路边那块像揉皱纸袋的大石头，还压着栅栏
+drop('pebb',lambda x,y,z:(x*53.1+z*29.7)%1<.35)                           # 小石子稀一点
+_r2=np.random.default_rng(4411)                                           # 下面自己的随机数，不动前面的布点
+def lay(t,x,z,s_,dy=0.): P.setdefault(t,[]).append([x,float(E.hy(x,z)[0])+dy,z,_r2.random()*6.283,s_,_r2.random()])
+for x0,x1,z0,z1,n_ in((9.6,13.6,.2,6.4,13),(-9.8,-1.0,-7.6,-.5,12),(-2.0,5.5,3.8,11.5,12),(-9.5,9.5,12.5,21.5,20)):      # 光秃秃的泥地：落叶、贴地的矮草和小苗
+  for k in range(n_):
+    x,z=_r2.uniform(x0,x1),_r2.uniform(z0,z1)
+    if any(a-.4<x<b+.4 and c-.4<z<d+.4 for a,b,c,d in PLANTERS): continue
+    lay('litter' if k%2 else 'litter_b',x,z,_r2.uniform(.5,.85),.015)
+    if k%3==0:
+      for j in range(4): lay('grass',x+_r2.normal(0,.28),z+_r2.normal(0,.28),_r2.uniform(.32,.62))
+for x,z in((13.4,2.9),(13.3,4.6),(12.9,5.6),(12.2,1.2),(11.3,.7),(13.5,1.6)):                                           # 种子库砖墙脚下：一溜草和小苗，墙和地接得上
+  for j in range(9): lay('grass',x+_r2.normal(0,.34),z+_r2.normal(0,.34),_r2.uniform(.45,.95))
+  lay('fern',min(x+.2,13.75),z+.3,_r2.uniform(.34,.52))
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
 n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)

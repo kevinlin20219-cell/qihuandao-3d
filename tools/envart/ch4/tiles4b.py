@@ -17,10 +17,10 @@ for k in range(30):
 T.sort(key=lambda q:q[0]+R.uniform(-.03,.03))
 line(col,al,(6,S/2),(S*.95,S/2),(40,58,66),15)
 for s,sg in T:
-  L=430*prof(s)*R.uniform(.80,1.10); an=np.deg2rad(np.interp(s,[0,1],[66,26])+R.uniform(-6,6)); o=np.array([12+s*(S-90),S/2+sg*3.]); d0=np.array([np.cos(an),sg*np.sin(an)]); n=int(L/8)+3; bend=R.uniform(.10,.30)*sg; pts=[o]; d=d0.copy()
+  L=430*prof(s)*R.uniform(.80,1.10); an=np.deg2rad(np.interp(s,[0,1],[52,20])+R.uniform(-9,9)); o=np.array([12+s*(S-90),S/2+sg*3.]); d0=np.array([np.cos(an),sg*np.sin(an)]); n=int(L/8)+3; bend=R.uniform(.10,.30)*sg; pts=[o]; d=d0.copy()
   for j in range(n): th=-bend/n; d=np.array([d[0]*np.cos(th)-d[1]*np.sin(th),d[0]*np.sin(th)+d[1]*np.cos(th)]); pts.append(pts[-1]+d*(L/n))
   P=np.array(pts); tone=R.uniform(-.12,.12)
-  sh=np.zeros((S,S),np.uint8); cv2.polylines(sh,[np.round((P+[-5,9])*8).astype(np.int32)],False,255,34,cv2.LINE_AA,3); sh=cv2.GaussianBlur(sh,(0,0),7).astype(np.float32)/255*.46; col[:]=(col*(1-sh[...,None])).astype(np.uint8)      # 枝和枝之间压一道影
+  sh=np.zeros((S,S),np.uint8); cv2.polylines(sh,[np.round((P+[-5,9])*8).astype(np.int32)],False,255,34,cv2.LINE_AA,3); sh=cv2.GaussianBlur(sh,(0,0),7).astype(np.float32)/255*.26; col[:]=(col*(1-sh[...,None])).astype(np.uint8)      # 枝和枝之间压一道影
   line(col,al,P[0],P[-2],(48,70,70),5)
   for j in range(1,len(P)):
     t=j/(len(P)-1); dd=P[j]-P[j-1]; dd/=np.hypot(*dd)+1e-6
@@ -43,11 +43,11 @@ def blo(x,y,s,c,rot):
 for x,y,q in cl: ell(x,y,q*.86,q*.80,0,hexc('#e88fb2'),1,20)
 for pas in range(3):
   for x,y,q in sorted(cl,key=lambda c:c[1]+r.normal(0,30),reverse=True):
-    for k in range((16,17,13)[pas]):
-      a=r.random()*6.283; d=q*np.sqrt(r.random())*(1.12,1.0,.80)[pas]; px,py=x+np.cos(a)*d,y+np.sin(a)*d-(0,3,q*.20)[pas]; s=r.uniform(8.5,13.5); up=np.clip(.5-(py-y)/q*.5-(py-oy-256)/900,0,1)
-      c=[hexc('#e58bb0'),hexc('#f6adc8'),hexc('#ffd3e0')][pas]*(1-up*.35)+[hexc('#f3a5c3'),hexc('#ffc7d9'),hexc('#fff0f3')][pas]*up*.35
+    for k in range((14,14,10)[pas]):
+      a=r.random()*6.283; d=q*np.sqrt(r.random())*(1.12,1.0,.80)[pas]; px,py=x+np.cos(a)*d,y+np.sin(a)*d-(0,3,q*.20)[pas]; s=r.uniform(12.,19.); up=np.clip(.5-(py-y)/q*.5-(py-oy-256)/900,0,1)
+      c=[hexc('#eda0bf'),hexc('#f7b7cf'),hexc('#ffdbe6')][pas]*(1-up*.35)+[hexc('#f3a5c3'),hexc('#ffc7d9'),hexc('#fff0f3')][pas]*up*.35
       if inside([(px-s*1.2,py-s*1.2),(px+s*1.2,py+s*1.2)],ox,oy): blo(px,py,s,c,r.random()*6)
-      if pas==2 and k%5==0: ell(px,py,2.4,2.4,0,hexc('#f2b04e'))
+      if pas==2 and k%2==0: ell(px,py,3.0,3.0,0,hexc('#f3bf73'))
 for k in range(46):   # 边上散开的单朵
   a=r.random()*6.283; d=r.uniform(196,236); px,py=ox+256+np.cos(a)*d,oy+256+np.sin(a)*d*.92; s=r.uniform(7,10)
 # —— 木板：四块手绘木板（顺着木纹流动的长线、节疤、磨亮的边），代替原来条形码一样的细纹

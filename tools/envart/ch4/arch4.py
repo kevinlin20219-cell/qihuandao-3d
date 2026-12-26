@@ -78,15 +78,22 @@ def dome():
     for s_ in(-1,1):
       for j in range(5): f=lambda u:V(x,h-1.9+1.7*np.sin(u*1.45),z)+V(-np.sin(a),0,np.cos(a))*s_*1.9*(1-np.cos(u*1.45)); bar(b,f(j/5),f((j+1)/5),.07,.09,caps=False)
   return b,g
-def gwall(b,g,x0,z0,x1,z1,y=0.,h=2.75,r=None,brk=.08,ends=(1,1),plinth=.45,cap=True,s0=VERDD,s1=VERDD):
+def gwall(b,g,x0,z0,x1,z1,y=0.,h=2.75,r=None,brk=.08,ends=(1,1),plinth=.45,cap=True,s0=VERDD,s1=VERDD,arch=None,arcs=True):
   """花圃里的矮玻璃墙：砖脚、石压顶、两米一根铁柱、上面一圈小拱"""
   p0,p1=V(x0,y,z0),V(x1,y,z1); L=np.linalg.norm(p1-p0); d=(p1-p0)/L; nrm=V(-d[2],0,d[0]); n=max(1,int(round(L/2.0))); ry=np.arctan2(-d[2],d[0]); s=L/n
   boxc(b,(p0+p1)/2+V(0,plinth/2-.06,0),(L,plinth+.12,.26),BRK,ry=ry); boxc(b,(p0+p1)/2+V(0,plinth+.03,0),(L+.04,.09,.36),STN,ry=ry)
   for i in range(n+1):
     if (i==0 and not ends[0]) or (i==n and not ends[1]): continue
     q=p0+d*s*i; bar(b,q+V(0,plinth,0),q+V(0,h,0),.13,.13,s=s0,up=nrm); blob(b,q+V(0,h+.18,0),(.085,.11,.085),BRASS,1,8,6); boxc(b,q+V(0,plinth+.16,0),(.2,.2,.2),IRON,ry=ry,faces='xXzZ')
-  bar(b,p0+V(0,h,0),p1+V(0,h,0),.17,.14,s=s0); bar(b,p0+V(0,h-.52,0),p1+V(0,h-.52,0),.06,.07,s=s1)
+  for u0,u1 in([(0,n)] if arch is None else [(0,arch),(arch+1,n)]): bar(b,p0+d*s*u0+V(0,h,0),p0+d*s*u1+V(0,h,0),.17,.14,s=s0); bar(b,p0+d*s*u0+V(0,h-.52,0),p0+d*s*u1+V(0,h-.52,0),.06,.07,s=s1)
+  if arch is not None and arcs:                                             # 这一间不要横梁：两根柱子接高，上面一道圆拱，拱顶一颗铜球
+    a,c=p0+d*s*arch,p0+d*s*(arch+1); m=(a+c)/2
+    for q in(a,c): bar(b,q+V(0,h-.1,0),q+V(0,h+.42,0),.15,.15,s=s0,up=nrm); boxc(b,q+V(0,h+.40,0),(.26,.09,.26),IRON,ry=ry)
+    for R_,w_ in((s/2,.15),(s/2-.17,.05)):
+      for j in range(14): f=lambda u:m+d*(-np.cos(u*np.pi)*R_)+V(0,h+.42+np.sin(u*np.pi)*R_*.96,0); bar(b,f(j/14),f((j+1)/14),w_,w_,s=s0 if w_>.1 else s1,up=nrm,caps=False)
+    blob(b,m+V(0,h+.42+s/2*.96+.16,0),(.10,.13,.10),BRASS,1,8,6)
   for i in range(n):
+    if i==arch: pane(g,[p0+d*s*i+V(0,plinth+.07,0),p0+d*s*(i+1)+V(0,plinth+.07,0),p0+d*s*(i+1)+V(0,h-.1,0),p0+d*s*i+V(0,h-.1,0)],r,nrm,0.); continue
     a,c=p0+d*s*i,p0+d*s*(i+1); m=(a+c)/2; bar(b,m+V(0,plinth,0),m+V(0,h-.5,0),.045,.06,s=s1,up=nrm)
     for hs in(0,1):
       e0,e1=(a,m) if hs==0 else (m,c)
@@ -94,7 +101,7 @@ def gwall(b,g,x0,z0,x1,z1,y=0.,h=2.75,r=None,brk=.08,ends=(1,1),plinth=.45,cap=T
       pane(g,[e0+V(0,plinth+.07,0),e1+V(0,plinth+.07,0),e1+V(0,h-.5,0),e0+V(0,h-.5,0)],r,nrm,brk)
 def hall():
   b=B(); g=B(); r=rg(9); ys=3.0; Rv=5.12; cr=lambda u,z,k=1.:V(-Rv*k*np.cos(u*np.pi),ys+Rv*k*np.sin(u*np.pi)*1.0,z)
-  gwall(b,g,5.1,26,5.1,36,r=r); gwall(b,g,-5.1,29.7,-5.1,36,r=r); gwall(b,g,-5.1,26,5.1,26,r=r)
+  gwall(b,g,5.1,26,5.1,36,r=r); gwall(b,g,-5.1,29.7,-5.1,36,r=r); gwall(b,g,-5.1,26,5.1,26,r=r,arch=2,arcs=False)
   for x in(-5.1,5.1):
     bar(b,(x,2.95,26),(x,2.95,36.1),.34,.24,cell=IRON)
     for z in np.arange(26,36.1,2): bar(b,(x,2.7,z),(x,3,z),.2)
@@ -108,7 +115,7 @@ def hall():
       if np.hypot(m[0]-CX,m[2]-CZ)<R0-1.5 and m[1]>7.2: pass
       pane(g,[cr(j/N,Z[i+1]),cr((j+1)/N,Z[i+1]),cr((j+1)/N,Z[i]),cr(j/N,Z[i])],r,nz(m-V(0,ys,m[2])),.20,shard=r.random()<.22)
   for z,s_ in((26,-1),(36.1,1)):                                          # 两头的扇形窗
-    bar(b,(-Rv,ys,z),(Rv,ys,z),.10,.10,s=TEALD) if s_<0 else None
+    [bar(b,(k*Rv,ys,z),(k*1.0,ys,z),.10,.10,s=TEALD) for k in(-1,1)] if s_<0 else None
     y0=ys if s_<0 else 3.95
     for j in range(1,8): a=j/8*np.pi; e=V(-np.cos(a)*Rv*.99,ys+np.sin(a)*Rv*.99,z); o=V(-np.cos(a)*1.7,ys+max(.75,np.sin(a)*1.7),z) if s_>0 else V(-np.cos(a)*1.0,ys+np.sin(a)*1.0,z); bar(b,o,e,.06,.07,up=(0,0,1))
     for k,Rm in((0,1.0),(1,3.1)) if s_<0 else ((1,3.3),):
@@ -152,7 +159,7 @@ def leafp(b,o,e,w,s):
   o=V(*o); d=V(e[0],e[1],0); L=np.linalg.norm(d); d=d/L; q=V(-d[1],d[0],0); P=[o,o+d*L*.35+q*w*.5,o+d*L,o+d*L*.35-q*w*.5]; b.add(P,(0,0,1),np.tile(sw(s),(4,1)),[1,0,.5,0],[[0,1,2],[0,2,3]]); b.add(P,(0,0,1),np.tile(sw(s),(4,1)),[1,0,.5,0],[[0,2,1],[0,3,2]])
 def walls():
   b=B(); g=B(); r=rg(15)
-  for q in((-11.1,-9.1,-11.1,24.1),(-11.1,24.1,14.1,24.1),(14.1,-9.1,-11.1,-9.1),(14.1,.5,14.1,-9.1),(14.1,24.1,14.1,3.5),(14.1,-4.1,24.1,-4.1),(24.1,8.1,14.1,8.1),(24.1,-4.1,24.1,8.1)): gwall(b,g,*q,r=r,brk=.09)
+  for q in((-11.1,-9.1,-11.1,24.1),(-11.1,24.1,14.1,24.1),(14.1,-9.1,-11.1,-9.1),(14.1,.5,14.1,-9.1),(14.1,24.1,14.1,3.5),(14.1,-4.1,24.1,-4.1),(24.1,8.1,14.1,8.1),(24.1,-4.1,24.1,8.1)): gwall(b,g,*q,r=r,brk=.09,arch=5 if q[0]==-11.1 and q[1]==24.1 else None)
   for z in(.5,3.5): boxc(b,(14.1,1.35,z),(.34,2.9,.34),STN,m=.5); boxc(b,(14.1,2.86,z),(.48,.16,.48),STN); fin4(b,(14.1,2.93,z),.74)
   bar(b,(14.1,2.8,.5),(14.1,2.8,3.5),.24,.2,s=VERDD)
   from plan4 import PLANTERS
@@ -165,7 +172,12 @@ def walls():
   for x in np.linspace(14.1,24.1,4): 
     for s_ in(-1,1): bar(b,(x,2.75,2+s_*6.1),(x,4.7,2),.10,.14,s=VERDD)
     blob(b,(x,4.86,2),(.09,.12,.09),BRASS,1,8,6)
-  bar(b,(14.1,4.7,2),(24.1,4.7,2),.12,.16,s=VERDD)
+  bar(b,(13.9,4.74,2),(24.3,4.74,2),.20,.22,s=VERDD); bar(b,(13.8,4.88,2),(24.4,4.88,2),.30,.07,s=TEALD)
+  for k in range(20): rod(b,(14.1+k*.526,4.90,2),(14.1+k*.526,5.10,2),.018,BRASS,5,r1=.006,caps=False)     # 屋脊上一排小铜尖
+  for s_ in(-1,1): bar(b,(13.85,2.80,2+s_*6.22),(24.35,2.80,2+s_*6.22),.26,.12,s=TEALD)                      # 檐口
+  for s_ in(-1,1):
+    for i in range(3):
+      for u0,u1 in((.0,.5),(.5,1.)): X_=np.linspace(14.1,24.1,4); e_=lambda x,u:V(x,2.82+1.90*u,2+s_*6.1*(1-u)); pane(g,[e_(X_[i],u0),e_(X_[i+1],u0),e_(X_[i+1],u1),e_(X_[i],u1)],r,nz(V(0,6.1,s_*1.95)),.10)
   for s_ in(-1,1):
     for u in(.5,): bar(b,(14.1,2.75+1.95*u,2+s_*6.1*(1-u)),(24.1,2.75+1.95*u,2+s_*6.1*(1-u)),.05,s=VERDD)
   return b,g
