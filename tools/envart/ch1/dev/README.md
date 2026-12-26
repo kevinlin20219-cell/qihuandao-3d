@@ -13,6 +13,9 @@
 | `hit.py` | 读 /tmp/hitq.json，把截图像素换算成游戏坐标，列出附近是哪一株、哪一块 |
 | `tog.py` | 逐类隐藏，看某块东西是谁画的（函数 `m`） |
 | `prev.py 名字,… 列数 间距 距离` | Blender 里预览石头，出 /tmp/pv.png |
+| `../placefix.py` | 布点以后的点名小修，直接改 `place.wasm`，别的花草不动；`regen.sh bake`、`mk1.sh` 会自动接着跑 |
 | `mem.py new 3` | 绕全章三圈量显存和内存，跑前先 `shot1.py stop` |
+
+`bake.py`、`veg1.py` 还要 `pip install fast_simplification pydelatin --break-system-packages`；没跑过 `rocks.py` 就布点会报缺 `slabB_p`。换一台机器重新布点，会有几十株草和原来不一样，只想改几株时用 `placefix.py`。
 
 石头的底本是 `../blender/common_base.wasm`（雕刻烘焙那一版），`rocks.py` 每次都要从它开始。
