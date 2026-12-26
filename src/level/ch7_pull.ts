@@ -8,7 +8,7 @@ import type { Part, Step } from './ch7_state';
 import { ITEM } from './ch7_hud';
 
 /** 放东西时说的话 */
-export const PUT: Record<CharId, string> = { tangtuan: '钩绳，拉过好多次门。', youyou: '船桨，我掌过舵。', jiashuo: '我的检修员徽章！', hanhan: '鼓槌，是大家的拍子。', beibei: '花铃，里面有大树的歌。', paipai: '画本，画着冰窗。', jiaxun: '掌机。石巨人帮我捡回来的。', oudi: '足球！它可厉害了！' };
+export const PUT: Record<CharId, string> = { tangtuan: '我的钩绳，拉开过好多门。', youyou: '我的船桨，划过大河。', jiashuo: '我的检修员徽章！', hanhan: '鼓槌，是大家的拍子。', beibei: '花铃，里面有大树的歌。', paipai: '我的画本，上面画着冰窗。', jiaxun: '我的掌机，石巨人帮我捡回来的。', oudi: '足球！它可厉害了！' };
 export class Ring implements Part {
   stages: Part['stages'] = ['ring']; private items: THREE.Sprite[] = []; private slide: THREE.Mesh; private hintT = 0; private ringM: THREE.Mesh;
   constructor(private P: Ch7Play) {
@@ -26,17 +26,17 @@ export class Ring implements Part {
   }
   private down() {
     const P = this.P, s = P.s; P.g.ui.clearLines(); P.shot([11, 4.4, -20], [13, 1, -14], [6.5, -1, -17], 4.6); ALL.forEach((id, i) => { P.place(id, [SLIDE[0] - (i % 2) * 0.9, SLIDE[1] - 0.5 - (i >> 1) * 0.8]); }); ['oudi', 'jiashuo', 'jiaxun', 'youyou', 'beibei', 'paipai', 'hanhan', 'tangtuan'].forEach((id, i) => P.fly(id as CharId, [SLIDE[0] + 2.6, -17, SLIDE[1] + 10], 2.7, 0, undefined, 0.3 + i * 0.28)); P.snd.puff();
-    P.play([[0.3, () => P.now('oudi', '呀——吼——！', 1.6)], [2.1, () => P.now('jiashuo', '哥哥，等等我——！', 1.6)], [3.9, () => P.g.ui.fade(true)], [4.7, () => { s.slid = true; P.save(); P.progress(); this.restore(); P.g.ui.fade(false); P.talk([['jiashuo', '八个座位，都在等我们。', 2.2], ['tangtuan', '上面刻着东西的样子。', 2], ['hanhan', '把一路用过的东西，放上去吧。', 2.6]]); }]]);
+    P.play([[0.3, () => P.now('oudi', '呀——吼——！', 1.6)], [2.1, () => P.now('jiashuo', '哥哥，等等我——！', 1.6)], [3.9, () => P.g.ui.fade(true)], [4.7, () => { s.slid = true; P.save(); P.progress(); this.restore(); P.g.ui.fade(false); P.talk([['jiashuo', '八个石座，都在等我们。', 2.2], ['tangtuan', '上面刻着东西的样子。', 2], ['hanhan', '把一路用过的东西，放上去吧。', 2.6]]); }]]);
   }
   private put(i: number) {
     const P = this.P, s = P.s, id = SEAT_OF[i], a = P.g.actors[id], me = id === 'hanhan', done = () => { s.seats.push(i); P.sh.seat(i, 2); P.snd.leaf(s.seats.length - 1); P.save(); P.progress(); a.faceTo(P.W(...SEATS[i])); P.now(id, PUT[id], 2); };
     P.g.ui.clearLines(); if (!me) { const to = SEAT_ST[i]; if (P.dist(to, a) > 5) { const q = [to[0] + (to[0] - PIT[0]) * 0.22, to[1] + (to[1] - PIT[1]) * 0.22] as XZ; P.place(id, [Math.max(-16, Math.min(16, q[0])), Math.max(44, Math.min(82, q[1]))]); } P.send(id, to); }
-    P.play([[0.1, () => P.now('hanhan', me ? '这一块，是我的。' : `${CHARS[id].name}，这一块是你的！`, 1.2)], [1.3, done], [2.9, () => { if (s.seats.length >= 8) { P.goto('pull'); P.pull.restore(); P.talk([['paipai', '八块都亮了！', 1.6], ['jiaxun', '快看，树根垂下来了！', 2], ['hanhan', '东西先拿回来，手要空着。', 2.2]]); } }]]);
+    P.play([[0.1, () => P.now('hanhan', me ? '这一块，是我的。' : `${CHARS[id].name}，这一块是你的！`, 1.2)], [1.3, done], [2.9, () => { if (s.seats.length >= 8) { P.goto('pull'); P.pull.restore(); P.talk([['paipai', '八块都亮了！', 1.6], ['jiaxun', '快看，树根垂下来了！', 2], ['hanhan', '东西先放这儿，手要空出来。', 2.2]]); } }]]);
   }
   anim(dt: number, t: number) { const P = this.P, s = P.s, on = P.sh.place === 'ground'; this.hintT = Math.max(0, this.hintT - dt); this.items.forEach((o, i) => { const lit = s.seats.includes(i); o.visible = on && s.stage === 'ring'; o.position.y = lit ? 1.25 + Math.sin(t * 2 + i) * 0.07 : 0.75; (o.material as THREE.SpriteMaterial).opacity = lit ? 1 : 0.42; o.scale.setScalar(lit ? 0.95 : 0.7); }); this.slide.visible = s.stage === 'ring' && !s.slid; this.ringM.visible = s.stage === 'ring' && !s.slid && !P.busy; this.ringM.scale.setScalar(1 + Math.sin(t * 3) * 0.07); }
   step(): Step { return this.P.s.slid ? 's_place' : 's_slide'; }
   target(st: Step): XZ | null { const P = this.P; if (st === 's_slide') return SLIDE; const L = SEATS.filter((_, i) => !P.s.seats.includes(i)); return L.length ? L.reduce((a, b) => (P.dist(a) < P.dist(b) ? a : b)) : null; }
-  task(st: Step): Task { const P = this.P; return st === 's_slide' ? { title: '回到地面上', tip: P.dist(SLIDE) < 1.9 ? '按 [E] 滑下去' : '走到弯弯的树根旁' } : { title: '放上一路用过的东西', tip: this.near() >= 0 ? '按 [E] 叫这块的主人来' : '绕着圆坑，走到石座旁', n: [P.s.seats.length, 8, '亮了'] }; }
+  task(st: Step): Task { const P = this.P; return st === 's_slide' ? { title: '回到地面上', tip: P.dist(SLIDE) < 1.9 ? '滑下去，按 [E]' : '走到弯弯的树根旁' } : { title: '放上一路用过的东西', tip: this.near() >= 0 ? '叫这块的主人来，按 [E]' : '绕着圆坑，走到石座旁', n: [P.s.seats.length, 8, '亮了'] }; }
   keys(k: [string, string][]) { const P = this.P; if (!P.s.slid) { if (P.dist(SLIDE) < 1.9) k.push(['E', '滑下去']); } else if (this.near() >= 0) k.push(['E', '放上去']); }
 }
 
@@ -58,13 +58,13 @@ export class Pull implements Part {
   private ok() {
     const P = this.P, s = P.s, n = ++s.pulls; this.lean = 1.6; P.snd.creak(); P.snd.drum(); P.sh.treeY(TREE_Y[1 + n]); P.save(); P.progress(); P.now(null, '「拉——！」', 1.2);
     if (n < 3) { P.shot([15, 3.2, 76], [14, 2.8, 75], [0, TREE_Y[1 + n] * 0.6 + 2.5, 62], 3.4); P.play([[1.6, () => P.now(n === 1 ? 'jiashuo' : 'oudi', n === 1 ? '动了！它下来了一点！' : '快到了！再来一次！', 2)], [3.4, () => { /* 镜头还回来 */ }]]); return; }
-    P.shot([16, 4, 78], [15, 5, 77], [0, 4, 62], 6.4); P.play([[2.6, () => { P.snd.thud(); this.shake = 1.4; P.now(null, '咚——！大树的根，扎进了土里。', 2.4); }], [5, () => { P.now('tangtuan', '第一次，是各拉各的。', 1.8); }], [6.8, () => P.now('tangtuan', '这次，是一起。', 1.8)], [8.6, () => { P.clearPosts(); P.goto('done'); P.dawn.restore(); }]]);
+    P.shot([16, 4, 78], [15, 5, 77], [0, 4, 62], 6.4); P.play([[2.6, () => { P.snd.thud(); this.shake = 1.4; P.now(null, '咚——！大树的根，扎进了土里。', 2.4); }], [5, () => { P.now('tangtuan', '第一次，我没等大家就拉。', 1.8); }], [6.8, () => P.now('tangtuan', '这次，我们是一起的。', 1.8)], [8.6, () => { P.clearPosts(); P.goto('done'); P.dawn.restore(); }]]);
   }
   late() { const P = this.P; if (P.s.stage !== 'pull') return; for (const id of ALL) { const a = P.g.actors[id]; a.root.rotation.x = 0; if (this.lean > 0) P.low.add(id); } }
   anim(dt: number, t: number) { this.lean = Math.max(0, this.lean - dt); this.shake = Math.max(0, this.shake - dt); if (this.P.s.stage === 'pull' || this.shake > 0) this.P.root.position.y = this.shake > 0 ? Math.sin(t * 40) * 0.03 * Math.min(1, this.shake) : 0; }
   step(): Step { return this.P.s.asked ? 'u_pull' : 'u_ask'; }
   target(): XZ | null { return null; }
-  task(st: Step): Task { return st === 'u_ask' ? { title: '一个人拉不住的树', tip: '按 [E] 问大家准备好没有' } : { title: '一起把大树拉回来', tip: '按 [F] 喊口令', n: [this.P.s.pulls, 3, '拉动'] }; }
+  task(st: Step): Task { return st === 'u_ask' ? { title: '一个人拉不住的树', tip: '问大家准备好没有，按 [E]' } : { title: '一起把大树拉回来', tip: '喊口令，按 [F]', n: [this.P.s.pulls, 3, '拉动'] }; }
   fNow() { return this.P.s.asked; }
   keys(k: [string, string][]) { if (!this.P.s.asked) k.push(['E', '问大家']); else k.push(['F', '喊口令']); }
 }

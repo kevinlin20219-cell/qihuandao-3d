@@ -73,9 +73,9 @@ export class Wheel implements Part {
   step(): Step { const P = this.P, s = P.s; return P.teams.idle('wheel') ?? (s.half.wheel === 0 ? (s.up ? 'w_push' : 'w_up') : !s.strand.done ? 'w_test' : s.tight.length < 3 ? 'w_tight' : 'w_haul'); }
   target(st: Step): XZ | null { const s = this.P.s; if (st === 'w_up') return [TOWER[0] - 0.9, TOWER[1] + 0.9]; if (st === 'w_push') { const i = [0, 3, 4, 7, 8].find((k) => s.rot[k] % 4 !== SOLVED[k]) ?? 0; return slab(Math.floor(i / 3), i % 3); } if (st === 'w_test') return [TEST2[0], TEST2[1] + 1]; if (st === 'w_tight') return [STRAND[LOOSE.find((k) => !s.tight.includes(k)) ?? 1], ROPE[1]]; return st === 'w_haul' ? ROPE : st === 'fin' ? BRIDGE.wheel.q : null; }
   task(st: Step): Task {
-    const P = this.P, s = P.s; if (st === 'wait' || st === 'fin') return P.teams.idleTask('wheel', st); if (st === 'w_up') return { title: '把水路接通', tip: P.next('jiaxun', P.dist(TOWER) < 2.3 ? '按 [E] 站到高处看' : '走到木头看台旁') };
-    if (st === 'w_push') return { title: '把水路接通', tip: P.next('tangtuan', this.at() >= 0 ? '按 [E] 推一下，石头会转' : '走到石头旁边') }; if (st === 'w_test') return { title: '怎样绑才最结实？', tip: P.dist(TEST2) < 2.2 ? '按 [E] 做实验' : '走到挂石头的架子旁' };
-    if (st === 'w_tight') return { title: '八根藤要一样紧', tip: '走到弯弯的那根前面按 [E]', n: [s.tight.length, 3, '拉紧'] }; return { title: '让水车转起来', tip: P.next('tangtuan', P.dist(ROPE) < 2.1 ? '按住 [E] 用力拉' : '走到水车前面') };
+    const P = this.P, s = P.s; if (st === 'wait' || st === 'fin') return P.teams.idleTask('wheel', st); if (st === 'w_up') return { title: '把水路接通', tip: P.next('jiaxun', P.dist(TOWER) < 2.3 ? '站到高处看，按 [E]' : '走到木头看台旁') };
+    if (st === 'w_push') return { title: '把水路接通', tip: P.next('tangtuan', this.at() >= 0 ? '推石头，让它转，按 [E]' : '走到石头旁边') }; if (st === 'w_test') return { title: '怎样绑才最结实？', tip: P.dist(TEST2) < 2.2 ? '做实验，按 [E]' : '走到挂石头的架子旁' };
+    if (st === 'w_tight') return { title: '八根藤要一样紧', tip: '走到弯弯的那根前面按 [E]', n: [s.tight.length, 3, '拉紧'] }; return { title: '让水车转起来', tip: P.next('tangtuan', P.dist(ROPE) < 2.1 ? '用力拉，按住 [E]' : '走到水车前面') };
   }
   keys(k: [string, string][]) { const P = this.P, st = this.step(), w = P.g.active; if ((st === 'w_up' || st === 'w_push') && w === 'jiaxun' && P.dist(TOWER) < 2.3 && !P.manned('jiaxun')) k.push(['E', '站上去']); if (st === 'w_push' && w === 'tangtuan' && this.at() >= 0) k.push(['E', '推一下']); if (st === 'w_test' && P.dist(TEST2) < 2.2) k.push(['E', '做实验']); if (st === 'w_tight') k.push(['E', '拉紧']); if (st === 'w_haul' && w === 'tangtuan' && P.dist(ROPE) < 2.1) k.push(['E', '按住拉']); }
 }

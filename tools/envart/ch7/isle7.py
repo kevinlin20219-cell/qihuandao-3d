@@ -72,7 +72,7 @@ def skirt(r, R, tint=(1, 1, 1), gaps=(), n=130, paths=()):
     return So, Le
 def stone(r, s, sides=9, rings=4):
     """路边圆圆的小石头：压扁的球，随便鼓一鼓"""
-    t = np.linspace(-.35, np.pi / 2, rings + 1); m = lathe([(max(np.cos(b), .001), np.sin(b)) for b in t], 'paint', sides, flag=1, col=f32([.60, .59, .56]) * (.82 + .36 * r.random())); a = np.arctan2(m.p[:, 0], m.p[:, 2]); ph = r.random(3) * 6.28; k = 1 + .14 * np.sin(a * 2 + ph[0]) + .09 * np.sin(a * 3 + ph[1] + m.p[:, 1] * 3); m.p = f32(m.p * np.stack([k * s * 1.25, np.full(len(k), s * .72), k * s * .95], 1)); m.n = normals(m.p, m.t); u = np.round(m.p / (s * .02)).astype(int); _, iv = np.unique(u, axis=0, return_inverse=True); iv = iv.ravel(); q = np.zeros((iv.max() + 1, 3)); np.add.at(q, iv, m.n); m.n = f32(unit(q[iv])); 
+    t = np.linspace(-.35, np.pi / 2, rings + 1); m = lathe([(max(np.cos(b), .001), np.sin(b)) for b in t], 'paint', sides, flag=1, col=f32([.40, .385, .355]) * (.70 + .50 * r.random())); a = np.arctan2(m.p[:, 0], m.p[:, 2]); ph = r.random(3) * 6.28; k = 1 + .14 * np.sin(a * 2 + ph[0]) + .09 * np.sin(a * 3 + ph[1] + m.p[:, 1] * 3); m.p = f32(m.p * np.stack([k * s * 1.25, np.full(len(k), s * .72), k * s * .95], 1)); m.n = normals(m.p, m.t); u = np.round(m.p / (s * .02)).astype(int); _, iv = np.unique(u, axis=0, return_inverse=True); iv = iv.ravel(); q = np.zeros((iv.max() + 1, 3)); np.add.at(q, iv, m.n); m.n = f32(unit(q[iv])); 
     if (m.n * unit(m.p + [0, s * .2, 0])).sum(1).mean() < 0: m.n = -m.n; m.t = m.t[:, ::-1]
     return m
 def pebbles(r, q):
@@ -80,7 +80,7 @@ def pebbles(r, q):
     So = []
     for x, z in q:
         w = r.random() * 6.28
-        for sz, d in ((.13, 0), (.075, .21), (.05, .28), (.036, .17)): t = w + r.random() * 6.28; So.append(stone(r, sz * (.7 + .7 * r.random()), 9 if d == 0 else 6, 4 if d == 0 else 2).move((x + np.sin(t) * d, -sz * .18, z + np.cos(t) * d), quat([0, 1, 0], t)))
+        for sz, d in ((.13, 0), (.075, .21), (.05, .28), (.036, .17)): t = w + r.random() * 6.28; So.append(stone(r, sz * (.7 + .7 * r.random()), 9 if d == 0 else 6, 4 if d == 0 else 2).move((x + np.sin(t) * d, -sz * .30, z + np.cos(t) * d), quat([0, 1, 0], t)))
     return So
 def edgeq(r, paths, R, n):
     """路边线上的点"""

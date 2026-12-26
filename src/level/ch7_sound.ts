@@ -1,22 +1,47 @@
-// 第七章灰盒的声音：雾的呼吸（呼气长、吸气短）、石琴、鼓、水、大树的根……全部现场合成，没有录音文件。
-// 正式的音乐、音效、配音等文字定稿以后再做。总开关跟着喇叭和 M 键走；网址带 ?music=0 时整个关掉。
+// 第七章的声音：背景音乐（按剧情换曲、两秒交叉淡化）、配音本、音效。曲子由 tools/audio/ch7/ 生成；音效（雾的呼吸、石琴、鼓、水、大树的根……）现场合成。
+// 说话时音乐压低；喊口令、弹石琴、听树根、敲鼓的时候音乐让开。总开关跟着喇叭和 M 键走；网址带 ?music=0 时音乐和音效关掉（配音还在）。
 import type { Ch7Play } from './chapter7_play';
 import type { XZ } from './ch7_layout';
 
 export interface Snd { at?: XZ; vol?: number; /** 声音传多远（米），默认 45 */ far?: number }
+type Track = 'trail' | 'lull' | 'garden' | 'craft' | 'fog' | 'seed' | 'pull' | 'finale';
+const BASE = 'audio/ch7/', VOICE = 'voice/voice_ch7_v001/voice_index.json';
 export class Ch7Sound {
+  private songs = new Map<string, Promise<AudioBuffer | null>>(); private music: Record<string, { file: string; len: number }> | null = null; private mus: GainNode | null = null; private cur: { name: Track; g: GainNode; next: number; src: AudioBufferSourceNode[] } | null = null; private dead = false; private musOn = true; /** 测试用：没找到的曲子 */ missing: string[] = [];
   private ac: AudioContext | null = null; private out!: GainNode; private noise!: AudioBuffer; private poll = 0; private on = true; private last = { x: 0, z: 0 }; private stepD = 0; private wind: GainNode | null = null; private side: StereoPannerNode | null = null; private tone: BiquadFilterNode | null = null; private gale = 0; private from = 0; private exhale = true;
   private wake = () => { if (this.ac?.state === 'suspended') void this.ac.resume(); }; private hide = () => { if (this.ac) void (document.hidden ? this.ac.suspend() : this.ac.resume()); };
   /** 测试用：放过哪些声音 */
   log: string[] = [];
+  /** 接上第七章的配音；总配音本还没下载完就过一会儿再试 */
+  private voiced = false; private get book() { return (window as any).__qhdLines as { add(u: string): Promise<void>; speak(w: string, t: string): number } | undefined; }
+  private voice() { const v = this.voiced ? null : this.book; if (v) { this.voiced = true; v.add(VOICE).catch((e: unknown) => console.warn('第七章配音没加载到', e)); } }
+  /** 数拍子：三、二、一 */
+  count(who: string, w: string) { this.book?.speak(who, ({ 3: '三', 2: '二', 1: '一' } as Record<string, string>)[w] ?? w); }
   constructor(private P: Ch7Play) {
+    this.voice();
     if (new URLSearchParams(location.search).get('music') === '0') return;
     try {
       const ac = this.ac = new (window.AudioContext || (window as any).webkitAudioContext)(); this.out = ac.createGain(); this.out.gain.value = 0.8; const lim = ac.createDynamicsCompressor(); this.out.connect(lim).connect(ac.destination);
       this.noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       const w = ac.createBufferSource(), f = ac.createBiquadFilter(); w.buffer = this.noise; w.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.5; this.wind = ac.createGain(); this.wind.gain.value = 0.02; this.tone = f; this.side = ac.createStereoPanner(); w.connect(f).connect(this.wind).connect(this.side).connect(this.out); w.start();
+      this.mus = ac.createGain(); this.mus.gain.value = 0; this.mus.connect(lim); void this.load();
       addEventListener('pointerdown', this.wake); addEventListener('keydown', this.wake); document.addEventListener('visibilitychange', this.hide); this.wake(); (window as any).__qhdOwnMusic = true;
     } catch { this.ac = null; }
+  }
+  private async load() { try { const r = await fetch(BASE + 'index.json'); if (!r.ok) throw new Error('' + r.status); const j = await r.json(); if (!this.dead) this.music = j.music; } catch (e) { console.warn('第七章的音乐没加载到', e); } }
+  private song(n: Track) { let s = this.songs.get(n); if (!s) { const f = this.music?.[n]; s = f ? fetch(BASE + f.file).then((r) => r.arrayBuffer()).then((b) => this.ac!.decodeAudioData(b)).catch(() => null) : Promise.resolve(null); this.songs.set(n, s); } return s; }
+  /** 现在该放哪一首 */
+  private want(): Track { const s = this.P.s; if (s.stage === 'isles') return s.isle === 'glass' || s.isle === 'cherry' ? 'garden' : 'craft'; return ({ lead: 'trail', pit: 'trail', pairs: 'lull', fog: 'fog', walk: s.sat ? 'lull' : 'trail', plant: 'seed', ring: 'pull', pull: 'pull', done: 'finale' } as Record<string, Track>)[s.stage] ?? 'trail'; }
+  /** 这会儿音乐要让开：喊口令、自己弹石琴、听树根的心跳、按鼓点 */
+  private hush() { const st = this.P.part()?.step?.(); return !!this.P.shout || st === 'c_play' || st === 'c_hear' || st === 'r_drum' || st === 'r_run'; }
+  private play(n: Track) {
+    const ac = this.ac!, old = this.cur, g = ac.createGain(), t = ac.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + (old ? 2 : 1.2)); g.connect(this.mus!); this.cur = { name: n, g, next: 0, src: [] }; this.log.push('♪' + n);
+    if (old) { old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, 0.7); setTimeout(() => { for (const s of old.src) try { s.stop(); } catch { /* */ } old.g.disconnect(); if (old.name !== this.cur?.name) this.songs.delete(old.name); }, 3600); }
+  }
+  /** 曲子首尾相接：下一遍在上一遍的余音里开始 */
+  private again() {
+    const c = this.cur!, ac = this.ac!; if (c.next && ac.currentTime < c.next - 1.5) return; const at = c.next || ac.currentTime + 0.05; c.next = ac.currentTime + 1e6;
+    void this.song(c.name).then((b) => { if (!b) { if (!this.dead && !this.missing.includes('♪' + c.name)) this.missing.push('♪' + c.name); return; } if (this.cur !== c || this.dead) return; const s = ac.createBufferSource(), t0 = Math.max(at, ac.currentTime + 0.02); s.buffer = b; s.connect(c.g); s.start(t0); c.src.push(s); if (c.src.length > 3) c.src.shift(); c.next = t0 + this.music![c.name].len; });
   }
   /** 从哪里传来：远了变小，左右耳朵听得出方向 */
   private dest(name: string, o: Snd): { g: GainNode; ac: AudioContext; t: number } | null {
@@ -64,11 +89,13 @@ export class Ch7Sound {
   glow() { const D = this.dest('glow', {}); if (!D) return; [261.6, 329.6, 392, 523.25, 659.25].forEach((f, i) => this.osc(D, f, 0.1, 3.2, 'sine', 0.5, f, i * 0.35)); }
 
   update(dt: number) {
-    if ((this.poll -= dt) <= 0) { this.poll = 0.3; let mute = false; try { mute = localStorage.getItem('qhd_mute') === '1'; } catch { /* */ } this.on = !mute; if (this.ac) this.out.gain.setTargetAtTime(mute ? 0 : this.P.g.ui.busy() ? 0.55 : 0.85, this.ac.currentTime, 0.15); }
+    this.voice();
+    if ((this.poll -= dt) <= 0) { this.poll = 0.3; let mute = false, m = true; try { mute = localStorage.getItem('qhd_mute') === '1'; m = localStorage.getItem('qhd_music') !== '0'; } catch { /* */ } this.on = !mute; this.musOn = m && !mute; if (this.ac) { const say = this.P.g.ui.busy(), off = this.hush(), t = this.ac.currentTime; this.mus!.gain.setTargetAtTime(!this.musOn ? 0 : off ? 0.1 : say ? 0.24 : 0.55, t, off ? 0.25 : say ? 0.18 : 0.7); this.out.gain.setTargetAtTime(mute ? 0 : say ? 0.55 : 0.85, t, 0.15); } }
+    if (this.ac && this.music && this.ac.state === 'running') { const w = this.want(); if (this.cur?.name !== w) this.play(w); this.again(); }
     if (this.ac && this.wind) { const T = this.ac.currentTime; this.wind.gain.setTargetAtTime(0.012 + this.gale * 0.3, T, 0.3); this.side?.pan.setTargetAtTime(this.from * 0.85, T, 0.2); this.tone?.frequency.setTargetAtTime(this.exhale ? 300 : 620, T, 0.35); }
     // 脚步：草地上轻轻的
     const p = this.P.local(), d = Math.hypot(p.x - this.last.x, p.z - this.last.z), v = d / Math.max(dt, 1e-3); this.last = { x: p.x, z: p.z }; if (d > 1.2 || v < 0.5 || this.P.busy) this.stepD = Math.min(this.stepD, 0.4);
     else if ((this.stepD += d) > (this.P.running ? 0.95 : 0.66)) { this.stepD = 0; const D = this.dest(this.P.running ? 'run' : 'step', {}); if (D) this.hiss(D, this.P.running ? 900 : 760, this.P.running ? 0.12 : 0.08, 0.09, 1.2, 0.015); }
   }
-  dispose() { removeEventListener('pointerdown', this.wake); removeEventListener('keydown', this.wake); document.removeEventListener('visibilitychange', this.hide); if (this.ac) { (window as any).__qhdOwnMusic = false; void this.ac.close(); } this.ac = null; }
+  dispose() { this.dead = true; this.songs.clear(); removeEventListener('pointerdown', this.wake); removeEventListener('keydown', this.wake); document.removeEventListener('visibilitychange', this.hide); if (this.ac) { (window as any).__qhdOwnMusic = false; void this.ac.close(); } this.ac = null; }
 }

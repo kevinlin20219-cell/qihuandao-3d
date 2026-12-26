@@ -37,7 +37,7 @@ export class Cherry implements Part {
     return true;
   }
   /** 大树的歌弹完了，花瓣飘向齿轮小门 */
-  private sung() { const P = this.P; this.fly = 0; P.shot([12.5, 3.4, -5.4], [11.4, 5, -9], [20, 1.6, -20], 3.6); P.play([[0.3, () => { [1, 0, 0, 2, 1, 1].forEach((k, i) => setTimeout(() => this.P.g.ch7Play === P && P.snd.harp(k), i * 260)); P.now('beibei', '这就是大树的歌！', 1.8); }], [2.2, () => P.now('paipai', '花瓣飞过去了，往齿轮小门。', 2)], [3.7, () => P.teams.sent('cherry')]]); }
+  private sung() { const P = this.P; this.fly = 0; P.shot([12.5, 3.4, -5.4], [11.4, 5, -9], [20, 1.6, -20], 3.6); P.play([[0.3, () => { [1, 0, 0, 2, 1, 1].forEach((k, i) => setTimeout(() => this.P.g.ch7Play === P && P.snd.harp(k), i * 260)); P.now('beibei', '这就是大树的歌！', 1.8); }], [2.2, () => P.now('paipai', '花瓣往齿轮小门飞过去了！', 2)], [3.7, () => P.teams.sent('cherry')]]); }
   private bloom() { const P = this.P; P.play([[0.6, () => { this.open = Math.max(this.open, 0.01); P.now('paipai', '全都开了！', 1.6); P.snd.glow(); }], [2.2, () => P.teams.finish('cherry', [['beibei', '我来打拍子，大家就不会乱。', 2.6]])]]); }
   /** 派派看着花枝，一枝一枝喊 */
   private begin(wait = 0.6) { this.show = ROUNDS3[this.P.s.round].slice(); this.got = 0; this.showT = -0.001 + 100; this.wait = wait; this.idx = 0; }
@@ -50,7 +50,7 @@ export class Cherry implements Part {
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (P.dist(PULSE) < 2) { if (w !== 'beibei') { P.now(w, '树根好像在动……让北北来听。', 2.2); P.err(); return true; } this.pulseT = 0.01; P.now('beibei', '嘘……我数一数。', 1.4); P.g.actors.beibei.faceTo(P.W(...PULSE)); let t = 1.5; const L: [number, () => void][] = []; FEEL.forEach((n) => { for (let i = 0; i < n; i++) { L.push([t, () => { P.snd.pulse(); this.beat = 1; }]); t += 0.42; } const txt = n === 1 ? '一下。' : '两下。'; L.push([t, () => P.now('beibei', txt, 0.9)]); t += 0.85; }); L.push([t, () => { if (!s.heard) { s.heard = true; P.save(); P.progress(); P.snd.good(); P.talk([['beibei', '一下，两下，一下，两下。', 2.4], ['beibei', '像心跳，也像拍子。', 1.8]]); } }]); P.play(L); return true; }
-    if (P.dist(HARP) < 2.4) { P.now(w, w === 'beibei' ? '按 J、K、L，敲三块石头。' : '北北敲得最好听，让她来。', 2.2); return true; } if (P.dist(PETAL) < 2.4) { P.now(w, w === 'paipai' ? '按 Q，仔细看看。' : '让派派来看，她眼睛尖。', 2); return true; } return false;
+    if (P.dist(HARP) < 2.4) { P.now(w, w === 'beibei' ? '敲三块石琴，按 J、K、L。' : '北北敲得最好听，让她来。', 2.2); return true; } if (P.dist(PETAL) < 2.4) { P.now(w, w === 'paipai' ? '按 Q，仔细看看。' : '让派派来看，她眼睛尖。', 2); return true; } return false;
   }
   private beat = 0; private faced = false;
   update(dt: number) {
@@ -73,9 +73,9 @@ export class Cherry implements Part {
   target(st: Step): XZ | null { return st === 'c_see' ? [PETAL[0], PETAL[1] + 1.3] : st === 'c_hear' ? [PULSE[0], PULSE[1] - 1] : st === 'c_play' || st === 'c_find' ? [HARP[0], HARP[1] - 1.1] : st === 'c_look' ? WATCH : st === 'fin' ? BRIDGE.cherry.q : null; }
   task(st: Step): Task {
     const P = this.P, s = P.s; if (st === 'wait' || st === 'fin') return P.teams.idleTask('cherry', st); const at = P.dist(HARP) < 2.4;
-    if (st === 'c_see') return { title: '找出大树的歌', tip: P.next('paipai', P.dist(PETAL) < 2.4 ? '按 [Q] 仔细看石头' : '走到四块小石头旁') }; if (st === 'c_hear') return { title: '找出大树的歌', tip: P.next('beibei', P.dist(PULSE) < 2 ? '按 [E] 贴着树根听' : '走到会动的树根旁') };
-    if (st === 'c_play') return { title: '弹出大树的歌', tip: P.next('beibei', at ? 'J 叶子　K 月亮　L 星星' : '走到三块石琴旁'), n: [s.note, 4, '弹对'] }; if (st === 'c_look') return { title: '哪一枝花在抖？', tip: P.next('paipai', P.dist(WATCH) < 1.7 ? '按 [Q] 看着花枝' : '走到樱花树下') };
-    return { title: '听派派喊，敲石头', tip: P.next('beibei', at ? 'J 左边　K 中间　L 右边' : '走到三块石琴旁'), n: [s.round, 3, '轮'] };
+    if (st === 'c_see') return { title: '找出大树的歌', tip: P.next('paipai', P.dist(PETAL) < 2.4 ? '仔细看石头，按 [Q]' : '走到四块小石头旁') }; if (st === 'c_hear') return { title: '找出大树的歌', tip: P.next('beibei', P.dist(PULSE) < 2 ? '贴着树根听，按 [E]' : '走到会动的树根旁') };
+    if (st === 'c_play') return { title: '弹出大树的歌', tip: P.next('beibei', at ? 'J 叶子　K 月亮　L 星星' : '走到三块石琴旁'), n: [s.note, 4, '弹对'] }; if (st === 'c_look') return { title: '哪一枝花在抖？', tip: P.next('paipai', P.dist(WATCH) < 1.7 ? '看着花枝，按 [Q]' : '走到樱花树下') };
+    return { title: '听派派喊，敲石琴', tip: P.next('beibei', at ? 'J 左边　K 中间　L 右边' : '走到三块石琴旁'), n: [s.round, 3, '轮'] };
   }
   keys(k: [string, string][]) { const P = this.P, st = this.step(), w = P.g.active; if (w === 'paipai' && ((st === 'c_see' && P.dist(PETAL) < 2.4) || (st === 'c_look' && P.dist(WATCH) < 1.7))) k.push(['Q', '仔细看']); if (w === 'beibei' && st === 'c_hear' && P.dist(PULSE) < 2) k.push(['E', '听']); if (w === 'beibei' && P.dist(HARP) < 2.4 && (st === 'c_play' || st === 'c_find')) k.push(['J K L', st === 'c_play' ? '叶 月 星' : '左 中 右']); }
 }

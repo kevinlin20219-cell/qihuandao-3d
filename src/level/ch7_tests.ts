@@ -3,7 +3,7 @@
 import type { Ch7Play } from './chapter7_play';
 import { DEFS, quiz, seen, trio } from '../ui2/chapter_ui';
 
-export const ROOT_TRY = ['长着草的', '只有土的'], ROOT_GUESS = ['长着草的那只', '只有土的那只', '两只一样多'], ROOT_CONCL = ['根把土抓住了，水就不容易冲走', '有草的土更重，所以冲不走', '长草的那边，水倒得少'];
+export const ROOT_TRY = ['长着草的', '只有土的'], ROOT_GUESS = ['长着草的那只', '只有土的那只', '两只一样多'], ROOT_CONCL = ['根抓住土，土就不容易冲走', '有草的土更重，所以冲不走', '长草的那边，水倒得少'];
 const ROOT_SEE = ['土还好好的。流下来的水，清清的。', '土被冲下来了！流下来的水是浑的。'];
 /** 一只斜木盘：i = 0 有草，1 没草；done = 倒过水了 */
 export function rootSvg(i: number, w = 230, done = true) {
@@ -11,8 +11,8 @@ export function rootSvg(i: number, w = 230, done = true) {
 }
 export const rootTest = (P: Ch7Play, onTry: (i: number) => void, done: () => void) => quiz(P, { note: P.s.root, name: '草根抓住土', kind: 'water', ask: '土一样多，斜得一样。倒一样多的水，哪只的土会被冲走？', pic: `<div style="display:flex;gap:calc(10px*var(--u));justify-content:center">${rootSvg(0, 200, false)}${rootSvg(1, 200, false)}</div>`, guess: ROOT_GUESS, tries: ROOT_TRY, svg: (i) => rootSvg(i), see: ROOT_SEE, lead: '两只都倒一杯水，看看流下来的水。', min: 2, enough: () => true, more: '两只都倒一次', compare: '哪一杯是浑的？土去哪儿了？', concl: ROOT_CONCL, right: 0, wrong: { 1: '两只木盘里的土，是一样多的。', 2: '两只都倒了一整杯，一样多。' }, onTry: (i) => { P.snd.water(); onTry(i); }, done });
 
-export const STR_TRY = ['一根', '八根，有松有紧', '八根，一样紧'], STR_GUESS = ['一根粗粗的藤', '八根，松紧没关系', '八根，要一样紧'], STR_CONCL = ['八根一起使劲，才最结实', '只要根数多，就一定结实', '绷得越紧的那根越结实'], STR_N = [1, 3, 8];
-const STR_SEE = ['挂 1 块石头，啪，断了。', '挂到第 3 块，最紧的那根先断了。', '挂了 8 块石头，一根也没断！'];
+export const STR_TRY = ['一根', '八根，有松有紧', '八根，一样紧'], STR_GUESS = ['一根藤', '八根，松紧没关系', '八根，要一样紧'], STR_CONCL = ['八根一起使劲，才最结实', '只要根数多，就一定结实', '绷得越紧的那根越结实'], STR_N = [2, 3, 8];
+const STR_SEE = ['挂第 1 块，没断。挂第 2 块，断了。', '挂到第 3 块，最紧的那根先断了。', '挂了 8 块石头，一根也没断！'];
 export function strSvg(i: number, w = 230) {
   const n = i === 0 ? 1 : 8, blocks = STR_N[i], x = (k: number) => (n === 1 ? 120 : 78 + k * 12), slack = [0, 1, 0, 1, 1, 0, 1, 1];
   const line = (k: number) => { const a = x(k), broken = i === 0 || (i === 1 && (k === 0 || k === 2)); if (broken) return `<path d="M${a} 18v24l-4 5M${a} 80v-16l5-6" stroke="#c0392b" stroke-width="5" fill="none" stroke-linecap="round"/>`; return i === 1 && slack[k] ? `<path d="M${a} 18q${k % 2 ? 15 : -13} 32 0 62" stroke="#9a7a3c" stroke-width="5" fill="none"/>` : `<path d="M${a} 18v62" stroke="#7a5a32" stroke-width="5"/>`; };
@@ -22,4 +22,4 @@ export const strandTest = (P: Ch7Play, onTry: (i: number) => void, done: () => v
 
 const leafSvg = (k: number) => `<svg viewBox="0 0 120 120">${k === 0 ? '<path d="M60 108C10 66 14 18 40 18c12 0 20 10 20 18 0-8 8-18 20-18 26 0 30 48-20 90z" fill="#5fa84a" stroke="#1f3d24" stroke-width="4"/><path d="M60 40v56" stroke="#1f3d24" stroke-width="3"/>' : k === 1 ? '<g fill="#2f7a40" stroke="#1f3d24" stroke-width="4"><path d="M60 72C86 58 82 20 60 6 38 20 34 58 60 72z"/><path d="M60 74C78 50 106 60 116 84 92 100 66 98 60 74z"/><path d="M60 74C42 50 14 60 4 84c24 16 50 14 56-10z"/></g><path d="M60 74v40" stroke="#6b4c3a" stroke-width="5"/>' : '<path d="M60 112C52 98 40 92 28 92l4-16L6 66l16-14L12 24l28 10L60 6l20 28 28-10-10 28 16 14-26 10 4 16c-12 0-24 6-32 20z" fill="#3c6b4c" stroke="#1f3d24" stroke-width="4" stroke-linejoin="round"/>'}</svg>`;
 /** 佑佑的植物图鉴：三种藤的叶子 */
-export function vineBook(P: Ch7Play, done: () => void) { P.panel('植物图鉴：藤', `<p class="q">雪地水车要的藤，要长、要韧。</p>${trio([[leafSvg(0), '<b>牵牛花</b><br>叶子像一颗心<br>藤很细'], [leafSvg(1), '<b>葛藤</b><br>三片叶子一组<br>藤又长又韧'], [leafSvg(2), '<b>常春藤</b><br>叶子有尖角<br>喜欢贴着墙']])}${seen('看叶子，就知道是哪一种。')}<div class="row end"><button data-a="close">记住了</button></div>`, { close: () => { P.closePanel(); done(); } }); }
+export function vineBook(P: Ch7Play, done: () => void) { P.panel('植物书：藤', `<p class="q">雪地水车要的藤，要长、要韧。</p>${trio([[leafSvg(0), '<b>牵牛花</b><br>叶子像一颗心<br>藤很细'], [leafSvg(1), '<b>葛藤</b><br>三片叶子一组<br>藤又长又韧'], [leafSvg(2), '<b>常春藤</b><br>叶子有尖角<br>喜欢贴着墙']])}${seen('看叶子，就知道是哪一种。')}<div class="row end"><button data-a="close">记住了</button></div>`, { close: () => { P.closePanel(); done(); } }); }

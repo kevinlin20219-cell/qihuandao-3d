@@ -35,12 +35,12 @@ export class Glass implements Part {
   restore() { const P = this.P, s = P.s; this.fall = [0, s.vine ? 1 : 0, 0]; this.tied = s.vine && s.half.glass === 0; this.flow = s.half.wheel >= 1 ? 1 : 0; this.back = 0; if (this.tied) P.ball.foot(); }
   private near(): number { const P = this.P, p = P.local(); if (p.z < RACK[1] || p.z > RACK[1] + 3.6) return -1; let b = -1, d = 0.85; RACK_DX.forEach((dx, i) => { const q = Math.abs(p.x - RACK[0] - dx); if (q < d && this.fall[i] < 0.1) { d = q; b = i; } }); return b; }
   q() {
-    const P = this.P, s = P.s, w = P.g.active, st = this.step(); if (w === 'youyou' && s.half.glass === 0) { vineBook(P, () => { if (!s.booked) { s.booked = true; P.save(); P.progress(); P.talk([['youyou', '要长的，还要韧的。', 2], ['youyou', '欧弟，你看叶子，把它踢下来！', 2.4]]); } }); return true; }
+    const P = this.P, s = P.s, w = P.g.active, st = this.step(); if (w === 'youyou' && s.half.glass === 0) { vineBook(P, () => { if (!s.booked) { s.booked = true; P.save(); P.progress(); P.talk([['youyou', '要长，还要韧。', 1.8], ['youyou', '韧，就是用力拉也不断。', 2.4], ['youyou', '欧弟，看准叶子，把藤踢下来！', 2.4]]); } }); return true; }
     if (w !== 'oudi' || s.half.glass !== 0) return false; if (P.ball.busy) return true; if (st === 'g_kick') { this.pass(); return true; } const i = this.near(); if (i < 0) { P.now('oudi', '站到藤的前面，我才踢得准。', 2.2); return true; }
     const p = P.g.actors.oudi; p.faceTo(P.W(RACK[0] + RACK_DX[i], RACK[1])); P.snd.kick(); P.ball.kick(new THREE.Vector3(RACK[0] + RACK_DX[i], 1.9, RACK[1] + 0.3), 0.45, 0.3, () => { P.ball.foot(); this.hit(i); }); return true;
   }
   private hit(i: number) {
-    const P = this.P, s = P.s; P.snd.snap({ at: RACK }); if (i !== GOOD) { this.fall[i] = 0.02; P.now('youyou', `轻轻一拉，${VINE[i]}就断了。`, 2.2); P.then('youyou', '再看看书吧。', 1.6); P.err(); return; }
+    const P = this.P, s = P.s; P.snd.snap({ at: RACK }); if (i !== GOOD) { this.fall[i] = 0.02; P.now('youyou', i === 2 ? '这根常春藤太短了。' : `轻轻一拉，${VINE[i]}就断了。`, 2.2); P.then('youyou', '再看看书吧。', 1.6); P.err(); return; }
     this.fall[i] = 0.02; s.vine = true; this.tied = true; P.save(); P.progress(); P.bag(); P.snd.good(); P.talk([['youyou', '就是它！三片叶子一组。', 2.2], ['oudi', '雪地水车那边正缺长藤！', 2.2], ['oudi', '绑在球上，我踢过去！', 2]]);
   }
   /** 等雾吸气的时候踢，风就把球带过去 */
@@ -51,7 +51,7 @@ export class Glass implements Part {
   }
   private red() { const P = this.P, u = P.mist.phase, w = P.s.kfails >= 3 ? 0.95 : 0.82; return u >= 1.02 && u <= 1 + w; }
   e() {
-    const P = this.P, s = P.s, st = this.step(), w = P.g.active; if (P.dist(TEST1) < 2.3 && (st === 'g_test' || s.root.done)) { if (s.root.done) { P.now(w, '根把土抓得紧紧的。', 1.8); return true; } rootTest(P, () => {}, () => { P.talk([['youyou', '根把土抓住，水就冲不走。', 2.4], ['youyou', '大树的根松开了……', 2], ['youyou', '土也抓不住它，它才飘走的。', 2.6], ['oudi', '那，给它一条新的根！', 2.2]]); }); return true; }
+    const P = this.P, s = P.s, st = this.step(), w = P.g.active; if (P.dist(TEST1) < 2.3 && (st === 'g_test' || s.root.done)) { if (s.root.done) { P.now(w, '根把土抓得紧紧的。', 1.8); return true; } rootTest(P, () => {}, () => { P.talk([['youyou', '根抓住土，土就不容易冲走。', 2.6], ['youyou', '大树的根松开了，抓不住土。', 2.4], ['youyou', '别的树会倒，奇幻岛的树会飘。', 2.8], ['oudi', '那，给它一条新的根！', 2.2]]); }); return true; }
     if (P.dist(TEST1) < 2.3 && s.half.glass === 1 && !P.teams.got('glass')) { P.now(w, '没有水，还做不了。', 1.8); return true; }
     if (P.dist(POT) < 2) { if (st !== 'g_pour') { P.now(w, st === 'fin' ? '喝饱啦。' : '小苗有点渴。', 1.6); return true; } if (w !== 'youyou') { P.now('oudi', '佑佑来吧，它认得你。', 2); P.err(); return true; } this.pour = 1.8; P.snd.water({ at: POT }); P.now('youyou', '慢慢喝，不多也不少。', 1.8); P.play([[1.8, () => P.teams.finish('glass')]]); return true; }
     return false;
@@ -66,13 +66,13 @@ export class Glass implements Part {
     const w = s.half.wheel >= 1 ? 1 : 0; this.flow += Math.max(-dt, Math.min(dt * 0.6, w - this.flow)); this.pipeOn.visible = this.flow > 0.02; this.pipeOn.scale.z = Math.max(0.01, this.flow); this.water.visible = this.flow > 0.95; this.water.position.y = 0.9 + Math.sin(t * 3) * 0.015;
   }
   private hintT = 0;
-  help(st: Step) { const P = this.P; if (st === 'g_pick') this.hintT = 8; else if (st === 'g_book') P.now('oudi', '佑佑，按 [Q] 翻开书！', 2.4); }
+  help(st: Step) { const P = this.P; if (st === 'g_pick') this.hintT = 8; else if (st === 'g_book') P.now('oudi', '佑佑，翻开书，按 [Q]！', 2.4); }
   step(): Step { const P = this.P, s = P.s; return P.teams.idle('glass') ?? (s.half.glass === 0 ? (!s.booked && !s.vine ? 'g_book' : !s.vine ? 'g_pick' : 'g_kick') : !s.root.done ? 'g_test' : 'g_pour'); }
   target(st: Step): XZ | null { return st === 'g_book' || st === 'g_pick' ? [RACK[0] + RACK_DX[GOOD], RACK[1] + 1.6] : st === 'g_kick' ? KICK : st === 'g_test' ? [TEST1[0], TEST1[1] + 1.2] : st === 'g_pour' ? [POT[0], POT[1] - 1.1] : st === 'fin' ? BRIDGE.glass.q : null; }
   task(st: Step): Task {
     const P = this.P; if (st === 'wait' || st === 'fin') return P.teams.idleTask('glass', st);
-    if (st === 'g_book') return { title: '找又长又韧的藤', tip: P.next('youyou', '按 [Q] 翻开植物图鉴') }; if (st === 'g_pick') return { title: '找又长又韧的藤', tip: P.next('oudi', this.near() >= 0 ? '对准它，按 [Q] 踢下来' : '走到藤架前面，看叶子') };
-    if (st === 'g_kick') return { title: '把长藤送给雪地水车', tip: P.next('oudi', P.dist(KICK) > 1.7 ? '站到亮圈里' : '横条变红就按 [Q]') }; if (st === 'g_test') return { title: '大树为什么会飘走？', tip: P.dist(TEST1) < 2.3 ? '按 [E] 做实验' : '走到木盘旁边' }; return { title: '给小苗喝水', tip: P.next('youyou', P.dist(POT) < 2 ? '按 [E] 浇一点水' : '走到小苗旁边') };
+    if (st === 'g_book') return { title: '找又长又韧的藤', tip: P.next('youyou', '翻开植物书，按 [Q]') }; if (st === 'g_pick') return { title: '找又长又韧的藤', tip: P.next('oudi', this.near() >= 0 ? '对准它踢下来，按 [Q]' : '走到藤架前面，看叶子') };
+    if (st === 'g_kick') return { title: '把长藤送给雪地水车', tip: P.next('oudi', P.dist(KICK) > 1.7 ? '站到亮圈里' : '横条变红就按 [Q]') }; if (st === 'g_test') return { title: '大树为什么会飘走？', tip: P.dist(TEST1) < 2.3 ? '做实验，按 [E]' : '走到木盘旁边' }; return { title: '给小苗喝水', tip: P.next('youyou', P.dist(POT) < 2 ? '浇一点水，按 [E]' : '走到小苗旁边') };
   }
   keys(k: [string, string][]) { const P = this.P, st = this.step(), w = P.g.active; if (P.s.half.glass === 0) { if (w === 'youyou') k.push(['Q', '看书']); else if (st === 'g_kick' ? P.dist(KICK) < 1.7 : this.near() >= 0) k.push(['Q', '踢']); } if (st === 'g_test' && P.dist(TEST1) < 2.3) k.push(['E', '做实验']); if (st === 'g_pour' && P.dist(POT) < 2) k.push(['E', '浇水']); }
 }

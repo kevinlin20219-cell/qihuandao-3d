@@ -93,6 +93,7 @@ export class Ch7Art {
   /** 两只脚各在哪、朝哪：脚底下单独压一块影子 */
   private sole(root: THREE.Object3D, out: THREE.Vector4[], k: number) {
     let b = this.bones.get(root); if (!b) { b = []; for (const s of ['Left', 'Right']) for (const n of ['Foot', 'Toe_End']) { const o = root.getObjectByName(s + n); if (o) b.push(o); } if (b.length === 4) this.bones.set(root, b); else return void (out[k * 2].y = out[k * 2 + 1].y = -99); }
+    for (const o of b) o.updateWorldMatrix(true, false); // 先把骨头摆到这一帧的位置再读，不然影子落在上一步踩过的地方
     for (let i = 0; i < 2; i++) { const p = b[i * 2].matrixWorld.elements, q = b[i * 2 + 1].matrixWorld.elements; out[k * 2 + i].set((p[12] + q[12]) / 2, q[13] - 0.04, (p[14] + q[14]) / 2, Math.atan2(q[12] - p[12], q[14] - p[14])); }
   }
   /** 离主角最近的两盏亮着的灯 */

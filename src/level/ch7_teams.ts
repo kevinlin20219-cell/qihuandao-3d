@@ -22,7 +22,7 @@ export class Teams {
   get left() { return ISLES.filter((k) => this.P.s.half[k] < 2).length; }
   /** 每座岛都会用到的两个空档：等东西、做完了 */
   idle(k: IsleId): Step | null { const h = this.P.s.half[k]; return h === 2 ? 'fin' : h === 1 && !this.got(k) ? 'wait' : null; }
-  idleTask(k: IsleId, st: Step): Task { return st === 'wait' ? { title: `${ISLE_NAME[k]}还缺${NEED[k]}`, tip: `按 [G] 去别的岛，帮他们` } : { title: `${ISLE_NAME[k]}修好了`, tip: '按 [G] 去下一座岛' }; }
+  idleTask(k: IsleId, st: Step): Task { return st === 'wait' ? { title: `${ISLE_NAME[k]}还缺${NEED[k]}`, tip: `去别的岛帮他们，按 [G]` } : { title: `${ISLE_NAME[k]}修好了`, tip: '去下一座岛，按 [G]' }; }
   /** 按 G 会去哪：先去有事可做的岛 */
   nextId(): IsleId {
     const s = this.P.s, i = ISLES.indexOf(s.isle), L = [1, 2, 3].map((d) => ISLES[(i + d) % 4]); if (s.stage === 'fog') return s.fround === 0 ? 'wheel' : s.fround === 1 ? 'cherry' : L[0];
@@ -30,7 +30,7 @@ export class Teams {
   }
   next() { const P = this.P, k = this.nextId(); if (k === P.s.isle) { P.now(P.g.active, '就是这座岛，快帮忙！', 1.6); return; } this.go(k); P.save(); }
   go(k: IsleId, now = false) {
-    const P = this.P, s = P.s; P.g.ui.clearLines(); s.isle = k; P.setSquad(TEAM[k], TEAM[k][0]); P.resetCam(); P.progress(); if (!now) { P.snd.tick(); const [w] = TEAM[k]; if (this.pend.delete(k)) P.now(w, `${NEED[k]}到了，快来！`, 1.8); else if (s.stage === 'isles') { const h = s.half[k]; P.now(w, h === 0 ? '我们来啦！' : this.idle(k) === 'wait' ? `这里还缺${NEED[k]}，谁那里有？` : h === 2 ? '这里都修好啦。' : '接着做！', 1.8); } }
+    const P = this.P, s = P.s; P.g.ui.clearLines(); s.isle = k; P.setSquad(TEAM[k], TEAM[k][0]); P.resetCam(); P.progress(); if (!now) { P.snd.tick(); const [w] = TEAM[k]; if (this.pend.delete(k)) { P.now(w, `${NEED[k]}到了，快来！`, 1.8); if (k === 'wheel') P.then('tangtuan', '把长藤撕开，撕成八根！', 2.2); if (k === 'gear') P.then('jiashuo', '歌一响，门松开了一点！', 2.2); } else if (s.stage === 'isles') { const h = s.half[k]; P.now(w, h === 0 ? '我们来啦！' : this.idle(k) === 'wait' ? `这里还缺${NEED[k]}，谁那里有？` : h === 2 ? '这里都修好啦。' : '接着做！', 1.8); } }
   }
   /** 前一半做完：东西送出去 */
   sent(k: IsleId) { const P = this.P, to = FROM[k]; P.s.half[k] = 1; P.save(); P.progress(); P.snd.good(); this.pend.add(to); const [w, t] = GOT[to]; P.then(w, t, 2.2); }

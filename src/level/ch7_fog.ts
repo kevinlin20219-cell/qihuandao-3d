@@ -32,14 +32,14 @@ export class FogPart implements Part {
   }
   /** 雾一下子变得很大，大家都回到大树前面 */
   private calm() { const P = this.P; P.g.ui.clearLines(); P.g.ui.fade(true); P.play([[0.7, () => { P.goto('walk'); P.mistWalk.restore(); P.g.ui.fade(false); }]]); }
-  e() { const P = this.P; if (this.dark === 'wheel' && P.dist(ROPE) < 2.1) { if (P.g.active !== 'tangtuan') { P.now(P.g.active, '让汤团来拉。', 1.4); P.err(); } return true; } if (this.dark === 'cherry' && P.dist(HARP) < 2.4) { P.now(P.g.active, P.g.active === 'beibei' ? '按 J、K、L，敲三下。' : '让北北来敲。', 1.6); return true; } return false; }
+  e() { const P = this.P; if (this.dark === 'wheel' && P.dist(ROPE) < 2.1) { if (P.g.active !== 'tangtuan') { P.now(P.g.active, '让汤团来拉。', 1.4); P.err(); } return true; } if (this.dark === 'cherry' && P.dist(HARP) < 2.4) { P.now(P.g.active, P.g.active === 'beibei' ? '敲三下石琴，按 J。' : '让北北来敲。', 1.6); return true; } return false; }
   q() { return false; }
   anim(dt: number) { this.warn = Math.max(0, this.warn - dt); }
   step(): Step { return this.dark === 'wheel' ? 'f_wheel' : this.dark === 'cherry' ? 'f_cherry' : 'watch'; }
   target(st: Step): XZ | null { return st === 'f_wheel' ? ROPE : st === 'f_cherry' ? [HARP[0], HARP[1] - 1.1] : null; }
   task(st: Step): Task {
     const P = this.P, k = this.dark; if (!k || st === 'watch') return { title: '雾醒了', tip: '看它要往哪边吹' };
-    if (P.s.isle !== k) return { title: `${ISLE_NAME[k]}的灯灭了`, tip: `按 [G] 去${ISLE_NAME[k]}` }; return k === 'wheel' ? { title: '让水车再转起来', tip: P.next('tangtuan', P.dist(ROPE) < 2.1 ? '按住 [E] 用力拉' : '走到水车前面') } : { title: '把樱花叫醒', tip: P.next('beibei', P.dist(HARP) < 2.4 ? '按 [J] 敲三下石琴' : '走到三块石琴旁') };
+    if (P.s.isle !== k) return { title: `${ISLE_NAME[k]}的灯灭了`, tip: `去${ISLE_NAME[k]}，按 [G]` }; return k === 'wheel' ? { title: '让水车再转起来', tip: P.next('tangtuan', P.dist(ROPE) < 2.1 ? '用力拉，按住 [E]' : '走到水车前面') } : { title: '把樱花叫醒', tip: P.next('beibei', P.dist(HARP) < 2.4 ? '敲三下石琴，按 [J]' : '走到三块石琴旁') };
   }
   keys(k: [string, string][]) { const P = this.P; if (this.dark === 'wheel' && P.near('tangtuan', ROPE, 2.1)) k.push(['E', '按住拉']); if (this.dark === 'cherry' && P.near('beibei', HARP, 2.4)) k.push(['J K L', '敲']); }
   help() { const P = this.P; if (this.dark && P.s.isle !== this.dark) P.then('hanhan', `按 G，去${ISLE_NAME[this.dark]}。`, 2.2); }
@@ -61,7 +61,7 @@ export class MistWalk implements Part {
   }
   private there() { return this.P.dist(SIT) < 1; }
   e() {
-    const P = this.P, s = P.s; if (!s.sat) { if (!this.there()) return true; s.sat = true; this.sat = true; P.save(); P.progress(); P.place('paipai', SIT, Math.PI); P.shot([2.6, 1.6, -22.8], [2.2, 1.4, -23.3], [0, 0.9, -26.4], 6.6); P.play([[0.3, () => P.now('paipai', '它不是要伤害我们……', 2.2)], [2.5, () => P.now('paipai', '它只是太累了。', 2)], [4.6, () => P.now('paipai', '你睡吧，我们来守着。', 2.2)], [6.6, () => P.now('paipai', '大家，进来吧。不用怕。', 2.2)]]); return true; }
+    const P = this.P, s = P.s; if (!s.sat) { if (!this.there()) return true; s.sat = true; this.sat = true; P.save(); P.progress(); P.place('paipai', SIT, Math.PI); P.shot([2.6, 1.6, -22.8], [2.2, 1.4, -23.3], [0, 0.9, -26.4], 9); P.play([[0.3, () => P.now('paipai', '它不是要伤害我们……', 2.2)], [2.5, () => P.now('paipai', '它只是太累了。', 2)], [4.6, () => P.now('paipai', '灯太亮了，它睡不着。', 2.2)], [6.8, () => P.now('paipai', '你睡吧，我们来守着。', 2.2)], [9, () => P.now('paipai', '大家，进来吧。不用怕。', 2.2)]]); return true; }
     if (this.in) return true; this.in = 1; const L: CharId[] = ['hanhan', 'tangtuan', 'beibei', 'youyou', 'jiaxun', 'oudi', 'jiashuo'], T = ['我来了。', '我陪你坐。', '我给它哼一首歌。', '小苗也来了。', '跟紧我，弟弟。', '它好软啊！', '雾，晚安。']; P.g.ui.clearLines(); P.shot([3.8, 2.6, -19.4], [3, 2.8, -18.6], [0, 1, -26], 10.4); P.mist.size = 0.94;
     P.play([...L.map((id, i): [number, () => void] => [0.4 + i * 1.25, () => { const a = (i - 3) * 0.42; P.send(id, [Math.sin(a) * 2.5, SIT[1] + Math.cos(a) * 2.5 - 0.6]); P.now(id, T[i], 1.2); P.mist.size = 0.82 - i * 0.12; P.look7.thin = (i + 1) / 7; P.snd.leaf(i); }]), [9.4, () => { P.mist.set('cloud'); P.look7.set('dawn'); P.snd.glow(); }], [10.4, () => { P.goto('plant'); P.plant.restore(); P.talk([['oudi', '它变成一朵小小的云了！', 2.2], ['paipai', '嘘……它在我帽子上睡着了。', 2.4]]); }]]); return true;
   }
@@ -70,7 +70,7 @@ export class MistWalk implements Part {
   locked() { return this.P.s.sat; }
   step(): Step { return this.P.s.sat ? 'p_call' : this.there() ? 'p_sit' : 'p_walk'; }
   target(): XZ | null { return this.P.s.sat ? null : SIT; }
-  task(st: Step): Task { return st === 'p_walk' ? { title: '往雾里走', tip: '按住 [W] 慢慢往前走' } : st === 'p_sit' ? { title: '它就在前面', tip: '按 [E] 在它旁边坐下' } : { title: '叫大家进来', tip: '按 [E] 回头叫大家' }; }
+  task(st: Step): Task { return st === 'p_walk' ? { title: '往雾里走', tip: '慢慢往前走，按住 [W]' } : st === 'p_sit' ? { title: '它就在前面', tip: '在它旁边坐下，按 [E]' } : { title: '叫大家进来', tip: '回头叫大家，按 [E]' }; }
   keys(k: [string, string][]) { const st = this.step(); if (st === 'p_sit') k.push(['E', '坐下']); if (st === 'p_call') k.push(['E', '叫大家']); }
 }
 void THREE;

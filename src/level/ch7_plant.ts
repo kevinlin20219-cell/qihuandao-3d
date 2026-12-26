@@ -9,7 +9,7 @@ import type { Part, Step } from './ch7_state';
 const CN = '一二三四五六七八'; /** 数人的先后；佑佑自己最后数 */
 const COUNT: CharId[] = ['tangtuan', 'hanhan', 'paipai', 'beibei', 'oudi', 'jiaxun', 'youyou'];
 /** 一人一捧土，每人一句 */
-export const SOIL: [CharId, string][] = [['tangtuan', '我以前总想一个人推。'], ['hanhan', '我会先问你们，准备好没有。'], ['paipai', '我还是怕黑。可是我会走过去。'], ['beibei', '它喜欢听歌。'], ['oudi', '我给它想了八百个名字！'], ['jiaxun', '我弟弟提的水，一滴没洒。'], ['jiashuo', '哥哥，我洒了一点点……'], ['youyou', '旅行树，你到家了。']];
+export const SOIL: [CharId, string][] = [['tangtuan', '我以前总想一个人推。'], ['hanhan', '我会先问你们，准备好没有。'], ['paipai', '我还是怕黑。可是我会走过去。'], ['beibei', '它喜欢听歌。'], ['oudi', '我给它想了八百个名字！'], ['jiaxun', '我弟弟提的水，一滴没洒。'], ['jiashuo', '哥哥，我洒了一点点……'], ['youyou', '小苗，你到家了。']];
 export class Plant implements Part {
   stages: Part['stages'] = ['plant']; private hole: THREE.Mesh; private mound: THREE.Mesh; private pot: THREE.Group; private dig = 0; private wet = 0; private veins: THREE.Mesh[] = []; private vein = 0; private ringM: THREE.Mesh; private wetT = 0; private full = false; private shown = false;
   constructor(private P: Ch7Play) {
@@ -30,7 +30,7 @@ export class Plant implements Part {
   private count() {
     const P = this.P, s = P.s, Y = P.g.actors.youyou; P.g.ui.clearLines(); Y.faceTo(P.W(BED[0], BED[1])); P.shot([1.5, 1.5, -18.6], [1.3, 1.45, -18.9], [0, 0.75, -21.5], 2.6); const L: [number, () => void][] = [[0.2, () => P.now('youyou', '等等。我先数一数。', 2)]]; let t = 2.6;
     COUNT.forEach((id, i) => { L.push([t, () => { const a = P.local(P.g.actors[id]), h = P.g.actors[id].def.height, me = id === 'youyou', d = new THREE.Vector3(a.x - BED[0], 0, a.z - BED[1]).normalize(); Y.faceTo(me ? P.W(BED[0], BED[1]) : P.g.actors[id].pos); P.shot([a.x - d.x * 2.1 + 0.4, h + 0.25, a.z - d.z * 2.1], [a.x - d.x * 1.9 + 0.3, h + 0.2, a.z - d.z * 1.9], [a.x, h * 0.78, a.z], 0.74); P.now('youyou', `${CN[i]}${i === 6 ? '……' : '。'}`, 0.72); P.snd.leaf(i); }]); t += 0.72; });
-    L.push([t + 0.1, () => { P.shot([1.4, 1.35, -19.2], [1.2, 1.3, -19.5], [0, 0.8, -21.4], 5.4); P.now('youyou', '七个人，七片叶子。', 2); }], [t + 2.1, () => P.now('youyou', '少了一个……是甲溯！', 1.8)], [t + 3.9, () => P.now('youyou', '少一个人，就不算到。', 1.8)], [t + 5.6, () => { s.pstep = 1; P.save(); P.progress(); P.look(Math.atan2(-(LATE[0] - 0), -(LATE[1] + 21))); P.then('jiaxun', '他在齿轮小门的桥头！', 2); }]); P.play(L);
+    L.push([t + 0.1, () => { P.shot([1.4, 1.35, -19.2], [1.2, 1.3, -19.5], [0, 0.8, -21.4], 5.4); P.now('youyou', '七个人，七片叶子。', 2); }], [t + 2.1, () => P.now('youyou', '少了一个……是甲溯！', 1.8)], [t + 3.9, () => P.now('youyou', '少一个人，就不算到。', 1.8)], [t + 5.6, () => { s.pstep = 1; P.save(); P.progress(); P.look(Math.atan2(-(LATE[0] - 0), -(LATE[1] + 21))); P.then('jiaxun', '他去提水了，在齿轮小门的桥头！', 2.6); }]); P.play(L);
   }
   e() {
     const P = this.P, s = P.s; if (!this.at()) return false; if (s.pstep === 0) { this.count(); return true; } if (s.pstep === 1) { P.now('youyou', '还少一个人呢，先去接他。', 1.8); return true; }
@@ -46,8 +46,8 @@ export class Plant implements Part {
   private grump() {
     const P = this.P, J = P.g.actors.jiashuo, Y = P.g.actors.youyou, a = P.local(J), b = P.local(Y), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2; P.g.ui.clearLines(); J.goal = null; J.faceTo(Y.pos); Y.faceTo(J.pos);
     let dx = -(b.z - a.z), dz = b.x - a.x; const L = Math.hypot(dx, dz) || 1, tx = (b.x - a.x) / L, tz = (b.z - a.z) / L; dx /= L; dz /= L; const [sx, sz] = SIGN.gear; if (dx * (sx - mx) + dz * (sz - mz) > 0) { dx = -dx; dz = -dz; } // 镜头站在没有路牌的那一边，偏向佑佑，好看见甲溯的脸
-    const at = (d: number, k: number, y: number): [number, number, number] => [mx + dx * d + tx * k, y, mz + dz * d + tz * k]; P.shot(at(2.7, 1.1, 1.3), at(2.3, 0.95, 1.15), [mx, 0.74, mz], 5.6);
-    P.play([[0.35, () => { this.huff = 0; P.now('jiashuo', '哼，你们太坏了！', 2.6); }], [3, () => P.now('youyou', '没有你，我们才不种呢。', 2.1)], [5.2, () => { P.now('jiashuo', '……水壶好重，我走得慢。', 2); P.then('youyou', '不急。我们一起提。', 1.8); }]]);
+    const at = (d: number, k: number, y: number): [number, number, number] => [mx + dx * d + tx * k, y, mz + dz * d + tz * k]; P.shot(at(2.7, 1.1, 1.3), at(2.3, 0.95, 1.15), [mx, 0.74, mz], 7.2);
+    P.play([[0.3, () => P.now('jiashuo', '你们怎么不等我？', 1.5)], [1.9, () => { this.huff = 0; P.now('jiashuo', '哼，你们太坏了！', 2.6); }], [4.6, () => P.now('youyou', '没有你，我们才不种呢。', 2.1)], [6.8, () => { P.now('jiashuo', '……水壶好重，我走得慢。', 2); P.then('youyou', '不急。我们一起提。', 1.8); }]]);
   }
   /** 甲溯跺脚：从 0 秒数起，连跺三下；-1 = 没在跺 */
   private huff = -1; private drops: { p: THREE.Vector3; v: THREE.Vector3; t: number }[] = []; private wetM: THREE.InstancedMesh; private o3 = new THREE.Object3D();
@@ -73,7 +73,7 @@ export class Plant implements Part {
   }
   /** 种好了：根发光，连到大树，大树动了一下 */
   private grow() {
-    const P = this.P; P.g.ui.clearLines(); this.vein = 0.01; P.snd.glow(); P.shot([4.2, 1.7, -18.4], [5.6, 3.4, -15], [0, 2.4, -26], 6.4); P.play([[0.3, () => P.now('youyou', '不多，也不少。', 1.6)], [2, () => P.now('paipai', '它的根……在发光！', 1.8)], [3.6, () => { P.sh.shine(0.35); P.snd.thud(); P.now('tangtuan', '大树动了一下！', 1.8); }], [5.6, () => P.now('beibei', '它听见我们了。', 1.6)], [6.6, () => { P.goto('ring'); P.ring.restore(); }]]);
+    const P = this.P; P.g.ui.clearLines(); this.vein = 0.01; P.snd.glow(); P.shot([4.2, 1.7, -18.4], [5.6, 3.4, -15], [0, 2.4, -26], 6.4); P.play([[0.3, () => P.now('youyou', '不多，也不少。', 1.6)], [2, () => P.now('paipai', '它的根……在发光！', 1.8)], [3.6, () => { P.sh.shine(0.35); P.snd.thud(); P.now('tangtuan', '大树动了一下！', 1.8); }], [5.6, () => P.now('paipai', '小苗的根，接上大树的根了！', 2.4)], [8, () => P.now('beibei', '它听见我们了。', 1.6)], [9, () => { P.goto('ring'); P.ring.restore(); }]]);
   }
   late() { const P = this.P; if (P.s.stage !== 'plant') return; if (this.scooper) P.low.add(this.scooper); if (P.s.pstep === 3 && this.dig > 0.02 && P.down('KeyE') && this.at()) P.low.add('youyou'); }
   anim(dt: number, t: number) {
@@ -86,8 +86,8 @@ export class Plant implements Part {
   step(): Step { return (['y_count', 'y_fetch', 'y_back', 'y_dig', 'y_put', 'y_soil', 'y_water'] as Step[])[this.P.s.pstep]; }
   target(st: Step): XZ | null { return st === 'y_fetch' ? LATE : BED; }
   task(st: Step): Task {
-    const s = this.P.s, at = this.at(), go = (t: string) => (at ? t : '走到圆圆的苗床旁'); if (st === 'y_count') return { title: '种下幼苗', tip: go('按 [E] 回头数一数人') }; if (st === 'y_fetch') return { title: '还少一个人', tip: '跑到桥头去接甲溯' }; if (st === 'y_back') return { title: '和甲溯一起回来', tip: '慢慢走，回到苗床' };
-    if (st === 'y_dig') return { title: '种下幼苗', tip: go('按住 [E] 挖一个坑') }; if (st === 'y_put') return { title: '种下幼苗', tip: go('按 [E] 把小苗放进去') }; if (st === 'y_soil') return { title: '一人一捧土', tip: go('按 [E] 请下一个人来'), n: [s.soil, 8, '捧土'] }; return { title: '浇水，不多也不少', tip: go('按住 [E]，横条变红就松手') };
+    const s = this.P.s, at = this.at(), go = (t: string) => (at ? t : '走到圆圆的苗床旁'); if (st === 'y_count') return { title: '种下小苗', tip: go('回头数一数人，按 [E]') }; if (st === 'y_fetch') return { title: '还少一个人', tip: '跑到桥头去接甲溯' }; if (st === 'y_back') return { title: '和甲溯一起回来', tip: '慢慢走，回到苗床' };
+    if (st === 'y_dig') return { title: '种下小苗', tip: go('挖一个坑，按住 [E]') }; if (st === 'y_put') return { title: '种下小苗', tip: go('把小苗放进去，按 [E]') }; if (st === 'y_soil') return { title: '一人一捧土', tip: go('请下一个人来，按 [E]'), n: [s.soil, 8, '捧土'] }; return { title: '浇水，不多也不少', tip: go('按住 [E]，横条变红就松手') };
   }
   keys(k: [string, string][]) { const st = this.step(); if (!this.at()) return; const T: Partial<Record<Step, string>> = { y_count: '数一数', y_dig: '按住挖', y_put: '放进去', y_soil: '下一个', y_water: '按住浇' }; if (T[st]) k.push(['E', T[st]!]); }
   help(st: Step) { if (st === 'y_fetch') this.P.look(Math.atan2(-(LATE[0] - this.P.local().x), -(LATE[1] - this.P.local().z))); }

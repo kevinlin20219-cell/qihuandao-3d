@@ -37,6 +37,8 @@ import { closePanel, finale, openPanel, type Task } from '../ui2/ui2';
 import { isleMap } from '../ui2/isle_map';
 import { buildTools, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 
+/** 演出的这一步要不要说话 */
+const TALKS = /\.(now|then|talk)\(/;
 const NEW: CharId[] = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'], BEAT = 0.95;
 type Pose = 'push' | 'hold' | 'brace' | 'observe' | 'cheer' | 'idle';
 interface Post { at: XZ; pose: Pose; look?: XZ }
@@ -55,7 +57,7 @@ export class Ch7Play {
   /** 小苗现在在哪：佑佑抱着、放在小温室的石台上、种在苗床里、不显示 */
   sproutAt: 'arms' | 'table' | 'bed' | 'off' = 'arms'; /** 谁抱着：开头是北北，还给佑佑以后一直是佑佑 */ sproutWho: CharId = 'youyou';
   private flights = new Map<CharId, Flight>(); private follow = new Follow(this); shout: Shout | null = null;
-  private script: { t: number; steps: [number, () => void][] } | null = null;
+  private script: { t: number; steps: [number, () => void][]; said: boolean } | null = null;
   private extras: Actor[] = []; private geos = new Set<THREE.BufferGeometry>(); private mats = new Set<THREE.Material>(); private texs = new Set<THREE.Texture>(); private cols = new Set<RAPIER.Collider>();
   private hud: HTMLElement; private tip = ''; private tags: Tags; private panelEl: HTMLDivElement | null = null; private beacon: THREE.Mesh; private beaconT = 0; private over = false; private viewYaw: number | null = null; private viewSet = false; private pinT = 0;
   private stepNow: Step = 'walk'; private tier = 0; private idle = 0; private errs = 0; private lastObj = ''; private yaw0: number | null = 0; private jumped = false; running = false;
@@ -103,7 +105,9 @@ export class Ch7Play {
   dist(p: XZ, a: Actor = this.g.leader) { const q = this.local(a); return Math.hypot(q.x - p[0], q.z - p[1]); }
   near(id: CharId, p: XZ, r: number) { return this.g.active === id && this.dist(p) < r; }
   place(id: CharId, p: XZ, yaw = Math.PI) { this.g.actors[id]?.teleport(this.W(p[0], p[1]), yaw); }
-  now(who: CharId | null, text: string, dur = 2.6) { this.g.ui.say(who, text, dur, undefined, true); }
+  now(who: CharId | null, text: string, dur = 2.6) { const u = this.g.ui; if (this.inScript && u.current && (u as unknown as { lineT: number }).lineT > 0.35) this.cuts.push(`${u.current.text} ← ${text}`); this.saidAt = performance.now(); u.say(who, text, dur, undefined, true); }
+  /** 测试用：演出里被下一句打断的台词（应该一直是空的） */
+  cuts: string[] = []; private inScript = false; private saidAt = -1e9;
   then(who: CharId | null, text: string, dur = 2.6) { this.g.ui.say(who, text, dur); }
   talk(lines: [CharId | null, string, number][]) { for (const [w, t, d] of lines) this.then(w, t, d); }
   /** 进度条：谁在做、做什么、做了多少；key = 要按的键，now = 就是现在按 */
@@ -128,7 +132,7 @@ export class Ch7Play {
   part(): Part { return this.s.stage === 'isles' ? this.isle[this.s.isle] : this.parts.find((p) => p.stages.includes(this.s.stage) && !ISLES.some((k) => this.isle[k] === p)) ?? this.dawn; }
   past(st: Ch7Stage) { return ORDER.indexOf(this.s.stage) > ORDER.indexOf(st); }
   /** 一小段演出：隔几秒做一件事；期间不能走动 */
-  play(steps: [number, () => void][]) { this.script = { t: 0, steps: steps.slice() }; }
+  play(steps: [number, () => void][]) { this.script = { t: 0, steps: steps.slice(), said: performance.now() - this.saidAt < 120 }; }
   get busy() { return !!this.script || this.flights.has(this.g.active) || !!this.g.cinematic; }
   isFlying(id: CharId) { return this.flights.has(id); }
   shot(from: [number, number, number], to: [number, number, number], look: [number, number, number], dur: number) { this.g.cinematic = { t: 0, dur, from: this.sh.world(...from), to: this.sh.world(...to), look: this.sh.world(...look) }; }
@@ -212,11 +216,16 @@ export class Ch7Play {
   }
   private tickShout(dt: number) {
     const S = this.shout; if (!S) return; S.t += dt; const last = S.words.length - 1;
-    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: S.who, words: S.words, step: BEAT, win: S.win, key: 'F', again: 'F', tip: `数到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); this.snd.beat(S.beat === last); S.beat++; }
+    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: S.who, words: S.words, step: BEAT, win: S.win, key: 'F', again: 'F', tip: `数到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); this.snd.beat(S.beat === last); this.snd.count(S.who, S.words[S.beat]); S.beat++; }
     if (S.t > last * BEAT + S.win) { this.g.ui.countEnd('miss'); this.shout = null; S.miss(false); }
   }
   private judge() { const S = this.shout!, d = S.t - (S.words.length - 1) * BEAT; if (S.t < 0) return; this.shout = null; if (d <= S.win && d >= -S.win) { this.g.ui.countEnd('ok'); S.ok(); } else { this.g.ui.countEnd('miss'); S.miss(d < 0); } }
-  private tickScript(dt: number) { const S = this.script; if (!S) return; S.t += dt; while (S.steps.length && S.t >= S.steps[0][0]) S.steps.shift()![1](); if (!S.steps.length && this.script === S) this.script = null; }
+  /** 演出的钟。有了配音以后，一句话可能比原来排的时间长：下一步要是也说话，就停下来等这一句说完，镜头也跟着多留一会儿 */
+  private tickScript(dt: number) {
+    const S = this.script; if (!S) return; const wait = S.said && S.steps.length > 0 && S.t + dt >= S.steps[0][0] && this.g.ui.busy() && TALKS.test(String(S.steps[0][1])); if (wait) { if (this.g.cinematic) this.g.cinematic.dur += dt; return; }
+    S.t += dt; while (S.steps.length && S.t >= S.steps[0][0]) { const f = S.steps[0][1], talk = TALKS.test(String(f)); if (talk && S.said && this.g.ui.busy()) break; S.steps.shift(); if (talk) S.said = true; this.inScript = true; f(); this.inScript = false; }
+    if (!S.steps.length && this.script === S) this.script = null;
+  }
   private tickFlights(dt: number) {
     for (const [id, f] of [...this.flights]) {
       if (f.wait > 0) { f.wait -= dt; continue; } f.t += dt; const u = Math.min(1, f.t / f.dur), e = u * u * (3 - 2 * u), p = new THREE.Vector3().lerpVectors(f.from, f.to, e); p.y += 4 * u * (1 - u) * f.h; const a = this.g.actors[id], dx = f.to.x - f.from.x, dz = f.to.z - f.from.z; a.teleport(p, Math.hypot(dx, dz) > 0.3 ? Math.atan2(dx, dz) : a.yaw); a.pose = 'hold';
@@ -294,7 +303,7 @@ export class Ch7Play {
   }
   result() {
     const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch7solo;
-    this.panel('第七章完成！', finale('八片光之叶，都回到大树上了！', ALL, ALL, [['c7tree', '大树回家'], ['leaf', '种下幼苗'], ['c7photo', '八人合影']], `奇幻岛亮了。用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
+    this.panel('第七章完成！', finale('八片光之叶，都回到大树上了！', ALL, ALL, [['c7tree', '大树回家'], ['leaf', '种下小苗'], ['c7photo', '八人合影']], `奇幻岛亮了。用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
       + `<div class="row" style="justify-content:center"><button data-a="stay">在岛上逛逛</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
       stay: () => this.closePanel(), notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch7', FRESH7() as unknown as Record<string, unknown>); g.enterChapter('ch7'); } }) }, 'fine');

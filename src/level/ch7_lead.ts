@@ -55,9 +55,9 @@ export class Lead implements Part {
     if (s.leg >= 3) { if (p.z < 81.6) { P.goto('pit'); this.doors(); P.pit.arrive(); } this.turn(dt, p); return; }
     const f = TRAIL[L.fork].at; if (!this.queued && !this.lit && P.dist(f) < 3.2) { this.queued = true; this.line(this.leg).forEach((q, i) => P.send(REST[i], q)); if (this.leg === 0) P.now('youyou', '有两条路。看看小苗！', 2); else if (this.leg === 1) P.now('youyou', '又分开了。小苗，走哪边？', 2.2); else P.now('youyou', '三条路！', 1.2); }
     // 走到死路：叶子会往回歪
-    const d = L.dead.find((i) => P.dist(TRAIL[i].at) < 1.9) ?? -1; if (d !== this.dead) { this.dead = d; if (d >= 0) { P.now('youyou', DEAD[d], 1.9); P.then('youyou', '小苗在往回歪呢。', 1.8); P.err(); } }
+    const d = L.dead.find((i) => P.dist(TRAIL[i].at) < 1.9) ?? -1; if (d !== this.dead) { this.dead = d; if (d >= 0) { P.now('youyou', DEAD[d], 1.9); P.then('youyou', '小苗往回歪，走过头啦。', 1.8); P.err(); } }
     // 第三个岔口的风：一阵一阵，和雾的呼吸一样
-    this.wind = this.leg === 2 && !this.lit && P.dist(f) < 7; if (this.wind && !this.blew && !P.mist.inhale && P.dist(f) < 3.4) { this.blew = true; P.now('youyou', '好大的风！叶子乱晃。', 1.8); P.talk([['jiaxun', '一阵有，一阵没有……', 1.8], ['youyou', '等风停了，再看叶子。', 2]]); }
+    this.wind = this.leg === 2 && !this.lit && P.dist(f) < 7; if (this.wind && !this.blew && !P.mist.inhale && P.dist(f) < 3.4) { this.blew = true; P.now('youyou', '好大的风！叶子乱晃。', 1.8); P.talk([['jiaxun', '风一阵有，一阵没有。', 1.8], ['youyou', '等风停了，再看叶子。', 2]]); }
     // 灯亮了：数一数到了几个
     if (this.lit) { const c = TRAIL[L.lamp].at, n = REST.filter((id) => { const q = P.local(P.g.actors[id]); return Math.hypot(q.x - c[0], q.z - c[1]) < TRAIL[L.lamp].r + 0.2; }).length; if (n > this.came) { this.came = n; P.snd.tick(); } if (n === 7) this.all(); }
     // 没点灯、人没到齐就想走：自己停下来
@@ -100,8 +100,8 @@ export class Lead implements Part {
   step(): Step { const s = this.P.s; return s.leg >= 3 ? 'l_out' : this.lit ? 'l_wait' : this.atLamp() ? 'l_lamp' : this.atFork() ? 'l_look' : 'l_walk'; }
   target(st: Step): XZ | null { return st === 'l_lamp' ? this.lampAt(this.leg) : st === 'l_out' ? [0, 82] : null; }
   task(st: Step): Task {
-    const n = this.P.s.leg, L: [number, number, string] = [Math.min(3, n + (this.lit ? 1 : 0)), 3, '路灯']; if (st === 'l_wait') return { title: '等大家跟上来', tip: '站在路灯旁等一等', n: [this.came, 7, '到了'] }; if (st === 'l_lamp') return { title: '佑佑来带路', tip: '按 [E] 点亮路灯', n: L };
-    if (st === 'l_look') return { title: '走哪一边？', tip: this.wind ? '风停了，再按 [Q] 看小苗' : '按 [Q] 举起小苗看看', n: L }; return st === 'l_out' ? { title: '佑佑来带路', tip: '沿着小路往前走', n: L } : { title: '佑佑来带路', tip: '叶子往哪边歪，就往哪边走', n: L };
+    const n = this.P.s.leg, L: [number, number, string] = [Math.min(3, n + (this.lit ? 1 : 0)), 3, '路灯']; if (st === 'l_wait') return { title: '等大家跟上来', tip: '站在路灯旁等一等', n: [this.came, 7, '到了'] }; if (st === 'l_lamp') return { title: '佑佑来带路', tip: '点亮路灯，按 [E]', n: L };
+    if (st === 'l_look') return { title: '走哪一边？', tip: this.wind ? '风停了，再按 [Q] 看小苗' : '举起小苗看看，按 [Q]', n: L }; return st === 'l_out' ? { title: '佑佑来带路', tip: '沿着小路往前走', n: L } : { title: '佑佑来带路', tip: '叶子往哪边歪，就往哪边走', n: L };
   }
   keys(k: [string, string][]) { if (this.P.s.leg < 3 && !this.lit) k.push(['Q', '看小苗']); if (this.atLamp()) k.push(['E', '点灯']); }
   dispose() { this.sparks.dispose(); this.bugs.dispose(); }

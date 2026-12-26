@@ -7,6 +7,6 @@ export function notesPage(s: Ch7Save, page: number) {
   const small = (v: string) => v.replace('<svg ', '<svg style="height:calc(74px*var(--u))" '), top = tabs(['草根抓住土', '八根藤'], page), n = page === 0 ? s.root : s.strand, l = n.tried.slice().sort();
   if (!n.done) return top + `<p class="q">这个实验还没做完。</p><p>${page === 0 ? '两只木盘，在小温室的岛上。' : '挂石头的架子，在雪地水车的岛上。'}</p>`;
   return top + (page === 0
-    ? note('think', '我猜', n.guess === 2 ? '两只冲走的一样多' : `${ROOT_GUESS[n.guess ?? 0]}会被冲走`) + note('eye', '我看到', trio(l.map((i) => [small(rootSvg(i)), ROOT_TRY[i]]))) + note('bulb', '我的结论', ROOT_CONCL[0] + '。<div class="nt2">在家也能试：找两个盒子，一个种上小草。</div>')
+    ? note('think', '我猜', n.guess === 2 ? '两只冲走的一样多' : `${ROOT_GUESS[n.guess ?? 0]}会被冲走`) + note('eye', '我看到', trio(l.map((i) => [small(rootSvg(i)), ROOT_TRY[i]]))) + note('bulb', '我的结论', ROOT_CONCL[0] + '。<div class="nt2">在家也能试：找两个盒子，一个种草，一个只放土。</div>')
     : note('think', '我猜', `${STR_GUESS[n.guess ?? 0]}，挂得最多`) + note('eye', '我看到', trio(l.map((i) => [small(strSvg(i)), STR_TRY[i]]))) + note('bulb', '我的结论', STR_CONCL[0] + '。<div class="nt2">用棉线也能试，下面垫一块布，别砸到脚。</div>'));
 }

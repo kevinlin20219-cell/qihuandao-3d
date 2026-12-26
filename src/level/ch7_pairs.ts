@@ -17,8 +17,8 @@ export class Pairs implements Part {
   constructor(private P: Ch7Play) { for (const k of ISLES) { const [x, z] = SIGN[k]; P.still(P.box(x, 0.75, z, 0.14, 1.5, 0.14, 0x8a6446)); P.col(x, 0.8, z, 0.3, 1.6, 0.3); P.picSign(SHOW[k], 0.85, x, 1.95, z); } }
   restore() {
     const P = this.P, s = P.s; if (s.stage !== 'pairs') return; P.gather(); P.setSquad(['hanhan'], 'hanhan'); P.resetCam(); s.picked.forEach((k) => this.off(k)); if (s.told) return;
-    P.g.ui.clearLines(); P.shot([4.5, 3.4, -12.5], [-2.5, 2.9, -14], [0, 2.4, -27], 6.6);
-    P.play([[0.3, () => P.now('oudi', '好大一团棉花糖！', 1.7)], [2, () => P.now('beibei', '嘘……它睡着了。', 1.8)], [3.8, () => P.now('jiaxun', '它一呼气，小岛就晃。', 2)], [5.6, () => P.now('jiaxun', '四座桥都松了，灯也灭了。', 2)], [6.8, () => { P.shot([0, 2.3, -15.2], [0, 2.2, -16.2], [0, 1.1, -21], 5.4); P.now('hanhan', '我来安排！汤团去——', 1.6); }], [8.4, () => P.now('hanhan', '……不。这次我不安排。', 2)], [10.4, () => P.now('hanhan', '大家说说，自己会什么？', 2)], [12.2, () => { s.told = true; P.save(); P.progress(); P.look(0.5); P.talk(SAY); }]]);
+    P.g.ui.clearLines(); P.shot([4.5, 3.4, -12.5], [-2.5, 2.9, -14], [0, 2.4, -27], 9.9);
+    P.play([[0.3, () => P.now('oudi', '好大一团棉花糖！', 1.7)], [2, () => P.now('beibei', '嘘……它睡着了。', 1.8)], [3.8, () => P.now('jiaxun', '它一呼气，小岛就晃。', 2)], [5.6, () => P.now('jiaxun', '四座桥都松了，灯也灭了。', 2)], [7.6, () => P.now('jiaxun', '修好桥，点亮灯，岛就不晃了。', 2.4)], [10, () => { P.shot([0, 2.3, -15.2], [0, 2.2, -16.2], [0, 1.1, -21], 5.4); P.now('hanhan', '我来安排！汤团去——', 1.6); }], [11.6, () => P.now('hanhan', '……不。这次我不安排。', 2)], [13.6, () => P.now('hanhan', '大家说说，自己会什么？', 2)], [15.4, () => { s.told = true; P.save(); P.progress(); P.look(0.5); P.talk(SAY); }]]);
   }
   /** 分好的两个人先走到路牌旁 */
   private off(k: IsleId) { const P = this.P, [x, z] = SIGN[k], d = Math.hypot(x, z + 30), u: XZ = [x / d, (z + 30) / d]; TEAM[k].forEach((id, i) => { if (id !== 'hanhan') P.send(id, [x - u[0] * (0.9 + i * 0.2) + u[1] * (i ? 0.7 : -0.7), z - u[1] * (0.9 + i * 0.2) - u[0] * (i ? 0.7 : -0.7)]); }); }
@@ -27,7 +27,7 @@ export class Pairs implements Part {
   e() { const k = this.at(); if (!k) return false; this.open(k); return true; }
   private open(k: IsleId) {
     const P = this.P, s = P.s, on: CharId[] = []; let msg = ''; const free = ALL.filter((id) => !s.picked.some((q) => TEAM[q].includes(id)));
-    const draw = () => P.panel(`路牌：${ISLE_NAME[k]}`, `<p class="q">${msg || '牌子上画了两样东西。谁会？'}</p><div style="display:flex;gap:calc(16px*var(--u));justify-content:center;margin:0 0 calc(14px*var(--u))">${SHOW[k].map((q) => `<div class="fig" style="width:calc(132px*var(--u));margin:0">${pic(q)}</div>`).join('')}</div>`
+    const draw = () => P.panel(`路牌：${ISLE_NAME[k]}`, `<p class="q">${msg || '路牌上画了两样东西。谁会？'}</p><div style="display:flex;gap:calc(16px*var(--u));justify-content:center;margin:0 0 calc(14px*var(--u))">${SHOW[k].map((q) => `<div class="fig" style="width:calc(132px*var(--u));margin:0">${pic(q)}</div>`).join('')}</div>`
       + `<div class="cards" style="grid-template-columns:repeat(4,1fr);font-size:calc(17px*var(--u))">${free.map((id, i) => `<button data-a="a${i}" class="${on.includes(id) ? 'on' : ''}"><kbd class="kn">${i + 1}</kbd>${face(id)}${CHARS[id].name}</button>`).join('')}</div><div class="row end"><button class="alt" data-a="close">先去看别的</button></div>`, { close: () => P.closePanel(), ...Object.fromEntries(free.map((id, i) => ['a' + i, () => pick(id)])) });
     const pick = (id: CharId) => {
       if (on.includes(id)) return; if (!TEAM[k].includes(id)) { msg = `${CHARS[id].name}：「这个我不太会。」`; P.snd.soft(); P.err(); draw(); return; } on.push(id); P.snd.tick(); msg = `${CHARS[id].name}：「我会！」${on.length < 2 ? '还差一个人。' : ''}`; if (on.length < 2) { draw(); return; }
@@ -41,6 +41,6 @@ export class Pairs implements Part {
   anim() {}
   step(): Step { return 'signs'; }
   target(): XZ { const P = this.P, L = ISLES.filter((k) => !P.s.picked.includes(k)); return L.length ? SIGN[L.reduce((a, b) => (P.dist(SIGN[a]) < P.dist(SIGN[b]) ? a : b))] : FRONT.hanhan; }
-  task(): Task { const P = this.P; return { title: '谁去哪座岛？', tip: this.at() ? '按 [E] 看路牌，挑两个人' : '走到桥头的路牌旁', list: ISLES.map((k) => ({ done: P.s.picked.includes(k), who: P.s.picked.includes(k) ? TEAM[k][0] : undefined, text: ISLE_NAME[k] })) }; }
+  task(): Task { const P = this.P; return { title: '谁去哪座岛？', tip: this.at() ? '看路牌，按 [E]，再挑两个人' : '走到桥头的路牌旁', list: ISLES.map((k) => ({ done: P.s.picked.includes(k), who: P.s.picked.includes(k) ? TEAM[k][0] : undefined, text: ISLE_NAME[k] })) }; }
   keys(k: [string, string][]) { if (this.at()) k.push(['E', '看路牌']); }
 }

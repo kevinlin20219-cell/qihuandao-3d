@@ -42,6 +42,6 @@ export class Pit implements Part {
   anim(dt: number, t: number) { this.light(); this.upK += Math.max(-dt * 1.5, Math.min(dt * 1.1, this.upTo - this.upK)); const P = this.P; this.ring.visible = P.s.stage === 'pit' && P.s.met && !P.busy; this.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.08); }
   step(): Step { return this.P.s.met ? 'root0' : 'walk'; }
   target(st: Step): XZ { return st === 'walk' ? [0, 74] : ROOT; }
-  task(st: Step): Task { const P = this.P; return st === 'walk' ? { title: '把小苗带给大树', tip: '往岛中央走' } : { title: '大树飘到天上了', tip: P.dist(STELE) < 2.3 ? '按 [E] 看看石碑' : P.dist(ROOT) < 1.7 ? '按 [E] 抓住树根' : '走到垂下来的树根旁' }; }
+  task(st: Step): Task { const P = this.P; return st === 'walk' ? { title: '把小苗带给大树', tip: '往岛中央走' } : { title: '大树飘到天上了', tip: P.dist(STELE) < 2.3 ? '看看石碑，按 [E]' : P.dist(ROOT) < 1.7 ? '抓住树根，按 [E]' : '走到垂下来的树根旁' }; }
   keys(k: [string, string][]) { const P = this.P; if (P.dist(STELE) < 2.3) k.push(['E', '看石碑']); else if (P.s.met && P.dist(ROOT) < 1.7) k.push(['E', '抓树根']); }
 }
