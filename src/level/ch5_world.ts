@@ -4,7 +4,7 @@ import { EnvWorld, type EnvCfg, type WorldOpts } from './ch5_envbase';
 type LD = NonNullable<EnvCfg['lod']>;
 const LOD: LD = {
   bushA: { near: ['bushA'], max: 95, r: 1.2, kind: 'leaf' },
-  bushB: { near: ['bushB'], max: 95, r: 1.2, kind: 'leaf' },
+  bushB: { near: ['bushB'], max: 95, r: 1.2, kind: 'leaf' }, bushC: { near: ['bushC'], max: 60, r: 1, kind: 'leaf' }, grL: { near: ['grL'], max: 46, r: 1, kind: 'grass' },
   grass: { near: ['gr5', 'gr5_b'], far: ['grass', 'grass_b'], lod: 6, max: 26, r: .4, kind: 'grass' }, grassT: { near: ['grT5'], far: ['grassT'], lod: 11, max: 50, r: .8, kind: 'grass' }, fern: { near: ['host5', 'host5_b'], max: 34, r: .8, kind: 'leaf' },
   oak: { near: ['oak', 'oak_b', 'oak_c'], far: ['oakF', 'oakF_b'], lod: 26, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, oakF: { near: ['oakF', 'oakF_b'], max: 400, r: 7, kind: 'leaf' },
   pine: { near: ['pine', 'pine_b'], far: ['pineF', 'pineF_b'], lod: 24, max: 400, shadow: true, r: 6, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b'], max: 400, r: 7, kind: 'leaf' },

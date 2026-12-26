@@ -11,14 +11,14 @@ import { Mirror } from './ch5_mirror';
 import { Hold } from './ch5_hold';
 
 /** 太阳：从左后方照过来，人的脸亮、花瓣边上透光 */
-const SUN5: [number, number, number] = [-25, 23, 9], SUN = new THREE.Vector3(...SUN5).normalize();
+const SUN5: [number, number, number] = [-25, 23, 9], SUN = new THREE.Vector3(...SUN5).normalize(); const UP5 = new THREE.Vector3(0, 1, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
 const beamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 } },
   vertexShader: 'varying vec3 vN, vV, vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = position; vN = normalize(mat3(modelMatrix) * vec3(normal.xy, 0.)); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `varying vec3 vN, vV, vP; uniform float uT; float h5(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() { float f = abs(dot(normalize(vN), normalize(vV))), core = pow(f, 5.), halo = f * f; float z = vP.z, a = atan(vP.y, vP.x); // 中间亮、两边柔柔地化开；里面一颗颗小光点顺着光往前跑
   vec2 q = vec2(z * 46. - uT * 1.1, a * 2.2), i = floor(q), r = fract(q) - .5; float n = h5(i), dt = smoothstep(.16, .0, length((r - (vec2(h5(i + 7.), h5(i + 3.)) - .5) * .5) * vec2(1., .45))) * step(.62, n) * (.5 + .5 * sin(uT * 3. + n * 40.));
-  float k = (.16 * halo + .50 * core) * (.82 + .18 * sin(z * 30. - uT * 2.4)) + dt * .7 * halo; k *= smoothstep(0., .012, z) * smoothstep(1., .985, z); gl_FragColor = vec4(mix(vec3(1.0, .56, .12), vec3(1.0, .80, .36), core) * k, k); }` });
+  float k = (.07 * halo + .20 * core) * (.70 + .30 * sin(z * 30. - uT * 2.4)) + dt * 1.25 * halo; /* 主要靠一颗颗跑动的光点，不再是一条硬线 */ k *= smoothstep(0., .012, z) * smoothstep(1., .985, z); gl_FragColor = vec4(mix(vec3(1.0, .56, .12), vec3(1.0, .80, .36), core) * k, k); }` });
 export class Ch5Art {
   static start(P: Ch5Play): Ch5Art | null {
     const q = new URLSearchParams(location.search), base = q.get('ch5art') ?? (window as any).__DEFAULT_MODELS?.ch5art; if (!base || base === '0' || q.has('gray')) return null;
@@ -38,7 +38,7 @@ export class Ch5Art {
       try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene).catch(() => 0); void job.then(() => { if (this.dead) w.dispose(); }); R.setRenderTarget(rt); await Promise.race([job, new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
       if (this.dead) return;
       w.attachWater(); P.root.add(w.group);
-      (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (!w.group.visible) return; const q = (window as any).__qhd; if (this.ready && q.sun?.shadow) { const s = q.sun.shadow; s.autoUpdate = false; if (this.odd = !this.odd) s.needsUpdate = true; } /* 影子隔一帧重画一次：影子占一到三成的时间，差 1/60 秒看不出来 */ if (this.ready && (q.sun as THREE.DirectionalLight | undefined)?.shadow.map) w.reflectStep(q.renderer, q.scene, [...Object.values(P.g.actors).map((a) => a.root), sh.lakeP]); if (this.ready) { this.thin(c); this.carry(); } if (this.ready) this.mir?.shoot(q.renderer, q.scene, c, P.O); w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; const s = (window as any).__qhd?.sun?.shadow; if (s) s.autoUpdate = true; });
+      (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (!w.group.visible) return; const q = (window as any).__qhd; if (this.ready && q.sun?.shadow) { const s = q.sun.shadow; s.autoUpdate = false; if (this.odd = !this.odd) s.needsUpdate = true; } /* 影子隔一帧重画一次：影子占一到三成的时间，差 1/60 秒看不出来 */ if (this.ready && (q.sun as THREE.DirectionalLight | undefined)?.shadow.map) w.reflectStep(q.renderer, q.scene, [...Object.values(P.g.actors).map((a) => a.root), sh.lakeP]); if (this.ready) { this.thin(c); this.carry(); this.lids(); } if (this.ready) this.mir?.shoot(q.renderer, q.scene, c, P.O); w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; const s = (window as any).__qhd?.sun?.shadow; if (s) s.autoUpdate = true; });
       this.dress(); const X = (n: string) => P.root.getObjectByName(n) ?? null; this.mir = new Mirror(w, ['k5_st_glade', 'k5_st_lake', 'k5_st_tree', 'k5_mhead', 'k5_bpipeL', 'k5_bpipeR'].map(X)); await this.people(); if (this.dead) return; { const g = window as any, nr = g.__qhdNoRender; g.__qhdNoRender = true; /* 遮罩盖着，先不画，省下来的时间拿去预热 */ try { await this.warm(); } finally { if (g.__qhdNoRender === true) g.__qhdNoRender = nr; } } if (this.dead) return; this.ready = true;
     } catch (e) { console.error('第五章美术加载失败，先用灰盒', e); w.dispose(); this.world = null; }
     this.cover(false);
@@ -116,11 +116,12 @@ export class Ch5Art {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d')!, g = c.createRadialGradient(64, 64, 1, 64, 64, 63); g.addColorStop(0, 'rgba(255,214,150,.95)'); g.addColorStop(.12, 'rgba(255,196,130,.55)'); g.addColorStop(.42, 'rgba(255,176,130,.20)'); g.addColorStop(1, 'rgba(255,160,140,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); const t = this.own(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace;
     for (const b of (this.P.bells as unknown as { g: { all: THREE.Group; lamp: THREE.MeshStandardMaterial }[] }).g) { const l = b.all.children.find((o) => o.children.some((c) => c.name === 'k5_bpaper'))!, m = this.own(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 })), s = new THREE.Sprite(m); s.position.copy(b.all.position).add(l.position); s.scale.setScalar(6.5); s.renderOrder = 10; s.visible = false; s.raycast = () => {}; this.P.root.add(s); this.halos.push({ s, f: () => .30 + Math.min(1, b.lamp.emissiveIntensity) * .5 }); }
   }
-  private beam: THREE.ShaderMaterial | null = null; private m4 = new THREE.Matrix4(); private q4 = new THREE.Quaternion(); private e4 = new THREE.Euler(); private lampAt: { x: number; z: number; f: () => number }[] = []; private mir: Mirror | null = null; private glass: KitMat | null = null; private foot: THREE.InstancedMesh | null = null;
+  private beam: THREE.ShaderMaterial | null = null; private m4 = new THREE.Matrix4(); private q4 = new THREE.Quaternion(); private e4 = new THREE.Euler(); private lampAt: { x: number; z: number; f: () => number }[] = []; private mir: Mirror | null = null; private glass: KitMat | null = null; private foot: THREE.InstancedMesh | null = null; private legs: THREE.InstancedMesh | null = null;
   /** 每个人、小兽和足球脚下一小团影子：站在树荫里也看得出踩在地上 */
   private blobs() {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(24,14,18,.80)'); g.addColorStop(.35, 'rgba(24,14,18,.55)'); g.addColorStop(.7, 'rgba(26,16,20,.16)'); g.addColorStop(1, 'rgba(28,18,22,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d')!, g = c.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(14,16,10,.86)'); g.addColorStop(.35, 'rgba(14,16,10,.56)'); g.addColorStop(.7, 'rgba(16,18,11,.13)'); g.addColorStop(1, 'rgba(16,18,11,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64);
     const geo = this.own(new THREE.PlaneGeometry(1, 1)); geo.rotateX(-Math.PI / 2); const m = this.foot = new THREE.InstancedMesh(geo, this.own(new THREE.MeshBasicMaterial({ map: this.own(new THREE.CanvasTexture(cv)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 90); m.frustumCulled = false; m.renderOrder = 6; m.name = 'ch5_blobs'; this.P.root.add(m); this.own(m);
+    const m2 = this.legs = new THREE.InstancedMesh(geo, this.own((m.material as THREE.MeshBasicMaterial).clone()), 10); (m2.material as THREE.MeshBasicMaterial).opacity = .62; m2.frustumCulled = false; m2.renderOrder = 6; m2.name = 'ch5_legs'; this.P.root.add(m2); this.own(m2);
   }
   /** 灯座、小鼓、石头琴脚下的影子 */ private base5: [number, number, number][] = [];
   private feet = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
@@ -129,11 +130,17 @@ export class Ch5Art {
     const m = a.model, O = this.P.O; if (!m) return; let f = this.feet.get(m); if (!f) { const F: THREE.Object3D[] = f = []; m.traverse((o) => { if ((o as THREE.Bone).isBone && /(Left|Right)Foot$/.test(o.name)) F.push(o); }); this.feet.set(m, f); }
     const q = a.root.matrixWorld.elements; for (const b of f) { const e = b.matrixWorld.elements, h = a.def.height, fx = e[12] - q[12], fz = e[14] - q[14], x = a.pos.x + fx - O.x + Math.sin(a.yaw) * h * .045, z = a.pos.z + fz - O.z + Math.cos(a.yaw) * h * .045, y = floorY(x, z), up = Math.max(0, e[13] - q[13] - h * .075), r = h * .25 * Math.max(0, 1 - up * 3.2); if (r > .02 && Math.hypot(fx, fz) < h) for (let k = 0; k < 2; k++) put(x, y, z, r * (k ? .72 : 1)); }
   }
+  private v5 = new THREE.Vector3(); private s5 = new THREE.Vector3();
   private tickBlobs() {
     const m = this.foot; if (!m) return; const P = this.P, O = P.O, M = new THREE.Matrix4(); let i = 0; const put = (x: number, y: number, z: number, r: number) => { if (i >= 90) return; const f = floorY(x, z), h = y - f; M.makeScale(r * (1 + h * .5), 1, r * .85 * (1 + h * .5)); M.setPosition(x, f + .03, z); if (h > 1.6 || h < -.12) M.makeScale(0, 0, 0); m.setMatrixAt(i++, M); };
     for (const a of Object.values(P.g.actors)) if (a.root.visible) { put(a.pos.x - O.x, a.pos.y, a.pos.z - O.z, a.def.height * .66); this.shoes(a, put); } for (const b of P.beasts) put(b.at[0], b.g.position.y, b.at[1], 1.5 * b.size); { const q = P.ball.pos; put(q.x, q.y - .17, q.z, .50); put(q.x, q.y - .17, q.z, .30); } for (const [x, z, r] of this.base5) put(x, floorY(x, z), z, r); m.count = i; m.instanceMatrix.needsUpdate = true;
+    // 腿太细，影子一柔化就没了，看着像影子和脚断开：从鞋底往影子的方向补一条，接上身体的影子
+    const g = this.legs; if (g) { let n = 0; const L = Math.hypot(SUN.x, SUN.z), dx = -SUN.x / L, dz = -SUN.z / L, k = L / SUN.y, yw = Math.atan2(-dz, dx); for (const a of Object.values(P.g.actors)) if (a.root.visible && n < 10) { const h = a.def.height, len = h * .62 * k, x = a.pos.x - O.x + dx * len * .40, z = a.pos.z - O.z + dz * len * .40, y0 = floorY(a.pos.x - O.x, a.pos.z - O.z); if (a.pos.y - y0 > .5 || a.pos.y - y0 < -.12) continue; M.compose(this.v5.set(x, Math.max(y0, floorY(x, z)) + .035, z), this.q4.setFromAxisAngle(UP5, yw), this.s5.set(len, 1, h * .30)); g.setMatrixAt(n++, M); } g.count = n; g.instanceMatrix.needsUpdate = true; }
   }
   private hold: Hold | null = null; private hdt = 0;
+  private lidDone = new WeakSet<object>();
+  /** 眼皮不用投影子（八个人省八次绘制） */
+  private lids() { for (const a of Object.values(this.P.g.actors)) { const m = a.model as THREE.Object3D | null; if (!m || this.lidDone.has(m)) continue; this.lidDone.add(m); m.traverse((o) => { if (o.name === 'lids') o.castShadow = false; }); } }
   /** 佑佑双手抱着旅行幼苗 */
   private carry() { const T = this.P.tree as unknown as { sprout: THREE.Object3D; held: boolean }, a = this.P.g.actors.youyou; if (!a?.model || !a.root.visible) return; this.hold ??= new Hold(T.sprout, .125, .92); T.held = this.hold.update(a, Math.min(.1, this.hdt), { cheer: a.pose === 'cheer' }); this.hdt = 0; }
   private fru = new THREE.Frustum(); private sph = new THREE.Sphere(); private tiny: { o: THREE.Mesh }[] = []; private statics: { o: THREE.Mesh; c: THREE.Vector3; r: number }[] = [];
@@ -141,7 +148,7 @@ export class Ch5Art {
   private thin(c: THREE.PerspectiveCamera) {
     const P = this.P, O = P.O; this.fru.setFromProjectionMatrix(this.m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (x: number, y: number, z: number, r: number, near: number) => { this.sph.center.set(x, y, z); this.sph.radius = r; return Math.hypot(c.position.x - x, c.position.z - z) < near || this.fru.intersectsSphere(this.sph); };
     for (const a of Object.values(P.g.actors)) if (a.model) a.model.visible = see(a.pos.x, a.pos.y + .7, a.pos.z, 2.4, 6);
-    for (const x of this.furs) { const s = x.b.size, v = see(O.x + x.b.at[0], .6 * s, O.z + x.b.at[1], 2.2 * s, 5 * s) && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < (c.position.y < 6 ? 58 : 100) * s; x.body.visible = x.ear.visible = v; x.hand.visible = v && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < 26 * s; }
+    for (const x of this.furs) { const s = x.b.size, v = see(O.x + x.b.at[0], .6 * s, O.z + x.b.at[1], 2.2 * s, 5 * s) && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < (c.position.y < 6 ? 58 : 100) * s; const d2 = Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]); x.body.visible = v; x.ear.visible = v && d2 < 36 * s; x.hand.visible = v && d2 < 26 * s; }
     for (const s of this.tiny) { s.o.getWorldPosition(this.sph.center); s.o.layers.mask = this.sph.center.distanceTo(c.position) < 13 ? 1 : 0; }
     for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < s.r + 104; }
   }

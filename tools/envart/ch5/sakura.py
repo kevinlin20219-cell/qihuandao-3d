@@ -143,7 +143,7 @@ def fill(c,f,BL,r,cells,spr,flat,R,H,dens=1.,size=1.,aob=0.):
   C=np.mean([b_[0] for b_ in BL],0); ymin=min(b_[0][1]-b_[1] for b_ in BL); ymax=max(b_[0][1]+b_[1] for b_ in BL)
   for bb,far in((c,False),(f,True)):
     for (bc,br) in BL:
-      for cnt,sz,r0,r1,da,kind in(((7.0,1.00,.10,.50,-.16,0),(18,.70,.55,.94,0,0),(9,.60,.86,1.16,.08,1),(12,.72,.95,1.30,.05,2)) if not far else ((2.2,1.75,.1,.5,-.12,0),(4.2,1.30,.6,1.05,.02,1))):
+      for cnt,sz,r0,r1,da,kind in(((5.5,1.00,.10,.50,-.16,0),(16,.70,.55,.94,0,0),(8,.60,.86,1.16,.08,1),(14,.70,.95,1.38,.05,2)) if not far else ((2.2,1.75,.1,.5,-.12,0),(4.2,1.30,.6,1.05,.02,1))):
         m=max(2,int(cnt*dens*br*br+.5)); g=np.arange(m)+.5; ph=np.arccos(1-2*g/m); th=np.pi*(1+5**.5)*g+r.random()*6; DD=np.stack([np.cos(th)*np.sin(ph),np.cos(ph),np.sin(th)*np.sin(ph)],1)
         for d in DD:
           if d[1]<-.35 and r.random()<(.65 if kind!=2 else .30): continue
@@ -153,7 +153,7 @@ def fill(c,f,BL,r,cells,spr,flat,R,H,dens=1.,size=1.,aob=0.):
     n_=len(q); L=np.sum(np.linalg.norm(np.diff(q,axis=0),axis=1)); rr_=np.interp(np.linspace(0,1,40),np.linspace(0,1,len(rd)),rd)
     for k_,tt in enumerate(np.arange(.20,1.,.105/max(L,.3))):
       rb_=np.interp(tt,np.linspace(0,1,40),rr_)
-      if rb_>.155 or r.random()>.46+.9*(tt-.20): continue
+      if rb_>.078 or tt<.32 or r.random()>.50+.8*(tt-.32): continue
       i_=tt*(n_-1); i0=min(int(i_),n_-2); p=q[i0]+(q[i0+1]-q[i0])*(i_-i0)+nz(r.normal(0,1,3))*(rb_+r.uniform(.03,.15))*[1,.8,1]+[0,.02,0]; hh=np.clip((p[1]-ymin)/(ymax-ymin),0,1); dep=np.clip(np.linalg.norm((p-C)/[R*1.1,H*.38,R*1.1]),0,1); ao=np.clip(.34+aob+.34*hh+.26*dep**1.4,.2,1); u=spr if r.random()<.5 else cells[int(r.integers(len(cells)))]; n2=nz(nz((p-C)*[1,1.5,1])+[0,.2,0]); thr=np.clip(.15+.6*r.random(),0,1); a_=r.random()*.46; sz=size*r.uniform(.40,.60)
       put(c,p,sz,u,n2,ao,thr,a_)
       if k_%4==0: put(f,p,sz*1.8,u,n2,ao,thr,a_)
@@ -272,8 +272,8 @@ for P in LB:                                             # 枝干没进花云的
   Q_=np.array([P[int(x)]+(P[min(int(x)+1,13)]-P[int(x)])*(x%1) for x in np.linspace(0,12.9,70)])
   for tt,c0 in zip(np.linspace(0,1,70),Q_):
     r5=np.hypot(c0[0],c0[2]); th5=9.7-(.75+2.65*np.clip((r5-4.8)/1.4,0,1)); rb5=.86*max(1-tt,0)**.85*.92+.085
-    if not(th5-1.0<c0[1]<th5+.7): continue
-    for j in range(7): d5=nz(r.normal(0,1,3)*[1,.6,1]+np.array([c0[0],0,c0[2]])/max(r5,.3)*.5); p=c0+d5*(rb5+r.uniform(.02,.22)); put(bc,p,r.uniform(.62,.92),PUF[int(r.integers(3))],dome(p),np.clip(.44+.05*(p[1]-8),.36,.68),r.uniform(.05,.32),r.random()*.46)
+    if not(th5-.35<c0[1]<th5+.8): continue
+    for j in range(6): d5=nz(r.normal(0,1,3)*[1,.6,1]+np.array([c0[0],.5,c0[2]])/max(r5,.3)*.8); p=c0+d5*(rb5+r.uniform(.02,.22)); put(bc,p,r.uniform(.62,.92),PUF[int(r.integers(3))],dome(p),np.clip(.44+.05*(p[1]-8),.36,.68),r.uniform(.05,.32),r.random()*.46)
 nst=0                                                  # 花帘：十二组，每组绕着一个中心，中间长两边短；组和组之间透得过光；正南两组收高，露出树干和大枝
 tips=[P[int(i_)]+(P[min(int(i_)+1,13)]-P[int(i_)])*(i_%1) for P in LB for i_ in(9.6,11.4,13.)]+[q[-1] for q in twigs]+[q[3] for q in twigs]
 tips=np.array([p for p in tips if np.hypot(p[0],p[2])>4.0])

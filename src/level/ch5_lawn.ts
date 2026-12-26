@@ -46,7 +46,7 @@ attribute vec4 aR; attribute vec3 aS; varying vec3 vGC; varying float vGA, vCS, 
         .replace('#include <map_fragment>', 'diffuseColor.rgb = clamp(vGC, 0., .95);')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); if (dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) < 0.) normal = -normal; vec3 nonPerturbedNormal = normal;')
         .replace('#include <lights_fragment_end>', E.ambient('vGA') + `
-  { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 1.12, .55) * uSunC * (.03 + .42 * bk) * step(vTp, .5) * mix(1., .28, smoothstep(4., 14., length(vViewPosition))); }`);
+  { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); float lit5 = clamp(dot(reflectedLight.directDiffuse, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), 1e-3) * 1.1, 0., 1.); /* 树荫里不透光，草尖不再是一颗颗亮点 */ reflectedLight.directDiffuse += lit5 * diffuseColor.rgb * vec3(1.0, 1.12, .55) * uSunC * (.03 + .42 * bk) * step(vTp, .5) * mix(1., .28, smoothstep(4., 14., length(vViewPosition))); }`);
     };
     const mk = (n: number, seg: number, pets: number, cap: number, name: string) => { const im = new THREE.InstancedMesh(Lawn.patch(n, seg, pets), mat, cap); this.res.push(im.geometry); im.name = name; im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); this.ims.push(im); };
     mk(D1, 2, PET, 70, 'ch5w_lawn_a'); mk(D2, 1, PET >> 1, 300, 'ch5w_lawn_b'); mk(D3, 1, 0, 1100, 'ch5w_lawn_c');
