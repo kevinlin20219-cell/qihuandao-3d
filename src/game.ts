@@ -126,7 +126,9 @@ export class Game {
   // 测试与调试用
   stats = { maxFrameMs: 0 };
   /** C1：当前章节。第二章目前只有空壳（level/chapter2_shell.ts），第一章常驻不卸载 */
-  chapter: ChapterId = 'ch1';
+  private _ch: ChapterId = 'ch1';
+  get chapter() { return this._ch; }
+  set chapter(v: ChapterId) { this._ch = v; document.body.dataset.ch = v; } // 界面按 body[data-ch] 换章节配色，见 ui2/ui2_theme.css
   /** 第一章的界面（标准 v1），见 level/ch1_hud.ts */
   hud1!: Ch1Hud;
   ch2: Ch2Shell | null = null;

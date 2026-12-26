@@ -44,7 +44,7 @@ async def main():
       first=True
       for c in cams:
         if sel and c["n"] not in sel: continue
-        t=time.time(); await cam(pg,c)
+        t=time.time(); await cam(pg,c); await cam(pg,c)   # 摆两遍：上一个机位留下的灯光过渡完再拍，和游戏里看到的一样
         if first: first=False; await pg.evaluate("()=>{const w=__qhd.game.ch3Play.art?.world; for(let i=0;i<40&&(!w.probeQ||w.probeQ.length);i++) __qhdStep();}")
         if cmd=="shots":
           os.makedirs(sys.argv[3],exist_ok=True)

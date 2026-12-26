@@ -3,6 +3,7 @@
 // 图标全部自己画（不用表情符号：不同电脑画出来不一样）；头像从游戏里的正式模型拍下来（tools/ui/ava.py）。
 import './ui2.css';
 import './ui2_depth.css';
+import './ui2_theme.css';
 import { CHARS, CharId } from '../data/characters';
 
 const AVA = import.meta.glob('./ava/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -203,6 +204,7 @@ const panelKey = (e: KeyboardEvent) => {
   const el = cur; if (!el) return; const d = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
   if (d) { const b = el.querySelectorAll<HTMLElement>('.pick,.cards button,button.opt,.ask button')[+d[1] - 1]; if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) b.click(); }
   else if (e.code === 'Enter' || e.code === 'NumpadEnter') { const f = document.activeElement as HTMLElement | null, b = f && f.tagName === 'BUTTON' && el.contains(f) ? f : el.querySelector<HTMLElement>('.row button:not(.alt):not(.on):not(:disabled)'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) b.click(); }
+  else if (e.code === 'Escape') { /* 面板开着时按 Esc：有「合上、先不、再想想」就按它，不在面板背后弹暂停页 */ e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) [...el.querySelectorAll<HTMLButtonElement>('.row button')].find((b) => !b.disabled && /^(合上|关上|先不|再想想)/.test(b.textContent ?? ''))?.click(); }
 };
 export function openPanel(id: string, title: string, html: string, acts: PanelActs, kind: 'leaf' | 'water' | 'fine' = 'leaf') {
   let el = cur;
@@ -212,7 +214,7 @@ export function openPanel(id: string, title: string, html: string, acts: PanelAc
     document.body.appendChild(el); document.body.classList.add('panel'); addEventListener('keydown', panelKey, true);
   }
   el.className = 'qpanel ' + kind; const m = /^(.+?) · (\d)\/(\d) (.+)$/.exec(title); el.setAttribute('aria-label', title);
-  el.style.setProperty('--hc', kind === 'water' ? 'var(--river3)' : kind === 'fine' ? 'var(--sun2)' : 'var(--leaf3)'); el.style.setProperty('--ht', kind === 'fine' ? '#3c2700' : '#fff');
+  el.style.setProperty('--hc', kind === 'water' ? 'var(--hw)' : kind === 'fine' ? 'var(--sun2)' : 'var(--acc)'); el.style.setProperty('--ht', kind === 'fine' ? '#3c2700' : '#fff');
   el.innerHTML = `<div class="hd"><div>${m ? `<small>${m[1]}</small>` : ''}<h3>${m ? m[4] : title}</h3></div>${m ? `<div class="pp">${Array.from({ length: +m[3] }, (_, i) => `<i class="${i < +m[2] ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div><div class="bd">${html}</div>`;
   const main = el.querySelector('.row button:not(.alt):not(.on):not(:disabled)'); if (main) main.insertAdjacentHTML('beforeend', '<kbd class="en">回车</kbd>');
   el.onclick = (e) => { const b = (e.target as HTMLElement).closest('button') as HTMLButtonElement | null; if (!b || b.disabled) return; e.stopPropagation(); acts[b.dataset.a || '']?.(el!); };
@@ -224,7 +226,7 @@ export const option = (a: string, no: number, text: string) => `<button class="o
 export function finale(say: string, squad: CharId[], lit: CharId[], done: [string, string][], small: string, mark: 'leaf' | 'badge' = 'leaf') {
   const col = ['#ffc838', '#2f7a40', '#e8512b', '#7fb24a', '#1f8699', '#f08ab4'];
   // 彩纸：近的大、远的小，从横幅两头喷出来，落到面板外面
-  const bit = (i: number) => { const L = i % 2 ? -1 : 1, z = i % 3, x = L * (((i * 97) % 250) - 190), y = -120 + ((i * 61) % 430), k = [1.25, 0.9, 0.62][z]; return `<i class="z${z}${i % 4 === 3 ? ' sq' : ''}${Math.abs(x) > 60 && x * L < 0 && i % 3 !== 1 ? ' st' : ''}" style="background:${col[i % 6]};--x:${x}px;--y:${y}px;--s:${k};--r:${L * (140 + i * 37)}deg;animation-delay:${(0.25 + (i % 7) * 0.05).toFixed(2)}s"></i>`; };
+  const bit = (i: number) => { const L = i % 2 ? -1 : 1, z = i % 3, x = L * (((i * 97) % 250) - 190), y = -120 + ((i * 61) % 430), k = [1.25, 0.9, 0.62][z]; return `<i class="z${z}${i % 4 === 3 ? ' sq' : ''}${Math.abs(x) > 60 && x * L < 0 && i % 3 !== 1 ? ' st' : ''}" style="background:var(--c${i % 6},${col[i % 6]});--x:${x}px;--y:${y}px;--s:${k};--r:${L * (140 + i * 37)}deg;animation-delay:${(0.25 + (i % 7) * 0.05).toFixed(2)}s"></i>`; };
   return `<div class="fin"><div class="rain l">${Array.from({ length: 34 }, (_, i) => bit(i * 2)).join('')}</div><div class="rain r">${Array.from({ length: 34 }, (_, i) => bit(i * 2 + 1)).join('')}</div>`
     + `<p class="q">${say}</p><div class="five${squad.length > 5 ? ' n' + squad.length : ''}">${squad.map((id, i) => `<div style="--i:${i}" class="${lit.includes(id) ? 'lit' : ''}">${lit.includes(id) ? (mark === 'badge' ? `<i class="lf bg">${ico('gear')}</i>` : '<i class="lf"></i>') : ''}${ava(id)}${CHARS[id].name}</div>`).join('')}</div>`
     + `<div class="bdg">${done.map(([p, n], i) => `<div style="--i:${i};--a:${[-3, 2, -2][i % 3]}deg">${pic(p)}${n}</div>`).join('')}</div><p class="sm">${small}</p></div>`;
