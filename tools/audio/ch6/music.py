@@ -141,7 +141,7 @@ def storm():
     return m
 def sled():
     """佑佑驾雪橇：雪橇铃、口弦、提琴，一路往下冲的跳舞曲"""
-    q=60/148; H1='D G A A D G A D'.split(); H2='D D A A D D A D'.split(); H3='Bm G D A Bm G A A7'.split(); bars=H1+H2+H1+H3+H2; m=mk(len(bars),q,wet=.22,room=1.8)
+    q=60/148; H1='D G A A D G A D'.split(); H2='D D A A D D A D'.split(); H3=HAm; bars=H1+H2+H1+H3+H2; m=mk(len(bars),q,wet=.22,room=1.8)
     for i,c in enumerate(bars):
         t=i*4*q; n=ch(c); L=i//8
         for k in range(4): m.add(pizz(n[0] if k%2==0 else n[1],.4,.86),t+k*q,-.2); m.add(pizz(n[2+(k%2)]+12,.28,.42),t+(k+.5)*q,.25)
