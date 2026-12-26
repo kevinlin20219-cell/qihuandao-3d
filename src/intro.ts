@@ -115,7 +115,7 @@ export function setupIntro() {
   };
   placeCh2(); requestAnimationFrame(placeCh2);
   { // 11-22 版本号：卡片右下角小字，用户一眼看出公网是不是最新
-    const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v132 · 12-26';
+    const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v133 · 12-26';
     ver.style.cssText = 'position:absolute;right:16px;bottom:10px;font-size:12px;color:rgba(36,56,43,.45);pointer-events:none';
     if (getComputedStyle(card).position === 'static') card.style.position = 'relative'; card.appendChild(ver); }
   // 第三章灰盒试玩入口：平时不显示；网址末尾带 #chapter-3，或构建时设 VITE_CH3=1（只给第三章的私有试玩页）才出现
