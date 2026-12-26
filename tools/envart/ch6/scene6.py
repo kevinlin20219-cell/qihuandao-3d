@@ -10,9 +10,11 @@ def lamps_from(n,off=(0,0,0)):
 def tracks(m):
   PA,PB,n=(-13,34.5),(0,18),9; at=[(PA[0]+(PB[0]-PA[0])*i/(n-1),PA[1]+(PB[1]-PA[1])*i/(n-1)) for i in range(n)]; blue=hexc(0xb4d0e8); f=noise2(9)
   a,b=V(-15.4,0,25),V(3.6,0,34.3); d=nz(b-a); s=np.cross(V(0,1,0),d); L=np.linalg.norm(b-a); t=np.linspace(0,1,110)
+  PT=[q for i,q in enumerate(at+[(-8.3,28.5),(-4.,23.)]) if not(i<9 and min(math.hypot(q[0]+8.3,q[1]-28.5),math.hypot(q[0]+4,q[1]-23))<.9)]; cl=(a+(b-a)*t[:,None])[:,[0,2]]; sink=np.zeros(110)
+  for q in PT: sink=np.maximum(sink,ss(1.05,.80,np.hypot(cl[:,0]-q[0],cl[:,1]-q[1])))      # 大圆坑踩断了雪橇印：坑里的那一截沉下去
   for o in(-.28,.28):
     pr=[(-.17,-.012,1.),(-.115,.030,1.),(-.062,.042,1.),(-.045,.010,.55),(.045,.010,.55),(.062,.042,1.),(.115,.030,1.),(.17,-.012,1.)]
-    P=np.stack([a+(b-a)*t[:,None]+s*(o+u)+V(0,1,0)*(h+.008*(h>.02)*f(t*L*2+u*9,t*0+o)[:]+0*t)[:,None]+V(0,1,0)*np.array([gy(*q) for q in (a+(b-a)*t[:,None])[:,[0,2]]])[:,None] for u,h,c in pr],1); C=np.stack([np.broadcast_to(np.ones(3) if c==1 else blue,(110,3)) for *_,c in pr],1); grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,flip=False)
+    P=np.stack([a+(b-a)*t[:,None]+s*(o+u)+V(0,1,0)*(h+.008*(h>.02)*f(t*L*2+u*9,t*0+o)[:]+0*t)[:,None]+V(0,1,0)*(np.array([gy(*q) for q in (a+(b-a)*t[:,None])[:,[0,2]]])-.14*sink)[:,None] for u,h,c in pr],1); C=np.stack([np.broadcast_to(np.ones(3) if c==1 else blue,(110,3)) for *_,c in pr],1); grid(m,P,C,SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,flip=False)
   for i,(x,z) in enumerate(at+[(-8.3,28.5),(-4.,23.)]):
     if i<9 and min(math.hypot(x+8.3,z-28.5),math.hypot(x+4,z-23))<.9: continue
     th=np.arange(33)*2*np.pi/32; w=1+.035*f(np.sin(th)*2+i,np.cos(th)*2); pr=[(.02,.030),(.36,.032),(.54,.040),(.62,.075),(.71,.135),(.80,.125),(.92,.06),(1.04,-.015)]; y=gy(x,z)
@@ -52,6 +54,12 @@ def statics():
   for i,(x,z,q) in enumerate(((-18.8,-17.9,.9),(-17.6,-18.7,.5),(18.8,-17.6,.85),(17.5,-18.8,.5),(-18.9,-1.5,.6),(18.7,-1.3,.6),(-7.6,-18.6,.55),(8.4,-18.4,.6),(9.4,-18.9,.35))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i)
   for i,(x,z) in enumerate(((-19,-12.4),(19,-13),(-11.6,-18.8),(12.8,-1.2),(-12.4,-1.4),(7.4,-1.4))): put(m,bush(40+i),(x,gy(x,z),z),i)
   m=S['bridge']=Mesh(); bridge(m)
+  # 谷口两边一根根岩柱：把云桥夹出来，也遮住平平的谷壁
+  q=rg(91)
+  for side,z0 in((1,-25.6),(-1,-56.4)):
+    for x in list(np.arange(-21,-4.2,2.5))+list(np.arange(4.6,24,2.6)):
+      k=q.uniform(1.15,1.9)*(1.15 if abs(x)>8 else .85); x=x+q.normal()*.5; z=z0-side*q.uniform(.6,1.9); y=gy(x,z0+side*1.4); g=ROCKS[3+q.integers(2)]; R=rotm(q.normal()*.06,q.uniform(0,6),q.normal()*.06); c=hexc([0x76818b,0x6d7780,0x828d96][q.integers(3)])
+      for j,(dy,f) in enumerate(((-.55,1.),(-2.2,1.18),(-4.6,1.30))): T=(x+q.normal()*.25,y+dy*1.05,z-side*j*.35); K=(k*f,k*1.25*f,k*.95*f); add_org(m,g,c*(1+q.normal()*.05),ROCK,.65,R,T,K); (j==0) and snowcap(m,g,.20,.48,R,T,K,seed=int(x)+40)
   m=S['gate']=Mesh(); gatewall(m); locks(m); runestone(m,(10.5,Y2,-60.5),1.62,r)
   for x,z in((-3.6,-58.6),(3.6,-58.6),(-11.6,-66.5),(11.6,-67.5),(-11.4,-58.4)): post_stone(m,(x,gy(x,z)-.1,z),1.25,r)
   for i,(x,z,q) in enumerate(((-11.8,-73.4,.8),(-10.7,-74.0,.45),(11.9,-73.6,.75),(12.0,-58.6,.6),(-11.9,-70.,.42),(12.1,-64.2,.5))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i)
@@ -96,6 +104,10 @@ def movers():
   lathe3(m,(0,0,.035),[(.022,0),(.018,.012),(0,.016)],[hexc(GOLD)]*3,8,IRON)
   m=M['sheet']=Mesh(); r=rg(4); A_,B_=np.meshgrid(np.linspace(-1,1,7),np.linspace(-1,1,6),indexing='ij'); P=np.stack([A_*.235,.012+.018*np.abs(A_)**3*(B_>0)+.010*np.abs(B_)**4,B_*.195],-1); grid(m,P,hexc(0xf6ecd2),FINE,None,0,flip=True); [box(m,(-.02+.0*k,.017,-.12+k*.052),(.34-.10*(k==4),.004,.010),hexc(0x6a5646),FINE,bev=.001) for k in range(5)]; box(m,(0,.02,-.175),(.13,.03,.035),hexc(0xb7352a),PAINT,bev=.008)
   m=M['cup']=Mesh(); lathe(m,[(.30,-.14),(.33,-.10),(.33,.02),(.29,.05),(.26,.03),(.26,-.02)],hexc(0x59646c),IRON,20)       # 下锁按钮的铁圈
+  # 冻住的大冰疙瘩（上锁）、雪疙瘩（下锁门口、滚来滚去的雪球）
+  g=rock_mesh(140,(1.35,1.35,1.35),900,.0,20,.07); m=M['iceshell']=Mesh(); add_org(m,g,hexc(0xb9def2),ICE,.45); r=rg(5)
+  for i in range(16): a=r.uniform(0,6.28); d=nz(V(np.cos(a),np.sin(a)*.9,.55)); L=r.uniform(.25,.60); Q=frame(d); K=Mesh(); lathe(K,[(.13,-.1),(.12,L*.6),(.01,L)],hexc(0xcfebf8),ICE,6,wob=.12,rng=r); m.join(K,np.stack([Q[:,0],Q[:,2],-Q[:,1]],1),d*1.18)
+  f=noise3(77,4); g=blobs([((0,0,0),1.)],.09,2,.30,lambda P,N:.050*f(P*2.6)+.018*f(P*7)); m=M['snowlump']=Mesh(); add_org(m,g,(1,1,1),SNOW)
   return M
 # ---------- 树、石头、草 ----------
 def natures():
@@ -103,7 +115,7 @@ def natures():
   for i,(s,H) in enumerate(((11,5.6),(12,4.5),(13,6.6))): [N.__setitem__(f'spruce{i}_{l}',spruce(s,H,l)) for l in(0,1,2)]
   N['birch0']=rowan(31,5.2,True); N['birch1']=rowan(33,4.6,True)
   for i in range(5): N[f'rock{i}']=rock(i)
-  N['crag0']=crag(1); N['crag1']=crag(2); N['bush']=bush(5); N['tuft']=tuft(2); return N
+  N['crag0']=crag(1); N['crag1']=crag(2); N['crag0_1']=crag(1,True); N['crag1_1']=crag(2,True); N['bush']=bush(5); N['tuft']=tuft(2); return N
 def scatter():
   """树：木屋背后和两侧成林，往山上越来越稀；中间留出望见大门的口子"""
   d=_T['d']; rk=_T['rockm']; go=_T['go']; D=lambda M,x,z:float(M[int(np.clip((z-_Z0)/_ST,0,M.shape[0]-1)),int(np.clip((x-_X0)/_ST,0,M.shape[1]-1))]); r=np.random.default_rng(77); f=noise2(51,3); out={k:[] for k in('spruce0','spruce1','spruce2','birch0','birch1','rock0','rock1','rock2','rock3','rock4','crag0','crag1','bush','tuft')}; T=[]

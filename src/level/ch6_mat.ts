@@ -10,9 +10,9 @@ const c3 = (h: number, k = 1) => new THREE.Color(h).multiplyScalar(k);
 interface Tone { sun: THREE.Color; hi: THREE.Color; lo: THREE.Color; zen: THREE.Color; hor: THREE.Color; glow: THREE.Color; cloud: THREE.Color; cshade: THREE.Color; fog: [number, number, number]; lamp: number; lit: number; wisp: number; star: number; aur: number; spark: number; mist: number }
 export const TONES: Record<Sky, Tone> = {
   day: { sun: c3(0xffecd0, 0.90), hi: c3(0x86b2ee, 0.62), lo: c3(0xb4c6e0, 0.44), zen: c3(0x2f74bd, 0.95), hor: c3(0xb9d9ee, 1.0), glow: c3(0xfff2d8, 0.5), cloud: c3(0xf4f8fc, 1.0), cshade: c3(0xa4c0dd, 0.92), fog: [48, 330, 0.72], lamp: 0.55, lit: 1.0, wisp: 0.55, star: 0, aur: 0, spark: 1, mist: 1 },
-  gold: { sun: c3(0xffcf8e, 1.12), hi: c3(0x9cb2e2, 0.56), lo: c3(0xc6b9c6, 0.36), zen: c3(0x4a7db4, 0.85), hor: c3(0xf3d9b8, 0.98), glow: c3(0xffc070, 0.85), cloud: c3(0xffeed6, 0.98), cshade: c3(0xb3b2cf, 0.86), fog: [44, 320, 0.74], lamp: 0.9, lit: 1.15, wisp: 0.65, star: 0, aur: 0, spark: 1, mist: 1 },
+  gold: { sun: c3(0xffd2a0, 0.96), hi: c3(0x8db4ee, 0.62), lo: c3(0xbcc6de, 0.44), zen: c3(0x3d7ec4, 0.92), hor: c3(0xe6dedd, 0.98), glow: c3(0xffb868, 0.70), cloud: c3(0xfff2e2, 0.98), cshade: c3(0xa9bbdc, 0.90), fog: [60, 380, 0.56], lamp: 0.9, lit: 1.15, wisp: 0.65, star: 0, aur: 0, spark: 1, mist: 1 },
   storm: { sun: c3(0xdfe9f6, 0.30), hi: c3(0xb0c4dc, 0.62), lo: c3(0xa6b6c9, 0.44), zen: c3(0x7f93aa, 0.8), hor: c3(0xb4c3d3, 0.86), glow: c3(0xdfe8f2, 0.05), cloud: c3(0xc3cfdc, 0.86), cshade: c3(0x93a5ba, 0.8), fog: [6, 58, 0.97], lamp: 1.7, lit: 1.3, wisp: 0.2, star: 0, aur: 0, spark: 0.1, mist: 1 },
-  dusk: { sun: c3(0xffa27c, 1.02), hi: c3(0x8f94d6, 0.56), lo: c3(0xb99fc4, 0.36), zen: c3(0x4b5ea6, 0.72), hor: c3(0xf6bfb0, 0.92), glow: c3(0xff9a6a, 0.85), cloud: c3(0xf8c9c4, 0.88), cshade: c3(0x8f86bc, 0.78), fog: [40, 310, 0.74], lamp: 1.9, lit: 1.35, wisp: 0.7, star: 0.12, aur: 0, spark: 0.7, mist: 1 },
+  dusk: { sun: c3(0xffb08c, 0.98), hi: c3(0x8f9ff0, 0.70), lo: c3(0xb4a8dc, 0.50), zen: c3(0x4a68ba, 0.86), hor: c3(0xf8c8bd, 0.96), glow: c3(0xff9c70, 0.80), cloud: c3(0xfbd2cc, 0.92), cshade: c3(0x9a94cc, 0.84), fog: [50, 330, 0.62], lamp: 1.9, lit: 1.35, wisp: 0.7, star: 0.12, aur: 0, spark: 0.7, mist: 1 },
   night: { sun: c3(0x9dc0ff, 0.40), hi: c3(0x4a78c0, 0.34), lo: c3(0x3f5f94, 0.20), zen: c3(0x0b1c40, 0.85), hor: c3(0x2f5688, 0.80), glow: c3(0x9fc4ff, 0.10), cloud: c3(0x7f9fcb, 0.55), cshade: c3(0x33507f, 0.55), fog: [40, 310, 0.70], lamp: 3.0, lit: 1.5, wisp: 0.25, star: 1, aur: 1, spark: 0.8, mist: 1 },
 };
 const u = <T>(value: T) => ({ value });
@@ -48,12 +48,12 @@ float sun6(float baked){
 #endif
 }
 vec3 lit6(vec3 al,vec3 N,vec3 V,float ro,float gi,float la,float sv,float sn,float ic){
-  float nl=dot(N,uSun),w=mix(.06,.20,sn),d=max(0.,(nl+w)/(1.+w)),nv=max(dot(N,V),.03);
+  float nl=dot(N,uSun),w=mix(.06,.20,sn),d=max(0.,(nl+w)/(1.+w)),nv=clamp(dot(N,V),.03,1.);
   vec3 am=mix(uLo,uHi,N.y*.5+.5)*gi+uSunC*vec3(.98,1.,1.04)*.27*(.12+.88*gi)*(.66-.34*N.y);
   vec3 c=al*(uSunC*d*sv+am+uLampC*la);
   c+=al*uSunC*vec3(.05,.10,.20)*sn*sv*smoothstep(-.75,.1,nl)*(1.-d);                               // 雪里透过来的一点蓝
   c+=ic*al*(uSunC*vec3(.35,.62,.80)*(.25+.75*sv)*pow(max(dot(-V,normalize(uSun+N*.35)),0.),2.)*.55+uHi*.30);          // 冰透光
-  vec3 H=normalize(uSun+V); float nh=max(dot(N,H),0.),a=max(ro*ro,.03),q=nh*nh*(a*a-1.)+1.,D=a*a/(3.1416*q*q),F=.04+.96*pow(1.-max(dot(H,V),0.),5.); c+=uSunC*sv*min(D*F*.7,5.)*max(nl,0.);
+  vec3 H=normalize(uSun+V); float nh=clamp(dot(N,H),0.,1.),a=max(ro*ro,.03),q=nh*nh*(a*a-1.)+1.,D=a*a/(3.1416*q*q),F=.04+.96*pow(1.-clamp(dot(H,V),0.,1.),5.); c+=uSunC*sv*min(D*F*.7,5.)*max(nl,0.);
   float R=reflect(-V,N).y,fr=(.04+.96*pow(1.-nv,4.5))*(1.-ro*.86); c+=mix(uLo*.8,mix(uHor,uZen,clamp(R*1.4,0.,1.)),clamp(R*1.6+.5,0.,1.))*fr*gi*(.7+ic);
   return c+uHi*al*pow(1.-nv,3.)*.22*gi;
 }
@@ -118,17 +118,23 @@ void main(){
 #ifndef FAR
   vec2 q=(p.xz-vec2(-48.,-112.))/vec2(76.,168.); vec2 e=min(q,1.-q); float im=smoothstep(0.,.03,min(e.x,e.y));
   if(im>0.){ vec3 g=texture(tG,q).rgb,l=texture(tL,q).rgb; tr=g.b*im; gi=mix(gi,l.r,im); sv=mix(sv,l.b,im); la=l.g*l.g*.5*im; N=normalize(N+vec3(g.x*2.-1.,0.,g.y*2.-1.)*1.25*im); }
-  vec4 a0=texture(tA,vec3(p.xz*(${S}),0.)),b0=texture(tB,vec3(p.xz*(${S}),0.)),b1=texture(tB,vec3(mat2(.8,.6,-.6,.8)*p.xz/5.7,0.)); vec2 n=(b0.xy*2.-1.)*(1.-smoothstep(10.,45.,vDep)*.8)+(b1.xy*2.-1.)*.9; vec3 al=mix(vec3(1.),a0.rgb*2.,.8)*vec3(.865,.90,.955); float big=texture(tN,p.xz*.011).r-.5; al*=1.+big*.10;
-  N=normalize(N+vec3(n.x,0.,n.y)*mix(.40,.62,tr)); al*=mix(vec3(1.),vec3(.90,.925,.955),tr); float ro=.62;
+  vec4 a0=texture(tA,vec3(p.xz*(${S}),0.)),b0=texture(tB,vec3(p.xz*(${S}),0.)),b1=texture(tB,vec3(mat2(.8,.6,-.6,.8)*p.xz/5.7,0.)); vec2 n=(b0.xy*2.-1.)*(1.-smoothstep(10.,45.,vDep)*.8)+(b1.xy*2.-1.)*.9; vec3 al=mix(vec3(1.),a0.rgb*2.,1.)*vec3(.845,.885,.95); float big=texture(tN,p.xz*.011).r-.5; al*=1.+big*.10;
+  float nr=1.-smoothstep(6.,26.,vDep); N=normalize(N+vec3(n.x,0.,n.y)*mix(.55,.85,tr)*(1.+nr*.55)); al*=mix(vec3(1.),vec3(.86,.895,.94),tr); al*=.90+.16*texture(tN,p.xz*.055+.3).g; al*=mix(1.,.80+.40*b0.w,.5*nr); float ro=.62;
 #else
   float nz=texture(tN,p.xz*.006).r-.5,nb=texture(tN,p.xz*.027).g-.5; vec3 al=vec3(.84,.885,.95); float ro=.7; rk=smoothstep(.36,.62,rk+nz*.75+nb*.55);
 #endif
   float sn=1.;
   if(rk>.02){ vec4 A,B; vec3 nn; float sc=1./3.4;
 #ifdef FAR
-    sc=1./42.;
+    sc=1./34.;
 #endif
-    tri6(1.,p,Ng,sc,A,B,nn); vec3 r=vec3(.225,.245,.275)*A.rgb*2.; vec3 Nr=normalize(Ng+nn*1.1); float up=Nr.y*.6+Ng.y*.4+(B.w-.5)*.30; float m=rk*(1.-smoothstep(.60,.80,up)); al=mix(al,r,m); ro=mix(ro,A.a,m); N=normalize(mix(N,Nr,max(m,rk*.5))); sn=1.-m; gi*=mix(1.,smoothstep(0.,.6,B.z)*.45+.55,m); }
+    
+#ifdef FAR
+    tri6(4.,p+texture(tN,p.xz*.004).xyz*22.,Ng,sc,A,B,nn); A.rgb=mix(A.rgb,vec3(.5),.35)*(.82+.45*texture(tN,p.xz*.017+p.y*.013).b); nn*=1.5;
+#else
+    tri6(1.,p,Ng,sc,A,B,nn);
+#endif
+     vec3 r=vec3(.225,.245,.275)*A.rgb*2.; vec3 Nr=normalize(Ng+nn*1.1); float up=Nr.y*.6+Ng.y*.4+(B.w-.5)*.30; float m=rk*(1.-smoothstep(.60,.80,up)); al=mix(al,r,m); ro=mix(ro,A.a,m); N=normalize(mix(N,Nr,max(m,rk*.5))); sn=1.-m; gi*=mix(1.,smoothstep(0.,.6,B.z)*.45+.55,m); }
 #ifndef FAR
   sv=sun6(sv);
 #endif
@@ -149,7 +155,7 @@ varying vec3 vD;
 void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec3 c=mix(horizon6(d),uZen,pow(clamp(y*1.18,0.,1.),.58)); float s=max(dot(d,uSun),0.); c+=uGlow*(pow(s,7.)*.30+pow(s,60.)*.55)+uSunC*smoothstep(.99935,.99972,s)*3.*step(.2,uGlow.r);
   vec2 p=d.xz/(d.y+.16); float n=texture(tN,p*.055+uT*.0009).r*.62+texture(tN,p*.13-uT*.0013).g*.38; float w=smoothstep(.50,.78,n+.06*sin(p.x*.9))*smoothstep(.03,.22,d.y)*uWisp; c=mix(c,mix(uCShade,uCloud*1.04+uGlow*pow(s,3.)*.35,smoothstep(.5,.8,n)),w*.85);
   if(uStar>.02){ vec3 a=abs(d); vec2 q=(a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.zy/a.x:d.xy/a.z)*64.; vec2 i=floor(q),f=fract(q)-.5; float r=h21(i); float t=step(.955,r)*smoothstep(.10,.0,length(f+vec2(h21(i+3.)-.5,h21(i+9.)-.5)*.7))*(.55+.45*sin(uT*2.+r*400.)); c+=t*uStar*vec3(.85,.93,1.)*1.1*smoothstep(.02,.3,d.y); }
-  if(uAur>.01&&d.y>.02){ vec3 g=vec3(0.); for(int i=0;i<14;i++){ float h=float(i)/14.,k=(1.+h*1.15)/(d.y+.10); vec2 q=d.xz*k*.115+vec2(uT*.0022,uT*.0012); float e=texture(tN,q*.55).r-.5+(texture(tN,q*1.7+.3).g-.5)*.42; float b=exp(-abs(e)*24.)*(.45+.9*texture(tN,vec2(q.x*4.1+uT*.006,q.y*4.1)).b); g+=b*mix(vec3(.10,.95,.52),vec3(.38,.36,1.),smoothstep(.12,.85,h))*(1.-h*.72); } c+=g*.115*uAur*smoothstep(.02,.18,d.y)*smoothstep(1.02,.55,d.y)*(.35+.65*smoothstep(.35,-.7,d.z)); }
+  if(uAur>.01&&d.y>.02){ vec3 g=vec3(0.); float jt=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); for(int i=0;i<14;i++){ float h=(float(i)+jt)/14.,k=(1.+h*1.15)/(d.y+.10); vec2 q=d.xz*k*.115+vec2(uT*.0022,uT*.0012); float e=texture(tN,q*.55).r-.5+(texture(tN,q*1.7+.3).g-.5)*.42; float b=exp(-abs(e)*20.)*(.45+.9*texture(tN,vec2(q.x*4.1+uT*.006,q.y*4.1)).b); g+=b*mix(vec3(.10,.95,.52),vec3(.38,.36,1.),smoothstep(.12,.85,h))*(1.-h*.72); } c+=g*.115*uAur*smoothstep(.02,.18,d.y)*smoothstep(1.02,.55,d.y)*(.35+.65*smoothstep(.35,-.7,d.z)); }
   gl_FragColor=vec4(c,1.);` + END, { side: THREE.BackSide, depthWrite: false, fog: false });
   const o = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), m); o.name = 'ch6_sky'; o.frustumCulled = false; o.renderOrder = -100; return o;
 }
@@ -163,14 +169,20 @@ void main(){ vec2 p=vW.xz-uO.xz; float h=H6(p),e=2.6; vec3 n=normalize(vec3(h-H6
   vec3 d=normalize(vW-cameraPosition); float f=smoothstep(60.,430.,vD)*max(uFogP.z,.86); f=max(f,smoothstep(uFogP.x,uFogP.y,vD)*uFogP.z); c=mix(c,horizon6(d),f); gl_FragColor=vec4(c,1.);` + END, { fog: false });
   const o = new THREE.Mesh(g, m); o.name = 'ch6_clouds'; o.frustumCulled = false; o.renderOrder = -50; return o;
 }
+/** 木屋烟囱里冒出来的烟：十几团软圆片，越飘越大越淡 */
+export function smokeMesh(U: Uni, at: THREE.Vector3) {
+  const n = 14, g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.getAttribute('position')); g.setAttribute('uv', q.getAttribute('uv')); g.instanceCount = n; g.setAttribute('aP', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => i / n), 1));
+  const m = plain(U, `attribute float aP; uniform float uT; varying vec2 vQ; varying float vA,vD; varying vec3 vW; void main(){ float k=fract(uT*.055+aP); vQ=uv*2.-1.; vA=smoothstep(0.,.10,k)*pow(1.-k,1.6); vec3 c=(modelMatrix*vec4(k*k*2.6+sin(k*7.+aP*20.)*.22*k,k*5.4,-k*k*1.7+cos(k*6.+aP*9.)*.2*k,1.)).xyz; vec4 v=viewMatrix*vec4(c,1.); v.xy+=position.xy*(.45+k*2.7); vW=c; vD=-v.z; gl_Position=projectionMatrix*v; }`, `varying vec2 vQ; varying float vA,vD; varying vec3 vW; void main(){ float r=length(vQ); float n=texture(tN,vQ*.13+vW.xy*.05+uT*.01).r; float a=smoothstep(1.,.15,r+(n-.5)*.9)*vA*.42; vec3 c=mix(uCShade,uCloud,.55+.35*vQ.x*-1.)*.98; gl_FragColor=vec4(fog6(c,vW,vD),a);` + END, { transparent: true, depthWrite: false, fog: false });
+  const o = new THREE.Mesh(g, m); o.position.copy(at); o.name = 'ch6_smoke'; o.frustumCulled = false; o.renderOrder = 6; return o;
+}
 /** 会发光的雪山水。flow = 1 顺着本地 z 流（水渠），0 = 一池水，2 = 往下落 */
 export function waterMat(U: Uni, flow: 0 | 1 | 2) {
   return plain(U, `varying vec3 vP,vW,vN; varying float vD; void main(){ vP=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vec4 q=viewMatrix*w; vD=-q.z; gl_Position=projectionMatrix*q; }`, /* glsl */`
 varying vec3 vP,vW,vN; varying float vD; uniform float uFlow;
 void main(){ vec3 p=vW-uO,V=normalize(cameraPosition-vW); vec2 a,b; if(uFlow>.5){ a=vec2(vP.x*1.4+vP.y,vP.z*.32-uT*.62); b=vec2(vP.x*2.3-vP.y,vP.z*.71-uT*1.05); } else { a=p.xz*.11+uT*.016; b=p.zx*.23-uT*.021; }
-  vec3 x=texture(tN,a).rgb,y=texture(tN,b).rgb; vec2 n=(x.xy-.5)+(y.yz-.5); vec3 N=normalize(vN+vec3(n.x,0.,n.y)*(uFlow>.5?.75:.42)); float nv=max(dot(N,V),.04),fr=.03+.97*pow(1.-nv,5.); vec3 R=reflect(-V,N); float night=uStar;
+  vec3 x=texture(tN,a).rgb,y=texture(tN,b).rgb; vec2 n=(x.xy-.5)+(y.yz-.5); vec3 N=normalize(vN+vec3(n.x,0.,n.y)*(uFlow>.5?.75:.42)); float nv=clamp(dot(N,V),.04,1.),fr=.03+.97*pow(1.-nv,5.); vec3 R=reflect(-V,N); float night=uStar;
   float k=uFlow>.5?1.:smoothstep(1.02,.35,length(vP.xy)/12.5); vec3 deep=mix(vec3(.10,.46,.60),vec3(.015,.16,.34),k)*(uHi*1.5+uSunC*.55); vec3 sky=mix(uHor,uZen,clamp(R.y*1.3,0.,1.)); vec3 c=mix(deep,sky,fr*.85); c+=uSunC*pow(max(dot(R,uSun),0.),180.)*3.;
-  float cr=smoothstep(.60,.80,x.x*.6+y.y*.55); c+=mix(vec3(.10,.42,.55),vec3(.70,.88,1.),cr)*(uFlow>.5?.30:.09)*(uHi+uSunC*.4)*2.; c+=vec3(.04,.42,.62)*night*(uFlow>.5?.70:.34)*(.55+.9*cr); if(uFlow>.5) c+=vec3(.5,.7,.85)*smoothstep(.55,.9,cr)*.35*(uHi+uSunC*.5);
+  float cr=uFlow>.5?smoothstep(.60,.80,x.x*.6+y.y*.55):pow(clamp(1.-abs(texture(tN,p.xz*.075+x.xy*.10+uT*.012).r-texture(tN,p.zx*.068-y.xy*.10-uT*.010).g)*1.35,0.,1.),9.)*.9; c+=mix(vec3(.10,.42,.55),vec3(.70,.88,1.),cr)*(uFlow>.5?.30:.09)*(uHi+uSunC*.4)*2.; c+=vec3(.04,.42,.62)*night*(uFlow>.5?.70:.34)*(.55+.9*cr); if(uFlow>.5) c+=vec3(.5,.7,.85)*smoothstep(.55,.9,cr)*.35*(uHi+uSunC*.5);
   gl_FragColor=vec4(fog6(c,vW,vD),1.);` + END, { fog: false }, { uFlow: { value: flow } });
 }
 /** 可以四方连续的软噪声（R、G、B 三张不一样的），云、极光、水、远山都用它 */

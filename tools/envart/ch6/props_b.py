@@ -263,7 +263,7 @@ def onto(K,B):
   return o.add(q,n,u,f,c,l,0.)
 def giant():
   """三块：身子、头、手臂（各自的原点和灰盒里的组一样）"""
-  st,dk,mo=hexc(0x8d9896),hexc(0x737f80),hexc(0x74914c); f=noise3(91,3)
+  st,dk,mo=hexc(0x8d9896),hexc(0x737f80),hexc(0x6f8558); f=noise3(91,3)
   def put(m,g,R,t,c,sn=.5,moss=.0,cap=None):
     def col(P,N): 
       a=ss(.15,.65,N[:,1]+.45*f(P*1.9)-.25)*moss; b=c*(1+.10*f(P*2.6))[:,None]*(.82+.18*ss(-.7,.4,N[:,1]))[:,None]; return b*(1-a[:,None])+mo*(1+.18*f(P*5))[:,None]*a[:,None]
@@ -275,7 +275,7 @@ def giant():
     put(B,_bould(104,(.52,.50,.92),640),rotm(-.18,s*-.05,0),(s*.74,.50,.92),dk*1.05,moss=.5,cap=None); put(B,_bould(105,(.45,.40,.52),520),rotm(0,s*.3,0),(s*.76,.34,1.72),st*.98,moss=.2); [put(B,_bould(106+i,(.13,.13,.17),120),rotm(0,i,0),(s*.76+(i-1)*.24,.17,2.16),dk) for i in range(3)]
     put(B,_bould(107,(.56,.50,.56),640),rotm(0,s*.5,s*.2),(s*1.05,2.56,0),st*1.02,moss=.5,cap=.17)
   sp=spruce(7,1.05,1); B.join(sp,rotm(.10,0,-.22),(1.12,2.86,-.12)); [B.join(tuft(i),rotm(0,0,0),(x,yy,zz),.9) for i,(x,yy,zz) in enumerate(((-.86,2.95,.22),(.30,2.88,.42),(-.4,2.95,-.1)))]
-  H=Mesh(); put(H,_bould(111,(.66,.60,.60),900),None,(0,.32,0),st*1.05,moss=.25,cap=None); g=_bould(112,(.70,.30,.62),520); put(H,g,rotm(0,.4,0),(0,.70,-.04),st*.98,moss=.5,cap=.20)
+  H=Mesh(); put(H,_bould(111,(.66,.60,.60),900),None,(0,.32,0),st*1.05,moss=.25,cap=None); g=_bould(112,(.70,.30,.62),520); put(H,g,rotm(0,.4,0),(0,.70,-.04),st*.98,moss=.5,cap=.30)
   put(H,_bould(113,(.17,.24,.20),260),rotm(.15,0,0),(0,.24,.62),dk*1.15); put(H,_bould(114,(.40,.20,.24),320),rotm(.1,0,0),(0,-.06,.44),st*1.02)       # 鼻子、下巴
   for s in(-1,1):
     put(H,_bould(115,(.25,.095,.16),220),rotm(.25,0,-s*.26),(s*.27,.615,.52),dk*.95,moss=.9); put(H,_bould(116,(.20,.16,.14),200),None,(s*.36,.14,.44),st*1.08)

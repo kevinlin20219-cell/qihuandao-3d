@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { veil } from '../ui2/chapter_ui';
 import type { Ch6Play } from './chapter6_play';
 import type { GateId } from './chapter6_shell';
-import { CELL, roomsAt, Y1, Y2 } from './ch6_layout';
-import { cloudMesh, CLOUD_Y, groundMat, noiseTex, propMat, skyMesh, SUN6, toneTo, uniforms6, waterMat, type Uni } from './ch6_mat';
+import { CABIN, CELL, roomsAt, Y1, Y2 } from './ch6_layout';
+import { cloudMesh, CLOUD_Y, smokeMesh, groundMat, noiseTex, propMat, skyMesh, SUN6, toneTo, uniforms6, waterMat, type Uni } from './ch6_mat';
 
 type Rng = [number, number, string]; interface MeshToc { cut?: number[] | null; c: number[]; q: number; n: number; p: Rng; nr: Rng; uv: Rng; col: Rng; bk: Rng; i: Rng }
 interface Toc { meshes: Record<string, MeshToc>; inst: Record<string, [number, number, string, number]>; legs: number[][] }
@@ -61,14 +61,14 @@ export class Ch6Art {
   // ======================= 搭起来 =======================
   private build() {
     const U = this.U, G = this.group; this.mat = this.own(propMat(U)); const gm = this.own(groundMat(U)), fm = this.own(groundMat(U, true));
-    for (const n of ['camp', 'snow', 'court', 'towers', 'bridge', 'gate', 'pool', 'way']) { const o = this.mesh(n), cut = this.toc.meshes[n].cut; o.matrixAutoUpdate = false; G.add(o); if (cut) { const g = o.geometry, all = g.index!.count, b = g.boundingBox!.clone().applyMatrix4(o.matrix); /* 影子只画大件；离远了不画小零件 */ o.onBeforeShadow = () => g.setDrawRange(0, cut[0]); o.onAfterShadow = () => g.setDrawRange(0, Infinity); this.parts.push({ b, g, far: cut[1], all }); o.onBeforeRender = () => { const p = this.parts.find((q) => q.g === g)!; g.setDrawRange(0, p.b.distanceToPoint(this.eye) > 34 ? p.far : p.all); }; } }
+    for (const n of ['camp', 'snow', 'court', 'towers', 'bridge', 'gate', 'pool', 'way']) { const o = this.mesh(n), cut = this.toc.meshes[n].cut; o.matrixAutoUpdate = false; G.add(o); if (cut) { const g = o.geometry, all = g.index!.count, b = g.boundingBox!.clone().applyMatrix4(o.matrix); /* 影子只画大件；离远了不画小零件 */ o.onBeforeShadow = () => g.setDrawRange(0, cut[0]); o.onAfterShadow = () => g.setDrawRange(0, Infinity); this.parts.push({ b, g, far: cut[1], all }); o.onBeforeRender = () => { const p = this.parts.find((q) => q.g === g)!; g.setDrawRange(0, p.b.distanceToPoint(this.eye) > 24 ? p.far : p.all); }; } }
     const gr = this.mesh('ground', gm, false); gr.matrixAutoUpdate = false; G.add(gr); const mt = this.mesh('mountains', fm, false); mt.receiveShadow = false; mt.matrixAutoUpdate = false; G.add(mt);
-    const sky = skyMesh(U), cl = cloudMesh(U); cl.position.y = CLOUD_Y; for (const o of [sky, cl]) { this.own(o.geometry); this.own(o.material as THREE.Material); G.add(o); }
+    const sky = skyMesh(U), cl = cloudMesh(U), sm0 = smokeMesh(U, new THREE.Vector3(CABIN[0] - 1, 5.2, CABIN[1] - 0.7)); cl.position.y = CLOUD_Y; for (const o of [sky, cl, sm0]) { this.own(o.geometry); this.own(o.material as THREE.Material); G.add(o); }
     // 树、石头、草：按远近换细的、粗的，太远的不画
     const low = new URLSearchParams(location.search).get('quality') === 'low', K = low ? 0.6 : 1, sm = this.own(propMat(U, '#define SCAT')), sw = this.own(propMat(U, '#define SCAT\n#define SWAY'));
-    const add = (inst: string, lv: [string, number][], m: THREE.Material, cast: boolean, r: number) => { const t = this.toc.inst[inst]; if (!t) return; const d = this.arr(t) as Float32Array, n = t[3], L = lv.map(([name, far]) => { const g = this.geo(name), ai = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); ai.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aI', ai); const o = new THREE.InstancedMesh(g, m, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.name = 'c6i_' + name; o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = true; o.count = 0; G.add(o); this.own(o); return { m: o, far, ai }; }); this.kinds.push({ lv: L, d, n, r, q: lv.map(([name]) => { const q = this.toc.meshes[name]; return { c: new THREE.Vector3(...(q.c as [number, number, number])), q: q.q }; }) }); };
+    const add = (inst: string, lv: [string, number][], m: THREE.Material, cast: boolean, r: number) => { const t = this.toc.inst[inst]; if (!t) return; const d = this.arr(t) as Float32Array, n = t[3], L = lv.map(([name, far]) => { const g = this.geo(name), ai = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); ai.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aI', ai); const o = new THREE.InstancedMesh(g, m, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.name = 'c6i_' + name; o.frustumCulled = false; o.castShadow = cast && far < 50;  o.receiveShadow = true; o.count = 0; G.add(o); this.own(o); return { m: o, far, ai }; }); this.kinds.push({ lv: L, d, n, r, q: lv.map(([name]) => { const q = this.toc.meshes[name]; return { c: new THREE.Vector3(...(q.c as [number, number, number])), q: q.q }; }) }); };
     for (let i = 0; i < 3; i++) add('spruce' + i, [[`spruce${i}_0`, 13 * K], [`spruce${i}_1`, 44 * K], [`spruce${i}_2`, 260]], sw, true, 5);
-    for (let i = 0; i < 2; i++) add('birch' + i, [['birch' + i, 90 * K]], sw, true, 4); for (let i = 0; i < 5; i++) add('rock' + i, [['rock' + i, 80 * K]], sm, true, 1.2); for (let i = 0; i < 2; i++) add('crag' + i, [['crag' + i, 200]], sm, true, 3); add('bush', [['bush', 46 * K]], sw, false, 0.7); add('tuft', [['tuft', 30 * K]], sw, false, 0.4);
+    for (let i = 0; i < 2; i++) add('birch' + i, [['birch' + i, 49]], sw, true, 4); for (let i = 0; i < 5; i++) add('rock' + i, [['rock' + i, 46 * K]], sm, true, 1.2); for (let i = 0; i < 2; i++) add('crag' + i, [['crag' + i, 40 * K], [`crag${i}_1`, 200]], sm, true, 3); add('bush', [['bush', 34 * K]], sw, false, 0.7); add('tuft', [['tuft', 24 * K]], sw, false, 0.4);
   }
   private M = new THREE.Matrix4(); private T = new THREE.Matrix4(); private Qt = new THREE.Quaternion(); private v = new THREE.Vector3(); private s = new THREE.Vector3(); private up = new THREE.Vector3(0, 1, 0);
   /** 镜头走远了、转头了，重新挑一遍要画哪些树；身边 24 米内的一直留着（影子会落进画面） */
@@ -92,6 +92,8 @@ export class Ch6Art {
     this.swap(p.giant.body, 'giantB', [p.giant.head, ...p.giant.arms]); this.swap(p.giant.head, 'giantH'); p.giant.arms.forEach((g: THREE.Object3D, i: number) => { const a = this.swap(g, 'giantA'); if (i === 0) { a.scale.x *= -1; a.position.x *= -1; } }); this.swap(p.sled.body, 'sled');
     for (const [o, c] of [[p.court.lever, 0xd23a2a], [p.court.lever2, 0xf0b52a]] as [THREE.Mesh, number][]) { this.swap(o, 'lever'); const k = new THREE.Mesh(this.own(new THREE.SphereGeometry(0.085, 14, 10)), this.own(new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, emissive: c, emissiveIntensity: 0.18 }))); k.position.y = 0.37; k.castShadow = true; o.add(k); }
     { const b = p.locks.btn as THREE.Mesh, c = this.mesh('cup'); c.position.y -= 0.02; b.add(c); }
+    this.swap(p.locks.shell, 'iceshell'); const lump = (o: THREE.Mesh, r: number) => { const a = this.swap(o, 'snowlump'); a.scale.multiplyScalar(r); a.position.multiplyScalar(r); }; p.locks.snow.forEach((o: THREE.Mesh) => lump(o, (o.geometry as THREE.SphereGeometry).parameters.radius * 1.02));
+    this.frost(p.windows.frost, p.locks.frost); this.bars(p.mend.bars);
     // 广场的冰砖、小风车、小旗：矩阵和颜色是玩法在写，几何体用还原过坐标的
     const re = (o: THREE.InstancedMesh, name: string, k = 1) => { const g = this.geo(name, true); if (k !== 1) g.scale(k, k, k); o.geometry = g; o.material = this.mat; o.castShadow = name !== 'tile'; o.receiveShadow = true; }; void CELL; re(p.court.tiles, 'tile'); re(p.court.poles, 'pinpole'); re(p.court.blades, 'pinwheel'); re(p.court.flags, 'flag');
     // 云桥石墙上的旗子
@@ -99,6 +101,18 @@ export class Ch6Art {
     // 水
     const run = this.own(waterMat(U, 1)), pool = this.own(waterMat(U, 0)); for (const r of p.water.runs) r.o.material = run; p.water.falls.material = run; for (const q of p.towers.pipes) q.on.material = run; p.water.pool.material = pool; p.water.pool.castShadow = false; for (const o of [...p.water.runs.map((r: any) => r.o), ...p.towers.pipes.map((q: any) => q.on), p.water.falls]) o.castShadow = false;
     for (const [x, y, z] of this.toc.legs) if (roomsAt(x, z, 0).length) P.col(x, y > 3 && z < -20 ? Y2 + 1.1 : Y1 + 1.1, z, 0.2, 2.2, 0.2);
+  }
+  private paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d')!); const t = this.own(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+  /** 结在窗上的霜：四角往里长的冰花 */
+  private frost(win: THREE.Mesh[], lock: THREE.Mesh) {
+    const t = this.paint(512, 512, (c) => { const g = c.createRadialGradient(256, 256, 40, 256, 256, 360); g.addColorStop(0, '#cfe3f1'); g.addColorStop(0.55, '#dcebf6'); g.addColorStop(1, '#f7fbff'); c.fillStyle = g; c.fillRect(0, 0, 512, 512); let s = 9; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); c.lineCap = 'round';
+      const fern = (x: number, y: number, a: number, L: number, w: number, d: number) => { const n = 7; for (let i = 0; i < n; i++) { const nx = x + Math.cos(a) * (L / n), ny = y + Math.sin(a) * (L / n); c.strokeStyle = `rgba(255,255,255,${0.55 + 0.4 * r()})`; c.lineWidth = w * (1 - (i / n) * 0.7); c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); if (d > 0) for (const k of [-1, 1]) fern(nx, ny, a + k * (0.85 + r() * 0.2), L * 0.42 * (1 - (i / n) * 0.75), w * 0.55, d - 1); x = nx; y = ny; a += (r() - 0.5) * 0.24; } };
+      for (let i = 0; i < 18; i++) { const q = r() * 4, e = Math.floor(q), f = (q - e) * 512, [x, y, a] = [[f, 0, Math.PI / 2], [512, f, Math.PI], [f, 512, -Math.PI / 2], [0, f, 0]][e]; fern(x, y, a + (r() - 0.5) * 0.9, 120 + r() * 170, 5, 2); } for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(255,255,255,${r() * 0.6})`; c.beginPath(); c.arc(r() * 512, r() * 512, 0.6 + r() * 1.8, 0, 7); c.fill(); } });
+    const m = this.own(new THREE.MeshStandardMaterial({ map: t, roughness: 0.45, emissive: 0xaac4da, emissiveIntensity: 0.12, emissiveMap: t })); for (const o of [...win, lock]) o.material = m;
+  }
+  /** 三根试验用的冰条：纯冰、掺了雪、掺了木屑 */
+  private bars(L: THREE.Mesh[]) {
+    L.forEach((o, i) => { let s = 5 + i; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647), t = this.paint(512, 64, (c) => { c.fillStyle = ['#bfe2f3', '#dfe3cf', '#d6bd92'][i]; c.fillRect(0, 0, 512, 64); for (let k = 0; k < (i ? 900 : 60); k++) { c.save(); c.translate(r() * 512, r() * 64); c.rotate(r() * 6.3); c.fillStyle = i === 0 ? `rgba(255,255,255,${r() * 0.5})` : i === 1 ? `rgba(${r() < 0.5 ? '255,255,250' : '176,172,130'},.5)` : `rgba(${r() < 0.5 ? '240,214,160' : '140,98,56'},.7)`; c.fillRect(0, 0, i ? 3 + r() * 9 : 18 + r() * 40, i ? 1.6 + r() * 2 : 1); c.restore(); } }); (o.material as THREE.Material) = this.own(new THREE.MeshStandardMaterial({ map: t, roughness: i ? 0.5 : 0.18 })); });
   }
   /** 红旗：会飘的布，中间一朵雪花 */
   private cloth(o: THREE.Mesh, frozen: boolean) {

@@ -63,7 +63,7 @@ def solo(names,parts,ground=True,i=[0]):
   for k in names: q=probes(*PQ[k],'q_'+k); sky[k]=pbake(q); q.hide_render=True
 I3=np.eye(3); solo(['giantB','giantH','giantA','gA2'],[(M['giantB'],I3,(0,0,0),1.),(M['giantH'],I3,(0,3.2,.12),1.),(M['giantA'],rotm(-.35,0,.1),(1.15,2.5,.1),1.),(M['giantA'],rotm(-.35,0,-.1),(-1.15,2.5,.1),(-1,1,1))])
 for k in('sled','deer'): solo([k],[(M[k],I3,(0,0,0),1.)])
-for k in('pole','book','lever','flag','sheet','cup','pinpole','pinwheel','tile'): solo([k],[(M[k],I3,(0,0,0),1.)],False)
+for k in('pole','book','lever','flag','sheet','cup','pinpole','pinwheel','tile','iceshell','snowlump'): solo([k],[(M[k],I3,(0,0,0),1.)],False)
 for k,m in N.items(): solo([k],[(m,I3,(0,0,0),1.)])
 say('单件',{k:round(float(sky[k].mean()),2) for k in('giantB','giantH','giantA','sled','deer','spruce0_0','spruce0_1','spruce0_2','rock0','crag0')})
 # 灯

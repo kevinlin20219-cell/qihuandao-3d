@@ -40,7 +40,7 @@ def table(m,c,w,d,h,rng,col=RAW,snow=0.):
   box(m,(x,y+h-.10,z-d/2+.10),(w-.24,.09,.04),hexc(DARK)*1.2,WOOD,bev=.01); box(m,(x,y+h-.10,z+d/2-.10),(w-.24,.09,.04),hexc(DARK)*1.2,WOOD,bev=.01)
 def window(m,c,R,w,h,rng,glow=1.,sill=True):
   """白窗框、十字窗格、暖黄的玻璃、窗台积雪；R 的 z 轴朝外"""
-  c=V(*c); T=lambda x,y,z:c+R@V(x,y,z); LAMPS.append((*T(0,-.05,.42),1.5*w*h*glow)); P=np.array([[T(-w/2,-h/2,.012),T(w/2,-h/2,.012)],[T(-w/2,h/2,.012),T(w/2,h/2,.012)]]); g=np.array([[1.,.50,.17],[1.,.50,.17],[1.,.72,.36],[1.,.72,.36]])*glow; grid(m,P,g.reshape(2,2,3),EMIT,np.zeros((4,2)),0,N=np.broadcast_to(R[:,2],(4,3)),flip=False)
+  c=V(*c); T=lambda x,y,z:c+R@V(x,y,z); LAMPS.append((*T(0,-.05,.42),1.5*w*h*glow)); P=np.array([[T(-w/2,-h/2,.012),T(w/2,-h/2,.012)],[T(-w/2,h/2,.012),T(w/2,h/2,.012)]]); g=np.array([[1.,.50,.17],[1.,.50,.17],[1.,.72,.36],[1.,.72,.36]])*glow; grid(m,P,g.reshape(2,2,3),EMIT,np.zeros((4,2)),0,N=np.broadcast_to(R[:,2],(4,3)),flip=True)
   for x,y,a,b in((0,h/2+.045,w+.26,.10),(0,-h/2-.04,w+.20,.08),(-w/2-.04,0,.09,h+.02),(w/2+.04,0,.09,h+.02)): box(m,T(x,y,.035),(a,b,.075),wh*(1+rng.normal()*.03),PAINT,R,bev=.012,snow=.7)
   box(m,T(0,0,.03),(.04,h,.035),wh,PAINT,R,bev=.008); box(m,T(0,h*.08,.03),(w,.04,.035),wh,PAINT,R,bev=.008)
   if sill: box(m,T(0,-h/2-.075,.07),(w+.24,.045,.15),wh*.95,PAINT,R,bev=.012); pillow(m,w+.20,.13,.055,R,T(0,-h/2-.055,.075),seed=int(abs(c[0]*5))%11,nu=9,nv=5,lip=.012); pillow(m,w+.22,.07,.05,R,T(0,h/2+.095,.035),seed=3,nu=9,nv=5,lip=.01)
@@ -98,11 +98,11 @@ def tuft(seed):
 ROCKS=[rock_mesh(s,(1,.72,.88),t,strata=q,cuts=c) for s,t,q,c in((11,420,.05,15),(12,420,.0,13),(13,420,.06,17),(14,620,.10,16),(15,620,.08,18))]
 def rock(i,snow=True,col=0x7e8790):
   m=Mesh(); g=ROCKS[i]; c0=hexc(col); f=noise3(i+40,3); add_org(m,g,lambda P,N:c0*(1+.10*f(P*2.2))[:,None]*(.80+.20*ss(-.6,.5,P[:,1]))[:,None],ROCK,.55); snow and snowcap(m,g,.10,.50,seed=i); return m
-def crag(seed):
+def crag(seed,far=False):
   """山坡上露出来的岩头：两三块大石头挤在一起，根埋在雪里"""
   m=Mesh(); r=rg(seed)
-  for i,(x,y,z,k) in enumerate(((0,-.10,0,1.),(.78,-.30,.25,.70),(-.62,-.38,.42,.58))): g=ROCKS[(3,1,0)[i]]; q=(k*r.uniform(.95,1.15),k*r.uniform(1.05,1.35),k*r.uniform(.9,1.1)); R=rotm(r.normal()*.10,r.uniform(0,6.28),r.normal()*.10); add_org(m,g,hexc(0x7d8791)*(1+r.normal()*.06),ROCK,.75,R,(x,y,z),q); snowcap(m,g,.13,.50,R,(x,y,z),q,seed=i)
-  mound(m,(0,-.55,.15),1.7,.42,seed,16); return m
+  for i,(x,y,z,k) in enumerate(((0,-.10,0,1.),(.78,-.30,.25,.70),(-.62,-.38,.42,.58))[:1 if far else 3]): g=ROCKS[(1 if far else 3,1,0)[i]]; k=k*(1.15 if far else 1); q=(k*r.uniform(.95,1.15),k*r.uniform(1.05,1.35),k*r.uniform(.9,1.1)); R=rotm(r.normal()*.10,r.uniform(0,6.28),r.normal()*.10); add_org(m,g,hexc(0x7d8791)*(1+r.normal()*.06),ROCK,.75,R,(x,y,z),q); snowcap(m,g,.13,.50,R,(x,y,z),q,seed=i)
+  return m
 # ---------- 木屋营地 ----------
 def cabin(m):
   r=rg(1); x,z=-7.,42.; W,Dp,H=5.,4.,2.35; X=lambda a,b,c:(x+a,b,z+c); E=rotm(0,math.pi/2,0); S_=np.eye(3); Nn=rotm(0,math.pi,0); Wt=rotm(0,-math.pi/2,0); rise=1.55; ov=.62; slope=math.atan2(rise,W/2)

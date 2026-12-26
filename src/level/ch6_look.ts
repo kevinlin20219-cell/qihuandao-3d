@@ -15,7 +15,7 @@ export class SnowLook {
   private aur: THREE.Mesh[] = []; private c = new THREE.Color(); private k = 0; private t = 0; sky: Sky = 'day';
   constructor(root: THREE.Group) {
     const q = (window as any).__qhd, sc = q?.scene as THREE.Scene | undefined; if (!sc) return;
-    for (const n of ['backdrop', 'sun_rays']) { const o = sc.getObjectByName(n); if (o) { const v = o.visible; o.visible = false; this.un.push(() => { o.visible = v; }); } }
+    for (const n of ['backdrop', 'sun_rays', 'life']) { const o = sc.getObjectByName(n); if (o) { const v = o.visible; o.visible = false; this.un.push(() => { o.visible = v; }); } }
     const bg = sc.background, f = this.f = sc.fog as THREE.Fog | null, fs = f ? [f.color.getHex(), f.near, f.far] : null; sc.background = this.bg; this.un.push(() => { sc.background = bg; if (f && fs) { f.color.setHex(fs[0]); f.near = fs[1]; f.far = fs[2]; } });
     const r = this.r = q.renderer as THREE.WebGLRenderer, so = q.sunOff, ex = r.toneMappingExposure; q.sunOff = [18, 30, 16]; this.un.push(() => { (window as any).__qhd.sunOff = so; r.toneMappingExposure = ex; });
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as unknown as THREE.HemisphereLight; if (!l.isLight) return; const c0 = l.color.getHex(), k0 = l.intensity; this.un.push(() => { l.color.setHex(c0); l.intensity = k0; });
