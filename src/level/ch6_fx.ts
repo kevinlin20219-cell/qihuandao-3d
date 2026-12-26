@@ -1,0 +1,53 @@
+// 第六章的小效果：飘雪（跟着风走）、脚印、滚雪球、毛线围巾。全部合并绘制，不一个一个画。
+import * as THREE from 'three';
+import type { Actor } from '../actor';
+import type { CharId } from '../data/characters';
+import type { Ch6Play } from './chapter6_play';
+import { floorY, roomsAt } from './ch6_layout';
+
+const FN = 1100, BOX: [number, number, number] = [26, 13, 26];
+/** 雪花：一团跟着镜头走的点。wind = 往哪边吹（米/秒），amount = 多大的雪 0…1 */
+export class Flakes {
+  wind = new THREE.Vector3(); amount = 0.16; private pts: THREE.Points; private p = new Float32Array(FN * 3); private w = new THREE.Vector3(); private a = 0.16;
+  constructor(private P: Ch6Play) { const g = P.track(new THREE.BufferGeometry()); for (let i = 0; i < FN; i++) for (let k = 0; k < 3; k++) this.p[i * 3 + k] = Math.random() * BOX[k]; g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); const m = P.track(new THREE.PointsMaterial({ color: 0xffffff, size: 0.075, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false, fog: false })); this.pts = new THREE.Points(g, m); this.pts.name = 'ch6_snow'; this.pts.frustumCulled = false; P.root.add(this.pts); }
+  update(dt: number) {
+    this.w.lerp(this.wind, Math.min(1, dt * 2.5)); this.a += (this.amount - this.a) * Math.min(1, dt); const c = (window as any).__qhd?.camera?.position as THREE.Vector3 | undefined, O = this.P.O, cx = (c?.x ?? O.x) - O.x - BOX[0] / 2, cy = (c?.y ?? 0) - 6, cz = (c?.z ?? 0) - O.z - BOX[2] / 2, n = Math.max(40, Math.round(FN * this.a)), p = this.p, wrap = (v: number, o: number, s: number) => o + ((((v - o) % s) + s) % s);
+    for (let i = 0; i < n; i++) { const j = i * 3, s = 0.7 + (i % 7) * 0.09; p[j] = wrap(p[j] + (this.w.x * s + Math.sin(i + p[j + 1]) * 0.25) * dt, cx, BOX[0]); p[j + 1] = wrap(p[j + 1] - (0.9 + (i % 5) * 0.16) * dt, cy, BOX[1]); p[j + 2] = wrap(p[j + 2] + this.w.z * s * dt, cz, BOX[2]); }
+    const g = this.pts.geometry; g.setDrawRange(0, n); g.getAttribute('position').needsUpdate = true;
+  }
+}
+
+const PN = 220;
+/** 走过的雪地上留下脚印；后来的压在先来的上面 */
+export class Prints {
+  private o: THREE.InstancedMesh; private i = 0; private last = new Map<CharId, { p: THREE.Vector3; s: number }>(); private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); count = 0;
+  constructor(private P: Ch6Play) { const g = P.track(new THREE.CircleGeometry(1, 9)); g.rotateX(-Math.PI / 2); this.o = new THREE.InstancedMesh(g, P.track(new THREE.MeshBasicMaterial({ color: 0x9fb6cc, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })), PN); this.o.name = 'ch6_prints'; this.o.frustumCulled = false; for (let k = 0; k < PN; k++) this.o.setMatrixAt(k, this.M.makeScale(0, 0, 0)); P.root.add(this.o); }
+  update() {
+    const P = this.P; let dirty = false; for (const a of Object.values(P.g.actors)) { if (!a.root.visible || !a.grounded || P.isFlying(a.def.id)) continue; const p = P.local(a), L = this.last.get(a.def.id); if (!L) { this.last.set(a.def.id, { p, s: 1 }); continue; } const d = Math.hypot(p.x - L.p.x, p.z - L.p.z); if (d < 0.34) continue; if (d < 1.4 && roomsAt(p.x, p.z, 0).some((r) => r === 'yard' || r === 'snow' || r === 'terrace' || r === 'gate')) { const y = a.yaw, w = a.def.height * 0.05, f = floorY(p.x, p.z); if (Math.abs(p.y - f) < 0.12 && f < 0.05 || f > 1) { this.M.compose(new THREE.Vector3(p.x + Math.cos(y) * w * L.s, f + 0.014 + (this.i % 9) * 0.0006, p.z - Math.sin(y) * w * L.s), this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), y), new THREE.Vector3(a.def.height * 0.036, 1, a.def.height * 0.075)); this.o.setMatrixAt(this.i, this.M); this.i = (this.i + 1) % PN; this.count++; dirty = true; } } L.p = p; L.s = -L.s; }
+    if (dirty) this.o.instanceMatrix.needsUpdate = true;
+  }
+  dispose() { this.o.dispose(); }
+}
+
+/** 被风吹走的人裹成一个小雪球 */
+export class Snowballs {
+  private o: THREE.InstancedMesh; private M = new THREE.Matrix4(); private q = new THREE.Quaternion();
+  constructor(P: Ch6Play) { this.o = new THREE.InstancedMesh(P.track(new THREE.IcosahedronGeometry(0.5, 2)), P.std(0xf6fafe), 8); this.o.name = 'ch6_balls'; this.o.castShadow = true; this.o.frustumCulled = false; this.o.count = 0; P.root.add(this.o); }
+  set(list: { p: THREE.Vector3; r: number }[]) { this.o.count = Math.min(8, list.length); list.slice(0, 8).forEach((b, i) => this.o.setMatrixAt(i, this.M.compose(new THREE.Vector3(b.p.x, b.p.y + 0.46, b.p.z), this.q.setFromEuler(new THREE.Euler(b.r, b.r * 0.4, 0)), new THREE.Vector3(1, 0.92, 1)))); if (list.length) this.o.instanceMatrix.needsUpdate = true; }
+  dispose() { this.o.dispose(); }
+}
+
+const COL: Record<CharId, number> = { tangtuan: 0xd9482f, hanhan: 0x8a63c9, paipai: 0xf0a030, youyou: 0x2f86c4, beibei: 0x3aa59a, oudi: 0x4a9a4a, jiaxun: 0xe0b030, jiashuo: 0xd0508a };
+/** 毛线围巾：脖子上一圈，背后一条，会跟着风飘。只画两次 */
+export class Scarves {
+  private ring: THREE.InstancedMesh; private tail: THREE.InstancedMesh; private M = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private neck = new Map<CharId, THREE.Object3D | null>(); private t = 0;
+  constructor(private P: Ch6Play) { const g = P.track(new THREE.TorusGeometry(0.072, 0.034, 7, 14)); g.rotateX(Math.PI / 2); g.scale(1.12, 1.15, 1); const b = P.track(new THREE.BoxGeometry(0.078, 0.03, 0.34)); b.translate(0, 0, 0.17); const m = P.track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })); this.ring = new THREE.InstancedMesh(g, m, 8); this.tail = new THREE.InstancedMesh(b, m, 8); for (const o of [this.ring, this.tail]) { o.frustumCulled = false; o.castShadow = true; o.name = 'ch6_scarf'; P.root.add(o); } }
+  private bone(a: Actor) { if (!a.model) return null; if (!this.neck.has(a.def.id)) { let n: THREE.Object3D | null = null; a.model.traverse((o) => { if (!n && (o as THREE.Bone).isBone && /Neck$/.test(o.name)) n = o; }); this.neck.set(a.def.id, n); } return this.neck.get(a.def.id) ?? null; }
+  update(dt: number) {
+    this.t += dt; const P = this.P, w = P.fx.wind, sp = Math.hypot(w.x, w.z); let i = 0; const v = new THREE.Vector3(), c = new THREE.Color(), one = new THREE.Vector3(1, 1, 1);
+    for (const a of Object.values(P.g.actors)) { if (!a.root.visible) continue; const n = this.bone(a), h = a.def.height, k = 0.72 + h * 0.2; if (n) { n.updateWorldMatrix(true, false); n.getWorldPosition(v); v.y += 0.012; } else { a.root.getWorldPosition(v); v.y += h * 0.79; } v.sub(P.O); one.setScalar(k); this.ring.setMatrixAt(i, this.M.compose(v, this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a.yaw), one)); this.ring.setColorAt(i, c.setHex(COL[a.def.id]));
+      const sway = Math.sin(this.t * (3 + sp) + i) * (0.08 + sp * 0.02), yaw = sp > 1.5 ? Math.atan2(w.x, w.z) : a.yaw + Math.PI, up = sp > 1.5 ? 0.12 : 1.15; this.tail.setMatrixAt(i, this.M.compose(new THREE.Vector3(v.x - Math.sin(a.yaw) * 0.07, v.y - 0.01, v.z - Math.cos(a.yaw) * 0.07), this.q.setFromEuler(this.e.set(up + sway * 0.5, yaw + sway, 0, 'YXZ')), one)); this.tail.setColorAt(i, c); i++; if (i >= 8) break; }
+    this.ring.count = this.tail.count = i; for (const o of [this.ring, this.tail]) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; }
+  }
+  dispose() { this.ring.dispose(); this.tail.dispose(); }
+}
