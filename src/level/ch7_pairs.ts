@@ -18,7 +18,7 @@ export class Pairs implements Part {
   restore() {
     const P = this.P, s = P.s; if (s.stage !== 'pairs') return; P.gather(); P.setSquad(['hanhan'], 'hanhan'); P.resetCam(); s.picked.forEach((k) => this.off(k)); if (s.told) return;
     P.g.ui.clearLines(); P.shot([4.5, 3.4, -12.5], [-2.5, 2.9, -14], [0, 2.4, -27], 9.9);
-    P.play([[0.3, () => P.now('oudi', '好大一团棉花糖！', 1.7)], [2, () => P.now('beibei', '嘘……它睡着了。', 1.8)], [3.8, () => P.now('jiaxun', '它一呼气，小岛就晃。', 2)], [5.6, () => P.now('jiaxun', '四座桥都松了，灯也灭了。', 2)], [7.6, () => P.now('jiaxun', '修好桥，点亮灯，岛就不晃了。', 2.4)], [10, () => { P.shot([0, 2.3, -15.2], [0, 2.2, -16.2], [0, 1.1, -21], 5.4); P.now('hanhan', '我来安排！汤团去——', 1.6); }], [11.6, () => P.now('hanhan', '……不。这次我不安排。', 2)], [13.6, () => P.now('hanhan', '大家说说，自己会什么？', 2)], [15.4, () => { s.told = true; P.save(); P.progress(); P.look(0.5); P.talk(SAY); }]]);
+    P.play([[0.3, () => P.now('oudi', '好大一团棉花糖！', 1.7)], [2, () => P.now('beibei', '嘘……它睡着了。', 1.8)], [3.8, () => P.now('jiaxun', '它一呼气，小岛就晃。', 2)], [5.6, () => P.now('jiaxun', '四座桥都松了，灯也灭了。', 2)], [7.6, () => P.now('jiaxun', '修好桥，点亮灯，小岛就不晃了。', 2.4)], [10, () => { P.shot([0, 2.3, -15.2], [0, 2.2, -16.2], [0, 1.1, -21], 5.4); P.now('hanhan', '我来安排！汤团去——', 1.6); }], [11.6, () => P.now('hanhan', '……不。这次我不安排。', 2)], [13.6, () => P.now('hanhan', '大家说说，自己会什么？', 2)], [15.4, () => { s.told = true; P.save(); P.progress(); P.look(0.5); P.talk(SAY); }]]);
   }
   /** 分好的两个人先走到路牌旁 */
   private off(k: IsleId) { const P = this.P, [x, z] = SIGN[k], d = Math.hypot(x, z + 30), u: XZ = [x / d, (z + 30) / d]; TEAM[k].forEach((id, i) => { if (id !== 'hanhan') P.send(id, [x - u[0] * (0.9 + i * 0.2) + u[1] * (i ? 0.7 : -0.7), z - u[1] * (0.9 + i * 0.2) - u[0] * (i ? 0.7 : -0.7)]); }); }
