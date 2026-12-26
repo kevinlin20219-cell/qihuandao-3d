@@ -3,14 +3,15 @@ import type { CharId } from '../data/characters';
 import type { XZ } from './ch5_layout';
 import type { Task } from '../ui2/ui2';
 
-export type Ch5Stage = 'arrive' | 'bells' | 'pipes' | 'play' | 'path1' | 'mirror' | 'path2' | 'drum' | 'path3' | 'chorus' | 'done';
-export const ORDER: Ch5Stage[] = ['arrive', 'bells', 'pipes', 'play', 'path1', 'mirror', 'path2', 'drum', 'path3', 'chorus', 'done'];
+export type Ch5Stage = 'arrive' | 'bells' | 'gate' | 'pipes' | 'play' | 'path1' | 'mirror' | 'path2' | 'drum' | 'path3' | 'chorus' | 'done';
+export const ORDER: Ch5Stage[] = ['arrive', 'bells', 'gate', 'pipes', 'play', 'path1', 'mirror', 'path2', 'drum', 'path3', 'chorus', 'done'];
 export type PipeId = 'leaf' | 'moon' | 'star';
 export interface TestNote { guess: number | null; tried: number[]; concl: number | null; done: boolean }
 export interface Ch5Save {
   v: 1; time: number; stage: Ch5Stage;
   woke: boolean;                                    // 见过第一只小兽被吵醒，四个人出发了
   bells: number;                                    // 敲响了几只风铃（按顺序）
+  words: number;                                    // 旧石碑补好了几行
   pipes: PipeId[]; lfails: number; mfails: number; moss: boolean; pitch: TestNote; // 打开的音管；叶管、月管失败几次；苔藓小路；实验一
   bars: number;                                     // 石琴弹对了几句
   roads: number;                                    // 固定了几段路
@@ -19,10 +20,10 @@ export interface Ch5Save {
   root: boolean; voices: CharId[]; cfails: number; sung: boolean; stone: boolean;
 }
 const note = (): TestNote => ({ guess: null, tried: [], concl: null, done: false });
-export const FRESH5 = (): Ch5Save => ({ v: 1, time: 0, stage: 'arrive', woke: false, bells: 0, pipes: [], lfails: 0, mfails: 0, moss: false, pitch: note(), bars: 0, roads: 0,
+export const FRESH5 = (): Ch5Save => ({ v: 1, time: 0, stage: 'arrive', woke: false, bells: 0, words: 0, pipes: [], lfails: 0, mfails: 0, moss: false, pitch: note(), bars: 0, roads: 0,
   spied: false, shards: [], mirror: 0, lantern: false, skin: note(), calm: false, root: false, voices: [], cfails: 0, sung: false, stone: false });
 
-export type Step = 'walk' | 'quiet' | 'bell' | 'trees' | 'drum' | 'beat' | 'sneak' | 'moon' | 'pitch' | 'hang' | 'sit' | 'play' | 'road' | 'back' | 'spy' | 'shards' | 'fix' | 'turn' | 'lantern'
+export type Step = 'walk' | 'quiet' | 'bell' | 'read' | 'knock' | 'trees' | 'drum' | 'beat' | 'sneak' | 'moon' | 'pitch' | 'hang' | 'sit' | 'play' | 'road' | 'back' | 'spy' | 'shards' | 'fix' | 'turn' | 'lantern'
   | 'skin' | 'hug' | 'root' | 'voice' | 'count' | 'stone' | 'exit' | 'watch' | 'done';
 
 /** 一段玩法。e/q/f 返回 true 表示「这个键我处理了」 */

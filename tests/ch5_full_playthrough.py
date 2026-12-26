@@ -58,8 +58,22 @@ async def main():
         n0 = await E("__T.P().fx.count"); await E("__T.step(35)"); ck("风铃响时有花瓣从那边飘来", await E("__T.P().fx.count") > n0 and "bell" in await E("__T.P().snd.log.join()"), n0)
         for i, (x, z) in enumerate([(-8, 30), (9, 24), (-4, 16.5)]):
             await E(f"__T.walk({x}+0.9,{z}+0.9)"); await E("__T.key('KeyE')"); await E("__T.step(8)"); ck(f"敲响第 {i+1} 只风铃", await E(f"__T.P().s.bells==={i+1}"), await st()); await shot(f"05_bell{i+1}"); await E("__T.quiet()")
-        await E("__T.step(40)"); ck("雾散了", await E("__T.P().look5.sight>100") and (await st())["stage"] == "pipes"); await mark("三只风铃")
-        await E("__T.route([[-1,13],[0,10],[0,5.5]])"); await E("__T.quiet()"); c = await E("(__T.step(40),__T.crowd())"); ck("伙伴跟上来，不叠在一起", c[0] < 5 and c[1] > 0.4, c); await shot("06_glade")
+        await E("__T.step(40)"); ck("雾散了", await E("__T.P().look5.sight>100") and (await st())["stage"] == "gate"); await mark("三只风铃")
+
+        # ---- 旧石碑和木门 ----
+        await E("__T.who('beibei')"); await E("__T.route([[-1,13.6],[0,11.6]])"); await E("__T.quiet()"); await E("__T.key('KeyE')"); s = await st(); ck("没读石碑，门推不开", "石碑" in say(s) and s["stage"] == "gate", s); await E("__T.walk(0,7,4)"); p = await E("__T.loc()"); ck("走不过木门", p[2] > 10, p); await E("__T.quiet()")
+        await E("__T.route([[1.5,13.6],[3.5,14.7]])"); await E("__T.key('KeyE')"); ck("别人看不懂英文，要换欧弟", not await E("__T.P().panelOpen") and "欧弟" in say(await st()), await st()); await E("__T.quiet()"); await E("__T.who('oudi')"); await E("__T.walk(3.5,14.7)"); await E("__T.key('KeyE')"); await shot("05_tablet"); r = [await E(f"__T.click('w{i}')") for i in (0, 0, 1)]; ck("选错只是念出来，不扣东西；选对补上第一行", r == ["ok", "disabled:w0", "ok"] and await E("__T.P().s.words===1"), r); await E("__T.click('close')")
+        await E("__qhdChapter('ch1')"); await E("__T.step(3)"); await E("__qhdChapter('ch5')"); await asyncio.sleep(3); await E("__T.step(4)"); s = await st(); ck("读到一半退出再进：补好的那行还在", s["stage"] == "gate" and await E("__T.P().s.words===1"), s); await E("__T.quiet()")
+        await E("__T.who('oudi')"); await E("__T.walk(3.5,14.7)"); await E("__T.key('KeyE')"); r = [await E(f"__T.click('w{i}')") for i in (0, 1, 2, 2, 1, 0)]; await shot("05_tablet2"); a = await E("__T.txt()"); r.append(await E("__T.click('go')")); ck("三行都补好，读出中文", all(x == "ok" for x in r) and "不要跑，敲三下，停下来听" in a, [r, a]); await E("__T.quiet()")
+        G = "__T.P().gate.n"; kn = "(()=>{__T.key('KeyE');__T.step(4)})()"
+        await E("__T.route([[1.5,13.6],[0,11.6]])"); await E(kn); await E(kn); await E("__T.step(40)"); ck("只敲两下：从头再敲", await E(G + "===0") and "2下" in say(await st()), await st()); await E("__T.quiet()")
+        for _ in range(4): await E(kn)
+        ck("多敲一下：没有声音", await E(G + "===0") and "多敲" in say(await st()), await st()); await E("__T.quiet()")
+        for _ in range(3): await E(kn)
+        await E("__T.step(5)"); await E("__T.walk(0.9,12.6,3)"); ck("敲完就走开：没听见", await E(G + "===0") and (await st())["stage"] == "gate", await st()); await E("__T.quiet()"); await E("__T.walk(0,11.6)")
+        for _ in range(3): await E(kn)
+        await E("__T.step(8)"); await shot("05_knock"); await E("__T.step(20)"); await E("__T.idle()"); await E("__T.step(12)"); s = await st(); ck("敲三下、停下来听，门开了", s["stage"] == "pipes", s); await shot("05_open"); await mark("旧石碑和木门")
+        await E("__T.route([[0,10],[0,5.5]])"); await E("__T.quiet()"); c = await E("(__T.step(40),__T.crowd())"); ck("伙伴跟上来，不叠在一起", c[0] < 5 and c[1] > 0.4, c); await shot("06_glade")
 
         # ---- 叶管 ----
         await E("__T.who('oudi')"); await E("__T.route([[-4,2],[-9.6,-1],[-11,-3.4]])"); await E("__T.step(3)"); await E("__T.key('KeyE')"); ck("欧弟不会敲鼓，让涵涵来", "涵涵" in (await st())["say"], await st()); await E("__T.quiet()"); await E("__T.who('hanhan')"); await E("__T.walk(-11,-3.4)"); await E("__T.key('KeyE')"); s = await st(); ck("涵涵站到大鼓前", s["step"] == "beat", s); await shot("07_drum")
@@ -110,7 +124,7 @@ async def main():
         await E("__T.who('oudi')"); await E("__T.route([[-3,-65],[-6.4,-69.6]])"); await E("__T.key('KeyE')"); await E(play); await E("__T.who('paipai')"); await E("__T.route([[2.4,-64.6],[8.4,-66],[7.8,-69.8]])"); await E("__T.key('KeyE')"); await E(play); s = await st(); ck("四个声部都有了", s["voices"].count(",") == 3 and s["step"] == "count", s); await E("__T.quiet()"); await shot("28_four")
         await E("__T.key('KeyF')"); ck("派派不能数拍子", not await E("!!__T.P().shout")); await E("__T.who('beibei')"); r1 = await E("__T.shout('early')"); await E("__T.quiet()"); r2 = await E("__T.shout('none')"); ck("早按、不按：重来", r1 == r2 == "done" and await E("__T.P().s.cfails===2 && !__T.P().s.sung"), [r1, r2]); await E("__T.quiet()"); await E("__T.shout('ok')"); await E("__T.step(40)"); await shot("29_bloom"); await E("__T.step(50)"); await shot("30_all"); await E("__T.idle()"); ck("一起唱，花全开了", await E("__T.P().s.sung && __qhd.game.ch5.blooms.every(b=>b>0.9)"), await E("__qhd.game.ch5.blooms")); await mark("合奏"); await E("__T.quiet()"); await shot("31_after")
         await E("__T.route([[4,-64.6],[9.4,-67],[10.6,-72.8]])"); await E("__T.key('KeyE')"); await E("__T.step(5)"); ck("笔记石", await E("__T.P().s.stone"), await st()); await E("__T.quiet()"); await E("__T.route([[11,-79],[10.8,-82.8],[14,-84.2]])"); s = await st(); ck("走上树枝桥，整章通关", s["stage"] == "done" and "完成" in await E("__T.txt()"), s); await mark("通关"); await shot("32_done")
-        await E("__T.click('notes')"); a = await E("__T.txt()"); await shot("33_note1"); await E("__T.click('p1')"); c = await E("__T.txt()"); await shot("34_note2"); ck("两页笔记都有结论", "声音越高" in a and "不动就停了" in c, [a, c]); await E("__T.click('close')")
+        await E("__T.click('notes')"); a = await E("__T.txt()"); await shot("33_note1"); await E("__T.click('p1')"); c = await E("__T.txt()"); await shot("34_note2"); await E("__T.click('p2')"); d = await E("__T.txt()"); await shot("35_note3"); ck("两页实验有结论，石碑那页有中文", "声音越高" in a and "不动就停了" in c and "LISTEN 听" in d and "停下来听" in d, [a, c, d]); await E("__T.click('close')")
         ck("没有不会响的声音", len(await E("[...new Set(__T.P().snd.log)]")) > 0, None)
         await E("__qhdChapter('ch1')"); await E("__T.step(3)"); end = await E("({c:__qhd.ph.world.colliders.len(), a:Object.keys(__qhd.game.actors).length, p:!!document.getElementById('ch5panel'), h:!!document.getElementById('ch5hud')})"); ck("回第一章：全部释放", end["c"] == base["c"] and end["a"] == base["a"] and not end["p"] and not end["h"], [base, end])
         ck("页面没有报错", not R["errors"], R["errors"][:5]); await b.close()

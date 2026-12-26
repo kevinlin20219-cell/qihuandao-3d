@@ -25,7 +25,7 @@ export interface Ch5Shell {
 }
 const rnd = (i: number) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 /** 雾林里的树（有碰撞）：不挡在两只风铃之间 */
-export const MIST_TREES: XZ[] = [[-14, 31], [0.8, 30.8], [4.6, 29.6], [13, 32], [16, 22], [1, 23], [-13, 25], [-16, 15], [-9.5, 19], [5.8, 17.6], [9.5, 18.6], [14, 15], [4.2, 14.4]];
+export const MIST_TREES: XZ[] = [[-14, 31], [0.8, 30.8], [4.6, 29.6], [13, 32], [16, 22], [1, 23], [-13, 25], [-16, 15], [-9.5, 19], [5.8, 17.6], [9.5, 18.6], [14, 15], [8.4, 14.1]];
 
 export function buildChapter5Shell(scene: THREE.Scene, ph: Physics): Ch5Shell {
   const root = new THREE.Group(); root.name = 'chapter5_shell'; root.position.copy(CH5_ORIGIN); scene.add(root);

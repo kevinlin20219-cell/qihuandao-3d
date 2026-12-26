@@ -51,6 +51,8 @@ export class Ch5Sound {
   snore(o: Snd = {}) { const D = this.dest('snore', { far: 24, ...o }); if (!D) return; this.osc(D, 74, 0.16, 0.95, 'sawtooth', 0.3, 60); this.hiss(D, 260, 0.13, 0.95, 1.6, 0.35); }
   gust() { const D = this.dest('gust', {}); if (!D) return; this.hiss(D, 380, 0.5, 1.6, 0.7, 0.3, 0, 900); }
   leaves(o: Snd = {}) { const D = this.dest('leaves', { far: 30, ...o }); if (!D) return; for (let i = 0; i < 4; i++) this.hiss(D, 4200, 0.07, 0.24, 0.8, 0.06, i * 0.19); }
+  /** 敲木门 */
+  knock(o: Snd = {}) { const D = this.dest('knock', { far: 40, ...o }); if (!D) return; this.osc(D, 250, 0.6, 0.13, 'sine', 0.002, 150); this.osc(D, 520, 0.16, 0.06, 'triangle', 0.002, 380); this.hiss(D, 1200, 0.14, 0.03, 0.8); }
   peck(o: Snd = {}) { const D = this.dest('peck', { far: 34, ...o }); if (!D) return; for (let i = 0; i < 5; i++) this.osc(D, 860, 0.16, 0.05, 'square', 0.002, 640, i * 0.085); }
   kick() { const D = this.dest('kick', {}); if (!D) return; this.osc(D, 240, 0.4, 0.12, 'sine', 0.002, 110); this.hiss(D, 1500, 0.12, 0.05); }
   splash(o: Snd = {}) { const D = this.dest('splash', o); if (!D) return; this.hiss(D, 900, 0.3, 0.7, 0.7, 0.02, 0, 420); }

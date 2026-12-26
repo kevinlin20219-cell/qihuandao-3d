@@ -37,7 +37,7 @@ export class Path implements Part {
     if (k === 1 && here && q.u > 0.48 && !P.busy) { this.drown(); return; }
     if (here && (q.u > 0.975 || roomsAt(p.x, p.z, 0).includes(NEXT[k])) && p.y > -0.2) this.fix(k);
   }
-  private greet(st: string) { const P = this.P; if (st === 'path1') P.then('youyou', '花瓣聚起来就走，变黄了就快上岸！', 2.8, 'p1'); }
+  private greet(st: string) { const P = this.P; if (st === 'path1') { P.then('youyou', '花瓣聚起来就走，变黄了就快上岸！', 2.8, 'p1'); P.then('oudi', '琴声停了就等。STOP AND LISTEN！', 2.6, 'p1b'); } }
   /** 走完一段：树根伸过来，永远固定 */
   private fix(k: number) {
     const P = this.P, s = P.s; s.roads = k + 1; P.sh.road(k, 'root'); P.sh.petals(k, 1, false); P.bar(null); this.gather = 0; const b = ROADS[k].b; P.fx.ring(b[0], b[1], 1, { k: 1.5 }); P.snd.good(); P.g.ui.clearLines();

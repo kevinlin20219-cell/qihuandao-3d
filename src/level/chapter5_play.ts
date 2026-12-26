@@ -19,6 +19,7 @@ import { bake, bakeGroup } from './ch5_bake';
 import { Arrive } from './ch5_arrive';
 import { Bells } from './ch5_bells';
 import { Pipes } from './ch5_pipes';
+import { Gate } from './ch5_gate';
 import { Harp } from './ch5_harp';
 import { Path } from './ch5_path';
 import { DrumIsle } from './ch5_drum';
@@ -36,7 +37,7 @@ interface Shout { t: number; beat: number; words: string[]; win: number; who: Ch
 
 export class Ch5Play {
   root: THREE.Group; sh: Ch5Shell; s: Ch5Save; O: THREE.Vector3; look5: SakuraLook; fx: Petals; snd: Ch5Sound; ball: Ball;
-  arrive: Arrive; bells: Bells; pipes: Pipes; harp: Harp; path: Path; isle: DrumIsle; tree: BigTree; parts: Part[];
+  arrive: Arrive; bells: Bells; gate: Gate; pipes: Pipes; harp: Harp; path: Path; isle: DrumIsle; tree: BigTree; parts: Part[];
   beasts: Beast[] = [];
   /** 守岗位的人：换成别人操作时留在原地接着做；自己走开 1.3 米就算离岗 */
   posts = new Map<CharId, Post>();
@@ -55,9 +56,9 @@ export class Ch5Play {
     addPics(); this.look5 = new SakuraLook(); this.fx = new Petals(this); this.snd = new Ch5Sound(this); this.ball = new Ball(this);
     this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true)), this.track(new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }))); this.root.add(this.beacon);
     for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 48)); g.actors[id] = a; this.extras.push(a); (g as unknown as { loadCharModel?: (id: string) => void }).loadCharModel?.(id); }
-    this.arrive = new Arrive(this); this.bells = new Bells(this); this.pipes = new Pipes(this); this.harp = new Harp(this); this.path = new Path(this); this.isle = new DrumIsle(this); this.tree = new BigTree(this);
+    this.arrive = new Arrive(this); this.bells = new Bells(this); this.gate = new Gate(this); this.pipes = new Pipes(this); this.harp = new Harp(this); this.path = new Path(this); this.isle = new DrumIsle(this); this.tree = new BigTree(this);
     { const m = bake(this.root, this.stills, 'ch5_stills'); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } this.stills = []; } this.merge(this.ball.mesh);
-    this.parts = [this.arrive, this.bells, this.pipes, this.harp, this.path, this.isle, this.tree];
+    this.parts = [this.arrive, this.bells, this.gate, this.pipes, this.harp, this.path, this.isle, this.tree];
     g.ui.theme(true); this.hud = buildTools('ch5hud', { notes: () => this.openNotes(), hint: () => this.hint(), jump: () => this.openJump() }); this.tags = new Tags(() => Object.values(g.actors));
     this.restore();
   }
@@ -141,7 +142,7 @@ export class Ch5Play {
     const s = this.s, st = s.stage; for (const id of ALL) { const a = this.g.actors[id]; a.goal = null; a.holding = false; }
     // 自己操作的人站前面，另外三个站在两边和身后，不挡镜头
     const lead: CharId = st === 'arrive' ? 'hanhan' : ['mirror', 'path1', 'path2', 'path3', 'drum'].includes(st) ? 'paipai' : 'beibei', OFF: XZ[] = [[0, 0], [-1.25, 0.35], [1.25, 0.45], [-1.7, 1.5]], row = (p: XZ) => [lead, ...FOUR.filter((id) => id !== lead)].forEach((id, i) => this.place(id, [p[0] + OFF[i][0], p[1] + OFF[i][1]]));
-    const D: Record<Ch5Stage, XZ> = { arrive: s.woke ? [0, 42.6] : SPAWN, bells: [0, 32.6], pipes: [0, 5.6], play: [1.6, 3.4], path1: [2.4, -21.6], mirror: [10.6, -33.2], path2: [10, -34.4], drum: [-6.6, -44.6], path3: [-8.4, -46.4], chorus: [-1.6, -64.6], done: [2, -68.6] };
+    const D: Record<Ch5Stage, XZ> = { arrive: s.woke ? [0, 42.6] : SPAWN, bells: [0, 32.6], gate: [0.6, 15.4], pipes: [0, 5.6], play: [1.6, 3.4], path1: [2.4, -21.6], mirror: [10.6, -33.2], path2: [10, -34.4], drum: [-6.6, -44.6], path3: [-8.4, -46.4], chorus: [-1.6, -64.6], done: [2, -68.6] };
     row(D[st]); this.g.squad = FOUR.slice(); this.setSquad(FOUR, lead);
     if (this.past('path3')) TEA.forEach((id, i) => this.place(id, [-4.4 + (i % 2) * 1.1, -64.4 + Math.floor(i / 2) * 1.2])); else if (st === 'arrive' && !s.woke) TEA.forEach((id, i) => this.place(id, [(i % 2 ? 1 : -1) * (1.6 + (i > 1 ? 0.8 : 0)), 47.6 - Math.floor(i / 2) * 1.2])); else TEA.forEach((id, i) => this.place(id, TEA_AT[i], 0));
     const Z: [number, boolean][] = [[0, true], [1, s.bells > 0], [2, s.bells > 1], [3, s.bells > 2], [4, s.pipes.includes('leaf')], [5, s.pipes.includes('moon')], [6, s.pipes.includes('star')], [7, s.roads > 2], [8, s.sung]]; for (const [z, on] of Z) this.sh.bloom(z, on ? 1 : z === 0 ? 1 : 0.06, true);
@@ -175,7 +176,7 @@ export class Ch5Play {
       else if (!panel && !this.busy) {
         for (const [i, k] of ['KeyJ', 'KeyK', 'KeyL'].entries()) if (inp.pressed(k)) this.harp.note(i);
         if (inp.pressed('KeyQ') && !part.q?.()) this.plainQ();
-        if (inp.pressed('KeyE') && !part.e?.() && !this.isle.free() && !this.tree.free()) { /* 旁边没有能动的东西 */ }
+        if (inp.pressed('KeyE') && !part.e?.() && !this.gate.free() && !this.isle.free() && !this.tree.free()) { /* 旁边没有能动的东西 */ }
         if (inp.pressed('KeyF')) part.f?.();
       }
     } else if (inp.pressed('Escape')) this.closePanel();
@@ -222,7 +223,7 @@ export class Ch5Play {
   }
   /** 掉进湖里：花瓣像小船一样把人漂回岸边（ch5_path.ts 管）；真的穿出地图（正常不会）就放回这一段的起点 */
   private checkFalls() { for (const [id, a] of Object.entries(this.g.actors) as [CharId, Actor][]) if (!this.flights.has(id)) { const p = this.local(a); if (p.y < -0.45 && this.path.inLake(id)) continue; if (p.y < -3 || (p.y < -0.45 && !roomsAt(p.x, p.z).length)) this.place(id, this.safe()); } }
-  safe(): XZ { const st = this.s.stage; return st === 'arrive' ? [0, 43] : st === 'bells' ? [0, 32.5] : st === 'chorus' || st === 'done' ? [0, -64.4] : this.s.roads === 0 ? [0, 5.4] : this.s.roads === 1 ? [10, -34] : [-8, -46]; }
+  safe(): XZ { const st = this.s.stage; return st === 'arrive' ? [0, 43] : st === 'bells' ? [0, 32.5] : st === 'gate' ? [0, 14.5] : st === 'chorus' || st === 'done' ? [0, -64.4] : this.s.roads === 0 ? [0, 5.4] : this.s.roads === 1 ? [10, -34] : [-8, -46]; }
   private plainQ() {
     const T: Partial<Record<CharId, string>> = { hanhan: '在这里不能喊，我就用鼓说话。', beibei: '我摸摸看……这里没有动静。', oudi: '这里没有要踢的东西。', paipai: '我看看……这里没有特别的。' };
     this.now(this.g.active, T[this.g.active] ?? '我看看……', 2);
@@ -239,7 +240,7 @@ export class Ch5Play {
   private tickHints(dt: number) {
     const st = this.part().step(); if (st !== this.stepNow) { this.stepNow = st; this.progress(); }
     if (this.panelEl || this.shout || this.busy || st === 'done' || st === 'watch') return;
-    if (!this.g.ui.busy()) this.idle += dt; if (this.errs >= 2 || this.idle >= 40) this.hint();
+    if (this.g.ui.busy()) return; this.idle += dt; if (this.errs >= 2 || this.idle >= 40) this.hint(); // 等「为什么没成」那句说完再给提示
   }
   private showKeys() {
     const k: [string, string][] = [], g = this.g, part = this.part();
@@ -256,7 +257,7 @@ export class Ch5Play {
   closePanel() { closePanel(); this.panelEl = null; (window as any).__qhdPanel = false; }
   get panelOpen() { return !!this.panelEl; }
   sfx(n: string) { if (n === 'try') return; this.snd.good(); }
-  openNotes(page = 0, back: () => void = () => this.closePanel()) { this.panel('实验笔记', notesPage(this.s, page) + '<div class="row end"><button data-a="close">合上笔记</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), close: back }); }
+  openNotes(page = 0, back: () => void = () => this.closePanel()) { this.panel('实验笔记', notesPage(this.s, page) + '<div class="row end"><button data-a="close">合上笔记</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), p2: () => this.openNotes(2, back), close: back }); }
   /** 试玩用：写一份那一段的存档，刷新后从开始画面进第五章就落在那里（会覆盖第五章进度） */
   jumps() { return jumpList(); }
   openJump() {
