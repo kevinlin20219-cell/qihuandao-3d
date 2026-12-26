@@ -227,7 +227,7 @@ def rootA():
         for b in range(sides): x=(a-1)*(sides+1)+b; y=a*(sides+1)+b; F+=[(x,y+1,y),(x,x+1,y+1)]
     return V,NN,U,C,F
   try:   # 真正画出来的石面（减过面的）和雕刻的底子差几厘米：用它算根露出来多高
-    import pickle,os; m_=pickle.load(open('/home/claude/w_hero/rockA.pkl','rb'))['rockA']; T_=m_['p'].astype(float)[m_['i'].astype(int)]; n_=np.cross(T_[:,1]-T_[:,0],T_[:,2]-T_[:,0]); A_=np.linalg.norm(n_,axis=1); n_/=A_[:,None]+1e-9; j_=r.choice(len(T_),160000,p=A_/A_.sum()); u_=r.random((160000,2)); u_=np.where((u_.sum(1)>1)[:,None],1-u_,u_); X_=T_[j_,0]+(T_[j_,1]-T_[j_,0])*u_[:,:1]+(T_[j_,2]-T_[j_,0])*u_[:,1:]; from scipy.spatial import cKDTree; K_=cKDTree(X_)
+    import pickle,os; m_=pickle.load(open(os.environ.get('HERO_OUT','/home/claude/w_hero')+'/rockA.pkl','rb'))['rockA']; T_=m_['p'].astype(float)[m_['i'].astype(int)]; n_=np.cross(T_[:,1]-T_[:,0],T_[:,2]-T_[:,0]); A_=np.linalg.norm(n_,axis=1); n_/=A_[:,None]+1e-9; j_=r.choice(len(T_),160000,p=A_/A_.sum()); u_=r.random((160000,2)); u_=np.where((u_.sum(1)>1)[:,None],1-u_,u_); X_=T_[j_,0]+(T_[j_,1]-T_[j_,0])*u_[:,:1]+(T_[j_,2]-T_[j_,0])*u_[:,1:]; from scipy.spatial import cKDTree; K_=cKDTree(X_)
     up=lambda p:(lambda i:((p-X_[i])*n_[j_[i]]).sum(1))(K_.query(p)[1])
   except FileNotFoundError: up=lambda p:sample(g.d,g.lo,g.v,p.astype(np.float32))
   def trim(P):
