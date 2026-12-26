@@ -57,7 +57,7 @@ export class Locks implements Part {
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (P.dist(LOCK_U_ST) < 1.7) {
       if (!s.ball) { if (!this.kicking) this.kick(); } else if (!s.wiped) { if (w !== 'paipai') { P.now(w, '盘子上全是霜，让派派来擦。', 2); P.err(); } } else if (!s.upper) { if (w !== 'jiaxun') { P.now(w, '走线路，甲寻最会。', 1.8); P.err(); } else this.enter(); } else P.now(w, s.dug ? '两把锁都好了，甲寻来喊！' : '上锁好了，还有下面那把。', 2); return true; }
-    if (P.dist(FRONT) < 1.8 || P.dist(LOCK_D_ST) < 1.6) { if (s.dug) return true; if (w !== 'jiashuo') { P.now(w, '洞口好矮，我钻不进去。甲溯！', 2.2); P.err(); } else this.sweep(); return true; } return false;
+    if (P.dist(FRONT) < 1.8 || P.dist(LOCK_D_ST) < 1.6) { if (s.dug) return true; if (w !== 'jiashuo') { P.now(w, '洞口好矮，我钻不进去。甲溯！', 2.2); P.g.ui.say('jiashuo', '哼，你们太坏了！', 2, 'c6_bad1'); P.g.ui.say('jiashuo', '不过，这里只有我钻得进去！', 2.2, 'c6_bad2'); P.err(); } else this.sweep(); return true; } return false;
   }
   f() {
     const P = this.P, s = P.s; if (!s.upper || !s.dug) { P.now(P.g.active, '两把锁都弄好，才能喊口令。', 2); return true; } if (P.g.active !== 'jiaxun') { P.now(P.g.active, '大家都看着甲寻。', 1.8); P.err(); return true; } if (P.dist(LOCK_U_ST) > 1.8) { P.now('jiaxun', '我得先扶好上面这把锁。', 1.8); return true; } if (!P.manned('jiashuo') || !P.manned('tangtuan')) { P.now('jiaxun', '等一等，还有人没站好。', 1.8); return true; }

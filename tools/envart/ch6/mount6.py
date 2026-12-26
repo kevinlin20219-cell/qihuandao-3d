@@ -22,9 +22,10 @@ def mountains(keep=64000):
   # 竖着的扶壁和雪沟：大小三级，歪歪扭扭，不等距；越陡的地方推得越多（按水平距离算才看得见）
   k_=np.clip(gaussian_filter(sl,4),.8,3.2); b1=1-np.abs(vw(.021,61))*2.0; b2=1-np.abs(vw(.057,62))*2.0; b3=1-np.abs(vw(.13,60))*2.; gul=np.exp(-(vw(.030,66)/.10)**2)*np.clip(.15+vw(.011,67)*1.9,0,1); H=H+steep*k_*(b1*5.0+b2*3.3+b3*1.5-gul*3.2)
   # 层台：岩层是斜的，每片山斜的方向不同；厚薄不一，有的地方干脆没有
-  tilt=vw(.0065,63)*52+vw(.017,64)*15+b2*2.5; m1=np.clip(.34+2.3*vw(.017,65),0,1); near=ss(250,205,R_); m1=np.maximum(m1,near*np.clip(.72+.9*vw(.03,71),.25,1))
+  tilt=vw(.0065,63)*52+vw(.017,64)*15+b2*2.5; m1=np.clip(.46+2.3*vw(.017,65),0,1); near=ss(250,205,R_); m1=np.maximum(m1,near*np.clip(.72+.9*vw(.03,71),.25,1))
   def terr(H,T,amt,lo,hi,sd): q=(H+tilt)/T+vw(.006,sd)*.8; fl=np.floor(q); tt=q-fl; return H+(fl+ss(lo,hi,tt)-q)*T*amt
   gz,gx=np.gradient(gaussian_filter(H,1.2),st); s2=ss(.65,1.35,np.hypot(gx,gz)); H=terr(H,17.,.80*m1*s2,.26,.80,68); H=terr(H,7.5,.60*np.clip(.9-m1,.15,1)*s2*np.clip(.35+.35*near+1.6*vw(.024,70),0,1),.22,.84,69); H=gaussian_filter(H,1.35)
+  w=np.exp(-((XX+157)**2+(ZZ+164)**2)/(2*17.**2)); r_=np.hypot(XX+159,ZZ+166); H=H*(1-w)+(gaussian_filter(H,26)+np.maximum(0,17*(1-r_/24))+3*b2)*w      # 这里原来凹出一个方块，填成小尖峰
   na=820; rr=np.concatenate([np.linspace(100,205,86),np.linspace(206.5,300,44)[1:],np.linspace(306,425,16)]); nr=len(rr); th=np.arange(na+1)*2*np.pi/na; A,Rr=np.meshgrid(th,rr,indexing='ij'); X,Z=np.sin(A)*Rr,-30-np.cos(A)*Rr
   smp=lambda M,x,z:map_coordinates(M,[(z+30-ax[0])/st,(x-ax[0])/st],order=1); h=smp(H,X,Z); P=np.stack([X,h,Z],-1).reshape(-1,3); i=np.arange((na+1)*nr).reshape(na+1,nr); i[-1]=i[0]; q=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]])
   fn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); F=F[:,::-1] if fn[:,1].mean()<0 else F; gz,gx=np.gradient(gaussian_filter(H,1.5),st); nrm=lambda p:nz(np.stack([-smp(gx,p[:,0],p[:,2]),np.ones(len(p)),-smp(gz,p[:,0],p[:,2])],-1)); BV=BVHTree.FromPolygons(P.tolist(),F.tolist())
@@ -36,7 +37,7 @@ def mountains(keep=64000):
       if BV.ray_cast(tuple(O[j]),tuple(d[j]),L[j])[0] is None: vis[j]=True
   f=vis[F].any(1); v2=np.zeros(len(P),bool); v2[F[f].ravel()]=True; f=v2[F].any(1); F2=F[f]; print('山：全部',len(F),'看得见',len(F2),flush=True)
   u,inv=np.unique(F2,return_inverse=True); bl_reset(); o=bl_from(P[u],inv.reshape(-1,3)); mod(o,'DECIMATE',ratio=min(1,keep/len(F2))); Q,_,G=bl_eval(o); Q=np.asarray(Q); G=np.asarray(G); fn=np.cross(Q[G[:,1]]-Q[G[:,0]],Q[G[:,2]]-Q[G[:,0]]); G=np.where((fn[:,1]<0)[:,None],G[:,::-1],G); Nn=nrm(Q)
-  sl=np.hypot(smp(gx,Q[:,0],Q[:,2]),smp(gz,Q[:,0],Q[:,2])); gl=smp(gul*steep,Q[:,0],Q[:,2]); rk=ss(.70,1.45,sl)*(1-.85*ss(.35,.8,gl)); SUN=nz(V(-21,16,9)); sv=np.array([BV.ray_cast(tuple(p),tuple(SUN),500.)[0] is None for p in (Q+Nn*1.2)],float)
+  sl=np.hypot(smp(gx,Q[:,0],Q[:,2]),smp(gz,Q[:,0],Q[:,2])); gl=smp(gul*steep,Q[:,0],Q[:,2]); rk=ss(.80,1.58,sl)*(1-.85*ss(.35,.8,gl)); SUN=nz(V(-21,16,9)); sv=np.array([BV.ray_cast(tuple(p),tuple(SUN),500.)[0] is None for p in (Q+Nn*1.2)],float)
   r2=np.random.default_rng(3); D=nz(r2.normal(size=(18,3))); D[:,1]=np.abs(D[:,1]); D=nz(D); hit=np.zeros(len(Q)); wt=np.zeros(len(Q)); O=(Q+Nn*.7).tolist()
   for d_ in D: c_=np.clip(Nn@d_,0,1); wt+=c_; tl=tuple(d_.tolist()); hit+=c_*np.array([1. if c<=0 else (BV.ray_cast(p,tl,40.)[0] is None) for p,c in zip(O,c_.tolist())])
   sk=np.clip(.12+.88*(hit/np.maximum(wt,1e-3)),0,1); return Q,Nn,G,rk,sv,sk

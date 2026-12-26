@@ -114,7 +114,7 @@ def tuft(seed):
 def clods(seed):
   """雪面上滚落的小雪块"""
   m=Mesh(); r=rg(seed)
-  for i in range(6): a=r.uniform(0,6.28); d=r.uniform(.05,.9)**1.2; q=r.uniform(.02,.06)*(1.2-d*.5); lathe(m,[(q*2.0,-q*.25),(q*1.35,q*.10),(q*1.0,q*.42),(q*.5,q*.66),(q*.04,q*.72)],(1,1,1),SNOW,6,(np.sin(a)*d,0,np.cos(a)*d),wob=.18,rng=r)
+  for i in range(6): a=r.uniform(0,6.28); d=r.uniform(.05,.9)**1.2; q=r.uniform(.02,.06)*(1.2-d*.5); lathe(m,[(q*2.0,-q*.25),(q*1.35,q*.10),(q*1.0,q*.42),(q*.5,q*.66),(q*.04,q*.72)],(1,1,1),SNOW,9,(np.sin(a)*d,0,np.cos(a)*d),wob=.10,rng=r)
   return m
 def litter(seed):
   """树底下的枯枝、松果、几根松针枝"""

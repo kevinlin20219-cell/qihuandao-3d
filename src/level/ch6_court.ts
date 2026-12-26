@@ -65,10 +65,13 @@ export class Court implements Part {
   }
   /** 甲溯先跑上去，被吹回来，滚成雪球 */
   private demo() {
-    const P = this.P, [x, z] = this.at(COURT.id(2, 0), COURT), v = this.at(COURT.id(1, 1), COURT); this.demoed = true; P.g.ui.clearLines(); P.row([0, 13.8], 'tangtuan'); P.place('jiashuo', [0.9, 11.8]); P.shot([4.6, 4.8, 15.6], [3.4, 4.4, 14.6], [-0.6, 1.4, 8.6], 5.6);
-    P.play([[0.3, () => { P.now('jiashuo', '我先过去看看！', 1.4); P.float('jiashuo', [x, z], 0.9, 0, undefined, false); }], [1.4, () => P.float('jiashuo', v, 0.8, 0, undefined, false)], [2.3, () => { this.blow(v, 'jiashuo', [1.4, 13], true); P.now('jiashuo', '哇啊啊——！', 1.2); }], [3.9, () => P.now('jiashuo', '呸呸，满嘴都是雪。', 1.8)],
-      [5.7, () => { const s = P.s; if (!s.flags.includes(COURT.id(1, 1))) s.flags.push(COURT.id(1, 1)); this.dirty = true; P.look(0); P.talk([['paipai', '有的冰砖底下，是出风口。', 2.2], ['tangtuan', '我最重，吹不远。我一格一格想。', 2.6], ['jiaxun', '看小风车！转几个，旁边就有几个风口。', 3]]); }]]);
+    const P = this.P, [x, z] = this.at(COURT.id(2, 0), COURT), v = this.at(COURT.id(1, 1), COURT); this.demoed = true; P.g.ui.clearLines(); P.row([0, 13.8], 'tangtuan'); P.place('jiashuo', [0.9, 11.8]); P.shot([4.6, 4.8, 15.6], [3.4, 4.4, 14.6], [-0.6, 1.4, 8.6], 3.9);
+    P.play([[0.3, () => { P.now('jiashuo', '我先过去看看！', 1.4); P.float('jiashuo', [x, z], 0.9, 0, undefined, false); }], [1.4, () => P.float('jiashuo', v, 0.8, 0, undefined, false)], [2.3, () => { this.blow(v, 'jiashuo', [1.4, 13], true); P.now('jiashuo', '哇啊啊——！', 1.2); }], [3.9, () => { P.place('jiashuo', [1.4, 13], -1.9); P.place('tangtuan', [-0.6, 14.8], 2.5); P.place('jiaxun', [1.35, 14.5], 3.1); P.place('paipai', [0.4, 15.2], 2.8); P.shot([-2.5, 3.1, 10.5], [-2, 2.8, 10.9], [0.9, 1.55, 13.7], 3.5); P.now('jiashuo', '呸呸，满嘴都是雪。', 1.8); }], [5.7, () => P.now('jiaxun', '哈哈，变成小雪人啦！', 1.7)],
+      // 甲溯的口头禅（用户 12-26 18:30）：镜头推近，跺两下脚，这一句单独说
+      [7.4, () => { P.shot([-1, 2.2, 11.9], [-0.35, 2, 12.15], [1.45, 1.62, 13.1], 4.6); P.now('jiashuo', '哼，你们太坏了！', 2.4); this.stomp(); }], [7.95, () => this.stomp()], [9.9, () => { P.float('jiaxun', [1.35, 13.85], 0.6, 0, () => P.post('jiaxun', { at: [1.35, 13.85], pose: 'hold', look: [1.4, 13] }), false); P.now('jiaxun', '好啦，哥哥帮你拍雪。', 2); }],
+      [12, () => { P.unpost('jiashuo'); P.unpost('jiaxun'); const s = P.s; if (!s.flags.includes(COURT.id(1, 1))) s.flags.push(COURT.id(1, 1)); this.dirty = true; P.look(0); P.talk([['paipai', '有的冰砖底下，是出风口。', 2.2], ['tangtuan', '我最重，吹不远。我一格一格想。', 2.6], ['jiaxun', '看小风车！转几个，旁边就有几个风口。', 3]]); }]]);
   }
+  private stomp() { const P = this.P; P.float('jiashuo', [1.4, 13], 0.34, 0.2, () => { P.snd.puff({ at: [1.4, 13] }); P.snd.soft(); P.post('jiashuo', { at: [1.4, 13], pose: 'idle', look: [-1, 12] }); }, false); }
   /** 汤团面前的那一格 */
   private front() { const P = this.P, a = P.g.leader, G = this.G, [i, j] = G.ij(P.s.at), x = Math.sin(a.yaw), z = Math.cos(a.yaw), di = Math.abs(x) > Math.abs(z) ? Math.sign(x) : 0, dj = di ? 0 : -Math.sign(z), a1 = i + di, b1 = j + dj; return a1 < 0 || a1 >= G.n || b1 < 0 || b1 >= G.n ? -1 : G.id(a1, b1); }
   /** 汤团站在冰砖上的时候，换成别人操作他也不动（不然会自己穿过风口跑回来） */

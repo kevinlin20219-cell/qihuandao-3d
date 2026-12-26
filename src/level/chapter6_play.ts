@@ -37,7 +37,7 @@ import { closePanel, finale, openPanel, type Task } from '../ui2/ui2';
 import { buildTools, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 
 const NEW: CharId[] = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'], BEAT = 0.95;
-type Pose = 'push' | 'hold' | 'brace';
+type Pose = 'push' | 'hold' | 'brace' | 'idle';
 interface Post { at: XZ; pose: Pose; look?: XZ }
 interface Flight { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; h: number; roll: boolean; done?: () => void }
 interface Shout { t: number; beat: number; words: string[]; win: number; who: CharId; ok: () => void; miss: (early: boolean) => void }
@@ -198,7 +198,7 @@ export class Ch6Play {
   private tickFlights(dt: number) {
     const L: { p: THREE.Vector3; r: number }[] = [];
     for (const [id, f] of [...this.flights]) {
-      f.t += dt; const u = Math.min(1, f.t / f.dur), e = u * u * (3 - 2 * u), p = new THREE.Vector3().lerpVectors(f.from, f.to, e); p.y += 4 * u * (1 - u) * f.h; const a = this.g.actors[id]; a.teleport(p, Math.atan2(f.to.x - f.from.x, f.to.z - f.from.z)); a.pose = 'idle'; if (f.roll) { this.gone.add(id); L.push({ p: p.clone().sub(this.O), r: -f.t * 9 }); }
+      f.t += dt; const u = Math.min(1, f.t / f.dur), e = u * u * (3 - 2 * u), p = new THREE.Vector3().lerpVectors(f.from, f.to, e); p.y += 4 * u * (1 - u) * f.h; const a = this.g.actors[id]; a.teleport(p, Math.hypot(f.to.x - f.from.x, f.to.z - f.from.z) < 0.05 ? a.yaw : Math.atan2(f.to.x - f.from.x, f.to.z - f.from.z)); a.pose = 'idle'; if (f.roll) { this.gone.add(id); L.push({ p: p.clone().sub(this.O), r: -f.t * 9 }); }
       if (u >= 1) { this.flights.delete(id); if (f.roll) this.snd.puff(); f.done?.(); }
     }
     this.balls.set(L);

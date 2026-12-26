@@ -42,7 +42,7 @@ def statics():
   for x,z in((-2.9,17.2),(2.9,17.2),(5.4,24.4),(-6.2,20.2),(14.6,26.0),(-14.8,33.0)): lantern(m,(x,gy(x,z),z),r,1.75,k=1.15)
   for i,(x,z,q) in enumerate(((14.9,18.0,.75),(14.2,17.0,.42),(-15.0,17.6,.7),(-14.0,16.9,.4),(15.0,33.8,.62),(-15.2,28.8,.55),(15.2,21.4,.5),(5.0,17.0,.34),(-5.1,16.9,.40),(13.9,34.9,.40))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
   for i,(x,z) in enumerate(((-14.6,20.2),(14.4,30.6),(4.3,17.2),(-13.6,35.0),(9.6,34.6),(-6.6,17.0),(16.05,17.95))): put(m,bush(20+i),(x,gy(x,z),z),i)
-  put(m,spruce(77,1.9,0,1.1),(17.05,gy(17.05,17.9)-.03,17.9),1.); put(m,tuft(5),(14.15,gy(14.15,18.75)-.02,18.75),0)
+  put(m,tuft(5),(14.15,gy(14.15,18.75)-.02,18.75),0)
   m=S['court']=Mesh(); court(m); ramp(m,16,11,0,Y1,1)
   m=S['towers']=Mesh(); legs=aqueduct(m); dais(m); ramp(m,-20,-25,Y1,Y2,2)
   for i,(x,z) in enumerate(((-15,-9),(4.5,-14.8),(15,-9))): n=len(props_a.LAMPS); put(m,tower(i),(x,Y1,z)); lamps_from(n,(x,Y1,z))
@@ -109,12 +109,13 @@ def natures():
   for i,(s,H,ft) in enumerate(((11,5.6,1.02),(12,4.4,1.28),(13,6.8,.82))): [N.__setitem__(f'spruce{i}_{l}',spruce(s,H,l,ft)) for l in(0,1,2,3)]
   N['birch0']=rowan(31,5.2,True); N['birch1']=rowan(33,4.6,True)
   for i in range(5): N[f'rock{i}']=rock(i); N[f'rock{i}_1']=rock(i,far=True)
-  K=N['skirt']=Mesh(); mound(K,(0,-.03,0),1.42,.24,9,16); N['crag0']=crag(1); N['crag1']=crag(2); N['crag0_1']=crag(1,True); N['crag1_1']=crag(2,True); N['bush']=bush(5); N['tuft']=tuft(2); N['clod0']=clods(1); N['clod1']=clods(2); N['litter']=litter(4); N['hare']=prints(3); N['boot']=boots(1); return N
+  K=N['skirt']=Mesh(); mound(K,(0,-.05,0),1.36,.25,9,18); N['crag0']=crag(1); N['crag1']=crag(2); N['crag0_1']=crag(1,True); N['crag1_1']=crag(2,True); N['bush']=bush(5); N['tuft']=tuft(2); N['clod0']=clods(1); N['clod1']=clods(2); N['litter']=litter(4); N['hare']=prints(3); N['boot']=boots(1); return N
 def seg(x,z,a,b,c,d): L=(c-a)**2+(d-b)**2; t=max(0,min(1,((x-a)*(c-a)+(z-b)*(d-b))/L)); return math.hypot(x-a-t*(c-a),z-b-t*(d-b))
 def scatter():
   """树：木屋背后和两侧成林，往山上越来越稀；中间留出望见大门的口子"""
   d=_T['d']; rk=_T['rockm']; go=_T['go']; D=lambda M,x,z:float(M[int(np.clip((z-_Z0)/_ST,0,M.shape[0]-1)),int(np.clip((x-_X0)/_ST,0,M.shape[1]-1))]); r=np.random.default_rng(77); f=noise2(51,3); out={k:[] for k in('spruce0','spruce1','spruce2','birch0','birch1','rock0','rock1','rock2','rock3','rock4','crag0','crag1','bush','skirt','tuft','clod0','clod1','litter','hare','boot')}; T=[]
   def slope(x,z): return math.hypot(gy(x+.6,z)-gy(x-.6,z),gy(x,z+.6)-gy(x,z-.6))/1.2
+  for j,(x,z,s) in enumerate(((-17.2,-101.,1.05),(-20.8,-104.6,1.3),(-15.6,-106.4,.8),(17.4,-101.4,1.1),(21.,-105.,1.3),(15.8,-107.,.85),(-19.4,-96.,.9),(19.6,-95.6,.9))): T.append((x,z,2.6*s)); out['spruce%d'%(j%3)].append((x,gy(x,z)-.06,z,j*1.7,s,1.))      # 水源池两边：给夜景一个框
   for _ in range(9000):
     x,z=r.uniform(-74,60),r.uniform(-128,66); q=D(d,x,z); y=gy(x,z)
     if q<2.0 or D(go,x,z)>.05 or y<-3.5 or y>15 or slope(x,z)>.95 or math.hypot(x/14.5,(z+93.5)/13)<1 or (abs(x)<13 and -117<z<-98) or any(seg(x,z,0,14,a_,-8.5)<2.9 for a_ in(-15,4.5,15)) or seg(x,z,-23.7,39.6,-15,-8.5)<2.4 or seg(x,z,-23.7,40.5,-27.6,29.)<6.8: continue
@@ -159,7 +160,7 @@ def scatter():
       if r.random()<.5: a=r.uniform(0,6.28); k=r.uniform(.5,1.5); X,Z=x+np.sin(a)*k,z+np.cos(a)*k; D(go,X,Z)<.03 and slope(X,Z)<.16 and out['litter'].append((X,gy(X,Z)+.004,Z,r.uniform(0,6.28),r.uniform(.8,1.3),1.))
   for i in range(5):
     for x,y,z,a,s,c in out['rock%d'%i]:
-      if slope(x,z)<.11 and D(d,x,z)>0: out['skirt'].append((x,gy(x,z),z,a,s,1.))
+      if slope(x,z)<.05 and D(d,x,z)>0: out['skirt'].append((x,gy(x,z),z,a,s,1.))
   TR=[[(0,50),(.2,44),(0,37)],[(-.4,43.6),(-3.2,41.8)],[(0,35),(1.2,30),(.4,22),(0,16.5)],[(1.2,30),(4.4,29.0)],[(8.6,26.2),(12.9,24.2),(13,21.6)],[(5,26),(3.4,22.8)],[(.8,26),(-4.6,26.2),(-8.8,23.4)],[(2.2,-.6),(1.2,-3),(0,-6),(0,-19)],[(0,-6),(-6,-6.6),(-13.4,-6.6)],[(0,-9),(3,-11.8)],[(0,-6),(7,-5.6),(13.2,-5.2)],[(0,-58),(0,-68)],[(0,-66),(-4,-70.4),(-7.2,-71.6)],[(0,-66),(5,-70.2),(8.2,-72.2)],[(0,-68),(1.8,-73)],[(-11.6,-61),(-6,-62),(0,-63)]]
   for ps in TR:
     for (a,c),(e,g) in zip(ps,ps[1:]):

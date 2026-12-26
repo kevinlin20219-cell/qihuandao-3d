@@ -11,7 +11,7 @@ interface Tone { sun: THREE.Color; hi: THREE.Color; lo: THREE.Color; zen: THREE.
 export const TONES: Record<Sky, Tone> = {
   day: { sun: c3(0xffecd0, 0.90), hi: c3(0x86b2ee, 0.62), lo: c3(0xb4c6e0, 0.44), zen: c3(0x2f74bd, 0.95), hor: c3(0xb9d9ee, 1.0), glow: c3(0xfff2d8, 0.5), cloud: c3(0xf4f8fc, 1.0), cshade: c3(0xa4c0dd, 0.92), fog: [48, 330, 0.72], lamp: 0.55, lit: 1.0, wisp: 0.55, star: 0, aur: 0, spark: 1, mist: 1 },
   gold: { sun: c3(0xffd2a0, 0.96), hi: c3(0x8db4ee, 0.62), lo: c3(0xbcc6de, 0.44), zen: c3(0x3d7ec4, 0.92), hor: c3(0xe6dedd, 0.98), glow: c3(0xffb868, 0.70), cloud: c3(0xfff2e2, 0.98), cshade: c3(0xa9bbdc, 0.90), fog: [60, 380, 0.56], lamp: 0.9, lit: 1.15, wisp: 0.65, star: 0, aur: 0, spark: 1, mist: 1 },
-  storm: { sun: c3(0xdfe9f6, 0.30), hi: c3(0xb0c4dc, 0.62), lo: c3(0xa6b6c9, 0.44), zen: c3(0xa3b4c7, 0.84), hor: c3(0xb4c3d3, 0.86), glow: c3(0xdfe8f2, 0.05), cloud: c3(0xc3cfdc, 0.86), cshade: c3(0x93a5ba, 0.8), fog: [6, 58, 0.97], lamp: 1.7, lit: 1.3, wisp: 0.2, star: 0, aur: 0, spark: 0.1, mist: 1 },
+  storm: { sun: c3(0xdfe9f6, 0.30), hi: c3(0xb0c4dc, 0.62), lo: c3(0xa6b6c9, 0.44), zen: c3(0xb1c0d1, 0.86), hor: c3(0xb4c3d3, 0.86), glow: c3(0xdfe8f2, 0.05), cloud: c3(0xc3cfdc, 0.86), cshade: c3(0x93a5ba, 0.8), fog: [6, 58, 0.97], lamp: 1.7, lit: 1.3, wisp: 0.2, star: 0, aur: 0, spark: 0.1, mist: 1 },
   dusk: { sun: c3(0xffb27a, 1.12), hi: c3(0x86a4ea, 0.60), lo: c3(0xb2aed6, 0.42), zen: c3(0x4f7ac6, 0.86), hor: c3(0xfbd0b8, 0.98), glow: c3(0xffa066, 0.85), cloud: c3(0xfdd9c8, 0.95), cshade: c3(0x9c9ed0, 0.84), fog: [60, 380, 0.55], lamp: 1.9, lit: 1.35, wisp: 0.7, star: 0.12, aur: 0, spark: 0.7, mist: 1 },
   night: { sun: c3(0x9dc0ff, 0.40), hi: c3(0x4a78c0, 0.34), lo: c3(0x3f5f94, 0.20), zen: c3(0x0b1c40, 0.85), hor: c3(0x2f5688, 0.80), glow: c3(0x9fc4ff, 0.10), cloud: c3(0x7f9fcb, 0.55), cshade: c3(0x33507f, 0.55), fog: [40, 310, 0.70], lamp: 3.0, lit: 1.5, wisp: 0.25, star: 1, aur: 1, spark: 0.8, mist: 1 },
 };
@@ -157,7 +157,13 @@ void main(){
 #else
     tri6(4.,p+texture(tN,p.xz*.03).xyz*1.6,Ng,1./2.9,A,B,nn); { vec4 A2,B2; vec3 n2; tri6(1.,p,Ng,1./8.,A2,B2,n2); A.rgb*=mix(vec3(1.),A2.rgb*2.,.7); nn=nn*.8+n2*.8; B.w=mix(B.w,B2.w,.5); }
 #endif
-     vec3 r=vec3(.225,.245,.275)*A.rgb*2.; vec3 Nr=normalize(Ng+nn*1.1); float up=Nr.y*.6+Ng.y*.4+(B.w-.5)*.30; float m=rk*(1.-smoothstep(.60,.80,up)); al=mix(al,r,m); ro=mix(ro,A.a,m); N=normalize(mix(N,Nr,max(m,rk*.5))); sn=1.-m; gi*=mix(1.,smoothstep(0.,.6,B.z)*.45+.55,m); }
+     vec3 r=vec3(.225,.245,.275)*A.rgb*2.; vec3 Nr=normalize(Ng+nn*1.1); 
+#ifdef FAR
+    float up=Nr.y*.6+Ng.y*.4+(B.w-.5)*.30;
+#else
+    float up=Nr.y*.22+Ng.y*.78+(texture(tN,p.xz*.11).b-.5)*.22;
+#endif
+     float m=rk*(1.-smoothstep(.60,.80,up)); al=mix(al,r,m); ro=mix(ro,A.a,m); N=normalize(mix(N,Nr,max(m,rk*.5))); sn=1.-m; gi*=mix(1.,smoothstep(0.,.6,B.z)*.45+.55,m); }
 #ifndef FAR
   sv=sun6(sv); float ft=feet6(p,vDep); sv*=mix(1.,ft,.6);
 #else
