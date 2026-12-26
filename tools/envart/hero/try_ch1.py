@@ -34,6 +34,13 @@ def main(old):
   # ---- 藤门左边的主石 ----
   drop(('big0',),lambda x,y,z:np.hypot(x+5.75,z+14.1)<.1); drop(('rock',),lambda x,y,z:(x>-8.)&(x<-3.2)&(z>-12.3)&(z<-11.)); drop(('ivyW',),lambda x,y,z:np.hypot(x+5.75,z+14.1)<.1)
   add('rockA',*ROCK); 'rootA' in names and add('rootA',*ROCK); unroot(f+'models.wasm')
+  # 平顶上、树干脚边长几丛真的草和小蕨：草皮不像一块地毯，树干也不是直接插在石头上
+  import try_wall as tw; r=np.random.default_rng(5); T=tw.Tops(tw.tris([('rockA',*ROCK,0.,1.)]))
+  for k,n,a,b,rr in(('fern',5,.42,.66,(.55,1.15)),('grassT',16,.45,.8,(.5,1.3)),('grass',26,.5,.95,(.5,1.45)),('clov',3,.6,.9,(.7,1.2))):
+    for c in((1.02,-.72),(.10,-.30)):
+      for w in r.uniform(0,6.28,n//2+1):
+        x,z=ROCK[0]+c[0]+np.sin(w)*r.uniform(*rr),ROCK[2]+c[1]+np.cos(w)*r.uniform(*rr); t=T.at(x,z)
+        if t and 2.5<t[0][0]<3.6 and t[0][1]>.85: add(k,x,t[0][0]-.04,z,r.uniform(0,6.28),r.uniform(a,b),r.random())
   if 'wallA' in names: import try_wall; try_wall.go(P,add,drop,xyz); try_wall.sink(f+'terrain.wasm')
   wr(f+'place.wasm',P); print({k:len(P[k]) for k in P if k.startswith(('rockA','rootA','talus','wall'))})
 if __name__=='__main__': main('old' in sys.argv)

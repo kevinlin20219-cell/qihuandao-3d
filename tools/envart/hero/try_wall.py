@@ -30,7 +30,7 @@ else:
   # 天坑：一圈是闭合的，把起点转到东边（不换的那一侧）再当成一段
   j=int(np.argmax(pit.p[:,0])); 
   for a in('p','n'): setattr(pit,a,np.roll(getattr(pit,a),-j,axis=0))
-  pit.__dict__.pop('t',None); w=np.where(pit.p[:,0]<-37.)[0]; BANKS.append(Bank(pit,pit.s[w[0]],pit.s[w[-1]],-13.4,seed=21,drop=.6,H0=12.3,tal=-11.15))
+  pit.__dict__.pop('t',None); w=np.where(pit.p[:,0]<-37.)[0]; BANKS.append(Bank(pit,pit.s[w[0]],pit.s[w[-1]],-13.4,seed=21,drop=.6,H0=12.3,tal=-11.15,gap=.45))
 W=[w for q in BANKS for w in q.W]; S=[t for q in BANKS for t in q.T]
 def tris(L):
   R=heropack.read(HERE+'/../../../site/models/hero_v1/hero.wasm'); T=[]
@@ -63,7 +63,7 @@ def go(P,add,drop,xyz):
     if k in('slab','block'): P[k]=v[:0] if not NEAR else v[~((p[:,0]>1.6)&(p[:,0]<44.5)&(p[:,2]<-60)&(p[:,2]>-75))]; print('旧石板拿掉',len(v)-len(P[k])); continue
     for q,m,o,_ in mine(p):
       if k.startswith(('big','rock')):   # 崖上、崖脚、崖沿的旧石头；桥头两边的和能走到的地方不动（那里有碰撞）
-        sm=k.startswith('rock'); walk=(np.abs(p[:,0])<18.5)&(o<(-.95 if sm else -.15)); g=m&(o>-1.4)&(o<6.2)&(p[:,1]<(3.7 if sm else 1.9))&~walk&~((np.abs(p[:,0])<3.2)&(p[:,1]>.8)); keep[g]=False; n[2]+=int(g.sum()); continue
+        sm=k.startswith('rock'); walk=(np.abs(p[:,0])<18.5)&(o<(-.95 if sm else -.15)); g=m&(o>-1.4)&(o<6.2)&(p[:,1]<(3.7 if sm else 1.9))&~walk&~((np.abs(p[:,0])<3.2)&(p[:,1]>.8)); g|=m&sm&(o>-1.8)&(p[:,1]<hy(p[:,0],p[:,2])-.15); keep[g]=False; n[2]+=int(g.sum()); continue
       for i in np.where(m&(o>-2.2)&(o<6.8)&(p[:,1]<5.2)&(p[:,1]>q.base+.5))[0]:
         x,y,z=p[i]; t=T.at(x,z)
         if not t:
@@ -82,15 +82,20 @@ def go(P,add,drop,xyz):
     u=r.random(); add('fern' if u<.62 else 'hosta' if u<.80 else 'bushB',C[i,0],C[i,1]-.05,C[i,2],r.uniform(0,6.28),r.uniform(.5,1.05)*(.60 if u>=.8 else 1),r.random())
   for i in np.where((N[:,1]>.80)&(A>.05)&(np.abs(C[:,0])<6.2)&(np.abs(C[:,0])>2.3)&(C[:,1]>.0)&(C[:,1]<1.42))[0]:   # 桥头底下那块的顶面离镜头近：种满一点
     if any(-.2<q.rim.near(C[i:i+1,0],C[i:i+1,2])[0][0]<4.5 for q in BANKS[:2]) and r.random()<.55: u=r.random(); add('fern' if u<.35 else 'hosta' if u<.5 else 'grassT' if u<.85 else 'flW',C[i,0],C[i,1]-.05,C[i,2],r.uniform(0,6.28),r.uniform(.55,1.),r.random())
+  for q in BANKS[:2]:   # 桥头两边的坡离镜头近：几丛矮灌木盖住
+    for sx in(-1,1):
+      for _ in range(7):
+        x=sx*r.uniform(2.9,6.6); i=np.argmin(np.abs(q.rim.p[:,0]-x)); u=q.rim.p[i]+q.rim.n[i]*r.uniform(.3,3.0); t=T.at(*u)
+        if t and t[0][0]>.1 and t[0][1]>.8: add('bushA' if r.random()<.7 else 'fern',u[0],t[0][0]-.08,u[1],r.uniform(0,6.28),r.uniform(.42,.72),r.random())
   for q,w_ in zip(BANKS[:2],(17.5,20.)):   # 人走得到的崖边：岩壁顶上照旁边的密度种满真的草，不然脚底下是一块平地毯
-    d_,i,_=q.rim.near(C[:,0],C[:,2]); f=np.where((np.abs(C[:,0])<w_)&(np.abs(C[:,0])>1.9)&(d_>-.7)&(d_<2.6)&(N[:,1]>.70)&(C[:,1]>-.5)&(np.abs(C[:,2]-q.rim.p[i,1])<4.))[0]
-    for k,den,a,b in(('grass',8.,.6,1.15),('grassT',1.4,.5,1.)):
+    d_,i,_=q.rim.near(C[:,0],C[:,2]); f=np.where((np.abs(C[:,0])<w_)&(np.abs(C[:,0])>1.9)&(d_>-.7)&(d_<np.where(np.abs(C[:,0])<7.,4.,2.6))&(N[:,1]>.70)&(C[:,1]>-.5)&(np.abs(C[:,2]-q.rim.p[i,1])<4.))[0]
+    for k,den,a,b in(('grass',7.,.55,1.0),('grassT',.9,.45,.85)):
       for j in np.repeat(f,r.poisson(A[f]*den)):
         u,v_=r.random(2); u,v_=(u,v_) if u+v_<1 else (1-u,1-v_); c=T.T[j,0]*(1-u-v_)+T.T[j,1]*u+T.T[j,2]*v_; add(k,c[0],c[1]-.05,c[2],r.uniform(0,6.28),r.uniform(a,b),r.random())
   for q in BANKS:   # 还漏的小缝，拿藤盖住
     L={}
-    for s_,_,y in cliffs.holes(q.rim,T.T,q.s0,q.s1,max(q.base,-10.7)+.4,.2 if q.rim is not pit else -.6,[(a-.4,b+.4) for a,b in q.skip],back=-.77): L.setdefault(round(s_/.8),[]).append((s_,y))
-    for v in L.values(): s_,y=np.mean([a[0] for a in v]),max(a[1] for a in v); p,d=q.rim.at(s_); add('ivy',p[0]+d[0]*.35,y+.45,p[1]+d[1]*.35,float(np.arctan2(d[0],d[1])),.9,r.random()); print('盖住小缝',np.round([p[0],y,p[1]],1))
+    for s_,_,y in cliffs.holes(q.rim,T.T,q.s0,q.s1,max(q.base,-10.7)+.4,.2 if q.rim is not pit else -.6,[(a-.4,b+.4) for a,b in q.skip],back=-.77): L.setdefault(round(s_/2.4),[]).append((s_,y))
+    for v in L.values(): s_,y=np.mean([a[0] for a in v]),max(a[1] for a in v); p,d=q.rim.at(s_); add('ivy',p[0]+d[0]*.35,y+.45,p[1]+d[1]*.35,float(np.arctan2(d[0],d[1])+r.normal(0,.2)),r.uniform(.8,1.2),r.random()); print('盖住小缝',np.round([p[0],y,p[1]],1))
   def edge(x,z,h,d):   # 从台面往外走到真正的边上，藤才不会贴在石面当中
     for _ in range(40):
       t=T.at(x+d[0]*.08,z+d[1]*.08)
@@ -103,14 +108,15 @@ def go(P,add,drop,xyz):
       p,d=q.rim.at(s); ok=not any(a-1<s<b+1 for a,b in q.skip) and not(abs(p[0])<3.4 and q.rim is not pit)
       if ok:
         for j in range(r.integers(1,4)):
-          u=p+np.array([-d[1],d[0]])*r.normal(0,.5); g=None
+          u=p+np.array([-d[1],d[0]])*r.normal(0,.5); g=None; top=max(-.9,float(hy([p[0]-d[0]*1.2],[p[1]-d[1]*1.2])[0])-1.15)   # 只从崖顶那一圈往下垂，不从半腰的小坎上垂
           for w in np.arange(3.6,-1.2,-.15):   # 从外往里找到第一块够高的顶面
             t=T.at(*(u+d*w))
-            if t and t[0][0]>-.9 and t[0][1]>.8: g=(*(u+d*w),t[0][0]); break
+            if t and t[0][0]>top and t[0][1]>.8: g=(*(u+d*w),t[0][0]); break
           if g: add('ivy',g[0]+d[0]*.10,g[2]+r.uniform(-.06,.05),g[1]+d[1]*.10,float(np.arctan2(d[0],d[1])+r.normal(0,.22)),r.uniform(.45,1.25),r.random()); m+=1
       s+=r.uniform(1.0,2.0) if r.random()<.5 else r.uniform(2.6,5.0)
     for w_,x,y,z,yw,sc,s in q.W:   # 每块岩壁：台沿垂一两条短藤；隔一块种一棵树蕨，给崖壁一个大小参照
-      d=np.array([np.sin(yw),np.cos(yw)]); f=np.where((N[:,1]>.88)&(A>.18)&(C[:,1]<y-2.4)&(C[:,1]>q.base+1.6)&(np.hypot(C[:,0]-x,C[:,2]-z)<5.4))[0]
+      d=np.array([np.sin(yw),np.cos(yw)]); f=np.where((N[:,1]>.88)&(A>.18)&(C[:,1]<y-2.4)&(C[:,1]>max(q.base+1.6,-10.2))&(np.hypot(C[:,0]-x,C[:,2]-z)<5.4))[0]
+      f=np.array([i for i in f if A[f][(np.hypot(C[f,0]-C[i,0],C[f,2]-C[i,2])<1.)&(np.abs(C[f,1]-C[i,1])<.5)].sum()>.95],int)   # 台面够大才挂，不然像凭空贴在石面上
       for i in r.permutation(f)[:2]:
         g=edge(C[i,0],C[i,2],C[i,1],d)
         if g and np.hypot(g[0]-C[i,0],g[1]-C[i,2])<1.4: add('ivy',g[0]+d[0]*.10,g[2]-.02,g[1]+d[1]*.10,float(yw+r.normal(0,.25)),r.uniform(.35,.75),r.random()); k+=1

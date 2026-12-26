@@ -47,9 +47,9 @@ python3 tools/envart/hero/heropack.py take  site/models/hero_v1/hero.wasm site/m
 | `sculpt.py` | 工具：距离场雕刻、劈岩层、棱角缺口、裂缝、填夹缝、草皮和青苔的厚度 |
 | `paint.py` | 上色：大面分明暗 → 棱线提亮 → 凹处压暗 → 笔触。颜色画在图集里，法线是模型空间的 |
 | `detail.py` | 做 `hero_rock_d`：512 见方、四边接得上的近处细节（小凿面、细裂纹、苔藓小叶） |
-| `build.py [名字…]` | 雕 → 减面 → 展开 → 画图集 → 写 `hero.wasm`，岩壁每件约 40 秒。`Q=2` 粗糙快做。左右反过来的 `x` 份自动生成。需要 `pip install bpy xatlas scikit-image numba --break-system-packages` |
+| `build.py [名字…]` | 雕 → 减面 → 展开 → 画图集 → 写 `hero.wasm`，岩壁每件约 40 秒。`Q=2` 粗糙快做。左右反过来的 `x` 份自动生成。打包时会查每件的面是不是朝外（树根曾经整根翻在里面，画出来只剩几条黑边）。需要 `pip install bpy xatlas scikit-image numba --break-system-packages` |
 | `look.py` | 不进游戏快速看一眼，几秒一张 |
-| `cliffs.py` | **沿崖边自动排岩壁**：给高度图，`rims()` 找崖边线，`lay()` 一块接一块排好、跟着拐弯、按崖高缩放、相邻不重样、接缝脚下堆碎石，`holes()` 查有没有漏缝。各章都能用 |
+| `cliffs.py` | **沿崖边自动排岩壁**：给高度图，`rims()` 找崖边线，`lay()` 一块接一块排好、跟着拐弯、按崖高缩放、同一种隔开至少两块（镜像也算同一种）、接缝脚下堆碎石，`holes()` 查有没有漏缝。各章都能用 |
 | `try_ch1.patch`、`try_ch1.py`、`try_wall.py` | 放进第一章的全部改动：代码补丁，和换模型、换布点、推后旧崖面的脚本 |
 
 青苔不画在颜色贴图里，只在透明通道记多少，颜色在着色器里算（`hero_rock.ts` 的 `HERO_MOSS` 三个颜色：暗、中、亮）。第六章要雪、第三章要夜里的冷绿，换这三个数就行，贴图不用重做。

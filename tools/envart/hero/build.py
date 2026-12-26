@@ -75,6 +75,9 @@ def unwrap(p,n,f,w,h,pad):
     else: hi=m
   if res is None: res=fit(lo)
   print('  展开：每米',round(lo),'像素，块数',len(C),'利用率',round(area*lo*lo/w/h,2)); return v,i,res
+def sharp(a,k,r=1.1):
+  """贴图缩到游戏里会糊一层，先锐一点"""
+  a=a.astype(np.float32); return a+(a-cv2.GaussianBlur(a,(0,0),r))*k
 def tube(k):
   """树根：网格是扫出来的，贴图是三条树皮，大家共用；法线用顶点的"""
   (X,Y,w,h),*_=SLOT[k]; sd=getattr(rocks_def,k).sd; M={}
@@ -95,7 +98,10 @@ def one(k):
     va=_ao(g.b1,g.lo,g.v,q.astype(np.float32),nr,2.6*g.k,48,ground); vc=np.zeros((len(q),4)); vc[:,0]=np.clip(.30+va*1.05,.2,1)*255; vc[:,2]=KIND.get(k,255 if k.startswith(('wall','talus')) else 0); U=np.c_[(uv[:,0]+X)/AT[0],(uv[:,1]+Y)/AT[1]]
     M[k+sfx]=dict(p=q.astype('<f4'),n=np.c_[np.round(nr*127),np.zeros(len(q))].astype('i1'),u=np.round(np.clip(U,0,1)*65535).astype('<u2'),c=vc.astype('u1'),i=i.astype('<u2')); print('  ',k+sfx,len(i),'面',len(q),'点',q.min(0).round(2),q.max(0).round(2),'%.0fs'%(time.time()-t0))
   # 边上的空白用最近的颜色填满：缩小的时候不会渗黑边
-  from scipy.ndimage import distance_transform_edt as edt; ix=edt(~cov,return_distances=False,return_indices=True); out=out[ix[0],ix[1]]; on=on[ix[0],ix[1]]; C=out.copy(); a=out[...,:3]; C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=(np.clip(on*.5+.5,0,1)*255+.5).astype(np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb')); print('  画完 %.0fs'%(time.time()-t0))
+  from scipy.ndimage import distance_transform_edt as edt; ix=edt(~cov,return_distances=False,return_indices=True); out=out[ix[0],ix[1]]; on=on[ix[0],ix[1]]; out[...,:3]=np.clip(sharp(out[...,:3],.45),.003,.95); on=sharp(on,.55); on/=np.maximum(np.linalg.norm(on,axis=-1,keepdims=True),1e-6); C=out.copy(); a=out[...,:3]; C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=(np.clip(on*.5+.5,0,1)*255+.5).astype(np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb')); print('  画完 %.0fs'%(time.time()-t0))
+def out_(m):
+  """朝外的面占多少：树根曾经整根翻在里面，只看得到几条黑边"""
+  p=m['p'].astype(float); i=m['i'].reshape(-1,3).astype(int); f=np.cross(p[i[:,1]]-p[i[:,0]],p[i[:,2]]-p[i[:,0]]); a=np.linalg.norm(f,axis=1); return a[(f*m['n'][i][...,:3].astype(float).mean(1)).sum(1)>0].sum()/a.sum()
 def pack():
   C=np.zeros((AT[1],AT[0],4),np.uint8);C[...,:3]=110;N=np.full((AT[1],AT[0],3),128,np.uint8);R={}
   for k,((x,y,w,h),*_) in SLOT.items():
@@ -105,7 +111,7 @@ def pack():
       C[y:y+h,x:x+w]=z['c'];N[y:y+h,x:x+w]=z['n']; R.update(pickle.load(open(f'{W}/{k}.pkl','rb')))
   for k in [k for k in R if k.startswith(('wall','talus'))]:   # 左右反过来的一份（名字后面加 x）：贴图不用再画，多一种样子
     m=R[k]; q=k.replace('_f','')+'x'+('_f' if k.endswith('_f') else ''); c=m['c'].copy(); c[:,3]=255; R[q]=dict(p=(m['p']*np.array([-1,1,1],'<f4')).astype('<f4'),n=(m['n']*np.array([-1,1,1,1],'i1')).astype('i1'),u=m['u'],c=c,i=m['i'].reshape(-1,3)[:,::-1].copy())
-  Image.fromarray(C,'RGBA').save(SITE+'/hero_rock_c.webp',quality=88,alpha_quality=80,method=5,exact=True); Image.fromarray(N,'RGB').save(SITE+'/hero_rock_n.webp',quality=88,method=5); heropack.write(SITE+'/hero.wasm',R); print(heropack.check(R) or '检查通过',{f:os.path.getsize(SITE+'/'+f)//1024 for f in sorted(os.listdir(SITE))},'KB')
+  Image.fromarray(C,'RGBA').save(SITE+'/hero_rock_c.webp',quality=88,alpha_quality=80,method=5,exact=True); Image.fromarray(N,'RGB').save(SITE+'/hero_rock_n.webp',quality=88,method=5); heropack.write(SITE+'/hero.wasm',R); bad=[k for k,m in R.items() if out_(m)<.9]; print((f'面朝反了：{bad}' if bad else '')+str(heropack.check(R) or '' if not bad else '') or '检查通过',{f:os.path.getsize(SITE+'/'+f)//1024 for f in sorted(os.listdir(SITE))},'KB')
 if __name__=='__main__':
   for k in sys.argv[1:] or SLOT: (tube if getattr(getattr(rocks_def,k),'tube',0) else one)(k)
   pack()
