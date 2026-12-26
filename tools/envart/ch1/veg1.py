@@ -95,7 +95,7 @@ def elder(seed,far=False):
       t=k/23; a=.4+6.6*t+r.normal(0,.10); d=np.array([np.cos(a),0,np.sin(a)]); y=5.15-1.15*t-1.5*max(0,t-.72)/.28+r.normal(0,.10); z=(.66-.34*t)*r.uniform(.85,1.2); card(b,ax_(y)+d*(rad_(y)+.05)+[0,y,0],nz(d+[0,.22,0]+r.normal(0,.12,3)),nz(np.array([r.normal(0,.3),1.,r.normal(0,.3)])),z,z,BU[0],nz(d+[0,.6,0]),[r.uniform(.46,.66),.05,r.random(),1],.07)
   crown(b,blobs,1.35 if far else 7.0,OA,4.7 if far else 2.0,np.array([0,8.2,0])+lean,6.6,4.8,13.,r,flat=.72,bend=.2,wind=.45)
   if not far:
-    for k in range(16):
+    for k in range(8):
       s,e=tips[r.integers(len(tips))]; t=r.uniform(.45,1.); o=s+(e-s)*t+[0,(1-t)*t*1.2,0]; strand(b,o+r.normal(0,.2,3)*[1,0,1],r.uniform(1.3,2.9),r.uniform(.55,.95),r.random()*6.28,r)
   return b.out()
 def paver(seed,asp,m=20,deep=False):
@@ -159,7 +159,7 @@ def bramble(seed):
 def wm(name):
   b=open(HERE+'/../../../site/models/ch1_env/common.wasm','rb').read(); n=struct.unpack('<I',b[:4])[0]; o,nv,ni=json.loads(b[4:4+n])[name]; o+=4+n
   return dict(p=np.frombuffer(b,'<f4',nv*3,o).reshape(-1,3).astype(float),i=np.frombuffer(b,'<u2',ni,o+nv*24).reshape(-1,3).astype(int))
-R0,R4=wm('rock0'),wm('rock4')  # 藤门两边那两块石头的真实网格（common1.py 拷进来的）
+R0,R4=wm('big0'),wm('big4')  # 藤门两边那两块石头的真实网格（common1.py 拷进来的）
 def young(seed):
   """小树：细高的树干，往上收的三四根枝，蛋形的树冠——大中小叶团叠在一起，下大上尖，边上挑出几小簇；和圆冠的大树一眼分得开"""
   r=np.random.default_rng(seed*31+7); b=B(); H_=7.4+r.uniform(-.3,.5); lean=np.array([r.uniform(-.4,.4),0,r.uniform(-.4,.4)]); tp=curve([0,-.3,0],np.array([-.4*lean[0],H_*.36,-.4*lean[2]]),np.array([0,H_*.80,0])+lean,8); trunk(b,tp,np.interp(np.linspace(0,1,8),[0,.1,.6,1],[.24,.165,.10,.035]),8,rep=2,ao=np.linspace(.84,.70,8),wind=np.linspace(0,.35,8)**2,lobes=.10,ph=seed)
@@ -304,7 +304,11 @@ def root(m):
   for x in lo:
     for y in adj.get(int(x),()):
       if y in S and y>x: c=(P[x]+P[y])/2; P[x]=c+(P[x]-c)*.16; P[y]=c+(P[y]-c)*.16
-  P[lo,1]-=.05; return {**m,'p':P}
+  P[lo,1]-=.05; return blw({**m,'p':P})
+BW=.12
+def blw(m):
+  """每片草叶左右两个点相对叶子中线的偏移写进 uv：着色器按距离把太细的叶片撑到半个像素以上，不会断成一串点"""
+  P=m['p']; u=np.full((len(P),2),.5); a=np.arange(0,len(P)-1,2); d=(P[a+1]-P[a])[:,[0,2]]/2; u[a]=.5-d/BW; u[a+1]=.5+d/BW; return {**m,'u':np.clip(u,0,1)}
 def fall(seed):
   r=np.random.default_rng(seed); b=B()
   for k in range(13):

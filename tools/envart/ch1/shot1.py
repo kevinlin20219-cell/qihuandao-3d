@@ -5,7 +5,7 @@
 import asyncio, json, sys, subprocess, time, os, base64
 from playwright.async_api import async_playwright
 PORT=int(os.environ.get('SPORT','9341')); URLF=f'/tmp/shot1_url_{PORT}'
-FL=["--headless=new","--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--mute-audio","--autoplay-policy=no-user-gesture-required",f"--remote-debugging-port={PORT}",f"--user-data-dir=/tmp/shot1_prof_{PORT}","--js-flags=--expose-gc","--hide-scrollbars"]
+FL=["--headless=new","--disable-http-cache","--disk-cache-size=1","--no-sandbox","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist","--mute-audio","--autoplay-policy=no-user-gesture-required",f"--remote-debugging-port={PORT}",f"--user-data-dir=/tmp/shot1_prof_{PORT}","--js-flags=--expose-gc","--hide-scrollbars"]
 async def conn(pw):
   b=await pw.chromium.connect_over_cdp(f"http://127.0.0.1:{PORT}",timeout=600000); pg=b.contexts[0].pages[0]; pg.set_default_timeout(1500000); return b,pg
 async def load(pg,url):

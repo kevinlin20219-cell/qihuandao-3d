@@ -101,7 +101,7 @@ at=lambda A,x,z:A[int(np.clip((z-Z0)/C,0,N-1)),int(np.clip((x-X0)/C,0,N-1))]
 def hy(x,z): fx,fz=(x-X0)/C-.5,(z-Z0)/C-.5; i,j=int(fx),int(fz); a,b=fx-i,fz-j; return float((H[j,i]*(1-a)+H[j,i+1]*a)*(1-b)+(H[j+1,i]*(1-a)+H[j+1,i+1]*a)*b)
 g=.25; gx=np.arange(-30,30,g); gz=np.arange(-98,36,g); GX,GZ=np.meshgrid(gx,gz); ij=(np.clip(((GZ-Z0)/C).astype(int),0,N-1),np.clip(((GX-X0)/C).astype(int),0,N-1)); inw=T['inw'][ij]>.5; pdm=T['pdm'][ij]; cost=np.where(inw,1.,60.)+np.where(T['slope'][ij]>.9,60,0)+np.where(T['gorge'][ij]>.02,1e4,0); solidm=np.zeros(GX.shape,bool)
 for k in range(5):
-  for x,y,z,yw,s,_ in PL[f'rock{k}']: solidm|=(np.hypot(GX-x,GZ-z)<.98*s)&(y+.8*s>hy(np.clip(x,-100,100),z)+.12) if abs(x)<32 and -100<z<38 else False
+  for x,y,z,yw,s,_ in np.concatenate([PL[t_].reshape(-1,6) for t_ in(f'big{k}',f'rock{k}') if t_ in PL]): solidm|=(np.hypot(GX-x,GZ-z)<.98*s)&(y+.8*s>hy(np.clip(x,-100,100),z)+.12) if abs(x)<32 and -100<z<38 else False
 for k,r in(('elder',1.35),('broad',.6),('young',.35),('oak',.6),('maple',.6),('tfern',.4),('mlog',1.),('stump',.6),('bramble',1.5),('caps',.45),('mush',.35),('bushA',.62),('bushB',.62),('berry',.62),('hydr',.62)):
   for x,y,z,yw,s,_ in PL[k]: solidm|=np.hypot(GX-x,GZ-z)<r*s
 for x,z,r in((-1.7,18.2,1.),(1.7,18.2,1.),(0,-30,1.8),(-6.5,-40,1.2),(-5,-46,.9),(5,-46,.9),(-3.3,14.,1.6),(3.3,14.,1.6)): solidm|=np.hypot(GX-x,GZ-z)<r
@@ -135,8 +135,8 @@ for name,(x0,x1,z0,z1),n_ in(('入口',(-9,9,16.5,31),3),('空地',(-15,15,-9,12
   ok=inw&~solidm&(GX>x0)&(GX<x1)&(GZ>z0)&(GZ<z1)&(pdm<.15)&(pdm>-1.); c_=np.stack([GX[ok],GZ[ok]],1); pts=[c_[R.integers(len(c_))]]
   while len(pts)<12: d=np.min([np.hypot(*(c_-p).T) for p in pts],0)+R.uniform(0,1.2,len(c_)); pts.append(c_[np.argmax(d)])
   gr=[r3([x,hy(x,z),z,(hy(x+.3,z)-hy(x-.3,z))/.6,(hy(x,z+.3)-hy(x,z-.3))/.6]) for x,z in pts]; pe=[]
-  for k in range(5):
-    for q in PL[f'rock{k}']:
+  for k,nm_ in[(k,f'big{k}') for k in range(5)]+[(f's{k}',f'rock{k}') for k in(0,1,3)]:
+    for q in PL[nm_] if nm_ in PL else []:
       t=rock_top(k,q); y0=hy(np.clip(t[0],-100,100),t[2]) if abs(t[0])<100 else 0
       if x0-7<t[0]<x1+7 and z0-3<t[2]<z1+3 and .7<t[1]-max(y0,hy(*np.clip([q[0],q[2]],-100,60)))+.0<6.5: pe.append((t[1],r3(t)))
   for q in PL['stump']:

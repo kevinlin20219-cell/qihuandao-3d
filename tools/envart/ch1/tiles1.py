@@ -113,6 +113,11 @@ _s=np.s_[0:512,0:512]; _d=np.s_[1536:2048,512:1024]; _I=im[_s][:,::-1]; _A=al[_s
 im[_d]=np.where(_t<.5,_C(.44,.28,.12)+(_C(.70,.49,.21)-_C(.44,.28,.12))*_t*2,_C(.70,.49,.21)+(_C(.85,.67,.35)-_C(.70,.49,.21))*(_t*2-1)); al[_d]=_A
 # 柳条：叶子之间的小缝用深一点的绿垫实，远看不再是一排黑色小方孔
 _a=al[512:1536,0:512]; _c=cv2.morphologyEx((_a>.5).astype(np.uint8),cv2.MORPH_CLOSE,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(19,33)))*(_a<=.5); _w=cv2.GaussianBlur((_a>.5).astype(np.float32),(0,0),9)[...,None]+1e-4; _b=cv2.GaussianBlur(im[512:1536,0:512]*(_a>.5)[...,None].astype(np.float32),(0,0),9)/_w; _c=_c[...,None]>0; im[512:1536,0:512]=np.where(_c,_b*.70,im[512:1536,0:512]); al[512:1536,0:512]=np.where(_c[...,0],1.,_a)
+# 叶团换成 Blender 渲的立体叶片（blender/leaves.py）：叶子大、有空隙、上亮下暗。整格的平均颜色对齐原来那格，着色器里的调色不用改
+for nm_,cx,cy in(('oak0',0,0),('oak1',1,0),('birch0',2,0),('bush0',1,1),('maple0',1,3)):
+  q_=cv2.imread(OUT+'/bl/'+nm_+'.png',-1); 
+  if q_ is None: print('缺',nm_); continue
+  s_=np.s_[cy*CL:(cy+1)*CL,cx*CL:(cx+1)*CL]; q_=cv2.resize(q_,(CL,CL),interpolation=cv2.INTER_AREA).astype(np.float32)/255; A_=q_[...,3]; I_=q_[...,2::-1]; m_=al[s_]>.5; m2=A_>.6; g_=np.clip(im[s_][m_].mean(0)/I_[m2].mean(0),.72,1.35); I_=np.clip(I_*g_,0,1); I_=np.clip(I_.mean((0,1))*0+(I_-I_[m2].mean(0))*1.06+I_[m2].mean(0),0,1); im[s_]=I_; al[s_]=np.where(A_>.5,np.maximum(A_,.95),A_); print(nm_,'调色',g_.round(2))
 so_=(al>.93).astype(np.float32); f=im.copy(); a=so_.copy()[...,None]
 for s in(1,2,4,8,16,40): w=cv2.GaussianBlur(so_,(0,0),s)[...,None]+1e-5; b=cv2.GaussianBlur(im*so_[...,None],(0,0),s)/w; f=np.where(a>.5,f,b); a=np.maximum(a,(w>.02)*1.)
 o=np.concatenate([np.clip(f,0,1)[...,::-1],al[...,None]],-1); cv2.imwrite(OUT+'/leaf1.png',(o*255+.5).astype(np.uint8))
