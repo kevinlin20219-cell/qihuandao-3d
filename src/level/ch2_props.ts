@@ -9,6 +9,8 @@ import { LOGS, STAKES, type V3 } from './ch2_spots';
 export { at, part };
 type G = THREE.BufferGeometry;
 export const join = (l: G[]) => { const g = mergeGeometries(l)!; l.forEach((q) => q.dispose()); return g; };
+/** 和着色器里的 smoothstep 一样：(从, 到, 值)，从可以比到大 */
+export const ss = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const rng = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 
 /** 四种树皮：横向 = 绕着树干一圈，纵向 = 顺着树干；每种占四分之一，最右边一小条是木头断面 */
@@ -16,7 +18,7 @@ export function barkTex() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!, r = rng(23);
   const base = ['#5d4a2c', '#a24a28', '#e9e2d0', '#8d7d68']; for (let k = 0; k < 4; k++) { g.save(); g.beginPath(); g.rect(k * 256, 0, 256, 512); g.clip(); g.translate(k * 256, 0); g.fillStyle = base[k]; g.fillRect(0, 0, 256, 512);
     const vein = (n: number, dark: string, light: string, w: number) => { for (let i = 0; i < n; i++) { const x = r() * 256, y = r() * 512 - 80, l = 50 + r() * 170; g.strokeStyle = r() < .6 ? dark : light; g.globalAlpha = .18 + r() * .4; g.lineWidth = 1 + r() * w; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + (r() - .5) * 16, y + l * .3, x + (r() - .5) * 16, y + l * .7, x + (r() - .5) * 12, y + l); g.stroke(); } g.globalAlpha = 1; };
-    if (k === 0) { vein(150, '#33260f', '#8a6d3f', 5); for (let k = 0; k < 34; k++) { const cx = 128 + (r() - .5) * 150, cy = r() * 512, R = 14 + r() * 30; for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = R * Math.sqrt(r()) * 1.25, x = cx + Math.cos(a) * d * .8, y = cy + Math.sin(a) * d * 1.25, q = 2.2 + r() * 5.5; if (x < 2 || x > 254) continue; g.globalAlpha = .5 + r() * .45; g.fillStyle = ['#557a2b', '#6b9434', '#466a24', '#86ac45', '#5f8a30'][Math.floor(r() * 5)]; g.beginPath(); g.ellipse(x, y, q, q * (.6 + r() * .5), r() * 3, 0, 7); g.fill(); } } g.globalAlpha = 1; }
+    if (k === 0) { vein(150, '#33260f', '#8a6d3f', 5); for (let k = 0; k < 74; k++) { const cx = r() * 256, cy = r() * 512, R = 14 + r() * 30; for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = R * Math.sqrt(r()) * 1.25, x = cx + Math.cos(a) * d * .8, y = cy + Math.sin(a) * d * 1.25, q = 2.2 + r() * 5.5; if (x < 2 || x > 254) continue; g.globalAlpha = .5 + r() * .45; g.fillStyle = ['#557a2b', '#6b9434', '#466a24', '#86ac45', '#5f8a30'][Math.floor(r() * 5)]; g.beginPath(); g.ellipse(x, y, q, q * (.6 + r() * .5), r() * 3, 0, 7); g.fill(); } } g.globalAlpha = 1; }
     if (k === 1) { vein(170, '#5a1f10', '#d8794a', 4); for (let i = 0; i < 46; i++) { const x = r() * 256, y = r() * 512, w = 10 + r() * 34, h = 22 + r() * 60; g.globalAlpha = .35 + r() * .3; g.fillStyle = r() < .5 ? '#c4602f' : '#7c2f18'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h * .15); g.lineTo(x + w * .9, y + h); g.lineTo(x + w * .1, y + h * .85); g.closePath(); g.fill(); } g.globalAlpha = 1; }
     if (k === 2) { vein(70, '#c9bfa6', '#fffdf2', 3); for (let i = 0; i < 78; i++) { const x = r() * 256, y = r() * 512, w = 10 + r() * 46; g.globalAlpha = .6 + r() * .4; g.fillStyle = '#2a2622'; g.beginPath(); g.ellipse(x, y, w * .5, 1.6 + r() * 5, (r() - .5) * .16, 0, 7); g.fill(); } g.globalAlpha = 1; }
     if (k === 3) { vein(190, '#4b4032', '#c5b69c', 4); for (let i = 0; i < 7; i++) { const x = r() * 256, y = r() * 512; for (let q = 5; q > 0; q--) { g.fillStyle = q % 2 ? '#544636' : '#a3917a'; g.beginPath(); g.ellipse(x, y, q * 4, q * 6.5, 0, 0, 7); g.fill(); } } }
@@ -40,7 +42,7 @@ export function stakes() {
 /** 绳子：几段合成一次画。set(第几段, 从, 到)；没设的不画 */
 export class Ropes {
   im: THREE.InstancedMesh; private o = new THREE.Object3D(); private n = 0; private a = new THREE.Vector3(); private b = new THREE.Vector3(); private geo: G; private mat: THREE.Material;
-  constructor(max: number) { this.geo = new THREE.CylinderGeometry(.034, .034, 1, 7, 1); this.geo.rotateX(Math.PI / 2); this.mat = new THREE.MeshStandardMaterial({ color: 0xc9a262, roughness: .95 }); this.im = new THREE.InstancedMesh(this.geo, this.mat, max); this.im.name = 'ch2x_ropes'; this.im.castShadow = true; this.im.frustumCulled = false; this.im.count = 0; }
+  constructor(max: number) { this.geo = new THREE.CylinderGeometry(.034, .034, 1, 7, 1); this.geo.rotateX(Math.PI / 2); this.mat = new THREE.MeshStandardMaterial({ color: 0xc9a262, roughness: .95 }); this.im = new THREE.InstancedMesh(this.geo, this.mat, max); this.im.name = 'ch2x_ropes'; this.im.frustumCulled = false; this.im.count = 0; }
   begin() { this.n = 0; }
   /** 两点之间的一段；sag = 中间垂下去多少（分成 4 截） */
   add(p: THREE.Vector3, q: THREE.Vector3, sag = 0) { const N = sag > .01 ? 5 : 1; for (let i = 0; i < N; i++) { const f = (k: number, v: THREE.Vector3) => { v.lerpVectors(p, q, k); v.y -= sag * 4 * k * (1 - k); return v; }; f(i / N, this.a); f((i + 1) / N, this.b); if (this.n >= this.im.instanceMatrix.count) return; this.o.position.copy(this.a).add(this.b).multiplyScalar(.5); this.o.scale.set(1, 1, this.a.distanceTo(this.b) * 1.02); this.o.lookAt(this.b); this.o.updateMatrix(); this.im.setMatrixAt(this.n++, this.o.matrix); } }
@@ -58,10 +60,14 @@ export function carveOn(rock: THREE.Object3D, c: V3, yaw: number, w: number, h: 
   for (let i = 0; i < p.count; i++) { v.set(c[0], c[1], c[2]).addScaledVector(u, p.getX(i)); v.y += p.getY(i); R.set(v.clone().addScaledVector(n, 2).add(O), n.clone().negate()); const q = R.intersectObject(rock, true)[0]; if (q) { hit++; v.copy(q.point).sub(O).addScaledVector(n, .014); } p.setXYZ(i, v.x, v.y, v.z); } if (!hit) return null; G.computeVertexNormals(); G.computeBoundingSphere(); return m;
 }
 export const leafCut = (g: CanvasRenderingContext2D, W: number, H: number) => { g.strokeStyle = 'rgba(52,58,50,.82)'; g.lineWidth = W * .035; g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.moveTo(W * .24, H * .80); g.bezierCurveTo(W * .10, H * .30, W * .50, H * .10, W * .82, H * .14); g.bezierCurveTo(W * .84, H * .52, W * .62, H * .92, W * .24, H * .80); g.moveTo(W * .24, H * .80); g.quadraticCurveTo(W * .46, H * .50, W * .72, H * .28); g.stroke(); };
-/** 石钮：一块矮石座，上面能按下去的圆石 */
-export function button(mat: THREE.Material) {
-  const o = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.52, .62, .36, 12), mat), c = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .20, 16), mat); b.position.y = .16; c.position.y = .40; b.castShadow = c.castShadow = b.receiveShadow = c.receiveShadow = true; c.name = 'cap'; o.add(b, c);
-  const leaf = carve(.46, .46, leafCut); leaf.rotation.x = -Math.PI / 2; leaf.position.y = .505; o.add(leaf); o.name = 'ch2x_button'; return { o, cap: c, leaf };
+/** 石钮：矮石座上一块能按下去的圆石，刻着叶子。两岸各一个，三次画完；press(第几个, 陷下去多少) */
+export class Knobs {
+  o = new THREE.Group(); private cap: THREE.InstancedMesh; private leaf: THREE.InstancedMesh; private m = new THREE.Matrix4();
+  constructor(private at2: [number, number][], own: (...l: { dispose(): void }[]) => void) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x9ba3a0, roughness: .95 }), bg = join(at2.map(([x, z]) => new THREE.CylinderGeometry(.52, .62, .36, 12).translate(x, .16, z))), b = new THREE.Mesh(bg, mat), cg = new THREE.CylinderGeometry(.34, .36, .20, 16), n = at2.length; b.receiveShadow = true; b.name = 'ch2x_knobs';
+    const l = carve(.46, .46, leafCut), lg = l.geometry.rotateX(-Math.PI / 2), lm = l.material as THREE.MeshLambertMaterial; this.cap = new THREE.InstancedMesh(cg, mat, n); this.leaf = new THREE.InstancedMesh(lg, lm, n); this.cap.name = 'ch2x_caps'; this.leaf.name = 'ch2x_leaves'; this.cap.castShadow = this.cap.receiveShadow = true; this.o.add(b, this.cap, this.leaf); own(mat, bg, cg, lg, lm, lm.map!, this.cap, this.leaf); at2.forEach((_, i) => this.press(i, 0)); this.cap.computeBoundingSphere(); this.leaf.computeBoundingSphere();
+  }
+  press(i: number, d: number) { const [x, z] = this.at2[i]; this.cap.setMatrixAt(i, this.m.makeTranslation(x, .40 - d, z)); this.leaf.setMatrixAt(i, this.m.makeTranslation(x, .505 - d, z)); this.cap.instanceMatrix.needsUpdate = this.leaf.instanceMatrix.needsUpdate = true; }
 }
 /** 小水车：八片木桨、两个圆箍、一根轴（轴沿 z） */
 export function wheel() {

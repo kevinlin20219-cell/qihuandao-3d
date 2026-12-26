@@ -174,7 +174,7 @@ export class Jam {
     if (this.act) this.pulling(dt); if (this.call) this.calling(dt);
     // 浪：只在等浪那根的时候有
     { const on2 = this.act?.log === 2; this.crest.visible = !!on2; if (on2) { const u = (this.act!.t / WAVE + .22) % 1, U = (this.crest.material as THREE.ShaderMaterial).uniforms; this.crest.position.set(0, -.36, -36 + u * 11.5); U.uA.value = Math.sin(Math.min(1, Math.max(0, u * 1.06)) * Math.PI); U.uT.value = t; } }
-    this.lines(t); this.tagsOn(dt);
+    { const c = x.cam, near = !c || c.z - x.origin.z < 12; this.stakeM.visible = near; if (near) this.lines(t); else this.ropes.im.visible = false; } this.tagsOn(dt);
   }
   private looked = false;
   /** 绳子：从木桩（或者拉绳人的手里）到木头 */
