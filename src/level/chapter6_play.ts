@@ -41,6 +41,8 @@ type Pose = 'push' | 'hold' | 'brace' | 'idle';
 interface Post { at: XZ; pose: Pose; look?: XZ }
 interface Flight { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; h: number; roll: boolean; done?: () => void }
 interface Shout { t: number; beat: number; words: string[]; win: number; who: CharId; ok: () => void; miss: (early: boolean) => void }
+/** 演出里会说话的那几步（看源码里有没有调用） */
+const TALKS = /\.(now|then|talk)\(/;
 const SKY: Record<Ch6Stage, Sky> = { arrive: 'day', tracks: 'day', crack: 'day', windows: 'day', mend: 'gold', court: 'gold', towers: 'gold', bridge: 'storm', sled: 'dusk', giant: 'dusk', locks: 'dusk', water: 'night', done: 'night' };
 
 export class Ch6Play {
@@ -55,7 +57,7 @@ export class Ch6Play {
   /** 这一刻先藏起来的人：裹进雪球里、挡着镜头、镜头正对着模子或锁盘 */
   gone = new Set<CharId>();
   private flights = new Map<CharId, Flight>(); private follow = new Follow(this); shout: Shout | null = null;
-  private script: { t: number; steps: [number, () => void][] } | null = null;
+  private script: { t: number; steps: [number, () => void][]; said: boolean } | null = null;
   private extras: Actor[] = []; private geos = new Set<THREE.BufferGeometry>(); private mats = new Set<THREE.Material>(); private texs = new Set<THREE.Texture>(); private cols = new Set<RAPIER.Collider>();
   private hud: HTMLElement; private tip = ''; private tags: Tags; private panelEl: HTMLDivElement | null = null; private beacon: THREE.Mesh; private beaconT = 0; private over = false; private pinT = 0;
   private stepNow: Step = 'walk'; private tier = 0; private idle = 0; private errs = 0; private lastObj = ''; private yaw0: number | null = 0;
@@ -98,7 +100,9 @@ export class Ch6Play {
   local(a: Actor = this.g.leader) { const q = a.pos; return new THREE.Vector3(q.x - this.O.x, q.y, q.z - this.O.z); }
   dist(p: XZ, a: Actor = this.g.leader) { const q = this.local(a); return Math.hypot(q.x - p[0], q.z - p[1]); }
   place(id: CharId, p: XZ, yaw = Math.PI) { this.g.actors[id]?.teleport(this.W(p[0], p[1]), yaw); }
-  now(who: CharId | null, text: string, dur = 2.6) { this.g.ui.say(who, text, dur, undefined, true); }
+  now(who: CharId | null, text: string, dur = 2.6) { const u = this.g.ui; if (this.inScript && u.current && (u as unknown as { lineT: number }).lineT > 0.35) this.cuts.push(`${u.current.text} ← ${text}`); this.saidAt = performance.now(); u.say(who, text, dur, undefined, true); }
+  /** 测试用：演出里被下一句打断的台词（应该一直是空的） */
+  cuts: string[] = []; private inScript = false; private saidAt = -1e9;
   then(who: CharId | null, text: string, dur = 2.6) { this.g.ui.say(who, text, dur); }
   talk(lines: [CharId | null, string, number][]) { for (const [w, t, d] of lines) this.then(w, t, d); }
   /** 进度条：谁在做、做什么、做了多少；key = 要按的键，now = 就是现在按 */
@@ -115,7 +119,7 @@ export class Ch6Play {
   part(): Part { return this.parts.find((p) => p.stages.includes(this.s.stage)) ?? this.water; }
   past(st: Ch6Stage) { return ORDER.indexOf(this.s.stage) > ORDER.indexOf(st); }
   /** 一小段演出：隔几秒做一件事；期间不能走动 */
-  play(steps: [number, () => void][]) { this.script = { t: 0, steps: steps.slice() }; }
+  play(steps: [number, () => void][]) { this.script = { t: 0, steps: steps.slice(), said: performance.now() - this.saidAt < 120 }; }
   get busy() { return !!this.script || this.flights.has(this.g.active) || !!this.g.cinematic; }
   isFlying(id: CharId) { return this.flights.has(id); }
   shot(from: [number, number, number], to: [number, number, number], look: [number, number, number], dur: number) { this.g.cinematic = { t: 0, dur, from: this.sh.world(...from), to: this.sh.world(...to), look: this.sh.world(...look) }; }
@@ -190,11 +194,16 @@ export class Ch6Play {
   }
   private tickShout(dt: number) {
     const S = this.shout; if (!S) return; S.t += dt; const last = S.words.length - 1;
-    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: S.who, words: S.words, step: BEAT, win: S.win, key: 'F', again: 'F', tip: `数到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); this.snd.beat(S.beat === last); S.beat++; }
+    while (S.beat <= last && S.t >= S.beat * BEAT) { this.g.ui.shout({ who: S.who, words: S.words, step: BEAT, win: S.win, key: 'F', again: 'F', tip: `数到「${S.words[last]}」再按`, now: '现在按！' }, S.beat); this.snd.beat(S.beat === last); this.snd.count(S.who, S.words[S.beat]); S.beat++; }
     if (S.t > last * BEAT + S.win) { this.g.ui.countEnd('miss'); this.shout = null; S.miss(false); }
   }
   private judge() { const S = this.shout!, d = S.t - (S.words.length - 1) * BEAT; if (S.t < 0) return; this.shout = null; if (d <= S.win && d >= -0.4) { this.g.ui.countEnd('ok'); S.ok(); } else { this.g.ui.countEnd('miss'); S.miss(d < 0); } }
-  private tickScript(dt: number) { const S = this.script; if (!S) return; S.t += dt; while (S.steps.length && S.t >= S.steps[0][0]) S.steps.shift()![1](); if (!S.steps.length && this.script === S) this.script = null; }
+  /** 演出的钟。有了配音以后，一句话可能比原来排的时间长：下一步要是也说话，就停下来等这一句说完，镜头也跟着多留一会儿 */
+  private tickScript(dt: number) {
+    const S = this.script; if (!S) return; const wait = S.said && S.steps.length > 0 && S.t + dt >= S.steps[0][0] && this.g.ui.busy() && TALKS.test(String(S.steps[0][1])); if (wait) { if (this.g.cinematic) this.g.cinematic.dur += dt; return; }
+    S.t += dt; while (S.steps.length && S.t >= S.steps[0][0]) { const f = S.steps[0][1], talk = TALKS.test(String(f)); if (talk && S.said && this.g.ui.busy()) break; S.steps.shift(); if (talk) S.said = true; this.inScript = true; f(); this.inScript = false; }
+    if (!S.steps.length && this.script === S) this.script = null;
+  }
   private tickFlights(dt: number) {
     const L: { p: THREE.Vector3; r: number }[] = [];
     for (const [id, f] of [...this.flights]) {

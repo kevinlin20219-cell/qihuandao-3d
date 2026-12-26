@@ -21,7 +21,7 @@ export class Water implements Part {
   restore() { this.flow = this.P.s.open ? 1 : 0; this.shown = false; this.ending = false; this.toy.visible = false; }
   private case() {
     const P = this.P; orderPanel(P, { name: '推理本：最后一页', ask: '从头讲一遍：先发生什么，后发生什么？', cards: [{ svg: PIC.hold, name: '石巨人来顶门' }, { svg: PIC.cold, name: '天太冷' }, { svg: PIC.flood, name: '水挤在门后' }, { svg: PIC.burst, name: '水管冻裂、堵住' }], slots: ['先', '然后', '接着', '最后'], right: [1, 3, 2, 0],
-      why: (p) => { const o = (t: number) => p.indexOf(t); return o(3) < o(1) ? '天冷了，水管才会冻裂。' : o(2) < o(3) ? '冰堵住水管，水才挤到门后。' : '水挤在门后，它才要来顶门。'; }, done: () => {
+      why: (p) => { const o = (t: number) => p.indexOf(t); return o(3) < o(1) ? '天太冷，水才会结成冰。' : o(2) < o(3) ? '冰堵住水管，水才挤到门后。' : '水挤在门后，它才要来顶门。'; }, done: () => {
         P.s.closed = true; P.save(); P.now('tangtuan', '天太冷，水管里的水结成了冰。', 2.4); P.talk([['tangtuan', '冰撑裂了水管，还把水堵住了。', 2.6], ['tangtuan', '水流不下山，全挤在门后面。', 2.4], ['tangtuan', '它怕水冲下山，就来顶住门。', 2.4], ['tangtuan', '它没有赶我们。它在保护大家。', 2.6], ['jiaxun', '结案！', 1.4], ['paipai', '这三页日记，要还给它。', 2]]);
       } });
   }
@@ -30,7 +30,7 @@ export class Water implements Part {
     P.play([[0.3, () => P.now('paipai', '大手指印，正好对上了！', 2.2)], [2.7, () => P.now('paipai', '炉火和灯，也是你留给我们的吧？', 2.4)], [5.2, () => { P.s.thanked = true; P.snd.hum({ at: [gx, gz] }); P.now(null, '石巨人慢慢地点了点头。', 2.2); }], [7.6, () => { this.toy.visible = true; this.toy.position.set(gx + 1.1, Y2 + 1.2, gz + 2.2); P.now('jiaxun', '这是……我的游戏机！', 2); }], [9.8, () => { P.now('jiashuo', '哥哥，它帮你捡回来了！', 2); }], [11.8, () => { P.now('jiaxun', '谢谢你。', 1.6); }], [13.6, () => { this.toy.visible = false; P.save(); P.progress(); P.snd.good(); P.look(0); P.talk([['beibei', '门里面有好多水声！', 2], ['tangtuan', '走，去看看水的家！', 2]]); }]]);
   }
   e() {
-    const P = this.P, s = P.s, w = P.g.active; if (P.dist(STONE) < 2) { P.now(w, '石头上写着字……', 1.4); P.then(null, STONE_TEXT, 4.4); if (!s.stone) { s.stone = true; P.save(); } return true; }
+    const P = this.P, s = P.s, w = P.g.active; if (P.dist(STONE) < 2) { P.now(w, '石头上写着字……', 1.4); P.then('paipai', STONE_TEXT, 4.4); if (!s.stone) { s.stone = true; P.save(); P.talk([['jiashuo', '哥哥，这说的是你！', 1.8], ['jiaxun', '……游戏机哪有你重要。', 2.2]]); } return true; }
     if (s.closed && !s.thanked && P.dist(GIANT_AT) < 2.6) { if (w !== 'paipai') { P.now(w, '日记是派派收着的，她来还。', 2); P.err(); } else this.thank(); return true; }
     if (P.dist([GIANT[0] - 5, GIANT[1]]) < 3.4) { P.now(w, s.thanked ? '你好好休息吧。' : '你辛苦了。', 1.6); return true; } return false;
   }

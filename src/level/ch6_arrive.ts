@@ -29,13 +29,13 @@ export class Arrive implements Part {
   private meet() {
     const P = this.P; P.g.ui.clearLines(); P.send('youyou', [-3.6, 43]); P.shot([2.4, 2.6, 48.4], [1.2, 2.1, 46.4], [-4.6, 1.2, 42.4], 6.2);
     P.play([[0.2, () => P.now('youyou', '我先去看看！', 1.6)], [1.7, () => P.now('tangtuan', '佑佑，等等我们！', 1.6)], [3.3, () => P.now('youyou', '炉火和灯都亮着，可是没有人！', 2)], [5.4, () => P.now('youyou', '墙上有一张旧水路图，我收好了。', 2.4)],
-      [6.4, () => { P.s.met = true; P.save(); P.progress(); for (const id of ALL) P.g.actors[id].goal = null; HOME.forEach((id, i) => P.send(id, HOME_AT[i])); P.look(0.9); P.talk([['beibei', '小苗的叶子垂下来了，又冷又渴。', 2.4], ['beibei', '用我的围巾包着它。', 2], ['jiashuo', '水车冻住了，一滴水也没有。', 2.4], ['hanhan', '墙边还有一本空白的本子。', 2.2]]); }]]);
+      [6.4, () => { P.s.met = true; P.save(); P.progress(); for (const id of ALL) P.g.actors[id].goal = null; HOME.forEach((id, i) => P.send(id, HOME_AT[i])); P.look(0.9); P.talk([['beibei', '小苗又冷又渴，叶子垂下来了。', 2.4], ['beibei', '用我的围巾包着它。', 2], ['jiashuo', '水车冻住了，一滴水也没有。', 2.4], ['hanhan', '墙边还有一本空白的本子。', 2.2]]); }]]);
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (!s.met || s.book || P.dist(BOOK_ST) > 1.7) return false;
     if (w !== 'tangtuan') { P.now(w, '一本空白的本子……让汤团来看看。', 2.2); P.err(); return true; }
     s.book = true; this.book.visible = false; P.snd.good(); P.save(); P.bag(); P.sh.gate('yard', true); P.now('tangtuan', '封面写着「推理本」？我只会推东西。', 2.4);
-    P.talk([['hanhan', '你推东西，都先想好往哪边推。', 2.6], ['hanhan', '想事情也一样。这本给你！', 2.2], ['hanhan', '我和佑佑、北北、欧弟守着小苗。', 2.6], ['hanhan', '红房子有铜喇叭，有事我喊你们！', 2.6], ['hanhan', '甲寻，你最会看路，口令你来喊。', 2.8], ['jiaxun', '……我？', 1.4], ['jiashuo', '哥哥，先把游戏机收起来！', 2], ['jiaxun', '知道啦，这关快过了。', 1.8], ['tangtuan', '走，去看看水去哪儿了！', 2.2]]); return true;
+    P.talk([['hanhan', '你推东西，都先想好往哪边推。', 2.6], ['hanhan', '想事情也一样。这本给你！', 2.2], ['hanhan', '我和佑佑、北北、欧弟守着小苗。', 2.6], ['oudi', '我来守铜喇叭！有事就喊一声！', 2.4], ['jiashuo', '哥哥，先把游戏机收起来！', 2], ['jiaxun', '知道啦，这关快过了。', 1.8], ['hanhan', '甲寻，你最会看路，口令你来喊。', 2.8], ['jiaxun', '……我？', 1.6], ['tangtuan', '走，去看看水去哪儿了！', 2.2]]); return true;
   }
   /** 别的阶段里，走到水车、驯鹿旁边按 E */
   free() {

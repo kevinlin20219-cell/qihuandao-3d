@@ -28,7 +28,7 @@ export class Tracks implements Part {
   private think() {
     const P = this.P; orderPanel(P, { name: '推理本：谁先谁后', ask: '踩在上面的，是后来的。谁先来，谁后来？', clues: ['大圆坑把雪橇线压断了。', '驯鹿的蹄印，踩在大圆坑里面。'], cards: [{ svg: PIC.pits, name: '大圆坑' }, { svg: PIC.hoof, name: '驯鹿' }, { svg: PIC.sled, name: '雪橇' }], slots: ['最先', '然后', '最后'], right: [2, 0, 1],
       why: (p) => (p.indexOf(0) < p.indexOf(2) ? '大圆坑压断雪橇线，雪橇先来的。' : '蹄印踩在坑里，驯鹿是后来的。'), done: () => {
-        P.goto('crack'); P.now('tangtuan', '雪橇先来，然后是大圆坑，最后是驯鹿。', 3); P.talk([['jiashuo', '大圆坑从红房子那边，一直通到山上。', 3], ['tangtuan', '只有一排。它上去了，还没下来。', 2.6], ['jiaxun', '一定是它把水弄没的！', 1.8], ['tangtuan', '可能是。可是，为什么？', 2.2], ['paipai', '那边有一段水管裂开了。', 2.2]]);
+        P.goto('crack'); P.now('tangtuan', '雪橇先来，然后是大圆坑，最后是驯鹿。', 3); P.talk([['jiashuo', '大圆坑从红房子那边，一直通到山上。', 3], ['tangtuan', '只有一排。有个大家伙上去了，还没下来。', 2.6], ['jiaxun', '一定是它把水弄没的！', 1.8], ['tangtuan', '可能是。可是，为什么？', 2.2], ['paipai', '那边有一段水管裂开了。', 2.2]]);
       } });
   }
   q() {

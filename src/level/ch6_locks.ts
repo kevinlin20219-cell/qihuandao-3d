@@ -32,7 +32,7 @@ export class Locks implements Part {
       if (id === LOCK.goal && !on) { c.fillStyle = '#fff2c4'; c.beginPath(); c.arc(x + u / 2, y + u / 2, 22, 0, 7); c.fill(); } if (id === at && this.on) { c.strokeStyle = '#ff9020'; c.lineWidth = 11; c.beginPath(); c.roundRect(x + 5, y + 5, u - 10, u - 10, 16); c.stroke(); } if (id === this.helpC && this.helpT > 0) { c.strokeStyle = '#2f9a40'; c.lineWidth = 11; c.beginPath(); c.roundRect(x + 5, y + 5, u - 10, u - 10, 16); c.stroke(); } if (id === this.flash.c && this.flash.t > 0) { c.strokeStyle = '#ffffff'; c.lineWidth = 13; c.beginPath(); c.roundRect(x + 5, y + 5, u - 10, u - 10, 16); c.stroke(); } }
     c.fillStyle = '#ffd257'; for (const [x, y] of [[8, 1], [606, 1]]) { const Y = o + 2 * u + u / 2; c.beginPath(); c.moveTo(x, Y - 20 * y); c.lineTo(x + 26, Y); c.lineTo(x, Y + 20 * y); c.fill(); } this.tex.needsUpdate = true;
   }
-  private enter() { const P = this.P; this.on = true; this.cur = -1; this.dirty = true; const c = new THREE.Vector3(LOCK_U[0], PY - 0.24, LOCK_U[1]); P.view(new THREE.Vector3(LOCK_U[0], PY - 0.1, LOCK_U[1] + 3.3), c); if (!this.taught) { this.taught = true; P.now('paipai', '有数字！和风口广场一样。', 2.2); P.talk([['tangtuan', '数字是几，旁边就有几格冻住。', 2.6], ['tangtuan', '还是前后左右，斜着的不算。', 2.4], ['jiaxun', '我从左边，一格一格走到右边。', 2.4]]); } }
+  private enter() { const P = this.P; this.on = true; this.cur = -1; this.dirty = true; const c = new THREE.Vector3(LOCK_U[0], PY - 0.24, LOCK_U[1]); P.view(new THREE.Vector3(LOCK_U[0], PY - 0.1, LOCK_U[1] + 3.3), c); if (!this.taught) { this.taught = true; P.now('paipai', '有数字！和风口广场一样。', 2.2); P.talk([['tangtuan', '数字是几，旁边就有几格冻住。', 2.6], ['tangtuan', '这里是上下左右，斜着的不算。', 2.4], ['jiaxun', '我从左边，一格一格走到右边。', 2.4]]); } }
   private leave() { if (!this.on) return; const P = this.P; this.on = false; P.view(); this.dirty = true; }
   private go(dx: number, dy: number) {
     const P = this.P, s = P.s, [i, j] = LOCK.ij(this.at()), a = i + dx, b = j + dy; if (a < 0 || a >= N || b < 0 || b >= N) return; const c = LOCK.id(a, b); this.dirty = true;
@@ -50,13 +50,13 @@ export class Locks implements Part {
     if (on) { if (this.hold === 0) P.snd.puff(); this.hold += dt; P.bar('哈——气', this.hold / HOLD, 'paipai', 'E'); P.g.leader.faceTo(P.W(...LOCK_U)); if (this.hold >= HOLD) { this.hold = 0; P.bar(null); s.wiped = true; this.frost.visible = false; P.snd.good(); P.save(); P.progress(); P.now('paipai', '擦亮了！里面有一格一格的小路。', 2.4); P.then('jiaxun', '找路，我来！', 1.6); } } else if (this.hold > 0) { this.hold = Math.max(0, this.hold - dt * 2); P.bar(this.hold > 0 ? '哈——气' : null, this.hold / HOLD, 'paipai', 'E'); }
   }
   private kick() {
-    const P = this.P, [x, z] = LOCK_U_ST; this.kicking = true; P.g.ui.clearLines(); P.now(P.g.active, '锁上结着好厚的冰壳！', 1.6); P.shot([3.6, 5.4, -66.4], [4.2, 5.2, -67], [7.6, 4.4, -74], 5); P.send('oudi', [5.6, -68.4]);
+    const P = this.P, [x, z] = LOCK_U_ST; this.kicking = true; P.g.ui.clearLines(); P.now(P.g.active, '这把锁结着好厚的冰壳！', 1.6); P.shot([3.6, 5.4, -66.4], [4.2, 5.2, -67], [7.6, 4.4, -74], 5); P.send('oudi', [5.6, -68.4]);
     P.play([[1.6, () => { P.place('oudi', [5.6, -68.4], 2.7); P.now('oudi', '看我的！球来啦！', 1.6); }], [2.7, () => { P.snd.kick(); P.ball.kick(new THREE.Vector3(LOCK_U[0], PY, LOCK_U[1] + 0.2), 0.7, 0.9, () => { P.snd.crack(); this.crash = 1.3; this.shell.visible = false; P.ball.kick(new THREE.Vector3(x - 1.6, Y2 + 0.17, z + 3), 0.8, 0.8, () => P.ball.foot()); }); }], [5, () => { P.s.ball = true; this.kicking = false; P.save(); P.progress(); P.send('oudi', [3.8, -65.8]); P.now('jiashuo', '冰壳掉了！里面还有霜。', 2); }]]);
   }
   private sweep() { const P = this.P; this.swept++; this.plug(); P.snd.puff(); if (this.swept < 3) return; P.s.dug = true; P.save(); P.progress(); P.snd.good(); this.press(); P.now('jiashuo', '扫干净了！我的手放在按钮上。', 2.4); if (P.s.upper) P.setSquad(P.g.squad, 'jiaxun'); }
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (P.dist(LOCK_U_ST) < 1.7) {
-      if (!s.ball) { if (!this.kicking) this.kick(); } else if (!s.wiped) { if (w !== 'paipai') { P.now(w, '锁上全是霜，让派派来擦。', 2); P.err(); } } else if (!s.upper) { if (w !== 'jiaxun') { P.now(w, '找路，甲寻最会。', 1.8); P.err(); } else this.enter(); } else P.now(w, s.dug ? '两把锁都好了，甲寻来喊！' : '上面的锁好了，还有下面那把。', 2); return true; }
+      if (!s.ball) { if (!this.kicking) this.kick(); } else if (!s.wiped) { if (w !== 'paipai') { P.now(w, '这把锁全是霜，让派派来擦。', 2); P.err(); } } else if (!s.upper) { if (w !== 'jiaxun') { P.now(w, '找路，甲寻最会。', 1.8); P.err(); } else this.enter(); } else { if (s.dug && w === 'jiaxun') return this.f(); P.now(w, s.dug ? '两把锁都好了，甲寻来喊！' : '上面的锁好了，还有下面那把。', 2); } return true; }
     if (P.dist(FRONT) < 1.8 || P.dist(LOCK_D_ST) < 1.6) { if (s.dug) return true; if (w !== 'jiashuo') { P.now(w, '洞口好矮，小不点甲溯，看你的！', 2.2); P.g.ui.say('jiashuo', '哼，你们太坏了！', 2, 'c6_bad1'); P.g.ui.say('jiashuo', '不过，这里只有我钻得进去！', 2.2, 'c6_bad2'); P.err(); } else this.sweep(); return true; } return false;
   }
   f() {

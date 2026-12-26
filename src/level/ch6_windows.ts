@@ -63,7 +63,7 @@ export class Windows implements Part {
   }
   private win_() {
     const P = this.P, s = P.s; if (s.round === 0) { s.round = 1; s.pipe = [PIPES[1][0]]; this.lit = false; this.dirty = true; P.save(); P.progress(); P.now('tangtuan', '派派，你真会想！', 1.8); P.talk([['paipai', '现在，来接石头房子里的那一段。', 2.4]]); return; }
-    s.round = 2; this.leave(); P.goto('mend'); P.now('paipai', '接出来了！里面就是这个样子。', 2.4); P.talk([['jiaxun', '可是用什么做呢？这里没有铁管。', 2.6], ['jiashuo', '红棚子里有水，还有一堆木屑。', 2.6], ['tangtuan', '水冻成冰，不就能做水管了？', 2.6], ['jiaxun', '冰一敲就断啊。', 1.6], ['jiashuo', '把木屑加进冰里，会不会更结实？', 2.6], ['tangtuan', '那就试一试！', 1.6]]);
+    s.round = 2; this.leave(); P.goto('mend'); P.now('paipai', '接出来了！里面就是这个样子。', 2.4); P.talk([['jiaxun', '可是用什么做呢？这里没有铁管。', 2.6], ['jiashuo', '红棚子里有水，还有一堆木屑。', 2.6], ['tangtuan', '水冻成冰，不就能做水管了？', 2.6], ['jiaxun', '冰一敲就断啊。', 1.6], ['jiashuo', '水里加点木屑再冻，会不会更结实？', 2.6], ['tangtuan', '那就试一试！', 1.6]]);
   }
   key(): boolean {
     const P = this.P, i = P.g.input, s = P.s; if (!this.on) return false; if (this.wins > 0) return true;

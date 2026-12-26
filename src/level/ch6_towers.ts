@@ -35,7 +35,7 @@ export class Towers implements Part {
   private pageAt() { return TOWERS.findIndex((T, i) => this.sheets[i].visible && this.P.dist(T.page) < 1.7); }
   private read(i: number) {
     const P = this.P, s = P.s, k = WHERE[i]; s.pages.push(k); this.sheets[i].visible = false; P.snd.good(); P.save(); P.bag(); P.progress(); P.now('paipai', `「${PAGES[k]}」`, 3.4);
-    if (s.pages.length === 1) P.then('paipai', '字写得好大，角上有个大手指印。', 2.6); if (s.pages.length === 3) P.talk([['paipai', '最后还写着：门又响了，我得快回去。', 3], ['jiashuo', '是谁的手指头，这么大？', 2], ['tangtuan', '先想三座塔。哪座先开呢？', 2.4]]);
+    if (s.pages.length === 1) P.then('paipai', '字写得好大，角上有个大手指印。', 2.6); if (s.pages.length === 3) P.talk([['paipai', '最后还写着：门又响了，我得快回去。', 3], ['jiashuo', '是谁写的？手指头这么大！', 2], ['tangtuan', '先想三座塔。哪座先开呢？', 2.4]]);
   }
   private think() {
     const P = this.P, bad = (p: number[]) => { const o = (t: number) => p.indexOf(t); return o(1) === 0 ? '熊塔要等水，不能第一个开。' : o(2) < o(0) ? '水先到鹿塔，再到狐狸塔。' : '熊塔开好以后，还有一座塔在等水。'; };
