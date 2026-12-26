@@ -160,6 +160,9 @@ for q in BI_: P['oakF'].remove(q); P['birch'].append([q[0],q[1],q[2],q[3],RB.uni
 for t_ in('rock0','rock1','rock2','rock3','rock4'): P[t_]=[q for q in P[t_] if not(float(at(st_,q[0],q[2]))>1.05 and q[1]>.8)]           # 圆石头不粘在陡壁上
 for t_ in('rock0','rock1','rock2','rock3','rock4'): P[t_]=[q for q in P[t_] if not(11.9-.6*q[4]<q[0]<16.1+.6*q[4] and 9.6<q[2]<16.6+.6*q[4]) and not(-22.6-.6*q[4]<q[0]<-17.4+.6*q[4] and 9.<q[2]<16.2+.6*q[4])]           # 石头不顶穿码头
 P['rock2'].append([-11.7,-.55,-84.1,1.1,1.65,.5])           # 小岛石头堆里的黑窟窿：补一块
+def fast_(q):                                                                 # 大岩板：下半截要全埋在山体里，上面最多露出一小半；悬在崖前的不要
+  w=SX*q[4]; wx=q[0]+w[:,0]*np.cos(q[3])+w[:,2]*np.sin(q[3]); wz=q[2]-w[:,0]*np.sin(q[3])+w[:,2]*np.cos(q[3]); ins=hy(wx,wz)>q[1]+w[:,1]; return ins[w[:,1]<0].all() and ins.mean()>.66
+n0_=len(P.get('slab',[])); P['slab']=[q for q in P.get('slab',[]) if fast_(q) and np.hypot(q[0]-71.6,q[2]+27.7)>2]; print('岩板',n0_,'->',len(P['slab']))
 SR_=np.array([(q[0],q[2],q[4]) for k in range(5) for q in P[f'rock{k}'] if q[4]>.2 and q[1]<.4])
 for t_ in('grass','grassT','weed'): P[t_]=[q for q in P[t_] if float(hy(q[0],q[2])[0])>-.13 and not np.any((SR_[:,0]-q[0])**2+(SR_[:,1]-q[2])**2<(SR_[:,2]*.80)**2)]           # 石头上、水里不长草
 for t_ in('bushA','bushB'): P[t_]=[q for q in P[t_] if float(at(st_,q[0],q[2]))<1.45 or q[1]<.6]           # 陡壁中间不挂灌木团
