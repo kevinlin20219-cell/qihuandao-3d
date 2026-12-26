@@ -149,13 +149,22 @@ def landfar():
     r = np.random.default_rng(850); X, Z = np.meshgrid(np.arange(-150, 151, 4.), np.arange(-70, 215, 4.), indexing='ij'); x, z = X.ravel(), Z.ravel(); o = np.maximum(np.abs(x) - 26, np.maximum(28 - z, z - 164)); P3 = np.c_[x, 0 * x + 9, z]; y = -.9 + np.clip(o - 2, 0, 60) * .17 * (1 + .6 * noise(P3, .03, 3)) + noise(P3, .05, 2) * np.clip(o / 20, 0, 1) * 3; hill = Mesh(np.c_[x, y, z], grid(*X.shape), None, None, 'litter', 'moss', flag=1, col=(.9, 1.05, .8)); hill.w = f32(np.clip(noise(P3, .06, 3) + .5, 0, 1))
     if hill.n[:, 1].mean() < 0: hill.t = hill.t[:, ::-1]; hill.n = -hill.n
     from scipy.interpolate import RegularGridInterpolator as RG; f = RG((X[:, 0], Z[0]), y.reshape(X.shape)); So, Le = [], []; cc = hill.p[hill.t].mean(1); hill.t = hill.t[~((np.abs(cc[:, 0]) < 30) & (cc[:, 2] > 32) & (cc[:, 2] < 85))]
+    CH, GH = np.array([-59., -35.]), np.array([68., -20.]); La = []      # 片尾「全都亮了」要看得见的：樱花林、小温室
     for i in range(3000):
         a, b = -130 + 260 * r.random(), -55 + 260 * r.random(); e = max(abs(a) - 26, 28 - b, b - 164)
+        if np.hypot(a - CH[0], b - CH[1]) < 17 or np.hypot(a - GH[0], b - GH[1]) < 12 or (0 < b - GH[1] < 34 and abs(a - GH[0] * (1 - (b - GH[1]) / 123)) < 6): continue
         if e < 1 or len(So) > 330 or e > 70 or (abs(a - -9 * 0) < 14 and b < 28 and b > -20 and r.random() < .6): continue
         h = 8 + 6 * r.random(); m, l = tallpine(r, h, .06, f32([.9, 1, .95]) * (.85 + .3 * r.random())) if r.random() < .62 else oak(r, h * .95, f32([1, 1.03, .9]) * (.8 + .3 * r.random()), dens=.35, sz=1.75); yy = min(float(np.ravel(f((a + dx, b + dz)))[0]) for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) - .35; So.append(m.move((a, yy, b))); Le.append(l.move((a, yy, b)))
-    li = []
-    for (a, b, n, sp) in ((-62, 8, 9, 9), (44, -30, 8, 10), (74, 60, 8, 9), (-80, 70, 7, 9)):
+    li = []; gy = lambda p: float(np.ravel(f((p[0], p[1])))[0])
+    for i in range(17):   # 樱花林：一小片粉色的树，树下有几盏灯
+        a = i * 2.4; d = 3.4 * np.sqrt(i + .3) * (.9 + .2 * r.random()); p = CH + [np.sin(a) * d * 1.15, np.cos(a) * d * .85]; h = 7.5 + 3. * r.random(); m, l = oak(r, h, f32([1.16, 1.02, 1.08]) * (.92 + .16 * r.random()), cell=(2, 3), dens=.42, sz=1.75); So.append(m.move((p[0], gy(p) - .35, p[1]))); Le.append(l.move((p[0], gy(p) - .35, p[1])))
+        if i % 3 == 0: q = p + r.normal(size=2) * 1.5; y = gy(q) + 2.6 + 2 * r.random(); li.append(lathe([(.001, .5), (.35, .35), (.5, 0), (.35, -.35), (.001, -.5)], 'paint', 7, col=(1.9, 1.35, 1.1), flag=2).move((q[0], y, q[1]))); La.append((q[0], y, q[1], 5., .5, 19))
+    y0 = gy(GH) - .1; gh = [rbox(9.4, .5, 6.6, .05, 'block', (1.1, 1.05, 1.), 3).move((0, .1, 0)), rbox(8.8, 2.7, 5.8, .02, 'paint', (1.6, 1.3, .82), 4, flag=2).move((0, 1.6, 0))]    # 小温室：白框、暖黄的玻璃
+    gh.append(Mesh([[-4.4, 2.95, 2.9], [4.4, 2.95, 2.9], [4.4, 5.3, 0], [-4.4, 5.3, 0], [4.4, 2.95, -2.9], [-4.4, 2.95, -2.9], [-4.4, 5.3, 0], [4.4, 5.3, 0], [-4.4, 2.95, -2.9], [-4.4, 2.95, 2.9], [-4.4, 5.3, 0], [4.4, 2.95, 2.9], [4.4, 2.95, -2.9], [4.4, 5.3, 0]], [[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7], [8, 9, 10], [11, 12, 13]], None, None, 'paint', col=(1.6, 1.3, .82), flag=2))
+    for x in np.linspace(-4.5, 4.5, 6): gh += [beam((x, .2, s1 * 3), (x, 3, s1 * 3), .22, .22, 'paint', (1.25, 1.22, 1.15)) for s1 in (-1, 1)] + [beam((x, 3, s1 * 3), (x, 5.45, 0), .2, .2, 'paint', (1.25, 1.22, 1.15)) for s1 in (-1, 1)]
+    gh += [beam((-4.6, 5.45, 0), (4.6, 5.45, 0), .26, .26, 'paint', (1.25, 1.22, 1.15))] + [beam((-4.6, 3, s1 * 3), (4.6, 3, s1 * 3), .24, .24, 'paint', (1.25, 1.22, 1.15)) for s1 in (-1, 1)]; gh = join(gh); gh.move(q=quat([0, 1, 0], .5)).move((GH[0], y0, GH[1])); li.append(gh); La.append((GH[0], y0 + 4.2, GH[1] + 5, 7., .8, 18)); La.append((GH[0] - 6, y0 + 2.5, GH[1], 5., .8, 18))
+    for (a, b, n, sp) in ((68, -12, 4, 6), (74, 60, 8, 9), (-80, 70, 7, 9)):
         for _ in range(n): p = np.array([a, b]) + r.normal(size=2) * sp; li.append(lathe([(.001, .5), (.35, .35), (.5, 0), (.35, -.35), (.001, -.5)], 'paint', 7, col=(1.9, 1.5, .85), flag=2).move((p[0], float(f(p)[0]) + 4 + 7 * r.random(), p[1])))
-    so = join([hill, *So, *li]); L = join(Le); bake([so, L], (), (), rays=48); so.lit[so.flag == 2, 3] = 18; save('landfar', dict(solid=so, leaf=L))
+    so = join([hill, *So, *li]); L = join(Le); bake([so, L], La, (), rays=48); so.lit[so.flag == 2, 3] = np.where(np.hypot(so.p[so.flag == 2][:, 0] - CH[0], so.p[so.flag == 2][:, 2] - CH[1]) < 25, 19, 18); save('landfar', dict(solid=so, leaf=L))
 if __name__ == '__main__':
     for n in [a for a in sys.argv[1:] if a in ('path', 'pit', 'landfar')] or ['path', 'pit', 'landfar']: globals()[n]()

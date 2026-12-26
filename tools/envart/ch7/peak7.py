@@ -16,6 +16,7 @@ CARDS = {   # 每座：x z 半径x 半径z 高 顶上斜 四周台阶 尖不尖 
     'f': ((-1., .05), 66, 108, 4.6, 53, [(-6, 0, 16, 14, 90, .4, .4, .7, .02, .7, .0, 0), (-40, 2, 10, 10, 58, .6, .3, .1, .05, .6, .14, .12), (30, 4, 11, 10, 64, -.7, .3, .1, -.06, .6, .15, .12), (48, 8, 6, 6, 26, 0, .4, .4, 0, .8, 0, 0)]),
     'g': ((.55, -.83), 27, 136, 5., 61, [(0, 0, 11, 11, 118, .6, .3, .2, .03, .5, .20, .16), (13, 8, 6.5, 6.5, 40, -.4, .4, .3, 0, .8, 0, 0)]),
     'i': ((.64, .77), 40, 104, 5., 83, [(0, 0, 13, 12, 56, .1, .2, 0, .02, .6, .14, .16), (-20, -4, 8, 8, 38, .4, .4, .2, .05, .7, .1, .1), (21, 4, 7, 7, 24, -.3, .4, .4, 0, .8, 0, 0)]),
+    'j': ((.05, -1.), 118, 136, 3.4, 97, None),   # 第六章的雪山（另外算，见 Snow）
     'h': ((.55, -.83), 50, 46, 5.4, 71, [(-18, 0, 9, 9, 32, .4, .4, .2, .04, .7, .1, .10), (10, 2, 10, 9, 20, -.4, .5, .3, 0, .8, .05, .05), (32, -2, 6, 6, 27, .5, .3, .2, -.05, .7, .12, .10)]),
 }
 def tint(h): return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255
@@ -81,10 +82,10 @@ class Peak:
         def rev(y0, y1, r0, r1, al, em=0., ao=1.):
             t = (Y - yb - y0) / (y1 - y0); r = r0 + (r1 - r0) * t; q = (X - x0) / np.maximum(r, 1e-3); m = (t >= 0) & (t < 1) & (np.abs(q) < 1); w = np.sqrt(np.clip(1 - q * q, 0, 1)); sl = -(r1 - r0) / (y1 - y0); n = np.stack([q, np.full_like(q, sl), w], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); put(m, z0 + w * r, n, al, em, ao)
         R_, W_, G_ = tint('b8433a'), tint('efe6d6'), tint('6a6460'); h = Y - yb
-        bx = lambda x1, w, y0, y1: (np.abs(X - x1) < w) & (h >= y0) & (h < y1); fr = np.zeros((*X.shape, 3), np.float32); fr[..., 2] = 1; put(bx(x0 + 7.2, 3.3, -1.5, 3.6), np.full_like(X, z0 + 4), fr, W_ * .95, 0., .8); rt = (h - 3.4) / 2.8; n2 = fr.copy(); n2[..., 1] = .8; n2 /= np.linalg.norm(n2, axis=-1, keepdims=True); put((rt >= 0) & (rt < 1) & (np.abs(X - x0 - 7.2) < 4.1 - 1.6 * rt), np.full_like(X, z0 + 4), n2, R_); put(bx(x0 + 6.2, .55, .9, 2.4), np.full_like(X, z0 + 5), fr, tint('ffd08a'), 1.); put(bx(x0 + 8.4, .6, -1.5, 1.9), np.full_like(X, z0 + 5), fr, tint('5a4030'))
+        bx = lambda x1, w, y0, y1: (np.abs(X - x1) < w) & (h >= y0) & (h < y1); fr = np.zeros((*X.shape, 3), np.float32); fr[..., 2] = 1; put(bx(x0 + 7.2, 3.3, -1.5, 3.6), np.full_like(X, z0 + 4), fr, W_ * .95, 0., .8); rt = (h - 3.4) / 2.8; n2 = fr.copy(); n2[..., 1] = .8; n2 /= np.linalg.norm(n2, axis=-1, keepdims=True); put((rt >= 0) & (rt < 1) & (np.abs(X - x0 - 7.2) < 4.1 - 1.6 * rt), np.full_like(X, z0 + 4), n2, R_); put(bx(x0 + 6.2, .55, .9, 2.4), np.full_like(X, z0 + 5), fr, tint('ffd08a'), .45); put(bx(x0 + 8.4, .6, -1.5, 1.9), np.full_like(X, z0 + 5), fr, tint('5a4030'))
         rev(-2, .9, 4.6, 4.2, G_ * 1.1)
         for k in range(5): rev(.9 + k * 4.4, .9 + (k + 1) * 4.4, 3.7 - k * .27, 3.7 - (k + 1) * .27, (W_, R_)[k % 2])
-        for k in range(4): put(bx(x0 + (-.5, .5)[k % 2], .42, 3.6 + k * 5, 5.1 + k * 5), np.full_like(X, z0 + 6), fr, tint('ffd08a'), 1.)
+        for k in range(4): put(bx(x0 + (-.5, .5)[k % 2], .42, 3.6 + k * 5, 5.1 + k * 5), np.full_like(X, z0 + 6), fr, tint('ffd08a'), .45)
         rev(22.6, 23.5, 2.6, 3.7, G_); rev(23.5, 24.4, 3.6, 3.6, G_ * .8, 0., .8); rev(24.4, 28., 2.0, 2.0, tint('ffe2a8'), 1.); 
         for a in np.arange(-3, 4) / 3.4 * 1.45: put(bx(x0 + 2.0 * np.sin(a), .10, 24.4, 28.), np.full_like(X, z0 + 6), fr, G_ * .6)
         rev(28., 28.6, 2.9, 2.8, R_ * .8); rev(28.6, 31.8, 2.7, .25, R_); rev(31.8, 33.4, .12, .10, G_)
@@ -96,15 +97,36 @@ class Peak:
             for sg in (2, 6, 20, 60): b = cv2.GaussianBlur(acc, (0, 0), sg); bw = cv2.GaussianBlur(w, (0, 0), sg); fill = b / np.maximum(bw, 1e-4)[(...,) + (None,) * (a.ndim - 2)]; m = (w == 0) & (bw > .01); acc[m] = fill[m]; w = np.where(m, 1, w).astype(np.float32)
             out[j] = acc
         return (*out, A)
+class Snow(Peak):
+    """雪山：缓坡大山 → 水流冲出山脊山沟 → 陡的地方露石头，其余盖雪；再从正面一层层看过去"""
+    def __init__(s, name, q=1.):
+        from kit7 import L as K7
+        (dx, dz), s.hw, s.top, ppm, seed, _ = CARDS[name]; s.ppm = ppm * q; s.name = name; d = np.array([dx, 0, dz]) / np.hypot(dx, dz); R = np.array([-d[2], 0, d[0]]); s.L = f32([SUN @ R, SUN[1], -SUN @ d]); s.y0 = -36.; st = .25; x = np.arange(-s.hw, s.hw, st); z = np.arange(-60, 150, st); X, Z = np.meshgrid(x, z); P = f32(np.stack([X.ravel(), 0 * X.ravel() + seed, Z.ravel()], 1)); wx, wz = noise(P, .014, 4) * 20, noise(P + 90, .014, 4) * 20; h = np.zeros(X.size) - 34.
+        for px, pz, hh, ww in ((-8, -8, 122, 112), (-70, 6, 62, 74), (62, 2, 78, 84), (-36, 26, 44, 52), (28, 30, 36, 50), (100, 8, 40, 60), (-108, 14, 34, 50)):
+            ax, az = X.ravel() + wx - px, Z.ravel() + wz - pz; e = np.hypot(ax, az) / ww; a = np.arctan2(ax, az); rg = np.abs(np.sin(a * 2.5 + px + e * 1.3 + noise(P + px, .02, 2) * .9)); h = np.maximum(h, (hh + 30) * np.clip(1 - e, 0, 1) ** 1.18 * (1 - .34 * (1 - rg) * np.clip(e * 2.6, 0, 1)) - 30)
+        h = h + noise(P + 7, .035, 5) * 8 * np.clip((h + 20) / 40, 0, 1); w = np.clip((s.hw - 4 - np.abs(X.ravel())) / 34, 0, 1); h = h * (w * w * (3 - 2 * w)) - 34 * (1 - w * w * (3 - 2 * w)); H, W = X.shape; g = np.ascontiguousarray(f32(h.reshape(H, W)) / st); K7.erode(fp(g), W, H, 170000, 1, CF(.10), CF(4.), CF(.22), CF(.25), CF(.014), 60, 6); hm = cv2.GaussianBlur(np.ascontiguousarray(g * st), (0, 0), .8); G = lambda a, r: cv2.GaussianBlur(a, (0, 0), r)
+        gx, gz = cv2.Sobel(hm, cv2.CV_32F, 1, 0, ksize=3) / 8 / st, cv2.Sobel(hm, cv2.CV_32F, 0, 1, ksize=3) / 8 / st; n = np.stack([-gx, np.ones_like(gx), -gz], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); sh = np.ones_like(hm); t = 1.5
+        while t < 120: f2 = cv2.warpAffine(hm, np.float32([[1, 0, s.L[0] * t / st], [0, 1, s.L[2] * t / st]]), (W, H), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderValue=-40.); sh = np.minimum(sh, np.clip((hm + s.L[1] * t - f2) * 7 / t + .4, 0, 1)); t *= 1.09
+        cav = (hm - G(hm, 5)) * .14 + (hm - G(hm, 18)) * .05 + (hm - G(hm, 50)) * .014; ao = np.clip(.70 + cav, .18, 1); fine = noise(f32(np.stack([X.ravel(), hm.ravel() * .6, Z.ravel()], 1)), .13, 5).reshape(H, W); sn = np.clip((G(n[..., 1], 1.2) * .6 + G(n[..., 1], 5) * .4 - .50) * 3.0 + np.clip(hm - 20, -60, 80) / 200 + np.clip(G(-cav, 2), -.3, .4) * .6 + fine * .55 + .10, 0, 1)
+        s.W, s.H = int(2 * s.hw * s.ppm), int((s.top - s.y0) * s.ppm); ix = np.clip(((np.arange(s.W) + .5) / s.ppm / st).astype(int), 0, W - 1); top = np.full(s.W, s.H); zi = np.full((s.H, s.W), -1)
+        for k in range(H - 1, -1, -1):
+            r = np.clip(((s.top - hm[k, ix]) * s.ppm).astype(int), 0, s.H); 
+            for c in np.where(r < top)[0]: zi[r[c]:top[c], c] = k
+            top = np.minimum(top, r)
+        m = zi >= 0; jx = np.broadcast_to(ix, zi.shape); pick = lambda a: np.where(m[(...,) + (None,) * (a.ndim - 2)], a[np.maximum(zi, 0), jx], 0).astype(np.float32); q2 = sn[..., None]; al = (tint('5f667a') * (.85 + .5 * np.clip(fine[..., None] + .3, 0, 1))) * (1 - q2) + tint('f5f7fc') * q2; s.al = np.clip(pick(al), 0, 1); s.sun = pick(np.clip(n @ s.L, 0, 1) * sh); s.ao = pick(ao); s.ny = pick(n[..., 1] * .5 + .5); s.A = m.astype(np.float32); s.em = np.zeros_like(s.A); s.lamp = (0., -2.); s.z = pick(np.broadcast_to(z[:, None], (H, W)).copy())
+def one7(n, q):
+    """算好一组"""
+    if CARDS[n][5] is None: return Snow(n, q)
+    p = Peak(n, q); p.trees(); p.paint(); n == 'i' and p.tower(); return p
 def preview(al, sun, ao, ny, em, A, sky=((.16, .30, .62), (.62, .70, .82)), sunc=(.42, .55, .95), up=(.10, .16, .36), dn=(.40, .36, .44), haze=(.40, .50, .72), hz=.42, sk=1.):
     lin = lambda c: np.asarray(c, np.float32) ** 2.2; a = lin(al); c = a * ((lin(dn) + (lin(up) * 1.6 - lin(dn)) * ny[..., None]) * 1.5 * ao[..., None] + lin(sunc) * 1.7 * sk * sun[..., None]); y = np.linspace(0, 1, al.shape[0])[:, None, None]; bg = lin(sky[0]) * (1 - y) + lin(sky[1]) * y; h = np.clip(hz + .5 * np.clip((y - .55) * 1.6, 0, 1), 0, 1); c = c * (1 - h) + lin(haze) * h; c = c + em[..., None] * lin((1.2, .9, .5)); c = c * A[..., None] + bg * (1 - A[..., None]); return (np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)
 if __name__ == '__main__' and sys.argv[1:2] == ['test']:
     import time; ims = []
-    for n in sys.argv[2:]: t = time.time(); p = Peak(n, 1.); t1 = time.time(); m = p.trees(); p.paint(); n == 'i' and p.tower(); o = p.small(1); print(n, p.W, p.H, 'rock', round(t1 - t, 1), 'all', round(time.time() - t, 1), 'puffs', m); im = preview(*o); im2 = preview(*o, sky=((.30, .55, .85), (1., .85, .66)), sunc=(1., .78, .46), up=(.60, .72, .95), dn=(.8, .72, .62), haze=(.86, .80, .74), hz=.30, sk=1.6); ims.append(np.concatenate([im, im2], 1))
+    for n in sys.argv[2:]: t = time.time(); p = one7(n, 1.); o = p.small(1); print(n, p.W, p.H, round(time.time() - t, 1)); im = preview(*o); im2 = preview(*o, sky=((.30, .55, .85), (1., .85, .66)), sunc=(1., .78, .46), up=(.60, .72, .95), dn=(.8, .72, .62), haze=(.86, .80, .74), hz=.30, sk=1.6); ims.append(np.concatenate([im, im2], 1))
     H = max(i.shape[0] for i in ims); cv2.imwrite('/tmp/x.jpg', np.concatenate([np.pad(i, ((H - i.shape[0], 0), (0, 0), (0, 0))) for i in ims], 1)[..., ::-1])
 if __name__ == '__main__' and len(sys.argv) == 1:
     R = {}; ims = {}; LP = {}
-    for n in CARDS: p = Peak(n, 2.); p.trees(); p.paint(); n == 'i' and p.tower(); ims[n] = p.small(2); LP[n] = p.lamp; print(n, ims[n][5].shape, flush=True)
+    for n in CARDS: p = one7(n, 2.); ims[n] = p.small(2); LP[n] = p.lamp; print(n, ims[n][5].shape, flush=True)
     W = 2048; g = 6; best = None; rr = np.random.default_rng(1); S = {n: ims[n][5].shape for n in ims}   # 试几百种摆法，挑最省地方的
     for _ in range(2500):
         sky = np.zeros(W, int); Q0 = {}
