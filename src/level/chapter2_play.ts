@@ -23,6 +23,7 @@ import { paintOver } from './ch2_envfix';
 import { crispChar } from '../char_crisp';
 import { makeCh2Audio } from './ch2_audio';
 import type { ChapterTune } from './ch1_audio';
+import { Ch2Extra } from './ch2_extra'; // 12-27 加内容：挑漂木、石钮和瀑布、山洞、碎片、笔记石
 /** 0413 地面混合图对应的可走区（局部 x0,x1,z0,z1） */
 
 export type Ch2Stage = 'tracks' | 'spotted' | 'reunited' | 'raft' | 'turtle' | 'done';
@@ -117,7 +118,8 @@ export class Ch2Play {
   private exitCol: RAPIER.Collider | null = null;
   private beacon!: THREE.Mesh; private beaconT = 0;
   // 提示
-  private step: Step = 'tracks'; private tier = 0; private stepIdle = 0; private stepErr = 0;
+  private step: string = 'tracks'; private tier = 0; private stepIdle = 0; stepErr = 0;
+  /** 12-27 加内容的总管 */ x2!: Ch2Extra;
   private panelEl: HTMLDivElement | null = null; private hud: HTMLDivElement;
   private fallT = 0; private fallen: Actor | null = null;
   private youyouPath: THREE.Vector3[] = [];
@@ -137,7 +139,7 @@ export class Ch2Play {
     this.beacon = this.mesh(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     this.beacon.position.y = 3; this.root.add(this.beacon);
     this.exitCol = g.ph.box(sh.world(40, 1, 68.2), { x: 8, y: 2, z: 0.4 }); this.cols.push(this.exitCol);
-    this.hud = this.buildHud();
+    this.hud = this.buildHud(); this.x2 = new Ch2Extra(this);
     void this.loadArt();
     this.applyLook(); this.buildWater();
     this.restore();
@@ -252,13 +254,17 @@ export class Ch2Play {
   // 写一份对应阶段的存档，刷新页面后从开始画面进第二章就落在那一段；会覆盖第二章当前进度
   private openJump() {
     const all = MATS.map((m) => m.id), done = { float: { guess: null, concl: null, tries: 0, done: true } };
-    const base = (o: Partial<Save>): Save => Object.assign(FRESH(), o);
+    const base = (o: Partial<Save>): Save => Object.assign(FRESH(), o), X = (o: Partial<Save>, x: Record<string, unknown>) => Object.assign(base(o), { x }) as Save;
     const P: Record<string, [string, Save, [number, number] | null]> = {
       camp: ['营火边：跟着痕迹找人', base({}), null],
-      rescue: ['分两队：退水过石头路', base({ stage: 'spotted', clues: ['twig', 'prints', 'water'] }), [-9, -5]],
+      jam: ['挑漂木（新）', base({ stage: 'spotted', clues: ['twig', 'prints', 'water'] }), [-9, -13]],
+      rescue: ['分两队：退水过石头路', X({ stage: 'spotted', clues: ['twig', 'prints', 'water'] }, { got: 4 }), [-9, -5]],
+      knob: ['石钮和瀑布（新）', X({ stage: 'reunited', clues: ['twig', 'prints', 'water'], segs: 3 }, {}), [-10, -34.5]],
+      cave: ['瀑布后的山洞（新）', X({ stage: 'reunited', clues: ['twig', 'prints', 'water'], segs: 3 }, { falls: true }), [-8.4, -38]],
       craft: ['找材料，做木筏', base({ stage: 'reunited', clues: ['twig', 'prints', 'water'], segs: 3 }), [-10, 9]],
       raft: ['上木筏，漂过急流', base({ stage: 'reunited', clues: ['twig', 'prints', 'water'], segs: 3, taken: all, carry: { dry: 4, soaked: 2, rope: true, oar: true }, boathouse: true, crafted: true, ...done }), [-7, 4.5]],
       turtle: ['帮石龟撬开石头', base({ stage: 'turtle', clues: ['twig', 'prints', 'water'], segs: 3, taken: all, boathouse: true, crafted: true, raftSec: 3, ...done }), null],
+      note: ['出口的笔记石（新）', base({ stage: 'turtle', clues: ['twig', 'prints', 'water'], segs: 3, taken: all, boathouse: true, crafted: true, raftSec: 3, ...done, lever: { guess: 0, tried: [0, 1], concl: 0, done: true }, fulcrum: true, turtle: true }), [39.5, 65]],
     };
     const acts: Record<string, () => void> = { close: () => this.closePanel() };
     for (const [k, [, sv, at]] of Object.entries(P)) acts[k] = () => {
@@ -291,7 +297,7 @@ export class Ch2Play {
     if (s.stage !== 'tracks') this.spawnExtras();
     if (s.stage === 'turtle' || s.stage === 'done') { this.setSquad(ALL5, 'tangtuan'); this.placeAll(LANDING); this.yaw0 = -2.4; /* 存档、跳段直接到石龟段：镜头朝着石龟，不背对它 */ }
     else if (s.stage === 'reunited') { this.setSquad(ALL5, 'hanhan'); }
-    this.refreshLeaves();
+    this.refreshLeaves(); this.x2.restore();
     try { const at = sessionStorage.getItem('qhd_ch2_at'); sessionStorage.removeItem('qhd_ch2_at'); if (at) { const [x, z] = JSON.parse(at); this.placeAll(V(x, z)); } } catch { /* 没有跳段位置 */ }
   }
 
@@ -354,7 +360,7 @@ export class Ch2Play {
   private setTubLevel(y: number) { this.tubLevel = y; if (this.tubWater) this.tubWater.position.y = y; }
   private artTex: THREE.Texture[] = [];
   private artDoor: { play(): void } | null = null; private artDoorAction: THREE.AnimationAction | null = null; private artDoorStop = 0; private artTumble: (() => void) | null = null;
-  private world: Ch2World | null = null;
+  world: Ch2World | null = null;
   private disposed = false; private artObjs: THREE.Object3D[] = []; private artMixers: THREE.AnimationMixer[] = [];
   private async loadArt() {
     const q = new URLSearchParams(location.search), base = q.get('ch2art') ?? (window as any).__DEFAULT_MODELS?.ch2art;
@@ -372,7 +378,7 @@ export class Ch2Play {
       try { if (!(await w.load()) || this.disposed) { w.dispose(); return; }
         const Q = (window as any).__qhd; this.applyWorldLook(); try { // 要按「画到后期缓冲」的版本编（直接上屏的版本用不上）；最多等 6 秒
           const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ } if (this.disposed) { w.dispose(); return; }
-        this.worldCols(); w.attachWater(); this.root.add(w.group); this.loadVeil(false); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (this.artDone && ((window as any).__qhd.sun as THREE.DirectionalLight).shadow.map) this.world?.reflectStep(Q.renderer, Q.scene, [...Object.values(this.g.actors).map((a) => a.root), this.raftMesh, this.turtle.body], !!(window as any).__qhdManual); this.world?.cull(c); if (this.world?.lite) { const sh = ((window as any).__qhd.sun as THREE.DirectionalLight).shadow; this.fr2 = !this.fr2; sh.needsUpdate = this.fr2 || !sh.map; } }; // 隔帧更新要在这里（每帧只来一次；逻辑一帧可能走两步）；阴影图还没有时必须画，不然受光的东西全都画不出来
+        this.worldCols(); w.attachWater(); this.root.add(w.group); this.x2.dress(w); this.loadVeil(false); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (this.artDone && ((window as any).__qhd.sun as THREE.DirectionalLight).shadow.map) this.world?.reflectStep(Q.renderer, Q.scene, [...Object.values(this.g.actors).map((a) => a.root), this.raftMesh, this.turtle.body], !!(window as any).__qhdManual); this.world?.cull(c); if (this.world?.lite) { const sh = ((window as any).__qhd.sun as THREE.DirectionalLight).shadow; this.fr2 = !this.fr2; sh.needsUpdate = this.fr2 || !sh.map; } }; // 隔帧更新要在这里（每帧只来一次；逻辑一帧可能走两步）；阴影图还没有时必须画，不然受光的东西全都画不出来
         const ids = new Set(CH2_WALK.map((r) => 'ch2_' + r.id));
         this.root.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && (ids.has(c.name) || c.name === 'ch2_riverbed' || /^ch2_(berm|river_curb|pool_curb)_/.test(c.name))) { m.material = hide; m.castShadow = false; } }); }
       catch (e) { this.loadVeil(false); console.error('第二章新地形加载失败', e); w.dispose(); this.world = null; this.worldLook?.(); if (!this.disposed) this.buildWater(true); } }
@@ -606,7 +612,7 @@ export class Ch2Play {
     this.feet.count = n; this.feet.visible = n > 0; this.feet.instanceMatrix.needsUpdate = true;
   }
   /** 角色补光：正面提亮一点、背光的轮廓勾一道天光。只改角色自己的材质，离开第二章时强度归零 */
-  private artDone = false; private rimU = { value: 0 }; private rimT = 0;
+  private artDone = false; rimU = { value: 0 }; private rimT = 0;
   private rimChars() {
     const seen = new Set<THREE.Material>(); for (const a of Object.values(this.g.actors)) a.root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; for (const mt of ([] as THREE.Material[]).concat(m.material)) { if (seen.has(mt) || mt.userData.qhdRim || !(mt as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue; seen.add(mt); mt.userData.qhdRim = true;
       const f0 = mt.onBeforeCompile, k0 = mt.customProgramCacheKey.bind(mt), U = this.rimU; mt.onBeforeCompile = (s, r) => { f0.call(mt, s, r); s.uniforms.uRim = U; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRim;').replace('#include <opaque_fragment>', `{ float nv = saturate(dot(normal, normalize(vViewPosition))), up = inverseTransformDirection(normal, viewMatrix).y * .5 + .5; outgoingLight += uRim * diffuseColor.rgb * (vec3(.34, .32, .29) * nv + mix(vec3(1.05, 1.0, .92), vec3(1.30, 1.02, .60), smoothstep(.45, .9, up) * .6) * pow(1. - nv, 2.2) * (.45 + 1.15 * up) + vec3(.14, .18, .26) * smoothstep(.55, 1., up)); }\n#include <opaque_fragment>`); }; mt.customProgramCacheKey = () => k0() + '|rim'; mt.needsUpdate = true; } });
@@ -696,23 +702,23 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     if (this.yaw0 !== null) { const c = (window as any).__qhd?.cam; if (c) { c.yaw = this.yaw0; this.yaw0 = null; } }
     if (this.waterU) this.waterU.uT.value += dt;
     if (this.world?.ready) { const lite = !!(window as any).__qhdLite || this.world.lite; /* 降过一次就保持到离开本章，草不会忽疏忽密 */ if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
-    this.tags.tick(this.g.ui.current?.who, !this.raft && !document.body.classList.contains('panel')); // 木筏上挤在一起不显示
+    this.tags.tick(this.g.ui.current?.who, !this.raft && !this.x2.blinking && !document.body.classList.contains('panel')); // 木筏上挤在一起不显示
     this.updateArt(dt); this.updateExitBars(dt); this.refreshBag(); this.updateTurtleHead(dt, t);
     const g = this.g, inp = g.input, lead = g.leader, s = this.s;
     g.ch2Time += dt;
-    const panel = !!this.panelEl;
-    const locked = g.respawning > 0 || panel || this.fallT > 0;
+    const panel = !!this.panelEl, x2 = this.x2; camYaw = x2.begin(dt, camYaw);
+    const locked = g.respawning > 0 || panel || this.fallT > 0 || x2.lock;
     const inWindow = !!this.window && this.window.phase !== 'sink';
     if (!panel) {
-      if (!this.raft && !inWindow) for (let i = 0; i < g.squad.length; i++) if (inp.pressed('Digit' + (i + 1))) { this.sw(g.squad[i]); this.unpostIfMovedAway(); }
+      if (!this.raft && !inWindow && !x2.noSwitch) for (let i = 0; i < g.squad.length; i++) if (inp.pressed('Digit' + (i + 1))) { this.sw(g.squad[i]); this.unpostIfMovedAway(); }
       if (inp.pressed('Enter')) g.ui.skipLine();
       if (inp.pressed('KeyH')) this.hint();
       if (inp.pressed('KeyN')) this.openNotes();
       if (!locked) {
         if (inp.pressed('KeyG')) this.switchTeam();
-        if (inp.pressed('KeyQ')) this.skill();
-        if (inp.pressed('KeyE')) this.interact();
-        if (inp.pressed('KeyF')) this.callF();
+        if (inp.pressed('KeyQ') && !x2.skill()) this.skill();
+        if (inp.pressed('KeyE') && !x2.interact()) this.interact();
+        if (inp.pressed('KeyF') && !x2.callF()) this.callF();
       }
     } else if (inp.pressed('Escape')) this.closePanel();
 
@@ -734,7 +740,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       lead.interWant = null; lead.lockYaw = false; lead.pushMoving = false;
       lead.move(dt, wish.multiplyScalar(locked ? 0 : speed), !locked && inp.pressed('Space'));
       if (wish.lengthSq() > 0) this.unpostIfMovedAway();
-      g.updateFollowers(dt, false, () => false);
+      g.updateFollowers(dt, false, () => false); x2.after();
       for (const id of g.squad) { const a = g.actors[id]; if (a === lead) continue; a.interWant = null; if (id === 'tangtuan' && this.posted.brace) a.pose = 'push'; }
       // 不在当前小队的角色：站着；有路线的（佑佑过河）自己走
       for (const a of Object.values(g.actors)) if (!g.squad.includes(a.def.id)) {
@@ -760,6 +766,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       this.checkFalls(dt);
     }
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
+    x2.bones(dt, t);
     this.posts?.update(dt, { youyou: g.actors.youyou, tangtuan: g.actors.tangtuan, lever: this.posted.lever, brace: this.posted.brace, drain: this.drainV });
 
     // 各阶段
@@ -769,7 +776,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     this.tracks.update(dt, t, g.observing && g.active === 'paipai');
     this.kit.setPosted('brace', this.posted.brace); this.kit.setPosted('lever', this.posted.lever);
     this.kit.update(dt, t);
-    this.animProps(dt, t);
+    this.animProps(dt, t); x2.update(dt, t);
     this.updateHints(dt);
     this.updateKeys();
     this.objective();
@@ -796,7 +803,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   }
   /** 掉水后回到哪里：对岸小队回东岸（北北回最后一段稳住的石头），其余回所在区域的安全点 */
   safeFor(a: Actor): THREE.Vector3 {
-    const s = this.s, id = a.def.id;
+    const s = this.s, id = a.def.id, q = this.x2.safe(a); if (q) return q;
     if (s.stage === 'spotted' && EAST.includes(id) && !(id === 'beibei' && s.segs >= 3)) {
       if (id === 'beibei' && s.segs > 0) return this.W(V(SEG_END_X[s.segs - 1], STONE_Z), STONE_TOPS[3] + 0.05);
       return this.W(id === 'beibei' ? V(SENSE_EAST.x + 0.6, SENSE_EAST.z) : V(9, -13), 0.05);
@@ -1294,7 +1301,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       if (Rh.t > 2.4 + this.beatWin(0.8)) { this.beatMiss++; g.ui.countEnd('miss'); T.rhythm = null; this.stepErr++; g.ui.say('beibei', '慢了一点……没关系，再来一次（按 E）。', 2.4, undefined, true); }
     }
     const tt = g.actors.tangtuan; if (tt) tt.interWant = T.rhythm ? 'push_stone' : null; // C12：数心跳时汤团推石
-    if (this.s.turtle && this.local().z > EXIT_Z && this.s.stage === 'turtle') this.finish();
+    if (this.s.turtle && this.local().z > EXIT_Z && this.s.stage === 'turtle' && this.x2.exitOk) this.finish();
   }
   private finish() {
     const s = this.s, g = this.g; s.stage = 'done'; this.save();
@@ -1380,19 +1387,19 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   }
   /** 主动要提示（H 或「？」）：给当前卡点的下一级 */
   hint() {
-    const st = this.currentStep(), tiers = HINTS[st], [who, text] = tiers[Math.min(this.tier, 2)];
+    const xs = this.x2.step(), st = this.currentStep(), tiers = (xs && this.x2.hints(xs)) || HINTS[st], [who, text] = tiers[Math.min(this.tier, 2)];
     this.g.ui.say(who, text, 4.2, undefined, true);
-    if (this.tier >= 1) { const p = this.hintTarget(st); if (p) { this.beacon.position.set(p.x, 3, p.z); this.beaconT = 8; } }
+    if (this.tier >= 1) { const p = xs ? this.x2.spot(xs) : this.hintTarget(st); if (xs) this.x2.hinted(this.tier, p); if (p) { this.beacon.position.set(p.x, 3, p.z); this.beaconT = 8; } }
     this.tier = Math.min(this.tier + 1, 2); this.stepIdle = 0; this.stepErr = 0;
     this.lastHint = { step: st, tier: this.tier };
   }
   lastHint: { step: Step; tier: number } | null = null;
   /** 有进展：提示回到第一级 */
-  private progress() { this.tier = 0; this.stepIdle = 0; this.stepErr = 0; }
+  progress() { this.tier = 0; this.stepIdle = 0; this.stepErr = 0; }
   private updateHints(dt: number) {
-    const st = this.currentStep();
-    if (st !== this.step) { this.step = st; this.progress(); }
-    if (this.panelEl || st === 'done' || st === 'window') return;
+    const st = this.currentStep(), key = this.x2.step() ?? st;
+    if (key !== this.step) { this.step = key; this.progress(); }
+    if (this.panelEl || st === 'done' || st === 'window' || this.x2.lock) return;
     this.stepIdle += dt;
     // 同一处试错 2 次，或 40 秒没有进展：自动给下一级
     if (this.stepErr >= 2 || this.stepIdle >= 40) this.hint();
@@ -1403,10 +1410,11 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   openNotes(page = 0, back: (() => void) | null = null) {
     this.notesBack = back;
     const s = this.s, F = s.float, L = s.lever;
-    const tabs = `<div class="row" style="margin:0 0 14px"><button data-a="p0" class="${page === 0 ? 'on' : 'alt'}">浮力</button><button data-a="p1" class="${page === 1 ? 'on' : 'alt'}">杠杆</button></div>`;
+    const tabs = `<div class="row" style="margin:0 0 14px"><button data-a="p0" class="${page === 0 ? 'on' : 'alt'}">浮力</button><button data-a="p1" class="${page === 1 ? 'on' : 'alt'}">杠杆</button><button data-a="p2" class="${page === 2 ? 'on' : 'alt'}">上游的秘密</button></div>`;
     const box = (icon: string, title: string, body: string) => `<div class="nt"><b>${ico(icon)}${title}</b>${body.includes('<') ? body : phrases(body)}</div>`;
     let body = '';
-    if (page === 0) {
+    if (page === 2) body = this.x2.notes();
+    else if (page === 0) {
       if (!F.done) body = `<p>${rich('还没做这个实验。码头边有试水槽，走过去按 [E]。')}</p>`;
       else body = box('think', '我猜', F.guess && F.guess.length ? `能浮的是${F.guess.join('、')}。` : '都会沉。')
         + box('eye', '我看到', `<div class="fig">${this.svgFloat(0)}</div>`) + box('star', '我的结论', '一样大的东西，越轻浮得越高，能坐的人也越多。泡水木太重，不能做木筏。');
@@ -1415,7 +1423,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       else body = box('think', '我猜', `垫石放在槽 ${(L.guess ?? 0) + 1} 最省力。`)
         + box('eye', '我看到', `<div class="fig">${this.svgLever(L.tried)}</div>`) + box('star', '我的结论', '支点离石头越近，越省力。');
     }
-    this.panel('实验笔记', tabs + body + '<div class="row end"><button data-a="close">' + (back ? '回到结算' : '合上笔记') + '</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), close: () => (back ? back() : this.closePanel()) }, 'book');
+    this.panel('实验笔记', tabs + body + '<div class="row end"><button data-a="close">' + (back ? '回到结算' : '合上笔记') + '</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), p2: () => this.openNotes(2, back), close: () => (back ? back() : this.closePanel()) }, 'book');
   }
   /** 船桨撬石头的小图：垫石在 i 号槽 */
   private svgSlot(i: number) {
@@ -1474,14 +1482,14 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       case 'exit': k = { title: '石龟让路了', tip: '从挂小旗的木门出去' }; break;
       default: k = { title: '第二章完成！' };
     }
-    if (this.shout) k = { ...k, tip: '听口令，数到 1 水就退' };
+    if (this.shout) k = { ...k, tip: '听口令，数到 1 水就退' }; else if (!this.raft && !this.window) k = this.x2.task(next) ?? k;
     this.hotKey = /\[(.+?)\]/.exec(k.tip ?? '')?.[1] ?? ''; this.g.ui.task(k);
   }
   private hotKey = '';
   /** 现在按 E 会做什么；旁边没有能动的东西就是空（条件和 interact() 一致） */
   private eDo(): string {
     const s = this.s, who = this.g.active;
-    if (this.turtle.rhythm) return '压船桨'; if (this.raft) return '';
+    if (this.turtle.rhythm) return '压船桨'; if (this.raft) return ''; { const e = this.x2.eDo(); if (e) return e; if (this.x2.cave.inside || this.x2.lock) return ''; } if (this.x2.jam.on) return '';
     if (s.stage === 'spotted') { if (who === 'tangtuan' && !this.posted.brace && this.distL(BRACE) < 1.6) return '顶住撑杆'; if (who === 'youyou' && !this.posted.lever && this.distL(LEVER) < 1.6) return '守住拉杆'; }
     if (s.stage === 'reunited') {
       if (!s.boathouse && who === 'youyou' && this.distL(BOATHOUSE_DOOR) < 2.0) return '读门牌';
@@ -1504,7 +1512,8 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       if (g.active === 'paipai') k.push(['Q', g.observing ? '收起放大镜' : '放大镜']);
       if (g.active === 'beibei' && s.stage !== 'tracks') k.push(['Q', '摸一摸']);
       const e = this.eDo(); if (e) k.push(['E', e]);
-      if ((s.stage === 'spotted' && g.active === (this.team === 'west' ? 'hanhan' : 'youyou')) || (s.stage === 'turtle' && !s.turtle && g.active === 'hanhan')) k.push(['F', '喊口令']);
+      const f = this.x2.fDo() || (!this.x2.jam.on && ((s.stage === 'spotted' && g.active === (this.team === 'west' ? 'hanhan' : 'youyou')) || (s.stage === 'turtle' && !s.turtle && g.active === 'hanhan')) ? '喊口令' : ''); if (f) k.push(['F', f]);
+      const only = this.x2.keys(); if (only) k.splice(0, k.length, ...only);
     }
     // 笔记、提示在右下角有按钮，这里不再重复；任务卡里点名的那个键亮起来
     const rh = this.raft?.rhythm ?? this.turtle.rhythm, hk = this.hotKey; // 数拍的时候，喊到最后一声才亮
@@ -1514,7 +1523,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   // ======================= 释放 =======================
   dispose() {
     this.g.ui.theme(false); // 界面标准先只在第二章：离开就换回原来的样式
-    this.tune.dispose(); this.disposed = true; clearTimeout(this.veilT); this.raftCamEnd(); this.tags.off();
+    this.tune.dispose(); this.disposed = true; clearTimeout(this.veilT); this.raftCamEnd(); this.tags.off(); this.x2.dispose();
     this.restoreLook();
     { this.g.ui.bag([]); const el = document.getElementById('bag'); if (el) el.style.bottom = '20px'; }
     this.loadVeil(false); for (const p of this.exitBars) p.removeFromParent(); this.exitBars = [];

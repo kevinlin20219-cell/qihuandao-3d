@@ -1,0 +1,154 @@
+// 第二章的支线和探索：两岸的石钮（一起按，瀑布像帘子一样拉开，水里升起石头路）、蘑菇圈下的石板、四块岛之碎片、章末的笔记石、上游的古碑。
+// 不做也能通关。碎片另外存一份（ch2_spots.ts 的 Keep2），从头再玩时，拿过的不再出现。山洞里面在 ch2_cave.ts。
+import * as THREE from 'three';
+import type { CharId } from '../data/characters';
+import { pic, type Task } from '../ui2/ui2';
+import { Mark } from './ch1_bench';
+import { shard } from './ch1_props';
+import type { Ch2Extra } from './ch2_extra';
+import { button, carveOn, leafCut } from './ch2_props';
+import { BTN_E, BTN_W, CAVE, CHERRY, MOUTH, NOTE2, PATH, RED, RING, STELE, type V3, type XZ } from './ch2_spots';
+import type { Ch2World } from './ch2_world';
+
+type NextFn = (id: CharId, go: string) => string;
+const ease = (k: number) => k * k * (3 - 2 * k), PAIR: CharId[] = ['youyou', 'beibei'], FX = 2.35;
+
+export class Ch2Side {
+  private shards: { o: THREE.Group; at: V3; pop: number }[]; private btn: { o: THREE.Group; cap: THREE.Mesh; k: number }[]; private marks: Mark[]; private stone: THREE.MeshStandardMaterial;
+  /** 佑佑、北北在对面的石钮旁 */ over: 'west' | 'east' | null = null; private call: { t: number; beat: number } | null = null; private miss = 0; private sink = 0;
+  /** 瀑布拉开了多少、石头升起来多少 */ private open = 0; private rise = 0; private want = 0; private solid = false;
+  private steps: THREE.InstancedMesh | null = null; private slabM: THREE.Object3D | null = null; private slabK = 0; private curtain: { p: THREE.BufferAttribute; p0: Float32Array; k: number; cx: number }[] = []; private slit: (() => void) | null = null; private mouth: THREE.Mesh | null = null; private m4 = new THREE.Matrix4();
+  constructor(private x: Ch2Extra) {
+    const R = x.root; this.stone = new THREE.MeshStandardMaterial({ color: 0x9ba3a0, roughness: .95 }); x.own(this.stone);
+    this.btn = [BTN_W, BTN_E].map((q) => { const b = button(this.stone); b.o.position.set(q[0], 0, q[1]); b.o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) x.own(m.geometry, m === b.leaf ? m.material as THREE.Material : null, m === b.leaf ? (m.material as THREE.MeshLambertMaterial).map : null); }); R.add(b.o); x.box([q[0], .22, q[1]], [.95, .55, .95], 0); return { o: b.o, cap: b.cap, k: 0 }; });
+    this.shards = ([[CHERRY[0], .95, CHERRY[1]], [RING[0], .85, RING[1]], [RED[0], .92, RED[1]], [CAVE[0], 1.15, CAVE[1] - 2.2]] as V3[]).map((at) => { const o = shard(); o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) x.own(m.geometry, m.material as THREE.Material); }); R.add(o); return { o, at, pop: 1 }; });
+    this.marks = [0, 1, 2, 3].map(() => new Mark(R));
+  }
+  private get s() { return this.x.s; }
+  private get P() { return this.x.P; }
+  private get g() { return this.x.g; }
+  /** 五个人到齐以后、上木筏以前，才能一起按石钮 */
+  private get free() { return this.P.s.stage === 'reunited'; }
+  get lock() { return !!this.call; }
+  has(k: number) { return this.x.keep.shards.includes(k); }
+
+  // ---------- 搭场景（世界的模型到了以后） ----------
+  dress(w: Ch2World) {
+    const x = this.x, R = x.root, put = (n: string, k: 'leaf' | 'rock' | 'wood', p: V3, ry = 0, s: number | V3 = 1) => { const o = w.prop(n, k); if (!o) return null; o.position.set(...p); o.rotation.y = ry; if (typeof s === 'number') o.scale.setScalar(s); else o.scale.set(...s); R.add(o); o.updateMatrixWorld(true); return o; };
+    const st = w.prop('step', 'rock'); if (st) { const im = this.steps = new THREE.InstancedMesh(st.geometry, st.material, PATH.length); im.name = 'ch2x_path'; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; R.add(im); }
+    // 蘑菇圈：八朵蘑菇围一圈，中间一块扁石板
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2, r = 1.12 + .08 * Math.sin(i * 5); put('mush', 'leaf', [RING[0] + Math.sin(a) * r, 0, RING[1] + Math.cos(a) * r], i * 2.1, 1.7 + .5 * Math.sin(i * 3.7)); } this.slabM = put('blockF', 'rock', [RING[0], .03, RING[1]], .4, [.56, .15, .60]);
+    // 上游的古碑：一块立着的石头，刻着「先上后下」的画；章末的笔记石：刻着叶子
+    const s = put('slabB', 'rock', [STELE[0], .70, STELE[1]], .52, [.34, .42, .30]); if (s) { const d = carveOn(s, [STELE[0], 1.02, STELE[1]], .52, .80, .92, stack, x.origin); if (d) { x.own(d.geometry, d.material as THREE.Material, (d.material as THREE.MeshLambertMaterial).map); R.add(d); } } x.box([STELE[0], .8, STELE[1]], [1.2, 1.6, .7], .52);
+    const n = put('blockB', 'rock', [NOTE2[0], .55, NOTE2[1]], -.55, [.62, .62, .50]); if (n) { const d = carveOn(n, [NOTE2[0], .92, NOTE2[1]], -.55 + Math.PI, .62, .62, leafCut, x.origin); if (d) { x.own(d.geometry, d.material as THREE.Material, (d.material as THREE.MeshLambertMaterial).map); R.add(d); } } x.box([NOTE2[0], .6, NOTE2[1]], [1.3, 1.3, .8], -.55);
+    // 瀑布：记下原来的顶点，拉开时往两边推；后面藏着黑黑的洞口
+    for (const name of ['ch2w_falls', 'ch2w_spray']) { const f = w.group.getObjectByName(name) as THREE.Mesh | undefined, a = f?.geometry.attributes[name === 'ch2w_falls' ? 'position' : 'aC'] as THREE.BufferAttribute | undefined; if (a) this.curtain.push({ p: a, p0: (a.array as Float32Array).slice(), k: -1, cx: FX });
+      // 跨在正中的三角形：拉开以后会被扯成一片，挡住洞口，拉开时去掉
+      if (a && f && name === 'ch2w_falls') { const I = f.geometry.index!, A = a.array as Float32Array, keep: number[] = []; for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)], d = t.map((q) => A[q * 3] - FX), y = Math.min(...t.map((q) => A[q * 3 + 1])); if (y < 4.4 && Math.min(...d) < 0 && Math.max(...d) >= 0) continue; keep.push(...t); } this.slit = () => { f.geometry.setIndex(keep); this.slit = null; }; } }
+    { const h = new THREE.Shape(); h.moveTo(-.95, -.6); h.lineTo(-.95, 1.15); h.bezierCurveTo(-.95, 2.25, -.40, 2.62, .05, 2.62); h.bezierCurveTo(.62, 2.62, .98, 2.1, .98, 1.1); h.lineTo(.98, -.6); const g = new THREE.ShapeGeometry(h, 10), m = new THREE.MeshBasicMaterial({ color: 0x07090b, fog: false }); x.own(g, m); this.mouth = new THREE.Mesh(g, m); this.mouth.name = 'ch2x_mouth'; this.mouth.position.set(FX, 0, -55.95); R.add(this.mouth); }
+    this.place(0, true);
+  }
+  /** 读档：开过的瀑布直接是开的 */
+  restore() { this.over = null; this.call = null; const s = this.s; this.want = this.open = this.rise = s.falls ? 1 : 0; this.slabK = s.slab ? 1 : 0; if (s.falls) this.solidify(); this.place(0, true); }
+  /** 石头路能踩了：一段一段的看不见的平台，1.5 米宽 */
+  private solidify() {
+    if (this.solid) return; this.solid = true; const x = this.x, L: XZ[] = [[-6.6, -39.2], ...PATH, [FX + .05, -55.3]]; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; x.box([(a[0] + b[0]) / 2, -.31, (a[1] + b[1]) / 2], [1.5, .6, Math.hypot(b[0] - a[0], b[1] - a[1]) + .5], Math.atan2(b[0] - a[0], b[1] - a[1])); }
+    x.P.g.ch2!.gates.falls_w?.setOpen(true); // 潭边的崖壁原来没有碰撞，镜头会钻进石头里：补三面看不见的墙
+    x.box([2.5, 3, -57.4], [12, 8, 1], 0); x.box([-5.4, 3, -51.2], [1, 8, 12], .62); x.box([8.6, 3, -50.5], [1, 8, 13], -.16);
+  }
+
+  // ---------- 碎片 ----------
+  private shown(k: number) { if (this.has(k)) return false; const s = this.s, st = this.P.s.stage; if (st === 'tracks') return false; return k === 0 ? st === 'spotted' || st === 'reunited' : k === 1 ? s.slab && this.slabK > .7 : k === 2 ? s.got >= 2 && st !== 'turtle' && st !== 'done' : s.lit && this.x.cave.shardUp; }
+  private got(k: number) { const x = this.x, K = x.keep; if (K.shards.includes(k)) return; K.shards.push(k); x.saveKeep(); x.save(); x.sfx('shard'); const n = K.shards.length; this.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.8); x.then(this.P.team === 'east' && this.P.s.stage === 'spotted' ? 'youyou' : n % 2 ? 'hanhan' : 'tangtuan', ['是岛之碎片！先收好。', '又一块！和刚才那块能拼上。', '第三块！还缺一个角。', '四块都齐了！拼成一片叶子啦！'][n - 1], 2.6); }
+
+  // ---------- 石钮 ----------
+  private atBtn(): 'west' | 'east' | null { const x = this.x; return x.near(BTN_W, 2.1) ? 'west' : x.near(BTN_E, 2.1) ? 'east' : null; }
+  private btnE(): boolean {
+    const x = this.x, s = this.s, id = x.id, b = this.atBtn(); if (!b || s.falls || this.P.s.stage === 'tracks') return false; if (this.call) return true;
+    this.btn[b === 'west' ? 0 : 1].k = 1; x.err();
+    if (this.over) { x.say(id, '按下去，又弹回来了。', 1.6); x.then('hanhan', '要一起按。先喊口令！', 2); return true; }
+    if (x.once('knob', () => { x.say(id, '「一个人打不开的门，是留给朋友的。」', 3.2); })) x.then('hanhan', this.free ? '对岸也有一个，要两边一起按！' : '对岸也有一个。等大家到齐再来。', 2.6); else { x.say(id, '按下去，又弹回来了。', 1.6); x.then('hanhan', this.free ? '对岸那个，也要有人按。' : '等大家到齐，再来试试。', 2.2); } return true;
+  }
+  /** F：涵涵派佑佑、北北去对岸；到了以后再喊口令 */
+  callF(): boolean {
+    const x = this.x, s = this.s, b = this.atBtn(); if (!b || s.falls || !this.free) return false; if (this.call) return true;
+    if (x.id !== 'hanhan') { x.say(x.id, '大家一起按，要涵涵来喊。', 2); x.err(); return true; } if (this.over) { this.call = { t: 0, beat: 0 }; return true; }
+    x.say('hanhan', '佑佑、北北，对岸那个交给你们！', 2.2); x.blink(() => { this.over = b === 'west' ? 'east' : 'west'; const q = this.over === 'east' ? BTN_E : BTN_W, d = this.over === 'east' ? 1 : -1; PAIR.forEach((id, i) => { const a = this.g.actors[id]; if (!a) return; const w: XZ = [q[0] + d * (1.25 + i * .15), q[1] + .35 - i * 1.05]; a.goal = x.W(w[0], w[1]); a.holding = true; a.teleport(x.W(w[0], w[1]), -d * Math.PI / 2); });
+      x.film([{ p: [q[0] - d * 5.4, 2.7, q[1] + 3.4], q: [q[0] - d * 4.6, 2.4, q[1] + 2.9], l: [q[0] + d * .6, .9, q[1]], d: 2.4, f: () => x.say('youyou', '我们到啦！等你喊口令。', 2.2) }], () => { x.progress(); }); }); return true;
+  }
+  private counting(dt: number) {
+    const C = this.call!, x = this.x, ui = this.g.ui, win = this.miss >= 2 ? 1.3 : .75; C.t += dt; while (C.beat < 3 && C.t >= C.beat * .9) { ui.shout({ who: 'hanhan', words: ['3', '2', '1'], step: .9, win, key: 'E', again: 'F', tip: '数到 1，两边一起按', now: '现在按！' }, C.beat); C.beat++; }
+    const hit = this.g.input.pressed('KeyE'), over = C.t > 1.8 + win; if (hit && C.t >= 1.8 && !over) { ui.countEnd('ok'); this.call = null; this.done(); } else if (hit || over) { ui.countEnd('miss'); this.call = null; this.miss++; x.err(); this.btn.forEach((b) => (b.k = 1)); x.say('hanhan', hit ? '早了一点，没对齐。再来！' : '慢了一点，没对齐。再来！', 2.2); }
+  }
+  private done() {
+    const x = this.x, s = this.s; s.falls = true; this.sink = 1; this.want = 1; x.progress(); x.save(); x.sfx('stone');
+    x.film([{ p: [-5.2, 3.6, -37.6], q: [-3.4, 3.0, -41.5], l: [FX, 1.9, -56], d: 3.4, f: () => x.say('paipai', '瀑布拉开了，像帘子一样！', 2.6) }, { p: [-6.9, 2.1, -36.6], q: [-6.6, 1.8, -37.2], l: [-1.2, -.2, -46.5], d: 2.8, f: () => { x.say('hanhan', '水里冒出一串石头！', 2.2); this.rise = Math.max(this.rise, .02); } }],
+      () => { x.blink(() => { this.solidify(); this.gather(); x.say('tangtuan', '瀑布后面黑黑的，进去看看！', 2.6); }); });
+  }
+  /** 佑佑、北北回到大家身边 */
+  private gather() { const x = this.x, g = this.g, L = g.leader; this.over = null; for (const id of PAIR) { const a = g.actors[id]; if (a) { a.goal = null; a.holding = false; } } g.crumbs = []; const w = x.loc(L).x < 0, c: XZ = w ? [x.loc(L).x, x.loc(L).z] : [-8, -37.4]; if (!w) L.teleport(x.W(c[0], c[1]), Math.PI); g.squad.filter((id) => id !== g.active).forEach((id, i) => g.actors[id]?.teleport(x.W(Math.min(-7.6, c[0]) - .3 - (i % 2) * 1.1, c[1] + 1.1 + Math.floor(i / 2) * 1.1), Math.PI)); }
+
+  // ---------- 蘑菇圈、笔记石 ----------
+  private slabE(): boolean {
+    const x = this.x, s = this.s, id = x.id; if (s.slab || this.P.s.stage === 'tracks' || !x.near(RING, 1.9)) return false; if (!s.felt) { x.say(id, '蘑菇中间有块石板，好平整。', 2.2); if (this.free) x.then('hanhan', '北北，你来摸一摸。', 2); return true; }
+    if (id !== 'tangtuan') { x.say(id, '石板好重。汤团，看你的！', 2); return true; } s.slab = true; this.g.leader.playOnce('skill_push_wave'); x.progress(); x.save(); x.sfx('stone'); x.say('tangtuan', this.has(1) ? '搬开了。下面空空的。' : '搬开了！下面有东西在发光。', 2.4); return true;
+  }
+  private atNote() { return this.P.s.stage === 'turtle' && this.P.s.turtle && !this.s.note && this.x.near(NOTE2, 2.3); }
+  private noteE(): boolean {
+    if (!this.atNote()) return false; const x = this.x, id = x.id; if (id !== 'tangtuan') { x.say(id, '是岛上的老字，我不认得。', 2); x.then('hanhan', '汤团认得，让他来读。', 2); return true; }
+    this.s.note = true; x.save(); x.progress(); const g = this.g; g.leader.faceTo(x.W(NOTE2[0], NOTE2[1])); g.leader.playOnce('inspect_mechanism'); x.say('tangtuan', '「她总是跑在最前面。」', 2.6); x.then('tangtuan', '「那天我们第一次等她回头。」', 3); x.then('youyou', '下次，我也回头等等你们。', 2.6); x.then('hanhan', '好呀。走吧，一起出去！', 2.2); const y = g.actors.youyou; if (y && y !== g.leader) y.faceTo(g.leader.pos); x.busy = 5.2; return true;
+  }
+  /** 走到出口了，笔记石还没读：先别结算 */
+  exitOk(): boolean { if (this.s.note) return true; const x = this.x; if (x.once('exitnote', () => x.say('paipai', '等等，那块石头上刻着字。', 2.4))) x.err(); else this.g.ui.say('hanhan', '先读一读那块石头吧。', 2, 'x2_exit'); return false; }
+
+  // ---------- 按键 ----------
+  interact(): boolean { return this.btnE() || (this.s.falls && this.free && this.x.near(MOUTH, 1.5) ? (this.x.cave.enter(), true) : false) || this.slabE() || this.noteE(); }
+  skill(): boolean { const x = this.x, s = this.s; if (x.id !== 'beibei' || s.slab || this.P.s.stage === 'tracks' || !x.near(RING, 2.2)) return false; this.g.leader.interactOnce('crouch_grab_rope'); if (s.felt) { x.say('beibei', '下面是空的，没错。', 1.8); return true; } s.felt = true; x.progress(); x.save(); x.say('beibei', '咚咚……下面是空的！', 2.2); x.then('tangtuan', '那我来搬开它！', 1.8); return true; }
+  eDo(): string {
+    const x = this.x, s = this.s, st = this.P.s.stage; if (this.call) return '按下去'; if (this.atBtn() && !s.falls && st !== 'tracks') return '按石钮'; if (s.falls && this.free && x.near(MOUTH, 1.5)) return '走进山洞'; if (!s.slab && s.felt && x.id === 'tangtuan' && x.near(RING, 1.9)) return '搬开石板'; if (this.atNote()) return '读石头上的字'; return '';
+  }
+  fDo(): string { return this.atBtn() && !this.s.falls && this.free && this.x.id === 'hanhan' && !this.call ? (this.over ? '喊口令' : '派人去对岸') : ''; }
+  task(next: NextFn): Task | null {
+    const x = this.x, s = this.s, st = this.P.s.stage; if (st === 'turtle' && this.P.s.turtle && !s.note) return { title: '石头上刻着什么？', tip: this.atNote() ? next('tangtuan', '按 [E] 读一读') : '出口旁边，有块刻着叶子的石头' };
+    if (this.call) return { title: '两边一起按石钮', tip: '数到 1，就按 [E]' }; if (this.free && !s.falls && (this.over || x.near(BTN_W, 4) || x.near(BTN_E, 4))) return { title: '两边一起按石钮', tip: !this.atBtn() ? '走到石钮旁边' : next('hanhan', this.over ? '按 [F] 喊口令' : '按 [F] 派人去对岸') };
+    if (this.free && s.falls && !s.lit && x.loc().z < -37 && x.loc().x < 9) return { title: '瀑布后面有个洞', tip: x.near(MOUTH, 1.5) ? '按 [E] 走进去' : '踩着石头走过去' };
+    if (!s.slab && (st === 'reunited' || s.felt) && x.near(RING, 3)) return { title: '一圈蘑菇', tip: s.felt ? next('tangtuan', '按 [E] 搬开石板') : next('beibei', '按 [Q] 摸一摸石板') }; return null;
+  }
+  stepName(): string | null { const x = this.x, s = this.s, st = this.P.s.stage; if (st === 'turtle' && this.P.s.turtle && !s.note) return 'note2'; if (this.free && !s.falls && (this.over || x.near(BTN_W, 4) || x.near(BTN_E, 4))) return this.over ? 'count' : 'knob'; if (this.free && s.falls && !s.lit && x.loc().z < -37 && x.loc().x < 9) return 'path'; if (this.free && !s.slab && x.near(RING, 3)) return 'slab'; return null; }
+  spotOf(st: string): V3 | null { const f = (q: XZ, y = 0): V3 => [q[0], y, q[1]]; if (st === 'note2') return f(NOTE2); if (st === 'knob' || st === 'count') return f(this.x.loc().x < 0 ? BTN_W : BTN_E); if (st === 'path') return f(MOUTH); if (st === 'slab') return f(RING); return null; }
+
+  // ---------- 每一步 ----------
+  update(dt: number, t: number) {
+    const x = this.x, g = this.g, s = this.s, st = this.P.s.stage; if (this.call) this.counting(dt); this.place(dt, false);
+    // 走远了，佑佑、北北自己回来
+    if (this.over && !this.call && !g.cinematic && !x.blinking && (!this.free || (!x.near(BTN_W, 13) && !x.near(BTN_E, 13)) || PAIR.includes(x.id))) { this.over = null; for (const id of PAIR) { const a = g.actors[id]; if (a) { a.goal = null; a.holding = false; if (id !== x.id) a.teleport(g.leader.pos.clone().add(new THREE.Vector3(id === 'youyou' ? -1.2 : 1.2, .05, 1))); } } g.crumbs = []; x.say(x.id === 'youyou' ? 'beibei' : 'youyou', '我们先回来了。', 1.6); }
+    this.shards.forEach((h, k) => { const on = this.shown(k); h.o.visible = on; if (!on) { h.pop = 0; return; } h.pop += dt; h.o.scale.setScalar(Math.min(1, h.pop / .35)); h.o.position.set(h.at[0], h.at[1] + Math.sin(t * 1.7 + k) * .07, h.at[2]); h.o.rotation.y = t * 1.1 + k; if (h.pop > 1.3 && x.near([h.at[0], h.at[2]], 1.25) && !g.cinematic && !this.P.panelOpen) this.got(k); });
+    // 路过时伙伴提一句
+    if (!g.ui.busy() && !g.cinematic && !x.lock && !this.P.panelOpen) {
+      if (this.shown(0) && x.near(CHERRY, 7.5)) x.once('cherry', () => x.then(st === 'spotted' ? 'beibei' : 'paipai', '樱花树下，有东西在闪！', 2)); else if (this.free && !s.falls && (x.near(BTN_W, 5) || x.near(BTN_E, 5))) x.once('seeknob', () => x.then('youyou', '这里有个石钮，对岸也有一个。', 2.4)); else if (st === 'reunited' && !s.slab && x.near(RING, 5.5)) x.once('seering', () => x.then('paipai', '蘑菇围成了一个圈！', 2));
+    }
+    this.tagsOn(dt);
+  }
+  private tagsOn(dt: number) {
+    const x = this.x, s = this.s, cam = x.cam, st = this.P.s.stage, on = !this.g.cinematic && !this.P.panelOpen && !x.lock && !x.cave.inside; if (!cam) return; const L = x.camLocal(cam), M = this.marks;
+    [BTN_W, BTN_E].forEach((q, i) => { M[i].show = on && this.free && !s.falls && x.distTo(q) < 17; if (M[i].show) M[i].setPic('knob', pic('knob'), q[0], 1.55, q[1]); M[i].tick(dt, L); });
+    M[2].show = on && st === 'turtle' && this.P.s.turtle && !s.note; if (M[2].show) M[2].setPic('note', pic('note'), NOTE2[0], 1.9, NOTE2[1]); M[2].tick(dt, L); M[3].show = on && this.free && !s.slab && x.distTo(RING) < 9; if (M[3].show) M[3].setPic('shroom', pic('shroom'), RING[0], 1.5, RING[1]); M[3].tick(dt, L);
+  }
+  /** 石钮的高低、石板、石头路、瀑布拉开的样子 */
+  private place(dt: number, force: boolean) {
+    this.sink += ((this.s.falls ? 1 : 0) - this.sink) * Math.min(1, dt * 5 + (force ? 1 : 0)); for (const b of this.btn) { b.k = Math.max(0, b.k - dt * 1.8); const d = Math.max(this.sink, Math.sin(Math.min(1, b.k) * Math.PI)) * .11; b.cap.position.y = .40 - d; const l = b.o.children[2]; if (l) l.position.y = .505 - d; }
+    this.slabK = Math.max(0, Math.min(1, this.slabK + (this.s.slab ? dt * .9 : -9))); if (this.slabM) { const k = ease(this.slabK); this.slabM.position.set(RING[0] - .95 * k, .03 + .20 * Math.sin(k * Math.PI), RING[1] + .75 * k); this.slabM.rotation.z = .10 * k; }
+    this.open += Math.max(0, Math.min(this.want - this.open, dt / 1.9)); if (this.want && this.open > .55 && this.rise < 1) this.rise = Math.min(1, this.rise + dt / 3.4); if (this.mouth) this.mouth.visible = this.open > .02;
+    if (this.steps) { this.steps.visible = this.rise > 0; PATH.forEach(([a, b], i) => { const k = ease(Math.max(0, Math.min(1, this.rise * 2.2 - i * .11))); this.m4.makeRotationY(i * 1.7).scale(new THREE.Vector3(1.18 + .10 * Math.sin(i * 3), 1, 1.18 + .10 * Math.cos(i * 5))).setPosition(a, -.05 - (1 - k) * .9, b); this.steps!.setMatrixAt(i, this.m4); }); if (this.rise < 1 || force) this.steps.instanceMatrix.needsUpdate = true; }
+    if (this.open > .01) this.slit?.(); const o = ease(this.open); for (const c of this.curtain) { if (Math.abs(c.k - o) < 1e-4) continue; c.k = o; const A = c.p.array as Float32Array, B = c.p0; for (let i = 0; i < A.length; i += 3) { const d = B[i] - c.cx, y = B[i + 1], w = 1.45 * o * THREE.MathUtils.smoothstep(4.6, 2.2, y), e = 1.9; /* 离正中越近推得越多，外面的几乎不动 */ A[i] = B[i] + (Math.abs(d) < e ? Math.sign(d || 1) * w * (1 - Math.abs(d) / (e * 1.35)) : 0); } c.p.needsUpdate = true; }
+  }
+  /** 掉水以后回哪里：在石头路上掉的，回到路口 */
+  safe(): XZ { return [-8, -37.6]; }
+  leave() { this.over = null; this.call = null; }
+}
+/** 古碑上的画：四根木头叠着，箭头从最上面那根往外指 */
+function stack(g: CanvasRenderingContext2D, W: number, H: number) {
+  g.strokeStyle = 'rgba(46,52,48,.86)'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = W * .05; const bar = (x0: number, y0: number, x1: number, y1: number) => { g.beginPath(); g.moveTo(x0 * W, y0 * H); g.lineTo(x1 * W, y1 * H); g.stroke(); };
+  for (const [a, b, c, d] of [[.16, .56, .84, .44], [.18, .66, .82, .74], [.14, .90, .86, .88]]) { g.lineWidth = W * .085; g.strokeStyle = 'rgba(46,52,48,.86)'; bar(a, b, c, d); g.lineWidth = W * .035; g.strokeStyle = 'rgba(150,158,150,.9)'; bar(a, b, c, d); }
+  g.strokeStyle = 'rgba(46,52,48,.86)'; g.lineWidth = W * .045; bar(.50, .38, .50, .10); bar(.50, .10, .38, .22); bar(.50, .10, .62, .22);
+}

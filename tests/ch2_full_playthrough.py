@@ -31,6 +31,11 @@ window.__T = {
     colliders: __qhd.ph.world.colliders.len(), heapMB: performance.memory ? +(performance.memory.usedJSHeapSize/1048576).toFixed(1) : null }; },
   click(act){ const b=document.querySelector(`#ch2panel button[data-a="${act}"]`); if(!b) return 'no-button:'+act; if(b.disabled) return 'disabled:'+act; b.click(); this.step(2,0.1); return 'ok'; },
   check(label){ const i=[...document.querySelectorAll('#ch2panel input[type=checkbox]')].find(x=>x.dataset.g===label); if(i) i.checked=true; return !!i; },
+  // 12-27 加内容：等镜头放完、台词以外的锁解开
+  free(max=30){ const x=this.P().x2; let t=0; while(t<max && (x.lock || __qhd.game.cinematic)){ this.step(1,0.1); t+=0.1; } this.step(1,0.1); return +t.toFixed(1); },
+  x(){ const x=this.P().x2; return {...x.s, shards:x.keep.shards.slice(), inside:x.cave.inside, task:document.getElementById('objective').innerText.replace(/\s+/g,' ')}; },
+  pull(key, when){ const J=this.P().x2.jam; let t=0; while(J.act && t<60){ this.step(1,1/30); t+=1/30; if(J.act && when(J)) this.key(key); } this.free(); return +t.toFixed(1); },
+  count(obj, name){ let t=0; while(obj[name] && obj[name].t<1.95 && t<6){ this.step(1,1/30); t+=1/30; } this.key('KeyE'); this.free(); },
   panelText(){ const p=document.getElementById('ch2panel'); return p?p.innerText.replace(/\s+/g,' '):''; },
   // 木筏自动掌舵：前方 8 m 内有礁石就往另一边；倒木前一直靠左；到急流按口令划
   raftDrive(maxT=120, hitFirstRock=false){ const P=this.P(), g=__qhd.game; let t=0, hits=0, early=false, lastD=-1; const ROCKS=[{d:25,u:1.0},{d:31,u:-1.0},{d:37,u:0.9}];
@@ -82,7 +87,22 @@ async def main():
 
         # ---------- C4 ----------
         await E("__T.key('KeyF')"); s = await mark("C4 派派按 F（应提示换涵涵）")
-        await E("__T.key('Digit1')"); r = await E("__T.walk(-7.6,-15.6)"); await E("__T.key('KeyE')")
+        # 加内容：挑漂木（线索 3 处；拉错一次、让涵涵拉红皮木一次、口令喊早一次，都不能卡住）
+        async def jam(name, js): v = await E("(()=>{ const T=__T, J=T.P().x2.jam; " + js + " return T.x(); })()"); await mark(name, v); return v
+        await E("__T.key('Digit1')"); await E("__T.walk(-7.6,-15.6)")
+        await jam("新 闸门顶不动", "T.key('KeyE'); T.step(20,0.1); T.free();")
+        await jam("新 派派看", "T.key('Digit3'); T.route([[-10.5,-18],[-10.5,-26],[-7.9,-28.2]]); T.key('KeyQ'); T.step(3,0.1); T.free();")
+        await jam("新 这边拉错", "T.route([[-8.2,-29.8]]); T.key('KeyE'); T.step(5,0.1);")
+        await jam("新 佑佑读碑", "T.key('KeyG'); T.key('Digit1'); T.route([[12,-18],[12,-29],[11.6,-31.2]]); T.key('KeyE'); T.step(3,0.1);")
+        await jam("新 北北摸", "T.key('Digit2'); T.walk(8,-30.8); T.key('KeyQ'); T.step(3,0.1); T.free();")
+        await jam("新 青苔木", "T.walk(8.2,-32.7); T.key('KeyE'); T.key('KeyF'); T.pull('KeyF', J=>(J.act.t%1.5)/1.5>.75 && J.act.t>.8);")
+        await jam("新 红皮木", "T.key('KeyG'); T.key('Digit2'); T.walk(-8.2,-29.8); T.key('KeyE'); T.key('Digit1'); T.walk(-8.2,-29.9); T.key('KeyE'); dispatchEvent(new KeyboardEvent('keydown',{code:'KeyS'})); T.pull('KeyX', J=>false); dispatchEvent(new KeyboardEvent('keyup',{code:'KeyS'}));")
+        await jam("新 白桦木", "T.key('KeyG'); T.walk(8.2,-29.6); T.key('KeyE'); T.pull('KeyF', J=>J.swell(0)>.75 && J.act.t>.4);")
+        await jam("新 两边抓绳子", "T.key('Digit2'); T.walk(8.2,-27); T.key('KeyE'); T.step(3,0.1); T.key('Digit1'); T.key('KeyG'); T.key('Digit1'); T.walk(-8.2,-27.2); T.key('KeyE'); T.step(3,0.1); T.key('Digit2');")
+        await jam("新 口令早了", "T.key('KeyF'); T.step(3,0.1); T.key('KeyE'); T.step(5,0.1);")
+        await jam("新 大枯木", "T.key('KeyF'); T.count(J,'call');")
+        await E("__T.key('KeyG'); __T.route([[12,-28],[12,-18]]); __T.key('KeyG')")
+        await E("__T.key('Digit1')"); r = await E("__T.route([[-10.5,-26],[-10.5,-18],[-7.6,-15.6]])"); await E("__T.key('KeyE')")
         await mark("C4 汤团顶撑杆", r)
         await E("__T.key('KeyG')"); await mark("C4 按 G 换到对岸")
         r = await E("__T.walk(7.6,-15.6)"); await E("__T.key('KeyE')"); await mark("C4 佑佑守拉杆", r)
@@ -101,6 +121,16 @@ async def main():
         r = await E("__T.walk(-8.5,-8)"); await E("__T.step(120,0.1)")
         await mark("C4 汇合", r, shot="c4_reunited")
 
+        # ---------- 支线：石钮、瀑布、山洞、蘑菇圈、碎片（SIDE=1 时跑） ----------
+        if os.environ.get("SIDE") == "1":
+            await jam("支线 石钮", "T.key('Digit2'); T.route([[-10.5,-14],[-10.5,-26],[-10.5,-35],[-8.4,-37.6]]); T.key('KeyE'); T.step(5,0.1); T.key('KeyF'); T.step(10,0.1); T.free(); T.key('KeyF'); T.count(T.P().x2.side,'call');")
+            await jam("支线 走石头路", "T.route([[-6.6,-39.2],[-5.3,-39.3],[-4.2,-40.7],[-3.2,-42.2],[-2.3,-43.8],[-1.4,-45.4],[-.6,-47],[.1,-48.6],[.8,-50.2],[1.4,-51.8],[1.9,-53.3],[2.35,-54.5]]); T.key('KeyE'); T.step(8,0.1); T.free();")
+            await jam("支线 细流推不动", "T.walk(-400.3,.8); T.key('KeyE'); T.walk(-402.8,1.4); T.key('KeyE'); T.step(20,0.1); T.key('KeyE');")
+            await jam("支线 大水柱", "T.route([[-400,1.0],[-397,.2]]); T.key('KeyE'); T.step(10,0.1); T.free();")
+            await jam("支线 洞里的碎片、出洞", "T.walk(-400,-1.5); T.step(20,0.1); T.walk(-400,3.1); T.key('KeyE'); T.step(8,0.1); T.free();")
+            await jam("支线 走回来、红皮木碎片", "T.route([[1.9,-53.3],[1.4,-51.8],[.8,-50.2],[.1,-48.6],[-.6,-47],[-1.4,-45.4],[-2.3,-43.8],[-3.2,-42.2],[-4.2,-40.7],[-5.3,-39.3],[-6.6,-39.2],[-8.6,-37.0],[-9.7,-38.4]]); T.step(15,0.1);")
+            await jam("支线 蘑菇圈", "T.route([[-12,-35],[-13.6,-31]]); T.step(30,0.1); T.key('Digit5'); T.walk(-15.8,-30.4); T.key('KeyQ'); T.key('Digit1'); T.walk(-15.8,-30.4); T.key('KeyE'); T.step(25,0.1); T.walk(-16.4,-30.8); T.step(15,0.1);")
+            await E("__T.route([[-10.5,-26],[-10.5,-14],[-9,-8]])")
         # ---------- C5 / C6 ----------
         r = await E("__T.walk(-13,-11.4)"); await E("__T.key('KeyE')"); await mark("C5 捡到第一根（泡水木）", r)
         r = await E("__T.route([[-10,-2],[-12,5.8]])"); await E("__T.key('KeyE')"); await mark("C5 先去木盒（应提示先试水）", r)
@@ -151,7 +181,9 @@ async def main():
             if ok: break
             await E("__T.step(1,0.1)")
         await E("__T.key('KeyE')"); await E("__T.step(30,0.1)"); await mark("C8 石龟平静", shot="c8_turtle")
-        r = await E("__T.route([[47,50.6],[47,64],[40,64],[40,72.8]])"); await E("__T.step(5,0.1)")
+        r = await E("__T.route([[47,50.6],[47,64],[40,64],[40,72.8]])"); await E("__T.step(5,0.1)"); await mark("新 没读笔记石就出去")
+        await E("__T.walk(38.6,69.6); __T.key('Digit1'); __T.walk(38.5,69.6); __T.key('KeyE'); __T.free()"); await mark("新 读笔记石", await E("__T.x()"))
+        await E("__T.walk(40,72.8)"); await E("__T.step(5,0.1)")
         await mark("C8 出口：第二章完成", r, shot="done")
 
         # ---------- C10 笔记 ----------
@@ -176,6 +208,9 @@ async def main():
         "C4_seg_progress": [g("C4 第 1 段过了").get("segs"), g("C4 第 2 段超时一次").get("segs"), g("C4 第 2 段过了").get("segs"), g("C4 第 3 段过了").get("segs")] == [1, 1, 2, 3],
         "C4_fail_no_penalty": g("C4 第 2 段超时一次").get("fails") == 1 and g("C4 第 2 段超时一次").get("segs") == 1,
         "C4_reunited": g("C4 汇合").get("stage") == "reunited" and len(g("C4 汇合").get("squad", [])) == 5 and "youyou" in (g("C4 汇合").get("leaves") or []),
+        "新_漂木": [g(k).get("extra", {}).get("got") for k in ("新 这边拉错", "新 北北摸", "新 青苔木", "新 红皮木", "新 白桦木", "新 口令早了", "新 大枯木")] == [0, 0, 1, 2, 3, 3, 4] and g("新 北北摸").get("extra", {}).get("clue") == [1, 1, 1],
+        "新_笔记石": g("新 没读笔记石就出去").get("stage") == "turtle" and g("新 读笔记石").get("extra", {}).get("note") is True,
+        **({"支线": g("支线 蘑菇圈").get("extra", {}).get("lit") is True and sorted(g("支线 蘑菇圈").get("extra", {}).get("shards", [])) == [1, 2, 3]} if os.environ.get("SIDE") == "1" else {}),
         "C5_crate_needs_float": "试水" in g("C5 先去木盒（应提示先试水）").get("say", "") or "试" in g("C5 先去木盒（应提示先试水）").get("say", ""),
         "C9_auto_hint_after_2_errors": (g("C5 再按一次木盒（第二次试错，应自动给提示）").get("lastHint") or {}).get("tier", 0) >= 1,
         "C6_wrong_then_right": g("C6 选错结论").get("float", {}).get("done") is False and g("C6 选对结论").get("float", {}).get("done") is True,

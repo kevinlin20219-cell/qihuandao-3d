@@ -1,0 +1,75 @@
+// 第二章新内容的小道具：四根漂木（青苔木、红皮木、白桦木、大枯木）、绳桩、绳子、古碑、石钮、石头路、小水车。
+// 木件用第一章木盒那张木纹图（ch1_props.ts 的 propMat，常驻、不释放）；树皮自己画一张小图，四种树皮拼在一起，只用一份材质。
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { at, part, plank, type C3 } from './ch1_bench';
+import { propMat } from './ch1_props';
+import { LOGS, STAKES, type V3 } from './ch2_spots';
+
+export { at, part };
+type G = THREE.BufferGeometry;
+export const join = (l: G[]) => { const g = mergeGeometries(l)!; l.forEach((q) => q.dispose()); return g; };
+export const rng = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+
+/** 四种树皮：横向 = 绕着树干一圈，纵向 = 顺着树干；每种占四分之一，最右边一小条是木头断面 */
+export function barkTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d')!, r = rng(23);
+  const base = ['#5d4a2c', '#a24a28', '#e9e2d0', '#8d7d68']; for (let k = 0; k < 4; k++) { g.save(); g.beginPath(); g.rect(k * 256, 0, 256, 512); g.clip(); g.translate(k * 256, 0); g.fillStyle = base[k]; g.fillRect(0, 0, 256, 512);
+    const vein = (n: number, dark: string, light: string, w: number) => { for (let i = 0; i < n; i++) { const x = r() * 256, y = r() * 512 - 80, l = 50 + r() * 170; g.strokeStyle = r() < .6 ? dark : light; g.globalAlpha = .18 + r() * .4; g.lineWidth = 1 + r() * w; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + (r() - .5) * 16, y + l * .3, x + (r() - .5) * 16, y + l * .7, x + (r() - .5) * 12, y + l); g.stroke(); } g.globalAlpha = 1; };
+    if (k === 0) { vein(150, '#33260f', '#8a6d3f', 5); for (let k = 0; k < 34; k++) { const cx = 128 + (r() - .5) * 150, cy = r() * 512, R = 14 + r() * 30; for (let i = 0; i < 46; i++) { const a = r() * 6.283, d = R * Math.sqrt(r()) * 1.25, x = cx + Math.cos(a) * d * .8, y = cy + Math.sin(a) * d * 1.25, q = 2.2 + r() * 5.5; if (x < 2 || x > 254) continue; g.globalAlpha = .5 + r() * .45; g.fillStyle = ['#557a2b', '#6b9434', '#466a24', '#86ac45', '#5f8a30'][Math.floor(r() * 5)]; g.beginPath(); g.ellipse(x, y, q, q * (.6 + r() * .5), r() * 3, 0, 7); g.fill(); } } g.globalAlpha = 1; }
+    if (k === 1) { vein(170, '#5a1f10', '#d8794a', 4); for (let i = 0; i < 46; i++) { const x = r() * 256, y = r() * 512, w = 10 + r() * 34, h = 22 + r() * 60; g.globalAlpha = .35 + r() * .3; g.fillStyle = r() < .5 ? '#c4602f' : '#7c2f18'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h * .15); g.lineTo(x + w * .9, y + h); g.lineTo(x + w * .1, y + h * .85); g.closePath(); g.fill(); } g.globalAlpha = 1; }
+    if (k === 2) { vein(70, '#c9bfa6', '#fffdf2', 3); for (let i = 0; i < 78; i++) { const x = r() * 256, y = r() * 512, w = 10 + r() * 46; g.globalAlpha = .6 + r() * .4; g.fillStyle = '#2a2622'; g.beginPath(); g.ellipse(x, y, w * .5, 1.6 + r() * 5, (r() - .5) * .16, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    if (k === 3) { vein(190, '#4b4032', '#c5b69c', 4); for (let i = 0; i < 7; i++) { const x = r() * 256, y = r() * 512; for (let q = 5; q > 0; q--) { g.fillStyle = q % 2 ? '#544636' : '#a3917a'; g.beginPath(); g.ellipse(x, y, q * 4, q * 6.5, 0, 0, 7); g.fill(); } } }
+    g.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+}
+/** 一根漂木：长轴沿 x，中心在原点；有一点弯、有几根断枝，两头看得见年轮 */
+export function logGeo(k: number, len: number, r: number): G {
+  const q = rng(k * 97 + 5), l: G[] = [], bend = (u: number) => Math.sin(u * Math.PI) * (.10 + .06 * k) * (k % 2 ? 1 : -1), bow = (g: G) => { const p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + bend(p.getX(i) / len + .5)); return g; };
+  const paint = (g: G, u0: number, rep: number, col: C3 = [1, 1, 1]) => { const uv = g.attributes.uv as THREE.BufferAttribute, c = new Float32Array(uv.count * 3); for (let i = 0; i < uv.count; i++) { uv.setXY(i, (k + .02 + .96 * ((uv.getX(i) * .999 + u0) % 1)) / 4, uv.getY(i) * rep); c.set(col, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; };
+  const body = new THREE.CylinderGeometry(r * .86, r, len, 14, 18, true).toNonIndexed() as G; { const p = body.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i), m = 1 + .07 * Math.sin(a * 3 + y * 1.7 + k) + .05 * Math.sin(a * 5 - y * 2.9); p.setX(i, p.getX(i) * m); p.setZ(i, p.getZ(i) * m); } body.rotateZ(Math.PI / 2); body.rotateX(-Math.PI / 2); } l.push(bow(paint(body, 0, len / 3.2)));
+  for (let i = 0; i < (k === 3 ? 6 : 3); i++) { const u = .16 + .68 * q(), h = (k === 3 ? .42 : .26) + q() * .3, b = new THREE.CylinderGeometry(r * .16, r * .30, h, 7, 1).toNonIndexed() as G, a = (q() - .5) * 2.6; paint(b, .3, .3); b.translate(0, h / 2 + r * .72, 0); b.rotateZ((q() - .5) * .9); b.rotateX(a); b.translate((u - .5) * len, 0, 0); l.push(bow(b)); }
+  for (const s of [-1, 1]) for (const [f, col, o] of [[.98, [1.18, .86, .55], 0], [.62, [.86, .58, .34], .004], [.46, [1.10, .80, .50], .008], [.18, [.74, .48, .28], .012]] as [number, C3, number][]) { const e = new THREE.CircleGeometry(r * (s > 0 ? .86 : 1) * f, 14).toNonIndexed() as G; paint(e, 0, .001, col); { const uv = e.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setXY(i, 2.5 / 4, .013); } e.rotateY(s * Math.PI / 2); e.translate(s * (len / 2 + o), 0, 0); l.push(bow(e)); }
+  for (const g of l) g.computeVertexNormals(); const out = join(l); out.computeBoundingSphere(); return out;
+}
+/** 岸边的绳桩：木桩、一圈绳、一块小木牌；整套一次画 */
+export function stakes() {
+  const l: G[] = []; for (const s of STAKES) { const [x, z] = s.at, d = s.side === 'west' ? 1 : -1; l.push(at(plank(.17, 1.05, .17, [.86, .72, .56], x + z, .02), x + d * .18, .46, z, 0, .3, 0)); for (let k = 0; k < 3; k++) l.push(at(part(new THREE.TorusGeometry(.125, .024, 6, 16), 'rope', [1, 1, 1], 7), x + d * .18, .66 + k * .045, z, Math.PI / 2)); }
+  const m = new THREE.Mesh(join(l), propMat()); m.name = 'ch2x_stakes'; m.castShadow = m.receiveShadow = true; return m;
+}
+/** 绳子：几段合成一次画。set(第几段, 从, 到)；没设的不画 */
+export class Ropes {
+  im: THREE.InstancedMesh; private o = new THREE.Object3D(); private n = 0; private a = new THREE.Vector3(); private b = new THREE.Vector3(); private geo: G; private mat: THREE.Material;
+  constructor(max: number) { this.geo = new THREE.CylinderGeometry(.034, .034, 1, 7, 1); this.geo.rotateX(Math.PI / 2); this.mat = new THREE.MeshStandardMaterial({ color: 0xc9a262, roughness: .95 }); this.im = new THREE.InstancedMesh(this.geo, this.mat, max); this.im.name = 'ch2x_ropes'; this.im.castShadow = true; this.im.frustumCulled = false; this.im.count = 0; }
+  begin() { this.n = 0; }
+  /** 两点之间的一段；sag = 中间垂下去多少（分成 4 截） */
+  add(p: THREE.Vector3, q: THREE.Vector3, sag = 0) { const N = sag > .01 ? 5 : 1; for (let i = 0; i < N; i++) { const f = (k: number, v: THREE.Vector3) => { v.lerpVectors(p, q, k); v.y -= sag * 4 * k * (1 - k); return v; }; f(i / N, this.a); f((i + 1) / N, this.b); if (this.n >= this.im.instanceMatrix.count) return; this.o.position.copy(this.a).add(this.b).multiplyScalar(.5); this.o.scale.set(1, 1, this.a.distanceTo(this.b) * 1.02); this.o.lookAt(this.b); this.o.updateMatrix(); this.im.setMatrixAt(this.n++, this.o.matrix); } }
+  end() { this.im.count = this.n; this.im.visible = this.n > 0; this.im.instanceMatrix.needsUpdate = true; }
+  dispose() { this.geo.dispose(); this.mat.dispose(); this.im.dispose(); }
+}
+/** 石头上刻的字和画：画在透明小片上，贴在石头前面 */
+export function carve(w: number, h: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w); const g = c.getContext('2d')!; draw(g, c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.name = 'ch2x_carve'; return m;
+}
+/** 刻在凹凸石头上的画：小片的每个点都贴到石头表面。at = 画的中心（本章坐标），yaw = 画朝哪边 */
+export function carveOn(rock: THREE.Object3D, c: V3, yaw: number, w: number, h: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void, O: THREE.Vector3) {
+  const m = carve(w, h, draw), G = new THREE.PlaneGeometry(w, h, 10, 10), p = G.attributes.position as THREE.BufferAttribute, n = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), u = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), R = new THREE.Raycaster(), v = new THREE.Vector3(); m.geometry.dispose(); m.geometry = G; let hit = 0;
+  for (let i = 0; i < p.count; i++) { v.set(c[0], c[1], c[2]).addScaledVector(u, p.getX(i)); v.y += p.getY(i); R.set(v.clone().addScaledVector(n, 2).add(O), n.clone().negate()); const q = R.intersectObject(rock, true)[0]; if (q) { hit++; v.copy(q.point).sub(O).addScaledVector(n, .014); } p.setXYZ(i, v.x, v.y, v.z); } if (!hit) return null; G.computeVertexNormals(); G.computeBoundingSphere(); return m;
+}
+export const leafCut = (g: CanvasRenderingContext2D, W: number, H: number) => { g.strokeStyle = 'rgba(52,58,50,.82)'; g.lineWidth = W * .035; g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.moveTo(W * .24, H * .80); g.bezierCurveTo(W * .10, H * .30, W * .50, H * .10, W * .82, H * .14); g.bezierCurveTo(W * .84, H * .52, W * .62, H * .92, W * .24, H * .80); g.moveTo(W * .24, H * .80); g.quadraticCurveTo(W * .46, H * .50, W * .72, H * .28); g.stroke(); };
+/** 石钮：一块矮石座，上面能按下去的圆石 */
+export function button(mat: THREE.Material) {
+  const o = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(.52, .62, .36, 12), mat), c = new THREE.Mesh(new THREE.CylinderGeometry(.34, .36, .20, 16), mat); b.position.y = .16; c.position.y = .40; b.castShadow = c.castShadow = b.receiveShadow = c.receiveShadow = true; c.name = 'cap'; o.add(b, c);
+  const leaf = carve(.46, .46, leafCut); leaf.rotation.x = -Math.PI / 2; leaf.position.y = .505; o.add(leaf); o.name = 'ch2x_button'; return { o, cap: c, leaf };
+}
+/** 小水车：八片木桨、两个圆箍、一根轴（轴沿 z） */
+export function wheel() {
+  const l: G[] = [], R = .40; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; l.push(at(plank(.045, .20, .30, [1.0, .84, .62], k + 1, .008), Math.sin(a) * R * .86, Math.cos(a) * R * .86, 0, 0, 0, -a)); if (k % 2 === 0) for (const z of [-.12, .12]) l.push(at(plank(R * 1.72, .045, .035, [.80, .62, .44], k + 9, .006), 0, 0, z, 0, 0, a + Math.PI / 8)); }
+  for (const z of [-.12, .12]) l.push(at(part(new THREE.TorusGeometry(R * .74, .028, 6, 24), 'iron', [1.35, .92, .42]), 0, 0, z)); l.push(at(part(new THREE.CylinderGeometry(.035, .035, .56, 8), 'iron', [.62, .62, .60]), 0, 0, 0, Math.PI / 2));
+  const m = new THREE.Mesh(join(l), propMat()); m.name = 'ch2x_wheel'; m.castShadow = true; return m;
+}
+/** 架小水车的木架：两根开叉的短桩 */
+export function stand() { const l: G[] = []; for (const z of [-.25, .25]) { l.push(at(plank(.09, .62, .08, [.66, .50, .36], 3, .01), 0, .31, z), at(plank(.05, .17, .08, [.66, .50, .36], 5, .008), -.065, .68, z, 0, 0, .32), at(plank(.05, .17, .08, [.66, .50, .36], 6, .008), .065, .68, z, 0, 0, -.32)); } l.push(at(plank(.70, .07, .12, [.60, .46, .33], 7, .01), 0, .04, -.25), at(plank(.70, .07, .12, [.60, .46, .33], 8, .01), 0, .04, .25)); return join(l); }
+export const lerp3 = (a: V3, b: V3, k: number): V3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+export const logLen = (i: number) => { const { a, b } = LOGS[i]; return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); };
