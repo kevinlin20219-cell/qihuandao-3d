@@ -102,11 +102,11 @@ export class EnvWorld {
   async load() {
     const b = this.base, cm = b.replace(/models\/.*$/, 'models/env_common/'), get = (u: string, k = 2): Promise<Response> => fetch(u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; }).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => get(u, k - 1)); }), buf = (n: string, d = b) => get(d + n + '.wasm').then((r) => r.arrayBuffer()); // 网络抖动时自动重试两次
     const L = new THREE.TextureLoader(), lt = (u: string, k = 2): Promise<THREE.Texture> => L.loadAsync(u).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => lt(u, k - 1)); }), tx = (n: string, srgb: boolean, rep: boolean, an = 4, d = b) => lt(d + n + '.webp').then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; this.tex.push(t); return t; });
-    const wet = !!this.cfg.water; const [terr, models, own, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud, rockn, rockb, hills] = await Promise.all([buf('terrain'), buf('models', cm), this.cfg.models ? buf('models') : null, buf('place'), wet ? buf('flow') : new ArrayBuffer(4), get(b + 'extra.json').then((r) => r.json()) as Promise<{ up?: number[][] }>,
-      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det4', false, true, 6), tx('det1', false, true, 4, cm), tx('leaf', true, false, 2, cm), tx('watn', false, true, 4, cm), tx('cloud4', false, true, 1), tx('rockn', false, true, 4, cm), tx('rockb', false, false, 4, cm), tx('hills4', true, false, 2)]);
+    const wet = !!this.cfg.water; const [terr, models, own, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud, rockn, rockb, hills, soil4, turf4] = await Promise.all([buf('terrain'), buf('models', cm), this.cfg.models ? buf('models') : null, buf('place'), wet ? buf('flow') : new ArrayBuffer(4), get(b + 'extra.json').then((r) => r.json()) as Promise<{ up?: number[][] }>,
+      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det4', false, true, 6), tx('det1', false, true, 4, cm), tx('leaf', true, false, 2, cm), tx('watn', false, true, 4, cm), tx('cloud4', false, true, 1), tx('rockn', false, true, 4, cm), tx('rockb', false, false, 4, cm), tx('hills4', true, false, 2), tx('soil4', true, true, 8), tx('turf4', true, true, 8)]);
     if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; }
     const flow = new THREE.DataTexture(new Uint8Array(flowB), wet ? 512 : 1, wet ? 512 : 1, THREE.RGBAFormat); flow.magFilter = flow.minFilter = THREE.LinearFilter; flow.needsUpdate = true; this.tex.push(flow);
-    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tHill: { value: hills } }; hills.wrapS = THREE.RepeatWrapping;
+    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tHill: { value: hills }, tSo: { value: soil4 }, tTu: { value: turf4 } }; hills.wrapS = THREE.RepeatWrapping;
     this.terrain(terr, T); this.readModels(models); if (own) this.readModels(own); this.vegetation(place, leaf, T); this.critters(leaf, this.cherries); if (wet) this.water(T, ex.up ?? []); this.skyAndHills(T, leaf);
     this.ready = true; return true;
   }
@@ -121,7 +121,7 @@ export class EnvWorld {
       Object.assign(s.uniforms, T, this.U); softEdge(s);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vP; uniform sampler2D tNao, tSplat, tTint, tD0, tD1, tRk; uniform float uT, uDrop; uniform vec3 uSun; ${GL_AMB}
+varying vec3 vP; uniform sampler2D tNao, tSplat, tTint, tD0, tD1, tRk, tSo, tTu; uniform float uT, uDrop; uniform vec3 uSun; ${GL_AMB}
 ${this.GRASS}${GL_CLOUD}vec3 ramp(vec3 a, vec3 b, vec3 c, float t){ return t < .5 ? mix(a, b, t * 2.) : mix(b, c, t * 2. - 1.); }
 vec3 gN; float gAO, gCS;`)
         .replace('#include <map_fragment>', `
@@ -141,10 +141,12 @@ vec3 gN; float gAO, gCS;`)
   // 岩石：陡处改用侧向投影，贴图不拉长
   float st = smoothstep(.42, .70, 1. - mix(gG.y, gN.y, .85)), st2 = max(st, smoothstep(.12, .30, gSl)); float rk = texture2D(tD0, rp / 5.2).b, rk2 = texture2D(tD0, rp / 13.).b, mossS = 0.;
   if (st2 > 0.) { d0.r = mix(d0.r, SIDE(tD0, 3.1).r, st2); rk = mix(rk, SIDE(tD0, 6.5).b, st2); rk2 = mix(rk2, SIDE(tD0, 15.).b, st2); mossS = SIDE(tD1, 11.).g; }
+  // 泥地、草皮：Blender 里真的铺出来再俯拍的两张（tools/envart/ch4/bl/ground.py），各用两种大小、方向叠着用，看不出重复；A 是高度
+  float mb4 = smoothstep(.42, .58, mac2); vec4 So = mix(texture2D(tSo, lp / 3.1), texture2D(tSo, rp / 4.3 + .37), mb4), Tu = mix(texture2D(tTu, lp / 2.6), texture2D(tTu, rp / 3.5 + .21), mb4);
   // 高度混合：石子先从土里露出来，草从路边一簇簇盖上去
-  float wR = smoothstep(.34, .66, sp.g + (rk - .62) * .55), wP = smoothstep(.32, .68, sp.r + (.45 - g) * .55 + (mac2 - .5) * .25), wS = smoothstep(.30, .70, sp.b + (pe - .42) * .45);
-  vec3 cg = grassCol(tin, mac, mac2, .47 + (g - .5) * .60) * mix(.66, 1., smoothstep(5., 34., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
-  vec3 cs = ramp(${this.look.soil.map(v3).join(', ')}, clamp(so * 1.1 + (mac - .5) * .3 - .08, 0., 1.));
+  float wR = smoothstep(.34, .66, sp.g + (rk - .62) * .55), wP = smoothstep(.40, .60, sp.r + (So.a - Tu.a) * .40 + (mac2 - .5) * .22 + (.45 - g) * .12), wS = smoothstep(.30, .70, sp.b + (pe - .42) * .45);
+  vec3 cg = grassCol(tin, mac, mac2, .50) * mix(vec3(1.), Tu.rgb * 4., .94) * mix(.86, 1., smoothstep(5., 34., length(vViewPosition))); // 近处草叶底下的地面压暗：叶尖亮、根部暗
+  vec3 cs = ramp(${this.look.soil.map(v3).join(', ')}, clamp(.47 + (mac - .5) * .7 + (texture2D(tD1, lp * .19).g - .5) * .35, 0., 1.)) * mix(vec3(1.), So.rgb * 4., .95);
   pe = mix(.50, pe, .62); vec3 cb = ramp(${this.look.gravel.map(v3).join(', ')}, clamp(pe * 1.05 + (mac2 - .5) * .22, 0., 1.));
   // 岩石：裂纹放大、减弱；陡壁是一层层横向岩层，深浅交替，层沿上长草
   // 陡壁：一块块有朝向的石面（法线贴图），朝上的面暖而亮、侧面中灰、背光面偏蓝紫；草只长在台阶上
@@ -402,7 +404,7 @@ void main(){ vec3 d = normalize(vD); float y = max(d.y, 0.); vec3 c = mix(${v3(t
   vec2 p = d.xz / (y + .22); float ci = texture2D(tD1, p * .10 + uT * .0004).g * .6 + texture2D(tD1, p * vec2(.31, .16) + .4).g * .4; c = mix(c, vec3(.86, .92, .96), smoothstep(.52, .80, ci) * smoothstep(.12, .4, y) * .42);
   float az = atan(d.z, d.x) / 6.2831853, el = asin(clamp(d.y, -1., 1.)) / 1.0472; vec2 gx = dFdx(d.xz), gy = dFdy(d.xz); vec4 cl = textureGrad(tCloud, vec2(az + uT * .00012, 1. - el), gx * .16, gy * .16) * step(0., el);
   float lt = cl.r; vec3 cc = mix(${v3(this.look.cloud[0])}, ${v3(this.look.cloud[1])}, smoothstep(.34, .84, lt)); cc += uSunC * pow(sd, 6.) * .10; cc = mix(cc, ${v3([this.look.sky[0][0], this.look.sky[0][1] - .02, this.look.sky[0][2]])}, .50 * smoothstep(.16, .0, y)); c = mix(c, cc, cl.g * ${f1(.96 * this.look.cloudAmount)});
-  { float eh = asin(clamp(d.y, -1., 1.)) * 57.2958; vec4 hi = textureGrad(tHill, vec2(az, (25. - eh) / 26.2), gx * .16, gy * .36); float hz = .10 + .50 * smoothstep(6., -.5, eh); c = mix(c, mix(hi.rgb * .86, ${v3(this.look.haze)}, hz), hi.a * step(eh, 24.9)); } // 离线画好的一圈远山（tools/envart/ch4/far4.py）
+  { float eh = asin(clamp(d.y, -1., 1.)) * 57.2958; vec4 hi = textureGrad(tHill, vec2(az, (25. - eh) / 26.2), gx * .16, gy * .36); float hz = .05 + .34 * smoothstep(4., -.8, eh); c = mix(c, mix(hi.rgb * .86, ${v3(this.look.haze)}, hz), hi.a * step(eh, 24.9)); } // 离线画好的一圈远山（tools/envart/ch4/far4.py）
   gl_FragColor = vec4(c, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

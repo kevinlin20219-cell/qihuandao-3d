@@ -63,6 +63,9 @@ def pack(ML,path):
     m=m.out() if isinstance(m,B) else m; assert len(m['p'])<65536,k; m['c']=m['c'].copy(); old=np.zeros(len(m['p']),bool)
     for n_ in(CREAM,VERD,VERDD,TEAL,TEALL,TEALD,STEEL,STEELD,COPPER,TERRAL): old|=np.abs(m['u']-np.array(sw(n_))).max(1)<1e-4
     old|=(m['u'][:,0]>=IRON[0]-1e-4)&(m['u'][:,1]>=IRON[1]-1e-4)&(m['u'][:,1]<=IRON[3]+1e-4); m['c'][old&(m['c'][:,3]==0),3]=.2; clay=np.zeros(len(m['p']),bool)
+    shin=np.zeros(len(m['p']),bool)
+    for n_ in(BRASS,BRASSD): shin|=np.abs(m['u']-np.array(sw(n_))).max(1)<1e-4
+    m['c'][shin&(m['c'][:,3]<.05),3]=.46
     for n_ in(TERRA,TERRAL,BRICK): clay|=np.abs(m['u']-np.array(sw(n_))).max(1)<1e-4
     m['c'][clay&(m['c'][:,3]<.25),3]=.36; p=m['p'].astype('<f4').tobytes(); n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1').tobytes(); u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2').tobytes(); c=np.clip(np.round(m['c']*255*[.9,1,1,1]),0,255).astype('u1').tobytes(); i=m['i'].astype('<u2').tobytes(); i+=b'\0'*(-len(i)%4)
     hd[k]=[off,len(m['p']),len(m['i'])*3]; q=p+n+u+c+i; bl.append(q); off+=len(q); print(f'{k:9s}',len(m['i']),'tris',np.round(m['p'].min(0),1),np.round(m['p'].max(0),1))

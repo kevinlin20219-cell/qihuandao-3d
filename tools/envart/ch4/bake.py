@@ -197,6 +197,9 @@ for x,z in((13.62,.95),(13.7,1.9),(13.66,2.5),(13.7,3.9),(13.62,4.8),(13.7,5.7),
 for x,z,k in((12.2,4.9,2.3),(11.5,3.4,1.7),(10.9,1.9,2.0),(-1.6,-1.2,2.2),(-3.0,-6.4,2.0),(-8.3,-4.2,2.1),(1.2,5.0,1.9)):       # 泥地里半埋着的几块石头，旁边一两撮草、几片叶子
   lay('pebb',x,z,k,-.012*k); lay('pebb',x+.34,z-.22,k*.6,-.01*k); tuft(x+.30,z+.16,5,.55); heap(x-.2,z+.25,3,.22)
 for x,z in((13.6,3.2),(13.62,5.2),(13.55,.5)): lay('fern',x,z,_r2.uniform(.36,.5))
+_cl=lambda x,z:np.sin(x*.62+1.3)*.6+np.sin(z*.55+.4)*.6+np.sin((x+z)*.31+2.)*.5                                           # 一团一团的疏密
+for _t in('ivyw','garl','hang_b','hang_c'): drop(_t,lambda x,y,z:-17.5<x<24.5 and -13<z<37 and _cl(x,z)<-.05)          # 花圃围墙、栈桥边上的藤：聚成几丛，中间留白
+for _t in('vcol','tfern','monst','fern','crot'): drop(_t,lambda x,y,z:np.hypot(x+5.2,z-3)<29.5 and not(-11<x<14 and -9<z<24) and not(-5.4<x<5.4 and z>24) and _cl(x+3,z-5)<-.30)   # 围墙和穹顶之间的大叶子也稀一点
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
 n=512; c5=S/n; gx,gz=np.meshgrid(X0+(np.arange(n)+.5)*c5,Z0+(np.arange(n)+.5)*c5); a=np.arctan2(gz-8,gx-4); dep=np.full((n,n),.286,np.float32)

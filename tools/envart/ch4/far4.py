@@ -43,4 +43,4 @@ def clouds():
   li=np.where(al>.01,lum/np.maximum(al,.01),.75); li=np.clip(li,0,1); w=(al>.05).astype(np.float32)
   for s in(2,6,16): b=cv2.GaussianBlur(li*w,(0,0),s)/np.maximum(cv2.GaussianBlur(w,(0,0),s),1e-3); li=np.where(w>.5,li,np.where(cv2.GaussianBlur(w,(0,0),s)>.02,b,li)); 
   print('云 明暗范围',np.percentile(li[al>.5],[2,25,50,75,98]).round(2)); cv2.imwrite(OUT+'/cloud4.png',np.dstack([u8(al),u8(al),u8(li)])); sky=np.array([.75,.52,.25]); v=li[...,None]; cv2.imwrite(OUT+'/cloud4_prev.jpg',u8((al[...,None]*(np.array([.86,.74,.62])*(1-v)+v))+(1-al[...,None])*sky))
-hills(); clouds()
+clouds()   # 远山改由 Blender 渲染：bl/far.py（成品 bl/out/hills4.webp）
