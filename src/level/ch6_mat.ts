@@ -18,8 +18,8 @@ export const TONES: Record<Sky, Tone> = {
 const u = <T>(value: T) => ({ value });
 export type Uni = ReturnType<typeof uniforms6>;
 export function uniforms6(origin: THREE.Vector3) {
-  return { uO: u(origin.clone()), uSun: u(SUN6.clone()), uSunC: u(new THREE.Color()), uHi: u(new THREE.Color()), uLo: u(new THREE.Color()), uZen: u(new THREE.Color()), uHor: u(new THREE.Color()), uGlow: u(new THREE.Color()), uCloud: u(new THREE.Color()), uCShade: u(new THREE.Color()), uFogP: u(new THREE.Vector4(48, 330, 0.7, -3.0)), uLampC: u(new THREE.Color()), uLit: u(1), uWisp: u(0), uStar: u(0), uAur: u(0), uSpk: u(1), uT: u(0), uGust: u(0), uFt: u(Array.from({ length: 8 }, () => new THREE.Vector3(1e4, 0, 1e4))),
-    tA: u(null as THREE.Texture | null), tB: u(null as THREE.Texture | null), tG: u(null as THREE.Texture | null), tL: u(null as THREE.Texture | null), tN: u(null as THREE.Texture | null) };
+  return { uO: u(origin.clone()), uSun: u(SUN6.clone()), uSunC: u(new THREE.Color()), uHi: u(new THREE.Color()), uLo: u(new THREE.Color()), uZen: u(new THREE.Color()), uHor: u(new THREE.Color()), uGlow: u(new THREE.Color()), uCloud: u(new THREE.Color()), uCShade: u(new THREE.Color()), uFogP: u(new THREE.Vector4(48, 330, 0.7, -3.0)), uLampC: u(new THREE.Color()), uLit: u(1), uWisp: u(0), uStar: u(0), uAur: u(0), /** 极光：多亮、升到多高、飘到哪儿、粉紫多少 */ uAurP: u(new THREE.Vector4(1, 1, 0, 0.35)), uSpk: u(1), uT: u(0), uGust: u(0), /** 鹿的步子：相位、幅度 */ uRun: u(new THREE.Vector2()), uFt: u(Array.from({ length: 8 }, () => new THREE.Vector3(1e4, 0, 1e4))),
+    tA: u(null as THREE.Texture | null), tB: u(null as THREE.Texture | null), tG: u(null as THREE.Texture | null), tL: u(null as THREE.Texture | null), tN: u(null as THREE.Texture | null), tF: u(null as THREE.Texture | null), tM: u(null as THREE.Texture | null) };
 }
 /** 从一种天色慢慢走到另一种；k = 这一步走多少（1 = 直接到） */
 export function toneTo(U: Uni, s: Sky, k: number) {
@@ -30,7 +30,7 @@ export function toneTo(U: Uni, s: Sky, k: number) {
 const LAMP = new THREE.Color();
 
 const HEAD = /* glsl */`
-uniform vec3 uO,uSun,uSunC,uHi,uLo,uZen,uHor,uGlow,uCloud,uCShade,uLampC; uniform vec4 uFogP; uniform float uLit,uWisp,uStar,uAur,uSpk,uT,uGust; uniform sampler2D tN;
+uniform vec3 uO,uSun,uSunC,uHi,uLo,uZen,uHor,uGlow,uCloud,uCShade,uLampC; uniform vec4 uFogP,uAurP; uniform float uLit,uWisp,uStar,uAur,uSpk,uT,uGust; uniform sampler2D tN;
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec3 horizon6(vec3 d){ float s=max(dot(normalize(vec3(d.x,0.,d.z)+1e-5),normalize(vec3(uSun.x,0.,uSun.z))),0.); return uHor+uGlow*(pow(s,5.)*.34); }
 /** 云海漫上来的雾 + 远处的空气 */
@@ -83,8 +83,11 @@ function patch(m: THREE.MeshStandardMaterial, U: Uni, key: string, frag: string,
   m.customProgramCacheKey = () => 'ch6_' + key + defs;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${defs}\n${VARY}\nattribute vec4 aC; attribute vec4 aB; attribute vec2 aU;\n#ifdef SCAT\nattribute vec3 aI;\n#endif\nuniform float uT,uGust;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\n#if defined(SCAT) && defined(SWAY)\n  { float k=max(position.y+.6,0.); vec3 o=instanceMatrix[3].xyz; transformed.x+=sin(uT*(1.1+uGust*3.)+o.x*.7+o.z+position.y*2.)*k*k*(.010+.030*uGust); transformed.z+=cos(uT*(.9+uGust*2.)+o.z*.6)*k*k*(.006+.016*uGust); }\n#endif`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${defs}\n${VARY}\nattribute vec4 aC; attribute vec4 aB; attribute vec2 aU;\n#ifdef SCAT\nattribute vec3 aI;\n#endif\nuniform float uT,uGust;
+#ifdef GALLOP
+uniform vec2 uRun;
+#endif`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef GALLOP\n  if(uRun.y>.001){ vec4 G=GALLOP; vec3 o=transformed*G.w+G.xyz; float fr=step(0.,o.z),hz=mix(-.46,.40,fr),k=smoothstep(.98,.62,o.y)*step(abs(o.z),.72),ph=uRun.x+(1.-fr)*2.5+sign(o.x)*.55,a=(sin(ph)*.78+.10)*uRun.y*k,b=max(0.,cos(ph))*1.25*uRun.y*smoothstep(.56,.36,o.y)*mix(1.,-1.,fr*0.); vec2 d=vec2(o.y-.92,o.z-hz); float ky=-.44; if(d.x<ky){ float r=d.x-ky; float s=sin(b),c=cos(b); d=vec2(ky+r*c-(d.y)*s*0.,d.y+r*s); } float s=sin(a),c=cos(a); o.y=.92+d.x*c+d.y*s; o.z=hz+d.y*c-d.x*s; float nk=smoothstep(1.2,1.6,o.y); o.y+=nk*sin(uRun.x+.8)*.05*uRun.y; transformed=(o-G.xyz)/G.w; }\n#endif\n#if defined(SCAT) && defined(SWAY)\n  { float k=max(position.y+.6,0.); vec3 o=instanceMatrix[3].xyz; transformed.x+=sin(uT*(1.1+uGust*3.)+o.x*.7+o.z+position.y*2.)*k*k*(.010+.030*uGust); transformed.z+=cos(uT*(.9+uGust*2.)+o.z*.6)*k*k*(.006+.016*uGust); }\n#endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>\n  { vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n  w=instanceMatrix*w;\n#endif\n  vWP=(modelMatrix*w).xyz; } vWN=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz); vDep=-mvPosition.z; vC6=vec4(aC.rgb*aC.rgb*1.6,aC.a); vB6=vec3(aB.x,aB.y*aB.y*4.,aB.z); vL6=floor(aB.w*255.+.5); vU6=aU/512.; vI6=vec3(1.);\n#ifdef SCAT\n  vI6=aI;\n#endif\n#ifdef USE_INSTANCING_COLOR\n  vC6.rgb*=instanceColor.rgb;\n#endif`);
     s.fragmentShader = defs + '\n' + frag;
   };
@@ -107,7 +110,16 @@ void main(){
 #ifdef CLIPY
   if(vWP.y>CLIPY) discard;
 #endif
-  vec3 Ng=normalize(vWN),V=normalize(cameraPosition-vWP),p=vWP-uO; float L=vL6,T=L; if(L>11.5){ L=6.; T=10.; } vec3 col=max(vC6.rgb,0.)*vI6.x;
+  vec3 Ng=normalize(vWN),V=normalize(cameraPosition-vWP),p=vWP-uO; float L=vL6,T=L; if(L>11.5&&L<12.5){ L=6.; T=10.; } vec3 col=max(vC6.rgb,0.)*vI6.x;
+#ifdef FOL
+  if(L>12.5){                                                                                    // 雪松的针叶：镂空的贴图（tools/envart/ch6/bough6.py）
+    float Y=L-2.; vec4 A=texture(tA,vec3(vU6,Y)),B=texture(tB,vec3(vU6,Y)); vec2 a=dFdx(vU6)*512.,b=dFdy(vU6)*512.; float lod=.5*log2(max(max(dot(a,a),dot(b,b)),1.)),k=clamp((B.w-(.5-.030*lod))/max(fwidth(B.w),.004)+.5,0.,1.); if(k<.30) discard;
+    float bk=gl_FrontFacing?1.:0.,nr=1.-smoothstep(14.,60.,vDep)*.6,sn=A.a,ao=mix(.30,1.,B.z); vec3 N=normalize(bump6(Ng,vWP,vU6,B.xy*2.-1.,.75*nr)); vec3 al=mix(A.rgb*A.rgb*col*vec3(1.06,1.04,.98),vec3(.80,.85,.925),sn);
+    float gi=clamp(vB6.x*1.05,0.,1.)*vI6.z*ao*mix(.66,1.,bk),sv=sun6(vB6.z*vI6.y)*(.35+.65*vB6.x)*mix(.45,1.,B.z)*mix(.55,1.,bk);
+    vec3 c=lit6(al,N,V,.78,gi,vB6.y,sv,sn*.9,0.); c+=al*(1.-sn)*uSunC*sv*pow(max(dot(-V,uSun),0.),2.)*.9; if(sn>.6) c+=uSunC*spark6(p,Ng,V,vDep,sv)*1.2;
+    gl_FragColor=vec4(fog6(c,vWP,vDep),k); ${END.slice(0, -2)}
+    return; }
+#endif
   if(L>9.5&&L<10.5){ float fl=.92+.08*sin(uT*7.+p.x*3.+p.z*5.)*sin(uT*4.3+p.x); float fc=pow(clamp(dot(Ng,V),0.,1.),1.6); vec3 e=pow(col,vec3(1.,1.45,1.9))*uLit*fl*mix(.80,1.55,fc); e+=vec3(.55,.42,.20)*fc*fc*uLit*.8; gl_FragColor=vec4(mix(e,fog6(e,vWP,vDep),.55),1.); ${END.slice(0, -2)}
     return; }
   vec4 A,B; vec3 N; float near=1.-smoothstep(16.,70.,vDep)*.7;
@@ -141,42 +153,58 @@ void main(){
 const GROUND = FRAG0 + TRI + SNOWG + /* glsl */`
 void main(){
   vec3 Ng=normalize(vWN),V=normalize(cameraPosition-vWP),p=vWP-uO,N=Ng; float rk=vC6.a,gi=vB6.x,sv=vB6.z,la=0.;
-#ifndef FAR
   vec3 al;   snow6(p,Ng,vDep,gi,sv,al,N,gi,la,sv); float ro=.62;
-#else
-  float nz=texture(tN,p.xz*.006).r-.5,nb=texture(tN,p.xz*.027).g-.5; vec3 al=vec3(.84,.885,.95); float ro=.7; rk=smoothstep(.40,.70,rk+nz*.75+nb*.70);
-#endif
   float sn=1.;
   if(rk>.02){ vec4 A,B; vec3 nn; float sc=1./3.4;
-#ifdef FAR
-    sc=1./42.;
-#endif
     
-#ifdef FAR
-    tri6(4.,p+texture(tN,p.xz*.004).xyz*22.,Ng,sc,A,B,nn); A.rgb=mix(A.rgb,vec3(.5),.38)*(.80+.50*texture(tN,p.xz*.017+p.y*.013).b)*(.86+.28*texture(tN,vec2(p.y*.055,p.x*.004+p.z*.004)).r); nn*=.9; if(vDep<230.){ vec4 A2,B2; vec3 n2; tri6(4.,p+texture(tN,p.xz*.02).xyz*4.,Ng,1./16.,A2,B2,n2); float k2=1.-smoothstep(120.,230.,vDep); A.rgb*=mix(vec3(1.),A2.rgb*2.,k2*.75); nn+=n2*k2*.75; B.w=mix(B.w,B2.w,.5*k2); }
-#else
     tri6(4.,p+texture(tN,p.xz*.03).xyz*1.6,Ng,1./2.9,A,B,nn); { vec4 A2,B2; vec3 n2; tri6(1.,p,Ng,1./8.,A2,B2,n2); A.rgb*=mix(vec3(1.),A2.rgb*2.,.7); nn=nn*.8+n2*.8; B.w=mix(B.w,B2.w,.5); }
-#endif
      vec3 r=vec3(.225,.245,.275)*A.rgb*2.; vec3 Nr=normalize(Ng+nn*1.1); 
-#ifdef FAR
-    float up=Nr.y*.6+Ng.y*.4+(B.w-.5)*.30;
-#else
     float up=Nr.y*.22+Ng.y*.78+(texture(tN,p.xz*.11).b-.5)*.22;
-#endif
      float m=rk*(1.-smoothstep(.60,.80,up)); al=mix(al,r,m); ro=mix(ro,A.a,m); N=normalize(mix(N,Nr,max(m,rk*.5))); sn=1.-m; gi*=mix(1.,smoothstep(0.,.6,B.z)*.45+.55,m); }
-#ifndef FAR
   sv=sun6(sv); float ft=feet6(p,vDep); sv*=mix(1.,ft,.6);
-#else
-  const float ft=1.;
-#endif
   vec3 c=lit6(al,N,V,ro,clamp(.20+gi*.86,0.,1.)*ft,la,sv,sn,0.);
-#ifndef FAR
   c+=uSunC*spark6(p,Ng,V,vDep,sv)*sn*1.6;
-#endif
   gl_FragColor=vec4(fog6(c,vWP,vDep),1.);` + END;
 
+/** 雪松：正反两面都画，边缘交给多重采样去抹平 */
+export function folMat(U: Uni, inst: boolean) { const m = propMat(U, (inst ? '#define SCAT\n#define SWAY\n' : '') + '#define FOL'); m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; m.alphaToCoverage = true; return m; }
+/** 雪松的影子也要按针叶的轮廓镂空 */
+export function folDepth(U: Uni) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'ch6_foldepth';
+  m.onBeforeCompile = (s) => { s.uniforms.tB = U.tB; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aB; attribute vec2 aU; varying vec2 vU6; flat varying float vL6;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vU6=aU/512.; vL6=floor(aB.w*255.+.5);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nprecision mediump sampler2DArray; uniform mediump sampler2DArray tB; varying vec2 vU6; flat varying float vL6;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n  if(vL6>12.5&&texture(tB,vec3(vU6,vL6-2.)).w<.46) discard;'); };
+  return m;
+}
+/** 冰柱：透得见后面，边上亮、根上发白，一圈圈的鼓包会闪 */
+const ICE6 = FRAG0 + /* glsl */`
+vec3 env6(vec3 d){ return mix(mix(uLo*1.25,horizon6(d),smoothstep(-.45,.05,d.y)),uZen*1.05,smoothstep(.02,.75,d.y)); }
+void main(){
+  vec3 N0=normalize(vWN),V=normalize(cameraPosition-vWP),p=vWP-uO; float y=vU6.y,rt=vC6.a,nr=1.-smoothstep(3.,14.,vDep);
+  vec3 w=texture(tN,vec2(vU6.x*2.+p.x*.31,y*2.3+p.z*.17)).rgb,w2=texture(tN,vec2(p.x*.9+p.z*.7,y*.8)).rgb; float rp=sin(y*105.+w.r*11.+w2.r*9.+p.x*17.);
+  vec3 N=normalize(N0+vec3(0.,rp*.09,0.)*nr+(w-.5)*vec3(.55,.35,.55)*(.35+.65*nr)); float nv=clamp(dot(N,V),0.,1.),nv0=clamp(dot(N0,V),0.,1.),F=.03+.75*pow(1.-nv,5.);
+  float gi=clamp(vB6.x,0.,1.),sv=vB6.z,la=vB6.y; vec3 R=reflect(-V,N),T=refract(-V,N,.76); T=normalize(T-N*.42); 
+  float sk=texture(tN,vec2(vU6.x*2.6+p.x*.4,y*.55+p.z*.3)).b; vec3 thr=env6(T)*vec3(.74,.92,1.04)*mix(.50,1.12,smoothstep(.10,.80,nv0))*(.78+.44*sk),milk=vec3(.78,.90,.98)*mix(.70,1.08,smoothstep(.05,.9,nv0))*(uHi*.75+uLo*.55)*gi+uSunC*vec3(.80,.92,1.)*sv*(.22+.62*pow(max(dot(-V,uSun),0.),2.))+uLampC*la*vec3(1.,.8,.5);
+  float m=clamp(rt*.62+smoothstep(.56,.84,w2.g+w.b*.25)*.22+smoothstep(.55,.80,sk)*.16,0.,1.),core=pow(nv0,3.),a=mix(.12,.80,m); a=max(a,mix(.62,.08,smoothstep(.0,.50,nv0))*(1.-.55*rt)); vec3 c=mix(thr,milk,mix(.18,.90,m)); c+=thr*.18*(1.-core);
+  a=max(a,F); c=mix(c,env6(R)*1.08,F*.85); vec3 H=normalize(uSun+V); float nh=max(dot(N,H),0.); vec3 s=uSunC*sv*(pow(nh,260.)*5.+pow(nh,22.)*.62)+uLampC*la*(.25+pow(1.-nv,2.))*.55;
+  float glint=smoothstep(.70,.86,w2.b)*smoothstep(.62,.97,nh)*nr; s+=uSunC*sv*glint*.9; vec3 o=fog6(c*a+s,vWP,vDep); gl_FragColor=vec4(mix(o,o*a,smoothstep(20.,60.,vDep)),a);` + END;
+export function iceMat(U: Uni) { const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.1, transparent: true, depthWrite: false }), U, 'icicle', ICE6); m.premultipliedAlpha = true; return m; }
 export const propMat = (U: Uni, defs = '') => patch(new THREE.MeshStandardMaterial({ roughness: 0.9, shadowSide: THREE.FrontSide }), U, 'prop', PROP, defs);
-export const groundMat = (U: Uni, far = false) => patch(new THREE.MeshStandardMaterial({ roughness: 0.9 }), U, 'ground', GROUND, far ? '#define FAR' : '');
+export const groundMat = (U: Uni) => patch(new THREE.MeshStandardMaterial({ roughness: 0.9 }), U, 'ground', GROUND);
+/** 远山：轮廓靠网格；山脊、雪沟、雪石分界、影子、天光都在绕场地一圈的两张贴图里（mount6.py） */
+const FARF = /* glsl */`
+vec3 far6(vec3 c,vec3 w,float dep){ vec3 d=normalize(w-cameraPosition); float m=smoothstep(uFogP.w,uFogP.w-9.,w.y); c=mix(c,mix(uCloud,uCShade,.35),m*.97); float near=smoothstep(uFogP.x,uFogP.y,dep)*uFogP.z,f=(1.-exp(-max(dep-75.,0.)/255.))*.66*smoothstep(.2,.7,uFogP.z); f=max(f,.30*exp(-max(w.y+2.,0.)*.060)); f=mix(near,f,smoothstep(90.,250.,uFogP.y)); return mix(c,horizon6(d),f); }`;
+const FARG = FRAG0 + TRI + FARF + /* glsl */`
+uniform sampler2D tF,tM;
+void main(){
+  vec3 V=normalize(cameraPosition-vWP),p=vWP-uO; vec2 c=p.xz-vec2(0.,-30.),u=vec2(atan(c.x,-c.y)*.15915494,log(length(c)/98.)*.68150); vec2 gx=dFdx(u),gy=dFdy(u); gx.x-=floor(gx.x+.5); gy.x-=floor(gy.x+.5);
+  vec4 a=textureGrad(tF,u,gx,gy),b=textureGrad(tM,u,gx,gy); vec2 q=a.xy*2.-1.; vec3 Ng=normalize(vec3(q.x,sqrt(max(.03,1.-dot(q,q))),q.y));
+  float n1=texture(tN,p.xz*.031+p.y*.021).r-.5,n2=texture(tN,vec2(p.x+p.z,p.y*1.4)*.021).g-.5,dt=1.-smoothstep(150.,300.,vDep); vec4 A,B,A2,B2; vec3 nn,n3; tri6(4.,p+texture(tN,p.xz*.006).xyz*14.,Ng,1./24.,A,B,nn); tri6(4.,p+texture(tN,p.xz*.02).xyz*3.,Ng,1./8.,A2,B2,n3);
+  float h=mix(B.w,B2.w,.45*dt)-.5,w=.045+.0004*vDep,rk=smoothstep(.5-w,.5+w,a.z+n1*.10+n2*.12+h*.34);
+  vec3 r=vec3(.165,.180,.212)*mix(vec3(1.),A.rgb*2.,.85)*mix(vec3(1.),A2.rgb*2.,.55*dt); r*=mix(vec3(.72,.76,.84),vec3(1.26,1.18,1.06),b.z); r*=.80+.45*smoothstep(-.3,.3,h); vec3 al=mix(vec3(.84,.885,.95),r,rk);
+  vec3 N=normalize(Ng+(nn*.55+n3*.45*dt)*mix(.10,1.,rk)); float gi=clamp(.20+b.x*.86,0.,1.)*mix(1.,.72+.40*smoothstep(0.,.6,B.z),rk); vec3 o=lit6(al,N,V,mix(.7,.86,rk),gi,0.,smoothstep(.08,.92,b.y),1.-rk,0.);
+  gl_FragColor=vec4(far6(o,vWP,vDep),1.);` + END;
+export const farMat = (U: Uni) => patch(new THREE.MeshStandardMaterial({ roughness: 0.9 }), U, 'far', FARG);
+/** 山脚的远林 */
+export const woodMat = (U: Uni) => patch(new THREE.MeshStandardMaterial({ roughness: 0.9 }), U, 'wood', FRAG0 + FARF + `void main(){ vec3 N=normalize(vWN),V=normalize(cameraPosition-vWP); vec3 c=lit6(vC6.rgb*vI6.x,N,V,.9,vB6.x*vI6.z,0.,smoothstep(.35,.75,vI6.z),.3,0.); gl_FragColor=vec4(far6(c,vWP,vDep),1.);` + END, '#define SCAT');
 
 const plain = (U: Uni, vs: string, fs: string, o: Partial<THREE.ShaderMaterialParameters> = {}, extra: Record<string, { value: unknown }> = {}) => new THREE.ShaderMaterial({ uniforms: { ...U, ...extra } as unknown as Record<string, THREE.IUniform>, vertexShader: vs, fragmentShader: HEAD + fs, ...o });
 /** 天空：渐变 + 太阳 + 薄云 + 星星 + 极光 */
@@ -186,7 +214,7 @@ varying vec3 vD;
 void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec3 c=mix(horizon6(d),uZen,pow(clamp(y*1.18,0.,1.),.58)); float s=max(dot(d,uSun),0.); c+=uGlow*(pow(s,7.)*.30+pow(s,60.)*.55)+uSunC*smoothstep(.99935,.99972,s)*3.*step(.2,uGlow.r);
   vec2 p=d.xz/(d.y+.16); float n=texture(tN,p*.055+uT*.0009).r*.62+texture(tN,p*.13-uT*.0013).g*.38; float w=smoothstep(.40,.92,n+.05*sin(p.x*.9))*smoothstep(.03,.30,d.y)*uWisp; c=mix(c,mix(uCShade,uCloud*1.04+uGlow*pow(s,3.)*.35,smoothstep(.5,.8,n)),w*.85);
   if(uStar>.02){ vec3 a=abs(d); vec2 q=(a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.zy/a.x:d.xy/a.z)*64.; vec2 i=floor(q),f=fract(q)-.5; float r=h21(i); float t=step(.955,r)*smoothstep(.10,.0,length(f+vec2(h21(i+3.)-.5,h21(i+9.)-.5)*.7))*(.55+.45*sin(uT*2.+r*400.)); c+=t*uStar*vec3(.85,.93,1.)*1.1*smoothstep(.02,.3,d.y); }
-  if(uAur>.01&&d.y>.02){ vec3 g=vec3(0.); float jt=h21(gl_FragCoord.xy*.731+fract(uT)*17.); for(int i=0;i<18;i++){ float h=(float(i)+jt*.9)/18.,k=(1.+h*1.15)/(d.y+.10); vec2 q=d.xz*k*.115+vec2(uT*.0022,uT*.0012); float e=texture(tN,q*.55).r-.5+(texture(tN,q*1.7+.3).g-.5)*.42; float b=exp(-abs(e)*17.)*(.45+.9*texture(tN,vec2(q.x*4.1+uT*.006,q.y*4.1)).b); g+=b*mix(vec3(.10,.95,.52),vec3(.38,.36,1.),smoothstep(.12,.85,h))*(1.-h*.72); } c+=g*.080*uAur*smoothstep(.02,.18,d.y)*smoothstep(1.02,.55,d.y)*(.35+.65*smoothstep(.35,-.7,d.z)); }
+  if(uAur>.01&&d.y>.02){ vec3 g=vec3(0.); float jt=h21(gl_FragCoord.xy*.731+fract(uT)*17.); for(int i=0;i<18;i++){ float h=(float(i)+jt*.9)/18.,k=(1.+h*1.15)/(d.y+.10); vec2 q=d.xz*k*.115+vec2(uAurP.z*.0022,uAurP.z*.0012); float e=texture(tN,q*.55).r-.5+(texture(tN,q*1.7+.3).g-.5)*.42; float b=exp(-abs(e)*17.)*(.45+.9*texture(tN,vec2(q.x*4.1+uAurP.z*.006,q.y*4.1)).b); g+=b*mix(mix(vec3(.10,.95,.52),vec3(.38,.36,1.),smoothstep(.12,.85,h)),vec3(1.,.28,.72),smoothstep(.45,1.,h)*uAurP.w*.75)*(1.-h*mix(.72,.45,uAurP.w)); } float rv=smoothstep(uAurP.y*1.25+.02,uAurP.y*1.25-.28,d.y+(texture(tN,d.xz*.9).r-.5)*.16); c+=g*.080*uAur*uAurP.x*rv*smoothstep(.02,.18,d.y)*smoothstep(1.02,.55,d.y)*(.35+.65*smoothstep(.35,-.7,d.z)); }
   gl_FragColor=vec4(c,1.);` + END, { side: THREE.BackSide, depthWrite: false, fog: false });
   const o = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), m); o.name = 'ch6_sky'; o.frustumCulled = false; o.renderOrder = -100; return o;
 }
@@ -216,7 +244,7 @@ void main(){ vec3 p=vW-uO,V=normalize(cameraPosition-vW); vec2 a,b; if(uFlow>.5)
   float cr=uFlow>.5?smoothstep(.60,.80,x.x*.6+y.y*.55):pow(clamp(1.-abs(texture(tN,p.xz*.075+x.xy*.10+uT*.012).r-texture(tN,p.zx*.068-y.xy*.10-uT*.010).g)*1.35,0.,1.),9.)*.9; c+=mix(vec3(.10,.42,.55),vec3(.70,.88,1.),cr)*(uFlow>.5?.30:.09)*(uHi+uSunC*.4)*2.; c+=vec3(.04,.42,.62)*night*(uFlow>.5?.70:.34)*(.55+.9*cr); if(uFlow>.5) c+=vec3(.5,.7,.85)*smoothstep(.55,.9,cr)*.35*(uHi+uSunC*.5);
   if(uFlow<.5){ vec3 lp[6]; lp[0]=vec3(-9.6,2.95,-88.); lp[1]=vec3(-11.6,2.95,-95.4); lp[2]=vec3(-6.6,2.95,-102.2); lp[3]=vec3(6.9,2.95,-102.); lp[4]=vec3(11.7,2.95,-94.8); lp[5]=vec3(9.4,2.95,-87.6); vec3 rr=reflect(-V,normalize(vN+vec3(n.x,0.,n.y)*.16));
     for(int i=0;i<6;i++){ vec3 l=normalize(lp[i]-p); vec2 a2=normalize(rr.xz+1e-5),b2=normalize(l.xz+1e-5); float az=pow(max(dot(a2,b2),0.),900.),el=exp(-abs(rr.y-l.y)*9.); c+=vec3(1.,.50,.16)*uLampC.r*az*el*.85; }
-    float fz=smoothstep(-90.,-103.,p.z)*smoothstep(9.,5.,abs(p.x+n.x*3.)); c+=(uHi*1.2+uSunC*.4+night*vec3(.03,.12,.22))*fz*(.30+.35*x.z); c+=night*vec3(.03,.34,.22)*fr*(.4+.8*texture(tN,R.xz*.10+uT*.001).b); float e=length(vP.xy)/12.5; c*=mix(1.12,.50,smoothstep(.15,.92,e)); float ed=smoothstep(.86,.99,e+(x.z-.5)*.12); c=mix(c,vec3(.45,.80,.92)*(uHi*1.5+uSunC*.5+uLampC*.02),ed*.65); }
+    float fz=smoothstep(-90.,-103.,p.z)*smoothstep(9.,5.,abs(p.x+n.x*3.)); c+=(uHi*1.2+uSunC*.4+night*vec3(.03,.12,.22))*fz*(.30+.35*x.z); c+=uAur*uAurP.x*vec3(.03,.34,.22)*fr*(.4+.8*texture(tN,R.xz*.10+uT*.001).b); float e=length(vP.xy)/12.5; c*=mix(1.12,.50,smoothstep(.15,.92,e)); float ed=smoothstep(.86,.99,e+(x.z-.5)*.12); c=mix(c,vec3(.45,.80,.92)*(uHi*1.5+uSunC*.5+uLampC*.02),ed*.65); }
   gl_FragColor=vec4(fog6(c,vW,vD),1.);` + END, { fog: false }, { uFlow: { value: flow } });
 }
 /** 贴在雪面上的压痕（正片叠底）：远了慢慢淡掉，不压过雾 */

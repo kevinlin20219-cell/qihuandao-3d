@@ -21,25 +21,58 @@ def mesh(name,P,Nn,U,C,L,Sn,F,sky,lamp,sun):
   cut=None
   if name in S: F,cut=order(P,L,F)
   elif name in N or name in('giantB','giantH','giantA','sled','deer','mill'):                       # 影子只画枝叶正面和树干，雪、背面、小颗粒不画
-    l=L[F[:,0]]; k=(l==SNOW)|(((l==LEAF)|(l==12))&(Nn[F].mean(1)[:,1]<0)); o=np.argsort(k,kind='stable'); F=F[o]; cut=[0,int((~k).sum())*3]
+    l=L[F[:,0]]; k=(l==SNOW)|(((l==LEAF)|(l==12))&(Nn[F].mean(1)[:,1]<0))|((l==LEAF)&name.startswith('spruce')); o=np.argsort(k,kind='stable'); F=F[o]; cut=[0,int((~k).sum())*3]
+  if name.startswith('ic_'): cut=None
   c=(P.max(0)+P.min(0))/2; q=float(np.abs(P-c).max())*1.0001; p=np.concatenate([np.round((P-c)/q*32767),np.zeros((len(P),1))],1).astype(np.int16); U=np.clip(np.round((U-uvbase(len(P),F,U))*512),-32767,32767).astype(np.int16)
   toc['meshes'][name]=dict(c=[round(float(v),5) for v in c],q=round(q,6),n=len(P),p=add(p),nr=add(np.concatenate([i8(nz(Nn)),np.zeros((len(P),1),np.int8)],1)),uv=add(U),col=add(np.concatenate([u8(np.sqrt(np.clip(C/1.6,0,1))),u8(Sn)[:,None]],1)),cut=cut,bk=add(np.concatenate([u8(sky)[:,None],u8(np.sqrt(np.clip(lamp/(1+.9*lamp)/4,0,1)))[:,None],u8(sun)[:,None],L.astype(np.uint8)[:,None]],1)),i=add((np.diff(F.astype(np.uint32).ravel(),prepend=np.uint32(0))).astype(np.uint32)))
 def smooth(v,F,n,k=1):
   """烘出来的噪点沿网格抹匀一点"""
   for _ in range(k): e=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); s=v.copy(); c=np.ones(n); np.add.at(s,e[:,0],v[e[:,1]]); np.add.at(s,e[:,1],v[e[:,0]]); np.add.at(c,e[:,0],1); np.add.at(c,e[:,1],1); v=(s/c).astype(np.float32)
   return v
+def dig(P,Nn,F):
+  """雪橇路最后一段（到大门前那十来米）原来埋在雪坡里，车是从雪里穿过去的：把路上面的雪挖开，两边留出缓坡"""
+  y=np.minimum(P[:,1],diglim(P)); ch=y<P[:,1]-1e-4
+  if not ch.any(): return P,Nn
+  P=P.copy(); P[:,1]=y; f=F[ch[F].any(1)]; n=np.zeros_like(P); fn=np.cross(P[f[:,1]]-P[f[:,0]],P[f[:,2]]-P[f[:,0]]); [np.add.at(n,f[:,j],fn) for j in range(3)]; Nn=Nn.copy(); q=ch&(np.linalg.norm(n,axis=1)>1e-9); Nn[q]=nz(n[q]); print('挖路',int(ch.sum()),'个点'); return P,Nn
+def diglim(P):
+  """挖过以后，这些地方最高能有多高"""
+  from scipy.spatial import cKDTree
+  c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); d=np.arange(117,l[-1],.1); Q=np.stack([np.interp(d,l,c[:,k]) for k in range(3)],-1); D,i=cKDTree(Q[:,[0,2]]).query(P[:,[0,2]]); k=ss(117,121,d[i]); lim=Q[i,1]-.32*(1-ss(130.5,133,d[i]))-.03+np.where(D<2.0,0,np.maximum(D-2.0,0)**1.25*1.0)+(1-k)*9; return lim
 for grp in(S,M,N):
   for k,m in grp.items():
     if k in('boot','hare'): continue
-    P,Nn,U,C,L,Sn,F=m.arrays(); n=len(P); z=np.zeros(n,np.float32)
+    P,Nn,U,C,L,Sn,F=m.arrays(); P,Nn=dig(P,Nn,F) if k=='cliff' else (P,Nn); n=len(P); z=np.zeros(n,np.float32)
+    if m.ao is not None: BK['sky'][k]=m.ao
     if k.startswith('giant'): BK['sky'][k]=.40+.60*smooth(BK['sky'][k],F,n,5)            # 石巨人会动：贴身的暗部只留淡淡一层，不留死黑
     if grp is S:
       hg=P[:,1]-map_coordinates(_H,[(P[:,2]-_Z0)/_ST,(P[:,0]-_X0)/_ST],order=1,mode='nearest'); Sn=np.where((L==SNOW)&(Nn[:,1]>.1),ss(.15,.03,hg),Sn)
       if k=='snow' and k in BK['sky']:                                                       # 大脚印的雪沿：天光按平地算，免得发黄
         rp=np.min([np.hypot(P[:,0]-u,P[:,2]-v) for u,v in PITS7],0); BK['sky'][k]=np.where((L==SNOW)&(rp<1.6)&(rp>.78),np.maximum(BK['sky'][k],.98),BK['sky'][k])
     mesh(k,P,Nn,U,C,L,Sn,F,smooth(BK['sky'].get(k,z+.7),F,n),smooth(BK['lamp'].get(k,z),F,n),BK['sun'].get(k,z+1))
+# ---- 冰柱：单独一层，透明材质。太阳照不照得到在 bake6 里查过；灯笼的暖光按距离算 ----
+_IS=pickle.load(open(OUT+'/icesun.pkl','rb')) if os.path.exists(OUT+'/icesun.pkl') else {}
+def icesun(k,P):
+  """冰柱改了形状、没重新烘的时候，按最近的旧点取太阳"""
+  s=BK['sun'].get('ic_'+k)
+  if s is not None and len(s)==len(P): return s
+  if k in _IS: from scipy.spatial import cKDTree; return _IS[k][1][cKDTree(_IS[k][0]).query(P)[1]]
+  return np.ones(len(P),np.float32)
+for grp in(S,M):
+  for k,m in grp.items():
+    if m.ice is None or not m.ice.n: continue
+    P,Nn,U,C,L,Sn,F=m.ice.arrays(); la=np.zeros(len(P))
+    if grp is S:
+      for x,y,z,q in props_a.LAMPS: la+=q*.55/(.25+((P-V(x,y,z))**2).sum(1))
+    mesh('ic_'+k,P,Nn,U*V(1,1),C,L,Sn,F,np.full(len(P),.8,np.float32),np.clip(la,0,3).astype(np.float32),icesun(k,P)); print('冰柱',k,len(F))
 # ---- 地形 ----
-P,Nn,F=_T['P'],_T['N'],_T['F']; n=len(P); mesh('ground',P,Nn,np.zeros((n,2)),np.ones((n,3)),np.zeros(n,int),_T['rock'],F,BK['sky']['ground'],np.zeros(n),BK['sun']['ground'])
+P,Nn,F=_T['P'],_T['N'],_T['F']; P,Nn=dig(P,Nn,F); n=len(P); mesh('ground',P,Nn,np.zeros((n,2)),np.ones((n,3)),np.zeros(n,int),_T['rock'],F,BK['sky']['ground'],np.zeros(n),BK['sun']['ground'])
+# ---- 雪橇路最后一段：雪坡和崖顶之间原来有条缝，补一条雪路面 ----
+def bed():
+  c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); d=np.arange(111,134.6,.5); Q=np.stack([np.interp(d,l,c[:,k]) for k in range(3)],-1); t=nz(np.gradient(Q[:,[0,2]],axis=0)); f=noise2(77); u=np.array([-4.2,-3.0,-2.3,-1.75,-1.2,-.4,.4,1.2,1.75,2.3,3.0,4.2]); h=np.array([-3.4,-1.15,-.36,-.10,-.045,-.04,-.04,-.045,-.10,-.36,-1.15,-3.4]); e=.5*(1-ss(111,113.5,d))+.35*ss(132.5,134.5,d)
+  U=u[None]*(1+.10*np.stack([f(d*.35,d*0+k) for k in range(12)],-1)*(np.abs(u)>1.6)); P=np.stack([Q[:,0,None]+t[:,1,None]*U,Q[:,1,None]+h[None]+(ss(116,120,d)*(1-ss(130.5,133,d)))[:,None]*np.interp(u,[.4,1.2,1.75,2.3,3.,4.2],[0,.05,.17,.66,2.05,5.2])[None]-e[:,None]+.05*np.stack([f(d*.6+3,d*0+k*1.7) for k in range(12)],-1)*(np.abs(u)>1.5),Q[:,2,None]-t[:,0,None]*U],-1); m=Mesh(); grid(m,P,(1,1,1),SNOW,P[...,[0,2]].reshape(-1,2)*.5,1.,flip=False); p,n,uv,C,L,Sn,F=m.arrays()
+  if n[:,1].mean()<0: F=F[:,::-1]; n=-n
+  mesh('bed',p,n,uv,C,L,np.zeros(len(p)),F,np.full(len(p),.95,np.float32),np.zeros(len(p)),np.ones(len(p),np.float32)); print('雪路面',len(F))
+bed()
 # ---- 远山（mount6.py 先算好）----
 _M=np.load(OUT+'/mount.npz'); _c=_M['P'][_M['F']].mean(1); _k=(np.floor((np.arctan2(_c[:,0],-(_c[:,2]+30))/(2*np.pi)+1+.125)*4)%4).astype(int)
 for j in range(4): u,f=np.unique(_M['F'][_k==j],return_inverse=True); n=len(u); mesh(f'mountains{j}',_M['P'][u],_M['N'][u],np.zeros((n,2)),np.ones((n,3)),np.zeros(n,int),_M['rk'][u],f.reshape(-1,3),_M['sk'][u],np.zeros(n),_M['sv'][u])
@@ -51,13 +84,14 @@ for k,L in SC.items():
   if not L: continue
   a=np.zeros((len(L),8),np.float32)
   for j,(x,y,z,ry,s,c) in enumerate(L): inn=BX[0]<x<BX[1] and BZ[0]<z<BZ[1]; tree=k.startswith(('spruce','birch','rock','crag','bush','skirt')); rg_=2.9 if k.startswith(('spruce','birch')) else 1.9; g=max(nr('sky',x+np.sin(t)*rg_*s,z+np.cos(t)*rg_*s) for t in np.arange(8)*np.pi/4) if tree and inn else nr('sky',x,z) if inn else .85; a[j]=(x,y,z,ry,s,c,1.,np.clip(g*1.10+.06,.66 if tree else .35,1))
-  toc['inst'][k]=add(a)+[len(L)]
+  a[:,1]=np.minimum(a[:,1],diglim(a[:,:3].astype(float))+(-.05 if k!='skirt' else 0)); toc['inst'][k]=add(a)+[len(L)]
+toc['inst']['wood']=add(_M['wood'].astype(np.float32))+[len(_M['wood'])]
 dc=decals()
 for k in('boot','hare'): dc[k]=[(x,y,z,ry,s,s) for x,y,z,ry,s,c in SC.get(k,[])]; toc['inst'].pop(k,None)
 toc['dec']={k:add(np.asarray(v,np.float32))+[len(v)] for k,v in dc.items() if v}
 h=json.dumps(toc,separators=(',',':')).encode(); h+=b' '*((-len(h))%4); raw=struct.pack('<II',0x36484351,len(h))+h+b''.join(dat); z=gzip.compress(raw,9); open(DST+'/ch6.wasm','wb').write(z)
 # ---- 贴图 ----
-for f in('alb','nrm','orh'): open(f'{DST}/{f}.webp','wb').write(open(f'{OUT}/{f}.webp','rb').read())
+for f in('alb','nrm','orh','farn','farm'): open(f'{DST}/{f}.webp','wb').write(open(f'{OUT}/{f}.webp','rb').read())
 enc=lambda v:np.clip(v*.5+.5,0,1); W_=lambda f,a,q:cv2.imwrite(f'{DST}/{f}.webp',(np.clip(a[...,::-1],0,1)*255+.5).astype(np.uint8),[cv2.IMWRITE_WEBP_QUALITY,q])
 W_('gnd',np.dstack([enc(-_T['dnx']*1.0),enc(-_T['dnz']*1.0),_T['tmap']]),86)
 g=lambda k,s:gaussian_filter(BK[k]['near'].reshape(TH,TW),s); W_('gnl',np.dstack([g('sky',.9),np.sqrt(np.clip(g('lamp',.9)/(1+.9*g('lamp',.9))*2,0,1)),g('sun',.7)]),90)

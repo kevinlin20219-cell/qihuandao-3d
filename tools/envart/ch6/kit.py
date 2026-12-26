@@ -10,7 +10,8 @@ def hexc(h):
   c=np.array([(h>>16)&255,(h>>8)&255,h&255],float)/255; return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 SNOW,ROCK,WOOD,PAINT,STONE,ICE,LEAF,IRON,WOOL,FINE=range(10)
 NEEDLE=12   # 松枝：贴图第 10 层，其余当 LEAF 处理
-SCALE=[1.6,2.6,1.1,1.1,1.4,1.7,.9,.8,.42,1.2,1.,1.6,1.]   # 一张贴图盖多少米
+# 13 平伸的枝、14 垂下来的枝、15 压满雪的枝：带镂空的针叶贴图（bough6.py），只有雪松用
+SCALE=[1.6,2.6,1.1,1.1,1.4,1.7,.9,.8,.42,1.2,1.,1.6,1.,1.,1.,1.]   # 一张贴图盖多少米
 def rotm(rx=0,ry=0,rz=0,order='YXZ'):
   cx,sx,cy,sy,cz,sz=math.cos(rx),math.sin(rx),math.cos(ry),math.sin(ry),math.cos(rz),math.sin(rz)
   X=np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]]); Y=np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]]); Z=np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]]); M=dict(X=X,Y=Y,Z=Z); return M[order[0]]@M[order[1]]@M[order[2]]
@@ -18,10 +19,13 @@ def frame(d,up=(0,1,0)):
   """列向量 = (右, 上, d)"""
   d=nz(d); up=V(*up); up=V(1,0,0) if abs(np.dot(d,nz(up)))>.98 else up; r=nz(np.cross(up,d)); return np.stack([r,np.cross(d,r),d],1)
 class Mesh:
-  def __init__(s): s.Q=[];s.P=[];s.N=[];s.U=[];s.C=[];s.L=[];s.S=[];s.F=[];s.n=0
+  def __init__(s): s.ice=None; s.ao=None; s.Q=[];s.P=[];s.N=[];s.U=[];s.C=[];s.L=[];s.S=[];s.F=[];s.n=0
   def add(s,P,N,U,F,col,lay,snow=0.,Q=None):   # Q = 烘光时取样的位置（往面里挪一点，免得取到埋住的边角）
     P=np.asarray(P,float); k=len(P); s.P.append(P); s.Q.append(P if Q is None else np.asarray(Q,float)); s.N.append(nz(N)); s.U.append(np.asarray(U,float)); c=np.asarray(col,float); s.C.append(np.broadcast_to(c,(k,3)).copy()); s.L.append(np.full(k,lay,int) if np.isscalar(lay) else np.asarray(lay,int)); s.S.append(np.broadcast_to(np.asarray(snow,float),(k,)).copy()); s.F.append(np.asarray(F,int)+s.n); s.n+=k; return s
   def join(s,o,R=None,t=(0,0,0),k=1.,col=None):
+    if o.ice is not None and o.ice.n:
+      if s.ice is None: s.ice=Mesh()
+      s.ice.join(o.ice,R,t,k)
     if not o.n: return s
     P,N,U,C,L,S,F=o.arrays(); Q=np.concatenate(o.Q); k3=np.broadcast_to(np.asarray(k,float),(3,)); P=P*k3; Q=Q*k3; N=N/k3
     if R is not None: P=P@R.T; N=N@R.T; Q=Q@R.T
@@ -108,9 +112,18 @@ def pillow(m,w,d,t,R=None,c=(0,0,0),seed=0,nu=None,nv=None,lip=.05,droop=0.,col=
   if R is not None: P=P@R.T
   return grid(m,P+V(*c),col,SNOW,np.stack([x,z],-1).reshape(-1,2)/SCALE[SNOW],0.,flip=True)
 def icicles(m,a,b,n,rng,lmin=.12,lmax=.5,r=.035,col=None):
-  a,b=V(*a),V(*b); col=hexc(0xcfe9f6) if col is None else col
-  for i in range(n):
-    t=(i+rng.uniform(.15,.85))/n; p=a+(b-a)*t; L=rng.uniform(lmin,lmax)*(.5+.5*rng.random()); q=r*(.6+.7*rng.random())*min(1,L/.25+.4); lathe(m,[(.002,-L),(q*.35,-L*.62),(q*.72,-L*.28),(q,0),(q*.7,.03)],col,ICE,6,p)
+  """屋檐下的一排冰柱（用户 12-26 21:18：原来的不逼真，重做）：先沿檐口结一道疙疙瘩瘩的冰边，冰柱从冰边上长出来，成簇，长短不一；
+  细长、往下收成尖，身上一圈圈鼓，略有点弯。不放进 m，另放一个 m.ice，游戏里用透明的冰材质画。"""
+  rng.random(4*n); a,b=V(*a),V(*b); q=np.random.default_rng(int(abs(a@V(73.1,151.7,37.3)+b@V(11.3,5.1,97.7))*100)%999983); S=np.linalg.norm(b-a); d=(b-a)/S; sd=nz(np.cross(d,V(0,1,0))); f=noise2(int(S*1000)+n,3)
+  if m.ice is None: m.ice=Mesh()
+  I=m.ice; K=r/.035; x=q.uniform(.0,.06); L_=[]
+  while x<S-.01:
+    e=.5+.5*np.clip(f(x*.55,3.)*1.9,-1,1); g=q.beta(1.15,2.3); L=(lmin*.45+(lmax*1.25-lmin*.45)*g*(.35+.95*e))*q.uniform(.85,1.1); L_.append((x,L,(.0085+.050*L)*(.8+.4*q.random())*K**.6)); x+=(.018+.055*q.random()+L_[-1][2]*1.1)*(1 if q.random()<.86 else q.uniform(2.,4.5))
+  n1=max(4,int(S/.055)); u=np.linspace(0,S,n1+1); th=np.arange(9)*2*np.pi/8; rr=.010+.007*np.array([f(z*3.1,1.) for z in u])
+  for x,L,ro in L_: rr=np.maximum(rr,(ro*.95)*np.exp(-((u-x)/(ro*3.4))**2))
+  rr=rr*np.minimum(1,np.minimum(u,S-u)/.05+.15); P=a+d*u[:,None,None]+sd*(np.cos(th)*rr[:,None])[...,None]*1.15+V(0,1,0)*(np.sin(th)*rr[:,None]*.95-.002)[...,None]; grid(I,P,(1,1,1),ICE,np.stack(np.broadcast_arrays(th[None]/6.283,u[:,None]),-1).reshape(-1,2),1.,True,flip=False)
+  for x,L,ro in L_:
+    nr=int(np.clip(L/.042,5,11)); s=np.linspace(0,1,nr)**.92; k=7; t2=np.arange(k+1)*2*np.pi/k; ph=q.uniform(0,6.28,3); R_=ro*(.90*(1-s)**.80+.10*(1-s))+ro*.45*np.exp(-s*L/.022)+.0016; R_=R_*(1+np.where(s>.06,.055,0)*np.sin(s*nr*2.1+ph[0])+np.where(s>.06,.04,0)*np.sin(s*nr*.9+ph[1])); R_[-1]=.0008; w=1+.10*np.sin(t2*2+ph[1]); w[-1]=w[0]; bd=(d*q.normal()+sd*q.normal())*.035*L; c=a+d*x+bd*(s**2)[:,None]+(d*np.sin(s*7+ph[2])[:,None]*.0045)-V(0,1,0)*(s*L)[:,None]; P=c[:,None]+(d*np.cos(t2)[None,:,None]+sd*np.sin(t2)[None,:,None])*(R_[:,None]*w[None])[...,None]; grid(I,P,(1,1,1),ICE,np.stack(np.broadcast_arrays(t2[None]/6.283,(s*L)[:,None]),-1).reshape(-1,2),np.broadcast_to(np.clip(1-s*1.35,0,1)[:,None]**1.5,(nr,k+1)),True,flip=True)
 def stonewall(m,o,w,h,d,rng,R=None,size=(.42,.24),col=0x8b97a1,var=.12,snow=.3,lay=STONE,back=True):
   """一块块石头砌的墙：中心底边 o，宽 w、高 h、厚 d"""
   c0=hexc(col); y=0; r0=0

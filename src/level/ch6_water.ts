@@ -2,11 +2,13 @@
 import * as THREE from 'three';
 import type { Task } from '../ui2/ui2';
 import type { Ch6Play } from './chapter6_play';
-import { GIANT, HOME, STONE, VIEW, Y1, Y2, type XZ } from './ch6_layout';
+import { FOUR, GIANT, HOME, STONE, VIEW, Y1, Y2, type XZ } from './ch6_layout';
 import type { Part, Step } from './ch6_state';
 import { orderPanel, PIC } from './ch6_reason';
 
 export const STONE_TEXT = '他丢下最喜欢的游戏机，抓住了弟弟。我们都看见了。', GIANT_AT: XZ = [-4.9, -69.6];
+/** 极光这一段放几秒；按 Enter 可以跳过 */
+const AUR = 13.5;
 export class Water implements Part {
   stages: Part['stages'] = ['water', 'done']; private pool: THREE.Mesh; private runs: { o: THREE.Mesh; a: THREE.Vector3; b: THREE.Vector3; at: number }[] = []; private flow = 0; private toy: THREE.Mesh; private shown = false; private ending = false; private falls: THREE.Mesh; private inn = false;
   constructor(private P: Ch6Play) {
@@ -18,7 +20,7 @@ export class Water implements Part {
     { const [x, z] = STONE; const o = P.still(P.mesh(new THREE.DodecahedronGeometry(0.62, 1), P.std(0x8b97a1), x, Y2 + 0.5, z)); o.scale.set(1, 1.25, 0.6); P.still(P.box(x, Y2 + 0.62, z + 0.4, 0.62, 0.4, 0.05, 0xdfe7ee)); P.col(x, Y2 + 0.6, z, 1, 1.6, 0.8); }
     this.toy = P.box(0, -40, 0, 0.26, 0.06, 0.15, 0x2b3540, 0x2f87c0); this.toy.visible = false;
   }
-  restore() { this.flow = this.P.s.open ? 1 : 0; this.shown = false; this.ending = false; this.toy.visible = false; }
+  restore() { this.auT = -1; Object.assign(this.aur, { gain: 1, rise: 1, run: 1, pink: 0.35 }); this.flow = this.P.s.open ? 1 : 0; this.shown = false; this.ending = false; this.toy.visible = false; }
   private case() {
     const P = this.P; orderPanel(P, { name: '推理本：最后一页', ask: '从头讲一遍：先发生什么，后发生什么？', cards: [{ svg: PIC.hold, name: '石巨人来顶门' }, { svg: PIC.cold, name: '天太冷' }, { svg: PIC.flood, name: '水挤在门后' }, { svg: PIC.burst, name: '水管冻裂、堵住' }], slots: ['先', '然后', '接着', '最后'], right: [1, 3, 2, 0],
       why: (p) => { const o = (t: number) => p.indexOf(t); return o(3) < o(1) ? '天太冷，水才会结成冰。' : o(2) < o(3) ? '冰堵住水管，水才挤到门后。' : '水挤在门后，它才要来顶门。'; }, done: () => {
@@ -42,10 +44,28 @@ export class Water implements Part {
     if (s.closed && s.thanked && p.z < -79.2 && !this.ending) this.end();
   }
   private end() {
-    const P = this.P; this.ending = true; P.g.ui.clearLines(); P.shot([0, 5.3, -71.2], [0, 5.6, -73.6], [0, 8.4, -94], 13); HOME.forEach((id, i) => { P.place(id, [(i - 1.5) * 2.3, -80.9], Math.PI); });
-    P.play([[0.4, () => P.now('jiashuo', '天上也有河！', 2)], [2.6, () => { P.snd.water({ at: [0, -84] }); P.now('beibei', '小苗喝到水了。你们看，叶子！', 2.4); }], [5.2, () => P.now('hanhan', '水一直往下流，流到大树那里去。', 2.6)], [8, () => P.now('tangtuan', '我以前觉得，力气大才有用。', 2.4)], [10.6, () => P.now('tangtuan', '原来想明白，也是一种力气。', 2.4)], [13, () => { this.ending = false; this.shown = true; P.finish(); }]]);
+    const P = this.P; this.ending = true; P.g.ui.clearLines(); P.shot([0, 5.3, -71.2], [0, 5.6, -73.6], [0, 8.4, -94], 13); HOME.forEach((id, i) => { P.place(id, [(i - 1.5) * 2.0, -80.9], Math.PI); }); FOUR.forEach((id, i) => { P.place(id, [(i - 1.5) * 2.0 + (i < 2 ? -0.9 : 0.9), -79.5], Math.PI); });
+    P.play([[0.4, () => P.now('jiashuo', '天上也有河！', 2)], [2.6, () => { P.snd.water({ at: [0, -84] }); P.now('beibei', '小苗喝到水了。你们看，叶子！', 2.4); }], [5.2, () => P.now('hanhan', '水一直往下流，流到大树那里去。', 2.6)], [8, () => P.now('tangtuan', '我以前觉得，力气大才有用。', 2.4)], [10.6, () => P.now('tangtuan', '原来想明白，也是一种力气。', 2.4)], [13, () => this.aurora()]]);
   }
+  // ---------- 过关的极光（用户 12-26 22:21：最后过关的时候，留一段极光的动画）----------
+  /** 给 ch6_art 画天用：gain 多亮，rise 从山后面升到多高（0…1），run 飘得多快，pink 上沿多少粉紫。平时就挂在那儿；这一段先暗下来，再一条条升起来，铺满整个天 */
+  aur = { gain: 1, rise: 1, run: 1, pink: 0.35 }; private auT = -1;
+  private aurora() {
+    const P = this.P, A = P.g.actors; this.auT = 0; P.g.ui.clearLines(); P.snd.shimmer();
+    // 八个人站成一排，背对镜头，抬头看天；镜头从人后面慢慢升起、仰上去看满天的光，再落回来：八个人的背影站在极光下面
+    const W = (x: number, y: number, z: number) => P.sh.world(x, y, z), T = [0, 0.30, 0.62, 0.86, 1], f = [W(0.9, 4.75, -74.2), W(0.5, 5.5, -75.4), W(-0.4, 7.4, -77.0), W(0, 5.0, -75.4), W(0, 4.9, -75.1)], l = [W(0, 6.4, -92), W(0, 11.0, -96), W(0, 21, -98), W(0, 6.6, -92), W(0, 6.3, -92)], q = (a: THREE.Vector3[], u: number) => { const s = u < T[1] ? 0 : u < T[2] ? 1 : u < T[3] ? 2 : 3, k = (u - T[s]) / (T[s + 1] - T[s]), e = k * k * (3 - 2 * k); return a[s].clone().lerp(a[s + 1], e); };
+    const c = { t: 0, dur: AUR, from: f[0].clone(), to: f[0].clone(), look: l[0].clone(), onTick: (u: number) => { c.from.copy(q(f, u)); c.to.copy(c.from); c.look.copy(q(l, u)); } }; P.g.cinematic = c; HOME.forEach((id, i) => P.place(id, [(i - 1.5) * 1.72, -80.9], Math.PI)); FOUR.forEach((id, i) => P.place(id, [[-2.75, -1.32, 1.32, 2.75][i], -79.5], Math.PI)); for (const a of Object.values(A)) a.goal = null;
+  }
+  private tickAurora(dt: number) {
+    const A = this.aur, to = (k: 'gain' | 'rise' | 'run' | 'pink', v: number, r: number) => { A[k] += (v - A[k]) * Math.min(1, dt * r); };
+    if (this.auT < 0) { to('gain', this.P.s.stage === 'done' ? 1.15 : 1, 0.8); to('rise', 1, 1); to('run', 1, 1); to('pink', 0.35, 0.6); return; }
+    this.auT += dt; const t = this.auT; if (t < 1.5) { to('gain', 0, 4); to('run', 2, 3); if (t > 1.35) A.rise = 0; } else { const k = Math.min(1, (t - 1.5) / 5.5); A.rise = k * k * (3 - 2 * k); to('gain', 1.75 + Math.sin(t * 2.3) * 0.2, 1.6); to('run', 7, 1); to('pink', 1, 0.5); } if (t >= AUR || (t > 1.5 && this.P.g.input.pressed('Enter'))) { this.auT = -1; this.P.g.cinematic = null; this.ending = false; this.shown = true; this.P.finish(); }
+  }
+  /** 正在放极光那一段 */
+  get watching() { return this.auT >= 0; }
+
   anim(dt: number, t: number) {
+    this.tickAurora(dt);
     const s = this.P.s; if (s.open && this.flow < 1) this.flow = Math.min(1, this.flow + dt * 0.12); const n = this.runs.length; this.runs.forEach((r) => { const k = Math.max(0, Math.min(1, this.flow * n - r.at)); r.o.visible = k > 0.01; r.o.scale.z = Math.max(0.01, k); r.o.position.lerpVectors(r.a, r.b, k / 2); });
     this.falls.visible = s.open; this.pool.position.y = Y2 - 0.42 + Math.sin(t * 0.9) * 0.04; if (this.toy.visible) this.toy.rotation.y = t;
   }

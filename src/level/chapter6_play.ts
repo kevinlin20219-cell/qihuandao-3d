@@ -25,6 +25,7 @@ import { Mend } from './ch6_mend';
 import { Court } from './ch6_court';
 import { Towers } from './ch6_towers';
 import { Bridge } from './ch6_bridge';
+import { Carry } from './ch6_carry';
 import { Sled } from './ch6_sled';
 import { Giant } from './ch6_giant';
 import { Locks } from './ch6_locks';
@@ -76,7 +77,7 @@ export class Ch6Play {
     g.ui.theme(true); this.hud = buildTools('ch6hud', { notes: () => this.openNotes(), hint: () => this.hint(), jump: () => this.openJump() }); this.tags = new Tags(() => Object.values(g.actors));
     this.restore(); this.art = Ch6Art.start(this);
   }
-  art: Ch6Art | null = null;
+  art: Ch6Art | null = null; /** 谁抱着小苗：接口先留着，等第五章的抱苗动作 */ carry = new Carry(this);
 
   // ======================= 给各段用的小工具 =======================
   track<T extends THREE.BufferGeometry | THREE.Material | THREE.Texture>(x: T): T { if ((x as THREE.Material).isMaterial) this.mats.add(x as THREE.Material); else if ((x as THREE.Texture).isTexture) this.texs.add(x as THREE.Texture); else this.geos.add(x as THREE.BufferGeometry); return x; }
@@ -182,8 +183,8 @@ export class Ch6Play {
     this.jumped = !locked && !this.shout && inp.pressed('Space'); this.walk(dt, camYaw, locked || !!this.shout); this.tickFlights(dt); this.checkFalls();
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
-    for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1);
-    this.ball.update(dt); this.ball.mesh.visible = !this.sled.riding; if (!this.bridge.windy) { this.fx.wind.set(Math.sin(t * 0.3) * 0.5, 0, 0.3); this.fx.amount = this.look6.sky === 'storm' ? 0.8 : 0.13; this.snd.blow(this.look6.sky === 'storm' ? 0.35 : 0.06, 0); } this.fx.update(dt); this.prints.update(); this.scarf.update(dt); this.snd.update(dt); this.look6.update(dt); this.art?.update(dt, t);
+    for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); this.carry.update(dt); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1);
+    this.ball.update(dt); this.ball.mesh.visible = !this.sled.riding; if (!this.bridge.windy) { this.fx.wind.set(Math.sin(t * 0.3) * 0.5, 0, 0.3); this.fx.amount = this.look6.sky === 'storm' ? 0.8 : 0.13; this.snd.blow(this.look6.sky === 'storm' ? 0.35 : 0.06, 0); const R = this.sled.rush(); if (R) { /* 雪橇跑起来：雪花迎面扑过来，风呼呼的 */ this.fx.wind.set(R.x * 1.15, 0, R.z * 1.15); this.fx.amount = 0.16 + 0.42 * R.k; this.snd.blow(0.10 + 0.55 * R.k, 0); } } this.fx.update(dt); this.prints.update(); this.scarf.update(dt); this.snd.update(dt); this.look6.update(dt); this.art?.update(dt, t);
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.42, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
   }
@@ -289,7 +290,7 @@ export class Ch6Play {
 
   // ======================= 释放 =======================
   dispose() {
-    this.closePanel(); this.view(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.prints.dispose(); this.balls.dispose(); this.scarf.dispose(); this.snd.dispose(); this.art?.dispose(); this.look6.dispose();
+    this.closePanel(); this.view(); this.tags.off(); dropTools(this.hud); this.carry.dispose(); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.prints.dispose(); this.balls.dispose(); this.scarf.dispose(); this.snd.dispose(); this.art?.dispose(); this.look6.dispose();
     const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉

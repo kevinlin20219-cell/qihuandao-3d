@@ -1,6 +1,6 @@
 """第六章贴图：10 层、512×512、全部能无缝拼接。albedo.webp = 颜色倍数（0.5 = 不变）+ 粗糙度；normal.webp = 法线 xy + 凹缝 + 高度。竖着排成一长条，进游戏后切成贴图数组。
 层：0 雪 1 岩石 2 木纹（沿 u）3 刷漆木板 4 凿过的石块 5 冰 6 针叶/草皮 7 铁 8 毛线 9 细腻表面
-用法：python3 tex6.py <输出目录>"""
+用法：python3 bough6.py 以后，python3 tex6.py <输出目录>"""
 import numpy as np, cv2, sys
 N=512; OUT=sys.argv[1] if len(sys.argv)>1 else '/home/claude/w6'; R=np.random.default_rng(6)
 fx=np.fft.fftfreq(N)*N; FX,FY=np.meshgrid(fx,fx); rad=np.hypot(FX,FY); rad[0,0]=1
@@ -72,8 +72,11 @@ def frond():
   for i in range(300): x=i/300*W; e=np.random.default_rng(i%100).normal(size=3); nd((x,M/2+e[2]*4),(.55+.2*e[0])*(1 if i%2 else -1),M*.075,.84+.10*e[1],5.5,8)
   f=lambda v:cv2.resize(v[:,M:2*M],(N,N),interpolation=cv2.INTER_AREA); return f(c),f(h)
 c,h=frond(); c=cv2.GaussianBlur(c,(0,0),.8); h=cv2.GaussianBlur(h,(0,0),1.); c=c/c.mean()*.98; layer(h*1.0,np.dstack([c*.98,c*1.02,c*.96]),np.full((N,N),.88),.50,np.clip(.35+h*.16,0,1))
+# 11 平伸的枝 12 垂下来的小枝 13 压满雪的枝：bough6.py 拍的。颜色开过方再存（深绿才不会断层），粗糙度那格存雪，高度那格存「到边缘的距离」
+for k in 'gcs':
+  b=np.load(f'{OUT}/bough_{k}.npz'); L.append((np.dstack([np.sqrt(b['c']),b['sn']]),np.dstack([np.clip(b['n']*.5+.5,0,1),b['ao'],b['sd']])))
 A=np.concatenate([a for a,_ in L]); B=np.concatenate([b for _,b in L]); to=lambda a:(np.clip(a,0,1)*255+.5).astype(np.uint8)
 # 三通道 webp 比带透明的小很多：粗糙度和高度另存一张（R=粗糙度 G=高度 B=凹缝）
-cv2.imwrite(OUT+'/alb.webp',to(A[...,2::-1]),[cv2.IMWRITE_WEBP_QUALITY,84]); cv2.imwrite(OUT+'/nrm.webp',to(np.dstack([B[...,0]*0+.5,B[...,1],B[...,0]])),[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(OUT+'/orh.webp',to(np.dstack([B[...,2],B[...,3],A[...,3]])),[cv2.IMWRITE_WEBP_QUALITY,82])
+cv2.imwrite(OUT+'/alb.webp',to(A[...,2::-1]),[cv2.IMWRITE_WEBP_QUALITY,84]); cv2.imwrite(OUT+'/nrm.webp',to(np.dstack([B[...,0]*0+.5,B[...,1],B[...,0]])),[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(OUT+'/orh.webp',to(np.dstack([B[...,2],B[...,3],A[...,3]])),[cv2.IMWRITE_WEBP_QUALITY,90])
 P=np.concatenate([np.concatenate([to(L[i][0][...,2::-1]) for i in range(5)],1),np.concatenate([to(L[i][0][...,2::-1]) for i in range(5,10)],1),np.concatenate([to(np.dstack([np.full((N,N),1.),L[i][1][...,1],L[i][1][...,0]])) for i in range(5)],1)]); cv2.imwrite(OUT+'/tex_preview.jpg',cv2.resize(P,None,fx=.55,fy=.55,interpolation=cv2.INTER_AREA))
 import os; print({f:os.path.getsize(OUT+'/'+f)//1024 for f in('alb.webp','nrm.webp','orh.webp')},'KB')

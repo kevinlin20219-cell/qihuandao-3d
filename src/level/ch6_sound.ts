@@ -69,6 +69,12 @@ export class Ch6Sound {
   tick(o: Snd = {}) { const D = this.dest('tick', o); if (!D) return; this.osc(D, 1400, 0.12, 0.05, 'triangle', 0.002, 1100); }
   /** 冰格子「叮」 */
   ding(i = 0) { const D = this.dest('ding', {}); if (!D) return; this.osc(D, 880 * [1, 1.125, 1.25, 1.5][i % 4], 0.16, 0.7); this.osc(D, 2640, 0.04, 0.3); }
+  /** 极光升起来：高高的、亮晶晶的一串 */
+  shimmer() { const D = this.dest('shimmer', {}); if (!D) return; [523, 659, 784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => { this.osc(D, f, 0.045, 3.2, 'sine', 0.5, f * 1.003, 1.4 + i * 0.55); this.osc(D, f * 2, 0.014, 2.4, 'sine', 0.3, f * 2.004, 1.5 + i * 0.55); }); }
+  /** 雪橇腾空、冲下坡：呼的一声 */
+  whoosh() { const D = this.dest('whoosh', {}); if (!D) return; this.hiss(D, 620, 0.20, 0.7, 0.5, 0.18); }
+  /** 落地：闷闷的一下，雪扑开 */
+  thump(k = 1) { const D = this.dest('thump', {}); if (!D) return; this.osc(D, 92, 0.26 * k, 0.22, 'sine', 0.004, 46); this.hiss(D, 1500, 0.20 * k, 0.32, 0.7, 0.01); }
   bells(o: Snd = {}) { const D = this.dest('bells', o); if (!D) return; for (let i = 0; i < 3; i++) this.osc(D, 2093 + (i % 2) * 260, 0.07, 0.22, 'sine', 0.002, 2093, i * 0.13); }
   horn() { const D = this.dest('horn', {}); if (!D) return; this.osc(D, 392, 0.1, 0.25, 'sawtooth', 0.03); this.osc(D, 523, 0.1, 0.4, 'sawtooth', 0.03, 523, 0.24); }
   hum(o: Snd = {}) { const D = this.dest('hum', { far: 50, ...o }); if (!D) return; this.osc(D, 98, 0.35, 1.5, 'triangle', 0.3, 74); this.hiss(D, 200, 0.1, 1.3, 1, 0.4); }

@@ -276,6 +276,9 @@ def onto(K,B):
 def fuse(M,vox,tris,sm=3):
   """把一堆石头融成一整块再减面"""
   P,N,U,C,L,S,F=M.arrays(); o=bl_from(P,F); mod(o,'REMESH',mode='VOXEL',voxel_size=vox,use_smooth_shade=True); mod(o,'SMOOTH',factor=.5,iterations=sm); p,n,f=bl_eval(o); import bpy; bpy.data.objects.remove(o); o=bl_from(p,f); mod(o,'DECIMATE',ratio=min(1,tris/len(f))); o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool)); q=bl_eval(o); bpy.data.objects.remove(o); return q
+def gsap():
+  """石巨人肩上的小雪松：单独一件（镂空的针叶材质）"""
+  m=Mesh(); sp=spruce(7,1.05,0); m.join(sp,rotm(.10,0,-.22),(-1.10,2.92,-.12)); m.ao=sp.ao; return m
 def giant():
   """三块：身子、头、手臂（各自的原点和灰盒里的组一样）"""
   st,dk,mo=hexc(0xa9b5b4),hexc(0x93a09f),hexc(0x7d9862); f=noise3(91,3)
@@ -293,7 +296,7 @@ def giant():
   def cb(P,N): a=ss(.20,.72,N[:,1]+.50*f(P*1.7)-.15+.25*ss(1.2,.3,P[:,1])); q=st*(1+.12*fb(P*2.2))[:,None]*(.78+.22*ss(-.7,.4,N[:,1]))[:,None]; return q*(1-a[:,None]*.85)+mo*(1+.18*f(P*5))[:,None]*a[:,None]*.85
   add_org(B,g,cb,BOULD,lambda P,N:.30*ss(1.9,2.4,P[:,1]))
   K=Mesh(); runes(K,(0,1.62,0),np.eye(3),.92,.92,3,0x4f9cc4); [box(K,(np.cos(k*np.pi/6)*.54,1.62+np.sin(k*np.pi/6)*.54,0),(.17,.045,.03),hexc(0x4f9cc4),STONE,rotm(0,0,k*np.pi/6+np.pi/2),bev=.012) for k in range(12)]; B.join(onto(K,B))
-  sp=spruce(7,1.05,1); B.join(sp,rotm(.10,0,-.22),(-1.10,2.92,-.12)); [B.join(tuft(i),rotm(0,0,0),(x,yy,zz),.9) for i,(x,yy,zz) in enumerate(((.86,2.95,.22),(.30,2.88,.42),(-.4,2.95,-.1)))]
+  [B.join(tuft(i),rotm(0,0,0),(x,yy,zz),.9) for i,(x,yy,zz) in enumerate(((.86,2.95,.22),(.30,2.88,.42),(-.4,2.95,-.1)))]
   H=Mesh(); R_=Mesh(); put(R_,_bould(111,(.66,.60,.60),900),None,(0,.32,0),st*1.05); put(R_,_bould(112,(.70,.30,.62),520),rotm(0,.4,0),(0,.70,-.04),st); put(R_,_bould(113,(.17,.24,.20),260),rotm(.15,0,0),(0,.24,.62),st); put(R_,_bould(114,(.40,.20,.24),320),rotm(.1,0,0),(0,-.06,.44),st)
   for s in(-1,1): put(R_,_bould(116,(.20,.16,.14),200),None,(s*.36,.14,.44),st); put(R_,_bould(117,(.12,.20,.18),160),rotm(0,0,s*-.2),(s*.66,.30,-.02),st); put(R_,_bould(115,(.25,.095,.16),220),rotm(.25,0,-s*.26),(s*.27,.615,.52),st)
   g=fuse(R_,.032,4200,2); add_org(H,g,lambda P,N:st*1.06*(1+.10*f(P*3))[:,None]*(.80+.20*ss(-.7,.4,N[:,1]))[:,None]*(1-.55*(ss(.52,.58,P[:,1])*ss(.70,.64,P[:,1])*ss(.40,.50,P[:,2]))[:,None])+(mo-st)*(.75*ss(.54,.60,P[:,1])*ss(.72,.66,P[:,1])*ss(.42,.52,P[:,2]))[:,None],BOULD,.1); snowcap(H,g,.13,.62,seed=8)

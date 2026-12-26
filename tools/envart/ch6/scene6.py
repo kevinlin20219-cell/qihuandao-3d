@@ -60,7 +60,6 @@ def statics():
   m=S['way']=Mesh(); broken(m); D=DRIFT; drifts(m,D)
   c=ROAD[0]; 
   for i in range(6,len(c)-8,9): d=nz(c[i+1]-c[i]); s=V(d[2],0,-d[0]); [stake(m,c[i][0]+s[0]*q*2.35,c[i][2]+s[2]*q*2.35,r) for q in(-1,1) if (i//9)%2==(q>0)]
-  for k,(x,z) in enumerate(((-29.9,21.2),(-30.7,18.9),(-30.4,16.5))): put(m,spruce(90+k,(3.7,4.3,3.5)[k],1),(x,gy(x,z),z),k)
   return S,legs
 def foxhole(m):
   """狐狸塔前的矮木洞：原木框、草皮和雪的圆顶（顶只有 1.14 米高）"""
@@ -84,7 +83,7 @@ def movers():
   M={}; m=M['gate_yard']=Mesh(); railfence(m,-11,11,0,0,rg(3)); M['gate_w1']=gate_pal(-2.5,2.5,1.75,1); M['gate_w2']=gate_pal(-2.5,2.5,1.75,2,BLUE,0x4f86b3); M['gate_court']=gate_pal(-.9,.9,1.5,3,RED,0xb8432f); M['gate_bridge']=gate_pal(-2.5,2.5,1.35,4)
   for k in('gate_w1','gate_w2'): H=Mesh(); lathe3(H,(0,0,0),[(.40,-.03),(.40,.04),(.33,.055),(.0,.055)],[hexc(RED),hexc(RED),wh,wh],20); [box(H,(0,0,.07),(.52,.06,.03),hexc(RED),PAINT,rotm(0,0,a*np.pi/3),bev=.01) for a in range(3)]; M[k].join(H,None,(0,1.0,.20))
   M['reins']=reins(); M['door']=door(); M['mill']=millwheel(); [M.__setitem__(f'valve{i}',valve(q,c)) for i,(q,c) in enumerate(((.36,0xc8402c),(.52,0xc8402c),(.27,0xc8402c)))]; M['pole']=flagpole()
-  B,H,A=giant(); M['giantB'],M['giantH'],M['giantA']=B,H,A; M['sled']=sled(); M['deer']=deer(); M['tile']=tile()
+  B,H,A=giant(); M['gsap']=gsap(); M['giantB'],M['giantH'],M['giantA']=B,H,A; M['sled']=sled(); M['deer']=deer(); M['tile']=tile()
   m=M['book']=Mesh(); box(m,(0,0,0),(.085,.40,.31),hexc(0x2c5f8c),WOOL,bev=.014); box(m,(-.004,0,.006),(.062,.375,.305),hexc(0xf3ead2),FINE,bev=.006); box(m,(.046,.04,0),(.012,.20,.17),hexc(0xf3ead2),PAINT,bev=.004); box(m,(.05,-.12,0),(.012,.03,.20),hexc(GOLD),IRON,bev=.003); box(m,(0,0,-.10),(.092,.41,.022),hexc(0xb7352a),WOOL,bev=.004)
   m=M['lever']=Mesh(); box(m,(0,.0,0),(.055,.72,.055),hexc(0x59646c),IRON,bev=.012); lathe(m,[(.01,.29),(.065,.32),(.075,.37),(.05,.43),(.008,.45)],(1,1,1),PAINT,12)      # 圆头的颜色在游戏里给
   m=M['flag']=Mesh(); tube(m,[(0,-.03,0),(0,.92,0)],.022,hexc(RAW),WOOD,7); lathe(m,[(.003,-.03),(.032,0),(.003,.03)],hexc(GOLD),IRON,7,(0,.94,0)); 
@@ -107,7 +106,7 @@ def movers():
 def natures():
   N={}
   for i,(s,H,ft) in enumerate(((11,5.6,1.02),(12,4.4,1.28),(13,6.8,.82))): [N.__setitem__(f'spruce{i}_{l}',spruce(s,H,l,ft)) for l in(0,1,2,3)]
-  N['birch0']=rowan(31,5.2,True); N['birch1']=rowan(33,4.6,True)
+  N['wood']=wood(); N['birch0']=rowan(31,5.2,True); N['birch1']=rowan(33,4.6,True)
   for i in range(5): N[f'rock{i}']=rock(i); N[f'rock{i}_1']=rock(i,far=True)
   K=N['skirt']=Mesh(); mound(K,(0,-.05,0),1.36,.25,9,18); N['crag0']=crag(1); N['crag1']=crag(2); N['crag0_1']=crag(1,True); N['crag1_1']=crag(2,True); N['bush']=bush(5); N['tuft']=tuft(2); N['clod0']=clods(1); N['clod1']=clods(2); N['litter']=litter(4); N['hare']=prints(3); N['boot']=boots(1); return N
 def seg(x,z,a,b,c,d): L=(c-a)**2+(d-b)**2; t=max(0,min(1,((x-a)*(c-a)+(z-b)*(d-b))/L)); return math.hypot(x-a-t*(c-a),z-b-t*(d-b))
@@ -127,6 +126,7 @@ def scatter():
     if any((a-x)**2+(b-z)**2<((g+c)*.5)**2*2.2 for a,b,c in T): continue
     T.append((x,z,g)); k='spruce%d'%r.integers(3) if r.random()<.90 else 'birch%d'%r.integers(2); out[k].append((x,y-.05,z,r.uniform(0,6.28),s,r.uniform(.84,1.12)))
     if len(T)>=330: break
+  for k,(x,z) in enumerate(((-29.9,21.2),(-30.7,18.9),(-30.4,16.5))): out['spruce%d'%k].append((x,gy(x,z)-.03,z,k*1.,(.66,.98,.52)[k],1.))      # 断桥那边的三棵
   # 小树苗围着大树
   for x,z,g in T[:160]:
     if r.random()<.45: a=r.uniform(0,6.28); X,Z=x+np.sin(a)*1.9,z+np.cos(a)*1.9; (D(d,X,Z)>1.3 and D(go,X,Z)<.05) and out['spruce%d'%r.integers(3)].append((X,gy(X,Z)-.04,Z,r.uniform(0,6.28),r.uniform(.24,.42),1.05))

@@ -23,11 +23,14 @@ HOMES={'gate_yard':(0,0,36),'gate_w1':(0,0,15.9),'gate_court':(2.2,Y1,0),'gate_w
 for k,h in HOMES.items(): P,Nn,F,C=split(M[k]); OB[k]=obj(P+V(*h),Nn,F,C,k)
 # 地形（近处用图、远处用顶点）和树
 P,Nn,F=Tt['P'],Tt['N'],Tt['F']; rk=Tt['rock'][:,None]; TC_=.84*(1-rk)+rk*hexc(0x7e8790); G=obj(P,Nn,F,TC_*np.ones(3),'ground'); OB['ground']=G
+def solid(m):
+  """雪松的针叶是镂空的贴图：烘光、查影子时把每一瓣收窄一点，免得挡掉太多光"""
+  o=Mesh(); P,Nn,U,C,L,Sn,F=m.arrays(); f=F[L[F[:,0]]!=14]; o.add(P*V(.86,1,.86),Nn,U,f,C,np.where(L>12,LEAF,L),Sn); return o
 def insts(name,m):
   P,Nn,F,C=split(m); o=bl_from(B2(P),F,'I_'+name); a=o.data.color_attributes.new('Col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.concatenate([C,np.ones((len(C),1))],1).astype(np.float32).ravel()); o.data.materials.append(MT); me=o.data; bpy.data.objects.remove(o); return me
 for k,L in SC.items():
   if k in('tuft','clod0','clod1','litter','hare','skirt'): continue
-  me=insts(k,N[k+'_1'] if k.startswith('spruce') else N[k])
+  me=insts(k,solid(N[k+'_2']) if k.startswith('spruce') else N[k])
   for x,y,z,a,s,c in L: o=bpy.data.objects.new(k,me); o.location=(x,-z,y); o.rotation_euler=(0,0,a); o.scale=(s,s,s); sc.collection.objects.link(o)
 say('摆好了',len(sc.objects))
 def probes(Q,Nn,name):
@@ -84,7 +87,7 @@ for k in list(S)+list(HOMES):
 AP.append(P);AF.append(F+n);n+=len(P)
 for k,L in SC.items():
   if k in('tuft','clod0','clod1','litter','hare','skirt'): continue
-  p,_,_,_,_,_,f=(N[k+'_1'] if k.startswith('spruce') else N[k]).arrays()
+  p,_,_,_,_,_,f=(solid(N[k+'_1']) if k.startswith('spruce') else N[k]).arrays()
   for x,y,z,a,s,c in L: AP.append(p@rotm(0,a,0).T*s+V(x,y,z)); AF.append(f+n); n+=len(p)
 AP=np.concatenate(AP); AF=np.concatenate(AF); say('太阳用的面',len(AF)); BV=BVHTree.FromPolygons(AP.tolist(),AF.tolist()); say('树建好')
 r=np.random.default_rng(1); sd=[tuple(nz(SUN+r.normal(size=3)*.018)) for _ in range(3)]
@@ -95,6 +98,8 @@ def sunvis(P,Nn):
 sun={}
 for k in S: p,nn,*_=S[k].arrays(); sun[k]=sunvis(S[k].probe(),nz(nn))
 for k,h in HOMES.items(): p,nn,*_=M[k].arrays(); sun[k]=np.ones(len(p),np.float32)
+for k in S:                                                                  # 冰柱透光：不管朝哪边，只看这一处晒不晒得到太阳
+  if S[k].ice is not None and S[k].ice.n: q=S[k].ice.arrays()[0]; sun['ic_'+k]=sunvis(q-V(0,.05,0),np.broadcast_to(SUN,q.shape))
 sun['ground']=sunvis(P,Nn); say('太阳 顶点'); sun['near']=sunvis(pt+V(0,.02,0),Np); say('太阳 near')
 near=lambda key,x,z:map_coordinates((sky if key=='sky' else sun)['near'].reshape(TH,TW),[(z-Z1)/(Z2-Z1)*TH-.5,(x-X1)/(X2-X1)*TW-.5],order=1,mode='nearest')
 def heal(v,F,bad):

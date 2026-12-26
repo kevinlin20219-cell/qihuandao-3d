@@ -64,3 +64,15 @@ if 'fix' in which:
             if best is None or sc>best[0]: best=(sc,a,sr,h,s,c)
         print(who,say,'听成',best[3],round(best[4],2),round(best[5],2)); put(who,say,best[1],best[2],s=best[4],h=best[3])
     json.dump(J,open(T+'meta.json','w'),ensure_ascii=False,indent=0)
+# 6. 说慢一点（用户 12-26：欧弟语速太快，甲寻也稍微快了一些）：欧弟每秒 4 个字左右，甲寻 4.8 个左右；每句念几遍，挑念得准、像本人、快慢合适的
+SLOW=dict(oudi=(4.0,3.4,10,(.66,.72,.78,.84,.60)),jiaxun=(4.8,4.0,7,(.80,.86,.76,.90,.72)))
+for who in [w for w in SLOW if 'slow_'+w in which]:
+    CP,CS,NT,SPD=SLOW[who]; L=[l for l in json.load(open(T+'lines.json')) if l['character']==who and len(norm(l['say']))>2 and l['say'] not in('狐狸！',)]; R.setdefault(who,sp(ref(who,16000)[0],16000)); fr=f0(ref(who,24000)[0],24000)
+    for l in L:
+        say=l['say']; n=len(norm(say)); best=None
+        for i in range(NT):
+            a,sr=gen(t,who,say,8,SPD[i%5]); a=trim(a,sr); d=len(a)/sr; h=h16(a,sr); c=cer(say,h); s=float(sp(rs(a,sr),16000)@R[who]); f=f0(a,sr); cps=n/d; sc=s-c*2.5-max(0,abs(cps-(CP if n>5 else CS))-.25)*.35-(abs(np.log2(f/fr)) if f else .2)*.5
+            if best is None or sc>best[0]: best=(sc,a,sr,h,s,cps,c)
+            if i>=2 and best[6]==0 and best[4]>.62 and abs(best[5]-(CP if n>5 else CS))<.45: break
+        print(l['id'],say,'听成',best[3],'像',round(best[4],2),'每秒',round(best[5],1),'字',flush=True); put(who,say,best[1],best[2],s=best[4],h=best[3])
+    json.dump(J,open(T+'meta.json','w'),ensure_ascii=False,indent=0)
