@@ -29,13 +29,13 @@ def _piano(m,b,soft):
     kn=lp(r.normal(size=int(.06*SR)),420)*np.exp(-T(.06)*70)*(.25+.5*v); y[:len(kn)]+=kn*np.abs(y).max()*.9; y*=1-np.exp(-t*900); return y/np.abs(y).max()
 def piano(m,d,v=1.,soft=True):
     """d 是按住的时长；松手后很快收住，踏板的感觉靠混响"""
-    b=int(np.clip(round(v*8),1,8)); x=_piano(m,b,soft); L=min(len(x),int((d+.34)*SR)); y=x[:L].copy(); t=T(L/SR)[:L]; y*=np.where(t>d,np.exp(-(t-d)*13),1); return fade(y*v*.36,.0008,.05)
+    b=int(np.clip(round(v*8),1,8)); x=_piano(m,b,soft); L=min(len(x),int((d+.34)*SR)); y=x[:L].copy(); t=np.arange(L)/SR; y*=np.where(t>d,np.exp(-(t-d)*13),1); return fade(y*v*.36,.0008,.05)
 @lru_cache(maxsize=None)
 def _gtr(m,b):
     x=pluck(m,2.6,1.,.16+.05*b,.9968 if m<60 else .9955); y=x+.55*bp(x,85,135)+.40*bp(x,180,260)+.16*bp(x,900,1900); t=T(len(y)/SR)[:len(y)]; k=bp(np.random.default_rng(m).normal(size=int(.01*SR)),700,3200)*np.exp(-T(.01)*380)*.10; y[:len(k)]+=k; y=lp(y*np.exp(-t*.5),5200); return y/np.abs(y).max()
 def guitar(m,d=1.8,v=1.):
     """尼龙弦吉他：拨弦加琴箱的共鸣"""
-    x=_gtr(m,int(np.clip(round(v*5),1,5))); L=min(len(x),int((d+.12)*SR)); y=x[:L].copy(); t=T(L/SR)[:L]; y*=np.where(t>d,np.exp(-(t-d)*22),1); return fade(y*v*.36,.0008,.05)
+    x=_gtr(m,int(np.clip(round(v*5),1,5))); L=min(len(x),int((d+.12)*SR)); y=x[:L].copy(); t=np.arange(L)/SR; y*=np.where(t>d,np.exp(-(t-d)*22),1); return fade(y*v*.36,.0008,.05)
 def marimba(m,d=1.1,v=1.,hard=.5):
     f=hz(m); t=T(d); k=3.2+max(0,m-60)*.10; x=np.sin(2*np.pi*f*t)*np.exp(-t*k)+.26*hard*2*np.sin(2*np.pi*f*3.93*t+.2)*np.exp(-t*k*3.2)+.07*hard*2*np.sin(2*np.pi*f*9.2*t)*np.exp(-t*k*7)
     c=lp(R.normal(size=int(.018*SR)),2600)*np.exp(-T(.018)*260)*.22; x[:len(c)]+=c; return fade(x*v*.34,.0015,.05)
@@ -55,3 +55,21 @@ def render(ALL,O,only=None):
     for k in only or ALL:
         f,r=ALL[k]; m=f(); y=m.out(r); sf.write(f'{O}/{k}.wav',y.T.astype('f4'),SR,subtype='PCM_16'); L[k]=round(m.len,5); print(k,round(m.len,1),'秒 峰值',round(float(np.abs(y).max()),2),flush=True)
     json.dump(L,open(p,'w'))
+def cello(m,d,v=1.,at=.09):
+    """独奏大提琴：两根略有差别的弓弦，长音后半截揉弦，琴身在 250、420、1100 赫附近共鸣"""
+    f=hz(m); t=T(d+.30); e=np.minimum(1,t/at)**1.1*np.where(t>d,np.clip(1-(t-d)/.30,0,1)**1.7,1); y=np.zeros(len(t)); H=int(min(22,6500/f)); vb=np.clip((t-.28)/.45,0,1)*.0052*np.sin(2*np.pi*5.0*t+float(R.uniform(0,6)))
+    for det in(-3.,4.):
+        ph=2*np.pi*np.cumsum(f*2**(det/1200)*(1+vb-.010*np.exp(-t*24)))/SR+float(R.uniform(0,6))
+        for h in range(1,H+1): y+=np.sin(h*ph)/h**1.12
+    y=.55*y+.9*bp(y,210,300)+.7*bp(y,370,480)+.35*bp(y,950,1300); return fade(lp(y,2600)*(1+.05*np.sin(2*np.pi*5*t))*e*v*.075,.006,.05)
+def horn(m,d,v=1.):
+    """圆号：起音软，越响越亮"""
+    f=hz(m); t=T(d+.22); e=np.minimum(1,t/.075)**1.4*np.where(t>d,np.exp(-(t-d)*15),1); ph=2*np.pi*f*t+.05*np.sin(2*np.pi*4.4*t)*np.clip((t-.4)/.5,0,1); x=sum(a*np.sin(k*ph+.1*k)*e**(.6*k) for k,a in((1,1),(2,.62),(3,.36),(4,.20),(5,.11),(6,.06),(7,.03))); return fade(lp(x,1900)*v*.13,.008,.05)
+def tom(v=1.,f=98,d=.7): t=T(d); return fade((np.sin(2*np.pi*(f*t+f*.35*(1-np.exp(-t*24))/24))*np.exp(-t*7.5)*.6+lp(R.normal(size=len(t)),1100)*np.exp(-t*60)*.30)*v*.62,.001,.06)
+def low(x): return x if x>39 else x+12                          # 低音不要太低，手机喇叭放不出来
+def strum(m,n,t,v=.33,d=.5,pan=-.36): [m.add(guitar(x+(12 if x<55 else 0),d,v),t+z*.011+J(.003),pan,.9) for z,x in enumerate(n[1:])]
+def bars(m,B,q,bt,f):
+    """逐小节、逐和弦往下走；一格里写两个和弦（空格隔开）就各占一半。f(第几小节, 和弦名, 起点秒, 拍数, 是不是小节头)"""
+    for i,c in enumerate(B):
+        cs=c.split(); w=bt/len(cs)
+        for j,s in enumerate(cs): f(i,s,(i*bt+j*w)*q,w,j==0)
