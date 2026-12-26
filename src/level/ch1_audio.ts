@@ -74,7 +74,7 @@ export class ChapterTune {
   private tick(dt: number) {
     if (this.dead) return;
     if (!this.started) { this.wait += dt; if (!this.C.ready() && this.wait < 60) return; this.started = true; void this.load(); return; }
-    const ac = this.ac; if (!ac || !this.idx || ac.state !== 'running') return; // 浏览器还没放行：公用的那首照旧
+    const ac = this.ac; if (!ac || !this.idx || ac.state !== 'running') return; // 网页还没放行声音：公用的那首照旧
     this.retry -= dt; const w = this.C.want(this.cur?.name ?? null);
     if (this.cur?.name !== w) { if (this.songs.has(w)) this.play(w); else if (!this.busyLoad && this.retry <= 0) void this.fetchSong(w); }
     this.roll(); if (!this.cur) return;
