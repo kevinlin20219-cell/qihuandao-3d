@@ -11,7 +11,7 @@ export interface Ch5Save {
   v: 1; time: number; stage: Ch5Stage;
   woke: boolean;                                    // 见过第一只小兽被吵醒，四个人出发了
   bells: number;                                    // 敲响了几只风铃（按顺序）
-  words: number;                                    // 旧石碑补好了几行
+  words: number;                                    // 羊皮书补好了几个洞
   pipes: PipeId[]; lfails: number; mfails: number; moss: boolean; pitch: TestNote; // 打开的音管；叶管、月管失败几次；苔藓小路；实验一
   bars: number;                                     // 石琴弹对了几句
   roads: number;                                    // 固定了几段路

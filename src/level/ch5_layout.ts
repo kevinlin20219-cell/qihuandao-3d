@@ -53,8 +53,8 @@ export const SPAWN: XZ = [0, 50], HUT: XZ = [3.6, 39.5], TEA_AT: XZ[] = [[2, 42]
 // 小兽：第一只；围着叶管树的三只；月管树下的两只；小岛二上的大家伙
 export const BEAST0: XZ = [-1.5, 35.6], BACK0: XZ = [0, 43.5];
 export const BELLS: XZ[] = [[-8, 30], [9, 24], [-4, 16.5]], PECKER: XZ = [14, 28.5], BAMBOO: XZ = [-14, 20];
-/** 雾林尽头的木门、门边的旧石碑 */
-export const DOOR: XZ = [0, 10], TABLET: XZ = [3.7, 13.1];
+/** 雾林尽头的木门、门边放羊皮书的旧书架 */
+export const DOOR: XZ = [0, 10], BOOK: XZ = [3.5, 13.1];
 export const HARP: XZ = [0, -1], HARP_ST: XZ = [0, 0.3];
 export const LEAF_TREE: XZ = [-20, 1], DRUM: XZ = [-11, -5], DRUM_ST: XZ = [-11.1, -3.7], STOP_W: XZ = [-9.5, 0.5], RING = 3.3;
 export const BEASTS_W: XZ[] = [[-16.7, 1], [-21.7, -1.9], [-21.7, 3.9]], DANCE: XZ[] = [[-13.6, -4.6], [-13.2, -6], [-8.9, -5.9]];
