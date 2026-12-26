@@ -12,9 +12,9 @@ export class Water implements Part {
   constructor(private P: Ch6Play) {
     const m = P.track(new THREE.MeshStandardMaterial({ color: 0x3f9ad4, emissive: 0x1c5f8c, emissiveIntensity: 0.55, roughness: 0.15 })); this.pool = P.mesh(new THREE.CircleGeometry(12.5, 40), m, 0, Y2 - 0.5, -94); this.pool.rotation.x = -Math.PI / 2; this.pool.scale.y = 0.86;
     // 天上的水渠：大门 → 云桥两边的水管 → 三座塔
-    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), seg: [THREE.Vector3, THREE.Vector3][] = [[V(3.7, Y2 + 0.7, -74.4), V(4.2, Y2 + 2.9, -57.4)], [V(4.2, Y2 + 2.9, -57.4), V(3.1, Y2 + 2.95, -25)], [V(3.1, Y2 + 2.95, -25), V(-9, Y1 + 2.8, -20)]];
+    const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), seg: [THREE.Vector3, THREE.Vector3][] = [[V(11.9, Y2 + 3.5, -74.9), V(11.9, Y2 + 3.2, -58.2)], [V(11.9, Y2 + 3.2, -58.2), V(4.2, Y2 + 2.9, -57.4)], [V(4.2, Y2 + 2.9, -57.4), V(3.1, Y2 + 2.95, -25)], [V(3.1, Y2 + 2.95, -25), V(-9, Y1 + 2.8, -20)]];
     seg.forEach(([a, b], i) => { const L = a.distanceTo(b), o = P.mesh(new THREE.BoxGeometry(0.5, 0.2, L), m, 0, 0, 0); o.visible = false; o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), b.clone().sub(a).normalize()); this.runs.push({ o, a, b, at: i }); });
-    this.falls = P.mesh(new THREE.BoxGeometry(5.6, 0.1, 2.2), m, 0, Y2 + 0.02, -83.2); this.falls.visible = false;
+    this.falls = P.mesh(new THREE.BoxGeometry(5.6, 0.1, 2.2), m, 0, Y2 - 0.1, -83.2); this.falls.visible = false;
     { const [x, z] = STONE; const o = P.still(P.mesh(new THREE.DodecahedronGeometry(0.62, 1), P.std(0x8b97a1), x, Y2 + 0.5, z)); o.scale.set(1, 1.25, 0.6); P.still(P.box(x, Y2 + 0.62, z + 0.4, 0.62, 0.4, 0.05, 0xdfe7ee)); P.col(x, Y2 + 0.6, z, 1, 1.6, 0.8); }
     this.toy = P.box(0, -40, 0, 0.26, 0.06, 0.15, 0x2b3540, 0x2f87c0); this.toy.visible = false;
   }

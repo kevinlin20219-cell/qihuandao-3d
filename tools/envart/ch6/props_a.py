@@ -66,7 +66,7 @@ def spruce(seed,H,lod):
     dv=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); T=lambda X_,Y_,S_:V(0,y0,0)+dv*X_[...,None]+V(0,1,0)*Y_[...,None]+sd*S_[...,None]; k=1+r.normal()*.10; c=(g0+(g1-g0)*(A**1.6)[...,None])*k*(.55+.45*A)[...,None]; y1=cy(A,B,w); sn=.22 if lod<2 else .80-.75*ss(.72,1.,A)
     grid(m,T(A*L,y1,B*w),c,LEAF,np.stack([A*L,B*w],-1).reshape(-1,2)/SCALE[LEAF],sn); q=slice(None,None,max(1,(nv-1)//2)); grid(m,T(A*L*.985,y1-(.055*L+.03)*np.sin(np.pi*np.clip(A,0,1))*(1-np.abs(B))-.012,B*w*.97)[:,q],c[:,q]*.50,LEAF,None,0,flip=True)
     if lod<2 and r.random()<.90:
-      n2=nu; u2=np.linspace(.08,.84,n2); v2=np.linspace(-1,1,(5,3)[lod]); A2,B2=np.meshgrid(u2,v2,indexing='ij'); w2=W/2*prof(A2)*r.uniform(.56,.80); e=np.sin(np.pi*np.clip((A2-.08)/.76,0,1))**.5*np.clip(1-np.abs(B2)**2.6,0,1)**.5; th=(.085*L+.022)*r.uniform(.7,1.3); grid(m,T(A2*L,cy(A2,B2,w2)+th*e-.012,B2*w2),(1,1,1),SNOW,None,0)
+      n2=nu; u2=np.linspace(.08,.84,n2); v2=np.linspace(-1,1,(5,3)[lod]); A2,B2=np.meshgrid(u2,v2,indexing='ij'); w2=W/2*prof(A2)*r.uniform(.50,.72)*(1+.16*np.where((np.arange(n2)[:,None]+np.arange(len(v2))[None])%2,1,-1)); e=np.sin(np.pi*np.clip((A2-.08)/.76,0,1))**.5*np.clip(1-np.abs(B2)**2.6,0,1)**.5; th=(.120*L+.026)*r.uniform(.7,1.35); grid(m,T(A2*L,cy(A2,B2,w2)+th*e-.012,B2*w2),(1,1,1),SNOW,None,0)
   lathe(m,[(.030*H,0),(.024*H,.03*H),(.010*H,.062*H),(.002,.078*H)],(1,1,1),SNOW,(7,6,5)[lod],(0,H*.930,0)); return m
 def rowan(seed,H=3.1,birch=False):
   """花楸：光枝子，压着雪，一串串红果"""
@@ -93,6 +93,27 @@ def tuft(seed):
   """雪里露出来的枯草"""
   m=Mesh(); r=rg(seed)
   for i in range(11): a=r.uniform(0,6.28); L=r.uniform(.16,.34); p=V(np.sin(a),0,np.cos(a))*r.uniform(0,.08); d=nz(V(np.sin(a)*.55,1,np.cos(a)*.55)); s=nz(np.cross(d,V(np.sin(a),0,np.cos(a))))*.011; t=np.linspace(0,1,4); C=p+d*(t*L)[:,None]+V(np.sin(a),0,np.cos(a))*(t**2*L*.35)[:,None]-V(0,1,0)*(t**2.4*L*.18)[:,None]; P=np.stack([C-s*(1-t*.85)[:,None],C+s*(1-t*.85)[:,None]],1); blade(m,P,hexc(0xb79b63)*r.uniform(.8,1.15))
+  return m
+def clods(seed):
+  """雪面上滚落的小雪块"""
+  m=Mesh(); r=rg(seed)
+  for i in range(8): a=r.uniform(0,6.28); d=r.uniform(.05,.85)**1.2; q=r.uniform(.022,.075)*(1.2-d*.5); lathe(m,[(q*.9,-q*.3),(q*1.05,q*.25),(q*.62,q*.75),(q*.05,q*.92)],(1,1,1),SNOW,6,(np.sin(a)*d,0,np.cos(a)*d),wob=.18,rng=r)
+  return m
+def litter(seed):
+  """树底下的枯枝、松果、几根松针枝"""
+  m=Mesh(); r=rg(seed)
+  for i in range(4): a=r.uniform(0,6.28); p=V(r.normal()*.35,.012,r.normal()*.35); L=r.uniform(.18,.45); d=V(np.sin(a),.05,np.cos(a)); q=[p,p+d*L*.5+V(0,.012,0),p+nz(d+r.normal(size=3)*V(.3,.05,.3))*L]; tube(m,q,[.011,.009,.004],hexc(0x5f4636),WOOD,5,.4); tube(m,[q[1],q[1]+nz(d+V(.5,.2,-.4))*L*.3],[.007,.003],hexc(0x5f4636),WOOD,4,.3)
+  for i in range(3): p=V(r.normal()*.4,.028,r.normal()*.4); K=Mesh(); lathe(K,[(.004,-.055),(.026,-.036),(.034,-.005),(.026,.025),(.012,.045),(.002,.055)],hexc(0x7a5238),FINE,8,wob=.12,rng=r); m.join(K,rotm(1.45,r.uniform(0,6),0),p)
+  for i in range(3):
+    a=r.uniform(0,6.28); p=V(r.normal()*.4,.02,r.normal()*.4); d=V(np.sin(a),0,np.cos(a)); sd=V(np.cos(a),0,-np.sin(a)); L=r.uniform(.16,.26); u=np.linspace(0,1,4); P=np.stack([p+d*(u*L)[:,None]+sd*s_*(.035*(1-u*.7))[:,None]+V(0,.012,0)*(1-abs(s_)) for s_ in(-1,0,1)],1); grid(m,P,hexc(0x3d7a5c),LEAF,P[...,[0,2]].reshape(-1,2)*3,.1)
+  return m
+def prints(seed):
+  """雪兔跑过的一串脚印：两个长的在前，两个小圆的在后"""
+  m=Mesh(); r=rg(seed); blue=hexc(0x9db9d6)
+  for i in range(5):
+    z=-1.6+i*.80; x=.22*math.sin(i*1.1+seed)
+    for dx,dz,rx,rz in((-.055,-.10,.022,.050),(.055,-.09,.022,.050),(-.018,.055,.018,.022),(.020,.115,.018,.022)):
+      th=np.arange(9)*2*np.pi/8; pr=[(.05,.006,.5),(.80,.007,.6),(1.15,.016,1.),(1.6,-.006,1.)]; P=np.stack([np.stack([x+dx+rx*k*np.sin(th),np.full(9,h),z+dz+rz*k*np.cos(th)],-1) for k,h,_ in pr]); C=np.stack([np.broadcast_to(blue if c<1 else np.ones(3),(9,3)) for *_,c in pr]); grid(m,P,C,SNOW,None,0,True)
   return m
 # ---------- 岩石 ----------
 ROCKS=[rock_mesh(s,(1,.72,.88),t,strata=q,cuts=c) for s,t,q,c in((11,420,.05,15),(12,420,.0,13),(13,420,.06,17),(14,620,.10,16),(15,620,.08,18))]

@@ -174,7 +174,7 @@ def snowcap(m,g,t=.12,lo=.42,R=None,tr=(0,0,0),k=1.,seed=0,col=(1,1,1),keep=.55)
   """石头、巨人头顶的积雪：把朝上的那一片面抬高一层，边上收圆"""
   P,N,F=g; P=P*k; N=nz(N/np.broadcast_to(np.asarray(k,float),(3,)))
   if R is not None: P=P@R.T; N=N@R.T
-  w=ss(lo,lo+.35,N[:,1]+.10*noise3(seed,3)(P*2.4)); use=(w[F]>0).all(1)&(w[F].max(1)>.05); 
+  w=ss(lo,lo+.35,N[:,1]+.10*noise3(seed,3)(P*2.4)); use=(w[F]>.22).all(1); 
   if use.sum()<6: return m
-  F=F[use]; u,i=np.unique(F,return_inverse=True); F=i.reshape(-1,3); q=P[u]; n=nz(N[u]*V(.6,1,.6)); a=w[u]; q=q+n*(t*a**.6-.012)[:,None]; fn=np.cross(q[F[:,1]]-q[F[:,0]],q[F[:,2]]-q[F[:,0]]); NN=np.zeros_like(q); [np.add.at(NN,F[:,j],fn) for j in range(3)]; NN=nz(nz(NN)*.55+V(0,1,0)*.45*a[:,None]+N[u]*.2)
+  F=F[use]; u,i=np.unique(F,return_inverse=True); F=i.reshape(-1,3); q=P[u]; n=nz(N[u]*V(.6,1,.6)); a=w[u]; q=q+n*(t*np.clip((a-.22)/.78,0,1)**.55-.014)[:,None]; fn=np.cross(q[F[:,1]]-q[F[:,0]],q[F[:,2]]-q[F[:,0]]); NN=np.zeros_like(q); [np.add.at(NN,F[:,j],fn) for j in range(3)]; NN=nz(nz(NN)*.55+V(0,1,0)*.45*a[:,None]+N[u]*.2)
   q=q+V(*tr); return m.add(q,NN,q[:,[0,2]]/SCALE[SNOW],F,col,SNOW)

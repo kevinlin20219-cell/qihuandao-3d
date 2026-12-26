@@ -11,10 +11,14 @@ def add(a,nm=None):
 u8=lambda v:(np.clip(v,0,1)*255+.5).astype(np.uint8); i8=lambda v:np.clip(np.round(v*127),-127,127).astype(np.int8)
 def order(P,L,F):
   import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
-  key=np.round(P*2000).astype(np.int64); _,w=np.unique(key,axis=0,return_inverse=True); w=w.ravel(); f=w[F]; m=w.max()+1; g=sp.coo_matrix((np.ones(len(f)*2),(np.concatenate([f[:,0],f[:,1]]),np.concatenate([f[:,1],f[:,2]]))),shape=(m,m)); _,c=connected_components(g,False); c=c[w]; n=c.max()+1; lo=np.full((n,3),1e9); hi=-lo; np.minimum.at(lo,c,P); np.maximum.at(hi,c,P); d=np.sort(hi-lo,1); big=(d[:,2]>.55)&(d[:,1]>.07); b=big[c[F[:,0]]]; l=L[F[:,0]]; k=np.where(b&~np.isin(l,(SNOW,ICE)),0,np.where(np.isin(l,(SNOW,ICE))&(d[c[F[:,0]],2]>.45),1,2)); o=np.argsort(k,kind='stable'); return F[o],int((k==0).sum()),int((k<2).sum())
+  key=np.round(P*2000).astype(np.int64); _,w=np.unique(key,axis=0,return_inverse=True); w=w.ravel(); f=w[F]; m=w.max()+1; g=sp.coo_matrix((np.ones(len(f)*2),(np.concatenate([f[:,0],f[:,1]]),np.concatenate([f[:,1],f[:,2]]))),shape=(m,m)); _,c=connected_components(g,False); c=c[w]; n=c.max()+1; lo=np.full((n,3),1e9); hi=-lo; np.minimum.at(lo,c,P); np.maximum.at(hi,c,P); d=np.sort(hi-lo,1); big=(d[:,2]>.55)&(d[:,1]>.07); b=big[c[F[:,0]]]; l=L[F[:,0]]; sn=np.isin(l,(SNOW,ICE)); D2=d[c[F[:,0]],2]; D1=d[c[F[:,0]],1]
+  # 排成五段：小雪 | 大雪 | 大件 | 中件 | 小零件。影子画 大件+中件，很远时画 大雪+大件，不太近时画前四段
+  huge=(D2>1.5)&(D1>.16); k=np.where(sn,np.where(huge,1,np.where(D2>.45,0,4)),np.where(b,np.where(huge,2,3),4)); o=np.argsort(k,kind='stable'); n=[int((k==i).sum())*3 for i in range(5)]; return F[o],[n[0]+n[1],n[2]+n[3],n[0],n[1]+n[2],sum(n[:4])]
 def mesh(name,P,Nn,U,C,L,Sn,F,sky,lamp,sun):
   cut=None
-  if name in S: F,a_,b_=order(P,L,F); cut=[a_*3,b_*3]
+  if name in S: F,cut=order(P,L,F)
+  elif name in N or name in('giantB','giantH','giantA','sled','deer','mill'):                       # 影子只画枝叶正面和树干，雪、背面、小颗粒不画
+    l=L[F[:,0]]; k=(l==SNOW)|((l==LEAF)&(Nn[F].mean(1)[:,1]<0)); o=np.argsort(k,kind='stable'); F=F[o]; cut=[0,int((~k).sum())*3]
   c=(P.max(0)+P.min(0))/2; q=float(np.abs(P-c).max())*1.0001; p=np.concatenate([np.round((P-c)/q*32767),np.zeros((len(P),1))],1).astype(np.int16); U=np.clip(np.round((U-np.floor(U.min(0)))*512),-32767,32767).astype(np.int16)
   toc['meshes'][name]=dict(c=[round(float(v),5) for v in c],q=round(q,6),n=len(P),p=add(p),nr=add(np.concatenate([i8(nz(Nn)),np.zeros((len(P),1),np.int8)],1)),uv=add(U),col=add(np.concatenate([u8(np.sqrt(np.clip(C/1.6,0,1))),u8(Sn)[:,None]],1)),cut=cut,bk=add(np.concatenate([u8(sky)[:,None],u8(np.sqrt(np.clip(lamp/4,0,1)))[:,None],u8(sun)[:,None],L.astype(np.uint8)[:,None]],1)),i=add((np.diff(F.astype(np.uint32).ravel(),prepend=np.uint32(0))).astype(np.uint32)))
 def smooth(v,F,n,k=1):
@@ -40,7 +44,7 @@ def mountains():
   for az,rad,hh,w in((.06,228,150,62),(-.30,205,74,60),(.42,212,84,58),(-.72,190,96,66),(.86,196,78,60),(1.32,190,92,66),(-1.18,205,88,70),(1.9,200,70,70),(-1.75,200,96,66),(2.5,215,86,74),(-2.4,210,78,74),(3.1,230,64,80),(-.05,330,120,90),(.75,340,130,90),(-.95,330,140,90)): px,pz=math.sin(az)*rad,-30-math.cos(az)*rad; D=np.hypot(XX-px,(ZZ-pz))/w; env=np.maximum(env,hh*(.62*np.exp(-D**2*1.1)+.38*np.clip(1-D*.95,0,1)))
   R_=np.hypot(XX,ZZ+30); H=-26+ss(100,150,R_)*(14+env*(.62+.50*det)+16*det); H=gaussian_filter(H,.8)
   na,nr=560,44; th=np.arange(na+1)*2*np.pi/na; rr=np.concatenate([np.linspace(104,262,34),np.linspace(272,425,10)]); A,Rr=np.meshgrid(th,rr,indexing='ij'); X,Z=np.sin(A)*Rr,-30-np.cos(A)*Rr; smp=lambda M:map_coordinates(M,[(Z+30-ax[0])/st,(X-ax[0])/st],order=1); h=smp(H); gz,gx=np.gradient(H,st); N_=np.stack([-smp(gx),np.ones_like(h),-smp(gz)],-1).reshape(-1,3)
-  P=np.stack([X,h,Z],-1).reshape(-1,3); i=np.arange((na+1)*nr).reshape(na+1,nr); q=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); fn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); F=F[:,::-1] if fn[:,1].mean()<0 else F; Nn=nz(N_); sl=np.hypot(N_[:,0],N_[:,2]); rk=ss(.70,1.5,sl)
+  P=np.stack([X,h,Z],-1).reshape(-1,3); i=np.arange((na+1)*nr).reshape(na+1,nr); q=np.stack([i[:-1,:-1],i[1:,:-1],i[1:,1:],i[:-1,1:]],-1).reshape(-1,4); F=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); fn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); F=F[:,::-1] if fn[:,1].mean()<0 else F; Nn=nz(N_); sl=np.hypot(N_[:,0],N_[:,2]); rk=ss(.85,1.75,sl)
   from mathutils.bvhtree import BVHTree; BV=BVHTree.FromPolygons(P.tolist(),F.tolist()); SUN=nz(V(-21,16,9)); sv=np.array([BV.ray_cast(tuple(p+m*1.2),tuple(SUN),500.)[0] is None for p,m in zip(P,Nn)],float); sk=np.clip(.55+.45*Nn[:,1],0,1); return P,Nn,F,rk,sv,sk
 P,Nn,F,rk,sv,sk=mountains(); n=len(P); mesh('mountains',P,Nn,np.zeros((n,2)),np.ones((n,3)),np.zeros(n,int),rk,F,sk,np.zeros(n),sv); print('远山',len(F))
 # ---- 实例 ----
@@ -49,7 +53,7 @@ from mathutils.bvhtree import BVHTree
 for k,L in SC.items():
   if not L: continue
   a=np.zeros((len(L),8),np.float32)
-  for j,(x,y,z,ry,s,c) in enumerate(L): a[j]=(x,y,z,ry,s,c,1.,np.clip(nr('sky',x,z)*1.12+.1,.35,1) if BX[0]<x<BX[1] and BZ[0]<z<BZ[1] else .85)
+  for j,(x,y,z,ry,s,c) in enumerate(L): inn=BX[0]<x<BX[1] and BZ[0]<z<BZ[1]; tree=k.startswith(('spruce','birch')); g=max(nr('sky',x+np.sin(t)*2.9*s,z+np.cos(t)*2.9*s) for t in np.arange(8)*np.pi/4) if tree and inn else nr('sky',x,z) if inn else .85; a[j]=(x,y,z,ry,s,c,1.,np.clip(g*1.10+.06,.6 if tree else .35,1))
   toc['inst'][k]=add(a)+[len(L)]
 h=json.dumps(toc,separators=(',',':')).encode(); h+=b' '*((-len(h))%4); raw=struct.pack('<II',0x36484351,len(h))+h+b''.join(dat); z=gzip.compress(raw,9); open(DST+'/ch6.wasm','wb').write(z)
 # ---- 贴图 ----

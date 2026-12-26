@@ -91,10 +91,10 @@ def tower(i):
   th=np.arange(n+1)*2*np.pi/n+np.pi/n; rows=8                # 木瓦：一圈圈叠上去
   for j in range(rows):
     t0,t1=j/rows,(j+1)/rows; r0,r1=1.78*(1-t0)**1.05+.04,1.78*(1-t1)**1.05+.04; y0,y1=3.32+1.62*t0,3.32+1.62*t1; k=max(8,round(2*np.pi*r0/.24)); A=np.arange(k)*2*np.pi/k+j*.3
-    for a in A: oc=1/np.cos((a+np.pi/n)%(2*np.pi/n)-np.pi/n); R=rotm(0,a,0); rr=(r0+r1)/2*oc*.97; box(m,R@V(0,(y0+y1)/2+.02,rr),(2*np.pi*r0/k*1.02,.032,math.hypot(r0-r1,y1-y0)*1.32),hexc(0x5d4433)*(1+r.normal()*.12),WOOD,R@rotm(math.atan2(y1-y0,r0-r1)-.05,0,0),bev=.008,grain=2,snow=.3)
+    for a in A: oc=1/np.cos((a+np.pi/n)%(2*np.pi/n)-np.pi/n); R=rotm(0,a,0); rr=(r0+r1)/2*oc*.97; box(m,R@V(0,(y0+y1)/2+.02,rr),(2*np.pi*r0/k*1.02,.032,math.hypot(r0-r1,y1-y0)*1.32),hexc(0x5d4433)*(1+r.normal()*.12),WOOD,R@rotm(math.atan2(y1-y0,r0-r1)-.05,0,0),bev=.008,grain=2,snow=.03)
   lathe(m,[(1.5,3.38),(.05,4.95)],hexc(0x3a2a22),WOOD,8)
-  f=noise2(70+i); K=26; A=np.arange(K+1)*2*np.pi/K; rr=np.array([1.50,1.56,1.50,1.22,.85,.46,.20,.05]); yy=np.array([-.05,.04,.17,.21,.21,.19,.16,.10])   # 顶上的雪，边上参差
-  P=np.stack([np.stack([(q*(1+.10*f(np.sin(A)*1.6+i,np.cos(A)*1.6)*(1.3-j*.12)))*np.sin(A),3.32+1.62*(1-(q/1.82))+h+0*A,(q*(1+.10*f(np.sin(A)*1.6+i,np.cos(A)*1.6)*(1.3-j*.12)))*np.cos(A)],-1) for j,(q,h) in enumerate(zip(rr,yy))]); P[:,-1]=P[:,0]; grid(m,P,(1,1,1),SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,True,flip=True)
+  f=noise2(70+i); K=40; A=np.arange(K+1)*2*np.pi/K; rr=np.array([1.50,1.56,1.50,1.22,.85,.46,.20,.05]); yy=np.array([-.05,.04,.17,.21,.21,.19,.16,.10])   # 顶上的雪，边上参差
+  P=np.stack([np.stack([(q*(1+.07*f(np.sin(A)*1.1+i,np.cos(A)*1.1)*(1.3-j*.12)))*np.sin(A),3.32+1.62*(1-(q/1.82))+h+0*A,(q*(1+.07*f(np.sin(A)*1.1+i,np.cos(A)*1.1)*(1.3-j*.12)))*np.cos(A)],-1) for j,(q,h) in enumerate(zip(rr,yy))]); P[:,-1]=P[:,0]; grid(m,P,(1,1,1),SNOW,P[...,[0,2]].reshape(-1,2)/SCALE[SNOW],0,True,flip=True)
   for k in range(26): a=r.uniform(0,6.28); L=r.uniform(.08,.32); lathe(m,[(.002,-L),(.022,-L*.3),(.03,0)],hexc(0xcfe9f6),ICE,5,(np.sin(a)*1.70,3.34,np.cos(a)*1.70))
   tube(m,[(0,4.85,0),(0,5.75,0)],.035,hexc(0x3a2a22),WOOD,7); lathe(m,[(.004,-.09),(.075,-.03),(.075,.03),(.004,.09)],hexc(GOLD),IRON,10,(0,5.10,0)); lathe(m,[(.003,-.06),(.045,0),(.003,.06)],hexc(GOLD),IRON,8,(0,5.78,0))
   # 动物盾牌：在水阀上方
@@ -138,7 +138,7 @@ def aqueduct(m,skip=1.25):
     R=frame(d)
     for t in L: c=p2+(q2-p2)*t; [legs.append((c+R[:,0]*s*.54).tolist()) for s in(-1,1)]
   # 云桥那头：大门 → 桥边 → 山脚下
-  for a,b,L in((V(3.7,Y2+3.30,-74.3),V(4.2,Y2+2.9,-57.4),(.36,.72)),(V(4.2,Y2+2.9,-57.4),V(3.1,Y2+2.95,-25),()),(V(3.1,Y2+2.95,-25),V(-9,Y1+2.8,-20),(.62,))):
+  for a,b,L in((V(11.9,Y2+3.5,-75.0),V(11.9,Y2+3.2,-58.2),(.30,.66,.985)),(V(11.9,Y2+3.2,-58.2),V(4.2,Y2+2.9,-57.4),(.5,)),(V(4.2,Y2+2.9,-57.4),V(3.1,Y2+2.95,-25),()),(V(3.1,Y2+2.95,-25),V(-9,Y1+2.8,-20),(.62,))):
     trough(m,[a,b],r,.56,L,gy); R=frame(b-a); 
     for t in L: c=a+(b-a)*t; [legs.append((c+R[:,0]*s*.54).tolist()) for s in(-1,1)]
   return legs
@@ -242,7 +242,7 @@ def locks(m):
   pillow(m,x1-x0+.5,z1-z0-.02,.30,c=(cx,Y2+LOW+.33,cz),seed=8,nu=16,nv=14,lip=.03,droop=.10); icicles(m,(x0+.1,Y2+LOW+.02,z1+.02),(x1-.1,Y2+LOW+.02,z1+.02),8,r,.05,.16,.022)
   box(m,(LOCK_D[0],Y2+.6,-74.95),(.98,.98,.12),hexc(0x55616a),IRON,bev=.03); lathe3(m,(LOCK_D[0],Y2+.6,-74.90),[(.40,0),(.40,.05),(.33,.075),(.30,.04),(0,.04)],[hexc(GOLD),hexc(GOLD),hexc(GOLD),hexc(0x39444c),hexc(0x39444c)],22,IRON)
   # 石耳朵：能听见水声的喇叭口（甲溯听石头）
-  ex,ez=EAR; lathe3(m,(ex+.0,Y2+1.05,-74.96),[(.42,0),(.42,.07),(.34,.12),(.24,.05),(.0,-.10)],[c*1.2,c*1.25,c*1.25,c*.8,c*.35],22,STONE)
+  ex,ez=EAR; box(m,(11.9,Y2+3.45,-74.9),(.86,.70,.34),hexc(0x99a5ae),STONE,bev=.06,snow=.4); lathe3(m,(11.9,Y2+3.55,-74.72),[(.30,0),(.30,.06),(.22,.09),(.20,.02),(0,.0)],[c*1.2,c*1.25,c*1.25,c*.6,c*.3],16,STONE); lathe3(m,(ex+.0,Y2+1.05,-74.96),[(.42,0),(.42,.07),(.34,.12),(.24,.05),(.0,-.10)],[c*1.2,c*1.25,c*1.25,c*.8,c*.35],22,STONE)
   # 渗水的墙角：冰挂、冰面
   sx,sz=SEEP
   for i in range(9): h=.5+.6*r.random(); xx=sx-1.0+i*.24; lathe(m,[(.13,-.05),(.10,h*.35),(.055,h*.75),(.012,h)],hexc(0xbfe2f2)*(.95+.1*r.random()),ICE,7,(xx,Y2,sz-.95+r.normal()*.08),wob=.1,rng=r)
