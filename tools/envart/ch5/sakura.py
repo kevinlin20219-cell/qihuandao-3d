@@ -48,7 +48,7 @@ def roots(r,n,R,h,rr):
   """树根：贴着地往外爬，越远越细，钻进土里"""
   o=[]
   for k in range(n):
-    a=k*6.283/n+r.uniform(-.25,.25); L=R*r.uniform(.75,1.25); q=[np.array([np.cos(a+.25*t*np.sin(k*3))*L*t,h*(1-t)**2.2-.16*t,np.sin(a+.25*t*np.sin(k*3))*L*t]) for t in np.linspace(0,1,6)]; w=rr*r.uniform(.8,1.15)*(1-np.linspace(0,1,6)*.72); o+=[(q[i],q[i+1],w[i],w[i+1],.10,'r') for i in range(5)]
+    a=k*6.283/n+r.uniform(-.25,.25); L=R*r.uniform(.75,1.25); q=[np.array([np.cos(a+.25*t*np.sin(k*3))*L*t,h*(1-t)**2.2-.16*t,np.sin(a+.25*t*np.sin(k*3))*L*t]) for t in np.linspace(0,1,6)]; w=rr*r.uniform(.8,1.15)*(1-np.linspace(0,1,6)*.72); o+=[(q[i],q[i+1],w[i],w[i+1],.17,'r') for i in range(5)]
   return o
 def fill(k,D,C,Z,X,K,r,cell,size,cc,cen,fx,far=0.):
   """树冠厚的地方，里头垫一层暗一点的花团：从缝里看进去还是花，不是一个个小黑洞"""
@@ -76,7 +76,7 @@ def species(k):
   a,n=shade(D,Cm,cen); join('sk'+k+'M',[cards(k,Cm,Zm,Xm,'s',st['s'],n,a,bloomorder(Cm,D,r),fx[Km],r,hang),cards(k,C[::3],Z[::3]*1.15,X[::3],'b',st['b'],*shade(D,C[::3],cen)[::-1],bloomorder(C[::3],D,r),fx[K[::3]],r,hang) if hang else fill(k,D,C,Z,X,K,r,.66,1.05,st['c'],cen,fx)])
   Cf,Zf,Xf,Kf=clumps(np.vstack([C,Cs]),np.concatenate([Z,Zs*.8]),np.vstack([X,Xs]),np.concatenate([K,Ks]),r,.62 if not hang else .46,1.05 if not hang else .62,np.median(Z**2)*6.); a,n=shade(D,Cf,cen); Xf=nz(Xf+nz(Cf-cen)*.5); join('sk'+k+'F',[cards(k,Cf,Zf,Xf,'c',st['c'],n,a,bloomorder(Cf,D,r),fx[Kf]*.6,r,hang)])
   # 木头：树干主枝一整块，细枝接管子
-  base=S.r.max(); rt=roots(r,6 if k!='H' else 5,base*2.6,base*1.25,base*.46); cut=.045 if k!='H' else .030; m=wood_mesh(S,cut,.036 if k!='G' else .042,[3000 if k!='H' else 1700,700,210],k=.10 if k=='H' else .21,extra=rt,groove=.018 if k!='H' else .006,seed=ord(k),rb=base*1.05); f=lambda i:fx[i]
+  base=S.r.max(); rt=roots(r,6 if k!='H' else 5,base*2.6,base*1.25,base*.46); cut=.045 if k!='H' else .030; m=wood_mesh(S,cut,.036 if k!='G' else .042,[3000 if k!='H' else 1700,700,210],k=.07,extra=rt,groove=.018 if k!='H' else .006,seed=ord(k),rb=base*1.05); f=lambda i:fx[i]
   wood('skt'+k,[m[0],tubes(S,cut,0.,lambda r_:6 if r_>.030 else 4 if r_>.018 else 3,f,tol=.0125)]); wood('skt'+k+'M',[m[1],tubes(S,cut,.0085 if not hang else .0046,lambda r_:5 if r_>.022 else 3,f,keep=1,minlen=.3,tol=.030)]); wood('skt'+k+'F',[m[2],tubes(S,cut,.019,lambda r_:3,f,keep=1,minlen=.5,tol=.06)])
   if hasattr(S,'pl'):                                      # 挂竹管的横枝：红绳系在哪、枝有多粗
     x=dict(A=.95/1.45,B=.90/1.45,C=.9657/1.4)[k]; q=np.array(S.pl); q=q[S.P[q][:,1]>2.2]; o=np.argsort(S.P[q][:,0]); X=S.P[q][o]; PIPE[k]=[round(x,4),*[round(float(np.interp(x,X[:,0],v)),4) for v in(X[:,1],X[:,2],S.r[q][o])]]     # 竹管正上方那一点：x、高、偏、半径
