@@ -19,11 +19,11 @@ bk=(.24+.34*i1+.16*g1)+.20*ssn(0,.30,e1)+.09*(i2-.5)*2*ssn(0,.2,e2)+.035*pn(40,7
 cv2.imwrite(OUT+'/mat5.png',(np.dstack([fine,bk,g])*255).astype(np.uint8))
 # ---- 樱花树皮 bark5：一块块竖着的老皮，中间裂开；一圈圈横着的皮孔（樱花树皮最好认的样子）----
 rb_=np.random.default_rng(12); a1,b1,c1=wor(8,2,61,.024); a2,b2,c2=wor(19,5,67,.016)
-Bk=.50+.13*(b1-.5)+.07*(b2-.5)-.30*(1-ssn(0,.17,a1))-.055*(1-ssn(0,.16,a2))+.05*c1+.030*pn(3,34,71)+.022*pn(5,80,72)+.016*pn(70,70,73); Bk=cv2.GaussianBlur(Bk.astype(np.float32),(0,0),1.3); Lt=np.zeros((n,n),np.float32)
+Bk=.50+.13*(b1-.5)+.07*(b2-.5)-.30*(1-ssn(0,.17,a1))-.055*(1-ssn(0,.16,a2))+.05*c1+.011*pn(3,34,71)+.008*pn(5,80,72)+.022*pn(46,5,74)+.016*pn(70,70,73); Bk=cv2.GaussianBlur(Bk.astype(np.float32),(0,0),1.3); Lt=np.zeros((n,n),np.float32)
 for k in range(150):
   y=rb_.random()*n; x=rb_.random()*n
   for q in range(int(rb_.integers(1,4))):                 # 几个排成一行，中间一道缝，上下两片唇
-    w5=rb_.uniform(20,72); h5=rb_.uniform(5.5,10.); x5=(x+q*rb_.uniform(60,150))%n; y5=(y+rb_.normal(0,5))%n; yy=np.arange(int(y5-h5*3),int(y5+h5*3)+1); xx=np.arange(int(x5-w5*1.4),int(x5+w5*1.4)+1); Y,X=np.meshgrid(yy,xx,indexing='ij'); Y=Y-3.*np.sin((X-x5)/w5*1.6+k); u=np.exp(-((X-x5)/w5)**2*2.2); lip=np.exp(-((Y-y5)/h5)**2*1.1)*u; slit=np.exp(-((Y-y5)/(h5*.26))**2)*np.exp(-((X-x5)/w5/.75)**2*2.6); v=lip*.22-slit*.42; ix=(yy[:,None]%n,xx[None]%n); np.add.at(Bk,ix,v*rb_.uniform(.55,1.)); np.maximum.at(Lt,ix,np.clip(lip*1.15-slit*.9,0,1))
+    w5=rb_.uniform(20,72); h5=rb_.uniform(5.5,10.); x5=(x+q*rb_.uniform(60,150))%n; y5=(y+rb_.normal(0,5))%n; yy=np.arange(int(y5-h5*3),int(y5+h5*3)+1); xx=np.arange(int(x5-w5*1.4),int(x5+w5*1.4)+1); Y,X=np.meshgrid(yy,xx,indexing='ij'); Y=Y-3.*np.sin((X-x5)/w5*1.6+k); u=np.exp(-((X-x5)/w5)**2*2.2); lip=np.exp(-((Y-y5)/h5)**2*1.1)*u; slit=np.exp(-((Y-y5)/(h5*.26))**2)*np.exp(-((X-x5)/w5/.75)**2*2.6); v=lip*.22-slit*.42; ix=(yy[:,None]%n,xx[None]%n); np.add.at(Bk,ix,v*rb_.uniform(.30,.62)); np.maximum.at(Lt,ix,np.clip(lip*1.15-slit*.9,0,1))
 Bk=np.clip(cv2.GaussianBlur(Bk,(0,0),.9),0,1); mc=np.clip(.5+.17*pn(4,3,81)+.07*pn(14,11,82),0,1); cv2.imwrite(OUT+'/bark5.png',(np.dstack([mc,np.clip(Lt,0,1),Bk])*255).astype(np.uint8))
 # ---- 落花图：R 花瓣、G 先后（密度到了才出现）、B 明暗 ----
 n=1024; pm_=np.zeros((n,n,3),np.float32); pm_[...,1]=.5; r=np.random.default_rng(4)

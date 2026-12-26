@@ -144,7 +144,16 @@ def wood_mesh(S,rmin,h,tris,**kw):
     out.append(dict(p=q,n=n,i=g,ao=ao,ax=axd,arc=arc,rad=rad,th=th))
   return out
 # ---------------------------------------------------------------- 细的部分：管子
-def tubes(S,rmax,rmin,sides,flex,keep=1,minlen=0.):
+def slim(q,tol):
+  """几乎在一条直线上的节去掉，省面"""
+  k=np.zeros(len(q),bool); k[[0,-1]]=True; st=[(0,len(q)-1)]
+  while st:
+    a,b=st.pop()
+    if b-a<2: continue
+    d=q[b]-q[a]; l=np.linalg.norm(d)+1e-9; v=q[a+1:b]-q[a]; e=np.linalg.norm(v-np.outer(v@d/l/l,d),axis=1); m=int(np.argmax(e))
+    if e[m]>tol: k[a+1+m]=True; st+=[(a,a+1+m),(a+1+m,b)]
+  return np.where(k)[0]
+def tubes(S,rmax,rmin,sides,flex,keep=1,minlen=0.,tol=.0):
   """从 rmax 以下开始做管子，起头伸进粗的那一段里；sides(r)→几边；keep=隔几节取一点"""
   V=[];N=[];I=[];AO=[];AX=[];ARC=[];FX=[];RD=[];TH=[]; off=0
   for c,br in S.chains(rmin):
@@ -157,6 +166,7 @@ def tubes(S,rmax,rmin,sides,flex,keep=1,minlen=0.):
     if keep>1 and len(q)>3: k=np.unique(np.r_[0,np.arange(1,len(q)-1,keep),len(q)-1]); q,r,cc=q[k],r[k],cc[k]
     L=np.sum(np.linalg.norm(np.diff(q,axis=0),axis=1))
     if L<minlen: continue
+    if tol: k=slim(q,tol); q,r,cc=q[k],r[k],cc[k]
     n=sides(r[min(1,len(r)-1)]); t=nz(np.gradient(q,axis=0)); u=nz(np.cross(t[0],[.31,.12,1.])); a=np.arange(n)*2*np.pi/n; r=r.copy(); r[-1]*=.55; m=len(q); dp=S.dep[cc]
     for i in range(m): u=nz(u-t[i]*(u@t[i])); w=np.cross(t[i],u); d=np.cos(a)[:,None]*u+np.sin(a)[:,None]*w; g=S.U[cc[i]]-t[i]*(S.U[cc[i]]@t[i]); g=nz(g); TH.append(np.stack([d@g,d@np.cross(t[i],g)],1)); V.append(q[i]+d*r[i]); N.append(d); AX.append(np.tile(t[i],(n,1))); ARC.append(np.full(n,dp[i])); FX.append(np.full(n,flex(cc[i]))); RD.append(np.full(n,r[i])); AO.append(np.full(n,.9))
     for i in range(m-1):

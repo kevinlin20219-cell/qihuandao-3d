@@ -42,19 +42,32 @@ ag=[('bamboo',2.6),('bamboo_b',2.4),('bambF',1.8)]; notb=np.where((ZZ>4)&(ZZ<42)
 scatter('oak',70,wood*ss(34,16,dw)*notb*sk_,.72,1.08,6.4,against=ag); scatter('pine',34,wood*ss(40,20,dw)*notb*sk_,.75,1.1,5.2,against=ag+[('oak',4.6)])
 scatter('oakF',230,ss(24,34,dw)*dry*opn*notb*ss(4.5,8.5,sd),.85,1.35,6.2,against=[('oak',5),('pine',4)]); scatter('pineF',210,ss(26,40,dw)*dry*opn*ss(4.5,8.5,sd),.85,1.4,4.6,against=[('oak',4),('pine',3.4),('oakF',3.4)])
 # ---- 樱花树、回声巨树（树冠和树干各一份，朝向一样）----
-SET={0:'g',1:'b',2:'a',3:'f',4:'e',5:'h',6:'a',7:'f',8:'c',9:'g',10:'e',11:'d',12:'h',16:'b',17:'e',18:'a',19:'g',20:'f',21:'c',22:'f',23:'a',24:'d',25:'b',26:'h',27:'e',28:'h',29:'d',30:'e',31:'f',32:'d',33:'c',34:'g',35:'h',36:'e',37:'d',38:'f',39:'e',40:'b',41:'f',42:'d',43:'e',44:'g',45:'d',46:'e',47:'g',48:'h',49:'d',50:'f',51:'d',52:'e',53:'h',54:'c'}   # 13、14、15 挂着竹管，照旧用 a、b、c
-HANG=[]
+SET={0:'g',1:'b',2:'a',3:'f',4:'e',5:'h',6:'a',7:'f',8:'c',9:'g',10:'e',11:'d',12:'h',16:'b',17:'e',18:'a',19:'g',20:'f',21:'c',22:'f',23:'a',24:'d',25:'b',26:'h',27:'e',28:'h',29:'d',30:'e',31:'f',32:'d',33:'c',34:'g',35:'h',36:'e',37:'d',38:'f',39:'e',40:'b',41:'f',42:'d',43:'e',44:'g',45:'d',46:'e',47:'g',48:'h',49:'d',50:'f',51:'d',52:'e',53:'h',54:'c',**dict(enumerate('fahbgcedbaecgfadhbegcfdahecbgfd',55)),33:'h'}   # 13、14、15 挂着竹管，照旧用 a、b、c
+HANG=[]; FIT=json.load(open(OUT+'/fit5.json'))           # 路边的树：fit_trees.py 挑好的树形和朝向，小路上头修枝以后还是满满一树
 for i5,(x,z,s_,zo,t) in enumerate(SK):
   if i5 not in(13,14,15): t=SET.get(i5,'debfagdceh'[i5%10])
-  yw=R.random()*6.283; K=t.upper(); s_*={'g':.92,'e':1.04,'h':1.02,'f':.96}.get(t,1.)
+  yw=R.random()*6.283
+  if str(i5) in FIT and i5 not in(28,33): t,yw=FIT[str(i5)][0].lower(),FIT[str(i5)][1]
+  K=t.upper(); s_*={'g':.92,'e':1.04,'h':1.02,'f':.96}.get(t,1.)
   if i5 in(13,14,15): yw=(0.,np.pi,-.3708)[i5-13]             # 挂竹管的树：朝 +X 的那根横枝正好伸到竹管上头（竹管在 ch5_pipes.ts 里，不动）
+  if i5==33: yw=1.3                                           # 入口镜头旁边那棵：小树，枝条不伸到镜头前
+  if i5>=70:
+    s_*=R.uniform(.80,1.28)
+    for _ in range(12):
+      x1,z1=x+R.normal(0,1.6),z+R.normal(0,1.6)*(1 if abs(z)<60 else .6)
+      if at(sd,x1,z1)>1.6 and at(dw,x1,z1)>2.: x,z=x1,z1; break
+    # 对岸的：高高低低、前前后后，不排成一行
   if i5==28: yw=2.6                                           # 入口镜头正上方那棵，大枝转开
-  if i5==2: yw=.35                                            # 路口那棵：横枝伸向路外，不挡镜头
   a_=np.arange(12)*.5236; lo5=min(float(np.min(E.hy(x+np.cos(a_)*q_*s_,z+np.sin(a_)*q_*s_))) for q_ in(.3,.55)); dy5=min(-.05,lo5-float(E.hy(x,z)[0])+.18)   # 坡上的树往下埋到最低那一侧，树根不悬空
   add('sk'+K,x,z,s_,yaw=yw,dy=dy5); add('skt'+K,x,z,s_,yaw=yw,dy=dy5)
   if i5 in(13,14,15): L=json.load(open(OUT+'/pipe_limb.json'))[K]; HANG.append([float(E.hy(x,z)[0])+dy5+L[1]*s_-(3.7,4.6,3.1)[i5-13],L[2]*s_,L[3]*s_,yw])      # 横枝比竹管顶高多少、偏多少、多粗、朝哪
 json.dump(HANG,open(OUT+'/hang5.json','w')); print('竹管上头的横枝',np.round(HANG,3).tolist())
 for t in('bigT','bigC'): add(t,0,-77,1.,yaw=0.)
+for x,z,n,sp,ty in((-56,-30,3,3.6,'gbf'),(-54,-62,4,4.2,'aech'),(-33,-80,3,3.4,'dbg'),(45,-79,4,4.4,'cfae'),(60,-52,3,3.8,'bga'),(57,-22,3,3.6,'edc'),(-40,-10,2,3.4,'fa')):      # 对岸山坡上再添几丛，三三两两
+  for j in range(n):
+    for _ in range(30):
+      a=R.random()*6.283; d=sp*np.sqrt(R.random())*1.25; x1,z1=x+np.cos(a)*d*1.3,z+np.sin(a)*d
+      if at(sd,x1,z1)>2.2 and min([9]+[np.hypot(q[0]-x1,q[2]-z1) for K in 'ABCDEFGH' for q in P.get('sk'+K,[])])>3.4 and min([9]+[np.hypot(q[0]-x1,q[2]-z1) for K in('oak','pine','oakF','pineF') for q in P.get(K,[])])>3.3: K=ty[j].upper(); s_=R.uniform(.85,1.45); yw=R.random()*6.283; add('sk'+K,x1,z1,s_,yaw=yw,dy=-.12*s_); add('skt'+K,x1,z1,s_,yaw=yw,dy=-.12*s_); break
 # ---- 树下：蕨、灌木、石头 ----
 ag2=[(q,.7) for q in('azal','azal_b','bushA','bushB')]
 scatter('fern',330,dry*ss(.4,1.4,dw)*ss(16,3,dw)*(1+1.4*(ZZ>9)*(ZZ<35)),.7,1.35,.8,against=ag2); scatter('bushA',90,dry*ss(1.6,3,dw)*ss(18,5,dw),.7,1.7,1.7,against=ag2); scatter('bushB',60,dry*ss(1.2,2.6,dw)*ss(12,4,dw),.7,1.5,1.9,against=ag2); scatter('azal',46,dry*ss(1.6,3,dw)*ss(10,3,dw),.8,1.3,2.0,against=ag2)
@@ -76,9 +89,23 @@ lawn=(walkg>.7)*(dw<.01)*ss(.62,.80,E.patches(9,2.2,(walkg>.7)))
 for t_,m_ in(('flW',150),('flB',90),('flY',60)): scatter(t_,m_,lawn*1.,.55,.85,.30,kscale=.8)
 scatter('pebb',190,ss(.34,.0,np.abs(pdm-.10))*inw*dry,.32,.80,.80,kscale=.8); scatter('reed',70,((sd<.1)&(sd>-.7)&(dw>1.5)&(np.abs(XX)>11)).astype(np.float32),.7,1.05,.7,dy=.05); scatter('lily',34,((sd<-1.2)&(sd>-4.5)&(dw>2.2)&(np.abs(XX)>13)).astype(np.float32),.9,1.4,1.2)
 for q in P['lily']: q[1]=-.27
+# 树根桥两头、上山木梯两头：石头、蕨、草把断面盖住（中间走路的地方空着）
+for (ax,az),(bx,bz) in(((3,-24),(8.13,-31.03)),((6.95,-35.96),(-3.66,-43.10)),((-6.36,-50.19),(-2,-62)),((9.5,-82.4),(20,-86.6))):
+  d=np.array([bx-ax,bz-az])/np.hypot(bx-ax,bz-az); w=np.array([-d[1],d[0]])
+  for (ex,ez),sg in(((ax,az),-1),((bx,bz),1)):
+    for s in(-1,1):
+      for u,v,t,sc in((.10,1.50,'rock1',.50),(.46,1.28,'rock3',.34),(-.30,1.62,'rock4',.40),(.30,1.72,'fern',.80),(.62,1.12,'grassT',.55),(.70,1.42,'grL',.62)):
+        if (ax,az)==(9.5,-82.4) and sg<0 and t[:4]=='rock' and sc>.45: continue
+        q=np.array([ex,ez])+d*sg*(u+R.normal(0,.05))+w*s*(v+R.normal(0,.06)); add(t,q[0],q[1],sc*R.uniform(.88,1.12),dy=-.07 if t[:4]=='rock' else 0)
 for q in P.get('reed',[]): q[1]=max(q[1],-.42)
 steep=ss(.42,.62,slope)*ss(1.35,1.0,slope)*(sd>.5)*ss(0.,3.,dw)*(dw<34)      # 湖边的陡坡：放真的石头、灌木和蕨，不只靠一张糊的贴图
 for k in range(5): scatter(f'rock{k}',22,steep*1.,1.0,2.7,2.6,dy=-.25)
+for k in range(5):                                        # 离路近的地方，一整块的大石头换成大小几块挨着的一堆，轮廓碎一点、缝里长草
+  L5=P.get(f'rock{k}',[]); big5=[q for q in L5 if q[4]>1.22 and at(dw,q[0],q[2])<19]; P[f'rock{k}']=[q for q in L5 if not(q[4]>1.22 and at(dw,q[0],q[2])<19)]
+  for q in big5:
+    x,z,a0=q[0],q[2],R.random()*6.283; add(f'rock{(k+1)%5}',x,z,R.uniform(1.0,1.18),dy=-.10)
+    for j in range(5): a=a0+j*1.2566+R.normal(0,.25); d=R.uniform(.78,1.25)*(.62+.24*q[4]); add(f'rock{(k+j)%5}',x+np.cos(a)*d,z+np.sin(a)*d,[.86,.52,.72,.40,.62][j]*R.uniform(.88,1.12),dy=-.10)
+    for j in range(4): a=a0+.6+j*1.5708+R.normal(0,.3); d=R.uniform(1.1,1.6)*(.62+.24*q[4]); add(['fern','bushC','grL','bushA'][j],x+np.cos(a)*d,z+np.sin(a)*d,R.uniform(.75,1.15),dy=-.04)
 scatter('bushA',46,steep*1.,.9,1.6,2.2); scatter('bushC',60,steep*1.,.9,1.5,1.6); scatter('fern',90,steep*1.,.9,1.6,1.0); scatter('grassT',700,ss(.30,.48,slope)*ss(1.5,1.1,slope)*(sd>.4)*(dw<40)*1.,.7,1.4,.55); scatter('grL',60,steep*1.,.8,1.3,1.5)
 glade=((XX>18)&(XX<30)&(ZZ>-8)&(ZZ<7.5)&(dw>1.6)).astype(np.float32)*dry; scatter('bushA',10,glade,.9,1.5,2.2); scatter('azal',7,glade,.9,1.3,2.2); scatter('grL',12,glade,.8,1.2,1.4)
 # 出口楼梯两边清空；树岛东南角的灌木不压到水上

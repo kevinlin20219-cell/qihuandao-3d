@@ -61,15 +61,15 @@ def shidare(seed):
   """垂枝樱：几根枝先往上拱、再弯下来，细长的枝一条条垂着，长短差得多"""
   r=np.random.default_rng(seed); S=Skel(.2); S.rng=r; tr=S.path([[0,-.5,0],[-.14,.5,.05],[-.02,1.35,.06],[.10,2.15,.02]]); a0=r.random()*6; tops=[]
   for k in range(8):
-    a=a0+k*.785+r.uniform(-.22,.22); d=np.array([np.cos(a),0,np.sin(a)]); L=r.uniform(1.75,2.55); h=r.uniform(4.3,5.35) if k%3 else 5.6; p=S.P[tr[-1-k%3]]; e=S.path([p,p+d*L*.16+[0,(h-p[1])*.58,0],p+d*L*.42+[0,h-p[1],0],p+d*L*.78+[0,h-p[1]-.28,0],p+d*L+[0,h-p[1]-.85,0]],tr[-1-k%3]); tops+=[(i,d) for i in e[4:]]
+    a=a0+k*.785+r.uniform(-.22,.22); d=np.array([np.cos(a),0,np.sin(a)]); L=r.uniform(1.75,2.55); h=r.uniform(4.3,5.35) if k%3 else 5.6; p=S.P[tr[-1-k%3]]; hh=h-p[1]; sw=np.array([-d[2],0,d[0]])*r.normal(0,.16); e=S.path([p,*[p+d*L*u+sw*np.sin(u*2.6)+[0,hh*v,0] for u,v in((.07,.30),(.17,.60),(.30,.83),(.46,.965),(.62,1.),(.78,.955),(.91,.84),(1.,.66))]],tr[-1-k%3]); tops+=[(i,d) for i in e[4:]]
     for j in(int(len(e)*.42),int(len(e)*.62)):               # 每根再岔两根小的
-      b=a+(1 if j%2 else -1)*r.uniform(.55,.95); g=np.array([np.cos(b),0,np.sin(b)]); q=S.P[e[j]]; l=r.uniform(.7,1.15); m=S.path([q,q+g*l*.5+[0,.16,0],q+g*l+[0,-.22,0]],e[j]); tops+=[(i,g) for i in m[1:]]
+      b=a+(1 if j%2 else -1)*r.uniform(.55,.95); g=np.array([np.cos(b),0,np.sin(b)]); q=S.P[e[j]]; l=r.uniform(.7,1.15); m=S.path([q,q+g*l*.28+[0,.12,0],q+g*l*.55+[0,.17,0],q+g*l*.80+[0,.05,0],q+g*l+[0,-.20,0]],e[j]); tops+=[(i,g) for i in m[1:]]
   used=[]
   for t in r.permutation(len(tops)):
     i,d=tops[t]; p=np.array(S.P[i]); sd=np.array([-d[2],0,d[0]])
-    if any(np.hypot(p[0]-u[0],p[2]-u[2])<.20 for u in used) or len(used)>=74: continue
+    if any(np.hypot(p[0]-u[0],p[2]-u[2])<.18 for u in used) or len(used)>=88: continue
     used.append(p); rr=np.hypot(p[0],p[2]); y0=max(1.05,p[1]-.45-(3.6*r.random()**1.5)*(.55+.45*min(rr/1.6,1))); L=p[1]-y0; o=d*r.uniform(.10,.30)+sd*r.normal(0,.12); w=r.normal(0,.035,3)*[1,0,1]
-    S.path([p,p+o*.55+[0,-.10,0],p+o*.95+w+[0,-.10-L*.42,0],p+o*1.05-w*.6+[0,-L,0]],i)
+    S.path([p,p+o*.42+[0,.035,0],p+o*.78+[0,-.08,0],p+o*1.0+w+[0,-.14-L*.38,0],p+o*1.05-w*.6+[0,-L,0]],i)
   n=len(S.P); S.finish(.0052,.27); return S
 def flexof(S,k=1.):
   """随风摆多少：粗枝不动，细梢动得多"""

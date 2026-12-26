@@ -58,6 +58,8 @@ def species(k):
   if hang: tq=S.tip[K]; m=r.random(len(K))<np.clip(.16+.34*np.clip(tq/1.4,0,1),0,1); C,Z,X,K=C[m],(Z*np.clip(.66+.42*np.clip(tq/1.3,0,1),.6,1.05))[m],X[m],K[m]
   Cs,Zs,Xs,Ks=sprays(S,r,rm,.62 if not hang else .33,.60 if not hang else .44,.45 if not hang else .10)
   if hang: Zs=Zs*np.clip(.60+.46*np.clip(S.tip[Ks]/1.5,0,1),.55,1.05)
+  if hang:                                                 # 往上拱的那几根枝上也开满短枝花，不露一截光杆
+    Cq,Zq,Xq,Kq=sprays(S,r,.050,.26,.50,.12); m=S.r[Kq]>rm*.9; Cs,Zs,Xs,Ks=np.vstack([Cs,Cq[m]+[0,.03,0]]),np.r_[Zs,Zq[m]],np.vstack([Xs,Xq[m]]),np.r_[Ks,Kq[m]]
   D=Dens(np.vstack([C,Cs]),np.concatenate([Z,Zs*.7])); cen=C.mean(0)*[1,.86,1]; L=[]
   a,n=shade(D,C,cen); L.append(cards(k,C,Z,X,'b',st['b'],n,a,bloomorder(C,D,r),fx[K],r,hang))
   if len(Cs): a,n=shade(D,Cs,cen); L.append(cards(k,Cs,Zs,Xs,'s',st['s'],n,a,bloomorder(Cs,D,r),fx[Ks],r,hang))
@@ -65,11 +67,13 @@ def species(k):
   if len(tk) and not hang: Ct=S.P[tk]+nz(r.normal(0,1,(len(tk),3)))*(S.r[tk]+.035)[:,None]; a,n=shade(D,Ct,cen); L.append(cards(k,Ct,r.uniform(.15,.21,len(tk)),Ct,'b',st['b'],n,a,bloomorder(Ct,D,r),fx[tk]*0,r))
   if not hang: L.append(fill(k,D,C,Z,X,K,r,.60,.98,st['c'],cen,fx))
   join('sk'+k,L)
-  Cm,Zm,Xm,Km=sprays(S,r,rm*1.1,.33 if not hang else .30,.64 if not hang else .40); a,n=shade(D,Cm,cen); join('sk'+k+'M',[cards(k,Cm,Zm,Xm,'s',st['s'],n,a,bloomorder(Cm,D,r),fx[Km],r,hang),None if hang else fill(k,D,C,Z,X,K,r,.66,1.05,st['c'],cen,fx)])
-  Cf,Zf,Xf,Kf=clumps(np.vstack([C,Cs]),np.concatenate([Z,Zs*.8]),np.vstack([X,Xs]),np.concatenate([K,Ks]),r,.62 if not hang else .46,1.05 if not hang else .72,np.median(Z**2)*6.); a,n=shade(D,Cf,cen); Xf=nz(Xf+nz(Cf-cen)*.5); join('sk'+k+'F',[cards(k,Cf,Zf,Xf,'c',st['c'],n,a,bloomorder(Cf,D,r),fx[Kf]*.6,r,hang)])
+  Cm,Zm,Xm,Km=sprays(S,r,rm*1.1,.33 if not hang else .40,.64 if not hang else .42,0. if not hang else .12); Zm=Zm*(np.clip(.60+.44*np.clip(S.tip[Km]/1.5,0,1),.55,1.04) if hang else 1.);
+  if hang: Cm,Zm,Xm,Km=np.vstack([Cm,Cq[m]+[0,.03,0]]),np.r_[Zm,Zq[m]*1.1],np.vstack([Xm,Xq[m]]),np.r_[Km,Kq[m]]
+  a,n=shade(D,Cm,cen); join('sk'+k+'M',[cards(k,Cm,Zm,Xm,'s',st['s'],n,a,bloomorder(Cm,D,r),fx[Km],r,hang),None if hang else fill(k,D,C,Z,X,K,r,.66,1.05,st['c'],cen,fx)])
+  Cf,Zf,Xf,Kf=clumps(np.vstack([C,Cs]),np.concatenate([Z,Zs*.8]),np.vstack([X,Xs]),np.concatenate([K,Ks]),r,.62 if not hang else .46,1.05 if not hang else .62,np.median(Z**2)*6.); a,n=shade(D,Cf,cen); Xf=nz(Xf+nz(Cf-cen)*.5); join('sk'+k+'F',[cards(k,Cf,Zf,Xf,'c',st['c'],n,a,bloomorder(Cf,D,r),fx[Kf]*.6,r,hang)])
   # 木头：树干主枝一整块，细枝接管子
   base=S.r.max(); rt=roots(r,6 if k!='H' else 5,base*2.6,base*1.25,base*.46); cut=.045 if k!='H' else .030; m=wood_mesh(S,cut,.036 if k!='G' else .042,[2600,760,230],k=.10,extra=rt,groove=.018 if k!='H' else .006,seed=ord(k),rb=base*1.05); f=lambda i:fx[i]
-  wood('skt'+k,[m[0],tubes(S,cut,0.,lambda r_:7 if r_>.030 else 5 if r_>.014 else 3,f)]); wood('skt'+k+'M',[m[1],tubes(S,cut,.0085,lambda r_:5 if r_>.022 else 3,f,keep=2,minlen=.3)]); wood('skt'+k+'F',[m[2],tubes(S,cut,.019,lambda r_:3,f,keep=3,minlen=.5)])
+  wood('skt'+k,[m[0],tubes(S,cut,0.,lambda r_:7 if r_>.030 else 4 if r_>.014 else 3,f,tol=.013)]); wood('skt'+k+'M',[m[1],tubes(S,cut,.0085,lambda r_:5 if r_>.022 else 3,f,keep=1,minlen=.3,tol=.030)]); wood('skt'+k+'F',[m[2],tubes(S,cut,.019,lambda r_:3,f,keep=1,minlen=.5,tol=.06)])
   if hasattr(S,'pl'):                                      # 挂竹管的横枝：红绳系在哪、枝有多粗
     x=dict(A=.95/1.45,B=.90/1.45,C=.9657/1.4)[k]; q=np.array(S.pl); q=q[S.P[q][:,1]>2.2]; o=np.argsort(S.P[q][:,0]); X=S.P[q][o]; PIPE[k]=[round(x,4),*[round(float(np.interp(x,X[:,0],v)),4) for v in(X[:,1],X[:,2],S.r[q][o])]]     # 竹管正上方那一点：x、高、偏、半径
   print(k,'%.1f 秒'%(time.time()-t0),flush=True)

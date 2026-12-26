@@ -9,7 +9,7 @@ if 'cloud' not in sys.argv:
   b=cv2.GaussianBlur(o[...,:3],(0,0),1.1); k=al>.98; o[...,:3]=np.where(k,o[...,:3]+(o[...,:3]-b)*.55,o[...,:3])          # 稍微锐一点，放大看不糊
   cv2.imwrite(OUT+'/hills2.png',(np.dstack([o[...,2::-1],al]).clip(0,1)*255+.5).astype(np.uint8)); p=(o[...,[2,1,0]]*al+np.array([.90,.80,.66])*(1-al)).clip(0,1)*255; cv2.imwrite(OUT+'/hills2_prev.jpg',np.vstack([cv2.resize(p[180:,W//2:],(1536,318)),cv2.resize(p[180:,:W//2],(1536,318)),p[330:730,int(W*.75)-768:int(W*.75)+768]]).astype(np.uint8))
 # ---- 云：一团一团的球堆出来的积云，左上受光、右下在影子里，底是平的 ----
-W,H,S=4096,1024,2; r=np.random.default_rng(12); PF=[]; cid=0; ppd=W*S/360.
+ss0=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)); W,H,S=4096,1024,2; r=np.random.default_rng(12); PF=[]; cid=0; ppd=W*S/360.
 def cloud(az,el,w,h,tw):
   """az 方位（度，0=正北、往右为正），el 云底仰角，w 半宽、h 高（度），tw 几个鼓包"""
   global cid
@@ -23,9 +23,10 @@ for c in((-40,5,24,13,6),(22,7,12,6,4),(-82,6,14,8,4),(66,7,17,10,5),(112,5,20,1
 P=np.array(PF,np.float32); o=np.zeros((H*S,W*S,2),np.float32); ctypes.CDLL(OUT+'/cloud5.so').clouds(W*S,H*S,ctypes.c_float(ppd),ctypes.c_float(H*S/60.),len(P),P.ctypes.data_as(ctypes.c_void_p),o.ctypes.data_as(ctypes.c_void_p))
 z=o[...,0]; al=np.clip((o[...,1]-.30)/.40,0,1); al=al*al*(3-2*al); G=lambda a,s:cv2.GaussianBlur(a,(0,0),s); M=(o[...,1]>0).astype(np.float32); nb=lambda a,s:G(a*M,s)/np.maximum(G(M,s),1e-3)
 def light(zz,k): gx=cv2.Sobel(zz,cv2.CV_32F,1,0,ksize=3)/8*ppd*k; gy=-cv2.Sobel(zz,cv2.CV_32F,0,1,ksize=3)/8*(H*S/60.)*k; n=1/np.sqrt(1+gx*gx+gy*gy); return (gx*.50-gy*.66+.52)*n
-zz=np.where(M>0,z,nb(z,12)); l=.58*light(nb(zz,18),.9)+.42*light(nb(zz,6),.7); ao=np.clip((zz-nb(zz,34))*.16,-.16,.12); ba=np.zeros((H*S,W*S),np.float32); el_=(H*S-np.arange(H*S)-.5)/(H*S/60.)
+# 明暗以大团为主，小疙瘩只留一点；云底用噪声化开，不是一条硬边
+zz=np.where(M>0,z,nb(z,12)); l=.80*light(nb(zz,27),1.05)+.20*light(nb(zz,9),.65); ao=np.clip((nb(zz,5)-nb(zz,44))*.13,-.15,.10); ba=np.zeros((H*S,W*S),np.float32); el_=(H*S-np.arange(H*S)-.5)/(H*S/60.)
 for (az,el,w,h) in {(q[6],q[5],0,0) for q in PF}: 
   m=[q for q in PF if q[6]==az and q[5]==el]; hh=max(q[1]+q[3] for q in m)-el; x0,x1=min(q[0]-q[3] for q in m),max(q[0]+q[3] for q in m); i=(np.arange(int((x0+270)*ppd),int((x1+270)*ppd)+1))%(W*S); j0=max(0,int((60-el-hh-1)*(H*S/60.))); j1=min(H*S,int((60-el+2)*(H*S/60.))); ba[j0:j1,i]=np.clip((el_[j0:j1]-el)/hh,0,1)[:,None]
-li=np.clip(.20+.44*l+ao*1.1+.22*np.sqrt(ba),0,1); al=cv2.resize(al,(W,H),interpolation=cv2.INTER_AREA); li=cv2.resize(li,(W,H),interpolation=cv2.INTER_AREA); ds=cv2.distanceTransform((al>.5).astype(np.uint8),cv2.DIST_L2,5); k4=(ds>9).astype(np.float32); f=G(li*k4,6)/np.maximum(G(k4,6),1e-6); f2=G(li*k4,22)/np.maximum(G(k4,22),1e-9); f3=G(li*(al>.5),12)/np.maximum(G((al>.5).astype(np.float32),12),1e-6); f=np.where(G(k4,6)>.01,f,np.where(G(k4,22)>1e-4,f2,f3)); w4=np.clip((ds-4)/9,0,1); li=li*w4+f*(1-w4)
+li=np.clip(.20+.44*l+ao*1.1+.22*np.sqrt(ba),0,1); q9=np.random.default_rng(5); ns=sum(cv2.resize(q9.random((int(H*S/k),int(W*S/k/1.8))).astype(np.float32),(W*S,H*S),interpolation=cv2.INTER_CUBIC)*w for k,w in((150,.5),(64,.3),(26,.2))); al=al*ss0(.02,.30,ba+(ns-.5)*.42); al=cv2.resize(al,(W,H),interpolation=cv2.INTER_AREA); li=cv2.resize(li,(W,H),interpolation=cv2.INTER_AREA); ds=cv2.distanceTransform((al>.5).astype(np.uint8),cv2.DIST_L2,5); k4=(ds>9).astype(np.float32); f=G(li*k4,6)/np.maximum(G(k4,6),1e-6); f2=G(li*k4,22)/np.maximum(G(k4,22),1e-9); f3=G(li*(al>.5),12)/np.maximum(G((al>.5).astype(np.float32),12),1e-6); f=np.where(G(k4,6)>.01,f,np.where(G(k4,22)>1e-4,f2,f3)); w4=np.clip((ds-4)/9,0,1); li=li*w4+f*(1-w4)
 u8=lambda a:(np.clip(a,0,1)*255+.5).astype(np.uint8); cv2.imwrite(OUT+'/cloud2.png',np.dstack([u8(al),u8(al),u8(li)])); ss=lambda a,b,v:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)); v=ss(.34,.84,li)[...,None]; sky=np.array([.90,.66,.42]); m=ss(.3,.92,al)[...,None]*(np.array([.92,.74,.68])*(1-v)+np.array([1.,1.,1.])*v)+(1-ss(.3,.92,al)[...,None])*sky; m=np.roll(m,W//4+W//8,1); cv2.imwrite(OUT+'/cloud2_prev.jpg',u8(np.vstack([m[300:,:W//2],m[300:,W//2:]])))
 print('云',cid,'朵',len(P),'个球','明暗',np.percentile(li[al>.6],[3,25,50,75,97]).round(2))

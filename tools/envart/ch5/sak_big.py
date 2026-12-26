@@ -33,7 +33,7 @@ def build(G):
   for x_,z_ in((-6.2,3.8),(0,5.1),(6.2,3.8)): t=np.linspace(0,1,11); e=np.array([x_,0,z_]); L_=np.linalg.norm(e); d=e/L_; w_=np.cross([0,1,0],d); q=1.2+(L_-1.2+.35)*t; P=np.outer(q,d)+np.outer(.16*np.sin(t*7+x_),w_); P[:,1]=.95*(1-t)**2.2+.06-.10*t**3+.05*np.sin(t*9+x_); line(P,.60-.20*t-.08*t**4,.45,'r')
   for a,y,q,s in((.4,2.6,1.7,.55),(2.2,3.6,1.45,.48),(3.5,1.9,1.9,.6),(4.6,4.4,1.3,.42),(5.6,3.1,1.6,.5)): c_=np.array([np.cos(a)*q,y,np.sin(a)*q]); X.append((c_,c_+[.05,.1,0],s,s*.8,.35))
   m=wood_mesh(S,.17,.105,[13000,3600],k=.34,extra=X,groove=.045,seed=3,pad=1.2,cut=-.75,rb=1.75); f=lambda i:fx[i]
-  wood('bigT',[m[0],tubes(S,.17,0.,lambda r_:10 if r_>.10 else 7 if r_>.05 else 5 if r_>.022 else 3,f)],1.); wood('bigTF',[m[1],tubes(S,.17,.030,lambda r_:6 if r_>.08 else 4,f,keep=2,minlen=.8)],1.)
+  wood('bigT',[m[0],tubes(S,.17,0.,lambda r_:10 if r_>.10 else 7 if r_>.05 else 5 if r_>.022 else 3,f,tol=.03)],1.); wood('bigTF',[m[1],tubes(S,.17,.030,lambda r_:6 if r_>.08 else 4,f,keep=1,minlen=.8,tol=.10)],1.)
   # ---- 花 ----
   thin=~hg; rm=.040; Sx=S; old=S.r.copy(); S.r=np.where(hg,9.,old); C,Z,Xb,K=bunches(S,r,rm,.30,(.32,.46),.13); Cs,Zs,Xs,Ks=sprays(S,r,rm,.36,.86); S.r=np.where(hg,old,9.); Ch,Zh,Xh,Kh=bunches(S,r,.05,.13,(.19,.29),.04); Cv,Zv,Xv,Kv=sprays(S,r,.05,.44,.62,.06); S.r=old; Zv=Zv*np.clip(.56+.50*np.clip(S.tip[Kv]/2.0,0,1),.5,1.06)
   tq=S.tip[Kh]; Zh=Zh*np.clip(.48+.60*np.clip(tq/2.0,0,1),.45,1.08); m=r.random(len(Kh))<np.clip(.10+.40*np.clip(tq/1.8,0,1),0,1); Ch,Zh,Xh,Kh=Ch[m],Zh[m],Xh[m],Kh[m]; D=Dens(np.vstack([C,Cs,Ch,Cv]),np.concatenate([Z,Zs*.7,Zh,Zv*.6]),h=.30,sig=.95); cen=np.array([0,9.6,0.]); kw=dict(lo=.08,hi=.70)
