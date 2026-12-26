@@ -61,7 +61,7 @@ export class Court implements Part {
       if (c === G.goal) P.now('tangtuan', '走到头了！黄把手就在旁边。', 2.2);
       else { const S = G.sure(s.known), u = G.near(c).filter((k) => !s.known.includes(k) && !s.flags.includes(k)); if (n && u.length > 1 && !u.some((k) => S.includes(k)) && this.vague++ < 3) P.now(this.vague === 1 ? 'jiaxun' : 'tangtuan', this.vague === 1 ? '光看一个数字不够，再找一个！' : '这里分不清。绕过去再看一个数字。', 2.6); } return;
     }
-    if (c === G.goal) P.now('tangtuan', '走到头了！这里有一个把手。', 2.2); else if (s.known.length === 2) P.now('tangtuan', n === 3 ? '三个风车都在转！前面、左边、右边都有风口。' : n ? `转了 ${n} 个，旁边有 ${n} 个风口。` : '风车一个也没转，旁边都没有风口。', 3); else if (n === 3) P.now('tangtuan', '三个都在转！得退回去绕路。', 2.4); else if (n === 0) P.now('tangtuan', '一个也没转，旁边都能走。', 2);
+    if (c === G.goal) P.now('tangtuan', '走到头了！这里有个红把手。', 2.2); else if (s.known.length === 2) P.now('tangtuan', n === 3 ? '三个风车都在转！前面、左边、右边都有风口。' : n ? `转了 ${n} 个，旁边有 ${n} 个风口。` : '风车一个也没转，旁边都没有风口。', 3); else if (n === 3) P.now('tangtuan', '三个都在转！得退回去绕路。', 2.4); else if (n === 0) P.now('tangtuan', '一个也没转，旁边都能走。', 2);
   }
   /** 甲溯先跑上去，被吹回来，滚成雪球 */
   private demo() {
@@ -69,7 +69,7 @@ export class Court implements Part {
     P.play([[0.3, () => { P.now('jiashuo', '我先过去看看！', 1.4); P.float('jiashuo', [x, z], 0.9, 0, undefined, false); }], [1.4, () => P.float('jiashuo', v, 0.8, 0, undefined, false)], [2.3, () => { this.blow(v, 'jiashuo', [1.4, 13], true); P.now('jiashuo', '哇啊啊——！', 1.2); }], [3.9, () => { P.place('jiashuo', [1.4, 13], -1.9); P.place('tangtuan', [-0.6, 14.8], 2.5); P.place('jiaxun', [1.35, 14.5], 3.1); P.place('paipai', [0.4, 15.2], 2.8); P.shot([-2.5, 3.1, 10.5], [-2, 2.8, 10.9], [0.9, 1.55, 13.7], 3.5); P.now('jiashuo', '呸呸，满嘴都是雪。', 1.8); }], [5.7, () => P.now('jiaxun', '哈哈，变成小雪人啦！', 1.7)],
       // 甲溯的口头禅（用户 12-26 18:30）：镜头推近，跺两下脚，这一句单独说
       [7.4, () => { P.shot([-1, 2.2, 11.9], [-0.35, 2, 12.15], [1.45, 1.62, 13.1], 4.6); P.now('jiashuo', '哼，你们太坏了！', 2.4); this.stomp(); }], [7.95, () => this.stomp()], [9.9, () => { P.float('jiaxun', [1.35, 13.85], 0.6, 0, () => P.post('jiaxun', { at: [1.35, 13.85], pose: 'hold', look: [1.4, 13] }), false); P.now('jiaxun', '好啦，哥哥帮你拍雪。', 2); }],
-      [12, () => { P.unpost('jiashuo'); P.unpost('jiaxun'); const s = P.s; if (!s.flags.includes(COURT.id(1, 1))) s.flags.push(COURT.id(1, 1)); this.dirty = true; P.look(0); P.talk([['paipai', '有的冰砖底下，是出风口。', 2.2], ['tangtuan', '我最重，吹不远。我一格一格想。', 2.6], ['jiaxun', '看小风车！转几个，旁边就有几个风口。', 3]]); }]]);
+      [12, () => { P.unpost('jiashuo'); P.unpost('jiaxun'); const s = P.s; if (!s.flags.includes(COURT.id(1, 1))) s.flags.push(COURT.id(1, 1)); this.dirty = true; P.look(0); P.talk([['paipai', '有的冰砖底下，藏着风口。', 2.2], ['tangtuan', '我最重，吹不远。我一格一格想。', 2.6], ['jiaxun', '看小风车！转几个，旁边就有几个风口。', 3], ['jiaxun', '旁边是前后左右，斜着的不算。', 2.6], ['paipai', '小风车转几个，数字就是几。', 2.4]]); }]]);
   }
   private stomp() { const P = this.P; P.float('jiashuo', [1.4, 13], 0.34, 0.2, () => { P.snd.puff({ at: [1.4, 13] }); P.snd.soft(); P.post('jiashuo', { at: [1.4, 13], pose: 'idle', look: [-1, 12] }); }, false); }
   /** 汤团面前的那一格 */
@@ -83,16 +83,16 @@ export class Court implements Part {
   }
   e() {
     const P = this.P, s = P.s, me = P.g.active === 'tangtuan', end = s.known.includes(this.G.goal);
-    if (!s.cround) { if (P.dist(HANDLE) < 1.7) { if (me && end) this.turn(); return true; } if (me && P.dist(HANDLE2) < 1.4) { P.now('tangtuan', '黄把手冻住了，先去拉红的。', 2); return true; } return false; }
+    if (!s.cround) { if (P.dist(HANDLE) < 1.7) { if (me && end) this.turn(); return true; } if (me && P.dist(HANDLE2) < 1.4) { P.now('tangtuan', '黄把手冻住了，先去扳红的。', 2); return true; } return false; }
     if (P.dist(HANDLE2) > 1.4) return false; if (me && end) this.finish(); return true;
   }
   /** 第一轮走完，扳下红把手：冰砖翻面，换成第二轮 */
   private turn() {
     const P = this.P, s = P.s; this.old = { known: s.known, flags: s.flags }; s.cround = 1; s.known = [COURT2.start]; s.at = COURT2.start; s.flags = []; this.trail = [s.at]; this.vague = 0; P.save(); P.progress(); P.g.ui.clearLines(); P.snd.valve(); this.flip = FLIP + 1.7; P.shot([7.4, 8.6, 16.4], [6.6, 8, 15.2], [-0.4, 1.2, 5.2], 7.4); P.float('tangtuan', [4.2, 1], 0.7, 0.2, undefined, false);
-    P.play([[0.2, () => P.now('tangtuan', '扳下来了！风小了一点。', 1.4)], [1.7, () => { P.snd.gust(); P.snd.crack({ at: [0, 5] }); P.now('paipai', '快看，冰砖翻过来了！', 1.8); }], [3.8, () => { P.snd.gust(); P.now('jiaxun', '砖变多了，风也更大了！', 1.8); }], [5.8, () => P.now('jiashuo', '角落里还有一个黄把手！', 1.8)],
-      [7.5, () => { P.g.actors.tangtuan.teleport(P.W(4.2, 1), 0); P.look(Math.PI); P.talk([['tangtuan', '那我走回去，把它也扳下来。', 2.4], ['jiaxun', '先插旗，再数还剩几个风口！', 2.6]]); }]]);
+    P.play([[0.2, () => P.now('tangtuan', '扳下来了！风小了……咦？', 1.4)], [1.7, () => { P.snd.gust(); P.snd.crack({ at: [0, 5] }); P.now('paipai', '快看，冰砖翻过来了！', 1.8); }], [3.8, () => { P.snd.gust(); P.now('jiaxun', '冰砖变多了，风也更大了！', 1.8); }], [5.8, () => P.now('jiashuo', '角落里还有一个黄把手！', 1.8)],
+      [7.5, () => { P.g.actors.tangtuan.teleport(P.W(4.2, 1), 0); P.look(Math.PI); P.talk([['tangtuan', '那我走回去，再扳黄把手。', 2.4], ['jiaxun', '想好是风口，就按 Q 插小旗。', 2.6]]); }]]);
   }
-  private finish() { const P = this.P; P.snd.valve(); P.sh.gate('court', true); P.goto('towers'); this.dirty = true; P.snd.good(); P.look(0); P.now('tangtuan', '风全停了！我们一起过去！', 2.2); P.talk([['jiashuo', '汤团，你一步都没有乱猜！', 2.2], ['tangtuan', '一个数字不够，就看两个。', 2.4], ['jiaxun', '前面有三座塔，水要一座一座流过去。', 2.8]]); }
+  private finish() { const P = this.P; P.snd.valve(); P.sh.gate('court', true); P.goto('towers'); this.dirty = true; P.snd.good(); P.look(0); P.now('tangtuan', '风全停了！我们一起过去！', 2.2); P.talk([['jiashuo', '汤团，你是想出来的，不是猜的！', 2.2], ['tangtuan', '一个数字不够，就看两个。', 2.4], ['jiaxun', '前面有三座塔，水要一座一座流过去。', 2.8]]); }
   help() { this.helpC = this.G.next(this.P.s.known); this.helpT = 9; }
   /** 站上冰砖：镜头拉远、抬高，看得见整片数字；走下来再还原。抬高只在每轮第一次做，之后鼠标随便转 */
   private eye(dt: number) {

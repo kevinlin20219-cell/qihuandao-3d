@@ -6,7 +6,7 @@ import { BRACE, EAR, GIANT, HANDS, SEEP, Y2, type XZ } from './ch6_layout';
 import type { Part, Step } from './ch6_state';
 import { PIC, pickPanel } from './ch6_reason';
 
-const CLUES: Record<string, string> = { hands: '它的手在发抖，脚下踩出两道深沟。', seep: '门缝底下渗出水，冻成了冰条。', ear: '门后面咚一响，它就往后顶一下。' };
+const CLUES: Record<string, string> = { hands: '它的手在发抖，脚下踩出两道深沟。', seep: '门底下流出水，冻成了冰条。', ear: '门后面咚一响，它就往后顶一下。' };
 export class Giant implements Part {
   stages: Part['stages'] = ['giant']; body = new THREE.Group(); private arms: THREE.Group[] = []; private head = new THREE.Group(); private col: ReturnType<Ch6Play['col']> | null = null; private beat = 2; private jolt = 0; private side = 0; private wary = 0; private lean = 0; private rest = 0; private shaken = false; private snow: THREE.Mesh[] = [];
   constructor(private P: Ch6Play) {
@@ -34,21 +34,21 @@ export class Giant implements Part {
     const P = this.P, s = P.s; if (P.busy) return; this.wary = Math.max(0, this.wary - dt);
     if (!s.gsaw.includes('hands')) { if (this.near() && P.g.active === 'paipai') this.hands(); else if (P.dist(GIANT) < 5.2 && P.g.active !== 'paipai' && this.wary <= 0) { this.wary = 9; P.err(); P.now(P.g.active, '它一直挥手，我不敢过去……', 2); } }
   }
-  private hands() { const P = this.P; P.g.ui.clearLines(); P.shot([2.6, 4.9, -66.6], [1.7, 4.7, -67.8], [-0.6, 4, -72], 4.6); P.play([[0.2, () => P.now('paipai', '等一等……你们看它的手。', 1.9)], [2.3, () => P.now('paipai', '它的手，在发抖。', 2)], [4.6, () => { this.saw('hands'); P.talk([['jiaxun', '赶人的时候，手会发抖吗？', 2.2], ['tangtuan', '再找找，还有什么奇怪的？', 2.2]]); }]]); }
+  private hands() { const P = this.P; P.g.ui.clearLines(); P.shot([2.6, 4.9, -66.6], [1.7, 4.7, -67.8], [-0.6, 4, -72], 6.8); P.play([[0.2, () => P.now('paipai', '等一等……你们看它的手。', 1.9)], [2.3, () => P.now('paipai', '它的手，在发抖。', 2)], [4.4, () => P.now('paipai', '看它脚下，踩出两道深沟。', 2.2)], [6.8, () => { this.saw('hands'); P.talk([['jiaxun', '赶人的时候，手会发抖吗？', 2.2], ['tangtuan', '再找找，还有什么奇怪的？', 2.2]]); }]]); }
   private saw(k: string) { const P = this.P, s = P.s; if (!s.gsaw.includes(k)) s.gsaw.push(k); P.snd.good(); P.save(); P.progress(); if (s.gsaw.length === 3) P.then('tangtuan', '等一下……这个样子，我见过。', 2.4); }
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (!s.gsaw.includes('hands')) return false;
-    if (P.dist(SEEP) < 1.9 && !s.gsaw.includes('seep')) { if (w !== 'jiashuo') { P.now(w, '门缝好低，让甲溯来看。', 2); P.err(); return true; } P.g.ui.clearLines(); P.now('jiashuo', '门缝底下渗出水，冻成冰条了！', 2.4); this.saw('seep'); return true; }
+    if (P.dist(SEEP) < 1.9 && !s.gsaw.includes('seep')) { if (w !== 'jiashuo') { P.now(w, '门缝好低，让甲溯来看。', 2); P.err(); return true; } P.g.ui.clearLines(); P.now('jiashuo', '门底下流出水，冻成冰条了！', 2.4); this.saw('seep'); return true; }
     if (P.dist(EAR) < 1.9 && !s.gsaw.includes('ear')) { P.g.ui.clearLines(); P.now('beibei', '嘘……让我听一听。', 1.6); P.send('beibei', [EAR[0] - 0.4, EAR[1] + 0.5]); P.play([[2, () => { this.beat = 0; }], [2.8, () => P.now('beibei', '咚一响，它就往后顶一下！', 2.4)], [4.6, () => { this.beat = 0; }], [5.4, () => { this.saw('ear'); P.send('beibei', [2.6, -65]); }]]); return true; }
     if (P.dist(GIANT) < 3.4) { P.now(w, s.gsaw.length === 3 ? '汤团，你想到什么了？' : '它不说话，只是挥手。', 1.8); return true; } return false;
   }
   q() {
     const P = this.P, s = P.s; if (P.g.active !== 'tangtuan') return false; if (s.gsaw.length < 3) { P.now('tangtuan', '线索还不够，再看看它。', 2); P.err(); return true; }
-    pickPanel(P, { name: '推理本：它为什么挥手', ask: '三条线索，都要对得上。', clues: [CLUES.hands, CLUES.seep, CLUES.ear], tried: s.gwhy, right: 2, opts: [{ svg: PIC.shoo, name: '它在赶人' }, { svg: PIC.gold, name: '它在守宝贝' }, { svg: PIC.brace, name: '它在顶门' }], bad: { 0: [0, '要是赶人，手为什么会发抖？'], 1: [2, '要是守宝贝，为什么要顶着门？'] }, done: () => this.solve() }); return true;
+    pickPanel(P, { name: '推理本：它为什么挥手', ask: '三条线索，都要对得上。', clues: [CLUES.hands, CLUES.seep, CLUES.ear], tried: s.gwhy, right: 2, opts: [{ svg: PIC.shoo, name: '它在赶人' }, { svg: PIC.gold, name: '它在守宝贝' }, { svg: PIC.brace, name: '它在顶门' }], bad: { 0: [2, '要赶人，就不会往后顶门。'], 1: [2, '宝贝不会咚咚地撞门。'] }, done: () => this.solve() }); return true;
   }
   private solve() {
-    const P = this.P; P.g.ui.clearLines(); P.shot([3.9, 5, -66.9], [3.4, 4.8, -68], [1, 3.9, -73], 9.4); P.place('tangtuan', [2.4, -69.6]); P.place('jiaxun', [-2.6, -68.4]); P.place('paipai', [-1.4, -67.9]); P.place('jiashuo', [-3.4, -67.6]);
-    P.play([[0.2, () => P.now('tangtuan', '它在顶门！', 1.6)], [2, () => P.now('tangtuan', '我顶过好多次门，认得这个样子。', 2.4)], [3, () => P.send('tangtuan', BRACE)], [4.8, () => P.now('tangtuan', '你累了吧。我来帮你！', 2)], [5.6, () => { P.s.braced = true; P.snd.hum({ at: GIANT }); }], [7.2, () => P.now('paipai', '它不挥手了。', 1.8)], [9.4, () => { P.goto('locks'); this.brace(true); P.setSquad(P.g.squad, 'jiaxun'); P.look(0); P.talk([['jiaxun', '是我想错了，它是好人。', 2.2], ['tangtuan', '水全挤在门后面。得慢慢放。', 2.4], ['tangtuan', '山下的路通了，可以开门了。', 2.4], ['jiashuo', '门上有两把锁，一高一低。', 2.2], ['tangtuan', '我走不开。你们说，我来想！', 2.4]]); }]]);
+    const P = this.P; P.g.ui.clearLines(); P.shot([3.9, 5, -66.9], [3.4, 4.8, -68], [1, 3.9, -73], 12); P.place('tangtuan', [2.4, -69.6]); P.place('jiaxun', [-2.6, -68.4]); P.place('paipai', [-1.4, -67.9]); P.place('jiashuo', [-3.4, -67.6]);
+    P.play([[0.2, () => P.now('tangtuan', '它在顶门！', 1.6)], [2, () => P.now('tangtuan', '它挥手，是叫我们别靠近。', 2.4)], [4.5, () => P.now('tangtuan', '我顶过好多次门，认得这个样子。', 2.6)], [5.6, () => P.send('tangtuan', BRACE)], [7.4, () => P.now('tangtuan', '你累了吧。我来帮你！', 2)], [8.2, () => { P.s.braced = true; P.snd.hum({ at: GIANT }); }], [9.9, () => P.now('paipai', '它不挥手了。', 1.8)], [12, () => { P.goto('locks'); this.brace(true); P.setSquad(P.g.squad, 'jiaxun'); P.look(0); P.talk([['jiaxun', '是我想错了，它是好人。', 2.2], ['tangtuan', '水全挤在门后面。得慢慢放。', 2.4], ['tangtuan', '山下的水管通了，可以开门了。', 2.4], ['jiashuo', '门上有两把锁，一高一低。', 2.2], ['tangtuan', '我走不开。你们说，我来想！', 2.4]]); }]]);
   }
   help() { /* 光柱就够了 */ }
   anim(dt: number, t: number) {

@@ -23,17 +23,17 @@ export class Mend implements Part {
   private hang(i: number) { const P = this.P; this.snap = 0.5; P.snd.crack({ at: TABLE2, vol: 0.6 }); this.bars[i].rotation.x = 0.1; }
   private pour() {
     const P = this.P, s = P.s, opts: Card[] = [{ svg: cup(10), name: '倒满' }, { svg: cup(24), name: '留一点空' }, { svg: cup(46), name: '只倒一半' }];
-    pickPanel(P, { name: '往模子里倒水', ask: '倒到哪条线？冻好的冰水管才刚刚好。', clues: ['水结成冰，会变大。', '太短了，就接不上。'], tried: s.pour, right: 1, opts, bad: { 0: [0, '咔！模子被撑出一条缝。换一个再来。'], 2: [1, '冻出来太短，接不上。再来一次。'] }, done: () => this.fit() });
+    pickPanel(P, { name: '往模子里倒木屑水', ask: '木屑水装到哪条线，冻好正合适？', clues: ['水结成冰，会变大。', '太短了，就接不上。'], tried: s.pour, right: 1, opts, bad: { 0: [0, '模子会撑裂，水要少一点。'], 2: [1, '冻出来太短了，再试一次。'] }, done: () => this.fit() });
   }
   /** 装上去：约 8 秒的演出 */
   private fit() {
     const P = this.P, [hx, hz] = HOUSE; P.g.ui.clearLines(); this.carry = true; this.pipe.visible = true; P.now('tangtuan', '冻好了！好沉，我来抱。', 1.8); P.g.ui.fade(true);
     P.play([[0.5, () => { P.place('tangtuan', [hx - 2.6, hz + 2.9], 2.2); P.place('paipai', [hx + 0.4, hz + 3], Math.PI); P.place('jiaxun', [hx - 4.2, hz + 3.6], 2); P.place('jiashuo', [hx - 3.4, hz + 4.3], 2.2); P.shot([hx - 4.4, 2.3, hz + 6.4], [hx - 2.8, 2, hz + 5.8], [hx - 0.6, 0.8, hz + 1.4], 7.6); P.send('tangtuan', [hx - 1, hz + 2.4]); P.g.ui.fade(false); }],
       [1.4, () => P.now('paipai', '往左一点……再往前一点……', 2)], [3.6, () => { this.carry = false; this.pipe.visible = false; P.snd.valve({ at: HOUSE }); P.now('paipai', '好！装上了！', 1.6); }], [5, () => { P.snd.water({ at: HOUSE }); P.arrive.wheel(4); P.now('jiashuo', '听，水咕噜咕噜地流过去了！', 2.2); }],
-      [7.6, () => { P.s.mended = true; P.g.actors.tangtuan.goal = null; P.sh.gate('wheel1', true); P.goto('court'); P.setSquad(P.g.squad, 'tangtuan'); P.look(1); P.now('jiaxun', '你们看！前面的栅门打开了！', 2.2); P.talk([['tangtuan', '水一流，门就开。走吧！', 2]]); }]]);
+      [7.6, () => { P.s.mended = true; P.g.actors.tangtuan.goal = null; P.sh.gate('wheel1', true); P.goto('court'); P.setSquad(P.g.squad, 'tangtuan'); P.look(1); P.now('jiaxun', '你们看！前面的栅门打开了！', 2.2); P.talk([['jiashuo', '咦，怎么又没水了？', 1.8], ['tangtuan', '上面还堵着呢，我们上去看看。', 2.4]]); }]]);
   }
   e() {
-    const P = this.P, s = P.s, near = P.dist(VAT) < P.dist(TABLE2); if (!near && P.dist(TABLE2) < 2.1) { if (!s.saw.done) sawTest(P, (i) => this.hang(i), () => { P.snd.good(); P.now('tangtuan', '掺很多细木屑，冰就结实了！', 2.4); P.talk([['jiashuo', '那我们用木屑冰做水管！', 2]]); }); else P.now(P.g.active, '木屑冰最结实。去水桶那里倒水吧。', 2.4); return true; }
+    const P = this.P, s = P.s, near = P.dist(VAT) < P.dist(TABLE2); if (!near && P.dist(TABLE2) < 2.1) { if (!s.saw.done) sawTest(P, (i) => this.hang(i), () => { P.snd.good(); P.now('tangtuan', '加很多细木屑，冰就结实了！', 2.4); P.talk([['paipai', '木屑像小绳子，把冰拉住了。', 2.4], ['jiashuo', '那我们做一段木屑冰水管！', 2]]); }); else P.now(P.g.active, '木屑冰最结实。去倒木屑水吧。', 2.4); return true; }
     if (near && P.dist(VAT) < 1.8) { if (!s.saw.done) { P.now(P.g.active, '先弄明白，哪种冰才结实。', 2); P.err(); } else this.pour(); return true; } return false;
   }
   anim(dt: number) {
@@ -43,6 +43,6 @@ export class Mend implements Part {
   late() { /* 手的姿势等做美术时再调 */ }
   step(): Step { return this.P.s.saw.done ? 'pour' : 'saw'; }
   target(st: Step): XZ | null { return st === 'saw' ? [TABLE2[0], TABLE2[1] + 1.3] : [VAT[0] + 1.2, VAT[1] + 0.6]; }
-  task(st: Step): Task { const P = this.P; return st === 'saw' ? { title: '什么冰不容易断？', tip: P.dist(TABLE2) < 2.1 ? '按 [E] 挂石头试试' : '走到红棚子前的长桌边' } : { title: '做一段冰水管', tip: P.dist(VAT) < 1.8 && P.dist(VAT) < P.dist(TABLE2) ? '按 [E] 往模子里倒水' : '走到棚子边的水桶旁' }; }
-  keys(k: [string, string][]) { const P = this.P, s = P.s; if (!s.saw.done && P.dist(TABLE2) < 2.1) k.push(['E', '做实验']); if (s.saw.done && P.dist(VAT) < 1.8 && P.dist(VAT) < P.dist(TABLE2)) k.push(['E', '倒水']); }
+  task(st: Step): Task { const P = this.P; return st === 'saw' ? { title: '什么冰不容易断？', tip: P.dist(TABLE2) < 2.1 ? '按 [E] 挂石头试试' : '走到红棚子前的长桌边' } : { title: '做一段木屑冰水管', tip: P.dist(VAT) < 1.8 && P.dist(VAT) < P.dist(TABLE2) ? '按 [E] 往模子里倒木屑水' : '走到红棚子边的水桶旁' }; }
+  keys(k: [string, string][]) { const P = this.P, s = P.s; if (!s.saw.done && P.dist(TABLE2) < 2.1) k.push(['E', '做实验']); if (s.saw.done && P.dist(VAT) < 1.8 && P.dist(VAT) < P.dist(TABLE2)) k.push(['E', '倒木屑水']); }
 }

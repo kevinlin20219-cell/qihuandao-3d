@@ -6,7 +6,7 @@ import { CALL, FOX_HOLE, GIANT, LOW_Y, TOWERS, Y1, Y2, type XZ } from './ch6_lay
 import type { Part, Step } from './ch6_state';
 import { orderPanel, PIC } from './ch6_reason';
 
-export const PAGES = ['熊塔要等别的塔送水来，不能第一个开。', '狐狸塔的水，是从鹿塔流下来的。', '熊塔后面，还有一座塔在等它。'];
+export const PAGES = ['熊塔要等别的塔送水来，不能第一个开。', '水先到鹿塔，再到狐狸塔。', '熊塔开好以后，还有一座塔在等水。'];
 const WHERE = [1, 2, 0], NAME = ['鹿塔', '熊塔', '狐狸塔'], SHOUT = ['鹿——！', '熊——！', '狐狸——！'], COL = [0xd9a441, 0xa5372b, 0x4f7fa8], LEG = 2.4;
 export class Towers implements Part {
   stages: Part['stages'] = ['towers']; private sheets: THREE.Mesh[] = []; private wheels: THREE.Group[] = []; private pipes: { on: THREE.Mesh; len: number; a: XZ; b: XZ }[] = []; private lights: THREE.Mesh[] = []; run: { i: number; t: number; back: number } | null = null; private rot = [0, 0, 0]; private ringT = 0; private ring: THREE.Mesh;
@@ -34,13 +34,13 @@ export class Towers implements Part {
   private paint() { const n = this.P.past('towers') ? 3 : this.P.s.valves; this.lights.forEach((l, i) => (l.material as THREE.MeshBasicMaterial).color.setHex(i < n ? 0x53d17a : 0x9aa7b2)); }
   private pageAt() { return TOWERS.findIndex((T, i) => this.sheets[i].visible && this.P.dist(T.page) < 1.7); }
   private read(i: number) {
-    const P = this.P, s = P.s, k = WHERE[i]; s.pages.push(k); this.sheets[i].visible = false; P.snd.good(); P.save(); P.bag(); P.progress(); P.now(P.g.active, `「${PAGES[k]}」`, 3.4);
-    if (s.pages.length === 1) P.then('paipai', '字写得好大，角上有个大手指印。', 2.6); if (s.pages.length === 3) P.talk([['jiashuo', '是谁的手指头，这么大？', 2], ['tangtuan', '先想三座塔。哪座先开呢？', 2.4]]);
+    const P = this.P, s = P.s, k = WHERE[i]; s.pages.push(k); this.sheets[i].visible = false; P.snd.good(); P.save(); P.bag(); P.progress(); P.now('paipai', `「${PAGES[k]}」`, 3.4);
+    if (s.pages.length === 1) P.then('paipai', '字写得好大，角上有个大手指印。', 2.6); if (s.pages.length === 3) P.talk([['paipai', '最后还写着：门又响了，我得快回去。', 3], ['jiashuo', '是谁的手指头，这么大？', 2], ['tangtuan', '先想三座塔。哪座先开呢？', 2.4]]);
   }
   private think() {
-    const P = this.P, bad = (p: number[]) => { const o = (t: number) => p.indexOf(t); return o(1) === 0 ? '熊塔不能第一个开。' : o(2) < o(0) ? '狐狸塔的水，是鹿塔流下来的。' : '熊塔后面，还有一座塔。'; };
+    const P = this.P, bad = (p: number[]) => { const o = (t: number) => p.indexOf(t); return o(1) === 0 ? '熊塔要等水，不能第一个开。' : o(2) < o(0) ? '水先到鹿塔，再到狐狸塔。' : '熊塔开好以后，还有一座塔在等水。'; };
     orderPanel(P, { name: '推理本：先开哪座塔', ask: '三页日记合起来想。', clues: [0, 1, 2].map((k) => PAGES[k]), cards: [{ svg: PIC.deer, name: '鹿塔' }, { svg: PIC.bear, name: '熊塔' }, { svg: PIC.fox, name: '狐狸塔' }], slots: ['第一', '第二', '第三'], right: [0, 1, 2], why: bad, done: () => {
-      P.s.order = true; P.save(); this.man(); P.setSquad(P.g.squad, 'jiaxun'); P.now('tangtuan', '先鹿塔，再熊塔，最后狐狸塔！', 2.6); P.talk([['tangtuan', '熊塔的轮子最重，我去。', 2], ['jiashuo', '狐狸塔的洞好矮，我钻得进去！', 2.4], ['paipai', '鹿塔的刻度盖着冰花，我看得清。', 2.6], ['jiaxun', '那……口令，我来喊。', 2.2]]);
+      P.s.order = true; P.save(); this.man(); P.setSquad(P.g.squad, 'jiaxun'); P.now('tangtuan', '先鹿塔，再熊塔，最后狐狸塔！', 2.6); P.talk([['tangtuan', '熊塔的轮子最重，我去。', 2], ['jiashuo', '狐狸塔的洞好矮，我钻得进去！', 2.4], ['paipai', '鹿塔的小字盖着冰花，我看得清。', 2.6], ['jiaxun', '那……口令，我来喊。', 2.2]]);
     } });
   }
   private start() { const P = this.P; P.g.ui.clearLines(); this.run = { i: P.s.valves, t: -0.6, back: 0 }; P.snd.water({ at: TOWERS[Math.min(2, P.s.valves)].at }); P.now('jiaxun', P.s.vfails ? '再来！看着水！' : '水来了！看我喊！', 1.2); }

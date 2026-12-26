@@ -62,8 +62,8 @@ export class Windows implements Part {
     P.err(); P.now('paipai', same(s.pipe[s.pipe.length - 1], this.goal[this.goal.length - 1]) ? '橙色的地方，影子对不上。' : '水还没接到出水口。', 2.4);
   }
   private win_() {
-    const P = this.P, s = P.s; if (s.round === 0) { s.round = 1; s.pipe = [PIPES[1][0]]; this.lit = false; this.dirty = true; P.save(); P.progress(); P.now('tangtuan', '派派，你好会想！', 1.8); P.talk([['paipai', '现在，来接石头里的那一段。', 2.4]]); return; }
-    s.round = 2; this.leave(); P.goto('mend'); P.now('paipai', '接出来了！里面就是这个样子。', 2.4); P.talk([['jiaxun', '可是用什么做呢？这里没有铁管。', 2.6], ['jiashuo', '那边棚子里有水，还有一堆木屑。', 2.6], ['tangtuan', '水冻成冰，不就能做水管了？', 2.6], ['jiaxun', '冰一敲就断啊。', 1.6], ['tangtuan', '那就试一试，怎么让它不断。', 2.2]]);
+    const P = this.P, s = P.s; if (s.round === 0) { s.round = 1; s.pipe = [PIPES[1][0]]; this.lit = false; this.dirty = true; P.save(); P.progress(); P.now('tangtuan', '派派，你真会想！', 1.8); P.talk([['paipai', '现在，来接石头房子里的那一段。', 2.4]]); return; }
+    s.round = 2; this.leave(); P.goto('mend'); P.now('paipai', '接出来了！里面就是这个样子。', 2.4); P.talk([['jiaxun', '可是用什么做呢？这里没有铁管。', 2.6], ['jiashuo', '红棚子里有水，还有一堆木屑。', 2.6], ['tangtuan', '水冻成冰，不就能做水管了？', 2.6], ['jiaxun', '冰一敲就断啊。', 1.6], ['jiashuo', '把木屑加进冰里，会不会更结实？', 2.6], ['tangtuan', '那就试一试！', 1.6]]);
   }
   key(): boolean {
     const P = this.P, i = P.g.input, s = P.s; if (!this.on) return false; if (this.wins > 0) return true;
@@ -75,13 +75,13 @@ export class Windows implements Part {
   private at() { return WINS.findIndex((w, i) => this.P.dist(w) < (i === 2 ? 1 : 1.3) && (i !== 2 || this.P.local().y > 0.6)); }
   update(dt: number) {
     const P = this.P, s = P.s, i = this.at(), on = !P.busy && P.g.active === 'paipai' && i >= 0 && !s.frost.includes(i) && P.g.input.down('KeyE'); if (i !== this.holdI) { if (this.hold > 0) P.bar(null); this.hold = 0; this.holdI = i; }
-    if (on) { if (this.hold === 0) P.snd.puff(); this.hold += dt; P.bar('哈——气', this.hold / HOLD, 'paipai', 'E'); P.g.leader.faceTo(P.W(HOUSE[0], HOUSE[1])); if (this.hold >= HOLD) { this.hold = 0; P.bar(null); s.frost.push(i); this.frost[i].visible = false; P.snd.good(); P.save(); P.bag(); P.progress(); this.dirty = true; P.now('paipai', ['从正面看，是这个样子。', '从侧面看，又不一样了！', '从上面看，是第三个样子。'][i], 2.2); if (s.frost.length === 3) P.talk([['paipai', '三个样子都画进画本了。', 2.2], ['paipai', '可是只有一根水管……去模子那里想。', 2.8]]); } }
+    if (on) { if (this.hold === 0) P.snd.puff(); this.hold += dt; P.bar('哈——气', this.hold / HOLD, 'paipai', 'E'); P.g.leader.faceTo(P.W(HOUSE[0], HOUSE[1])); if (this.hold >= HOLD) { this.hold = 0; P.bar(null); s.frost.push(i); this.frost[i].visible = false; P.snd.good(); P.save(); P.bag(); P.progress(); this.dirty = true; P.now('paipai', ['从正面看，是这个样子。', '从侧面看，又不一样了！', '从上面看，是第三个样子。'][i], 2.2); if (s.frost.length === 3) P.talk([['paipai', '三个样子都画进画本了。', 2.2], ['paipai', '可是只有一根水管……去木台那里想。', 2.8]]); } }
     else if (this.hold > 0) { this.hold = Math.max(0, this.hold - dt * 2); P.bar(this.hold > 0 ? '哈——气' : null, this.hold / HOLD, 'paipai', 'E'); }
     if (this.wins > 0 && (this.wins -= dt) <= 0) this.win_();
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active, i = this.at(); if (i >= 0 && !s.frost.includes(i)) { if (w !== 'paipai') { P.now(w, '窗上全是霜，里面看不清。让派派来！', 2.6); P.err(); } return true; }
-    if (P.dist(MOULD_ST) < 1.7 || P.dist(MOULD) < 1.9) { if (s.frost.length < 3) { P.now(w, '三扇小窗都要先看一看。', 2); P.err(); } else if (w !== 'paipai') { P.now(w, '派派看过里面，让她来接。', 2); P.err(); } else this.enter(); return true; } return false;
+    if (P.dist(MOULD_ST) < 1.7 || P.dist(MOULD) < 1.9) { if (s.frost.length < 3) { P.now(w, '三扇小冰窗都要先看一看。', 2); P.err(); } else if (w !== 'paipai') { P.now(w, '派派看过里面，让她来接。', 2); P.err(); } else this.enter(); return true; } return false;
   }
   late() { if (this.on) for (const id of this.P.g.squad) this.P.gone.add(id); }
   help(st: Step) { if (st === 'build') this.helpT = 7; }
@@ -101,9 +101,9 @@ export class Windows implements Part {
   step(): Step { const s = this.P.s; return s.frost.length < 3 ? 'frost' : this.on ? 'build' : 'mould'; }
   target(st: Step): XZ | null { const s = this.P.s; return st === 'frost' ? WINS[[0, 1, 2].find((i) => !s.frost.includes(i)) ?? 0] : st === 'mould' ? MOULD_ST : null; }
   task(st: Step): Task {
-    const P = this.P, s = P.s; if (st === 'frost') { const i = this.at(); return { title: '三扇小冰窗', tip: P.next('paipai', i >= 0 && !s.frost.includes(i) ? '按住 [E] 哈一口气' : '走到有霜的小窗前'), list: VIEW.map((n, k) => ({ done: s.frost.includes(k), who: 'paipai' as const, text: k === 2 ? '上面窗（走上台阶）' : n + '窗' })) }; }
+    const P = this.P, s = P.s; if (st === 'frost') { const i = this.at(); return { title: '三扇小冰窗', tip: P.next('paipai', i >= 0 && !s.frost.includes(i) ? '按住 [E] 哈一口气' : '走到有霜的小冰窗前'), list: VIEW.map((n, k) => ({ done: s.frost.includes(k), who: 'paipai' as const, text: k === 2 ? '上面窗（走上台阶）' : n + '窗' })) }; }
     if (st === 'mould') return { title: '把水管想出来', tip: P.next('paipai', P.dist(MOULD_ST) < 1.7 || P.dist(MOULD) < 1.9 ? '按 [E] 开始接水管' : '走到有方框的木台前') };
-    const end = this.next().length === 0; return { title: s.round === 0 ? '先接一小段' : '接出石头里的水管', tip: this.lit ? '橙色的不对，按 [F] 关灯再改' : end ? '接到头了，按 [F] 点灯看影子' : '按数字，从「进」接到「出」', n: [s.pipe.length, this.goal.length, '水管'] };
+    const end = this.next().length === 0; return { title: s.round === 0 ? '先接一小段' : '接出石头房子里的水管', tip: this.lit ? '橙色的对不上，按 [F] 关灯再改' : end ? '接到头了，按 [F] 点灯看影子' : '按数字，从「进」接到「出」', n: [s.pipe.length, this.goal.length, '水管'] };
   }
   fNow() { return this.on && this.next().length === 0; }
   keys(k: [string, string][]) { const P = this.P, s = P.s, i = this.at(); if (this.on) { k.push(['A D', '转着看'], ['退格', '收回一格'], ['F', this.lit ? '关灯' : '点灯'], ['E', '先离开']); return; } if (i >= 0 && !s.frost.includes(i) && P.g.active === 'paipai') k.push(['E', '哈气']); if (s.frost.length === 3 && P.g.active === 'paipai' && P.dist(MOULD_ST) < 1.7) k.push(['E', '接水管']); }
