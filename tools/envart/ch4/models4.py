@@ -598,7 +598,7 @@ def dvine(seed=61):
     tube(b,P,np.linspace(.085,.022,len(P)),4,(u,v,u,v))
     for i,p in enumerate(P):
       q=i/len(P); t=T1*i/n; n0=nz(nd(a0,t)); tg=nz(P[min(i+1,len(P)-1)]-P[max(i-1,0)]); sd=np.cross(tg,n0)
-      for c in range(max(2,int(4.4*(1-.5*q)+r.random()))): s_=r.uniform(.40,.74)*(1-.30*q); o=p+sd*np.clip(r.normal(0,w0*(1-.85*q)),-1.5,1.5)+n0*r.uniform(.02,.16); z=r.random(); nn=nz(n0+r.normal(0,.20,3)); card(b,o,nn,nz(tg+sd*r.uniform(-.9,.9)),s_,s_,BU[0] if z<.5 else OA[0] if z<.72 else OA[1] if z<.86 else FB[0],nz(n0+V(0,.35,0)),[r.uniform(.80,1.),.10,r.random(),1],.10)
+      for c in range(max(2,int(4.4*(1-.5*q)+r.random()))): s_=r.uniform(.40,.74)*(1-.30*q); o=p+sd*np.clip(r.normal(0,.42*w0*(1-.70*q)),-.42,.42)+n0*r.uniform(.02,.16); z=r.random(); nn=nz(n0+r.normal(0,.20,3)); card(b,o,nn,nz(tg+sd*r.uniform(-.9,.9)),s_,s_,BU[0] if z<.5 else OA[0] if z<.72 else OA[1] if z<.86 else FB[0],nz(n0+V(0,.35,0)),[r.uniform(.80,1.),.10,r.random(),1],.10)
       if i%2==0 and r.random()<.7: strand(b,p+V(0,.1,0)+n0*.25+sd*r.normal(0,.25),sd,r.uniform(.6,1.5),int(r.integers(8)),r.random(),.05,1.4)
   return b
 def wvine(seed=63):
