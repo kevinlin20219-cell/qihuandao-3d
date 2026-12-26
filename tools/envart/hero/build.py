@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """把 rocks_def.py 里定义的石头做成游戏能用的东西：雕 → 网格 → 减面 → 展开 → 画进图集 → 写进 hero.wasm。
-  python3 build.py            全部重做（每件约半分钟）
+  python3 build.py            全部重做（每件约一分钟）
   python3 build.py rockA      只重做这几件，图集里别的格子不动
-图集 hero_rock_c.webp（颜色）和 hero_rock_n.webp（模型空间法线）每件占一格，格子在 SLOT 里。"""
-import sys,os,time,numpy as np,cv2; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
-from sculpt import *; from sculpt import _ao; from paint import *; import rocks_def, heropack
-SITE=os.path.join(HERE,'../../../site/models/hero_v1'); W=os.environ.get('HERO_OUT','/home/claude/w_hero'); os.makedirs(W,exist_ok=True); os.makedirs(SITE,exist_ok=True)
+  Q=2 python3 build.py …      快做（雕刻格子放大一倍），看大形用
+图集：hero_rock_c.webp 颜色 + 透明通道里的青苔量；hero_rock_n.webp 模型空间法线。每件占一格，格子在 SLOT 里。细节贴图另做，见 detail.py。"""
+import sys,os,time,pickle,numpy as np,cv2; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
+from sculpt import *; from sculpt import _ao; from paint import *; import rocks_def, heropack; from PIL import Image
+SITE=os.path.join(HERE,'../../../site/models/hero_v1'); W=os.environ.get('HERO_OUT','/home/claude/w_hero'); os.makedirs(W,exist_ok=True); os.makedirs(SITE,exist_ok=True); QK=float(os.environ.get('Q','1'))
 AT=(2048,1024)   # 图集 宽 高
 # 名字: (图集格子 x y w h, 近模面数, 远模面数, 雕刻格子大小)
-SLOT={'rockA':((0,0,1024,1024),2600,300,.022),'wallA':((1024,0,512,1024),2600,320,.045),'wallB':((1536,0,512,1024),2600,320,.045)}
+SLOT={'rockA':((0,0,704,768),3000,300,.021),'wallA':((704,0,448,768),3600,340,.040),'wallB':((1152,0,448,768),3600,340,.040),'wallC':((1600,0,448,768),3600,340,.040),'rootA':((0,768,512,256),1300,170,.017),'talusA':((512,768,640,256),1500,180,.030)}
+KIND={'rootA':128}   # 顶点颜色 B：0 近看的石头，128 树根，255 岩壁（着色器按它选细节贴图的大小）
 @njit(**J)
 def raster(uv,F,w,h):
   I=np.full((h,w),-1,np.int32); B=np.zeros((h,w,3),np.float32)
@@ -23,41 +25,85 @@ def raster(uv,F,w,h):
   return I,B
 def clean(p,f):
   k=np.unique(f); o=np.full(len(p),-1); o[k]=np.arange(len(k)); return p[k],o[f]
+def comps(n,f):
+  import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; e=np.r_[f[:,[0,1]],f[:,[1,2]]]; return cc(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)),False)[1]
 def parts(p,f,least):
   """丢掉飘着的碎渣（草皮、裂缝里会冒出一些）"""
-  import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; e=np.r_[f[:,[0,1]],f[:,[1,2]]]; _,lb=cc(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(len(p),len(p))),False); n=np.bincount(lb[f[:,0]]); return clean(p,f[n[lb[f[:,0]]]>least])
+  lb=comps(len(p),f); n=np.bincount(lb[f[:,0]]); return clean(p,f[n[lb[f[:,0]]]>least])
 def simp(p,f,n):
   import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); me=bpy.data.meshes.new('r'); me.vertices.add(len(p)); me.vertices.foreach_set('co',p.astype('f4').ravel()); me.loops.add(len(f)*3); me.loops.foreach_set('vertex_index',f.astype('i4').ravel()); me.polygons.add(len(f)); me.polygons.foreach_set('loop_start',np.arange(0,len(f)*3,3,dtype='i4')); me.update(calc_edges=True)
-  o=bpy.data.objects.new('r',me); bpy.context.scene.collection.objects.link(o); w=o.modifiers.new('w','WELD'); w.merge_threshold=.004; d=o.modifiers.new('d','DECIMATE'); d.ratio=n/len(f); bpy.context.view_layer.update(); e=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); e.calc_loop_triangles(); return parts(np.array([v.co[:] for v in e.vertices]),np.array([x.vertices[:] for x in e.loop_triangles]),6)
+  o=bpy.data.objects.new('r',me); bpy.context.scene.collection.objects.link(o); w=o.modifiers.new('w','WELD'); w.merge_threshold=.004; d=o.modifiers.new('d','DECIMATE'); d.ratio=min(1.,n/len(f)); bpy.context.view_layer.update(); e=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); e.calc_loop_triangles(); return parts(np.array([v.co[:] for v in e.vertices]),np.array([x.vertices[:] for x in e.loop_triangles]),6)
+@njit(**J)
+def _spot(occ,ys,xs,mh,mw):
+  H,W=occ.shape
+  for y in range(H-mh+1):
+    for x in range(W-mw+1):
+      ok=True
+      for k in range(len(ys)):
+        if occ[y+ys[k],x+xs[k]]: ok=False; break
+      if ok: return y,x
+  return -1,-1
 def unwrap(p,n,f,w,h,pad):
+  """xatlas 切块展开，再自己把一块块塞进 w×h 的格子（xatlas 只会塞成正方形，长条格子会浪费一半）"""
   import xatlas
-  A=xatlas.Atlas(); A.add_mesh(p.astype(np.float32),f.astype(np.uint32),n.astype(np.float32)); co=xatlas.ChartOptions(); co.max_cost=9.; co.normal_deviation_weight=1.; co.max_iterations=4; po=xatlas.PackOptions(); po.padding=pad; po.bruteForce=False; po.rotate_charts=True
-  # 找一个刚好放得下的密度
-  lo,hi=4.,900.
-  for _ in range(11):
-    m=(lo*hi)**.5; po.texels_per_unit=m; po.resolution=0; A.generate(co,po)
-    if A.width<=w and A.height<=h and A.atlas_count==1: lo=m
+  A=xatlas.Atlas(); A.add_mesh(p.astype(np.float32),f.astype(np.uint32),n.astype(np.float32)); co=xatlas.ChartOptions(); co.max_cost=9.; co.normal_deviation_weight=1.; co.max_iterations=4; po=xatlas.PackOptions(); po.texels_per_unit=60.; po.resolution=0; po.rotate_charts=False; A.generate(co,po); v,i,uv=A[0]; i=i.astype(int); uv=(uv*[A.width,A.height]/60.).astype(np.float64); lb=comps(len(v),i); ids=np.unique(lb[i[:,0]]); C=[]
+  for c in ids:
+    t=i[lb[i[:,0]]==c]; k=np.unique(t); q=uv[k]; o=np.full(len(v),-1); o[k]=np.arange(len(k)); q=q-q.mean(0); b=None
+    for a in np.linspace(0,np.pi/2,10)[:-1]:   # 转到外框最小
+      R=np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]]); z=q@R.T; e=np.ptp(z,axis=0).prod()
+      if b is None or e<b[0]*.98: b=(e,z-z.min(0))
+    C.append((k,o[t],b[1]))
+  C.sort(key=lambda c:-np.ptp(c[2],axis=0).max()*np.ptp(c[2],axis=0).min()**.3); area=np.linalg.norm(np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]),axis=1).sum()/2; g=2
+  def fit(D):
+    occ=np.zeros((h//g,w//g),np.uint8); out=np.zeros_like(uv); r=np.random.default_rng(1)
+    for k,t,z in C:
+      best=None
+      for rot in(0,1,2,3):
+        u=z if rot==0 else np.stack([z[:,1],z[:,0].max()-z[:,0]],1) if rot==1 else z.max(0)-z if rot==2 else np.stack([z[:,1].max()-z[:,1],z[:,0]],1); u=u*D+pad; mw,mh=(np.ceil((u.max(0)+pad)/g).astype(int)+1)
+        if mw>occ.shape[1] or mh>occ.shape[0]: continue
+        m=np.zeros((mh,mw),np.uint8)
+        for a in np.round(u[t]/g*16).astype(np.int32): cv2.fillConvexPoly(m,a,1,8,4)
+        m=cv2.dilate(m,np.ones((3,3),np.uint8),iterations=max(1,(pad+1)//g)); ys,xs=np.nonzero(m); e=r.permutation(len(ys)); y,x=_spot(occ,ys[e],xs[e],mh,mw)
+        if y>=0 and (best is None or y+mh<best[0]): best=(y+mh,y,x,ys,xs,u)
+      if best is None: return None
+      _,y,x,ys,xs,u=best; occ[y+ys,x+xs]=1; out[k]=u+[x*g,y*g]
+    return out
+  lo,hi=2.,(w*h/area)**.5; res=None
+  for _ in range(7):
+    m=(lo+hi)/2 if res is not None else hi*.80; r_=fit(m)
+    if r_ is not None: lo,res=m,r_
     else: hi=m
-  po.texels_per_unit=lo; A.generate(co,po); v,i,uv=A[0]; print('  展开：每米',round(lo),'像素，用到',A.width,'×',A.height,'块数',A.chart_count,'利用率',round(A.utilization,2)); return v,i.astype(int),uv*[A.width,A.height]
+  if res is None: res=fit(lo)
+  print('  展开：每米',round(lo),'像素，块数',len(C),'利用率',round(area*lo*lo/w/h,2)); return v,i,res
+def tube(k):
+  """树根：网格是扫出来的，贴图是三条树皮，大家共用；法线用顶点的"""
+  (X,Y,w,h),*_=SLOT[k]; sd=getattr(rocks_def,k).sd; M={}
+  for sfx,(p,n,u,ao,i) in zip(('','_f'),getattr(rocks_def,k)()):
+    b=h//3; U=np.c_[(X+4+u[:,0]*(w-8))/AT[0],(Y+u[:,2]*b+2.5+u[:,1]*(b-5))/AT[1]]; q=np.unique(i); o=np.full(len(p),-1); o[q]=np.arange(len(q)); c=np.zeros((len(q),4)); c[:,0]=np.clip(ao[q],.15,1)*255; c[:,2]=KIND[k]
+    M[k+sfx]=dict(p=p[q].astype('<f4'),n=np.c_[np.round(n[q]*127),np.zeros(len(q))].astype('i1'),u=np.round(U[q]*65535).astype('<u2'),c=c.astype('u1'),i=o[i].astype('<u2')); print('  ',k+sfx,len(i),'面',len(q),'点',p[q].min(0).round(2),p[q].max(0).round(2))
+  a=bark(w,h,sd); C=np.zeros((h,w,4)); C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=np.full((h,w,3),128,np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb'))
 def one(k):
-  t0=time.time(); (X,Y,w,h),nn,nf,vx=SLOT[k]; info=getattr(rocks_def,k).__dict__; g=prep(getattr(rocks_def,k)(vx),info.get('k',1.)); ground=info.get('ground',0.); foot=info.get('foot',0.); sd=info.get('sd',0.)
-  from scipy.ndimage import gaussian_filter
-  p,f=g.mesh(2,info.get('soft',.085*g.k)); f=f[info['keep'](p[f].mean(1))]; p,f=parts(p,f,400); print(k,'细模',len(f),'面 %.0fs'%(time.time()-t0))
-  M={};out=np.zeros((h,w,3),np.float32);on=np.zeros((h,w,3),np.float32);cov=np.zeros((h,w),bool); fh=h//8
+  t0=time.time(); (X,Y,w,h),nn,nf,vx=SLOT[k]; info=getattr(rocks_def,k).__dict__; g=getattr(rocks_def,k)(vx*QK); ground=info.get('ground',0.); foot=info.get('foot',0.); sd=info.get('sd',0.)
+  g=prep(g,info.get('k',1.)); p,f=g.mesh(2,info.get('soft',.085*g.k)); f=f[info['keep'](p[f].mean(1))]
+  p,f=parts(p,f,400); print(k,'细模',len(f),'面 %.0fs'%(time.time()-t0))
+  M={};out=np.zeros((h,w,4),np.float32);on=np.zeros((h,w,3),np.float32);cov=np.zeros((h,w),bool); fh=h//11
   for sfx,n_,box in(('',nn,(0,0,w,h-fh)),('_f',nf,(0,h-fh,w,fh))):
     q,i=simp(p,f,n_); nr=grad(g.b1,g.lo,g.v,q.astype(np.float32),g.v*2); v,i,uv=unwrap(q,nr,i,box[2],box[3],3 if not sfx else 2); q,nr=q[v],nr[v]; uv=uv+[box[0],box[1]]
-    I,B=raster(uv.astype(np.float64),i,w,h); m=I>=0; tr=i[I[m]]; b=B[m][...,None]; P0=(q[tr]*b).sum(1); N0=(nr[tr]*b).sum(1); N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=True),1e-6); P=P0.astype(np.float32)
-    for _ in range(4): P=P-(np.clip(sample(g.d,g.lo,g.v,P),-.12*g.k,.12*g.k)[:,None]*N0).astype(np.float32)*.8
-    P=snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76))); out[m]=c;on[m]=n2;cov|=m
-    va=_ao(g.b1,g.lo,g.v,q.astype(np.float32),nr,2.6*g.k,48,ground); vc=np.zeros((len(q),4)); vc[:,0]=np.clip(.30+va*1.05,.2,1)*255; U=np.c_[(uv[:,0]+X)/AT[0],(uv[:,1]+Y)/AT[1]]
+    I,B=raster(uv.astype(np.float64),i,w,h); m=(I>=0)&~cov; tr=i[I[m]]; b=B[m][...,None]; P0=(q[tr]*b).sum(1); N0=(nr[tr]*b).sum(1); N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=True),1e-6); P=P0.astype(np.float32); L=.12*g.k
+    for _ in range(4): P=P-(np.clip(sample(g.d,g.lo,g.v,P),-L,L)[:,None]*N0).astype(np.float32)*.8
+    P=snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76)),fade=info.get('fade')); out[m]=np.c_[c,mk];on[m]=n2;cov|=m
+    va=_ao(g.b1,g.lo,g.v,q.astype(np.float32),nr,2.6*g.k,48,ground); vc=np.zeros((len(q),4)); vc[:,0]=np.clip(.30+va*1.05,.2,1)*255; vc[:,2]=KIND.get(k,255 if k.startswith(('wall','talus')) else 0); U=np.c_[(uv[:,0]+X)/AT[0],(uv[:,1]+Y)/AT[1]]
     M[k+sfx]=dict(p=q.astype('<f4'),n=np.c_[np.round(nr*127),np.zeros(len(q))].astype('i1'),u=np.round(np.clip(U,0,1)*65535).astype('<u2'),c=vc.astype('u1'),i=i.astype('<u2')); print('  ',k+sfx,len(i),'面',len(q),'点',q.min(0).round(2),q.max(0).round(2),'%.0fs'%(time.time()-t0))
   # 边上的空白用最近的颜色填满：缩小的时候不会渗黑边
-  from scipy.ndimage import distance_transform_edt as edt; ix=edt(~cov,return_distances=False,return_indices=True); out=out[ix[0],ix[1]]; on=on[ix[0],ix[1]]; C=np.where(out<=.0031308,out*12.92,1.055*np.maximum(out,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=(np.clip(on*.5+.5,0,1)*255+.5).astype(np.uint8)); import pickle; pickle.dump(M,open(f'{W}/{k}.pkl','wb')); print('  画完 %.0fs'%(time.time()-t0))
+  from scipy.ndimage import distance_transform_edt as edt; ix=edt(~cov,return_distances=False,return_indices=True); out=out[ix[0],ix[1]]; on=on[ix[0],ix[1]]; C=out.copy(); a=out[...,:3]; C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=(np.clip(on*.5+.5,0,1)*255+.5).astype(np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb')); print('  画完 %.0fs'%(time.time()-t0))
 def pack():
-  import pickle; C=np.full((AT[1],AT[0],3),110,np.uint8);N=np.full((AT[1],AT[0],3),128,np.uint8);R={}
+  C=np.zeros((AT[1],AT[0],4),np.uint8);C[...,:3]=110;N=np.full((AT[1],AT[0],3),128,np.uint8);R={}
   for k,((x,y,w,h),*_) in SLOT.items():
-    if os.path.exists(f'{W}/{k}.npz'): z=np.load(f'{W}/{k}.npz'); C[y:y+h,x:x+w]=z['c'];N[y:y+h,x:x+w]=z['n']; R.update(pickle.load(open(f'{W}/{k}.pkl','rb')))
-  cv2.imwrite(SITE+'/hero_rock_c.webp',C[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(SITE+'/hero_rock_n.webp',N[...,::-1],[cv2.IMWRITE_WEBP_QUALITY,88]); heropack.write(SITE+'/hero.wasm',R); print(heropack.check(R) or '检查通过',{f:os.path.getsize(SITE+'/'+f)//1024 for f in os.listdir(SITE)},'KB')
+    if os.path.exists(f'{W}/{k}.npz'):
+      z=np.load(f'{W}/{k}.npz')
+      if z['c'].shape!=(h,w,4): print('  跳过旧格子',k); continue
+      C[y:y+h,x:x+w]=z['c'];N[y:y+h,x:x+w]=z['n']; R.update(pickle.load(open(f'{W}/{k}.pkl','rb')))
+  Image.fromarray(C,'RGBA').save(SITE+'/hero_rock_c.webp',quality=88,alpha_quality=80,method=5,exact=True); Image.fromarray(N,'RGB').save(SITE+'/hero_rock_n.webp',quality=88,method=5); heropack.write(SITE+'/hero.wasm',R); print(heropack.check(R) or '检查通过',{f:os.path.getsize(SITE+'/'+f)//1024 for f in sorted(os.listdir(SITE))},'KB')
 if __name__=='__main__':
-  for k in sys.argv[1:] or SLOT: one(k)
+  for k in sys.argv[1:] or SLOT: (tube if getattr(getattr(rocks_def,k),'tube',0) else one)(k)
   pack()

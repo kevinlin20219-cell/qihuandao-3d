@@ -38,37 +38,74 @@ nz=lambda v:np.asarray(v,float)/max(np.linalg.norm(v),1e-9)
 def rot(yaw,pitch=0.,roll=0.):
   a,b,c=yaw,pitch,roll; Y=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); X=np.array([[1,0,0],[0,np.cos(b),-np.sin(b)],[0,np.sin(b),np.cos(b)]]); Z=np.array([[np.cos(c),-np.sin(c),0],[np.sin(c),np.cos(c),0],[0,0,1]]); return Y@X@Z
 class Rock:
-  """parts：大块；cracks：裂缝；tone：每块自己的深浅"""
-  def __init__(s,seed): s.P=[];s.G=[];s.off=[0];s.tone=[];s.r=np.random.default_rng(seed);s.C=[];s.wear=[];s.seed=seed;s.fl=(.0,1.,.6)
-  def block(s,c,h,yaw=0.,pitch=0.,roll=0.,lean=(0.,0.,0.,0.),top=(0.,0.),cuts=(),facet=5,tilt=.13,wear=.05,tone=0.,under=None):
-    """c 中心，h 半尺寸(x,y,z)。lean：前(+z)、后、右(+x)、左 四个侧面往里收的角度；top：顶面往 x、z 倾斜；cuts：[(点, 法线)…] 相对中心的手工刀（砍角）；facet：每个面再凿成几个小面，tilt：小面歪多少"""
-    r=s.r; R=rot(yaw,pitch,roll); L=np.tan(np.array(lean)); F=[]
-    for n,d in(((0,L[0],1),h[2]),((0,L[1],-1),h[2]),((1,L[2],0),h[0]),((-1,L[3],0),h[0]),((top[0],1,top[1]),h[1]),((0,-1,0),h[1] if under is None else under)):
-      n=nz(n); F.append((n,n*0+np.array([np.sign(n[0])*h[0] if abs(n[0])>.7 else 0,(h[1] if n[1]>0 else -(h[1] if under is None else under)) if abs(n[1])>.7 else 0,np.sign(n[2])*h[2] if abs(n[2])>.7 else 0]),h))
-    for p,n in cuts: F.append((nz(n),np.asarray(p,float),np.asarray(h)*.45))
-    o=len(s.P); c=np.asarray(c,float)
-    for fi,(n,q,ext) in enumerate(F):
-      a=nz(np.cross(n,[.3,.9,.2] if abs(n[1])<.8 else [1,0,.1])); b=np.cross(n,a); k=facet if n[1]>-.5 else 1; ex=np.abs(a)@np.asarray(ext); ey=np.abs(b)@np.asarray(ext)
-      s.P.append([*(R@n),(R@n)@(c+R@q)]); s.G.append(1)
-      for i in range(k):   # 小面：绕着面上的一点歪一点，凸着接起来，棱线自然
-        t=r.uniform(0,6.283); w=np.array([np.cos(t+i*2.4),np.sin(t+i*2.4)]); m=nz(n+(a*w[0]+b*w[1])*tilt*r.uniform(.6,1.5)); pt=q+a*w[0]*ex*r.uniform(.25,.6)+b*w[1]*ey*r.uniform(.25,.6); s.P.append([*(R@m),(R@m)@(c+R@pt)]); s.G.append(0)
-    s.off.append(len(s.P)); s.tone.append(tone); s.wear.append(wear); return s
+  """一块石头 = 很多个凸块。block 摆一个大块，再按岩层劈成大小不一的几层几片，每片进出不一样；bites 在棱角上砸缺口；cracks 裂缝"""
+  def __init__(s,seed): s.pl=[];s.off=[0];s.box=[];s.tone=[];s.wear=[];s.neg=[];s.r=np.random.default_rng(seed);s.C=[];s.seed=seed;s.fl=(.0,1.,.6);s.B=[]
+  def piece(s,G,tone,wear,neg=False):
+    """G：[(法线, 面上一点, 是不是大面)…]（世界坐标）。空的、被切没了的不要"""
+    from scipy.optimize import linprog; from scipy.spatial import HalfspaceIntersection
+    n=np.array([g[0] for g in G]); h=np.array([g[0]@g[1] for g in G]); q=linprog([0,0,0,-1],A_ub=np.c_[n,np.ones(len(n))],b_ub=h,bounds=[(None,None)]*3+[(0,None)],method='highs')
+    if q.status or q.x[3]<.02: return s
+    v=HalfspaceIntersection(np.c_[n,-h],q.x[:3]).intersections; v=v[np.isfinite(v).all(1)]
+    for (m,_,f),e in zip(G,h): s.pl.append([*m,e,f])
+    s.off.append(len(s.pl)); s.box.append([*v.min(0),*v.max(0)]); s.tone.append(tone); s.wear.append(wear); s.neg.append(neg); return s
+  def block(s,c,h,yaw=0.,pitch=0.,roll=0.,lean=(0.,0.,0.,0.),top=(0.,0.),cuts=(),facet=2,tilt=.10,wear=.05,tone=0.,under=None,split=1,amp=.12,dip=(0.,0.),flat=.62,side=1.):
+    """c 中心，h 半尺寸(x,y,z)。lean：前(+z)、后、右(+x)、左 四个侧面往里收的角度；top：顶面往 x、z 倾斜；cuts：[(点, 法线)…] 相对中心的手工刀（砍角）。
+    split：劈成几片；amp：片和片之间进出差多少（米）；dip：岩层往 x、z 倾斜多少；flat：横着劈的机会（越大越像一层层，越小越像一根根）；side：侧面进出的比例"""
+    r=s.r; R=rot(yaw,pitch,roll); L=np.tan(np.array(lean)); c=np.asarray(c,float); h=np.asarray(h,float); un=h[1] if under is None else under; F=[]
+    for n,d,k in(((0,L[0],1),(0,0,h[2]),1.),((0,L[1],-1),(0,0,-h[2]),side),((1,L[2],0),(h[0],0,0),side),((-1,L[3],0),(-h[0],0,0),side),((top[0],1,top[1]),(0,h[1],0),.8),((0,-1,0),(0,-un,0),0.)): F.append((nz(n),np.asarray(d,float),k))
+    cells=[(np.array([-h[0],-un,-h[2]])*1.25,h*1.25,[])]
+    while len(cells)<split:
+      vol=[np.prod(b-a)*r.uniform(.45,1.) for a,b,_ in cells]; a,b,S=cells.pop(int(np.argmax(vol))); e=b-a; ax=1 if r.random()<flat*min(1.6,e[1]/max(e[0],e[2])) else (0 if e[0]*r.uniform(.7,1.3)>e[2] else 2); t=r.uniform(.24,.76); m=np.zeros(3); m[ax]=1.
+      if ax==1: m=m+np.array([dip[0]+r.normal(0,.05),0,dip[1]+r.normal(0,.04)])
+      else: m=m+np.array([0,r.normal(0,.07),0])+r.normal(0,.05,3)*(1-m)
+      q=(a+b)/2; q[ax]=a[ax]+e[ax]*t; b1=b.copy(); b1[ax]=q[ax]; a2=a.copy(); a2[ax]=q[ax]; m=nz(m); cells+=[(a,b1,S+[(m,q)]),(a2,b,S+[(-m,q)])]
+    big=int(np.argmax([np.prod(b-a) for a,b,_ in cells]))
+    for i,(a,b,S) in enumerate(cells):
+      mid,ext=(a+b)/2,(b-a)/2*.8; G=[]; tt=tilt*(1. if i==big else 1.25)
+      for n,q,k in F:
+        u=0. if i==big or split==1 else amp*k*r.uniform(0.,1.)**1.3; q=q-n*u; G.append((n,q,1)); x=mid-n*((mid-q)@n); t1=nz(np.cross(n,[.3,.9,.2] if abs(n[1])<.8 else [1,0,.1])); t2=np.cross(n,t1)
+        for j in range(facet if n[1]>-.5 else 0):
+          w=r.uniform(0,6.283); d=np.cos(w)*t1+np.sin(w)*t2; G.append((nz(n+d*tt*r.uniform(.5,1.4)),x+d*(np.abs(d)@ext)*r.uniform(.15,.55),0))
+      for p,n in cuts: G.append((nz(n),np.asarray(p,float),1)); d=nz(np.cross(nz(n),r.normal(0,1,3))); G.append((nz(nz(n)+d*tt),np.asarray(p,float)+d*.18*h.mean(),0))
+      for m,q in S: G.append((m,q+m*.02,1))
+      s.piece([(R@n,c+R@q,f) for n,q,f in G],tone+(0. if i==big else r.uniform(-.055,.055)),wear)
+    return s
+  def bites(s,n,size,seed=0,keep=lambda p:np.ones(len(p),bool),gap=1.6):
+    """在凸出来的棱角上砸 n 个缺口，大小 size=(小,大)；位置按种子定，不满意就换种子"""
+    s.B.append((n,size,seed,keep,gap)); return s
   def crack(s,p,n,up=(0,1,0),w=.05,depth=.5,length=2.,wob=.12):
     """裂缝：过 p 点、法线 n 的一道面；沿 up 方向两头 length 米以外收没"""
     s.C.append([*np.asarray(p,float),*nz(n),*nz(up),w,depth,length,wob]); return s
-  def field(s,lo,hi,vox,warp=(.10,.55,.025,2.1),yclip=None):
-    N=np.ceil((np.asarray(hi)-lo)/vox).astype(int)+1; P=np.array(s.P,np.float32); d,t=_field(np.asarray(lo,np.float32),vox,*N,P,np.array(s.G),np.array(s.off),np.array(s.tone,np.float32),np.array(s.wear,np.float32),np.array(s.C,np.float32).reshape(-1,13),np.array(warp,np.float32),float(s.seed)*3.7,np.array(s.fl,np.float32))
-    return Grid(d,lo,vox,t)
+  def _run(s,lo,hi,vox,warp):
+    N=np.ceil((np.asarray(hi)-lo)/vox).astype(int)+1; P=np.array(s.pl,np.float32); d,t=_field(np.asarray(lo,np.float32),vox,*N,P[:,:4],P[:,4].astype(np.int64),np.array(s.off),np.array(s.box,np.float32),np.array(s.neg),np.array(s.tone,np.float32),np.array(s.wear,np.float32),np.array(s.C,np.float32).reshape(-1,13),np.array(warp,np.float32),float(s.seed)*3.7,np.array(s.fl,np.float32)); return Grid(d,lo,vox,t)
+  def field(s,lo,hi,vox,warp=(.10,.55,.025,2.1)):
+    if s.B:   # 先粗雕一遍找棱角，再把缺口当成「反的石头」挖掉
+      g=s._run(lo,hi,vox*2.2,warp); p,_=g.mesh()
+      for n,(a,b),seed,keep,gap in s.B:
+        r=np.random.default_rng(seed*77+s.seed); e=(a+b)*.30; B=g.blur(e*.6); q=p[keep(p)]; k=sample(B,g.lo,g.v,q)/(e*.6); w=np.clip(k-.17,0,.25); c=r.choice(len(q),min(int((w>0).sum()),6000),p=w/w.sum(),replace=False); got=[]; N=lambda x:grad(B,g.lo,g.v,np.atleast_2d(x).astype(np.float32),g.v*2)
+        for i in c:
+          if len(got)>=n: break
+          z=r.uniform(a,b) if r.random()<.45 else r.uniform(a,(a+b)/2)
+          if any(np.linalg.norm(q[i]-u)<gap*(z+v)*.5 for u,v in got): continue
+          m=N(q[i])[0].astype(float); t1=nz(np.cross(m,[.3,.9,.2] if abs(m[1])<.8 else [1,0,.1])); t2=np.cross(m,t1); A=np.arange(12)*np.pi/12; D=np.cos(A)[:,None]*t1+np.sin(A)[:,None]*t2; ch=np.linalg.norm(N(q[i]+D*e)-N(q[i]-D*e),axis=1); d=D[int(ch.argmin())]
+          if ch.max()-ch.min()<.45: continue   # 只砸真正的棱：顺着棱变化小、横着棱变化大
+          got.append((q[i],z)); y=nz(m+r.normal(0,.22,3)); x=nz(d-y*(d@y)+y*r.normal(0,.12)); y=nz(y-x*(x@y)); R=np.c_[x,y,np.cross(x,y)]; H=z*np.array([r.uniform(.6,1.7),.60,2.]); o=q[i]+m*z*(.60-r.uniform(.22,.42))
+          s.piece([(R@nz(np.array(v,float)+np.array([0,-t,0])+r.normal(0,.12,3)),o+R@(np.array(v,float)*H),1) for v,t in(((1,0,0),.85),((-1,0,0),.85),((0,1,0),0.),((0,-1,0),0.),((0,0,1),0.),((0,0,-1),0.))],0.,a*.10,True)   # 两头往外敞开，像磕掉的，不像凿的方孔
+    return s._run(lo,hi,vox,warp)
 @njit(parallel=True,**J)
-def _field(lo,vox,nx,ny,nz_,P,G,off,tone,wear,C,wp,sd,fl):
+def _field(lo,vox,nx,ny,nz_,P,G,off,box,neg,tone,wear,C,wp,sd,fl):
   D=np.empty((nx,ny,nz_),np.float32); T=np.empty((nx,ny,nz_),np.float32); B=len(off)-1
   for i in prange(nx):
     for j in range(ny):
       for k in range(nz_):
         x0,y0,z0=lo[0]+i*vox,lo[1]+j*vox,lo[2]+k*vox
         x=x0+wp[0]*noise(x0*wp[1]+sd,y0*wp[1],z0*wp[1])+wp[2]*noise(x0*wp[3],y0*wp[3]+sd,z0*wp[3]); y=y0+wp[0]*.7*noise(x0*wp[1],y0*wp[1]+sd+40,z0*wp[1])+wp[2]*noise(x0*wp[3]+70,y0*wp[3],z0*wp[3]+sd); z=z0+wp[0]*noise(x0*wp[1],y0*wp[1]+90,z0*wp[1]+sd)+wp[2]*noise(x0*wp[3],y0*wp[3]+33,z0*wp[3]+sd)
-        best=1e9;bt=0.; nn=-9.
+        best=1e9;bt=0.; nn=-9.;n2=0.;n3=0.; cut=-1e9;cw=0.
         for b in range(B):
+          e=max(box[b,0]-x,x-box[b,3],0.); f=max(box[b,1]-y,y-box[b,4],0.); g=max(box[b,2]-z,z-box[b,5],0.); far=e*e+f*f+g*g
+          if neg[b]:
+            if far>.04: continue
+          elif far>0 and (best<0 or far>(best+.10)**2): continue
           m1=-1e9;m2=-1e9;a1=off[b];a2=off[b]; gv=-1e9;ga=off[b]   # 每个大面（连同它的小面）先取最外，再在大面之间找最近的两个：倒角只磨大棱线
           for q in range(off[b],off[b+1]+1):
             if q==off[b+1] or G[q]==1:
@@ -79,6 +116,9 @@ def _field(lo,vox,nx,ny,nz_,P,G,off,tone,wear,C,wp,sd,fl):
               gv=-1e9;ga=q
             v=P[q,0]*x+P[q,1]*y+P[q,2]*z-P[q,3]
             if v>gv: gv=v
+          if neg[b]:
+            if -m1>cut: cut=-m1;cw=wear[b]
+            continue
           if m1>best+.25: continue
           dt=P[a1,0]*P[a2,0]+P[a1,1]*P[a2,1]+P[a1,2]*P[a2,2]; sh=min(1.,max(0.,(1-dt)*2.2-.06)); d=m1
           if sh>0:
@@ -87,6 +127,7 @@ def _field(lo,vox,nx,ny,nz_,P,G,off,tone,wear,C,wp,sd,fl):
             d=max(d,(m1+m2)/math.sqrt(2+2*dt)+w)
           if d<best: best=d;bt=tone[b]
         d=best
+        if cut>-.3: d=max(d,cut,(d+cut)*.7071+cw)
         if fl[0]>0 and abs(d)<.22:
           a_=min(1.,max(0.,.5+.9*noise(x0*.75+sd*2,y0*.75,z0*.75))); d+=fl[0]*a_*flake(x/fl[1]+sd,y/fl[1]*fl[2],z/fl[1])+fl[0]*.30*(1-a_*.5)*flake(x/fl[1]*2.6,y/fl[1]*2.6*fl[2]+sd,z/fl[1]*2.6)
         if d<.3 and d>-1.6:
@@ -162,7 +203,8 @@ class Grid:
     """大块之间又窄又深的夹缝填实（半径 r 的小球伸不进去的地方）：不留里面的空洞，凹角自然接圆"""
     from scipy.ndimage import label,distance_transform_edt as edt; m=s.d>r; lb,_=label(m); e=np.unique(np.concatenate([lb[0].ravel(),lb[-1].ravel(),lb[:,-1].ravel(),lb[:,:,0].ravel(),lb[:,:,-1].ravel()])); m=np.isin(lb,e[e>0]); q=edt(~m,sampling=s.v).astype(np.float32); from scipy.ndimage import gaussian_filter as gf; f=gf(r-q,1.2)+s.v*1.2; s.d=np.where(m,s.d,np.minimum(s.d,f)).astype(np.float32); return s
   def turf(s,th=.09,hang=.30,upmin=.62,seed=1.,ylo=0.,moss=.7,mth=.035,k=1.):
-    s.rock=s.d; s.S=s.blur(.05*k); s.d,s.m=_turf(s.d,s.S,s.lo,s.v,th,hang,upmin,seed,ylo,moss,mth,k); return s
+    from scipy.ndimage import gaussian_filter as gf
+    s.rock=s.d; s.S=s.blur(.05*k); s.d,s.m=_turf(s.d,s.S,s.lo,s.v,th,hang,upmin,seed,ylo,moss,mth,k); s.m1=gf(s.m,.07*k/s.v,mode='nearest',truncate=2.); return s
   def mesh(s,step=1,soft=0.):
     from skimage.measure import marching_cubes
     p,f,_,_=marching_cubes((s.blur(soft)-soft*.10 if soft else s.d)[::step,::step,::step],0.); p=p*s.v*step+s.lo; return p.astype(np.float32),f.astype(np.int32)
