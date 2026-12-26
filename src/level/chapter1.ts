@@ -479,6 +479,7 @@ export function buildChapter1(scene: THREE.Scene, ph: Physics): Level {
           wall(ph, -8, -8, -38, -15, 0); wall(ph, 8, 8, -38, -15, 0);                                                       // 坡道 ±8（两边是土坎）
           for (const s of [-1, 1]) { wall(ph, s * 8, s * 18, -33, -33, 1.5); wall(ph, s * 18, s * 18, -50.15, -33, 1.5); wall(ph, s * 10, s * 18, -50.15, -50.15, 1.5); } // 桥头 ±18，往坡上多 5 米
           farWalls.forEach((c) => ph.remove(c)); for (const s of [-1, 1]) { wall(ph, s * 15, s * 15, -92, -71.85, 1.5); wall(ph, s * 10, s * 15, -71.85, -71.85, 1.5); wall(ph, s * 10, s * 15, -88.5, -88.5, 1.5); } // 鹿林 ±15
+          for (const y of [1.5, 5.4]) { wall(ph, -12, -12, -78.6, -71.8, y); wall(ph, -12, -10.4, -78.6, -78.6, y); wall(ph, -10.4, -10.4, -92, -78.6, y); } // 鹿林西边那条沟走进去出不来，挡在土坡顶上（用户 12-26 19:45 卡住过；前三章精修窗口查出原因）
           return n;
         }
         // 用户（11-06 晚）：放太大了，远景到近处不好看 → 只在原来的路两侧适当放宽
