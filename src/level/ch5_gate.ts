@@ -94,11 +94,12 @@ export class Gate implements Part {
   /** 门里也敲三下，然后打开 */
   private answer() {
     const P = this.P, tap = () => { P.snd.knock({ at: [DOOR[0], DOOR[1] - 1.5], vol: 0.8 }); P.fx.ring(DOOR[0], DOOR[1] - 0.6, 0, { y: 1.1 }); }; this.n = 0; P.bar(null); P.g.ui.clearLines(); P.now(null, '（咚，咚，咚。门里也敲了三下！）', 2.2);
-    P.play([[0.3, tap], [0.85, tap], [1.4, tap], [2.4, () => { P.goto('pipes'); this.shut(); P.snd.good(); P.fx.gust([0, -1], 1.6); P.now('oudi', '门开了！羊皮书说得对！', 2); P.talk([['paipai', '门里的人是谁呀？……没有人。', 2.4], ['hanhan', '前面有块空地，中间有一座石头琴。', 2.8]]); }]]);
+    P.play([[0.3, tap], [0.85, tap], [1.4, tap], [2.4, () => { P.goto('pipes'); this.shut(); P.snd.good(); P.snd.door({ at: DOOR }); P.fx.gust([0, -1], 1.6); P.now('oudi', '门开了！羊皮书说得对！', 2); P.talk([['paipai', '门里的人是谁呀？……没有人。', 2.4], ['hanhan', '前面有块空地，中间有一座石头琴。', 2.8]]); }]]);
   }
   // ---------- 读羊皮书 ----------
   private read(msg = '', done = false) {
     const P = this.P, s = P.s, i = s.words, close = () => P.closePanel(), say = (t: string) => seen(`<b>欧弟：</b>${t}`);
+    P.snd.page();
     if (i >= HOLE_N) {
       P.panel('羊皮书', letterSvg(HOLE_N) + say((msg ? msg + '<br>' : '') + LETTER_ZH) + '<div class="row end"><button data-a="go">照着做</button></div>', { go: () => { close(); if (done) P.talk([['oudi', '最后写着：一个比你们先来的人。', 2.6], ['beibei', '大树的歌丢了……我们帮它找回来。', 2.8], ['hanhan', '欧弟，你怎么看得懂英文？', 2.2], ['oudi', '看球赛学的呀！', 2]]); } }); return;
     }

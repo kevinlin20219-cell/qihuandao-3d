@@ -28,7 +28,7 @@ export class Bells implements Part {
     if (d < 4.5 && !this.near) { this.near = true; P.then(P.g.active, '看见了！在那里！', 1.6, 'seebell' + k); } else if (d > 7) this.near = false;
   }
   e() {
-    const P = this.P, s = P.s, k = this.k, b = BELLS[k]; if (!b || P.dist(b) > 2) return false; s.bells++; P.save(); P.progress(); this.near = false; this.g[k].amp = 2.2; this.ringT = 3.2; P.snd.bell({ at: b, vol: 1.3 }); P.snd.good(); for (const [i, r] of [2, 1, 0].entries()) P.fx.ring(b[0], b[1], r, { y: 1.2, k: 1 + i * 0.5 }); P.sh.bloom(k + 1, 1);
+    const P = this.P, s = P.s, k = this.k, b = BELLS[k]; if (!b || P.dist(b) > 2) return false; s.bells++; P.save(); P.progress(); this.near = false; this.g[k].amp = 2.2; this.ringT = 3.2; P.snd.bell({ at: b, vol: 1.3 }); P.snd.bloom({ at: b }); for (const [i, r] of [2, 1, 0].entries()) P.fx.ring(b[0], b[1], r, { y: 1.2, k: 1 + i * 0.5 }); P.sh.bloom(k + 1, 1);
     const L: [Parameters<Ch5Play['now']>[0], string, number][][] = [[['beibei', '雾散开了……花也开了！', 2.4], ['paipai', '一个声音回来，就开一片花！', 2.6], ['youyou', '铃铛下面有小纸条，风一吹就摆！', 2.6]], [['oudi', '第二只！还有一只，听！', 2.2]], [['hanhan', '三只都响了！雾全散了！', 2.4], ['paipai', '前面有一扇木门，关着呢。', 2.4]]];
     P.g.ui.clearLines(); P.talk(L[k]); if (s.bells >= 3) { P.arrive.beast.hears = false; P.goto('gate'); } return true;
   }

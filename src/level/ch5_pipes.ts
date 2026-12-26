@@ -46,7 +46,7 @@ export class Pipes implements Part {
     if (s.pipes.length >= 3 && s.stage === 'pipes') this.P.goto('play');
   }
   private open(id: PipeId) {
-    const P = this.P, s = P.s, i = IDS.indexOf(id), [x, z] = AT[id]; s.pipes.push(id); P.save(); P.progress(); P.bag(); P.bar(null); this.pipe[id].sing = 2.4; P.snd.pipe(PIPES[i], 2.2, { at: AT[id], vol: 1.2 }); P.fx.ring(x, z, i, { k: 1.8, y: 1 }); P.fx.ring(x, z, i, { k: 1.2, y: 2.4 }); P.sh.bloom(4 + i, 1); P.holdBack.clear();
+    const P = this.P, s = P.s, i = IDS.indexOf(id), [x, z] = AT[id]; s.pipes.push(id); P.save(); P.progress(); P.bag(); P.bar(null); this.pipe[id].sing = 2.4; P.snd.pipe(PIPES[i], 2.2, { at: AT[id], vol: 1.2 }); P.fx.ring(x, z, i, { k: 1.8, y: 1 }); P.fx.ring(x, z, i, { k: 1.2, y: 2.4 }); P.sh.bloom(4 + i, 1); P.snd.bloom({ at: AT[id] }); P.holdBack.clear();
     P.g.ui.clearLines(); const say: Record<PipeId, [Parameters<Ch5Play['now']>[0], string, number][]> = { leaf: [['beibei', '呜——好低、好低的声音。', 2.4], ['paipai', '树干上亮出字了！一片叶子、一片叶子、一个月亮。', 3.4]], moon: [['oudi', '进啦！它们一点也没听见！', 2.2], ['paipai', '这棵树上也有一页谱子。', 2.2]], star: [['beibei', '最短的那根，声音最高。', 2.4], ['paipai', '又亮出一页谱子！', 2]] }; P.talk(say[id]);
     if (s.pipes.length >= 3) { P.then('paipai', '三页都齐了！这是石头琴的谱子！', 2.6); P.goto('play'); } else P.then('hanhan', `还差 ${3 - s.pipes.length} 根竹管，去别的树看看。`, 2.4);
   }
