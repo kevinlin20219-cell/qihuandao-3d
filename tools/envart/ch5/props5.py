@@ -34,8 +34,8 @@ def lantern(k,c,R_,H,col='#f8ead0',glow=1.,n=9,kap='#4a342a',flower=True):
   """圆灯笼：纸一格一格鼓着，上下两个黑木圈"""
   P=[]; 
   for j in range(n*2+1): t=j/(n*2); P.append((R_*(.42+.58*np.sin(pi*(.12+.76*t))**.8)*(1. if j%2 else .965),(t-.5)*H))
-  c=np.asarray(c,float); k.lathe(P,PAPER,col,18,c,glow=glow); 
-  for s in(-1,1): k.lathe([(0,s*H*.5),(R_*.50,s*H*.5),(R_*.52,s*H*.56),(R_*.44,s*H*.60),(0,s*H*.60)],PLAIN,kap,14,c,sharp=(1,2,3))
+  c=np.asarray(c,float); k.lathe(P,PAPER,col,18 if R_>.2 else 10,c,glow=glow); 
+  for s in(-1,1): k.lathe([(0,s*H*.5),(R_*.50,s*H*.5),(R_*.52,s*H*.56),(R_*.44,s*H*.60),(0,s*H*.60)],PLAIN,kap,14 if R_>.2 else 7,c,sharp=(1,2,3))
   if flower: [blossom(k,c+np.array([np.cos(a),0,np.sin(a)])*R_*1.003,R_*.42,[np.cos(a),0,np.sin(a)],'#ef8fae',PAPER,glow*.6) for a in(.6,2.7,4.8)]
   return k
 def thatch(k,W,D,y0,y1,rx,col='#a58a5c',th=.16,sag=.16):

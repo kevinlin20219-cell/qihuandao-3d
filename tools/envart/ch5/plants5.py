@@ -95,8 +95,9 @@ def mush5(seed):
   return b.out()
 def pebb5(seed):
   """路边的小石子：圆的，一半埋在土里"""
-  r=np.random.default_rng(seed); P=[];N_=[];C_=[];F=[];k0=0; v1,f1=ico(1)
+  r=np.random.default_rng(seed); P=[];N_=[];C_=[];F=[];k0=0; V_=(ico(1),ico(0))
   for k in range(5):
+    v1,f1=V_[0 if k<2 else 1]
     s=r.uniform(.045,.10)*(1.35 if k==0 else 1); a=r.random()*6.28; d=0 if k==0 else r.uniform(.16,.55); w_=r.normal(0,1.6,(3,2)); q=v1*(1+.09*np.sin(v1@w_[:,0]+k)+.06*np.sin(v1@w_[:,1]*2))[:,None]*[s,s*.58,s*r.uniform(.68,.95)]; P.append(q+[np.cos(a)*d,s*.02,np.sin(a)*d]); N_.append(nz(v1*[1,1.5,1])); C_.append(np.stack([np.clip(.62+.5*(v1[:,1]+.1),.35,1),0*v1[:,0],0*v1[:,0]+.45,0*v1[:,0]],1)); F.append(f1+k0); k0+=len(v1)
   P=np.concatenate(P); return dict(p=P,n=np.concatenate(N_),u=np.zeros((len(P),2)),c=np.concatenate(C_),i=np.concatenate(F))
 NEW={'gr5':gr5(1,19,.36,.0135,.21),'gr5_b':gr5(2,19,.40,.0125,.24),'grT5':gr5(3,15,.78,.0145,.17,4),'mush':mush5(1),'flW':fl5(1,0,.30,.115,6),'flY':fl5(2,1,.26,.10,6),'flP':fl5(3,2,.36,.10,7),'flB':fl5(4,3,.24,.085,7),'host5':host5(1),'host5_b':host5(5,9),'pebb':pebb5(1),'bamboo':bamboo(3,9,7.6),'bamboo_b':bamboo(8,7,6.6),'bambF':bamboo(5,6,7.4,True),'azal':azal(4),'azal_b':azal(9)}
