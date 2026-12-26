@@ -26,7 +26,7 @@ body.ui2 #say.bubble::after{background:#f6ecd6}
 body.ui2 .ava{border-color:#fff8e6;box-shadow:inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(16,34,26,.45),inset 0 0 0 1px rgba(20,52,42,.3),0 0 0 1px #b99656,0 calc(2*var(--h)) 0 1px #d8ba80,0 calc(3.5*var(--h)) 0 1px #97733a,0 calc(6*var(--h)) calc(5*var(--h)) rgba(8,28,22,.32)}
 body.ui2 :is(#objective .ls,#objective .sd2,.qpanel .deck) .ava{box-shadow:inset 0 2px 2px rgba(16,34,26,.35),0 0 0 1px #b99656,0 2px 0 .5px #a5814a}
 #party .pm .nm{background:var(--grain),linear-gradient(#fff6de,#f8e4b8);border-color:var(--cut);box-shadow:0 0 0 1px rgba(110,80,28,.3),0 calc(2*var(--h)) 0 .5px #dfc68f,0 calc(4*var(--h)) 0 .5px #a5814a,0 calc(8*var(--h)) calc(7*var(--h)) rgba(8,28,22,.26)}
-#party .pm .kn{background:radial-gradient(circle at 50% 22%,#3d6656,var(--deep) 62%);box-shadow:0 0 0 1px rgba(20,40,30,.4),0 calc(2.5*var(--h)) 0 #0a1d17}
+#party .pm .kn{background:radial-gradient(circle at 50% 22%,var(--kn1),var(--deep) 62%);box-shadow:0 0 0 1px rgba(20,40,30,.4),0 calc(2.5*var(--h)) 0 var(--kn2)}
 #party .pm.on .ava{border-color:#ffd257;box-shadow:inset 0 calc(4*var(--h)) calc(5*var(--h)) rgba(16,34,26,.42),0 0 0 calc(3*var(--h)) var(--cut),0 0 0 calc(4*var(--h)) #a87412,0 calc(3*var(--h)) 0 calc(4*var(--h)) #e0a52a,0 calc(6*var(--h)) 0 calc(4*var(--h)) #8a5a00,0 calc(13*var(--h)) calc(11*var(--h)) calc(2*var(--h)) rgba(8,28,22,.36)}
 #party .pm.on .nm{background:var(--grain),linear-gradient(#ffdc77,#ffc838 55%,#f2b41c);border-color:#fff3cd;box-shadow:0 0 0 1px #a87412,0 calc(3*var(--h)) 0 1px #d89c1e,0 calc(5*var(--h)) 0 1px #8a5a00,0 calc(10*var(--h)) calc(8*var(--h)) rgba(8,28,22,.3)}
 #party .pm.on .kn{background:radial-gradient(circle at 50% 22%,#c08a24,var(--sun3) 62%);box-shadow:0 0 0 1px rgba(70,44,0,.5),0 calc(2.5*var(--h)) 0 #4d3200}
@@ -92,7 +92,7 @@ body.ui2 .qpanel .deck button:active{transform:translate(-50%,-47%)}
 .qpanel .fk>div.cur{width:max-content;background:#f3d489;box-shadow:inset 0 calc(3*var(--h)) calc(4*var(--h)) rgba(110,70,0,.42),inset 0 0 0 1px rgba(110,70,0,.35),0 calc(1.5*var(--h)) 0 rgba(255,255,255,.9);padding-right:calc(10px*var(--u))}
 .qpanel .fk{gap:calc(9px*var(--u))}
 body.ui2 .qpanel .fk button{margin-bottom:calc(6*var(--h))}
-.qpanel .fk>div>b{background:radial-gradient(circle at 50% 22%,#3d6656,var(--deep) 62%);box-shadow:0 calc(2.5*var(--h)) 0 #0a1d17}
+.qpanel .fk>div>b{background:radial-gradient(circle at 50% 22%,var(--kn1),var(--deep) 62%);box-shadow:0 calc(2.5*var(--h)) 0 var(--kn2)}
 body.ui2 .qpanel .deck button.has{background:linear-gradient(#fff,#e6f3dc);box-shadow:0 0 0 2.5px var(--leaf2),0 calc(4*var(--h)) 0 2.5px var(--leaf3),0 calc(10*var(--h)) calc(7*var(--h)) rgba(40,20,0,.45),var(--hi)}
 .qpanel :is(.pick .ck,.cards.tx .tk1){background:radial-gradient(circle at 50% 22%,#55a866,var(--leaf2) 60%);box-shadow:0 0 0 1px #1b5433,0 calc(3*var(--h)) 0 1px #123c24,0 calc(6*var(--h)) calc(4*var(--h)) rgba(20,52,30,.35)}
 .qpanel :is(.crew .no,.seats .no){border:0;background:#e6d5a8;box-shadow:var(--well)}
@@ -166,7 +166,7 @@ body.ui2 #chBtns{padding-top:calc(2*var(--h))}
 body.ui2 #title .intro-chars div{background:var(--grain),linear-gradient(#fff,#fbf3df);box-shadow:var(--thin)}
 body.ui2 #title .card>#start{box-shadow:0 0 0 1.5px #164427,0 calc(4*var(--h)) 0 1.5px #21653a,0 calc(9*var(--h)) 0 1.5px #164427,0 calc(10.5*var(--h)) 0 1.5px #0d2f1a,0 calc(18*var(--h)) calc(12*var(--h)) rgba(20,40,12,.4),inset 0 calc(2.5*var(--h)) 0 rgba(255,255,255,.42)}
 body.ui2 #title .card>#start:active{transform:translateY(calc(8*var(--h)));box-shadow:0 0 0 1.5px #164427,0 calc(2*var(--h)) 0 1.5px #0d2f1a,inset 0 calc(3*var(--h)) calc(5*var(--h)) rgba(6,36,18,.5)}
-body.ui2 #pause .card h1{background:var(--grain),linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,0) 60%,rgba(0,0,0,.12)),var(--leaf3);box-shadow:0 calc(2.5*var(--h)) 0 #0e3320,0 calc(8*var(--h)) calc(6*var(--h)) rgba(60,40,8,.36);text-shadow:0 calc(2*var(--h)) 0 rgba(0,0,0,.35);margin-bottom:calc(10*var(--h))}
+body.ui2 #pause .card h1{background:var(--grain),linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,0) 60%,rgba(0,0,0,.12)),var(--acc);box-shadow:0 calc(2.5*var(--h)) 0 #0e3320,0 calc(8*var(--h)) calc(6*var(--h)) rgba(60,40,8,.36);text-shadow:0 calc(2*var(--h)) 0 rgba(0,0,0,.35);margin-bottom:calc(10*var(--h))}
 .qveil .lf i{box-shadow:calc(1*var(--h)) calc(3*var(--h)) 0 rgba(30,50,20,.45)}
 /* 小窗口：图矮一点，按钮不用往下滚 */
 @media (max-height:680px){.qpanel .bd>.fig svg{max-height:31vh}.qpanel .fig.big svg,.qpanel .fig.ask svg{max-height:25vh}.qpanel .fig{padding-block:calc(5px*var(--u));margin-bottom:calc(9px*var(--u))}.qpanel .seen{padding-block:calc(7px*var(--u))!important;margin-bottom:calc(13*var(--h))}.qpanel .bd{padding-top:calc(9px*var(--u))}}

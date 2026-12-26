@@ -85,8 +85,8 @@ export function hotKeys(k: [string, string][], tip: string | undefined, can: (ke
   return k.filter(([, n]) => !n.startsWith('看看')).map(([a, n]) => [a, n, ok && (a === hot || (/^\d$/.test(hot) && /^\d/.test(a) && a.includes(hot))) ? hot : undefined]);
 }
 
-/** 进章的幕 */
-export function veil(id: string, text: string, look: 'night' | 'house') {
+/** 进章的幕。look 写 'theme' 就用这一章自己的配色（ui2_theme.css） */
+export function veil(id: string, text: string, look: 'night' | 'house' | 'theme') {
   const d = document.createElement('div'); d.id = id; d.className = 'qveil ' + look; d.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;transition:opacity .8s;text-align:center';
   d.innerHTML = `<div><div class="lf"><i></i><i></i><i></i></div>${rich(text)}</div>`; document.body.appendChild(d); return d;
 }
