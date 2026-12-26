@@ -1,6 +1,9 @@
 #!/bin/bash
 # 第五章私有试玩页（灰盒）：只带第五章要用的模型，点「开始」直接进第五章，带跳段按钮；产物在 /tmp/ch5site
-cd /home/claude/qihuandao-3d && VITE_CH5=1 VITE_TRIAL=1 bash tools/cloud/mk.sh /tmp/ch5full >/dev/null && rm -rf /tmp/ch5site && mkdir -p /tmp/ch5site/models && cd /tmp/ch5full && cp -rL assets audio basis /tmp/ch5site/ && cp -rL models/{tangtuan_i1,hanhan_i1,paipai_t2,magnifier_k1,youyou_c12,beibei_c13,oudi_d1,jiaxun_d1,jiashuo_d1}.wasm models/life_v1 models/grip_v001 models/env_common /tmp/ch5site/models/ && rm -rf /tmp/ch5site/assets/viewer-*.js /tmp/ch5site/audio/ch3 /tmp/ch5site/audio/ch4
+cd /home/claude/qihuandao-3d || exit 1
+# 新字还不在界面字体里：打包时临时重跑子集，打完把字体还原（公用文件，正式的由主对话合并时重跑）
+if [ -d /tmp/hcqyt/package ]; then python3 tools/font/subset.py /tmp/hcqyt/package >/dev/null; trap 'git -C /home/claude/qihuandao-3d checkout -q -- src/ui2/round-400.woff2 src/ui2/round-700.woff2' EXIT; else echo '没有字体包：先 mkdir -p /tmp/hcqyt && cd /tmp/hcqyt && npm pack @chinese-fonts/hcqyt && tar xzf *.tgz'; fi
+VITE_CH5=1 VITE_TRIAL=1 bash tools/cloud/mk.sh /tmp/ch5full >/dev/null && rm -rf /tmp/ch5site && mkdir -p /tmp/ch5site/models && cd /tmp/ch5full && cp -rL assets audio basis /tmp/ch5site/ && cp -rL models/{tangtuan_i1,hanhan_i1,paipai_t2,magnifier_k1,youyou_c12,beibei_c13,oudi_d1,jiaxun_d1,jiashuo_d1}.wasm models/life_v1 models/grip_v001 models/env_common /tmp/ch5site/models/ && rm -rf /tmp/ch5site/assets/viewer-*.js /tmp/ch5site/audio/ch3 /tmp/ch5site/audio/ch4
 python3 - <<'E'
 import re,json
 s=open('/tmp/ch5full/index.html').read(); m=re.search(r'window\.__DEFAULT_MODELS=(\{.*?\});',s,re.S); d=json.loads(m.group(1))
