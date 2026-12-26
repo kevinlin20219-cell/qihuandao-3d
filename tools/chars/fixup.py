@@ -276,6 +276,8 @@ class Fix:
     def save(s,tex_extra=1024,rays=32):
         s.stains(); s.holes(); s.overlap(); s.unify_skin()
         D=f'{BK}/{s.id}'; os.makedirs(D,exist_ok=True); [os.remove(f'{D}/{f}') for f in os.listdir(D) if not os.path.isdir(f'{D}/{f}')]; o=s.o; w=lambda n,a,t:np.ascontiguousarray(np.asarray(a,t)).tofile(f'{D}/{n}.bin'); v,n,f,uv=s.join_face()
+        # 脸片边上往里往外垫一圈皮肤：脸片和原来脸颊之间的细缝后面不再漏出黑底
+        e=np.sort(np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]),1); e0=np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]); _,iv,ct=np.unique(e,axis=0,return_inverse=True,return_counts=True); E=e0[ct[iv.ravel()]==1]; bi=np.unique(E); re=np.full(len(v),-1); re[bi]=np.arange(len(bi)); tn=np.zeros((len(v),3)); d_=unit(v[E[:,1]]-v[E[:,0]]); o_=np.cross(d_,n[E[:,0]]); np.add.at(tn,E[:,0],o_); np.add.at(tn,E[:,1],o_); tn=unit(tn+1e-9); sk_=(v[bi]+tn[bi]*.0075-n[bi]*.0032).astype(np.float32); nv0=len(v); q0,q1=E[:,0],E[:,1]; r0,r1=nv0+re[q0],nv0+re[q1]; v=np.vstack([v,sk_]).astype(np.float32); n=np.vstack([n,n[bi]]).astype(np.float32); uv=np.vstack([uv,uv[bi]]).astype(np.float32); f=np.vstack([f,np.c_[q0,r0,r1],np.c_[q0,r1,q1]]).astype(np.int32)
         w('P',s.P,np.float32); w('N',s.N,np.float32); w('JW',s.JW,np.float32); w('JI',s.JI,np.uint16); w('keep',s.keep,np.uint8)
         for (mi,k),im in o.im.items(): cv2.imwrite(f"{D}/tex_{mi}_{dict(map='color',normalMap='normal',roughnessMap='orm')[k]}.png",(np.clip(im if k=='map' else cv2.resize(im,(1024,1024),interpolation=cv2.INTER_AREA),0,1)[...,::-1]*255+.5).astype(np.uint8))
         F_=s.f; cv2.imwrite(f'{D}/face_color.png',(F_.img[...,::-1]*255+.5).astype(np.uint8)); q=np.stack([np.zeros((SZ,SZ)),F_.rough,np.ones((SZ,SZ))],-1); cv2.imwrite(f'{D}/face_orm.png',(cv2.resize(q,(512,512),interpolation=cv2.INTER_AREA)*255).astype(np.uint8))
@@ -297,5 +299,5 @@ def generic(id): s=base(id); s.matte(); s.smooth_skin(); return s
 if __name__=='__main__':
     sys.modules['fixup']=sys.modules['__main__']
     a=[x for x in sys.argv[1:] if x[0]!='-']
-    from fixes import ALL; import wear
+    from fixes import ALL; import wear, natural
     for k in(FACE if a==['all'] else a): t=time.time(); (ALL.get(k) or generic)(*(() if k in ALL else (k,))).save(); print(k,round(time.time()-t,1),'s',flush=True)

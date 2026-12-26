@@ -373,7 +373,7 @@ def legcol(s,sg):
     q_=(s.cen[:,1]>.36)&(s.cen[:,1]<.43)&s.keep&isskin(s.col); mi=int(np.bincount(s.o.mat[q_]).argmax()); ok,P,N,T=s.o.texel(mi); c=s.o.im[mi,'map'].reshape(-1,3)[ok]; m=isskin(c)&(P[:,1]>.385)&(P[:,1]<.425)&((P[:,0]-s.x0)*sg>0)&(np.abs(P[:,0]-s.x0)<.13)&s.keep[T]; P_,c_=P[m],c[m]
     def f(q): a,_=vavg(P_,c_,np.ones(len(P_)),np.c_[q.P[:,0],np.minimum(q.P[:,1],.412),q.P[:,2]],.010,1.8); return a,.62
     return f
-def beibei():
+def beibei(own=False): # own=True：头发用原来的大波浪，只换衣服
     s=Fix('beibei'); o=s.o; x0=s.x0; P,c=s.cen,s.col; x,y,z=P[:,0]-x0,P[:,1],P[:,2]; BL='7f9fee'; 
     V_=o.P[o.F]-[x0,0,0]; inb=lambda a,b,c1,d,e,f:((V_[:,:,0]>a)&(V_[:,:,0]<b)&(V_[:,:,1]>c1)&(V_[:,:,1]<d)&(V_[:,:,2]>e)&(V_[:,:,2]<f)).all(1); piano=inb(.077,.166,.536,.660,.112,.30); bunny=(x>.140)&(x<.235)&(y>.530)&(y<.715)&(z>.055)&(z<.17)&((luma(c)>.45)|((luma(c)<.30)&(y>.612)&(y<.650)))
     sk=isskin(c); beret=(y>1.0)&(c[:,2]>c[:,0]*1.1); head=(y>.925); legs=(y<.437)&sk&(np.abs(x)<.13); shoes=y<.215; hands=(np.abs(x)>.322)&(y>.78)&sk; hair=(s.lab==HAIR)|(ishair(c)&(y>.58))
@@ -382,7 +382,7 @@ def beibei():
     for it in range(6): cf=np.linalg.lstsq(Bf(x[q_],y[q_])*w_[q_,None],z[q_]*w_[q_],rcond=None)[0]; rs=z[q_]-Bf(x[q_],y[q_])@cf; q_=q_[np.abs(rs)<max(.006,.02*.7**it)] if it<5 else q_
     def fb(X,Y,hh=0.):
         X,Y=np.asarray(X,float)-x0,np.asarray(Y,float); e=1e-4; zf=lambda a,b_:Bf(a,b_)@cf; n=unit(np.c_[-(zf(X+e,Y)-zf(X-e,Y))/(2*e),-(zf(X,Y+e)-zf(X,Y-e))/(2*e),np.ones(len(X))]); return np.c_[X+x0,Y,zf(X,Y)]+n*np.broadcast_to(hh,X.shape)[:,None],n
-    print('  刘海弧面',np.round(cf,3),len(q_),flush=True); keephair&=False
+    print('  刘海弧面',np.round(cf,3),len(q_),flush=True); keephair=(hair&((y>.86)|(z<.02)|(np.abs(x)>.085))&(y>.57)) if own else keephair&False
     # 兔子头上多出来的第三片耳朵
     s.keep&=(piano|bunny|(head&~hair&(s.lab!=CLO))|beret|((y>1.06)&~hair)|legs|shoes|hands|keephair); s.kill((s.lab==CLO)&(y>.86)&(y<1.02)&~keephair&~sk)
     hw_=[]
@@ -390,7 +390,7 @@ def beibei():
     for sg,ce,r_,co in hw_: # 手掌根外翻的一圈收回来
         vh=np.unique(o.F[hands&(x*sg>.352)&(x*sg<.40)]); q=s.P[vh]-[x0,0,0]; ax_=q[:,0]*sg; d=q[:,1:]-ce[1:]; rr_=np.hypot(d[:,0],d[:,1]); lim=np.percentile(rr_[(ax_>.374)&(ax_<.390)],70) if ((ax_>.374)&(ax_<.390)).sum()>5 else r_; k_=np.clip(np.minimum(rr_,lim*np.interp(ax_,[.360,.372,.392],[.93,.97,1.25]))/np.maximum(rr_,1e-5),.6,1); s.P[vh]=np.c_[q[:,0],ce[1:]+d*k_[:,None]]+[x0,0,0]
     o.P[:]=np.where(np.abs(o.P-s.P).max(1)[:,None]>0,s.P,o.P)
-    s.kill(hands&(np.abs(x)<.3645)); s.kill((y>1.0)&(luma(c)<.34)&(c[:,0]>c[:,2]*.92)&(np.hypot(x,z)>.105)&(y>1.03+.62*z-.03)); s.kill(sk&(y>.86)&(np.abs(x)<.13)&((y<.917)|((y<.936)&(s.rr<.063))|((y<.953)&(z<.050))|((y<.985)&(np.abs(x)>.098)&(z<.06)))); s.kill((np.abs(x)<.14)&(y>.84)&(y<.935)&(z>.05)&~sk); inr=(c[:,2]>c[:,0]*1.02)&(y>1.04)&((y<1.108+.62*z)|((np.hypot(x,z)<.1435)&(y<1.128+.62*z)&(s.fn[:,1]>.3)))&(s.fn[:,1]>.15)&(np.hypot(x,z)<.147)&(z>-.02); s.lab[inr]=HAIR; s.snap(); s.refill(lambda P,N,c,L:(L==HAIR)&(P[:,1]>1.02)&~ishair(c),lambda P,N,c,L:(L==HAIR)&(P[:,1]>1.02)&ishair(c),h=.012,flat=False); s.refill(lambda P,N,c,L:(P[:,1]>1.05)&(luma(c)>.72)&(sat(c)<.17)&(s.col[s.o.texel(0)[3]][:,2]>s.col[s.o.texel(0)[3]][:,0]*1.12),lambda P,N,c,L:(P[:,1]>1.05)&(c[:,2]>c[:,0]*1.2),h=.012,flat=False); fy=(c[:,0]>.75)&(c[:,1]>.62)&(c[:,2]<c[:,0]*.66)&(y>1.10)&(x>.05); fc=np.average(P[fy],axis=0,weights=s.area[fy]); print('  花心',fc.round(3),flush=True); bt_=(c[:,2]>c[:,0]*1.10)&(y>1.0)&(np.linalg.norm(P-fc,axis=1)>.030); T0=s.o.texel(0)[3]; s.refill(lambda P_,N,c_,L:(bt_[T0]&((luma(c_)<.43)|(c_[:,0]>c_[:,2]*.93)))|((P_[:,1]>1.05)&(np.linalg.norm(P_-fc,axis=1)>.0335)&(np.linalg.norm(P_-fc,axis=1)<.085)&(luma(c_)>.66)&(sat(c_)<.30)&(L!=HAIR)&(L!=SKN)),lambda P_,N,c_,L:(P_[:,1]>1.03)&(c_[:,2]>c_[:,0]*1.35)&(luma(c_)>.45),h=.012,flat=False); s.matte(cloth=.88)
+    s.kill(hands&(np.abs(x)<.3645)); own or s.kill((y>1.0)&(luma(c)<.34)&(c[:,0]>c[:,2]*.92)&(np.hypot(x,z)>.105)&(y>1.03+.62*z-.03)); s.kill(sk&(y>.86)&(np.abs(x)<.13)&((y<.917)|((y<.936)&(s.rr<.063))|((y<.953)&(z<.050))|((y<.985)&(np.abs(x)>.098)&(z<.06)&(not own)))); own and s.kill((y>.86)&(y<1.03)&(luma(c)>.70)&(sat(c)<.18)&(z<.035)&(np.abs(x)>.05)); s.kill((np.abs(x)<.14)&(y>.84)&(y<.935)&(z>.05)&~sk); inr=(c[:,2]>c[:,0]*1.02)&(y>1.04)&((y<1.108+.62*z)|((np.hypot(x,z)<.1435)&(y<1.128+.62*z)&(s.fn[:,1]>.3)))&(s.fn[:,1]>.15)&(np.hypot(x,z)<.147)&(z>-.02); s.lab[inr]=HAIR; s.snap(); s.refill(lambda P,N,c,L:(L==HAIR)&(P[:,1]>1.02)&~ishair(c),lambda P,N,c,L:(L==HAIR)&(P[:,1]>1.02)&ishair(c),h=.012,flat=False); s.refill(lambda P,N,c,L:(P[:,1]>1.05)&(luma(c)>.72)&(sat(c)<.17)&(s.col[s.o.texel(0)[3]][:,2]>s.col[s.o.texel(0)[3]][:,0]*1.12),lambda P,N,c,L:(P[:,1]>1.05)&(c[:,2]>c[:,0]*1.2),h=.012,flat=False); fy=(c[:,0]>.75)&(c[:,1]>.62)&(c[:,2]<c[:,0]*.66)&(y>1.10)&(x>.05); fc=np.average(P[fy],axis=0,weights=s.area[fy]); print('  花心',fc.round(3),flush=True); bt_=(c[:,2]>c[:,0]*1.10)&(y>1.0)&(np.linalg.norm(P-fc,axis=1)>.030); T0=s.o.texel(0)[3]; s.refill(lambda P_,N,c_,L:(bt_[T0]&((luma(c_)<.43)|(c_[:,0]>c_[:,2]*.93)))|((P_[:,1]>1.05)&(np.linalg.norm(P_-fc,axis=1)>.0335)&(np.linalg.norm(P_-fc,axis=1)<.085)&(luma(c_)>.66)&(sat(c_)<.30)&(L!=HAIR)&(L!=SKN)),lambda P_,N,c_,L:(P_[:,1]>1.03)&(c_[:,2]>c_[:,0]*1.35)&(luma(c_)>.45),h=.012,flat=False); s.matte(cloth=.88)
     for m in(1,): 
         if (m,'map') in o.im and (m,'roughnessMap') in o.im: print('  金属度',m,o.im[m,'roughnessMap'][...,2].mean().round(3),flush=True); s.matte(m,cloth=.86)
     s.smooth_skin(); b=Body(s.r); W=s.r.body(); add=lambda name,g,lo,hi,h,tri,pf,Wt=None,**k:s.add(part(name,(lambda q:((q[0]+[x0,0,0]).astype(np.float32),q[1],q[2]))(g.mesh(lo,hi,h,tri=tri)),(lambda f:(lambda q:(setattr(q,'P',q.P-[x0,0,0]),f(q))[1]))(pf),Wt or W,**k))
@@ -473,7 +473,7 @@ def beibei():
     # 里面一层打底，盖住缝；外面大波浪，粗细拉开
     bs=S(); bs.loft([(.712,0,-.048,.082,.026,2.0),(.76,0,-.044,.112,.040,2.2),(.82,0,-.036,.126,.050,2.2),(.92,0,-.022,.118,.054,2.2),(1.02,0,-.004,.108,.070,2.1),(1.10,0,.004,.100,.082,2.0),(1.16,0,.010,.076,.068,2.0)],cap=.02); bs.ext([(-.2,.55),(.2,.55),(.2,1.075),(-.2,1.075)],.10,.01,comb=1,k=.02,c=(0,0,.105))
     def bsp(q): a=np.arctan2(q.P[:,0]-x0,-(q.P[:,2]-.02)); sn=noise(np.c_[a*22,q.P[:,1]*5,0*a],1.)-.5; return hx('21130d')*(1+.9*sn)[:,None],.76
-    hw_=s.r.mix(lambda P:(lambda t:dict(Head=t,Spine2=1-t))(ss(.78,.99,P[:,1]))); fil(s,bs,(-.15,.63,-.14),(.15,1.19,.12),.006,900,bsp,hw_,name='hairin',dens=.5)
+    hw_=s.r.mix(lambda P:(lambda t:dict(Head=t,Spine2=1-t))(ss(.78,.99,P[:,1]))); own or fil(s,bs,(-.15,.63,-.14),(.15,1.19,.12),.006,900,bsp,hw_,name='hairin',dens=.5)
     def wave(ang,bot,r0,r1,w,th_,amp,ph,tip=1.05): return tail(ang,bot,r0,r1,w,th_,amp,ph,n=24,wn=1.25,flick=.014,tip=tip)
     for k,ang in enumerate(np.linspace(-108,108,7)): wave(ang,.655+rn.uniform(-.010,.016),.108,.136,.060,.0155,.017,1.1+k*.55)
     for k,ang in enumerate(np.linspace(-84,84,6)): wave(ang,.628+rn.uniform(-.008,.020),.114,.150,.054 if k%2 else .044,.0165,.021,2.6+k*.62)
@@ -496,16 +496,16 @@ def beibei():
     for t_ in np.linspace(0,1,9): p,nn=fb(ug+x0,yt+(ye-yt)*t_,-.0045-.004*t_**4-.012*ss(.25,0,t_)); G.append(p)
     v,nv,f,st=grid_mesh(np.array(G),False)
     if nv[:,2].mean()<0: nv=-nv; f=f[:,::-1].copy()
-    s.add(part('bangback',(v,nv,f,st),lambda q:(np.tile(hx('24150e'),(len(q.P),1)),.65),s.r.rigid('Head'),dens=.6,mat='hair',ao=.4))
+    own or s.add(part('bangback',(v,nv,f,st),lambda q:(np.tile(hx('24150e'),(len(q.P),1)),.65),s.r.rigid('Head'),dens=.6,mat='hair',ao=.4))
     for sg in(-1,1):
         for x_a,x_b,y1,w,th_,dz_ in((.080,.1035,.944,.023,.0115,-.001),(.090,.1100,.925,.025,.0120,-.007),(.098,.1165,.900,.022,.0115,-.016)):
             Y=np.array([1.136,1.112,1.080,1.045,1.005,(1.005+y1)/2,y1]); X=np.array([x_a-.004,x_a+(x_b-x_a)*.55,x_b-.002,x_b+.001,x_b,x_b-.001,x_b-.003]); xc=np.minimum(X,.094); z0=fb(x0+sg*xc,np.maximum(Y,1.045),0)[0][:,2]-1.0*(X-xc)+dz_; z0[0]-=.012; z0[4:]-=np.array([.002,.005,.007]); HB.lock(None,None,None,w,th_,n=18,P=np.c_[sg*X,Y,z0],N=[(sg*.75,.1,.65)]*7,root=.62,blunt=.24,tip=1.15)
-    s.add(HB.part('21130d',W=s.r.rigid('Head'),tipc='3d251a',dens=.85,rough=.76,groove=.8,name='bangs'))
-    ax_=np.abs(s.cen[:,0]-x0); s.kill((s.lab==SKN)&(ax_>.108)&(s.cen[:,1]>.94)&(s.cen[:,1]<1.03)&(s.cen[:,2]<.060)); tm_=(s.lab==SKN)&(s.fn[:,2]<.55)&(ax_>.094)&(s.cen[:,1]>1.006)&(s.cen[:,1]<1.07)&(s.cen[:,2]>.050)&(s.cen[:,2]<.118)
+    own or s.add(HB.part('21130d',W=s.r.rigid('Head'),tipc='3d251a',dens=.85,rough=.76,groove=.8,name='bangs'))
+    ax_=np.abs(s.cen[:,0]-x0); own or s.kill((s.lab==SKN)&(ax_>.108)&(s.cen[:,1]>.94)&(s.cen[:,1]<1.03)&(s.cen[:,2]<.060)); tm_=(not own)&(s.lab==SKN)&(s.fn[:,2]<.55)&(ax_>.094)&(s.cen[:,1]>1.006)&(s.cen[:,1]<1.07)&(s.cen[:,2]>.050)&(s.cen[:,2]<.118)
     s.paint(lambda P,N,c:(tm_[o.texel(0)[3]]*np.where(s.fn[o.texel(0)[3],2]<.35,ss(.997,1.001,P[:,1]),ss(1.007,1.011,P[:,1])),np.tile(hx('2a1a13'),(len(c),1))),rough=.65)
     # 帽子上的小白花：花瓣里的蓝斑补白，花后面印在帽子上的白影改蓝
     Q=s.cen-[x0,0,0]; oc=s.col; fw_=(Q[:,0]>.085)&(Q[:,0]<.170)&(Q[:,1]>1.115)&(Q[:,1]<1.215)&(Q[:,2]>.03)&(luma(oc)>.70)&(sat(oc)<.25); gh_=fw_&(Q[:,0]<.122)&(Q[:,1]>1.150)&(Q[:,0]*.5+Q[:,2]*.866<.1355); bl_=lambda c:c[:,2]>c[:,0]*1.45
     s.refill(lambda P,N,c,L:gh_[o.texel(0)[3]]|((P[:,0]-x0>.085)&(P[:,0]-x0<.120)&(P[:,1]>1.158)&((P[:,0]-x0)*.5+P[:,2]*.866<.1355)&(P[:,2]>.06)&~bl_(c)&(luma(c)>.5)),lambda P,N,c,L:bl_(c)&(P[:,1]>1.08)&(luma(c)>.45),h=.012); T_f=o.texel(0)[3]; pt_=fw_&~gh_
     s.paint(lambda P,N,c:((pt_[T_f]&(c[:,2]>c[:,0]*1.09)).astype(float),np.tile(hx('efecee'),(len(c),1))))
-    hp=H.part('21130d',W=hw_,tipc='3d251a',dens=.62,rough=.76,groove=.8); hp['v']=hp['v']; s.add(hp); return s
+    hp=H.part('21130d',W=hw_,tipc='3d251a',dens=.62,rough=.76,groove=.8); own or s.add(hp); return s
 ALL['beibei']=beibei
