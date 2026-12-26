@@ -63,6 +63,7 @@ for k in range(48):                                                       # 圆�
   a=(k+.5)*np.pi/24; x,z=-5.2+np.cos(a)*29.15,3+np.sin(a)*29.15
   if (abs(x)<6.2 and z>20) or R.random()<.34: continue
   own('garl',x,z,6.85,FACE(np.cos(a),np.sin(a)),1.0)
+for _q in P['garl']: _q[1]+=.45 if 12<_q[0]<16 and -21<_q[2]<-17 else 0       # 出口拱门底下那条花藤抬高，不垂到镜头跟前
 for z in(27,31,35): own('garl',4.95,z,2.95,1.57,.5) ; own('garl',-4.95,z,2.95,1.57,.5) if z>30 else None
 for x0,z0,x1,z1 in((-11.1,-9,-11.1,24),(-11.1,24.1,14,24.1),(-11,-9.1,14,-9.1),(14.1,9,14.1,24)):
   L=np.hypot(x1-x0,z1-z0); n=int(L/2)

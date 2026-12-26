@@ -109,7 +109,7 @@ def hall():
     for z in np.arange(26,36.1,2): bar(b,(x,2.7,z),(x,3,z),.2)
   N=12; Z=np.linspace(26,36.1,6)
   for i,z in enumerate(Z):
-    n9=N*3 if i in(0,5) else N
+    n9=N*3 if i in(0,5) else N*2
     for j in range(n9): bar(b,cr(j/n9,z),cr((j+1)/n9,z),.13 if i in(0,5) else .10,.2 if i in(0,5) else .15,up=cr((j+.5)/n9,z)-V(0,ys,z),caps=False)
   for j in range(1,N): bar(b,cr(j/N,26),cr(j/N,36.1),.06 if j!=N//2 else .16,.08 if j!=N//2 else .2,up=cr(j/N,0)-V(0,ys,0))
   for i in range(5):
