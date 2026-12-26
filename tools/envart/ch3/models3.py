@@ -184,7 +184,7 @@ def pad(seed,R=.86):
     for j in range(m): a,c=k*m+j,k*m+(j+1)%m; I+=[[a,a+m,c],[c,a+m,c+m]]
   P=np.array(P); b.add(P,nz(np.stack([-P[:,0]*.35,np.full(len(P),1.),-P[:,2]*.35],1)),U,Cc,I)
   u,v=sw(5); O=[];I2=[]
-  for h,q in((.066,1.0),(.012,.985),(-.03,.72)):
+  for h,q in((.066,1.0),(.036,.985),(.010,.80)):
     for j in range(m): a=j*6.28318/m; w=1+.025*np.sin(a*5+seed); O.append([np.cos(a)*R*q*w,h+(.017*np.sin(a*4+seed*1.7) if q>.98 else 0),np.sin(a)*R*q*w])
   for k in range(2):
     for j in range(m): a,c=k*m+j,k*m+(j+1)%m; I2+=[[a,c,a+m],[c,c+m,a+m]]

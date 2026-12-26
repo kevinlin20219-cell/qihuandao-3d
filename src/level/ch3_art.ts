@@ -13,7 +13,7 @@ type V3 = [number, number, number];
 const MOON = new THREE.Vector3(-.40, .34, -.85).normalize(), MOONLIGHT = [-20, 26, -21]; // 天上看见的月亮低一点（一抬眼就看得到），打光高一点（影子不会拖太长）
 /** 人物朝月亮那一侧的边上描一道冷光：背着光站也看得清轮廓。离开本章时原样还回去 */
 type Rimmed = { ob: THREE.MeshStandardMaterial['onBeforeCompile']; ck: THREE.MeshStandardMaterial['customProgramCacheKey'] };
-const moonRim = (m: THREE.MeshStandardMaterial) => { if (!m.isMeshStandardMaterial) return; const k: Rimmed = { ob: m.onBeforeCompile, ck: m.customProgramCacheKey }; m.userData.ch3rim = k; const key = k.ck.call(m); m.customProgramCacheKey = () => key + '|ch3rim'; m.onBeforeCompile = (s, r) => { k.ob.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 rn = normalize(mix(nonPerturbedNormal, normal, .35)), rw = inverseTransformDirection(rn, viewMatrix); float rf = pow(1. - clamp(dot(rn, normalize(vViewPosition)), 0., 1.), 2.6) * smoothstep(.015, .14, dot(diffuseColor.rgb, vec3(.33))); outgoingLight += vec3(.16, .26, .46) * rf * smoothstep(-.25, .75, dot(rw, vec3(${MOON.x.toFixed(3)}, ${MOON.y.toFixed(3)}, ${MOON.z.toFixed(3)})) + rw.y * .35); }\n#include <opaque_fragment>`); }; m.needsUpdate = true; };
+const moonRim = (m: THREE.MeshStandardMaterial) => { if (!m.isMeshStandardMaterial) return; const k: Rimmed = { ob: m.onBeforeCompile, ck: m.customProgramCacheKey }; m.userData.ch3rim = k; const key = k.ck.call(m); m.customProgramCacheKey = () => key + '|ch3rim'; m.onBeforeCompile = (s, r) => { k.ob.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `{ vec3 rn = normalize(mix(nonPerturbedNormal, normal, .12)), rw = inverseTransformDirection(rn, viewMatrix); float rf = pow(1. - clamp(dot(rn, normalize(vViewPosition)), 0., 1.), 2.2) * smoothstep(-.02, .07, dot(diffuseColor.rgb, vec3(.33))); outgoingLight += vec3(.21, .33, .57) * rf * smoothstep(-.25, .75, dot(rw, vec3(${MOON.x.toFixed(3)}, ${MOON.y.toFixed(3)}, ${MOON.z.toFixed(3)})) + rw.y * .35); }\n#include <opaque_fragment>`); }; m.needsUpdate = true; };
 const unRim = (m: THREE.MeshStandardMaterial) => { const k = m.userData.ch3rim as Rimmed | undefined; if (!k) return; m.onBeforeCompile = k.ob; m.customProgramCacheKey = k.ck; delete m.userData.ch3rim; m.needsUpdate = true; };
 export class Ch3Art {
   static start(P: Ch3Play): Ch3Art | null {
@@ -50,7 +50,7 @@ export class Ch3Art {
     const so = q.sunOff; q.sunOff = MOONLIGHT.slice(); un.push(() => { (window as any).__qhd.sunOff = so; });
     for (const ps of q.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { const b = ps as { threshold: number; strength: number }, a = b.threshold, c = b.strength; b.threshold = .92; b.strength = .42; un.push(() => { b.threshold = a; b.strength = c; }); }
     sc.traverse((o) => { const l = o as THREE.DirectionalLight, h = o as THREE.HemisphereLight;
-      if (h.isHemisphereLight) { this.hemi = h; h.color.setHex(0x9db9ea); h.groundColor.setHex(0x3c4a66); h.intensity = .78; }
+      if (h.isHemisphereLight) { this.hemi = h; h.color.setHex(0x9db9ea); h.groundColor.setHex(0x3c4a66); h.intensity = .72; }
       else if (l.isDirectionalLight && l.castShadow) { const nb = l.shadow.normalBias, sr = l.shadow.radius; l.shadow.normalBias = .05; l.shadow.radius = 2.2; l.color.setHex(0xa8c4f5); l.intensity = 1.75; un.push(() => { l.shadow.normalBias = nb; l.shadow.radius = sr; }); } });
     { const l = q.rim as THREE.DirectionalLight | undefined; if (l) { this.rim = l; l.color.setHex(0x9cc6ff); l.intensity = 1.9; } }
     if (f) { f.color.setRGB(.062, .118, .205); f.near = 26; f.far = 310; } r.toneMappingExposure = 1.22;
@@ -121,7 +121,7 @@ export class Ch3Art {
   private towers: THREE.Object3D[] = [];
   /** 人物的颜色压进夜色：偏冷、暗一成多，不再像贴上去的 */
   private tinted = new Map<THREE.MeshStandardMaterial, THREE.Color>();
-  private nightSkin() { for (const a of Object.values(this.P.g.actors)) { const m = a.model; if (!m || m.userData.ch3tint) continue; m.userData.ch3tint = true; m.traverse((o) => { const q = (o as THREE.Mesh).material; for (const t of Array.isArray(q) ? q : q ? [q] : []) { const s = t as THREE.MeshStandardMaterial; if (s.color && !this.tinted.has(s)) { this.tinted.set(s, s.color.clone()); s.color.multiply(new THREE.Color(.48, .56, .74)); s.userData.ch3r = [s.roughness, s.metalness, s.envMapIntensity]; s.roughness = Math.max(.88, s.roughness); s.metalness = 0; s.envMapIntensity *= .45; moonRim(s); } } }); } }
+  private nightSkin() { for (const a of Object.values(this.P.g.actors)) { const m = a.model; if (!m || m.userData.ch3tint) continue; m.userData.ch3tint = true; m.traverse((o) => { const q = (o as THREE.Mesh).material; for (const t of Array.isArray(q) ? q : q ? [q] : []) { const s = t as THREE.MeshStandardMaterial; if (s.color && !this.tinted.has(s)) { this.tinted.set(s, s.color.clone()); s.color.multiply(new THREE.Color(.48, .56, .74)); s.userData.ch3r = [s.roughness, s.metalness, s.envMapIntensity]; s.roughness = Math.max(.88, s.roughness); s.metalness = 0; s.envMapIntensity *= .28; moonRim(s); } } }); } }
   /** 脚下的影子、湖灵脚下的涟漪和小鱼、足球拖尾、水泵出水、两手握压杆 */
   private camAt = new THREE.Vector3(); private camO: THREE.Camera | null = null;
   private extras(dt: number, t: number) {

@@ -80,7 +80,7 @@ scatter('fern3',14,gr*(slope<.75)*(1-wp)*(ss(-.2,.8,dw)*ss(6,2,dw)+.35*inw*ss(3.
 fm=(dw<7)&gr&(wp<.1)&(ws<.3)&(sd>.6)
 for t,m_,c in(('flW',330,17),('flB',420,16),('flP',330,13),('flY',160,7)): scatter(t,m_,patches(c,1.9,fm)**1.5*(meadow*(dw<9)*(wp<.10)),.55 if t=='flW' else .7,.90 if t=='flW' else 1.15,.24,kscale=.7)
 gw=meadow*np.where(inw,1,ss(14,4,dw))*ss(.40,.12,wp); gsc=lambda x,z:float(.70+.5*np.clip(at(dw,x,z)/2.5,0,1)+.25*(1-min(1,max(0,at(sd,x,z))/2)))
-scatter('grass',42000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('weed',3000,gw,.75,1.45,.30,kscale=.6); scatter('litter',520,((wp>.30)*(dw<1.2)*(.35+.65*(wp<.80)))*1.,.8,1.25,.75,kscale=.5,dy=.004); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
+scatter('grass',42000,gw,.90,1.52,.205,kscale=.55,sfun=gsc); scatter('weed',3000,gw,.75,1.45,.30,kscale=.6); scatter('litter',520,((wp>.30)*(dw<1.2)*(.35+.65*(wp<.80)))*1.,.8,1.25,.75,kscale=.5,dy=.004); scatter('grass',7500,meadow*inw*ss(.03,.12,wp)*ss(.52,.34,wp),.62,1.05,.16,kscale=.5,sfun=gsc); scatter('grassT',2600,gw*(ss(-.4,.6,dw-din*.35)*ss(8,3,dw)+.8*(sd<1.6)*(dw<6)),.8,1.35,.6,kscale=.9)
 scatter('mush',90,gr*ss(.2,.9,dw)*ss(3,1.0,dw)*(1-wp),.9,1.7,1.2)
 for x,z in((-14.0,38.6),(13.8,38.9),(-24.4,-15.6),(23.6,-58.2)):
   for k in range(8): a=k*.785; add('mush',x+np.cos(a)*.9,z+np.sin(a)*.8,R.uniform(1.1,1.9))
@@ -152,6 +152,9 @@ for j,x in enumerate(np.linspace(5.6,10.6,9)): P['pebb'].append([float(x),float(
 P['pebb']=[q for q in P['pebb'] if not(5.4<q[0]<10.8 and -42.6<q[2]<-41.6)]
 for x,s_ in((5.7,.42),(6.5,.30),(7.7,.36),(8.9,.28),(9.6,.40),(10.5,.46)): z=-42.05+.18*np.sin(x*7); P['grassT'].append([x,float(hy(x,z)[0])-.04,z,RB.random()*6.28,s_,RB.random()])       # 上岸口水边几丛矮草，盖住那条直边
 scatter('scree',420,(wp>.35)*(dw<1.2)*1.,.75,1.35,.55,kscale=.5,dy=-.012)
+for t_ in('rock0','rock1','rock2','rock3','rock4'): P[t_]=[q for q in P[t_] if not(float(at(st_,q[0],q[2]))>1.05 and q[1]>.8)]           # 圆石头不粘在陡壁上
+SR_=np.array([(q[0],q[2],q[4]) for k in range(5) for q in P[f'rock{k}'] if q[4]>.2 and q[1]<.4])
+for t_ in('grass','grassT','weed'): P[t_]=[q for q in P[t_] if float(hy(q[0],q[2])[0])>-.13 and not np.any((SR_[:,0]-q[0])**2+(SR_[:,1]-q[2])**2<(SR_[:,2]*.80)**2)]           # 石头上、水里不长草
 for t_ in('bushA','bushB'): P[t_]=[q for q in P[t_] if float(at(st_,q[0],q[2]))<1.45 or q[1]<.6]           # 陡壁中间不挂灌木团
 for q in [q for q in P['oakF'] if q[2]>12 and RB.random()<.38]: P['oakF'].remove(q); P['pineF'].append([q[0],q[1],q[2],q[3],q[4]*RB.uniform(.75,1.15),q[5]])           # 营地那一岸混进松树：远看不是一排同样的圆树冠
 A_=np.arange(8)*.7854
@@ -165,7 +168,7 @@ for t_ in('oak','oakF','birch','pine','pineF','cherry'):                       #
       gx0,gz0=float(at(gx_,q[0],q[2])),float(at(gz_,q[0],q[2])); g0=np.hypot(gx0,gz0)+1e-6; q=[q[0]+gx0/g0*1.1,q[1],q[2]+gz0/g0*1.1,*q[3:]]; q[1]=float(hy(q[0],q[2])[0])-.18
     if ok: L.append(q)
   print(t_,len(P.get(t_,[])),'->',len(L)); P[t_]=L
-P['litter']=[q for q in P['litter'] if float(hy(q[0],q[2])[0])>-.35+.16]           # 落叶和石子只在干地上，不漂在水里
+P['litter']=[q for q in P['litter'] if float(hy(q[0],q[2])[0])>-.045]           # 落叶和石子只在干地上，不漂在水里
 for t_ in('grass','grassT','reed','weed','daisy'): P[t_]=[q for q in P.get(t_,[]) if not(11.9<q[0]<16.1 and 9.4<q[2]<16.9) and not(-23.4<q[0]<-16.6 and 8.6<q[2]<16.4)]           # 码头木板底下不长草
 P['lampN']=P.pop('lamp')                                                     # 换成灯体小一号的路灯
 print({k:len(v) for k,v in P.items()})
