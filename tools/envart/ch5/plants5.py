@@ -39,10 +39,11 @@ for k_,c_ in enumerate(('#86a552','#9db35e','#b3b56e','#4f7f3e','#6b9a4a','#c3cf
 e=cv2.GaussianBlur(al,(0,0),9); 
 for ox,oy in((CLP,2*CLP),(3*CLP,CLP)):                       # 透明处填上周围的颜色，缩小时边上不发黑
   s=np.s_[oy:oy+CLP,ox:ox+CLP]; w=cv2.GaussianBlur(al[s],(0,0),7)[...,None]+1e-4; bl=cv2.GaussianBlur(im[s]*al[s][...,None],(0,0),7)/w; m=al[s].mean(); im[s]=np.where(al[s][...,None]>.02,im[s],np.where(w>.002,bl,im[s][al[s]>.5].mean(0)))
-for n5,x5,y5 in(('bushA',CLP,CLP),('azal',3*CLP,CLP)):            # 灌木叶团、杜鹃花团：bl_plants.py 用 Blender 做的真叶子真花
+for n5,x5,y5 in(('bushA',CLP,CLP),('azal',3*CLP,CLP),('bushB',0,CLP),('azalP',0,2*CLP)):            # 灌木叶团、杜鹃花团：bl_plants.py 用 Blender 做的真叶子真花
   q5=cv2.imread(f'{OUT}/bl/{n5}.png',-1)
   if q5 is None: continue
   q5=q5.astype(np.float32)/255; k5=q5[...,3:]; q5=cv2.resize(np.dstack([q5[...,:3]*k5,k5]),(CLP,CLP),interpolation=cv2.INTER_AREA); A5=q5[...,3]; C5=(q5[...,:3]/np.maximum(A5,1e-3)[...,None])[...,::-1]; w5=cv2.GaussianBlur(A5,(0,0),8)[...,None]; b5=cv2.GaussianBlur(C5*A5[...,None],(0,0),8)/np.maximum(w5,1e-4); m5=C5[A5>.9].mean(0); im[y5:y5+CLP,x5:x5+CLP]=np.where(A5[...,None]>.6,C5,np.where(w5>.004,b5,m5)); al[y5:y5+CLP,x5:x5+CLP]=np.clip(A5*1.1-.02,0,1)
+_c=np.s_[2*CLP:3*CLP,2*CLP:3*CLP]; _y,_x=np.mgrid[0:CLP,0:CLP]; _r=np.hypot(_x-CLP/2,_y-CLP/2)/(CLP*.47); im[_c]=im[_c]*np.array([.60,.70,.62],np.float32)*(1.12-.34*np.clip(_r,0,1)[...,None]**2).astype(np.float32); im[_c]=im[_c]*(1-np.clip((_r-.88)/.12,0,1)[...,None]*.55)+hexc('#7a4a34')*np.clip((_r-.88)/.12,0,1)[...,None]*.55   # 睡莲叶：压暗，中间亮，边上一圈红褐
 cv2.imwrite(OUT+'/leaf5.png',np.clip(np.dstack([im[...,::-1],al])*255+.5,0,255).astype(np.uint8))
 BLF=[CELL(1,2)]; AZ=[CELL(3,1)]; GREEN=sw(16+2) if False else None
 def bamboo(seed,n,H,far=False):
@@ -51,10 +52,20 @@ def bamboo(seed,n,H,far=False):
     a=k*2.4+r.random(); q=.28+.62*np.sqrt(k/n); o=np.array([np.cos(a)*q,-.25,np.sin(a)*q]); h=H*r.uniform(.80,1.06); d=np.array([np.cos(a),0,np.sin(a)]); lean=r.uniform(.25,.95); m=4 if far else 8; t=np.linspace(0,1,m); P=o+np.stack([d[0]*lean*t**2.4,h*t-.16*lean*t**3,d[2]*lean*t**2.4],1); rd=np.linspace(.062,.014,m)*r.uniform(.85,1.1); g=sw(24+k%3)
     tube(b,P,rd,4 if far else 6,(*g,*g),ao=np.linspace(.62,1.,m),wind=.55*t**2)
     for j in range(3 if far else 10):
-      t_=.40+.60*(j+r.random())/(3 if far else 10); i=t_*(m-1); i0=min(int(i),m-2); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); a2=r.random()*6.283; s=(2.3 if far else 1.25)*r.uniform(.8,1.2)*(1.1-.35*t_); e=p+np.array([np.cos(a2),r.uniform(-.25,.1),np.sin(a2)])*s*.42; nr=lambda Q,cen=cen:nz((Q-cen)*[1,.45,1]+[0,1.1,0]); rn=r.random(); ao=np.clip(.40+.6*t_,.3,1)
+      t_=.40+.60*(j+r.random())/(3 if far else 10); i=t_*(m-1); i0=min(int(i),m-2); p=P[i0]+(P[i0+1]-P[i0])*(i-i0); a2=r.random()*6.283; s=(2.3 if far else 1.25)*r.uniform(.8,1.2)*(1.1-.35*t_); e=p+np.array([np.cos(a2),r.uniform(-.25,.1),np.sin(a2)])*s*.42; nr=lambda Q,cen=cen:nz((Q-cen)*[1,.45,1]+[0,1.1,0]); rn=r.random(); ao=np.clip(.20+.80*t_**1.25,.18,1)
       card(b,e,nz(np.array([np.cos(a2+1.2),r.uniform(-.2,.7),np.sin(a2+1.2)])),nz(np.array([r.normal(0,.95),1,r.normal(0,.95)])),s,s,BLF[0] if r.random()<.5 else (BLF[0][2],BLF[0][1],BLF[0][0],BLF[0][3]),nr,[ao,.35+.45*t_,rn,1],.18*s)
   return b.out()
-def azal(seed): r=np.random.default_rng(seed); b=B(); crown(b,[([0,.40,0],.64),([.44,.33,.14],.46),([-.40,.32,-.2],.47),([.05,.3,-.45],.42),([-.1,.32,.44],.42)],42,AZ,.64,[0,.2,0],.98,-.1,1.05,r,flat=.86,bend=.22,wind=.35); return b.out()
+def bushp(seed,cells,wt,blobs=None,n=74,size=.50,flat=.86):
+  """灌木：一小团一小团的叶子，每团都朝着镜头（着色器里展开，vcol.a = 247/255 做记号，vcol.g = 大小）；花团夹在叶团中间，露得出绿叶"""
+  r=np.random.default_rng(seed); b=B(); blobs=blobs or [([0,.42,0],.60),([.44,.34,.14],.44),([-.40,.33,-.2],.46),([.05,.31,-.45],.42),([-.1,.33,.44],.42)]; cen=np.array([0,.15,0]); wt=np.array(wt,float)/sum(wt); H1=max(bc[1]+br*flat for bc,br in blobs)
+  for bc,br in blobs:
+    bc=np.array(bc,float); m=max(6,int(n*br*br)); g=np.arange(m)+.5; ph=np.arccos(1-2*g/m); th=np.pi*(1+5**.5)*g+r.random()*6
+    for d in np.stack([np.cos(th)*np.sin(ph),np.cos(ph)*flat,np.sin(th)*np.sin(ph)],1):
+      if d[1]<-.45 and r.random()<.75: continue
+      p=bc+d*br*r.uniform(.62,1.02); p[1]=max(p[1],.06); q=r.random(); k=int(np.searchsorted(np.cumsum(wt),q)); k=0 if d[1]<-.05 else min(k,len(cells)-1); u=cells[k]; u=u if r.random()<.5 else(u[2],u[1],u[0],u[3]); hh=np.clip(p[1]/H1,0,1); inn=np.linalg.norm((p-bc)/br); ao=np.clip(.16+.58*hh**.9+.26*np.clip(inn,0,1)**2,.14,1); s_=size*r.uniform(.80,1.18)*(1. if k==0 else .86)
+      b.add(np.tile(p,(4,1)),nz(.65*nz(d)+.35*nz((p-cen)*[1,1.25,1])+[0,.15,0]),[(u[0],u[3]),(u[2],u[3]),(u[2],u[1]),(u[0],u[1])],[ao,s_,r.random(),247/255],[[0,1,2],[0,2,3]])
+  return b.out()
+G_A,G_B,F_W,F_P=CELL(1,1),CELL(0,1),CELL(3,1),CELL(0,2); TALL=[([0,.50,0],.52),([.24,.80,.10],.42),([-.26,.62,-.12],.44),([.10,.38,-.40],.42),([-.12,.34,.40],.40)]; LOW=[([0,.26,0],.50),([.50,.22,.10],.40),([-.48,.24,-.10],.42),([.12,.20,-.44],.38),([-.10,.22,.46],.38)]
 def blade5(b,o,d,L,w,lean,segs,rnd,r,uv=(0,0),ao0=.32,ao1=1.,wind=1.,a1=None):
   """细草叶：根埋在土里，中间最宽，往外弯，叶面慢慢拧过去（不会整片侧对镜头变成一条虚线）"""
   s=np.array([-d[2],0,d[0]]); th=r.uniform(-.5,.5); tw=r.choice([-1,1])*r.uniform(.7,1.5); P=[];U=[];Cc=[]
@@ -104,7 +115,7 @@ def pebb5(seed):
     v1,f1=V_[0 if k<2 else 1]
     s=r.uniform(.045,.10)*(1.35 if k==0 else 1); a=r.random()*6.28; d=0 if k==0 else r.uniform(.16,.55); w_=r.normal(0,1.6,(3,2)); q=v1*(1+.09*np.sin(v1@w_[:,0]+k)+.06*np.sin(v1@w_[:,1]*2))[:,None]*[s,s*.58,s*r.uniform(.68,.95)]; P.append(q+[np.cos(a)*d,-s*.10,np.sin(a)*d]); N_.append(nz(v1*[1,1.5,1])); C_.append(np.stack([np.clip(.34+.80*(v1[:,1]+.05),.10,.92),0*v1[:,0],0*v1[:,0]+.45,0*v1[:,0]],1)); F.append(f1+k0); k0+=len(v1)
   P=np.concatenate(P); return dict(p=P,n=np.concatenate(N_),u=np.zeros((len(P),2)),c=np.concatenate(C_),i=np.concatenate(F))
-NEW={'gr5':gr5(1,17,.34,.0195,.17),'gr5_b':gr5(2,17,.38,.0180,.19),'grT5':gr5(3,15,.78,.0190,.15,4),'mush':mush5(1),'flW':fl5(1,0,.30,.115,6),'flY':fl5(2,1,.26,.10,6),'flP':fl5(3,2,.36,.10,7),'flB':fl5(4,3,.24,.085,7),'host5':host5(1),'host5_b':host5(5,9),'pebb':pebb5(1),'bamboo':bamboo(3,9,7.6),'bamboo_b':bamboo(8,7,6.6),'bambF':bamboo(5,6,7.4,True),'azal':azal(4),'azal_b':azal(9)}
+NEW={'gr5':gr5(1,17,.34,.0195,.17),'gr5_b':gr5(2,17,.38,.0180,.19),'grT5':gr5(3,15,.78,.0190,.15,4),'mush':mush5(1),'flW':fl5(1,0,.30,.115,6),'flY':fl5(2,1,.26,.10,6),'flP':fl5(3,2,.36,.10,7),'flB':fl5(4,3,.24,.085,7),'host5':host5(1),'host5_b':host5(5,9),'pebb':pebb5(1),'bamboo':bamboo(3,9,7.6),'bamboo_b':bamboo(8,7,6.6),'bambF':bamboo(5,6,7.4,True),'azal':bushp(4,[G_A,F_W],(.60,.40)),'azal_b':bushp(9,[G_A,F_P],(.55,.45),LOW),'bushA':bushp(1,[G_A],(1,),TALL,80),'bushB':bushp(2,[G_B],(1,),None,74,.46)}
 rd=open(OUT+'/own_models.bin','rb').read(); hl=struct.unpack('<I',rd[:4])[0]; J=json.loads(rd[4:4+hl]); body=rd[4+hl:]; keep=['oak','oak_b','oak_c','oakF','oakF_b','pine','pine_b','pineF','pineF_b','fern','fence','fence_b','oak_d']; hd={}; bl=[]; off=0; ks=list(J); o_=sorted((v[0],k) for k,v in J.items()); nxt={k:(o_[i+1][0] if i+1<len(o_) else len(body)) for i,(_,k) in enumerate(o_)}
 for k in keep:
   if k not in J: print('没有',k); continue

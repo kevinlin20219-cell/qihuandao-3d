@@ -14,11 +14,11 @@ def row(x0,z0,x1,z1):
   if at(inw,*(m+nr*e)): nr=-nr            # 往可走区外面长
   s=0.; k=0
   while s<L:
-    big=.5+.5*np.sin((x0+d[0]*s)*.55+(z0+d[1]*s)*.8+1.7); sz=.62+.62*big*R.uniform(.55,1.15)+R.normal(0,.05); o=.50+.20*big+R.normal(0,.10); x,z=np.array([x0,z0])+d*s+nr*o; nz_=np.sin(x*.31+z*.27)+.35*np.sin(x*.9-z*.7); t='azal' if nz_>.62 else 'bushA' if nz_>-.55 else 'bushB'
-    if t=='azal' and k%2: t='azal_b'
+    big=.5+.5*np.sin((x0+d[0]*s)*.55+(z0+d[1]*s)*.8+1.7); sz=.62+.62*big*R.uniform(.55,1.15)+R.normal(0,.05); o=.50+.20*big+R.normal(0,.10); x,z=np.array([x0,z0])+d*s+nr*o; nz_=np.sin(x*.31+z*.27)+.35*np.sin(x*.9-z*.7); t='azal' if nz_>.80 else 'azal_b' if .42<nz_<.62 else 'bushA' if nz_>-.35 else 'bushB'
+    if t in('azal','azal_b') and k%3==2: t='bushA'
     if R.random()<.13: add('fern',x,z,R.uniform(.8,1.3)); add(f'rock{int(R.integers(5))}',x+nr[0]*.3,z+nr[1]*.3,R.uniform(.45,.85),dy=-.12); s+=R.uniform(.7,1.1); k+=1; continue      # 偶尔空一段，露石头和蕨
     add(t,x,z,sz,dy=-.05)
-    if R.random()<.55: x2,z2=np.array([x,z])+nr*R.uniform(.7,1.2)+d*R.normal(0,.25); add('bushA' if R.random()<.86 else 'azal',x2,z2,sz*R.uniform(1.0,1.35),dy=-.05)
+    if R.random()<.55: x2,z2=np.array([x,z])+nr*R.uniform(.7,1.2)+d*R.normal(0,.25); add(('bushA','bushB','bushA','bushA','azal_b')[int(R.integers(5))],x2,z2,sz*R.uniform(1.0,1.35),dy=-.05)
     if R.random()<.30: x2,z2=np.array([x0,z0])+d*(s+.4)+nr*.10; add(f'rock{int(R.integers(5))}',x2,z2,R.uniform(.22,.40),dy=-.10)
     s+=.72*sz+.12; k+=1
 for w in WALL: row(*w)

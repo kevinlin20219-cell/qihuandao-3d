@@ -40,13 +40,13 @@ attribute vec4 aR; attribute vec3 aS; varying vec3 vGC; varying float vGA, vCS, 
     else { k = step(aR.z, pet * 1.15) * step(.25, g) * (1. - smoothstep(6.5, 9., d)); q *= k * (1. + d * .06); q.y += k * (.022 + .050 * rh) * tuft; }
     float gw = smoothstep(.1, 1., sin(dot(lp, vec2(.105, .060)) - uT * .85 + sin(lp.y * .09) * .9)) * 1.6 + .25, ph = uT * 1.9 + lp.x * 1.3 + lp.y * .9 + aR.z * 5.; float am = aS.x * aS.x * (.010 + .016 * gw); q.x += am * sin(ph); q.z += am * .7 * cos(ph * .83);
     transformed = vec3(aR.x, 0., aR.y) + q; transformed.y += ht.r - .008; vCS = cloudS(tD1, lp, uT); vGA = nao.b;
-    vec3 tin = textureLod(tTint, uv, 0.).rgb * 2.; vGC = grassCol(tin, mac, mac2, .42 + aS.x * (.18 + .20 * aS.y)) * mix(.40, 1.12, smoothstep(.0, .95, aS.x)) * (.90 + .20 * aS.z) * mix(vec3(.50, .58, .46), vec3(1.), smoothstep(.22, .86, vGA)); vGC = mix(vGC, vGC * vec3(1.22, 1.10, .74), step(.86, aS.z) * aS.x * .8);
+    vec3 tin = textureLod(tTint, uv, 0.).rgb * 2.; vGC = grassCol(tin, mac, mac2, .42 + aS.x * (.18 + .20 * aS.y)) * mix(.40, mix(1.12, .84, smoothstep(4., 14., d)), smoothstep(.0, .95, aS.x)) * (.90 + .20 * aS.z) * mix(vec3(.50, .58, .46), vec3(1.), smoothstep(.22, .86, vGA)); vGC = mix(vGC, vGC * vec3(1.22, 1.10, .74), step(.86, aS.z) * aS.x * .8 * (1. - smoothstep(3., 9., d)));
     if (aR.w > .5) vGC = mix(vec3(.74, .42, .52), vec3(.98, .80, .86), aS.y) * mix(.62, 1., smoothstep(.22, .86, vGA)); }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vGC; varying float vGA, vCS, vTp; ${E.amb} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', 'diffuseColor.rgb = clamp(vGC, 0., .95);')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); if (dot(normal, (viewMatrix * vec4(0., 1., 0., 0.)).xyz) < 0.) normal = -normal; vec3 nonPerturbedNormal = normal;')
         .replace('#include <lights_fragment_end>', E.ambient('vGA') + `
-  { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 1.12, .55) * uSunC * (.03 + .42 * bk) * step(vTp, .5); }`);
+  { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 1.12, .55) * uSunC * (.03 + .42 * bk) * step(vTp, .5) * mix(1., .28, smoothstep(4., 14., length(vViewPosition))); }`);
     };
     const mk = (n: number, seg: number, pets: number, cap: number, name: string) => { const im = new THREE.InstancedMesh(Lawn.patch(n, seg, pets), mat, cap); this.res.push(im.geometry); im.name = name; im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.group.add(im); this.ims.push(im); };
     mk(D1, 2, PET, 70, 'ch5w_lawn_a'); mk(D2, 1, PET >> 1, 300, 'ch5w_lawn_b'); mk(D3, 1, 0, 1100, 'ch5w_lawn_c');
