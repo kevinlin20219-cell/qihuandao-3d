@@ -24,6 +24,9 @@ class Mesh:
         s.p = s.p + f32(t); return s
     def copy(s): m = object.__new__(Mesh); m.__dict__ = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in s.__dict__.items()}; return m
     def tint(s, c): s.c = s.c * f32(c); return s
+def bill(m, flag=9):
+    """烘完光以后：把这种标记的方片收成一个点，游戏里永远朝着镜头张开（花团）。半径存光泽那一栏，角的编号存第二层贴图，转角存混合"""
+    k = np.where(m.flag == flag)[0]; q = m.p[k].reshape(-1, 4, 3); c = q.mean(1); s = np.linalg.norm(q[:, 1] - q[:, 0], axis=1) / 2; m.p[k] = np.repeat(c, 4, 0); m.g[k] = np.repeat(np.clip(s, 0, 1), 4); m.B[k] = np.tile(np.arange(4), len(c)); m.w[k] = np.repeat(np.random.default_rng(3).random(len(c)), 4); return m
 def normals(p, t): 
     f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); n = np.zeros_like(p); [np.add.at(n, t[:, k], f) for k in range(3)]; return unit(n)
 def join(ms):
@@ -132,8 +135,11 @@ def bake(ms, lamps=(), occ=(), free=(), up=1., dn=.38, rays=96, bounces=2, sr=.0
     ms = [m for m in ms if m is not None and len(m.p)]; free = [m for m in free if m is not None and len(m.p)]; al = [*ms, *occ]; ms = [*ms, *free]; o = np.cumsum([0] + [len(m.p) for m in al]); V = f32(np.concatenate([m.p for m in al])); T = i32(np.concatenate([m.t + o[i] for i, m in enumerate(al)])); op = f32(np.concatenate([np.full(len(m.t), m.op) for m in al])); AL = np.array([.38, .3, .42, .25, .3, .3, .85, .42, .5, .4, .25, .3, .2, .45, .75, .6]); lum = np.concatenate([np.clip(AL[np.minimum(m.A[m.t[:, 0]], 15)] * m.c[m.t[:, 0]].mean(1), .04, .9) * (1 if m.op >= 1 else .8) for m in al]); L.scene(fp(V), ip(T), len(T), fp(op), fp(f32(lum)))
     lm = f32(lamps if len(lamps) else [[0, -999, 0, 0, .1, 0]]).reshape(-1, 6); P = f32(np.concatenate([m.p for m in ms])); N = f32(np.concatenate([m.n for m in ms])); out = np.zeros((len(P), 4), np.float32); L.bake(fp(P), fp(N), len(P), fp(f32(sun)), CF(sr), fp(lm), len(lm), CF(up), CF(dn), rays, bounces, fp(out)); k = 0
     out[:, 0] = .07 + .93 * out[:, 0]        # 最暗的地方也留一点天光，不要死黑
-    for m in ms: m.lit = out[k:k + len(m.p)].copy(); k += len(m.p); lampgrp(m)
+    for m in ms: m.lit = out[k:k + len(m.p)].copy(); k += len(m.p); lampgrp(m); liplit(m)
     return ms
+def liplit(m):
+    """岛面最外一圈往下翻的边：被垂草挡成黑边，改成跟着里面一圈的亮度"""
+    if hasattr(m, 'rg'): n, a = m.rg; q = m.lit.reshape(n, a, 4); i0 = int(n * .90); f = np.linspace(1, .72, n - i0)[:, None, None]; q[i0:, :, :3] = np.maximum(q[i0:, :, :3], q[i0] [None, :, :3] * f); q[i0:, :, 3] = q[i0, :, 3]
 def lampgrp(m):
     """灯的编号：照不到灯的点跟着旁边亮的点走，一个三角形里不要混着两个编号"""
     y = m.lit[:, 1].copy(); g = m.lit[:, 3].copy(); e = np.concatenate([m.t[:, [0, 1]], m.t[:, [1, 2]], m.t[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]])

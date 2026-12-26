@@ -9,10 +9,10 @@ export interface Tone7 { sky: number; gnd: number; sun: number; sunK: number; la
 /** 五种天色。颜色按 sRGB 写，用的时候换成线性 */
 export const TONES: Record<'haze' | 'night' | 'white' | 'dawn' | 'gold', Tone7> = {
   haze: { sky: 0x7d94c8, gnd: 0x46536f, sun: 0xa9c0ff, sunK: 0.55, lamp: 0xffb45e, fog: 0x7f93b4, fogM: 0xa9bbd6, fog2: [3, 30], mist: 0.5, zen: 0x5a6e96, mid: 0x7f93b4, hor: 0x7f93b4, low: 0x7f93b4, stars: 0, aurora: 0, moon: 0.4, cloud: 0x8fa3c4, cloudD: 0x5a6c92, rim: 0.25 },
-  night: { sky: 0x6480c4, gnd: 0x34406a, sun: 0xaac4ff, sunK: .84, lamp: 0xffb45e, fog: 0x4a6394, fogM: 0x9db2dc, fog2: [30, 420], mist: 0, zen: 0x101c42, mid: 0x33559a, hor: 0x6c8dbf, low: 0x52699a, stars: 1, aurora: 1, moon: 1, cloud: 0xa3b4dc, cloudD: 0x34477c, rim: 0.4 },
+  night: { sky: 0x5a78c4, gnd: 0x2f3c68, sun: 0xaac4ff, sunK: .68, lamp: 0xffb45e, fog: 0x4a6394, fogM: 0x9db2dc, fog2: [30, 420], mist: 0, zen: 0x101c42, mid: 0x33559a, hor: 0x6c8dbf, low: 0x52699a, stars: 1, aurora: 1, moon: 1, cloud: 0xa3b4dc, cloudD: 0x34477c, rim: 0.4 },
   white: { sky: 0xe6edf6, gnd: 0xb9c4d4, sun: 0xffffff, sunK: 0.5, lamp: 0xffd9a0, fog: 0xdfe6ee, fogM: 0xf2f5fa, fog2: [0.6, 6.5], mist: 0, zen: 0xdfe6ee, mid: 0xdfe6ee, hor: 0xdfe6ee, low: 0xdfe6ee, stars: 0, aurora: 0, moon: 0, cloud: 0xdfe6ee, cloudD: 0xdfe6ee, rim: 0 },
   dawn: { sky: 0xc9b6dc, gnd: 0x8c7288, sun: 0xffb48a, sunK: 1.9, lamp: 0xffb45e, fog: 0xc8a4b8, fogM: 0xffc79c, fog2: [22, 260], mist: 0, zen: 0x6f86c4, mid: 0xc7a3cc, hor: 0xffc3a0, low: 0xd9a5b0, stars: 0.12, aurora: 0.12, moon: 1.4, cloud: 0xffd2bd, cloudD: 0x9a86b4, rim: 0.6 },
-  gold: { sky: 0xb4c8ee, gnd: 0xb3a283, sun: 0xffcf8c, sunK: 2.5, lamp: 0xffb45e, fog: 0xe0d3b4, fogM: 0xffe3a6, fog2: [45, 460], mist: 0, zen: 0x3a86dc, mid: 0x7fbdf2, hor: 0xffdc98, low: 0xf0d6a4, stars: 0, aurora: 0, moon: 2.6, cloud: 0xfff0d2, cloudD: 0xa9b8d8, rim: 1.1 },
+  gold: { sky: 0xb4c8ee, gnd: 0xb3a283, sun: 0xffc878, sunK: 2.75, lamp: 0xffb45e, fog: 0xe0d3b4, fogM: 0xffe3a6, fog2: [45, 460], mist: 0, zen: 0x3a86dc, mid: 0x7fbdf2, hor: 0xffdc98, low: 0xf0d6a4, stars: 0, aurora: 0, moon: 2.6, cloud: 0xfff0d2, cloudD: 0xa9b8d8, rim: 1.1 },
 };
 const C = (h: number) => new THREE.Color(h);
 export function uniforms7(origin: THREE.Vector3): Uni {
@@ -30,6 +30,9 @@ uniform vec3 uFog, uFogM, uL; uniform vec2 uFog2; uniform float uMist, uCloudY;
 vec3 fogged(vec3 c, vec3 wp) { vec3 v = wp - cameraPosition; float d = length(v); v /= d; float f = clamp((d - uFog2.x) / (uFog2.y - uFog2.x), 0., 1.); f = 1. - pow(1. - f, 1.7); f = max(f, uMist * smoothstep(1.6, -.2, wp.y) * smoothstep(3., 16., d) * .8); vec3 fc = mix(uFog, uFogM, pow(max(dot(v, uL), 0.), 5.) * .75 + .12 * max(v.y, 0.)); return clamp(mix(c, fc, f), 0., 40.); }`;
 const VERT = `
 attribute vec2 aU; attribute vec4 aM, aC, aL; varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB; uniform float uT;
+#ifdef LEAF
+uniform vec4 uFeet[8];
+#endif
 #ifdef INST
 attribute vec4 aI;
 #endif
@@ -41,9 +44,15 @@ void main() {
   p = (instanceMatrix * vec4(p, 1.)).xyz; n = normalize(mat3(instanceMatrix) * n); vec4 I = aI * aI; vL.xyz *= vec3(I.x * 1.25, 1., I.z * 1.25); vL.y = I.y * 4.; vL.w = floor(aI.w * 255. / 8. + .5); vG = vL.w; vC.rgb *= .8 + .4 * fract(aI.w * 255. / 8. * 1. + aI.x * 7.);
 #endif
 #ifdef LEAF
+  vec3 bb = vec3(0.); if (aM.w == 9.) { float an = aM.z * .02464, cs = cos(an), sn = sin(an); vec2 k = vec2(aM.y > .5 && aM.y < 2.5 ? 1. : -1., aM.y > 1.5 ? 1. : -1.) * aC.a; k = vec2(k.x * cs - k.y * sn, k.x * sn + k.y * cs); bb = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * k.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * k.y; vC.a = 0.; }
+  if (aM.w == 4.) { vec3 w0 = (modelMatrix * vec4(p, 1.)).xyz; for (int i = 0; i < 8; i++) { vec2 d = w0.xz - uFeet[i].xz; float l = length(d), k = smoothstep(.62, .16, l) * step(abs(w0.y - uFeet[i].y), .9); p.xz += d / (l + .05) * k * .12; p.y *= 1. - .82 * k; } }
   float s = sin(uT * 1.3 + p.x * .7 + p.z * .9) + .5 * sin(uT * 2.7 + p.x * 1.9 + p.y); p += vec3(s, .35 * s, .6 * s) * SWAY;
 #endif
-  vec4 worldPosition = modelMatrix * vec4(p, 1.); vec3 transformedNormal = normalMatrix * n; vW = worldPosition.xyz; mat3 mm = mat3(modelMatrix); vN = normalize(mm * (n / vec3(dot(mm[0], mm[0]), dot(mm[1], mm[1]), dot(mm[2], mm[2]))));
+  vec4 worldPosition = modelMatrix * vec4(p, 1.);
+#ifdef LEAF
+  worldPosition.xyz += bb;
+#endif
+ vec3 transformedNormal = normalMatrix * n; vW = worldPosition.xyz; mat3 mm = mat3(modelMatrix); vN = normalize(mm * (n / vec3(dot(mm[0], mm[0]), dot(mm[1], mm[1]), dot(mm[2], mm[2]))));
   #include <shadowmap_vertex>
   gl_Position = projectionMatrix * viewMatrix * worldPosition;
 }`;
@@ -84,7 +93,7 @@ void main() {
 #endif
   float ng = max(dot(normalize(vN), uL), .22), S = LT.z * mix(1., clamp(dot(N, uL) / ng, .25, 1.7), .8) * sh;
   #ifdef LEAF
-  if (F == 9.) { LT.x = LT.x * .7 + .34; al *= vec3(1.06, 1., .98); }
+  if (F == 9.) { LT.x = LT.x * .62 + .42; al *= vec3(1.14, .97, .94); }
 #endif
   vec3 c = mix(uGnd, uSky, N.y * .5 + .5) * LT.x + uSun * S + uLamp * pow(max(LT.y, 0.), .82) * lampK;
 #ifdef LEAF
@@ -93,7 +102,7 @@ void main() {
   { vec3 q = uMe.xyz - vW; float d2 = dot(q, q); c += mix(uLamp, vec3(1.35), .35) * uMe.w * exp(-d2 * .17) * (.45 + .55 * max(dot(N, q) / sqrt(d2 + .01), 0.)); }
   c *= al; float fr = pow(clamp(1. - dot(N, V), 0., 1.), 4.); c += mix(uSky, uSun * .5, step(1., uRim) * .6) * fr * uRim * LT.x * (.35 + gl * .8) * (1. - .9 * smoothstep(.45, .92, N.y));
   if (gl > .02) { vec3 H = normalize(V + uL); c += uSun * sh * LT.z * gl * pow(max(dot(N, H), 0.), 48.) * 1.2; c += uLamp * al * pow(max(LT.y, 0.), .82) * lampK * gl * 7. * pow(max(dot(N, normalize(V + vec3(0., .55, .35))), 0.), 22.); }
-  if (F == 2.) c = vC.rgb * uLamp * (.012 + 1.95 * lampK) * (.66 + .5 * max(dot(N, V), 0.)) + al * (uSky * vL.x + uSun * vL.z) * .16;
+  if (F == 2.) c = vC.rgb * uLamp * (.012 + 1.95 * lampK) * (.42 + .72 * max(dot(N, V), 0.)) + al * (uSky * vL.x + uSun * vL.z) * .16;
   if (F == 8.) { float g = uGold; vec3 y = al * vec3(3.4, 1.75, .42); c = mix(c, y * (LT.x * .9 + LT.z * .7 + .22) * 1.5, g * .8); }
   if (F == 16.) c = al * 2.2;
   if (!(c.r + c.g + c.b < 1e4)) c = uFog;
@@ -123,13 +132,15 @@ void main() {
 /** 云海、远山：明暗已经烘好，这里按天色上色。aL：天光、（不用）、直射、种类（0 云 1 雪山 2 近处的浮石） */
 export function far7(U: Uni) {
   return new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'attribute vec4 aL, aC; attribute vec2 aU; varying vec2 vU; varying vec4 vL, vC; varying vec3 vW, vN; uniform float uT; void main(){ vU = aU; vL = aL; vC = aC; vec3 p = position; if (aL.w * 255. < .5) p.y += sin(uT * .22 + p.x * .05 + p.z * .031) * .35; vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
-uniform vec3 uSky, uGnd, uSun, uCl, uClD, uHor, uLow, uMid; uniform sampler2D tM; varying vec2 vU; varying vec4 vL, vC; varying vec3 vW, vN; ${FOG} ${NOISE}
+uniform vec3 uSky, uGnd, uSun, uCl, uClD, uHor, uLow, uMid; uniform sampler2D tM; uniform float uT; varying vec2 vU; varying vec4 vL, vC; varying vec3 vW, vN; ${FOG} ${NOISE}
+vec3 puff(vec2 p) { vec2 i = floor(p), f = fract(p), b = vec2(0.); float m = 0., ws = 1e-4; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = vec2(h21(i + g), h21(i + g + 7.7)) * .8 + .1, d = g + o - f; float r = .72 + .45 * h21(i + g + 3.3), q = dot(d, d) / (r * r), w = exp(-7. * q); ws += w; b -= d / r * w; m += w * sqrt(max(0., 1. - q)); } return vec3(b, m) / ws; }
 void main() { vec3 N = normalize(vN), V = normalize(cameraPosition - vW); float A = vL.x * vL.x * 1.25, S = vL.z * vL.z * 1.25, k = vL.w * 255.; vec3 c;
-  if (k < .5 || k > 2.5) { float dn = fb(vW.xz * .085 + vW.y * .05) - .5, d2 = fb(vW.xz * .33 + 5.) - .5; float w = S * S * 1.5; w = clamp(w + dn * .9 + d2 * .35 + (k > 2.5 ? .42 + .3 * N.y : 0.), 0., 1.6); A = clamp(A + dn * .35, 0., 1.3); c = mix(uClD, uCl, clamp(A * A * .5 + w * .62, 0., 1.1)) + uSun * w * .10; float fr = pow(clamp(1. - dot(N, V), 0., 1.), 3.); c = mix(c, uCl * 1.04, fr * .35); }
+  if (k < .5 || k > 2.5) { float dn = fb(vW.xz * .085 + vW.y * .05) - .5, d2 = fb(vW.xz * .33 + 5.) - .5; float w = S * S * 1.5; w = clamp(w + dn * .9 + d2 * .35 + (k > 2.5 ? .42 + .3 * N.y : 0.), 0., 1.6); A = clamp(A + dn * .35, 0., 1.3); c = mix(uClD, uCl, clamp(A * A * .5 + w * .62, 0., 1.1)) + uSun * w * .10; float fr = pow(clamp(1. - dot(N, V), 0., 1.), 3.); c = mix(c, uCl * 1.04, fr * .35);
+    float ds = length(cameraPosition - vW), nr = smoothstep(300., 40., ds); if (nr > .01 && k < .5) { vec3 a1 = puff(vW.xz * .075 + vec2(uT * .003, 0.)), a2 = puff(vW.xz * .20 + a1.xy * .4); vec3 n2 = normalize(vec3(a1.x * .9 + a2.x * .45, .55 + a1.z * .5, a1.y * .9 + a2.y * .45)); float lt = clamp(dot(n2, uL) * .75 + .35, 0., 1.), cv = clamp(a1.z * .75 + a2.z * .35, 0., 1.); vec3 pc = mix(uClD * .92, uCl * 1.06, clamp(lt * .72 + cv * .42 - .08, 0., 1.)); pc += uSun * .05 * pow(lt, 3.); c = mix(c, pc * (.82 + .18 * clamp(w, 0., 1.)), nr * .72); } }
   else if (k < 1.5) { vec4 t = texture2D(tM, vU); vec3 n = normalize(vec3(t.r * 2. - 1., .001, t.g * 2. - 1.)); n = normalize(vec3(t.r * 2. - 1., sqrt(max(0., 1. - dot(t.rg * 2. - 1., t.rg * 2. - 1.))), t.g * 2. - 1.)); float sn = smoothstep(.42, .56, t.b), ao = t.a; vec3 rk = mix(vec3(.060, .068, .100), vec3(.160, .172, .220), ao), al = mix(rk, vec3(.86, .90, .98), sn); float s2 = max(dot(n, uL), 0.) * mix(.35, 1., smoothstep(.02, .25, S)); c = al * (mix(uGnd, uSky, n.y * .5 + .5) * (.35 + .65 * ao) + uSun * s2 * 1.15); }
   else c = vC.rgb * vC.rgb * 1.2 * (mix(uGnd, uSky, N.y * .5 + .5) * A + uSun * S);
   if (k > 2.5) c = mix(c, mix(uClD, uCl, .75), smoothstep(uCloudY + 26., uCloudY - 2., vW.y) * .8);
-  if (k > .5 && k < 1.5) { float b = smoothstep(uCloudY + 34., uCloudY + 2., vW.y); c = mix(c, mix(uClD, uCl, .55), b * .75); c = mix(c, mix(uHor, uMid, .35) * 1.02, .50); }
+  if (k > .5 && k < 1.5) { float b = smoothstep(uCloudY + 34., uCloudY + 2., vW.y); c = mix(c, mix(uClD, uCl, .55), b * .75); c = mix(c, mix(uHor, uMid, .35) * 1.02, .62); }
   if (k > 1.5 && k < 2.5) c = mix(c, uHor, .06 + .34 * smoothstep(18., 90., length(cameraPosition - vW)));
   gl_FragColor = vec4(fogged(c, vW), 1.); }` });
 }
@@ -172,5 +183,5 @@ void main() { vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float 
 export function shaft7(U: Uni) {
   return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vW, vN; varying vec2 vU; void main(){ vU = uv; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; mat3 m = mat3(instanceMatrix); vN = normalize(m * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2])))); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
 uniform vec3 uSun; uniform vec4 uSkyK; uniform float uT; varying vec3 vW, vN; varying vec2 vU; ${NOISE}
-void main() { vec3 V = normalize(cameraPosition - vW); float nv = abs(dot(normalize(vN), V)), a = pow(nv, 3.4) * smoothstep(0., .35, vU.y) * smoothstep(1., .7, vU.y) * smoothstep(1., 5., length(cameraPosition - vW)) * (.6 + .5 * vn(vec2(vU.x * 7., uT * .15))); gl_FragColor = vec4(mix(uSun, vec3(2.), .45) * a * .062 * uSkyK.w, 1.); }` });
+void main() { vec3 V = normalize(cameraPosition - vW); float nv = abs(dot(normalize(vN), V)), a = pow(nv, 3.4) * smoothstep(0., .35, vU.y) * smoothstep(1., .7, vU.y) * smoothstep(1., 5., length(cameraPosition - vW)) * (.6 + .5 * vn(vec2(vU.x * 7., uT * .15))); gl_FragColor = vec4(uSun * vec3(1.05, .92, .62) * a * .080 * uSkyK.w, 1.); }` });
 }
