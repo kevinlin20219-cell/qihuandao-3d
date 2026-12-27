@@ -48,6 +48,7 @@ def src(tsv):
 def all_lines(tsv):
     seen=set(); o=[]
     sd=os.path.join(os.path.dirname(os.path.abspath(tsv)),'side_lines.json'); side=[([w],t) for w,t in json.load(open(sd))] if os.path.exists(sd) else []
+    side+=[(ALL,'我先离开一下。'),(ALL,'我看看……')]   # 谁都可能说
     for ws,t in src(tsv)+[(ws,t) for ws,L in DYN for t in L]+side:
         for v in ([t.replace('*',n) for n in NEED.values()] if '*' in t else [t]):
             for w in ws:

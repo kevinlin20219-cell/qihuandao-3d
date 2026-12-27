@@ -5,7 +5,7 @@ import { veil } from '../ui2/chapter_ui';
 import type { Ch7Play } from './chapter7_play';
 import { dress, live, pitGlow, shafts } from './ch7_dress';
 import { ISLES, PIT } from './ch7_layout';
-import { beam7, glass7, mat7, mist7, peak7, peakGeo, PEAKS_LAND, PEAKS_SKY, sea7, sky7, SUN7, toneTo, uniforms7, type Uni } from './ch7_mat';
+import { beam7, glass7, mat7, mist7, peak7, peakGeo, river7, PEAKS_LAND, PEAKS_SKY, sea7, sky7, SUN7, toneTo, uniforms7, type Uni } from './ch7_mat';
 import type { MistArt } from './ch7_mistart';
 import { Petals } from './ch7_petals';
 import { water7, type WheelWater } from './ch7_water';
@@ -70,7 +70,7 @@ export class Ch7Art {
   /** 做好的一件：solid 实心、ground 能接住人物影子的地面、leaf 叶子 */
   mesh(name: string, m: string, parent?: THREE.Object3D) { const o = new THREE.Mesh(this.geo(name), this.M[m]); o.name = 'c7a_' + name; o.receiveShadow = m.startsWith('ground'); if (m === 'glass') o.renderOrder = 2; o.castShadow = false; parent?.add(o); return o; }
   private build() {
-    const U = this.U; this.M = { solid: this.own(mat7(U)), ground: this.own(mat7(U, { recv: true })), leaf: this.own(mat7(U, { leaf: true, sway: 0.018 })), crown: this.own(mat7(U, { leaf: true, sway: 0.05 })), solidT: this.own(mat7(U, { tree: true })), groundT: this.own(mat7(U, { recv: true, tree: true })), leafT: this.own(mat7(U, { leaf: true, sway: 0.018, tree: true })), water: this.own(water7(U)), beam: this.own(beam7(U)), glass: this.own(glass7(U)), mist: this.own(mist7(U, this.mistOp)), puff: this.own(mist7(U, this.puffOp)) };
+    const U = this.U; this.M = { solid: this.own(mat7(U)), ground: this.own(mat7(U, { recv: true })), leaf: this.own(mat7(U, { leaf: true, sway: 0.018 })), crown: this.own(mat7(U, { leaf: true, sway: 0.05 })), solidT: this.own(mat7(U, { tree: true })), groundT: this.own(mat7(U, { recv: true, tree: true })), leafT: this.own(mat7(U, { leaf: true, sway: 0.018, tree: true })), water: this.own(water7(U)), river: this.own(river7(U)), beam: this.own(beam7(U)), glass: this.own(glass7(U)), mist: this.own(mist7(U, this.mistOp)), puff: this.own(mist7(U, this.puffOp)) };
     const s = sky7(U); this.own(s.geometry); this.own(s.material as THREE.Material); this.both.add(s); { const low = new URLSearchParams(location.search).get('quality') === 'low', o = sea7(U, low ? 13 : 26); this.own(o.geometry); this.own(o.material as THREE.Material); this.sky.add(o); const T = this.arr(this.toc.data.peaks) as Float32Array, pm = this.own(peak7(U)); for (const [to, list, x, z, y] of [[this.sky, PEAKS_SKY, 0, -30, -24], [this.land, PEAKS_LAND, PIT[0], PIT[1], -3]] as const) { const p = new THREE.Mesh(this.own(peakGeo(T, list, x, z, y)), pm); p.name = 'c7a_peaks'; p.frustumCulled = false; p.renderOrder = -8; to.add(p); } }
     for (const n of Object.keys(this.toc.meshes)) { const [z, k] = n.split('.'); if (!k) continue; this.mesh(n, k.split('_')[0] + (k.includes('_pit') ? 'T' : ''), z.startsWith('land') ? this.land : z.startsWith('all') ? this.both : this.sky); }
     // 两盏跟着主角走的点光：最近的两盏亮着的灯，照在人身上（场景自己的灯光是烘好的，不受影响）

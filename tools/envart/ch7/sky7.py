@@ -117,7 +117,7 @@ def glass():
     c = np.array(ISLE['glass']); r = np.random.default_rng(400); loc = lambda p: np.array(p, float) - c; HO, RK, KI, T1, SP, PO = map(loc, ((-23.4, -14.6), (-20.6, -17.4), (-18.6, -14.8), (-16.6, -10.2), (-25.4, -10.4), (-20.4, -7.6))); en = loc(Q0['glass']); g = [float(np.arctan2(-DIR['glass'][0], -DIR['glass'][1]))]
     paths = [(en, KI + [.2, .8], .75), (KI + [0, .6], RK + [0, 1.3], .7), (KI, HO + [1.9, .4], .6), (T1 + [-.3, 1.2], KI, .6), (PO + [.5, -.6], T1 + [-.8, .6], .6), (SP + [1.2, .4], PO + [-.6, -.9], .55), (HO + [0, 1.4], SP + [1.7, .3], .5)]; to = top(ISLE_R, 41, paths, tint=(1.02, 1., .86)); dig(to, .010, -.014); bo = body(ISLE_R, 42, 8.2, 20000, (1.02, 1, .96)); So, Le, La = rimdecor(r, ISLE_R, g, 1, seed=4, tint=(1.05, 1.05, .9), bushes=1.25); Gl = []
     W = (1.0, 1.02, .98); x, z = HO; X, Zz, H = 1.55, 1.35, 2.15; ridge = 3.35; DY = -.27; FR = []; wd = lambda a, b, w=.09, s=0: FR.append(beam(np.array(a) + [x, DY, z], np.array(b) + [x, DY, z], w, layer='paint', col=W, seed=s))
-    So.append(rbox(3.42, .34, 3.02, .05, 'block', (1, .98, .95), 3, .01, .45).move((x, .12 + DY, z)))
+    So.append(rbox(3.42, .34, 3.02, .05, 'block', (1.12, 1.08, 1.02), 3, .01, .45).move((x, .175 + DY, z))); So += [rbox(w_, .30, d_, .04, 'block', (1.0, .97, .93), 330 + i, .012, .5).move((x + a_, .06, z + b_)) for i, (a_, b_, w_, d_) in enumerate(((0, -Zz - .06, 3.52, .24), (-X - .06, 0, .24, 2.9), (X + .06, 0, .24, 2.9), (-1.10, Zz + .06, 1.18, .24), (1.10, Zz + .06, 1.18, .24)))]; So.append(rbox(1.0, .16, .42, .04, 'block', (1.05, 1.0, .95), 341, .012, .5).move((x, -.012, z + Zz + .30)))
     for sx in (-1, 1):
         for sz in (-1, 1): wd((sx * X, .28, sz * Zz), (sx * X, H, sz * Zz), .13, 5)
     for sz in (-1, 1): 
@@ -168,6 +168,8 @@ def glass():
             for _ in range(7): y = .2 + 1.7 * r.random(); f = lathe([(.018, 0), (.03, .05), (.055, .10), (.105, .135), (.10, .145), (.03, .07), (.001, .05)], 'paint', 12, flag=1, col=(.62, .58, 1.35)); f2 = lathe([(.03, .078), (.001, .058)], 'paint', 8, flag=1, col=(1.5, 1.45, 1.1), up=True); ms += [q.move(q=quat([1, 0, 0], 1.35 + .3 * r.normal())).move(((r.random() - .5) * .8, -y, .16)) for q in (f, f2)]
         V.append(join(ms))
     VP = [v.copy().move((RK[0] + d, 2.5, RK[1] + .12)) for v, d in zip(V, (-1.6, 0, 1.6))]; sk_, lk_ = skirt(r, ISLE_R, (1.25, 1.15, .95), g, paths=paths); So += sk_ + pebbles(r, edgeq(r, paths, ISLE_R, 22)); Le += lk_ + list(verge(r, paths, ISLE_R, 900, (1.26, 1.2, 1.0), 41)); L = LEAFY(Le); G = GRASS(Le); gl = join(Gl); bake([to, bo, *So, L, *VP, gl], La, FR, free=[G], rays=110); bake([], La, [to, bo], free=FR, rays=110); So += FR; L = join([L, sit(G)]); [setattr(v, 'lit', p.lit) for v, p in zip(V, VP)]
+    for m in So:     # 小温室的石板地：四个角压在墙下面，算出来全黑，按屋里敞亮的算
+        k = (np.abs(m.p[:, 0] - HO[0]) < 1.75) & (np.abs(m.p[:, 2] - HO[1]) < 1.55) & (m.p[:, 1] > .03) & (m.p[:, 1] < .11) & (m.A == TI['block']); m.lit[k, 0] = np.maximum(m.lit[k, 0], .70); m.lit[k, 2] = np.maximum(m.lit[k, 2], .42); m.lit[k, 1] = np.maximum(m.lit[k, 1], .10)
     for m in So: m.lit[m.flag == 2, 3] = 14 if hasattr(m, 'fg') else 1
     save('glass', dict(solid=at(join([bo, *So]), c), ground=at(thin(to), c), leaf=at(L, c), lamps=La, items={'vine0.leaf_': V[0]} and {'gvine0': V[0], 'gvine1': V[1], 'gvine2': V[2], 'sky.glass_house': at(gl, c)}))
 def rootpipe():
@@ -359,10 +361,10 @@ def gear():
     R1 = []; LR = []; LV = []; CV, DN = (300, 317, -1.1, 1.1), (330, 337, -1.4, 1.4)
     for q0, (x0, x1, z0, z1) in enumerate((CV, DN)):
         n = int((x1 - x0 + 1.2) / .62)
-        zz = [z0 - .35, z0 + (z1 - z0 + .7) * .36 - .35, z0 + (z1 - z0 + .7) * .70 - .35, z1 + .35]
-        for k in range(3):    # 大石板一排压一排，石板缝里是土
+        zz = list(np.linspace(z0 - .35, z1 + .35, 9))
+        for k in range(8):    # 木地板：长木板一条接一条，和石头墙分得开
             xx = x0 - .7 - (k % 2) * .55
-            while xx < x1 + .7: w = 1.0 + .7 * r.random(); xl, xr = max(xx, x0 - .65), min(xx + w, x1 + .65); xx += w; (xr - xl > .2) and R1.append(rbox(xr - xl - .035, .3, zz[k + 1] - zz[k] - .035, .035, 'rock', f32([1.02, .96, .86]) * (.84 + .26 * r.random()), int(r.integers(1e6)), .010, .38, seg=2).move(((xl + xr) / 2, -.165 + r.normal() * .005, (zz[k] + zz[k + 1]) / 2)))
+            while xx < x1 + .7: w = 1.9 + 1.6 * r.random(); xl, xr = max(xx, x0 - .65), min(xx + w, x1 + .65); xx += w; (xr - xl > .2) and R1.append(rbox(xr - xl - .018, .3, zz[k + 1] - zz[k] - .018, .016, 'wood', f32([.88, .80, .70]) * (.70 + .32 * r.random()), int(r.integers(1e6)), .004, .8, seg=2).move(((xl + xr) / 2, -.165 + r.normal() * .005, (zz[k] + zz[k + 1]) / 2)))
         for j in range(9):
             y = .2 + j * .42; k = 0; xx = x0 - .7
             while xx < x1 + .7: w = .55 + .55 * r.random(); R1.append(rbox(min(w, x1 + .75 - xx) - .03, .39, .4 + .10 * r.random(), .05, 'rock', f32([.80, .82, .86]) * (.54 + .12 * r.random() if 0 < j < 6 else .72 + .20 * r.random()), int(r.integers(1e6)), .02, .30).move((xx + w / 2, y, z0 - .55))); xx += w

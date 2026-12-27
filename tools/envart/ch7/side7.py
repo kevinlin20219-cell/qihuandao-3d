@@ -44,7 +44,7 @@ def side():
     # 观景台：圆木台半径 3.7，台面高 0；树枝编的栏杆高 .95，六个望远孔；正中一圈铜座放投影灯
     D = []; n = 26
     for i in range(n):
-        x = -3.62 + (i + .5) * 7.24 / n; L_ = 2 * np.sqrt(max(3.66 ** 2 - x * x, .05)); D.append(rbox(7.24 / n - .018, .09, L_, .014, 'wood', f32([1.72, 1.50, 1.22]) * (.86 + .28 * r.random()), 80 + i, .004, 1.1).move((x, -.045, 0)))
+        x = -3.62 + (i + .5) * 7.24 / n; L_ = 2 * np.sqrt(max(3.66 ** 2 - x * x, .05)); D.append(rbox(7.24 / n - .018, .09, L_, .014, 'wood', f32([1.50, 1.36, 1.20]) * (.84 + .28 * r.random()), 80 + i, .004, 1.1).move((x, -.045, 0)))
     for a in np.arange(12) * .5236: D.append(beam((0, -.17, 0), (np.sin(a) * 3.6, -.17, np.cos(a) * 3.6), .14, layer='wood', col=(.7, .55, .42), seed=110))
     t = np.linspace(0, 6.283, 64); ci = lambda R0, y, wob=0, ph=0: np.stack([np.sin(t) * (R0 + wob * np.sin(t * 11 + ph)), y + wob * np.cos(t * 9 + ph), np.cos(t) * (R0 + wob * np.sin(t * 11 + ph))], 1); D += [tube(ci(3.66, -.06), .095, 'bark', 8, (1, .6), (1.05, .9, .76), cap=False)]
     D += [tube(ci(3.62, y, .045, ph), rr, 'bark', 6, (1, .7), (1.1, .92, .74), cap=False) for y, ph, rr in ((.95, 0, .058), (.90, 1.5, .040), (.56, .7, .034), (.52, 2.6, .030), (.22, 1.9, .032))]

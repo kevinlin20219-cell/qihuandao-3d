@@ -36,7 +36,7 @@ if have('path'):
     for n in ('ground', 'solid', 'leaf'): a, b = cutz(d[n], 104); P.mesh(f'land.{n}_path', a); P.mesh(f'land.{n}_path_deep', b)
 if have('pit'): d = z('pit'); P.mesh('land.ground_pit', d['ground']); P.mesh('land.solid_pit', d['solid']); P.mesh('land.solid_pit_seats', d['seats']); P.mesh('land.leaf_pit', d['leaf']); [P.mesh(n, m) for n, m in d['items'].items()]
 if have('landfar'):    # 分成前后两半：看这边时那边不用画
-    d = z('landfar')
+    d = z('landfar'); P.mesh('land.river_far', d['river'])
     for n in ('solid', 'leaf'): a, b = cutz(d[n], 14); P.mesh(f'land.{n}_far', b); aw, ae = cutz(a, 0, 0); P.mesh(f'land.{n}_far_nw', aw); P.mesh(f'land.{n}_far_ne', ae)
 LAMP = []; C0 = dict(plat=(0, -30), glass=(-20, -12), wheel=(-20, -48), cherry=(20, -12), gear=(20, -48), path=(0, 0), pit=(0, 0))
 for k, c in C0.items():
