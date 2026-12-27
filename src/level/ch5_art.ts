@@ -175,7 +175,7 @@ export class Ch5Art {
     for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < s.r + 104; }
   }
   update(dt: number, _t: number) {
-    this.hdt += dt; const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); { const p5 = P.local(); w.sak.lead.set(p5.x, p5.y + 1.05, p5.z, 0); } const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05)); if (this.sunL) this.sunL.shadow.intensity = .82 - .46 * Math.min(1, L.mist); /* 雾浓的时候影子也淡 */
+    this.hdt += dt; const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); w.sak.pit.value = P.side.pits.visible ? 1 : 0; { const p5 = P.local(); w.sak.lead.set(p5.x, p5.y + 1.05, p5.z, 0); } const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05)); if (this.sunL) this.sunL.shadow.intensity = .82 - .46 * Math.min(1, L.mist); /* 雾浓的时候影子也淡 */
     w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, -.28); if (this.beam) this.beam.uniforms.uT.value = _t;
     for (const x of this.track) x.k.glow.w = x.f(); const c = (q.camera as THREE.Camera).position, M = this.m4, Q = this.q4, E = this.e4;
     for (const x of this.furs) {

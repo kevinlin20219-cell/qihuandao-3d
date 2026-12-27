@@ -6,19 +6,19 @@ from sak_trees import *
 def skeleton(r):
   S=Skel(.42); S.zigm=.012; S.zig=.10; S.rng=r; tr=S.path([[0,-.9,0],[.05,1.5,.05],[-.05,3.4,-.05],[.0,5.0,0]]); nt=len(tr); a0=.95; tips=[]; LB=[]
   for k in range(5):                                       # 五根大枝，出树干的高低不一样，各自再分两叉
-    a=a0+k*1.2566+r.uniform(-.12,.12); d=np.array([np.cos(a),0,np.sin(a)]); st=tr[-1-(k*2)%3]; p=S.P[st]; L=r.uniform(3.3,4.1); h=r.uniform(8.4,10.0) if k%2 else r.uniform(9.6,10.8); m=S.path([p,p+d*L*.30+[0,(h-p[1])*.42,0],p+d*L*.72+[0,(h-p[1])*.78,0]+r.normal(0,.18,3),p*[0,0,0]+d*L+[0,h,0]],st); LB.append((*(d*L*1.02+[0,h+1.35,0]),2.25,1.52))
+    a=a0+k*1.2566+r.uniform(-.12,.12); d=np.array([np.cos(a),0,np.sin(a)]); st=tr[-1-(k*2)%3]; p=S.P[st]; L=r.uniform(3.3,4.1); h=r.uniform(9.5,10.4) if k%2 else r.uniform(10.2,11.0); m=S.path([p,p+d*L*.30+[0,(h-p[1])*.42,0],p+d*L*.72+[0,(h-p[1])*.78,0]+r.normal(0,.18,3),p*[0,0,0]+d*L+[0,h,0]],st); LB.append((*(d*L*1.02+[0,h+1.35,0]),2.25,1.52))
     for sg in(-1,1):
-      b=a+sg*r.uniform(.30,.52); g=np.array([np.cos(b),0,np.sin(b)]); i=m[int(len(m)*r.uniform(.52,.80))]; q=S.P[i]; l=r.uniform(3.0,4.4); e=r.uniform(8.3,10.2) if sg<0 else r.uniform(10.2,11.8); tips+=S.path([q,q+g*l*.35+[0,(e-q[1])*.55,0],q+g*l*.72+[0,(e-q[1])*.98,0]+r.normal(0,.2,3),q+g*l+[0,e-q[1]-.35,0]],i); u=1.+.10*np.sin(k*2.1+sg); LB.append((*(q+g*l*1.02)[[0]],e+.35,*(q+g*l*1.02)[[2]],(2.30 if sg<0 else 2.0)*u,(1.48 if sg<0 else 1.34)*u))
+      b=a+sg*r.uniform(.30,.52); g=np.array([np.cos(b),0,np.sin(b)]); i=m[int(len(m)*r.uniform(.52,.80))]; q=S.P[i]; l=r.uniform(3.0,4.4); e=r.uniform(9.7,10.6) if sg<0 else r.uniform(10.6,11.9); tips+=S.path([q,q+g*l*.35+[0,(e-q[1])*.55,0],q+g*l*.72+[0,(e-q[1])*.98,0]+r.normal(0,.2,3),q+g*l+[0,e-q[1]-.35,0]],i); u=1.+.10*np.sin(k*2.1+sg); LB.append((*(q+g*l*1.02)[[0]],e+.35,*(q+g*l*1.02)[[2]],(2.30 if sg<0 else 2.0)*u,(1.48 if sg<0 else 1.34)*u))
   t=S.P[tr[-1]]; S.path([t,t+[.25,2.4,.1],t+[-.1,5.2,-.2],t+[.2,7.4,.1]],tr[-1])
   LB+=[(.2,13.15,.1,2.15,1.35),(1.9,12.45,1.2,1.75,1.15),(-1.8,12.35,-.9,1.85,1.2)]
   for j in range(12):                                      # 伞边上哪儿空就补一团：远看是一把撑满的伞
-    a=.2+j*.5236; c=np.array([np.cos(a)*7.2,9.7+.6*np.sin(j*2.3),np.sin(a)*7.2])
+    a=.2+j*.5236; c=np.array([np.cos(a)*7.2,10.15+.55*np.sin(j*2.3),np.sin(a)*7.2])
     if min(np.linalg.norm((np.array(q[:3])-c)*[1,.8,1]) for q in LB)<1.95: continue
     LB.append((*c,2.05,1.34)); P_=np.array(S.P); k_=int(np.argmin(np.linalg.norm(P_-c*[.55,.86,.55],axis=1))); p=S.P[k_]; S.path([p,(p+c)/2+[0,-.25,0],c-[0,.5,0]],k_)
   S.lobes=np.array(LB,float); print('巨树 花团',len(LB)); A=[]     # 花团：五根大枝头上各一团、十根二枝头上各一团、顶上三团；团和团之间看得见枝和天
   for x,y,z,a,b in LB: n=int(62*a*a); d=nz(r.normal(0,1,(n,3))); A.append(np.array([x,y,z])+d*(r.uniform(.35,.97,n)[:,None]**.7)*[a,b,a])
   A=np.vstack(A)
-  S.grow(A,lambda i:i>=nt and S.P[i][1]>6.6 and min(np.linalg.norm((S.P[i]-q[:3])/[q[3],q[4],q[3]]) for q in S.lobes)<1.3,2.6,.74,lambda p:np.array([0,.10,0]) if np.hypot(p[0],p[2])<5.4 else np.array([0,-.12,0]),r,iters=90); n1=len(S.P)
+  S.grow(A,lambda i:i>=nt and S.P[i][1]>8.3 and min(np.linalg.norm((S.P[i]-q[:3])/[q[3],q[4],q[3]]) for q in S.lobes)<1.3,2.6,.74,lambda p:np.array([0,.10,0]) if np.hypot(p[0],p[2])<5.4 else np.array([0,-.12,0]),r,iters=90); n1=len(S.P)
   # 外圈的长花枝：十几帘，每帘几条，长短差两三倍；正南（舞台这边）只留短的
   P=np.array(S.P); par=np.array(S.par); leafs=[i for i in range(n1) if i not in set(par)]; lf=np.array([i for i in leafs if 4.6<np.hypot(P[i][0],P[i][2])<9.6 and P[i][1]<11.]); c=0; hang=set()
   for g in range(15):
@@ -46,9 +46,9 @@ def build(G):
   tq=S.tip[Kh]; Zh=Zh*np.clip(.48+.60*np.clip(tq/2.0,0,1),.45,1.08); m=r.random(len(Kh))<np.clip(.10+.40*np.clip(tq/1.8,0,1),0,1); Ch,Zh,Xh,Kh=Ch[m],Zh[m],Xh[m],Kh[m]; D=Dens(np.vstack([C,Cs,Ch,Cv]),np.concatenate([Z,Zs*.7,Zh,Zv*.6]),h=.30,sig=.95); cen=np.array([0,9.6,0.]); kw=dict(lo=.08,hi=.70)
   mk=r.random(len(C))<.50; C,Z,Xb,K=C[mk],Z[mk],Xb[mk],K[mk]; mk=r.random(len(Cs))<.55; Cs,Zs,Xs,Ks=Cs[mk],Zs[mk],Xs[mk],Ks[mk]; Tq=cKDTree(S.P); C5,Z5k,X5=skin(S,r,.64,(1.04,1.34)); K5=Tq.query(C5)[1]; C6,Z6,X6=skin(S,r,1.02,(1.75,2.15)); K6=Tq.query(C6)[1]   # 花团表面铺一层整团的花
   # 大枝伸进花团的那一段：顺着枝条长一簇簇花，越往上越密，把枝条包住——不然枝条像齐齐断在花团下面
-  ng=np.array([i for i in range(len(S.P)) if not hg[i] and .045<S.r[i]<.60 and 7.0<S.P[i][1]<11.2 and S.par[i]>=0]); C7=[];Z7=[];X7=[];K7=[]
+  ng=np.array([i for i in range(len(S.P)) if not hg[i] and .045<S.r[i]<.60 and 8.2<S.P[i][1]<12. and S.par[i]>=0]); C7=[];Z7=[];X7=[];K7=[]
   for i in ng:
-    p=np.array(S.P[i]); q=np.array(S.P[S.par[i]]); t_=nz(p-q); u0=nz(np.cross(t_,[.3,.1,1.])); v0=np.cross(t_,u0); w_=ss(6.9,8.3,p[1]); m_=int(round((3+10*w_)*(.6+1.6*min(S.r[i],.30)/.30)*.8))
+    p=np.array(S.P[i]); q=np.array(S.P[S.par[i]]); t_=nz(p-q); u0=nz(np.cross(t_,[.3,.1,1.])); v0=np.cross(t_,u0); w_=ss(8.2,9.3,p[1]); m_=int(round((3+10*w_)*(.6+1.6*min(S.r[i],.30)/.30)*.8))
     for j in range(m_):
       if r.random()>.05+1.1*w_: continue
       a=r.uniform(0,6.283); d=u0*np.cos(a)+v0*np.sin(a); C7.append(p+(q-p)*r.random()+d*(S.r[i]*.92+r.uniform(.02,.16+.22*w_))); Z7.append(r.uniform(.42,.62)+.30*w_*r.random()); X7.append(nz(d*.8+t_*.7+[0,-.25,0])); K7.append(i)
