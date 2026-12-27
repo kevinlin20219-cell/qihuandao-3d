@@ -332,7 +332,7 @@ body.ui2 #title .card>#start{font-size:var(--t2)}
 body.ui2 #title :is(details summary,.ld){font:400 var(--t4)/1.4 var(--f);color:var(--soft);letter-spacing:0}
 body.ui2 #title .keylist{font:400 var(--t4)/1.7 var(--f);color:var(--deep);margin-top:.5em}
 body.ui2 #qhdVer{font-size:15px!important;color:var(--soft)!important}
-body.ui2 :is(#startCh2,#startCh3,#startCh4){background:var(--sheet)!important;color:var(--deep)!important;border:4px solid var(--cut)!important;border-radius:var(--cutshape)!important;box-shadow:var(--lift)!important;font:700 var(--t3)/1.35 var(--f)!important}
+body.ui2 :is(#startCh2,#startCh3,#startCh4,#startCh5){background:var(--sheet)!important;color:var(--deep)!important;border:4px solid var(--cut)!important;border-radius:var(--cutshape)!important;box-shadow:var(--lift)!important;font:700 var(--t3)/1.35 var(--f)!important}
 @media (prefers-reduced-motion:reduce){.qpanel *,#cd *:not(rect),#say.pop,#objective.bump,.qveil .lf i{animation-duration:.01s!important}}
 
 /* 面板打开时：背后压暗一点，和面板没关系的界面收起来，只看一件事 */

@@ -99,7 +99,7 @@ export function taskHtml(t: Task) {
     + (t.side ? `<div class="sd2"><span>${esc(t.side.at)}</span>${t.side.who.map((id) => ava(id)).join('')}<em>${rich(t.side.text)}</em></div>` : '');
 }
 export function party(el: HTMLElement, squad: CharId[], active: CharId) {
-  el.innerHTML = squad.map((id, i) => `<div class="pm${id === active ? ' on' : ''}"><span class="nm">${CHARS[id].name}${id === active ? `<small>${DO[id] ?? CHARS[id].skill}</small>` : ''}</span>${ava(id)}<span class="kn">${i + 1}</span></div>`).join('');
+  el.innerHTML = squad.map((id, i) => `<div class="pm${id === active ? ' on' : ''}"><span class="nm">${CHARS[id].name}${id === active ? `<small>${DO_NOW[id] ?? DO[id] ?? CHARS[id].skill}</small>` : ''}</span>${ava(id)}<span class="kn">${i + 1}</span></div>`).join('');
 }
 export function bagHtml(items: { icon: string; name: string; img?: string; pic?: string; n?: number }[]) {
   return items.slice(0, 6).map((it) => `<div class="st it">${it.img ? `<img src="${it.img}" alt="">` : pic(it.pic ?? 'leaf')}${it.name}${it.n ? `<span class="n">${it.n}</span>` : ''}</div>`).join('');
@@ -114,6 +114,8 @@ const known = (k: string) => learnt[k] !== undefined && performance.now() - lear
 export const keysHtml = (list: [string, string, string?][]) => list.filter(([k]) => !known(k)).map(([k, n, hot]) => { const ks = /^[\d ]+$/.test(k) || k.includes(' ') ? k.split(' ') : [k]; return `<span class="${hot ? 'main' : ''}">${ks.map((x) => `<kbd class="${hot && (hot === x || !/^\d$/.test(hot)) ? 'h' : ''}">${x}</kbd>`).join('')}${n}</span>`; }).join('');
 /** 孩子看得懂的本领说法（只在界面上用） */
 const DO: Partial<Record<CharId, string>> = { tangtuan: '力气大', hanhan: '喊口令', paipai: '放大镜', youyou: '看地图', beibei: '摸一摸', oudi: '踢足球', jiaxun: '找路', jiashuo: '修东西' };
+/** 某一章里本领换了说法（例如第五章涵涵敲大鼓）：进章时写上，离开时删掉 */
+export const DO_NOW: Partial<Record<CharId, string>> = {};
 /** 右下角的圆按钮 */
 export const toolInner = (icon: string, label: string, key = '') => `<span class="c">${ico(icon)}${key ? `<kbd>${key}</kbd>` : ''}</span><span class="l">${label}</span>`;
 export const tool = (attr: string, icon: string, label: string, key = '') => `<button class="tb" ${attr}>${toolInner(icon, label, key)}</button>`;

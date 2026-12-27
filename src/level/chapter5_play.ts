@@ -28,7 +28,7 @@ import { BigTree } from './ch5_tree';
 import { HINTS } from './ch5_hints';
 import { notesPage } from './ch5_notes';
 import { addPics, jumpList } from './ch5_hud';
-import { closePanel, finale, openPanel, type Task } from '../ui2/ui2';
+import { closePanel, DO_NOW, finale, openPanel, type Task } from '../ui2/ui2';
 import { buildTools, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 
 const NEW: CharId[] = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'], BEAT = 0.9;
@@ -55,6 +55,7 @@ export class Ch5Play {
   lastHint: { step: Step; tier: number } | null = null;
 
   constructor(public g: Game) {
+    DO_NOW.hanhan = '敲大鼓'; // 涵涵这一章不喊口令，伙伴栏里的小字换一个
     this.sh = g.ch5!; this.root = this.sh.root; this.O = this.sh.world(0, 0, 0);
     const raw = readChapter('ch5') as unknown as Ch5Save | null; this.s = Object.assign(FRESH5(), raw && raw.v === 1 && ORDER.includes(raw.stage) ? raw : {});
     addPics(); this.look5 = new SakuraLook(); this.fx = new Petals(this); this.snd = new Ch5Sound(this); this.ball = new Ball(this);
@@ -258,8 +259,6 @@ export class Ch5Play {
     if (this.shout) k.push(['F', this.shout.words[this.shout.words.length - 1]]);
     else { if (!part.locked?.()) k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); part.keys?.(k); this.isle.freeKeys(k); this.tree.freeKeys(k); }
     g.ui.keys(hotKeys(k, this.tip, (key) => key !== 'F' || (this.shout ? this.shout.beat >= this.shout.words.length : part.fNow?.() ?? true)));
-    // 涵涵这一章不喊口令，伙伴栏里的小字换成「敲大鼓」（公用界面里写的是「喊口令」，已写进「要主对话改什么」）
-    if (g.active === 'hanhan') { const e = document.querySelector('#party .pm.on small'); if (e && e.textContent !== '敲大鼓') e.textContent = '敲大鼓'; }
   }
   private showTask() { const part = this.part(), T: Task = { ...part.task(part.step()) }; if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`; this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); } }
 
@@ -286,7 +285,7 @@ export class Ch5Play {
   }
 
   // ======================= 释放 =======================
-  dispose() {
+  dispose() { delete DO_NOW.hanhan;
     this.art?.dispose(); this.art = null; this.closePanel(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.snd.dispose(); this.look5.dispose();
     const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); g.ui.fade(false); g.ui.theme(false); g.cinematic = null;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
