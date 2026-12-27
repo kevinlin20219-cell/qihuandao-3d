@@ -18,6 +18,13 @@ void main() { vec3 E = normalize(cameraPosition - vW), N = normalize(vN); float 
   else { float rr = length(vP.xz) / uR, rp = sin(rr * uR * 95. - uT * 2.2) * .02 * (1. - rr); N = normalize(N + vec3(vP.x, 0., vP.z) / uR * rp); R = reflect(-E, N); f = .05 + .95 * pow(1. - abs(dot(N, E)), 4.); col = mix(col, room(vec3(R.x, max(R.y, .05), R.z)) * 1.05, f) + vec3(1., .92, .74) * pow(max(dot(R, uS), 0.), 220.) * 1.6; col = mix(col, vec3(.80, .97, .96), smoothstep(.93, .985, rr) * .75); f = 0.; }
   gl_FragColor = vec4(mix(col, room(R), f * .5), mix(uA, min(uA + .12, .94), top));${END}` });
 }
+/** 水位尺里的水（方的水柱）：h 是水深、w 是宽。水面一道亮线，上浅下深，几缕慢慢晃的光，左边一条玻璃反光 */
+export function gaugeWater(T: { value: number }, h: number, w: number) {
+  return new THREE.ShaderMaterial({ uniforms: { uT: T, uH: { value: h }, uW: { value: w } }, vertexShader: 'varying vec3 vP, vN; void main() { vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vP, vN; uniform float uT, uH, uW;
+void main() { float d = uH * .5 - vP.y, x = vP.z / uW, w = fwidth(vP.y); vec3 c = mix(vec3(.045, .235, .340), vec3(.010, .075, .150), smoothstep(0., .95, d)); float s = sin(vP.y * 13. + sin(vP.z * 9. + uT * .5) * 1.6 + uT * .35) * sin(vP.z * 17. - vP.y * 5. + uT * .3); c += vec3(.03, .08, .09) * pow(max(s, 0.), 3.) * smoothstep(.02, .16, d); c *= .74 + .26 * smoothstep(.5, .34, abs(x));
+  c = mix(c, vec3(.010, .085, .130), smoothstep(.052 + w, .020, d) * .55); c = mix(c, vec3(.48, .76, .80), smoothstep(.016 + w, .012, d)); c += vec3(.16, .22, .23) * smoothstep(.022, .006, abs(vP.z - uW * .5 + min(.045, uW * .22))) * smoothstep(.03, .07, d); if (vN.y > .5) c = vec3(.16, .42, .50);
+  gl_FragColor = vec4(c, 1.);${END}` });
+}
 /** 玻璃：边上一道深绿一道亮，中间几乎看不见，竖着一条反光。ticks 是刻度数字；smoke 是烟黑色（黑罩子） */
 export function glassMat(sun: THREE.Vector3, ticks: THREE.Texture | null, smoke = false) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, forceSinglePass: false, side: THREE.DoubleSide, defines: { ...(ticks ? { TICKS: '' } : {}), ...(smoke ? { SMOKE: '' } : {}) }, uniforms: { uS: { value: sun }, tN: { value: ticks } }, vertexShader: VERT, fragmentShader: `varying vec3 vN, vP, vW; uniform vec3 uS; uniform sampler2D tN;

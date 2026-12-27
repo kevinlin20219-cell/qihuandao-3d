@@ -6,7 +6,7 @@
 原点在桌子正中的地面，前面是 +z。玩法定死的位置：细管 (-.6,0) 半径 .10 高 .81–1.71；大盆 (.35,0) 半径 .42 高 .80–1.40；四个杯子 x=-1.05、-.35、.35、1.05。
 四个杯子和题目一一对应，不能换：干土、湿土、湿土盖黑罩子、泡在水底。豆子都还没发芽，答案不能露在桌上。"""
 import os,sys,time; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[HERE+'/..',HERE+'/../robot']
-import robot4 as K; from robot4 import *; from robot4 import X,Y,Z
+import robot4 as K; from robot4 import *; from robot4 import X,Y,Z; HERE=os.path.dirname(os.path.abspath(__file__))   # robot4 里也有个 HERE，不改回来会把排布表写到机器人那边
 K.W,K.H=2048,1024; K.NAME='tables4'; W,H=K.W,K.H; X0=12.   # 做的时候第二张桌子放在 12 米外，写文件时挪回来
 TERRA,SOILW,SOILD,BEAN,PAPER,RUBO,LEAF,CLOTH,BLUE,TIN=range(30,40)
 RAMP.update({WOOD:[(0,(.022,.010,.005)),(.28,(.095,.042,.018)),(.52,(.270,.132,.055)),(.78,(.480,.275,.130)),(1.,(.74,.52,.30))],
