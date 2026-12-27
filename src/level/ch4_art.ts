@@ -10,6 +10,7 @@ import { Ch4Fx, SUN4 } from './ch4_fx';
 import { bellyLook, type BellyLook } from './ch4_belly';
 import { BloomKit, type BloomLook } from './ch4_bloom';
 import { BotKit } from './ch4_bot';
+import { Hold } from './ch5_hold';
 import { beakers, dome, glassMat, tickTex, waterMat } from './ch4_glass';
 import type { Sneeze } from './ch4_sneeze';
 
@@ -36,7 +37,7 @@ export class Ch4Art {
       const fx = this.fx = new Ch4Fx(); this.belly = bellyLook(sh.world(0, 0, 0)); this.glass(w, fx); this.look();
       try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene); R.setRenderTarget(rt); this.job = job.catch(() => 0).then(() => { this.job = null; }); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
       if (this.dead) return; // 着色器编完由 dispose() 里排着的那一步来释放
-      P.root.add(w.group, fx.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (w.group.visible) w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; });
+      P.root.add(w.group, fx.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (w.group.visible) w.cull(c); this.carry(); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; });
       this.dress(w, fx); this.ready = true;
       // 五个新角色的正式模型也到了再揭幕布，不让孩子看见替身小人（最多再等 15 秒）
       const DM = (window as any).__DEFAULT_MODELS ?? {}, ids = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'].filter((id) => DM[id] && P.g.actors[id as 'oudi']); for (let i = 0; i < 100 && !this.dead && ids.some((id) => !P.g.actors[id as 'oudi']?.root.getObjectByName('model_' + id)); i++) await new Promise((ok) => setTimeout(ok, 150));
@@ -44,6 +45,13 @@ export class Ch4Art {
     this.loaded = true; this.cover(false);
   }
   private camL = new THREE.Vector3(); private ballP = new THREE.Vector3(0, -9, 0);
+  private hold: Hold | null = null; private grip = new THREE.Object3D(); private held = false; private hdt = 0;
+  /** 北北双手抱着小苗。Hold 要的原点在盆身中间，这一章的花盆原点在盆底：先摆一个看不见的点，再把花盆挂上去 */
+  private carry() {
+    const P = this.P, a = P.g.actors.beibei, q = P.seeds.plant; if (!this.ready || !this.held || !a?.model) { this.hdt = 0; return; } if (!a.root.visible) { q.visible = false; this.hdt = 0; return; } /* 她挡住镜头被藏起来时，花盆一起藏 */
+    if (!this.hold) { this.hold = new Hold(this.grip, .162, .68); P.root.add(this.grip); this.un.push(() => this.grip.removeFromParent()); }
+    if (this.hold.update(a, Math.min(.1, this.hdt), { cheer: a.pose === 'cheer' })) { q.quaternion.copy(this.grip.quaternion); q.scale.copy(this.grip.scale); q.position.set(0, -.120 * this.grip.scale.y, 0).applyQuaternion(q.quaternion).add(this.grip.position); } this.hdt = 0;
+  }
   /** 拍倒影时先藏起来的：水、雾、光尘、水柱 */
   private fxHide() { return (this.fx?.group.children ?? []).filter((o) => /^ch4_fx_(mist|drip|dust|mud|surge|jet|splash)/.test(o.name)); }
   private glass(w: Ch4World, fx: Ch4Fx) { for (const [n, o, b] of [['gdome', 8, .12], ['ghall', 8.2, .05], ['gwalls', 8.4, .035]] as const) { const g = w.shape(n), m = fx.glass(this.P.sh.world(0, 0, 0), b); if (!g) continue; const s = new THREE.Mesh(g, m); s.name = 'ch4_glass_' + n; s.frustumCulled = false; s.renderOrder = o; w.group.add(s); } }
@@ -210,8 +218,8 @@ export class Ch4Art {
     { const q = (window as any).__qhd.camera.quaternion as THREE.Quaternion; P.robot.notes.forEach((o, i) => { if (o.visible) { o.quaternion.copy(q); o.rotateZ(Math.sin(t * 2 + i) * .25); } }); }
     { // 表情：乱喷水时眼珠打转、嘴巴哆嗦；停下来睡着；一起唱歌后眼皮一点点抬起来，笑了
       const F = this.face, wild = !P.past('robot'), aw = P.robot.awake, st = wild ? 0 : aw > .72 ? 2 : 1, lv = wild ? (Math.sin(t * .9) > .93 ? 1 : -1) : aw <= .02 ? 3 : aw < .35 ? 2 : aw < .6 ? 1 : aw < .85 ? 0 : -1; F.mouths.forEach((m, i) => { m.visible = i === st; }); F.lids.forEach((L) => L.forEach((o, i) => { o.visible = i === lv; })); F.lash.forEach((o) => { o.visible = lv === 3; }); F.pupils.forEach((p, i) => { const a = t * 7 * (i ? -1 : 1), r = wild ? .11 : 0; p.visible = lv < 3; p.position.x = (i ? .65 : -.65) + Math.cos(a) * r; p.position.y = 4.4 + Math.sin(a) * r - (lv === 1 || lv === 2 ? .12 : 0); }); if (wild) F.mouths[0].scale.y = 1 + Math.sin(t * 19) * .35; }
-    // 捧在手里的时候叶子收一收，不从孩子脑袋两边冒出来；花盆底下的影子
-    { const q = P.seeds.plant, held = Math.hypot(q.position.x - NURSERY[0], q.position.z - NURSERY[1]) > .6; q.scale.setScalar(held ? .56 : 1); if (held) { const y = P.g.actors.beibei?.yaw ?? 0; q.position.y -= .13; q.position.x += Math.sin(y) * .03; q.position.z += Math.cos(y) * .03; } /* 捧在胸前，不贴着脸（位置每帧由玩法重新给，这里只挪画面） */ }
+    // 北北抱着小苗：两只手从两侧扶住花盆（ch5_hold.ts，八个孩子通用）。要等骨骼动作更新完才能算，所以放到画每一帧之前，见 load 里的 carry
+    { const q = P.seeds.plant, held = Math.hypot(q.position.x - NURSERY[0], q.position.z - NURSERY[1]) > .6; this.held = held && q.visible; if (!held) { q.scale.setScalar(1); q.rotation.set(0, 0, 0); } this.hdt += dt; /* 抱着时苗矮一截、叶子收小，不挡脸（高度每帧由玩法重新给，这里只挪画面） */ const k = held ? .66 : 1; for (const o of q.children) if (o.name === 'leaf') { const b = (o.userData.b4 ??= [...o.scale.toArray(), o.position.x]) as number[]; o.scale.set(b[0] * k, b[1] * k, b[2] * k); o.position.x = b[3] * k; if (held) o.position.y = .345; } else if (o.name === 'stem' && held) { o.scale.y = .44; o.position.y = .272; } }
     { const q = P.seeds.plant, on = q.visible && Math.hypot(q.position.x - NURSERY[0], q.position.z - NURSERY[1]) < .5; if (this.potSh) this.potSh.visible = on; }
     if ((this.smallT -= dt) <= 0) { this.smallT = .25; const c = (window as any).__qhd.camera.position as THREE.Vector3, v = new THREE.Vector3(); for (const q of this.small) { q.o.updateWorldMatrix(true, false); const d = v.setFromMatrixPosition(q.o.matrixWorld).distanceTo(c), k = q.r / Math.max(d - q.r, .1); q.o.layers.mask = k > .014 ? 1 : 0; q.o.castShadow = q.c && k > .034; } const lk = w.lite ? 1.6 : 1; this.bot?.lod(c, lk); this.desk?.lod(c, lk); } /* 远处看不清的小道具不画、不投影，省绘制 */
     this.P.side.seeds.forEach((g, i) => { const q = g.position, on = g.visible && g.scale.x > 1; /* 放进罐子里的会缩小，不再发光 */ this.seedFx?.(i, on, q.x, q.y, q.z, on ? Math.max(floorY(q.x, q.z), q.y < 1 ? P.sh.waterY : 0) : 0); });
