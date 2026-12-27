@@ -72,7 +72,7 @@ class Wind implements Bit {
   locked() { return this.up; }
   // ---------- 小风车 ----------
   q() { const P = this.P; if (!this.S.s.toy || P.g.active !== 'jiaxun' || P.posts.has('jiaxun')) return false; this.out = !this.out; P.snd.tick(); if (this.out && this.S.once('toyq')) P.now('jiaxun', '跑起来，它就转！', 1.8); return true; }
-  private take() { const P = this.P, s = this.S.s; s.toy = true; this.S.save(); P.bag(); P.snd.good(); P.now('jiaxun', '冰砖上掉下来的小风车！归我了！', 2.4); P.talk([['jiashuo', '哥哥，也给我玩一玩！', 1.8], ['paipai', '这边没有风，它怎么自己在转？', 2.4], ['tangtuan', '说明附近还藏着一个风口。', 2.4]]); P.g.ui.toast('换甲寻，按 Q 拿出小风车', 3); }
+  private take() { const P = this.P, s = this.S.s; s.toy = true; this.S.save(); P.bag(); P.snd.good(); P.now('jiaxun', '冰砖上掉下来的小风车！归我了！', 2.4); P.talk([['jiashuo', '哥哥，也给我玩一玩！', 1.8], ['paipai', '这边没有风，它怎么自己在转？', 2.4], ['tangtuan', '附近一定还藏着一个风口！', 2.4]]); P.g.ui.toast('换甲寻，按 Q 拿出小风车', 3); }
   // ---------- 雪堆 ----------
   private dig(i: number) {
     const P = this.P, s = this.S.s; s.dug.push(i); this.S.save(); P.snd.puff({ at: MOUNDS[i] }); P.g.leader.faceTo(P.W(...MOUNDS[i])); if (i) { P.now(...FINDS[i], 2.2); return; }
@@ -85,8 +85,8 @@ class Wind implements Bit {
   private red() { return Math.abs((this.t % PERIOD) - PEAK) < this.win(); }
   fNow() { return this.onVent('jiashuo') && this.red(); }
   f() {
-    const P = this.P, w = P.g.active; if (!this.ok || !this.found || !this.onVent()) return false; if (w !== 'jiashuo') { P.now(w, '头发都吹起来了，可是飘不动。', 2); P.err(); return true; } if (this.got && !this.red()) { P.float(w, VENT, 0.6, 0.45, undefined, false); return true; }
-    if (!this.red()) { this.S.s.fails++; this.S.save(); P.err(); P.snd.soft(); const early = (this.t % PERIOD) < PEAK; P.float(w, VENT, 0.6, 0.45, undefined, false); P.now(w, early ? '早了一点！等风最大的时候。' : '晚了一点！等下一阵风。', 1.8); return true; }
+    const P = this.P, w = P.g.active; if (!this.ok || !this.found || !this.onVent()) return false; if (w !== 'jiashuo') { P.now(w, '头发都吹起来了，可是飞不起来。', 2); P.err(); return true; } if (this.got && !this.red()) { P.float(w, VENT, 0.6, 0.45, undefined, false); return true; }
+    if (!this.red()) { this.S.s.fails++; this.S.save(); P.err(); P.snd.soft(); const early = (this.t % PERIOD) < PEAK; P.float(w, VENT, 0.6, 0.45, undefined, false); P.now(w, early ? '早了一点！等风最大的时候。' : '慢了一点！等下一阵风。', 1.8); return true; }
     this.up = true; P.bar(null); this.bar = false; P.progress(); P.snd.gust(); P.now(w, '飞起来啦——！', 1.6); P.shot([VENT[0] - 2.4, Y1 + 2.4, VENT[1] + 7.2], [VENT[0] - 1.6, Y1 + 3.5, VENT[1] + 7.6], [DECK[0] - 0.6, DECK_Y + 0.2, DECK[1]], 6.2);
     P.fly(w, P.sh.world(DECK[0] - 0.2, DECK_Y + 0.03, DECK[1]), 1.9, 1.5, () => { P.snd.thump(0.4); P.g.actors.jiashuo.faceTo(P.W(-9, -2)); if (!this.got) this.S.got(1, ['jiashuo', '哥哥你看！我比你高！']); else P.now('jiashuo', '又上来啦！', 1.4); P.g.actors.jiaxun.faceTo(P.W(...DECK)); P.then('jiaxun', '站稳！……看见了，看见了。', 2.4); }); return true;
   }
@@ -94,7 +94,7 @@ class Wind implements Bit {
   private down() { const P = this.P; P.g.ui.clearLines(); P.snd.roll(); P.now('jiashuo', '滑下去喽——！', 1.4); P.fly('jiashuo', P.W(...SLIDE_TO), 1.8, 0.35, () => { this.up = false; P.snd.puff(); P.look(0.4); P.now('jiashuo', '哈哈哈，我变成雪球啦！', 2); }, true); }
   e() {
     const P = this.P; if (this.up) { if (!P.isFlying('jiashuo')) this.down(); return true; } if (!this.ok) { const i = P.s.stage === 'towers' && P.s.order ? MOUNDS.findIndex((m) => P.dist(m) < 1.35) : -1; if (i >= 0 && !this.S.s.dug.includes(i)) { P.now(P.g.active, '先把三座塔开好，再来玩。', 2); return true; } return false; }
-    const i = this.at(); if (i >= 0) { this.dig(i); return true; } if (this.found && P.dist(VENT) < 1.5) return this.onVent() ? this.f() : (P.now(P.g.active, P.g.active === 'jiashuo' ? '站到风口上试试！' : '风往上吹。谁最轻？', 1.8), true); return false;
+    const i = this.at(); if (i >= 0) { this.dig(i); return true; } if (this.found && P.dist(VENT) < 1.5) return this.onVent() ? this.f() : (P.now(P.g.active, P.g.active === 'jiashuo' ? '我站到风口上试试！' : '风往上吹。谁最轻？', 1.8), true); return false;
   }
   update(dt: number) {
     const P = this.P, s = this.S.s; this.t += dt; if (P.g.active !== 'jiaxun' && this.out) this.out = false;
@@ -148,7 +148,7 @@ export class Side {
   key() { return this.lamps.key() || this.store.key(); }
   got(k: number, first: [CharId, string]) {
     const P = this.P, s = this.s; if (s.shards.includes(k)) return; s.shards.push(k); this.save(); P.progress(); P.snd.good(); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6); P.now(first[0], first[1], 2.2);
-    P.then(n % 2 ? 'paipai' : 'tangtuan', ['是岛之碎片！先收好。', '又一块！和刚才那块能拼上。', '第三块！还缺一个角。', '四块都齐了！拼成一片叶子啦！'][n - 1], 2.6); if (n === 4 && this.once('all')) { P.then('jiaxun', '小风车就插在红房子门口吧。', 2.4); P.g.ui.toast('雪山的秘密，全都找到了！', 4); }
+    P.then(n % 2 ? 'paipai' : 'tangtuan', ['是岛之碎片！先收好。', '又一块！和刚才那块能拼上。', '第三块！还缺一个角。', '四块都齐了！拼成一片叶子啦！'][n - 1], 2.6); if (n === 4 && this.once('all')) { P.then('jiaxun', '再把小风车插在红房子门口吧！', 2.4); P.g.ui.toast('雪山的秘密，全都找到了！', 4); }
   }
   update(dt: number, t: number) {
     const P = this.P, s = this.s; this.mill.update(dt); this.wind.update(dt); this.store.update(dt, t); this.lamps.update(dt, t);
@@ -169,8 +169,8 @@ export class Side {
   /** 笔记第 4 页 */
   html() {
     const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${phrases(tip)}</div></div></div>`;
-    return row('gem', '岛之碎片', n.length, 4, n.length === 4 ? '四块拼成了一片叶子！' : !n.includes(0) ? '水车的冰里，有东西在闪。' : !n.includes(1) ? '有一块在高高的水渠边上。' : !n.includes(2) ? '有一块在倒挂的房子里。' : '有一块在雪橇路上。')
-      + row('c6toy', '小风车', s.toy ? 1 : 0, 1, !s.toy ? '风口广场的门外，有个小东西在转。' : s.dug.includes(0) ? '找到了藏起来的风口。' : '换甲寻，按 Q 拿出来。') + row('c6page', '石巨人的日记', this.P.s.pages.length + (s.room >= 2 ? 1 : 0), 4, s.room >= 2 ? '他们走了。我把灯点着，等他们回来。' : '三页在塔边，还有一页藏得很深。') + row('c6lamp', '山路上的灯', s.lamps.length, 8, s.lamps.length === 8 ? '整条山路都亮了！' : '水流回来以后，再坐一次雪橇。');
+    return row('gem', '岛之碎片', n.length, 4, n.length === 4 ? '四块拼成了一片叶子！' : !n.includes(0) ? '水车的冰里，有东西在闪。' : !n.includes(1) ? '有一块在高高的水渠边上。' : !n.includes(2) ? '有一块在倒挂的房子里。' : '有一块在山路上。')
+      + row('c6toy', '小风车', s.toy ? 1 : 0, 1, !s.toy ? '风口广场的门外，有个小东西在转。' : s.dug.includes(0) ? '找到了藏起来的风口。' : '换甲寻，按 Q 拿出来。') + row('c6page', this.P.past('giant') ? '石巨人的四页日记' : '四页日记', this.P.s.pages.length + (s.room >= 2 ? 1 : 0), 4, s.room >= 2 ? '「他们走了。我把灯点着，等他们回来。」' : '三页在塔边，还有一页藏得很深。') + row('c6lamp', '山路上的灯', s.lamps.length, 8, s.lamps.length === 8 ? '整条山路都亮了！' : '等水又流起来，再坐一次雪橇。');
   }
   dispose() { this.store.dispose(); this.lamps.dispose(); void FOUR; }
 }

@@ -44,8 +44,8 @@ interface Post { at: XZ; pose: Pose; look?: XZ }
 interface Flight { from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; h: number; roll: boolean; done?: () => void }
 interface Shout { t: number; beat: number; words: string[]; win: number; who: CharId; ok: () => void; miss: (early: boolean) => void }
 /** 演出里会说话的那几步（看源码里有没有调用） */
-const TALKS = /\.(now|then|talk)\(/;
-const SKY: Record<Ch6Stage, Sky> = { arrive: 'day', tracks: 'day', crack: 'day', windows: 'day', mend: 'gold', court: 'gold', towers: 'gold', bridge: 'storm', sled: 'dusk', giant: 'dusk', locks: 'dusk', water: 'night', done: 'night' };
+const TALKS = /\.(now|then|talk)\(|\.got\(/;
+const SKY: Record<Ch6Stage, Sky> = { arrive: 'day', tracks: 'day', crack: 'day', windows: 'day', mend: 'gold', court: 'day', towers: 'day', bridge: 'storm', sled: 'dusk', giant: 'dusk', locks: 'dusk', water: 'night', done: 'night' };
 
 export class Ch6Play {
   root: THREE.Group; sh: Ch6Shell; s: Ch6Save; O: THREE.Vector3; look6: SnowLook; fx: Flakes; prints: Prints; balls: Snowballs; scarf: Scarves; snd: Ch6Sound; ball: Ball;
@@ -135,7 +135,7 @@ export class Ch6Play {
   /** 背包：从存档算出来，全队共用 */
   bag() {
     const s = this.s, L: { icon: string; name: string; pic: string; n?: number }[] = [], add = (pic: string, name: string, n?: number) => L.push({ icon: '', name, pic, n });
-    if (s.book) add('c6book', '推理本'); if (s.frost.length === 3 && !this.past('windows')) add('c6view', '画本'); if (s.pages.length && !this.past('towers')) add('c6page', '日记', s.pages.length); if (this.past('arrive')) add('c6map', '旧水路图'); if (this.side?.s.toy) add('c6toy', '小风车'); this.g.ui.bag(L);
+    if (s.book) add('c6book', '推理本'); if (s.frost.length === 3 && !this.past('windows')) add('c6view', '画本'); if (s.pages.length && !this.past('towers')) add('c6page', '日记', s.pages.length); if (this.past('arrive')) add('c6map', '旧水路图'); if (this.side?.s.toy) add('c6toy', '小风车'); this.g.ui.bag(this.sled?.tour || (this.side?.store.cab ?? -1) >= 0 ? [] : L);
   }
   waits(id: CharId) { return id === 'tangtuan' && this.court.stays(); }
 
@@ -189,10 +189,10 @@ export class Ch6Play {
     for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); this.side.anim(dt, t); this.side.late(dt); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1); this.carry.update(dt);
     this.ball.update(dt); this.ball.mesh.visible = !this.sled.riding; if (!this.bridge.windy) { this.fx.wind.set(Math.sin(t * 0.3) * 0.5, 0, 0.3); this.fx.amount = this.look6.sky === 'storm' ? 0.8 : 0.13; this.snd.blow(this.look6.sky === 'storm' ? 0.35 : 0.06, 0); const R = this.sled.rush(); this.fx.len = R ? 0.42 : 1; if (R) { /* 雪橇跑起来：雪花迎面扑过来，风呼呼的 */ this.fx.wind.set(R.x * 1.15, 0, R.z * 1.15); this.fx.amount = 0.16 + 0.42 * R.k; this.snd.blow(0.10 + 0.55 * R.k, 0); } } this.fx.update(dt); this.fx.hide(this.side.store.inside); if (this.side.store.inside) this.snd.blow(0.02, 0); this.prints.update(); this.scarf.update(dt); this.snd.update(dt); this.look6.update(dt); this.art?.update(dt, t);
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.42, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
-    this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
+    this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over && !this.sled.tour);
   }
   /** 暴风雪要走上坡道、快到桥头才来；三座塔开好以后，还能在台地上玩一会儿 */
-  private weather() { const s = this.s; if (this.side.store.inside) { if (this.look6.sky !== 'room') this.look6.set('room', true); } else if (s.stage === 'bridge' && !s.rescued) this.look6.set(s.wall > 0 || this.local().z < -20.6 ? 'storm' : 'gold'); }
+  private weather() { const s = this.s; if (this.side.store.inside) { if (this.look6.sky !== 'room') this.look6.set('room', true); } else if (s.stage === 'bridge' && !s.rescued) this.look6.set(s.wall > 0 || this.local().z < -20.6 ? 'storm' : 'day'); }
   /** 任务卡、提示、按键条现在听谁的：正在做支线就听支线 */
   private who_() { return this.side.cur() ?? this.part(); }
   /** 演出的时候，谁贴着镜头、挡在镜头和要看的东西中间，就先藏一下 */
@@ -271,7 +271,7 @@ export class Ch6Play {
     // 伙伴栏里的小字：这一章汤团是「动脑筋」，甲寻是「喊口令」（公用界面里写的是别章的本领，已写进「要主对话改什么」）
     const DO: Partial<Record<CharId, string>> = { tangtuan: '动脑筋', jiaxun: '喊口令' }, w = DO[g.active]; if (w) { const e = document.querySelector('#party .pm.on small'); if (e && e.textContent !== w) e.textContent = w; }
   }
-  private showTask() { const part = this.who_(), T: Task = { ...part.task(part.step()) }; if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`; this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); } }
+  private showTask() { const part = this.who_(), T: Task = { ...part.task(part.step()) }; if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`; this.tip = (T.tip ?? '').replace(/\[\w\](?:(?: 或 | )\[\w\])+/, (m) => '[' + m.match(/\w/g)!.join(' ') + ']'); /* 任务卡一个字母一个键帽，按键条照样认得出是哪一组 */ const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); } }
 
   // ======================= 面板 =======================
   panel(title: string, html: string, acts: Record<string, () => void>, kind: 'leaf' | 'water' | 'fine' = 'leaf') { if (!this.panelEl) { (window as any).__qhdPanel = true; this.g.input.releaseLock?.(); } this.panelEl = openPanel('ch6panel', title, html, acts, kind) as HTMLDivElement; }
@@ -291,7 +291,7 @@ export class Ch6Play {
     const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch6solo;
     this.panel('第六章完成！', finale('大树要的「水」，流回来了！', ['tangtuan', 'paipai', 'jiaxun', 'jiashuo', 'youyou', 'hanhan', 'beibei', 'oudi'], [], [['c6book', '案子破了'], ['c6pipe', '水管修好'], ['c6lock', '双锁打开']], `水顺着云上的水渠，流向岛中央的大树……<br>用时 ${m ? `${m} 分 ` : ''}${sec} 秒${this.side.s.shards.length ? `<br>岛之碎片 ${this.side.s.shards.length} 块，一共 4 块` : ''}`)
       + `<div class="row" style="justify-content:center"><button data-a="walk">到处走走</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
-      walk: () => { this.closePanel(); if (this.side.s.lamps.length < 8 && this.side.once('hint')) this.talk([['youyou', '驯鹿在大石门外面等着。', 2.2], ['youyou', '想不想再滑一次雪橇？', 2.2]]); }, notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
+      walk: () => { this.closePanel(); if (this.side.s.lamps.length < 8 && this.side.once('hint')) this.talk([['youyou', '驯鹿在大石门外面等着。', 2.2], ['youyou', '想不想再坐一次雪橇？', 2.2]]); }, notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始，案子也要重新破。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch6', FRESH6() as unknown as Record<string, unknown>); g.enterChapter('ch6'); } }) }, 'fine');
   }
 

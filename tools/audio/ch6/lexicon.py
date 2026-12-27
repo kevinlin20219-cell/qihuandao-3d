@@ -23,7 +23,17 @@ FIX="""数到 sh0 u3 d0 ao4
 长桌 ch0 ang2 zh0 uo1
 咕噜地 g0 u1 l0 u1 d0 e5
 不转 b0 u2 zh0 uan4
-线索 x0 ian4 s0 uo3"""
+线索 x0 ian4 s0 uo3
+还差 h0 ai2 ch0 a4
+还缺 h0 ai2 q0 ue1
+倒过来 d0 ao4 g0 uo4 l0 ai2
+倒挂着 d0 ao4 g0 ua4 zh0 e5
+转半圈 zh0 uan4 b0 an4 q0 uan1
+转得最快 zh0 uan4 d0 e5 z0 ui4 k0 uai4
+坐得下 z0 uo4 d0 e5 x0 ia4
+翻了个跟头 f0 an1 l0 e5 g0 e4 g0 en1 t0 ou5
+朝下 ch0 ao2 x0 ia4
+空的 k0 ong1 d0 e5"""
 D={}; src=open(O,encoding='utf-8').read()
 for l in src.split('\n'):
     p=l.split()
