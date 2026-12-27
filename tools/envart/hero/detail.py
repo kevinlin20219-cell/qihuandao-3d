@@ -51,17 +51,17 @@ def cracks(r,n,w):
 def rock():
   r=np.random.default_rng(12); wx,wy=fb(4,4,300)*S*.035,fb(4,4,340)*S*.035; Y,X=np.mgrid[0:S,0:S].astype(np.float32); wrap=lambda a:cv2.remap(np.tile(a,(3,3)).astype(np.float32),(X+wx+S).astype(np.float32),(Y+wy+S).astype(np.float32),cv2.INTER_LINEAR)
   a=wrap(facets(S,4,1,.17,.55)); b=wrap(facets(S,9,11,.17,.55)); c=wrap(facets(S,19,21,.17,.55)); mk=ss(-.10,.25,fb(3,3,60)); mc=ss(.05,.30,fb(5,5,64)); ck=.62*cracks(r,2,2.6)*ss(-.35,.1,fb(4,4,68)); cb=blur(ck,1.4)
-  h=nrm(a)*1.+nrm(b)*.26*(.15+.85*mk)+nrm(c)*.05*mc; h=blur(h,1.3)*.018*S-blur(ck,1.4)*5.-blur(ck,5.)*4.; d=lambda q:((np.roll(q,-1,1)-np.roll(q,1,1))/2,(np.roll(q,-1,0)-np.roll(q,1,0))/2)
+  h=nrm(a)*1.+nrm(b)*.48*(.25+.75*mk)+nrm(c)*.13*mc; h=blur(h,1.3)*.018*S-blur(ck,1.4)*5.-blur(ck,5.)*4.; d=lambda q:((np.roll(q,-1,1)-np.roll(q,1,1))/2,(np.roll(q,-1,0)-np.roll(q,1,0))/2)
   gx,gy=d(h); hb=blur(h,7.); lap=(h-blur(h,3.))*.55; gX,gY=d(blur(h,2.5)); lit=np.clip(gY*.9-gX*.45,-1.2,1.2)   # 上边亮、下边暗
   st=fb(9,46,130,3)*ss(-.15,.30,fb(5,5,140))+.8*fb(40,10,150,3)*ss(-.05,.35,fb(6,6,160)); gr=nrm(blur(np.random.default_rng(3).normal(size=(S,S)),.9))   # 清楚的笔触（横的一片、竖的一片）和砂面
   L=.5+.24*lit+.075*np.clip(lap,-.9,.8)+.018*np.clip(h-hb,-3,3)-.30*np.clip(cb*1.5,0,1)
   L+=.055*(ss(-.05,.05,fb(5,7,80))-.5)+.045*(ss(-.04,.04,fb(11,13,90))-.5)+.05*fb(26,30,95,2); chip=wrap(facets(S,34,31,.20,.60)); cg=d(blur(nrm(chip),1.)); L+=ss(.12,.34,fb(6,6,70))*np.clip(cg[1]*.9-cg[0]*.5,-.09,.09)*1.3
-  L+=.13*st+.034*gr; L=L-.65*blur(L,150.); L=.5+(L-L.mean())*1.9; n=np.stack([-gx,gy,np.ones_like(gx)*1.35],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); return n,np.clip(L,0,1)
+  L+=.06*st+.012*gr; L=L-.65*blur(L,150.); L=.5+(L-L.mean())*1.9; n=np.stack([-gx,gy,np.ones_like(gx)*1.35],-1); n/=np.linalg.norm(n,axis=-1,keepdims=True); return n,np.clip(L,0,1)
 def moss():
   """细密的绒：先一垫一垫鼓起来，再长满很细很短的绒毛（不画一片片小叶，近看不像碎叶贴片）"""
   r=np.random.default_rng(5); pil=-nrm(np.sqrt(np.maximum(facets(S,9,501,1.,.10),0))); sm=-nrm(np.sqrt(np.maximum(facets(S,23,511,1.,.12),0))); base=.055*blur(pil,5.)+.085*blur(sm,2.)+.03*fb(5,5,500); V=base.astype(np.float32).copy(); N=70000; hh=np.sort(r.uniform(0,1,N)); G=blur(pil,9.); gy,gx=np.gradient(G)
   for k in range(N):
-    x,y=r.uniform(0,S,2); ix0,iy0=int(x),int(y); L=r.uniform(6,13); w=r.uniform(1.3,2.3); a=np.arctan2(-1.-22*gy[iy0,ix0],-22*gx[iy0,ix0])+r.normal(0,.55); n=int(L)+1; t=np.linspace(0,1,n*2); px=x+np.cos(a)*L*t; py=y+np.sin(a)*L*t; v=base[iy0,ix0]+.20*hh[k]-.20+.26*t+r.uniform(-.05,.05)
+    x,y=r.uniform(0,S,2); ix0,iy0=int(x),int(y); L=r.uniform(6,13); w=r.uniform(1.3,2.3); a=np.arctan2(-gy[iy0,ix0],-gx[iy0,ix0])+r.normal(0,.75); n=int(L)+1; t=np.linspace(0,1,n*2); px=x+np.cos(a)*L*t; py=y+np.sin(a)*L*t; v=base[iy0,ix0]+.20*hh[k]-.20+.26*t+r.uniform(-.05,.05)
     for o in np.arange(-w/2,w/2+.01,.7): q=np.abs(o)<w/2*(1.15-t); V[((py+np.cos(a)*o)[q]).astype(int)%S,((px-np.sin(a)*o)[q]).astype(int)%S]=v[q]
   V=blur(V,.8); V=V-.6*blur(V,120.); V=(V-V.mean())/V.std(); return np.clip(.50+V*.155,0,1)
 if __name__=='__main__':
