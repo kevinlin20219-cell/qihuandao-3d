@@ -3,7 +3,7 @@
 // aC = (模型自带的遮蔽, 随机数／青苔／石头种类, 每棵的随机数；石头是有没有积雪, 1 = 叶子或左右反过来的石头)；aM.y = 哪张叶子贴图，aM.z = 石头转了多少。着色器一行中间不能写 //。
 import * as THREE from 'three';
 import { FOG, NOISE, type Uni } from './ch7_mat';
-export const HERO_FILES = { tHC: 'hero_rock_c', tHN: 'hero_rock_n', tHD: 'hero_rock_d', tHL: 'hero_leaf', tHP: 'hero_pine', tHW: 'hero_low', tBk: 'hero_bark' } as const;
+export const HERO_FILES = { tHC: 'hero_rock_c', tHN: 'hero_rock_n', tHD: 'hero_rock_d', tHL: 'hero_leaf', tHP: 'hero_pine', tHW: 'hero_low', tBk: 'hero_bark', tHG: 'hero_path' } as const;
 const VERT = (leaf: boolean) => `
 attribute vec2 aU; attribute vec4 aM, aC, aL; varying vec2 vU; flat varying float vK, vG; varying vec4 vC, vL; varying vec3 vW, vN; varying float vYaw; uniform float uT; uniform vec3 uO;
 void main() {
