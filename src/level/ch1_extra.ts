@@ -80,7 +80,7 @@ export class Ch1Extra {
     const s = this.s, id = this.g.active; if (this.st !== 4 || s.winch === 2 || !this.near(WINCH, 1.9)) return false;
     if (s.winch === 0) { if (id === 'tangtuan') { this.g.leader.playOnce('inspect_mechanism'); this.say(id, '嘿——卡住了，转不动！', 2); } else this.say(id, '里面黑黑的，看不清。', 1.8); this.then('hanhan', '派派，用放大镜看看！', 2); return true; }
     s.winch = 2; s.cone = true; this.cone.visible = false; const g = this.g; if (g.bag.length < 6) g.bag.push('pinecone'); g.ui.bag(g.bag.map((i) => g.hud1.item(i))); g.leader.interactOnce('crouch_grab_rope'); this.sfx('pick'); g.ui.toast('绞盘转得动了！', 2.5); this.progress(); this.save();
-    this.say('tangtuan', '咦，转得动了！好顺！', 2); if (this.side.squirrelComes()) this.then('paipai', '草丛里有只松鼠，在看松果。', 2.6); return true;
+    this.say('tangtuan', '咦，转得动了！一点也不卡！', 2); if (this.side.squirrelComes()) this.then('paipai', '草丛里有只松鼠，在看松果。', 2.6); return true;
   }
   // ---------- 配重石 ----------
   private weightE(): boolean {
@@ -91,7 +91,7 @@ export class Ch1Extra {
       if (!this.wood) { this.say(id, '去木料堆，拿会滚的那种。', 2.4); return true; }
     }
     if (s.weight === 2 && (this.near(ROUND, 1.95) || this.near(SQUARE, 1.95))) {
-      const w = H(g.leader.pos, ROUND) < H(g.leader.pos, SQUARE) ? 2 : 1; if (this.wood === w) { this.say(id, '抱好了，去垫石头吧。', 1.8); return true; } this.wood = w; this.dips(); this.progress(); this.sfx('pick'); this.say(id, w === 2 ? '一人抱一根圆木，走！' : '一人抱一根方木，走！', 2); return true;
+      const w = H(g.leader.pos, ROUND) < H(g.leader.pos, SQUARE) ? 2 : 1; if (this.wood === w) { this.say(id, '抱好了，去垫石头吧。', 1.8); return true; } this.wood = w; this.dips(); this.progress(); this.sfx('pick'); this.say(id, w === 2 ? '一人抱一根圆木，出发！' : '一人抱一根方木，出发！', 2); return true;
     }
     if (this.near(STONE0, 2.0)) {
       if (s.weight === 0) { if (id !== 'tangtuan') { this.say(id, id === 'paipai' ? '推、推不动……' : '太重了，推不动。汤团，你来试试？', 2.4); return true; }
