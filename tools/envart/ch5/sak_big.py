@@ -19,10 +19,10 @@ def skeleton(r):
   for x,y,z,a,b in LB: n=int(62*a*a); d=nz(r.normal(0,1,(n,3))); A.append(np.array([x,y,z])+d*(r.uniform(.35,.97,n)[:,None]**.7)*[a,b,a])
   A=np.vstack(A)
   S.grow(A,lambda i:i>=nt and S.P[i][1]>6.6 and min(np.linalg.norm((S.P[i]-q[:3])/[q[3],q[4],q[3]]) for q in S.lobes)<1.3,2.6,.74,lambda p:np.array([0,.10,0]) if np.hypot(p[0],p[2])<5.4 else np.array([0,-.12,0]),r,iters=90); n1=len(S.P)
-  # 外圈的长花枝：几帘，每帘几条，长短差两三倍；正南（舞台这边）只留短的
+  # 外圈的长花枝：十几帘，每帘几条，长短差两三倍；正南（舞台这边）只留短的
   P=np.array(S.P); par=np.array(S.par); leafs=[i for i in range(n1) if i not in set(par)]; lf=np.array([i for i in leafs if 4.6<np.hypot(P[i][0],P[i][2])<9.6 and P[i][1]<11.]); c=0; hang=set()
-  for g in range(9):
-    a=g*.698+r.uniform(-.16,.16)+.35; south=np.clip((np.sin(a)-.35)/.4,0,1); w=np.abs((np.arctan2(P[lf][:,2],P[lf][:,0])-a+np.pi)%(2*np.pi)-np.pi); cand=lf[w<.21]; cand=r.permutation(cand)[:int(r.integers(3,9))]
+  for g in range(15):
+    a=g*.4189+r.uniform(-.16,.16)+.35; south=np.clip((np.sin(a)-.35)/.4,0,1); w=np.abs((np.arctan2(P[lf][:,2],P[lf][:,0])-a+np.pi)%(2*np.pi)-np.pi); cand=lf[w<.21]; cand=r.permutation(cand)[:int(r.integers(5,12))]
     for i in cand:
       p=P[i]; l=(.9+3.9*r.random()**2.0)*(1-.70*south); l=min(l,p[1]-2.8)
       if l<.7: continue
@@ -45,8 +45,16 @@ def build(G):
   thin=~hg; rm=.040; Sx=S; old=S.r.copy(); S.r=np.where(hg,9.,old); C,Z,Xb,K=bunches(S,r,rm,.30,(.32,.46),.13); Cs,Zs,Xs,Ks=sprays(S,r,rm,.36,.86); S.r=np.where(hg,old,9.); Ch,Zh,Xh,Kh=bunches(S,r,.05,.13,(.19,.29),.04); Cv,Zv,Xv,Kv=sprays(S,r,.05,.44,.62,.06); S.r=old; Zv=Zv*np.clip(.56+.50*np.clip(S.tip[Kv]/2.0,0,1),.5,1.06)
   tq=S.tip[Kh]; Zh=Zh*np.clip(.48+.60*np.clip(tq/2.0,0,1),.45,1.08); m=r.random(len(Kh))<np.clip(.10+.40*np.clip(tq/1.8,0,1),0,1); Ch,Zh,Xh,Kh=Ch[m],Zh[m],Xh[m],Kh[m]; D=Dens(np.vstack([C,Cs,Ch,Cv]),np.concatenate([Z,Zs*.7,Zh,Zv*.6]),h=.30,sig=.95); cen=np.array([0,9.6,0.]); kw=dict(lo=.08,hi=.70)
   mk=r.random(len(C))<.50; C,Z,Xb,K=C[mk],Z[mk],Xb[mk],K[mk]; mk=r.random(len(Cs))<.55; Cs,Zs,Xs,Ks=Cs[mk],Zs[mk],Xs[mk],Ks[mk]; Tq=cKDTree(S.P); C5,Z5k,X5=skin(S,r,.64,(1.04,1.34)); K5=Tq.query(C5)[1]; C6,Z6,X6=skin(S,r,1.02,(1.75,2.15)); K6=Tq.query(C6)[1]   # 花团表面铺一层整团的花
+  # 大枝伸进花团的那一段：顺着枝条长一簇簇花，越往上越密，把枝条包住——不然枝条像齐齐断在花团下面
+  ng=np.array([i for i in range(len(S.P)) if not hg[i] and .045<S.r[i]<.60 and 7.3<S.P[i][1]<11.2 and S.par[i]>=0]); C7=[];Z7=[];X7=[];K7=[]
+  for i in ng:
+    p=np.array(S.P[i]); q=np.array(S.P[S.par[i]]); t_=nz(p-q); u0=nz(np.cross(t_,[.3,.1,1.])); v0=np.cross(t_,u0); w_=ss(7.2,8.9,p[1]); m_=int(round((3+8*w_)*(.6+1.6*min(S.r[i],.30)/.30)*.8))
+    for j in range(m_):
+      if r.random()>.05+1.1*w_: continue
+      a=r.uniform(0,6.283); d=u0*np.cos(a)+v0*np.sin(a); C7.append(p+(q-p)*r.random()+d*(S.r[i]*.92+r.uniform(.02,.16+.22*w_))); Z7.append(r.uniform(.42,.62)+.30*w_*r.random()); X7.append(nz(d*.8+t_*.7+[0,-.25,0])); K7.append(i)
+  C7=np.array(C7); Z7=np.array(Z7); X7=np.array(X7); K7=np.array(K7); print('枝上的花簇',len(C7))
   D0=D.sky; D.sky=lambda p,reach=6.,k=.42:sum(D0(p+o,reach,k) for o in([0,0,0],[.2,.1,-.2]))/2
   L=[]
-  for q,z,x,k_,kd in((C,Z,Xb,K,'b'),(Cs,Zs,Xs,Ks,'s'),(Ch,Zh,Xh,Kh,'b'),(Cv,Zv,Xv,Kv,'s'),(C5,Z5k,X5,K5,'c')): a,n=shade(D,q,cen,**kw); a=np.maximum(a,.62) if q is Ch or q is Cv else a; L.append(cards('big',q,z,x,kd,st[kd],n,a,bloomorder(q,D,r),fx[k_],r))
+  for q,z,x,k_,kd in((C,Z,Xb,K,'b'),(Cs,Zs,Xs,Ks,'s'),(Ch,Zh,Xh,Kh,'b'),(Cv,Zv,Xv,Kv,'s'),(C5,Z5k,X5,K5,'c'),(C7,Z7,X7,K7,'b')): a,n=shade(D,q,cen,**kw); a=np.maximum(a,.62) if q is Ch or q is Cv else a; L.append(cards('big',q,z,x,kd,st[kd],n,a,bloomorder(q,D,r),fx[k_],r))
   Z5=np.concatenate([Z,Zs*.8]); L.append(fill('big',D,np.vstack([C,Cs]),Z5,np.vstack([Xb,Xs]),np.concatenate([K,Ks]),r,1.0,1.55,st['c'],cen,fx)); join('bigC',L); Cf,Zf,Xf,Kf=clumps(np.vstack([C,Cs]),np.concatenate([Z,Zs*.8]),np.vstack([Xb,Xs]),np.concatenate([K,Ks]),r,1.05,1.75,np.median(Z**2)*6.); a,n=shade(D,Cf,cen,**kw); Xf=nz(Xf+nz(Cf-cen)*.5); Cg,Zg,Xg,Kg=clumps(Cv,Zv,Xv,Kv,r,.55,.80,np.median(Zv**2)*1.6); a2,n2=shade(D,Cg,cen,**kw)
-  a6,n6=shade(D,C6,cen,**kw); join('bigCF',[cards('big',C6,Z6,X6,'c',st['c'],n6,a6,bloomorder(C6,D,r),fx[K6],r),cards('big',Cf[::2],Zf[::2],Xf[::2],'c',st['c'],n[::2],a[::2],bloomorder(Cf[::2],D,r),fx[Kf[::2]],r),cards('big',Cg,Zg*.8,np.tile([0,-1.,0],(len(Cg),1)),'s',st['s'],n2,np.maximum(a2,.62),bloomorder(Cg,D,r),fx[Kg],r)])
+  a6,n6=shade(D,C6,cen,**kw); a7,n7=shade(D,C7,cen,**kw); join('bigCF',[cards('big',C7[::3],Z7[::3]*1.5,X7[::3],'c',st['c'],n7[::3],a7[::3],bloomorder(C7[::3],D,r),fx[K7[::3]],r),cards('big',C6,Z6,X6,'c',st['c'],n6,a6,bloomorder(C6,D,r),fx[K6],r),cards('big',Cf[::2],Zf[::2],Xf[::2],'c',st['c'],n[::2],a[::2],bloomorder(Cf[::2],D,r),fx[Kf[::2]],r),cards('big',Cg,Zg*.8,np.tile([0,-1.,0],(len(Cg),1)),'s',st['s'],n2,np.maximum(a2,.62),bloomorder(Cg,D,r),fx[Kg],r)])
