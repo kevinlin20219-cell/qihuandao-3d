@@ -33,7 +33,7 @@ k=K(320)
 for i,r in enumerate(RR):
   a=pi*(1-i/6); c=np.array([np.cos(a)*3.05,0,-1+np.sin(a)*3.05]); 0 and bowl(k,c+[0,.078,0],[(0,.004),(r*.45,.006),(r*.80,.014),(r*.94,.024),(r*1.00,.032),(r*1.06,.020),(r*1.12,-.002),(r*1.16,-.02)],['#6f6253','#75685a','#84786a','#94897b','#a2988b','#aaa195','#b0a89d','#b0a89d'],wob=.05,hn=.014)      # 坑本身画在砂面上（ch5_sakura.ts 的 sand），这里只放坑边的小石子
   n=int(r*13)
-  for j in range(n): b=j/n*6.283+R0.uniform(-.1,.1); q=R0.uniform(.030,.055); rock(k,c+[np.cos(b)*r*(1.08+.24*((j*7)%5)/5),.084,np.sin(b)*r*(1.08+.24*((j*7)%5)/5)],(q,q*.62,q*R0.uniform(.8,1.2)),['#a29c90','#8f8b84','#b3aa9a'][j%3],7,int(R0.integers(999)))
+  for j in range(n): b=j/n*6.283+R0.uniform(-.1,.1); q=R0.uniform(.030,.055); rock(k,c+[np.cos(b)*r*(1.06+.10*((j*7)%5)/5),.070,np.sin(b)*r*(1.06+.10*((j*7)%5)/5)],(q,q*.62,q*R0.uniform(.8,1.2)),['#a29c90','#8f8b84','#b3aa9a'][j%3],7,int(R0.integers(999)))
 ML['pits']=fin(k,None)
 # ---- 开头的老树根：两条粗根拱起来，中间一道黑黑的缝 ----
 k=K(330); BK='#6d5546'
