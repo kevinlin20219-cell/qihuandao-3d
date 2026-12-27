@@ -17,3 +17,6 @@
 
 ## 改了台词以后
 重跑 `extract.cjs`、`lines.py`、`tts_batch.py`（只会合成新的句子）、`finish_voice.py`、`pack_voice.py`，再跑 `tests/ch3_full_playthrough.py`（网址不带 `music=0`），会检查有没有漏配的台词和音效。
+
+## 沉船三句（12-27）
+- 台词表 `lines_wreck.json`，成品 `site/voice/voice_ch3s_v001/`，用第五章的 `tts_common.py` 合成。
