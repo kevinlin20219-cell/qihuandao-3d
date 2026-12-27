@@ -124,7 +124,7 @@ void main(){
     return; }
   vec4 A,B; vec3 N; float near=1.-smoothstep(16.,70.,vDep)*.7;
   if(L>.5&&L<1.5){ vec3 n,n2; vec4 A2,B2; tri6(1.,p,Ng,1./3.3,A,B,n); tri6(4.,p,Ng,1./1.3,A2,B2,n2); A.rgb*=mix(vec3(1.),A2.rgb*2.,.45); B.z=mix(B.z,B2.z,.2); N=normalize(Ng+(n*1.05+n2*.28)*near); }
-  else if(L>10.5){ vec3 n; tri6(4.,p,Ng,1./1.9,A,B,n); N=normalize(Ng+n*.55*near); }
+  else if(L>10.5){ vec3 n; tri6(4.,p,Ng,1./2.4,A,B,n); N=normalize(Ng+n*.34*near); }
   else if(L<.5){ vec2 q=(p.xz+p.y*vec2(.31,.47))*(${S}); A=texture(tA,vec3(q,0.)); B=texture(tB,vec3(q,0.)); vec2 n=B.xy*2.-1.; N=normalize(Ng+vec3(n.x,0.,n.y)*.55*near); }
   else { A=texture(tA,vec3(vU6,T)); B=texture(tB,vec3(vU6,T)); N=bump6(Ng,vWP,vU6,B.xy*2.-1.,.9*near); }
   vec3 al=col*A.rgb*2.; float ro=A.a,cav=mix(1.,smoothstep(.0,.62,B.z)*.5+.5,.75),sn=0.,ic=L>4.5&&L<5.5?1.:0.;
