@@ -1,4 +1,4 @@
-"""第六章：① 每个跳段（= 每种存档）都能接上，脚在地上、目标和提示正常；② 五章来回切 5 轮，几何体 / 贴图 / 碰撞体 / 角色都回到原数；
+"""第六章：① 每个跳段（= 每种存档）都能接上，脚在地上、目标和提示正常；② 六章来回切 5 轮，几何体 / 贴图 / 碰撞体 / 角色都回到原数；
 ③ 在第六章里走 30 分钟（游戏内时间），JS 堆不涨。用法：python3 tests/ch6_switch_soak.py <网址>"""
 import asyncio, json, sys, re, pathlib
 from playwright.async_api import async_playwright
@@ -19,19 +19,19 @@ async def main():
             ck("接上：" + name, all(-0.2 < y[2] < 7.6 for y in ys) and s["stage"] == sv["stage"] and (s["stage"] == "done" or h["tier"] == 3) and len(s["obj"]) > 4, [s["stage"], s["step"], s["obj"], [y for y in ys if not -0.2 < y[2] < 7.6]])
         await E("__qhdChapter('ch1')"); log = []
         for i in range(6):
-            for ch in ("ch2", "ch3", "ch4", "ch6", "ch1"):
+            for ch in ("ch2", "ch3", "ch4", "ch5", "ch6", "ch1"):
                 await E(f"__qhdChapter('{ch}')")
                 if ch == "ch2":
                     for _ in range(60):
                         if await E("!!__qhd.ch2art"): break
                         await asyncio.sleep(0.5)
-                if ch in ("ch3", "ch4"):   # 等正式美术和人物模型到齐再数
+                if ch in ("ch3", "ch4", "ch5"):   # 等正式美术和人物模型到齐再数
                     for _ in range(80):
                         if await E("(()=>{const p=__qhd.game.%sPlay,a=p&&p.art; return !a||(('loaded' in a)?a.loaded:a.ready)})()" % ch): break
                         await asyncio.sleep(0.25)
                 await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true")
             log.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:Math.round(performance.memory.usedJSHeapSize/1048576)}})()"))
-        ck("五章来回切 5 轮不涨", all(all(x[k] == log[1][k] for k in ("geo", "tex", "col", "act")) for x in log[1:]) and min(x["heap"] for x in log[3:]) <= min(x["heap"] for x in log[:3]) + 12, log)
+        ck("六章来回切 5 轮不涨", all(all(x[k] == log[1][k] for k in ("geo", "tex", "col", "act")) for x in log[1:]) and min(x["heap"] for x in log[3:]) <= min(x["heap"] for x in log[:3]) + 12, log)
         await E(f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters.ch6={json.dumps(saves[3])}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await E("__qhdChapter('ch6')"); hp = []
         for i in range(6): # 每轮 5 分钟游戏时间：来回走、换人、开关面板
             await E("(()=>{for(let k=0;k<10;k++){ __T.walk(-4+(k%5)*2,24+(k%2)*4,15); __T.key('Digit'+(1+k%4)); __T.P().openNotes(k%2); __T.P().closePanel(); __T.step(220,0.1); }})()"); hp.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} return Math.round(performance.memory.usedJSHeapSize/1048576)})()"))
