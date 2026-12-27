@@ -235,9 +235,11 @@ async load() { const ok = await super.load(); if (ok) { await addSakura(this, { 
 
 ## 第二轮石头，和白桦、小花、浮空岛怎么接（12-28 凌晨）
 
-- **改共用文件，只做一次**：`git apply tools/envart/hero/fix_stone2.patch`，排在 `fix_shrub.patch` 后面（顺序：`fix_ch1six` → `fix_water` → `fix_shrub` → `fix_stone2`）。只改 `hero_rock.ts`：近处石缝是一道干净的裂口、不再拉丝，苔边不发白。各章合 `dev` 就有。
-- **模型**：`heropack.take(V1 + 'wild.wasm', D + 'models.wasm', ['*'])`，贴图 `hero_birch.webp` 不用拷。`green.wasm`（草、柳树、睡莲）也更新了，接过旧版的重拷一次。
-- **代码**：`git apply --include='src/level/hero_*.ts' tools/envart/hero/try_green.patch` 拿 `hero_grass`、`hero_ground`、`hero_water`、`hero_willow`、`hero_wild` 五个共用文件，再照补丁里 `ch2_world.ts` 的写法登记 `lod`，`load()` 里加 `addGrass`、`addWillow`、`addGround`、`addFoam`、`addWild`。`try_ground.patch` 里的 `hero_ground.ts`、`hero_water.ts` 是旧的，用这份的。
+- **改共用文件，主对话合并时打，按顺序**：先 `git apply tools/envart/hero/fix_shrub.patch`，再 `git apply tools/envart/hero/fix_stone2.patch`。第二个改 `hero_rock.ts`（近处石缝是一道干净的裂口、不再拉丝，苔边不发白）、`hero_water.ts`（白沫更碎更透）、`hero_willow.ts`（远处柳条不成一格格锯齿），新加 `hero_wild.ts`。各章合 `dev` 就有，不要自己打。
+- **已经接过草、柳树、睡莲的章（第一、二、三章）**：`green.wasm` 更新了，重跑一次换模型的脚本。草丛底下多了贴地短草，柳树的叶顺着往下挂，睡莲一张一个深浅。
+- **白桦、小花、浮空岛的模型**：`heropack.take(V1 + 'wild.wasm', D + 'models.wasm', ['*'])`。贴图 `hero_birch.webp` 不用拷，试玩包要带上。
+- **代码**：照 `try_wild.patch` 里 `ch2_world.ts` 的写法登记 `lod`，`load()` 里加一句 `await addWild(this);`。这个补丁是第二章的试摆，主对话不要打，由管画面的窗口接。
+- `try_green.patch`、`try_ground.patch` 里的共用文件已经在 `dev` 里了，不要再从补丁里拿，会退回旧的。
 
 | 东西 | kind | 注意 |
 |---|---|---|
@@ -246,7 +248,7 @@ async load() { const ok = await super.load(); if (ok) { await addSakura(this, { 
 | `isleA` | `hero` | 换掉旧的 `isle`；`isleV`（岛上旧的垂草）不用了，照补丁里那样登记成不画 |
 
 - 必须配 `addWild`，不配会贴成别的图。三样的颜色都能乘：`addWild(this, { birch, flower, isle })`，夜里压暗，没试过。
-- 只在第二章试过。重做：`python3 wild_def.py paint`（重画白桦叶团）或不带 `paint`（只重搭模型）。
+- 只在第二章试过。机位 `cams_wild.json`。重做：`python3 wild_def.py paint`（重画白桦叶团）或不带 `paint`（只重搭模型）。
 
 ## 压贴图 `squeeze.py`
 
