@@ -14,7 +14,7 @@ def row(x,y,z,yaw=0.,s=1.,r=.0): a=np.zeros(1,DT); a['p'][0]=[round((x+256)*128)
 def add(k,*a): P[k]=np.concatenate([P[k],row(*a)]) if k in P else row(*a)
 # ---- 模型 ----
 KIND=['wall'+c+x for x in('','x') for c in'ABCDE']; BIG=['rockB','rockC','rockD','rockE','rockF']; SM=['pebA','pebB','pebC']
-got=heropack.take(HV+'hero.wasm',D+'models.wasm',KIND+BIG+SM+['talusA','talusAx'])+heropack.take(HV+'trees.wasm',D+'models.wasm',['treeA','treeA_b','treeA_c','treeDF','treeD_bF']); got+=heropack.take(HV+'pines.wasm',D+'models.wasm',['firA','firAF','firA_b','firA_bF','pinA','pinAF'])+heropack.take(HV+'shrub.wasm',D+'models.wasm',['shrA','shrAF','shrA_b','shrA_bF','shrC','shrCF'])+heropack.take(HV+'low.wasm',D+'models.wasm',['shrB*','fernA*']); print('拷进来',len(got),'个模型')
+got=heropack.take(HV+'hero.wasm',D+'models.wasm',KIND+BIG+SM+['talusA','talusAx'])+heropack.take(HV+'trees.wasm',D+'models.wasm',['treeA','treeA_b','treeA_c','treeDF','treeD_bF']); got+=heropack.take(HV+'pines.wasm',D+'models.wasm',['firA','firAF','firA_b','firA_bF','pinA','pinAF'])+heropack.take(HV+'shrub.wasm',D+'models.wasm',['shrA','shrAF','shrA_b','shrA_bF','shrC','shrCF'])+heropack.take(HV+'low.wasm',D+'models.wasm',['shrB*','fernA*','vine*']); print('拷进来',len(got),'个模型')
 # ---- 石头一对一 ----
 r=np.random.default_rng(31); old=0
 for k in('rock0','rock1','rock2','rock3','rock4','block'):
@@ -105,6 +105,27 @@ for w in W:
     if y<w[2]-1.6: continue
     tr=rt.random()<.45; add('pineF' if tr else 'bushA',p[0],y-.2,p[1],rt.uniform(0,6.28),rt.uniform(.45,.95) if tr else rt.uniform(1.2,2.2),rt.random()); nt+=1
 print('挡直边的树和灌木',nt)
+# ---- 崖顶打破直线：一块块大石头高低压在边上，藤从边上垂下来；两头堆石头，一级级落到山坡或者水里 ----
+rc=np.random.default_rng(88); nc=[0,0]; ow=[None]*len(W)
+for i,(w,t) in enumerate(zip(W,TR)):
+  g=np.array([np.sin(w[4]),np.cos(w[4])]); u=np.array([g[1],-g[0]]); k=w[5]; q=t.mean(1); al=(q[:,[0,2]]-[w[1],w[3]])@u; ou=(q[:,[0,2]]-[w[1],w[3]])@g
+  def face(a,y,h=.8):                                                          # 这个高度上壁面最靠外的地方
+    m=(np.abs(al-a)<.7*k)&(np.abs(q[:,1]-y)<h*k); return float(np.quantile(ou[m],.85)) if m.sum()>3 else None
+  def crest(a): m=(np.abs(al-a)<.6*k)&(ou>-1.2*k); return float(np.quantile(q[m,1],.97)) if m.sum()>3 else None
+  a=-5.*k
+  while a<5.*k:
+    y=crest(a); s_=float(rc.uniform(.8,2.3))*k**.7
+    if y is not None and rc.random()<.80: p=np.array([w[1],w[3]])+u*a+g*rc.uniform(-.6,.5)*k; add(BIG[int(rc.integers(5))],p[0],y-.42*s_+rc.uniform(-.2,.35),p[1],rc.uniform(0,6.28),s_,rc.random()); nc[0]+=1
+    if y is not None and rc.random()<.62:
+      f=face(a,y-1.2*k)
+      if f is not None: s2=float(rc.uniform(1.3,2.6))*k**.6; p=np.array([w[1],w[3]])+u*a+g*(f+.10); add(('vineA','vineB','vineC')[int(rc.integers(3))],p[0],y-.25*k,p[1],w[4]+rc.normal(0,.12),s2,rc.random()); nc[1]+=1
+    a+=float(rc.uniform(1.3,2.7))*k
+  for sd in(-1,1):
+    e=np.array([w[1],w[3]])+u*sd*5.9*k+g*1.6*k
+    if any(v_ is not w and np.hypot(*(np.array([v_[1]+np.sin(v_[4])*1.5*v_[5],v_[3]+np.cos(v_[4])*1.5*v_[5]])-e))<5.*v_[5] for v_ in W): continue
+    lo=max(float(hy([e[0]],[e[1]])[0]),-.6); H_=w[2]-lo
+    for j in range(5): fr=(.82,.60,.40,.22,.06)[j]; s_=float(rc.uniform(1.9,2.9))*max(k,.6); p=e+u*sd*(j*.62*k-.6*k)+g*rc.uniform(-.8,.9)*k; add(BIG[int(rc.integers(5))],p[0],lo+H_*fr-.35*s_,p[1],rc.uniform(0,6.28),s_,rc.random()); nc[0]+=1
+print('崖顶和两头的石头',nc[0],'垂藤',nc[1])
 # ---- 旧崖面往里推：只动看得见的地形，凡是伸到新岩壁前面的点都推到壁面后头。这里人走不到 ----
 b=bytearray(open(D+'terrain.wasm','rb').read()); a_,c_,_=struct.unpack('<3I',b[:12]); V=np.frombuffer(bytes(b),'<f4',c_//4,12+a_).reshape(-1,3).copy()
 for w,t in zip(W,TR):
