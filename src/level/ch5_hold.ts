@@ -9,10 +9,10 @@ import type { Actor } from '../actor';
 interface Arm { side: 1 | -1; arm: THREE.Bone; fore: THREE.Bone; hand: THREE.Bone; tips: { b: THREE.Bone; q: THREE.Quaternion }[]; rest: [THREE.Quaternion, THREE.Quaternion, THREE.Quaternion]; l1: number; l2: number; grip: THREE.Quaternion }
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 export class Hold {
-  private arms: Arm[] = []; private chest: THREE.Bone | null = null; private neck: THREE.Bone | null = null; private model: THREE.Object3D | null = null; private lift = 0; private up = 0; private look = 0; private t = 0; private bob = 0; private y0 = 0;
-  constructor(private pot: THREE.Object3D, /** 花盆半径、盆底到原点的高度 */ private r = .15, private scale = 1) {}
+  protected arms: Arm[] = []; protected chest: THREE.Bone | null = null; protected neck: THREE.Bone | null = null; protected model: THREE.Object3D | null = null; private lift = 0; private up = 0; private look = 0; private t = 0; private bob = 0; private y0 = 0;
+  constructor(protected pot: THREE.Object3D, /** 花盆半径、盆底到原点的高度 */ private r = .15, private scale = 1) {}
   /** 从模型的初始姿势里量出骨头长度、手掌朝向 */
-  private bind(m: THREE.Object3D) {
+  protected bind(m: THREE.Object3D) {
     this.model = m; this.arms = []; this.chest = this.neck = null; this.y0 = this.bob = 0; let sk: THREE.Skeleton | null = null; m.traverse((o) => { const s = (o as THREE.SkinnedMesh).skeleton; if (s && !sk && s.bones.some((b) => /LeftForeArm$/.test(b.name))) sk = s; }); if (!sk) return;
     const S = sk as THREE.Skeleton, find = (n: string) => S.bones.find((b) => b.name.endsWith(n)) ?? null, inv = new Map(S.bones.map((b, i) => [b, S.boneInverses[i]])), W = (b: THREE.Object3D) => { const i = inv.get(b as THREE.Bone); return i ? i.clone().invert() : null; };
     const pos = (b: THREE.Object3D) => V().setFromMatrixPosition(W(b)!), rot = (b: THREE.Object3D) => { const q = Q(); W(b)!.decompose(V(), q, V()); return q; }, local = (b: THREE.Bone) => { const p = b.parent && W(b.parent); return p ? rot(b.parent!).invert().multiply(rot(b)) : b.quaternion.clone(); };
