@@ -54,6 +54,10 @@ slow=lambda d,f: np.clip(lp(nz(d),f)/ (lp(nz(3.),f).std()+1e-9)*.28+.62,.12,1.25
 put('amb_wind',loop(lambda d: bp(nz(d),160,700)*slow(d,.35)*.8+bp(nz(d),2400,7000)*slow(d,.5)**2*.16),.32)
 put('amb_lake',loop(lambda d: lp(nz(d),900)*slow(d,.7)*.5+sum((lambda y,a,b: (y.__setitem__(slice(a,a+len(b)),y[a:a+len(b)]+b),y)[1])(np.zeros(int(d*SR)),int(R.uniform(.2,d-.4)*SR),bub(R.uniform(260,700),R.uniform(.05,.12))*R.uniform(.1,.35)) for _ in range(26))),.32)
 put('amb_bamboo',loop(lambda d: hp(nz(d),2200)*slow(d,.6)**2*.20+bp(nz(d),200,900)*slow(d,.4)*.25+sum((lambda y,a,b: (y.__setitem__(slice(a,a+len(b)),y[a:a+len(b)]+b),y)[1])(np.zeros(int(d*SR)),int(R.uniform(.2,d-.6)*SR),knock(R.uniform(300,520),.2,30)*R.uniform(.05,.22)) for _ in range(9))),.30)
+# 支线：叶笛（薄叶片抖起来的「吱——」，录的是 A5 = 880Hz）、宝宝的「咕？」。加在最后，前面的随机数不变
+def flute(f=880,d=.62): t=T(d); w=f*(1+.035*np.exp(-t*30)+.010*np.sin(2*np.pi*6.2*t)*np.clip(t/.2,0,1)); ph=np.cumsum(w)/SR; saw=2*(ph%1)-1; buzz=.72+.28*np.sin(2*np.pi*97*t); e=np.minimum(1,t/.035)*np.where(t>.42,np.exp(-(t-.42)*16),1); return (bp(saw,700,5200)*.8+np.sin(2*np.pi*ph)*.35)*buzz*e+bp(nz(d),2500,8000)*.10*e
+put('flute',room(flute(),.9,.20),.5)
+put('squeak',room(lay(.55,(0,sweep(360,640,.16,.8)*np.sin(np.pi*T(.16)/.16)**.7),(.20,sweep(520,900,.20,1.4)*np.sin(np.pi*T(.20)/.20)**.8*.9),(0,sweep(720,1280,.16,.8)*np.sin(np.pi*T(.16)/.16)*.18)),.5,.16),.5)
 O=sys.argv[1]; os.makedirs(O,exist_ok=True); tot=0
 for k,x in S.items(): y=resample_poly(x,80,147); sf.write(f'{O}/{k}.wav',np.clip(y,-1,1).astype('f4'),OUT,subtype='PCM_16'); tot+=len(y)
 print(len(S),'个',round(tot/OUT,1),'秒',round(tot*2/1e6,2),'MB')

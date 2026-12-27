@@ -18,10 +18,16 @@ export interface Ch5Save {
   spied: boolean; shards: number[]; mirror: 0 | 1 | 2; lantern: boolean; // 派派看见反光；捡到的镜片；镜子拼好、转对；灯笼盖踢开
   skin: TestNote; calm: boolean;                    // 实验二；大鼓肚兽安静了
   root: boolean; voices: CharId[]; cfails: number; sung: boolean; stone: boolean;
+  side: Side5Save;
 }
+/** 支线（ch5_side.ts）：碎片、音符石（找到、摆好、走到第几块、唱过）、叶笛、自由弹弹完的曲子、说过的话 */
+export interface Side5Save { shards: number[]; notes: number[]; laid: boolean; step: number; sang: boolean; flute: boolean; songs: number[]; seen: string[] }
+export const FRESH_SIDE5 = (): Side5Save => ({ shards: [], notes: [], laid: false, step: 0, sang: false, flute: false, songs: [], seen: [] });
+/** 七块音符石的音，从低到高；「森林之歌」用到的六个音，加一个高音收尾 */
+export const FOREST7 = [329.63, 349.23, 440, 493.88, 523.25, 659.25, 880];
 const note = (): TestNote => ({ guess: null, tried: [], concl: null, done: false });
 export const FRESH5 = (): Ch5Save => ({ v: 1, time: 0, stage: 'arrive', woke: false, bells: 0, words: 0, pipes: [], lfails: 0, mfails: 0, moss: false, pitch: note(), bars: 0, roads: 0,
-  spied: false, shards: [], mirror: 0, lantern: false, skin: note(), calm: false, root: false, voices: [], cfails: 0, sung: false, stone: false });
+  spied: false, shards: [], mirror: 0, lantern: false, skin: note(), calm: false, root: false, voices: [], cfails: 0, sung: false, stone: false, side: FRESH_SIDE5() });
 
 export type Step = 'walk' | 'quiet' | 'bell' | 'read' | 'knock' | 'trees' | 'drum' | 'beat' | 'sneak' | 'moon' | 'pitch' | 'hang' | 'sit' | 'play' | 'road' | 'back' | 'spy' | 'shards' | 'fix' | 'turn' | 'lantern'
   | 'skin' | 'hug' | 'root' | 'voice' | 'count' | 'stone' | 'exit' | 'watch' | 'done';
