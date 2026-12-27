@@ -358,7 +358,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
         for (let i = c.a; i < c.b; i++) {
           const k = i * 5, x = s.pos[k], y = s.pos[k + 1], z = s.pos[k + 2], sc = s.pos[k + 3], rd = s.pos[k + 4], d = Math.hypot(x - cx, y - cy, z - cz);
           if (d > L.max || (L.kind === 'grass' && ((d > 16 && rd > 1.15 - (d - 16) / 34) || (lite && rd > .5)))) continue; const R = L.r * sc; if (d - R > sh && !vis(x, y + R * .5, z, R)) continue;
-          const set = L.far && this.only ? L.far : L.far && d > L.lod! * (L.kind === 'rock' ? .5 + sc : 1) ? L.far : L.mid && d > L.midAt! * (.5 + sc) ? L.mid : L.near, q = this.pools.get(set[(rd * 997 | 0) % set.length])!;
+          const set = L.far && this.only ? L.far : L.far && d > L.lod! * (L.kind === 'rock' ? .5 + sc : 1) ? L.far : L.mid && d > L.midAt! * (.5 + sc) * (L.kind === 'bark' && this.sak.openAt(x, z) < .5 ? 2.5 : 1) /* 没开花的树：细枝多留一段距离，花苞才不会悬空 */ ? L.mid : L.near, q = this.pools.get(set[(rd * 997 | 0) % set.length])!;
           if (q.n + q.farN >= q.cap) continue; const far = !!q.farA && d > 42; const dst = far ? q.farA! : (q.im.instanceMatrix.array as Float32Array), src = s.mat; let o = (far ? q.farN++ : q.n++) * 16, j = i * 16; for (const e = j + 16; j < e; j++, o++) dst[o] = src[j];
         }
       }

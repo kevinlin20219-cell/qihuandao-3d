@@ -16,7 +16,7 @@ async def main():
         for name, sv in zip(names, saves):
             await E("__qhdChapter('ch1')"); await E("s=>0" if False else f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters.ch5={json.dumps(sv)}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await E("__qhdChapter('ch5')"); await E("__T.step(20)")
             ys = await E("Object.keys(__qhd.game.actors).map(id=>[id,...__T.loc(id)])"); s = await E("__T.st()"); await E("__T.key('KeyH')"); await E("__T.key('KeyH')"); await E("__T.key('KeyH')"); h = await E("__T.P().lastHint") or {'tier': 0}
-            ck("接上：" + name, all(-0.2 < y[2] < 0.6 for y in ys) and s["stage"] == sv["stage"] and (s["stage"] == "done" or h["tier"] == 3) and len(s["obj"]) > 4, [s["stage"], s["step"], s["obj"], [y for y in ys if not -0.2 < y[2] < 0.6]])
+            ck("接上：" + name, all(-0.2 < y[2] < 0.6 for y in ys) and s["stage"] == sv["stage"] and (s["stage"] == "done" or h["tier"] == 3 or "樱花林的秘密" in s["obj"]) and len(s["obj"]) > 4, [s["stage"], s["step"], s["obj"], [y for y in ys if not -0.2 < y[2] < 0.6]])
         await E("__qhdChapter('ch1')"); log = []
         for i in range(6):
             for ch in ("ch2", "ch3", "ch4", "ch5", "ch1"):

@@ -52,6 +52,13 @@ def build(G):
     for j in range(m_):
       if r.random()>.05+1.1*w_: continue
       a=r.uniform(0,6.283); d=u0*np.cos(a)+v0*np.sin(a); C7.append(p+(q-p)*r.random()+d*(S.r[i]*.92+r.uniform(.02,.16+.22*w_))); Z7.append(r.uniform(.42,.62)+.30*w_*r.random()); X7.append(nz(d*.8+t_*.7+[0,-.25,0])); K7.append(i)
+  for i in range(len(S.P)):                                 # 再往下一段：枝条边上零星几小簇，花和枝的交界参差不齐，不是一刀切
+    p=np.array(S.P[i])
+    if hg[i] or S.par[i]<0 or not(.05<S.r[i]<.55 and 6.9<p[1]<8.5): continue
+    q=np.array(S.P[S.par[i]]); t_=nz(p-q); u0=nz(np.cross(t_,[.3,.1,1.])); v0=np.cross(t_,u0)
+    for j in range(3):
+      if r.random()>.10+.42*ss(6.9,8.3,p[1]): continue
+      a=r.uniform(0,6.283); d=u0*np.cos(a)+v0*np.sin(a); C7.append(p+(q-p)*r.random()+d*(S.r[i]*.80+.03)); Z7.append(r.uniform(.22,.36)); X7.append(nz(d*.8+t_*.7)); K7.append(i)
   C7=np.array(C7); Z7=np.array(Z7); X7=np.array(X7); K7=np.array(K7); print('枝上的花簇',len(C7))
   D0=D.sky; D.sky=lambda p,reach=6.,k=.42:sum(D0(p+o,reach,k) for o in([0,0,0],[.2,.1,-.2]))/2
   L=[]
