@@ -230,7 +230,7 @@ void main(){ vec3 d=normalize(vD); float y=max(d.y,0.); vec3 c=mix(horizon6(d),u
 }
 /** 云海：起伏的一整片，慢慢地飘 */
 export function cloudMesh(U: Uni) {
-  const g = new THREE.PlaneGeometry(1000, 1000, 110, 110); g.rotateX(-Math.PI / 2);
+  const g = new THREE.PlaneGeometry(1000, 1000, 74, 74); g.rotateX(-Math.PI / 2);
   const m = plain(U, /* glsl */`uniform sampler2D tN; uniform float uT; uniform vec3 uO; varying vec3 vW; varying float vD,vH; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 p=w.xz-uO.xz; float h=texture(tN,p*.0052+uT*.0012).r*.7+texture(tN,p*.0131-uT*.0010).g*.3; vH=h; w.y+=(h-.52)*13.; vW=w.xyz; vec4 q=viewMatrix*w; vD=-q.z; gl_Position=projectionMatrix*q; }`, /* glsl */`
 varying vec3 vW; varying float vD,vH;
 float H6(vec2 p){ return texture(tN,p*.0052+uT*.0012).r*.7+texture(tN,p*.0131-uT*.0010).g*.3+(texture(tN,p*.036+uT*.002).b-.5)*.26+(texture(tN,p*.095-uT*.003).r-.5)*.07; }
