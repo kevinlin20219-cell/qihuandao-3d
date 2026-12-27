@@ -186,3 +186,39 @@ async load() { const ok = await super.load(); if (ok) { await addSakura(this, { 
 重画：`ground.py`（约 20 秒）、`water.py`、`wall.py`、`sprout.py`。
 
 坑：地面一开始在草慢慢变稀的地方碎成一块块黑绿斑，交界的咬合要看过渡有多宽，宽的地方浅一点；石子四周不要描深圈，像贴纸；瀑布落点的沫不要画成球，要边上散、半透明；水丝要跟着大块起伏左右摆，不然像挂面；宏的参数名不要叫 `a`，会把 `.a` 一起换掉，整片地面编译不出来。
+
+## 第一章点名的六条怎么接（12-27 晚）
+
+树干接缝、树顶像断桩、青苔像贴片、主石上半截发黑、石面小圆坑、远处树干亮橙。模型和贴图（`trees.wasm`、`hero_rock_d.webp`）已经换成新版，还要两步：
+
+1. **改共用文件，只做一次**：`git apply tools/envart/hero/fix_ch1six.patch`，改 `hero_leaf.ts`、`hero_rock.ts`。照 `dev` `e6cf0d4` 里的版本做的，合并 `art-hero` 时一起打，各章合 `dev` 就有。不要各章自己打。
+2. **把新的树拷进本章的包**：第一章重跑 `tools/envart/ch1/hero1.py`，第三章 `ch3/hero3.py`，第四章 `ch4/hero4.py`。不重跑也不会坏，只是树还是旧的。
+
+- 石头不用重拷：贴图是共用的，几章会一起变。
+- 老树（`treeC`、`treeC_b`）的外形没动，第一章的树洞不受影响。`treeA*`、`treeD*` 的主枝往外收细了，位置没变，碰撞不用改。
+- 叶簇不许摆在树干正中：`tree()` 里的 `off()` 会把离树干太近的叶簇去掉。不然一片叶子横着切过树干，看着像锯平的桩。
+- 木头顶点色的 A 现在有 0 到 0.4 的值：0.4 是树皮换方向的接缝，着色器在那里换成从侧面直着贴的树皮。自己写材质的章（第七章）判断叶子要用 A > 0.5，不能用 A > 0。
+- 重做：`trunk_bl.py`（约 1 分半）→ `trees_def.py`；石面 `detail.py`（约半分钟）。
+
+## 草、柳树、睡莲、石头入水怎么接（12-27 晚，第二章点名的）
+
+模型在 `green.wasm`，柳树另有一张 `hero_willow.webp`，睡莲叶画在 `hero_low.webp` 里（老格子一个没动）。
+
+1. **石头入水的白边、水下像方块**：改的是共用文件 `hero_rock.ts`，主对话合并时打一次 `fix_water.patch`，**要排在 `fix_ch1six.patch` 后面**。各章不用动，合 `dev` 就有。
+2. **拿模型**：本章换模型的脚本（`hero2.py` 这类）最后加一行 `heropack.take(V1 + 'green.wasm', D + 'models.wasm', ['grass*', 'willow*', 'lily*'])`。同名的 `grass`、`grassT`、`lily` 会被换掉，位置和大小照旧。
+3. **改代码**：`git apply --include='src/level/hero_*.ts' tools/envart/hero/try_green.patch` 拿两个共用文件，再照补丁里 `ch2_world.ts` 的写法，在本章 `lod` 里登记四行、`load()` 里加一句 `addGrass(this); await addWillow(this);`。
+
+| 东西 | kind | 注意 |
+|---|---|---|
+| `grass`、`grass_b` 密草，`grassT` 高草 | `grass` | 颜色还是本章草地的颜色。夜里 `addGrass(this, { top: .12 })` 之类压暗，没试过 |
+| `grassS`、`grassS_b` 路边短草，10 厘米高 | `grass` | 第二章没有这种布点，**没试摆过**，要自己撒点 |
+| `willowA`、`willowB` | `hshr` | 必须配 `addWillow`，不配会贴成灌木叶。夜里、雪地用 `tint` 调 |
+| `lilyA`（带花）、`lilyB` | `hlow` | 高度要正好是水位加 0.02，才跟着水面走；顶点色 G 必须是 0 |
+
+- **第一章挂鸟窝的那棵柳树**（`ch1_props.ts` 的 `WILLOW`）：新柳树的枝不在老地方，换了鸟窝会悬空。那棵留旧的，或者换完重新对位置。
+- 柳树的碰撞没动，新树干和旧的差不多粗（半径约 0.45 米）。
+- 只在第二章试过，第一、三章没试。
+- 重做：`green_paint.py` 画贴图（先把 `hero_low.webp` 还原成提交里的，免得反复压缩），再 `green_def.py`；`green_def.py trunk` 连树干一起重雕，要 Blender。
+- 机位 `cams_green.json`，底图 `base/`，分数 `score.json`。
+
+坑：柳树先后试过「一根一根贴柳条」，近看像粗绳，远看像拖把，比旧的还差；改成「一团团叶子卡片 + 一张帘子画十来根细柳条」才对。叶团的图不能从中心往四周长，会像棕榈叶，要都往外往下倒。帘子上端要弯四段以上，不然是直角折。
