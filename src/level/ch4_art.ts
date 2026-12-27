@@ -116,8 +116,8 @@ export class Ch4Art {
   /** 两张实验桌：桌子和小东西是一套模型（tools/envart/ch4/tables/），玻璃和水在 ch4_glass.ts。四个杯子和题目对应：干土、湿土、湿土盖罩子、泡在水底 */
   private tanks() {
     const P = this.P, T = P.valves.tank, t = this.fx!.T, D = this.desk!, at = (q: readonly [number, number], dz = 0) => { const g = new THREE.Group(); g.position.set(q[0], 0, q[1] + dz); P.root.add(g); this.un.push(() => g.removeFromParent()); return g; }, g1 = at(TABLE1), g2 = at(TABLE2, .5); D.put('tab1', g1, 13); D.put('tab2', g2, 13);
-    const wat = (r: number, dye?: number, solid?: number) => this.own(waterMat(t, SUN, r, dye, solid)), glass = this.own(glassMat(SUN, this.own(tickTex()))), M = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, o: number) => { const e = new THREE.Mesh(this.own(g), m); e.position.set(x, y, 0); e.renderOrder = o; e.castShadow = false; g2.add(e); return e; };
-    for (const [m, r, dye] of [[T.a, .09, 2.6], [T.b, .4, 1]] as const) { m.material = wat(r, dye); m.renderOrder = 9; m.castShadow = false; }
+    const wat = (r: number, dye?: number, solid?: number, big?: boolean) => this.own(waterMat(t, SUN, r, dye, solid, big)), glass = this.own(glassMat(SUN, this.own(tickTex()))), M = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, o: number) => { const e = new THREE.Mesh(this.own(g), m); e.position.set(x, y, 0); e.renderOrder = o; e.castShadow = false; g2.add(e); return e; };
+    for (const [m, r, dye] of [[T.a, .09, 2.6], [T.b, .4, 1]] as const) { m.material = wat(r, dye, undefined, r > .3); m.renderOrder = 9; m.castShadow = false; }
     P.root.traverse((o) => { const m = o as THREE.Mesh, q = m.material as THREE.MeshStandardMaterial | undefined; if (m.isMesh && m.geometry.type === 'CylinderGeometry' && q?.transparent && q.opacity === .35) { m.material = glass; m.renderOrder = 10; m.castShadow = false; } });
     M(new THREE.CylinderGeometry(.143, .143, .24, 26), wat(.143, 1.6, .5), 1.05, .954, 9); M(beakers([-1.05, -.35, .35, 1.05], .822), this.own(glassMat(SUN, null)), 0, 0, 10); M(dome(), this.own(glassMat(SUN, null, true)), .35, .824, 11);
   }
