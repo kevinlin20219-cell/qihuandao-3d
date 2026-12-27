@@ -22,7 +22,7 @@ import { HINTS } from './ch4_hints';
 import { notesPage } from './ch4_notes';
 import { jumpList } from './ch4_hud';
 import { closePanel, finale, openPanel, type Task } from '../ui2/ui2';
-import { buildTools, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
+import { buildTools, chapterOpen, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 import { Follow } from './ch4_follow';
 import { Side4 } from './ch4_side';
 import { Ch4Audio, type SfxOpt } from './ch4_audio';
@@ -276,10 +276,10 @@ export class Ch4Play {
   }
   finish() { if (this.s.stage === 'done') return; this.goto('done'); this.g.ui.clearLines(); this.result(); }
   private result() {
-    const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch4solo;
+    const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch4solo, next = chapterOpen(5) && !solo;
     this.panel('第四章完成！', finale('甲溯得到了「小小检修员」徽章！', ['jiashuo', 'jiaxun', 'beibei', 'oudi', 'tangtuan', 'hanhan', 'paipai', 'youyou'], ['jiashuo'], [['valve', '阀门'], ['sprout', '旅行幼苗'], ['robot', '机器人']], `远处的森林里，传来一阵风铃声……<br>用时 ${m ? `${m} 分 ` : ''}${sec} 秒`, 'badge')
-      + `<div class="row" style="justify-content:center"><button data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
-      notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
+      + `<div class="row" style="justify-content:center">${next ? '<button data-a="ch5">去第五章</button>' : ''}<button data-a="notes" class="${next ? 'alt' : ''}">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
+      ch5: () => { this.closePanel(); g.enterChapter('ch5'); }, notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始，种子也要重新找。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch4', FRESH4() as unknown as Record<string, unknown>); g.enterChapter('ch4'); } }) }, 'fine');
   }
 

@@ -46,7 +46,7 @@ export class Water implements Part {
   }
   private end() {
     const P = this.P; this.ending = true; P.g.ui.clearLines(); P.shot([0, 5.3, -71.2], [0, 5.6, -73.6], [0, 8.4, -94], 13); HOME.forEach((id, i) => { P.place(id, [(i - 1.5) * 2.0, -80.9], Math.PI); }); FOUR.forEach((id, i) => { P.place(id, [(i - 1.5) * 2.0 + (i < 2 ? -0.9 : 0.9), -79.5], Math.PI); });
-    P.play([[0.4, () => P.now('jiashuo', '天上也有河！', 2)], [2.6, () => { P.snd.water({ at: [0, -84] }); P.now('beibei', '小苗喝到水了。你们看，叶子！', 2.4); }], [5.2, () => P.now('hanhan', '水一直往下流，流到大树那里去。', 2.6)], [8, () => P.now('tangtuan', '我以前觉得，力气大才有用。', 2.4)], [10.6, () => P.now('tangtuan', '原来想明白，也是一种力气。', 2.4)], [13, () => this.aurora()]]);
+    P.play([[0.4, () => P.now('jiashuo', '天上也有河！', 2)], [2.6, () => { P.snd.water({ at: [0, -84] }); P.now('beibei', '小苗喝到水了。你们看，叶子！', 2.4); P.carry.show(3.2); }], [5.2, () => P.now('hanhan', '水一直往下流，流到大树那里去。', 2.6)], [8, () => P.now('tangtuan', '我以前觉得，力气大才有用。', 2.4)], [10.6, () => P.now('tangtuan', '原来想明白，也是一种力气。', 2.4)], [13, () => this.aurora()]]);
   }
   // ---------- 过关的极光（用户 12-26 22:21：最后过关的时候，留一段极光的动画）----------
   /** 给 ch6_art 画天用：gain 多亮，rise 从山后面升到多高（0…1），run 飘得多快，pink 上沿多少粉紫。平时就挂在那儿；这一段先暗下来，再一条条升起来，铺满整个天 */

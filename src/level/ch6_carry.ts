@@ -1,20 +1,25 @@
-// 抱小苗的接口（用户 12-26 21:38：第五章画好的抱苗动作还没合进主分支，这边先留好接口，合好了再接）。
-// 先是佑佑抱着；坐雪橇时交给北北，一直抱到最后。这里只管「谁抱着、是不是在欢呼、要不要举起来」，花盆和手的动作由接进来的那一头画。
-//
-// 第五章合进来以后这样接（ch6 自己的文件里加，不用改第五章）：
-//   import { Hold } from './ch5_hold';
-//   const h = new Hold(花盆, 半径, 缩放);   // 花盆挂到 P.root
-//   P.carry.hook = { update: (a, dt, o) => { 花盆.visible = !!a; if (a) h.update(a, dt, o); }, dispose: () => … };
-import type { Actor } from '../actor';
+// 抱小苗：先是佑佑抱着；坐雪橇时交给北北，一直抱到最后（用户 12-27 10:32：谁抱小苗，就让谁双手抱住花盆）。
+// 这里管「谁抱着、是不是在欢呼、要不要举到面前看」；胳膊、手掌怎么抱用第五章的 ch5_hold.ts；花盆的模型由 ch6_art.ts 放进 pot。
+import * as THREE from 'three';
 import type { CharId } from '../data/characters';
 import type { Ch6Play } from './chapter6_play';
+import { Hold } from './ch5_hold';
 
-export interface CarryHook { /** 每帧叫一次，在所有人的动作（坐下、走路）摆好之后。a = 抱着的人，null = 现在没人抱、花盆收起来 */ update(a: Actor | null, dt: number, o: { cheer: boolean; raise: boolean }): void; dispose?(): void }
 export class Carry {
-  hook: CarryHook | null = null;
-  constructor(private P: Ch6Play) {}
+  /** 花盆，原点在盆身中间 */ pot = new THREE.Group(); /** 喝到水以后新长的那片叶子 */ bud = new THREE.Group();
+  private hold = new Hold(this.pot, 0.125, 0.92); private look = 0; private grow = 0; private last: CharId | null = null;
+  constructor(private P: Ch6Play) { this.pot.name = 'ch6_seed'; this.pot.visible = false; this.bud.position.set(0, 0.215, 0); this.pot.add(this.bud); }
   /** 现在该谁抱 */
   who(): CharId { return this.P.s.stage === 'sled' || this.P.past('sled') ? 'beibei' : 'youyou'; }
-  update(dt: number) { if (!this.hook) return; const id = this.who(), a = this.P.g.actors[id]; this.hook.update(a && !this.P.isFlying(id) ? a : null, dt, { cheer: this.P.sled.mode === 'slide', raise: false }); }
-  dispose() { this.hook?.dispose?.(); this.hook = null; }
+  /** 举到面前给大家看几秒，新叶子长出来 */
+  show(sec: number) { this.look = sec; }
+  /** 每帧叫一次，在所有人的动作（走路、坐下、蹲下）摆好之后 */
+  update(dt: number) {
+    const P = this.P, id = this.who(), a = P.g.actors[id]; if (!this.pot.parent) P.root.add(this.pot); this.look = Math.max(0, this.look - dt); if (this.last !== id) { this.last = id; this.hold = new Hold(this.pot, 0.125, 0.92); }
+    if (this.look > 0 || P.s.stage === 'done') this.grow = Math.min(1, this.grow + dt * (this.look > 0 ? 0.7 : 9)); else if (!P.s.thanked) this.grow = 0;
+    const g = this.grow, k = g <= 0 ? 0 : 1 + 1.7 * Math.pow(g - 1, 3) + 0.7 * Math.pow(g - 1, 2); this.bud.visible = k > 0.01; this.bud.scale.setScalar(Math.max(0.001, k));
+    const m = a?.root.getObjectByName('model_' + id), seen = !!a && a.root.visible && a.root.scale.x > 0.5 && (!m || m.visible) && !P.isFlying(id);
+    this.pot.visible = seen && this.hold.update(a, Math.min(0.1, dt), { cheer: a.pose === 'cheer', raise: this.look > 0 ? 1 : 0 });
+  }
+  dispose() { this.pot.removeFromParent(); }
 }
