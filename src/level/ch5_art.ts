@@ -10,6 +10,7 @@ import { petalGeo } from './ch5_petals';
 import { Kick } from './ch5_kick';
 import { Mirror } from './ch5_mirror';
 import { Hold } from './ch5_hold';
+import { Flute } from './ch5_flute';
 import { dressSide } from './ch5_side_art';
 
 /** 太阳：从左后方照过来，人的脸亮、花瓣边上透光 */
@@ -41,7 +42,7 @@ export class Ch5Art {
       try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene).catch(() => 0); void job.then(() => { if (this.dead) w.dispose(); }); R.setRenderTarget(rt); await Promise.race([job, new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
       if (this.dead) return;
       w.attachWater(); P.root.add(w.group);
-      (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (!w.group.visible) return; const q = (window as any).__qhd; if (this.ready && q.sun?.shadow) { const s = q.sun.shadow; s.autoUpdate = false; if (this.odd = !this.odd) s.needsUpdate = true; } /* 影子隔一帧重画一次：影子占一到三成的时间，差 1/60 秒看不出来 */ if (this.ready && (q.sun as THREE.DirectionalLight | undefined)?.shadow.map) w.reflectStep(q.renderer, q.scene, [...Object.values(P.g.actors).map((a) => a.root), sh.lakeP]); if (this.ready) { this.thin(c); this.carry(); this.lids(); } if (this.ready) this.mir?.shoot(q.renderer, q.scene, c, P.O); w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; const s = (window as any).__qhd?.sun?.shadow; if (s) s.autoUpdate = true; });
+      (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (!w.group.visible) return; const q = (window as any).__qhd; if (this.ready && q.sun?.shadow) { const s = q.sun.shadow; s.autoUpdate = false; if (this.odd = !this.odd) s.needsUpdate = true; } /* 影子隔一帧重画一次：影子占一到三成的时间，差 1/60 秒看不出来 */ if (this.ready && (q.sun as THREE.DirectionalLight | undefined)?.shadow.map) w.reflectStep(q.renderer, q.scene, [...Object.values(P.g.actors).map((a) => a.root), sh.lakeP]); if (this.ready) { this.thin(c); this.carry(); this.pipe(); this.lids(); } if (this.ready) this.mir?.shoot(q.renderer, q.scene, c, P.O); w.cull(c); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; const s = (window as any).__qhd?.sun?.shadow; if (s) s.autoUpdate = true; });
       this.dress(); const X = (n: string) => P.root.getObjectByName(n) ?? null; this.mir = new Mirror(w, ['k5_st_glade', 'k5_st_lake', 'k5_st_tree', 'k5_mhead', 'k5_bpipeL', 'k5_bpipeR'].map(X)); await this.people(); if (this.dead) return; { const g = window as any, nr = g.__qhdNoRender; g.__qhdNoRender = true; /* 遮罩盖着，先不画，省下来的时间拿去预热 */ try { await this.warm(); } finally { if (g.__qhdNoRender === true) g.__qhdNoRender = nr; } } if (this.dead) return; this.ready = true;
     } catch (e) { console.error('第五章美术加载失败，先用灰盒', e); w.dispose(); this.world = null; }
     this.cover(false);
@@ -141,7 +142,9 @@ export class Ch5Art {
     // 腿太细，影子一柔化就没了，看着像影子和脚断开：从鞋底往影子的方向补一条，接上身体的影子
     const g = this.legs; if (g) { let n = 0; const L = Math.hypot(SUN.x, SUN.z), dx = -SUN.x / L, dz = -SUN.z / L, k = L / SUN.y, yw = Math.atan2(-dz, dx); for (const a of Object.values(P.g.actors)) if (a.root.visible && n < 10) { const h = a.def.height, len = h * .62 * k, x = a.pos.x - O.x + dx * len * .40, z = a.pos.z - O.z + dz * len * .40, y0 = floorY(a.pos.x - O.x, a.pos.z - O.z); if (a.pos.y - y0 > .5 || a.pos.y - y0 < -.12) continue; M.compose(this.v5.set(x, Math.max(y0, floorY(x, z)) + .035, z), this.q4.setFromAxisAngle(UP5, yw), this.s5.set(len, 1, h * .30)); g.setMatrixAt(n++, M); } g.count = n; g.instanceMatrix.needsUpdate = true; }
   }
-  private hold: Hold | null = null; private hdt = 0; /** 踢花瓣 */ kick: Kick | null = null;
+  private hold: Hold | null = null; private hdt = 0; private flute: Flute | null = null; private fdt = 0;
+  /** 吹叶笛：画之前把两只手举到嘴边 */
+  private pipe() { const S = this.P.side; S.handled = true; this.flute ??= new Flute(S.blade); this.flute.play(this.P.g.leader, Math.min(.1, this.fdt), S.fluteT > 0, S.puffK); this.fdt = 0; } /** 踢花瓣 */ kick: Kick | null = null;
   private tint = new Map<THREE.MeshStandardMaterial, { c: THREE.Color; id: string }>(); private shade: Record<string, number> = {};
   /** 孩子走进树荫，身上也暗一点、带一点草地的绿；出来再亮回去。只改颜色的倍数，离开这一章全部还原 */
   private shadeKids(dt: number) {
@@ -175,7 +178,7 @@ export class Ch5Art {
     for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < s.r + 104; }
   }
   update(dt: number, _t: number) {
-    this.hdt += dt; const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); w.sak.pit.value = P.side.pits.visible ? 1 : 0; { const p5 = P.local(); w.sak.lead.set(p5.x, p5.y + 1.05, p5.z, 0); } const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05)); if (this.sunL) this.sunL.shadow.intensity = .82 - .46 * Math.min(1, L.mist); /* 雾浓的时候影子也淡 */
+    this.hdt += dt; this.fdt += dt; const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); w.sak.pit.value = P.side.pits.visible ? 1 : 0; { const p5 = P.local(); w.sak.lead.set(p5.x, p5.y + 1.05, p5.z, 0); } const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05)); if (this.sunL) this.sunL.shadow.intensity = .82 - .46 * Math.min(1, L.mist); /* 雾浓的时候影子也淡 */
     w.lite = !!(window as any).__qhdLite || w.lite; w.update(dt, SUN, -.28); if (this.beam) this.beam.uniforms.uT.value = _t;
     for (const x of this.track) x.k.glow.w = x.f(); const c = (q.camera as THREE.Camera).position, M = this.m4, Q = this.q4, E = this.e4;
     for (const x of this.furs) {

@@ -48,6 +48,17 @@ export class Sakura {
   /** 脚拨开花瓣的印子图和它跟着谁走，由 ch5_kick.ts 填 */ readonly wake = (() => { const t = new THREE.DataTexture(new Uint8Array(128 * 128 * 4) as unknown as Uint8Array<ArrayBuffer>, 128, 128, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })(); readonly wakeAt = new THREE.Vector4(1e4, 1e4, 0, 0);
   /** (x, z) 的地上有多少落花，0–1：和地面着色器用同一张图，树还没开花就没有 */
   petAt(x: number, z: number) { const d = this.den; if (!d) return 0; const { x0, z0, span } = this.map, i = Math.floor((x - x0) / span * d.N), j = Math.floor((z - z0) / span * d.N); if (i < 0 || j < 0 || i >= d.N || j >= d.N) return 0; const o = (j * d.N + i) * 4, k = Math.min(8, d.a[o]), q = FROM[k]; return d.b[o] / 255 * Math.max(0, Math.min(1, this.bloom[k] * 1.7 - .7 * Math.min(1, Math.hypot(x - q[0], z - q[1]) / q[2]))); }
+  /** 地上看得见的花瓣有多厚（0–1）。和 ground() 里近处那条算式一样：小路上少、斑驳、没开花就没有。踢花瓣按它来，地上几片就扬起几片 */
+  coverAt(x: number, z: number) {
+    const C = this.cov, p = this.petAt(x, z); if (p < .01) return 0; if (!C) return p * .5; const { x0, z0, span } = this.map, ss = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const at = (D: Uint8ClampedArray, N: number, u: number, v: number, c: number) => D[(Math.min(N - 1, Math.floor((v - Math.floor(v)) * N)) * N + Math.min(N - 1, Math.floor((u - Math.floor(u)) * N))) * 4 + c] / 255, road = at(C.sp, C.ns, (x - x0) / span, (z - z0) / span, 0), mac = at(C.d1, C.nd, x / 47, z / 47, 1), mac2 = at(C.d1, C.nd, (.8 * x - .6 * z) / 17, (.6 * x + .8 * z) / 17, 1);
+    const d = p * .74 * ss(.06, .55, p) * (.42 + .95 * ss(.30, .72, mac2 * .55 + mac * .45)) * (1 - .62 * road) * (1 + .55 * ss(.60, .95, p)); return Math.min(1, d / .74);
+  }
+  private cov: { sp: Uint8ClampedArray; ns: number; d1: Uint8ClampedArray; nd: number } | null = null;
+  /** 把小路图和斑驳图读一份小的到内存里（各 256×256），给 coverAt 用 */
+  readCover(splat: THREE.Texture, det1: THREE.Texture) {
+    const rd = (t: THREE.Texture, N: number) => { const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(t.image as CanvasImageSource, 0, 0, N, N); return g.getImageData(0, 0, N, N).data; }; try { this.cov = { sp: rd(splat, 512), ns: 512, d1: rd(det1, 256), nd: 256 }; } catch (e) { console.warn('第五章：花瓣厚薄图没读到', e); }
+  }
   zones(T: number[][]): THREE.Texture[] {
     this.trees = T;
     const { x0, z0, span } = this.map, N = 128, a = new Uint8Array(N * N * 4), b = new Uint8Array(N * N * 4), c = span / N;

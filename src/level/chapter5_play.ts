@@ -246,10 +246,12 @@ export class Ch5Play {
   hint() {
     if (this.side.hint()) return; const part = this.part(), st = part.step(), h = HINTS[st], [who, text] = h[Math.min(this.tier, 2)];
     this.now(who, text, 4.2);
-    if (this.tier >= 1) { const p = part.target(st); if (p) { this.beacon.position.set(p[0], floorY(p[0], p[1]) + 3, p[1]); this.beaconT = 9; } }
+    if (this.tier >= 1) { const p = part.target(st); if (p) this.mark(p); }
     if (this.tier >= 2) part.help?.(st);
     this.lastHint = { step: st, tier: this.tier + 1 }; this.tier = Math.min(this.tier + 1, 2); this.idle = 0; this.errs = 0;
   }
+  /** 在那里竖一束金光，九秒 */
+  mark(p: XZ) { this.beacon.position.set(p[0], floorY(p[0], p[1]) + 3, p[1]); this.beaconT = 9; }
   private tickHints(dt: number) {
     const st = this.part().step(); if (st !== this.stepNow) { this.stepNow = st; this.progress(); }
     if (this.panelEl || this.shout || this.busy || st === 'done' || st === 'watch') return;

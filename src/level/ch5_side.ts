@@ -8,6 +8,7 @@ import { DRUM2, HARP, HARP2, SEATS, floorY, type XZ } from './ch5_layout';
 import { Beast } from './ch5_beast';
 import { FREE_KEYS, fluteTest, SONGS, songPanel } from './ch5_side_ui';
 import { FOREST7 } from './ch5_state';
+import { NoteGlow } from './ch5_glow';
 
 // ---------- 坐标（离主线的机关都在 2.6 米以上） ----------
 export const ROOT_GAP: XZ = [-5.05, 44.6], MIRROR_BACK: XZ = [7.25, -35.75], LEAF_PILE: XZ = [-18.6, -5.6];
@@ -16,6 +17,9 @@ export const NEST: XZ = [-10.6, -83.2], LOOKOUT: XZ = [-6.9, -81.0], NEST_BACK: 
 export const NOTES: { at: XZ; r: number }[] = [{ at: [7.6, -10.2], r: 0.44 }, { at: [-22.4, 5.6], r: 0.41 }, { at: [4.8, 47.6], r: 0.38 }, { at: [-11.5, -47.2], r: 0.35 }, { at: [-15.6, 17.4], r: 0.32 }, { at: [12.7, -69.6], r: 0.29 }, { at: [22.5, -5.6], r: 0.26 }];
 /** 沙圈前面半圈小坑 */
 export const ARC: XZ[] = NOTES.map((_, i) => { const a = Math.PI * (1 - i / 6); return [HARP[0] + Math.cos(a) * 3.05, HARP[1] + Math.sin(a) * 3.05]; });
+/** 还没找到的东西在哪（按 H 时说）：只用孩子见过的地标 */
+const NOTE_AT = ['沙圈往湖边走，路的右边', '大鼓后面，那棵樱花树旁边', '樱花小路的开头，茶亭旁边', '大鼓肚兽睡觉的小岛', '木门外面，竹林边上', '大树旁边，红伞那里', '盖子很高的那棵樱花树后面'];
+const SHARD_AT = ['樱花小路的开头，老树根底下', '有镜子的小岛，镜子背面', '大树后面，一个小小的窝里'];
 const BABY: XZ[] = [[-0.42, 0.1], [0.36, 0.22], [0.02, -0.34]];
 /** 找到音符石时谁说什么 */
 const GOT: [CharId, string][] = [['oudi', '咚——好低呀！它是最大的一块。'], ['hanhan', '这一块躲在草里唱歌呢。'], ['beibei', '它的声音，圆圆的。'], ['paipai', '敲一下，它就亮一下！'], ['oudi', '雾散了，它才露出来。'], ['hanhan', '大树边上也有一块！'], ['paipai', '叮！最小的，声音最高。']];
@@ -23,7 +27,9 @@ const TUNE = [440, 440, 493.88, 440, 440, 493.88, 440, 493.88, 523.25, 493.88, 4
 
 export class Side5 {
   stones: { g: THREE.Group; m: THREE.MeshStandardMaterial; lit: number }[] = []; shards: { o: THREE.Group; at: THREE.Vector3 }[] = []; pits: THREE.Group; pile = new THREE.Group(); nest = new THREE.Group(); stump = new THREE.Group(); root = new THREE.Group(); mom: Beast; babies: Beast[]; blade: THREE.Mesh;
-  /** 换给宝宝的花瓣团 */ ball: THREE.Mesh;
+  /** 换给宝宝的花瓣团 */ ball: THREE.Mesh; private glow: NoteGlow;
+  /** 叶笛还举在嘴边几秒 */ fluteT = 0; /** 正式美术接管了吹叶笛的动作（ch5_flute.ts） */ handled = false;
+  /** 刚吹的那一下还剩多少（1 → 0） */ get puffK() { return this.blow / 0.55; }
   private ring: THREE.Mesh; private callT = 1; private near = 0; private under = -1; private laying = -1; private layT = 0; private q = 0; private qT = 9; private blow = 0; private stir = new Map<Beast, number>(); private echo: { t: number; i: number } | null = null;
   /** 偷偷走过去：宝宝睡着 / 要抬头了 / 抬着头 */
   phase: 'sleep' | 'warn' | 'peek' = 'sleep'; private phT = 0; private phN = 2.6; private lift = 0; private drumT = 0; fails = 0; private hintN = 0;
@@ -33,6 +39,7 @@ export class Side5 {
     const hold = <T extends THREE.Object3D>(o: T) => { P.root.add(o); return o; };
     // 七块音符石、七个小坑
     NOTES.forEach((n, i) => { const g = hold(new THREE.Group()), m = P.std(0x7f8a8c, 0xffb0cc, 0.2) as THREE.MeshStandardMaterial; g.name = 'ch5_note' + i; const o = P.mesh(new THREE.CylinderGeometry(n.r, n.r * 1.08, 0.13, 18), m, 0, 0.06, 0, g); o.name = 'gray'; g.position.set(n.at[0], floorY(...n.at), n.at[1]); this.stones.push({ g, m, lit: 0 }); });
+    this.glow = new NoteGlow(NOTES.length); hold(this.glow.mesh); P.track(this.glow as unknown as THREE.BufferGeometry);
     this.pits = hold(new THREE.Group()); this.pits.name = 'ch5_pits'; ARC.forEach(([x, z], i) => { const o = P.mesh(new THREE.CircleGeometry(NOTES[i].r * 1.12, 18), P.std(0x5d4a3a), x, 0.012, z, this.pits); o.rotation.x = -Math.PI / 2; o.castShadow = false; });
     this.ring = P.mesh(new THREE.RingGeometry(0.5, 0.62, 30), P.glow(0xffc838, 0.85), 0, 0.05, 0); this.ring.rotation.x = -Math.PI / 2; this.ring.visible = false;
     // 四块碎片：和前几章同一个样子
@@ -90,7 +97,7 @@ export class Side5 {
   private gotFlute() { const P = this.P; this.s.flute = true; P.save(); P.progress(); P.now('oudi', '吱——！Cool！叶子也会唱歌！', 2); P.then('beibei', '叶子一抖，声音就出来了。', 2.2); P.then('hanhan', '按 Q 吹一吹，看石头答不答应。', 2.8); P.g.ui.toast('拿到叶笛了，按 Q 吹一吹', 3); this.all(); }
   /** 吹一下：一下一个音，连着吹就是《樱花》；小兽跟着跳，最近的音符石会答应 */
   private puff() {
-    const P = this.P; if (this.qT > 3) this.q = 0; const f = TUNE[this.q++ % TUNE.length]; this.qT = 0; this.blow = 0.55; const p = P.local(); P.snd.flute(f * 2); P.fx.ring(p.x, p.z, 2, { k: 0.5, y: 1.1, color: 0xb9e08a });
+    const P = this.P; if (this.qT > 3) this.q = 0; const f = TUNE[this.q++ % TUNE.length]; this.qT = 0; this.blow = 0.55; this.fluteT = 1.5; const p = P.local(); P.snd.flute(f * 2); P.fx.ring(p.x, p.z, 2, { k: 0.5, y: 1.1, color: 0xb9e08a });
     let danced = false, dozing = false; for (const b of P.beasts) { const d = Math.hypot(b.at[0] - p.x, b.at[1] - p.z); if (d > 8) continue; if (b.mode === 'calm' && !(this.on && (b === this.mom || this.babies.includes(b)))) { this.stir.set(b, 4.5); b.mode = 'dance'; danced = true; } else if (b.mode === 'dance' && this.stir.has(b)) this.stir.set(b, 4.5); else if (b.mode === 'sleep') { b.turnOver(); dozing = true; } }
     if (danced && this.once('dance')) P.now('paipai', '它们跟着叶笛跳起来了！', 2); else if (dozing && this.once('doze')) P.now(P.g.active === 'beibei' ? 'paipai' : 'beibei', '嘘……小兽动耳朵了，轻一点。', 2);
     if (this.echo) return; let k = -1, bd = 60; NOTES.forEach((n, i) => { const d = P.dist(n.at); if (this.noteOn(i) && d < bd) { bd = d; k = i; } }); if (k >= 0) this.echo = { t: 0.75, i: k }; else if (NOTES.some((_, i) => this.noteOn(i)) && this.once('far')) P.then('beibei', '没有石头答应……换个地方再吹。', 2.4);
@@ -166,10 +173,21 @@ export class Side5 {
     if (s.laid && !s.sang) return P.dist(HARP) < 9 ? { title: '走出一首歌', tip: '从最大的石头开始，一步一块', n: [s.step, 7, '踩响'] } : null;
     if (!s.laid && s.notes.length === 7 && this.arcFree && P.dist(HARP) < 9) return { title: '七块音符石', tip: this.atArc ? '按 [E] 把音符石摆进小坑' : '走到空地中间的沙圈' };
     if (this.todo && s.seen.includes('nest') && (this.on || this.watch || P.dist(NEST) < 9)) { const list = [{ done: this.on, who: 'hanhan' as CharId, text: '涵涵敲鼓' }, { done: this.watch, who: 'paipai' as CharId, text: '派派放哨' }, { done: false, who: 'beibei' as CharId, text: '北北悄悄走过去' }]; return { title: '宝宝抱着碎片', tip: !this.on ? P.next('hanhan', P.dist(SEATS.hanhan!) < 1.8 ? '按 [E] 敲鼓' : '走到大树前的鼓旁边') : !this.watch ? P.next('paipai', P.dist(LOOKOUT) < 1.5 ? '按 [E] 放哨' : '走到窝边的圆木片上') : w !== 'beibei' ? P.next('beibei', '') : P.dist(NEST) < 2.05 ? '按住 [E]，用花瓣团换碎片' : this.inZone ? '派派喊停，就站住别动' : '慢慢走到窝边', list }; }
-    return null;
+    return this.guide();
+  }
+  /** 大树唱完歌、没在做哪一件支线时：任务卡写还剩几样；按 H 说离得最近的那一样在哪 */
+  private guide(): Task | null {
+    const s = this.s; if (!this.late || this.P.part().step() !== 'exit' || s.shards.length === 4 && s.notes.length === 7 && s.sang) return null;
+    const tip = s.notes.length === 7 && !s.sang ? (s.laid ? '回木门里的沙圈，从大到小踩一遍' : '回木门里的沙圈，摆好音符石') : s.sang && !s.shards.includes(3) ? '沙圈中间，有东西冒出来了' : '按 [H]，问问下一个在哪';
+    return { title: '樱花林的秘密', tip, list: [{ done: s.shards.length === 4, text: `岛之碎片 ${s.shards.length}/4` }, { done: s.notes.length === 7, text: `音符石 ${s.notes.length}/7` }, { done: false, text: '想去云上，就走树枝桥' }] };
+  }
+  private find(): { at: XZ; say: string } | null {
+    const P = this.P, s = this.s, L: { at: XZ; say: string }[] = []; if (s.notes.length === 7 && !s.sang) return { at: HARP, say: s.laid ? '（木门里的沙圈，从最大的石头开始踩。）' : '（木门里的沙圈，有七个小坑。）' }; if (s.sang && !s.shards.includes(3)) return { at: HARP, say: '（沙圈中间，有一块碎片。）' };
+    ([ROOT_GAP, MIRROR_BACK, NEST] as XZ[]).forEach((at, k) => { if (this.shardOn(k)) L.push({ at, say: `（${SHARD_AT[k]}，有一块碎片。）` }); }); NOTES.forEach((n, i) => { if (this.noteOn(i)) L.push({ at: n.at, say: `（${NOTE_AT[i]}，有一块音符石。）` }); });
+    return L.sort((a, b) => P.dist(a.at) - P.dist(b.at))[0] ?? null;
   }
   /** 支线做到一半按 H：说支线的 */
-  hint(): boolean { const T = this.task(); if (!T) return false; const P = this.P, L: [CharId, string][] = T.title === '宝宝抱着碎片' ? (!this.on ? [['beibei', '它们的妈妈最爱听什么？'], ['paipai', '换涵涵，走到大树前的鼓旁按 E。']] : !this.watch ? [['hanhan', '谁的眼睛最尖？'], ['hanhan', '换派派，走到圆木片上按 E。']] : [['paipai', '听我的：喊停就停，喊走再走。'], ['hanhan', '换北北，悄悄走到窝边。']]) : this.s.laid ? [['paipai', '大石头声音低，小石头声音高。'], ['beibei', '踩那块一闪一闪的石头。']] : [['hanhan', '走到空地中间的沙圈，按 E。']]; P.now(...L[this.hintN++ % L.length], 3); P.progress(); return true; }
+  hint(): boolean { const T = this.task(); if (!T) return false; const P = this.P; if (T.title === '樱花林的秘密') { const f = this.find(); if (!f) return false; P.now(null, f.say, 4.6); P.mark(f.at); P.fx.from(...f.at, 0xffd98a); P.progress(); return true; } const L: [CharId, string][] = T.title === '宝宝抱着碎片' ? (!this.on ? [['beibei', '它们的妈妈最爱听什么？'], ['paipai', '换涵涵，走到大树前的鼓旁按 E。']] : !this.watch ? [['hanhan', '谁的眼睛最尖？'], ['hanhan', '换派派，走到圆木片上按 E。']] : [['paipai', '听我的：喊停就停，喊走再走。'], ['hanhan', '换北北，悄悄走到窝边。']]) : this.s.laid ? [['paipai', '大石头声音低，小石头声音高。'], ['beibei', '踩那块一闪一闪的石头。']] : [['hanhan', '走到空地中间的沙圈，按 E。']]; P.now(...L[this.hintN++ % L.length], 3); P.progress(); return true; }
 
   // ======================= 每帧 =======================
   update(dt: number, t: number) {
@@ -192,10 +210,10 @@ export class Side5 {
   /** 支线自己的东西摆在哪、亮不亮 */
   private look(dt: number, t: number) {
     const P = this.P, s = this.s; if (s.laid) this.laid = 7; else if (this.laying < 0) this.laid = 0;
-    this.stones.forEach((q, i) => { const on = this.noteOn(i), set = i < this.laid; q.g.visible = on || set; const [x, z] = set ? ARC[i] : NOTES[i].at; q.lit = Math.max(0, q.lit - dt * 1.3); const next = s.laid && !s.sang && s.step === i; q.g.position.set(x, floorY(x, z) + (set ? 0.045 : 0.02), z); q.g.rotation.y = i * 1.3; q.m.emissiveIntensity = q.lit * 1.4 + (next ? 0.55 + Math.sin(t * 4) * 0.25 : on ? 0.22 + Math.sin(t * 2 + i) * 0.1 : 0.05); const b = 1 + q.lit * 0.06; q.g.scale.set(b, 1, b); });
-    this.pits.visible = s.notes.length > 0 && !s.laid; { const n = s.laid && !s.sang && s.step < 7 && P.dist(HARP) < 16; this.ring.visible = n; if (n) { this.ring.position.set(ARC[s.step][0], 0.05, ARC[s.step][1]); this.ring.scale.setScalar((0.96 + Math.sin(t * 4) * 0.06) * NOTES[s.step].r / 0.42); } }
+    this.stones.forEach((q, i) => { const on = this.noteOn(i), set = i < this.laid; q.g.visible = on || set; const [x, z] = set ? ARC[i] : NOTES[i].at; q.lit = Math.max(0, q.lit - dt * 1.3); const next = s.laid && !s.sang && s.step === i; q.g.position.set(x, floorY(x, z) + (set ? 0.045 : 0.02), z); q.g.rotation.y = i * 1.3; q.m.emissiveIntensity = q.lit * 1.4 + (next ? 0.55 + Math.sin(t * 4) * 0.25 : on ? 0.95 + Math.sin(t * 2.1 + i) * 0.3 : 0.05); this.glow.set(i, x, floorY(x, z), z, on ? 0.95 + q.lit * 0.7 : 0); const b = 1 + q.lit * 0.06; q.g.scale.set(b, 1, b); });
+    this.glow.tick(t, this.stones.some((_, i) => this.noteOn(i))); this.pits.visible = s.notes.length > 0 && !s.laid; { const n = s.laid && !s.sang && s.step < 7 && P.dist(HARP) < 16; this.ring.visible = n; if (n) { this.ring.position.set(ARC[s.step][0], 0.05, ARC[s.step][1]); this.ring.scale.setScalar((0.96 + Math.sin(t * 4) * 0.06) * NOTES[s.step].r / 0.42); } }
     this.shards.forEach((h, k) => { const on = this.shardOn(k); h.o.visible = on; if (!on) return; h.o.position.set(h.at.x, h.at.y + Math.sin(t * 1.7 + k) * (k === 2 || k === 0 ? 0.015 : 0.05), h.at.z); h.o.rotation.y = k === 2 ? 0.5 : t * 1.1 + k; h.o.scale.setScalar(k === 2 ? 0.62 : k === 0 ? 0.62 : 1); });
     { const on = this.lift > 0.05, a = P.g.leader, got = s.shards.includes(2); this.ball.visible = on || got; if (on) { const p = P.local(a), h = a.def.height, u = Math.min(1, this.lift / 1.8), x = p.x + Math.sin(a.yaw) * h * 0.3, z = p.z + Math.cos(a.yaw) * h * 0.3, q = this.shards[2].at; this.ball.position.set(x + (q.x - x) * u, p.y + h * 0.5 + (0.42 - h * 0.5) * u * u, z + (q.z - z) * u); } else if (got) this.ball.position.set(this.shards[2].at.x, 0.4, this.shards[2].at.z); }
-    this.blow = Math.max(0, this.blow - dt); this.blade.visible = this.blow > 0; if (this.blow > 0) { const a = P.g.leader, p = P.local(a), h = a.def.height; this.blade.position.set(p.x + Math.sin(a.yaw) * h * 0.2, p.y + h * 0.66, p.z + Math.cos(a.yaw) * h * 0.2); this.blade.rotation.set(-0.35, a.yaw, Math.sin(t * 60) * 0.05); }
+    this.blow = Math.max(0, this.blow - dt); this.fluteT = Math.max(0, this.fluteT - dt); if (this.lift > 0 || P.panelOpen || P.busy) this.fluteT = 0; if (this.handled) return; this.blade.visible = this.blow > 0; if (this.blow > 0) { const a = P.g.leader, p = P.local(a), h = a.def.height; this.blade.position.set(p.x + Math.sin(a.yaw) * h * 0.2, p.y + h * 0.66, p.z + Math.cos(a.yaw) * h * 0.2); this.blade.rotation.set(-0.35, a.yaw, Math.sin(t * 60) * 0.05); }
   }
 }
