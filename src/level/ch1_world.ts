@@ -2,6 +2,8 @@
 // 只管外观：玩法、坐标、存档一律不动；可走区的地面高度就是从碰撞里量出来的。默认就用它；?ch1env=old 只留给调试对比。
 // 新版不再下载旧美术（106 MB）：只下载玩法道具（props.json，11 MB）、碰撞（col.wasm，和旧版同一份三角网）和这一套新环境。
 import { ROCKS } from './ch1_rocks';
+import { addGrass } from './hero_grass';
+import { addWillow } from './hero_willow';
 import { addSakura } from './hero_sakura';
 import { addGround } from './hero_ground';
 import { addFall, addFoam } from './hero_water';
@@ -18,6 +20,7 @@ const LV = -11; // 峡谷里的河面
 const CFG: EnvCfg = {
   id: 'ch1', map: { x0: -112, z0: -142, span: 224 }, level: LV, models: true, water: { boil: { z: -40, at: [-21 * .75, -65.2] }, probes: [[3, -9.4, -61], [-32, -9.4, -61.5]] }, // 白沫在瀑布脚下
   lod: {
+    /* 草、柳树：通用精修的 */ willowN: { near: ['willowA', 'willowB'], far: ['willowAF', 'willowBF'], lod: 30, max: 170, shadow: true, r: 5.5, kind: 'hshr' }, willowK: { near: ['willowAk'], far: ['willowAkF'], lod: 30, max: 170, shadow: false, r: 5.5, kind: 'hshr' }, // 挂鸟窝那棵 = 旧树干 willow + 新树冠 willowK（树冠不投影子：太密，鸟窝和树干会黑成一片）
     elder: { near: ['treeC', 'treeC_b'], far: ['treeCF', 'treeC_bF'], lod: 52, max: 400, shadow: true, r: 9, kind: 'hleaf' },
     young: { near: ['treeD', 'treeD_b'], far: ['treeDF', 'treeD_bF'], lod: 34, max: 150, shadow: true, r: 5.5, kind: 'hleaf' }, broad: { near: ['treeA_b'], far: ['treeA_bF'], lod: 46, max: 260, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeA_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
     // 外围林子不投影：斜阳要能照进来；影子只由近处的古树和小树投（也省绘制）
@@ -26,9 +29,9 @@ const CFG: EnvCfg = {
     arch: { near: ['arch'], max: 120, shadow: true, r: 6.5, kind: 'leaf' }, bramble: { near: ['bramble'], max: 90, shadow: true, r: 3, kind: 'leaf' },
     paver0: { near: ['paver0'], max: 60, r: .6, kind: 'rock' }, paver1: { near: ['paver1'], max: 60, r: .6, kind: 'rock' }, paver2: { near: ['paver2'], max: 60, r: .6, kind: 'rock' },
     tstone: { near: ['tstone0', 'tstone1', 'tstone2'], max: 45, r: .6, kind: 'rock' },
-    grass: { near: ['grass'], max: 40.8, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
+    grass: { near: ['grass', 'grass_b'], far: ['grassF', 'grass_bF'], lod: 9, max: 40.8, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
     fern: { near: ['fernA', 'fernA_b'], far: ['fernAF', 'fernA_bF'], lod: 13, max: 38, r: 1, kind: 'hlow' }, bushA: { near: ['shrA', 'shrA_b', 'shrC'], far: ['shrAF', 'shrA_bF', 'shrCF'], lod: 20, max: 74, shadow: true, r: 1.4, kind: 'hshr' }, bushB: { near: ['shrB', 'shrBf', 'shrB'], far: ['shrBF', 'shrBfF', 'shrBF'], lod: 18, max: 74, shadow: true, r: 1.2, kind: 'hlow' },
-    grassT: { near: ['grassT'], max: 38, r: .8, kind: 'grass' }, // 高草画到 38 米（共用设置是 52），远处看不出来，省面
+    grassT: { near: ['grassT'], far: ['grassTF'], lod: 11, max: 38, r: .8, kind: 'grass' }, // 高草画到 38 米（共用设置是 52），远处看不出来，省面
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
     slab: { near: ['slabA', 'slabB', 'slabC'], far: ['slabA_f', 'slabB_f', 'slabC_f'], lod: 36.6, max: 260, shadow: true, r: 3, kind: 'rock' }, // 排得比原来密，近模少画几米
     ...Object.fromEntries([0, 1, 2, 3, 4].map((k) => ['big' + k, { near: ['big' + k], far: [`big${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' as const }])), // 大石头：Blender 里劈出来的，见 tools/envart/ch1/blender/rocks.py
@@ -55,7 +58,7 @@ const CFG: EnvCfg = {
 export class Ch1World extends EnvWorld {
   constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
   async load() {
-    const ok = await super.load(); if (ok) { await addSakura(this, { kinds: ['F', 'A'] }); await addGround(this); await addFoam(this); } // 樱花、手绘地面、白沫：通用精修
+    const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); await addSakura(this, { kinds: ['F', 'A'] }); await addGround(this); await addFoam(this); } // 樱花、手绘地面、白沫：通用精修
     if (ok) this.paint(); return ok;
   }
   private named<T extends THREE.Material>(n: string) { return (this.group.getObjectByName('ch1w_' + n) as THREE.Mesh | undefined)?.material as T | undefined; }

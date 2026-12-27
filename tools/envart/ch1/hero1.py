@@ -35,3 +35,19 @@ colrock.main(BASE)   # 旧石头的碰撞从 col.wasm 里拿掉
 # 换下来的旧针叶树、灌木、蕨、藤：碰撞算完才能拿掉（colrock 要靠它们的形状），这样碰撞和以前一字不差
 for f in('common','models'):
   g=H+f'/../../../site/models/ch1_env/{f}.wasm'; M=heropack.read(g); D=[k for k in M if re.fullmatch(r'pineF?|fern|ivy|bush[AB]|firD.*|shrD.*',k)]; [M.pop(k) for k in D]; heropack.write(g,M); print(f,'去掉旧模型',D,'剩',os.path.getsize(g)//1024,'KB')
+# ---- 通用精修的草、柳树（12-27 夜，接在最后：碰撞和布点都不受影响）----
+G1=H+'/../../../site/models/ch1_env/'; print(len(heropack.take(S_+'hero_v1/green.wasm',G1+'models.wasm',['grass','grass_b','grassT','willow*'])),'个草和柳树模型')
+M=heropack.read(G1+'models.wasm'); C_=heropack.read(G1+'common.wasm')
+def part(m,leaf):   # 只留树叶（顶点色 A > 0.5）或只留树干
+  t=(m['c'][m['i']][:,:,3]>127).all(1)==leaf; i=m['i'][t]; u,n=np.unique(i,return_inverse=True); return dict({k:m[k][u] for k in'pnuc'},i=n.reshape(-1,3).astype('<u2'))
+def wide(m):   # 第一章的草着色器把贴图坐标当「叶子往哪边宽、宽多少」用（veg1.py 的 grass）：照叶片左右两点换算过去，不然每片都被撑宽
+  h=m['u'][:,1]; L=m['u'][:,0]; p=m['p']; u=np.full((len(p),2),.5); k=0
+  while k<len(p):
+    if L[k]==0 and k+1<len(p) and L[k+1]==65535 and h[k]==h[k+1]: d=(p[k+1]-p[k])[[0,2]]/2*8.4; u[k]-=d; u[k+1]+=d; k+=2
+    else: k+=1
+  return dict(m,u=np.clip(np.round(u*65535),0,65535).astype('<u2'))
+for k in('grass','grass_b','grassT','grassF','grass_bF','grassTF'): M[k]=wide(M[k])
+# 挂鸟窝的那棵：树干留旧的（树枝、鸟窝照着它长），树冠换新的；另外五棵整棵换
+if 'willowAk' not in M or (M['willow']['c'][:,3]>127).any(): M['willow']=part(M['willow'],False)
+M['willowAk'],M['willowAkF']=part(M['willowA'],True),part(M['willowAF'],True); heropack.write(G1+'models.wasm',M)
+P=try_ch1.rd(open(F,'rb').read()); q=try_ch1.xyz(P['willow']); nest=np.hypot(q[:,0]-21.35,q[:,2]+2.19)<.2; assert nest.sum()==1; P['willowN']=P['willow'][~nest]; P['willowK']=P['willow'][nest].copy(); P['willow']=P['willow'][nest]; try_ch1.wr(F,P)
