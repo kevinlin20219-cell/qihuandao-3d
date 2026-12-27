@@ -143,11 +143,21 @@ def sprinkle(num=120):
     else: SC['bush'].append((x,y-.03,z,r.uniform(0,6.28),r.uniform(.6,1.15),r.uniform(.9,1.1)))
   print('添的小树苗和枯枝',n)
 sprinkle()
+def pillars(num=110):
+  """近处的陡崖上嵌石柱：原来只是一张贴图铺在坡上。朝坡下站着，一半埋在坡里"""
+  r=np.random.default_rng(77); gz_,gx_=np.gradient(gaussian_filter(_H,1.5),_ST); sl=np.hypot(gx_,gz_); K=(_T['rockm']>.30)&(sl>1.05)&(_T['d']>1.3)&(_T['d']<17)&(_T['go']<.01); I=np.argwhere(K); r.shuffle(I); c=np.concatenate([q[:,[0,2]] for q in ROAD]); from scipy.spatial import cKDTree; rd=cKDTree(c); got=[]; n=0
+  for i,j in I:
+    if n>=num: break
+    x,z=_X0+j*_ST,_Z0+i*_ST; s=r.uniform(1.25,2.5)*(1 if _T['d'][i,j]>3 else .72); k=int(r.integers(4)); w=(.74,.95,.62,1.15)[k]*s
+    if _T['d'][i,j]<.5+w or rd.query((x,z))[0]<1.9+w or any(math.hypot(x-a,z-b)<.62*(w+e) for a,b,e in got): continue
+    a=math.atan2(-gx_[i,j],-gz_[i,j]); got.append((x,z,w)); n+=1; SC.setdefault(f'col{k}',[]).append((x+math.sin(a)*.24*s*min(1.6,sl[i,j]),_H[i,j]-s*r.uniform(.25,.50),z+math.cos(a)*.24*s*min(1.6,sl[i,j]),a+r.normal()*.25,s,r.uniform(.92,1.08)))
+  print('嵌石柱',n,'候选',len(I))
+pillars()
 for k,L in SC.items():
   if not L: continue
   if k.startswith(('rock','crag')): L=[(x,y-(.16 if k.startswith('rock') else .10)*s,z,ry,s,c) for x,y,z,ry,s,c in L]      # 石头埋深一点
   a=np.zeros((len(L),8),np.float32)
-  for j,(x,y,z,ry,s,c) in enumerate(L): inn=BX[0]<x<BX[1] and BZ[0]<z<BZ[1]; tree=k.startswith(('spruce','sap','birch','rock','crag','bush','skirt')); rg_=2.9 if k.startswith(('spruce','birch')) else 1.9; g=max(nr('sky',x+np.sin(t)*rg_*s,z+np.cos(t)*rg_*s) for t in np.arange(8)*np.pi/4) if tree and inn else nr('sky',x,z) if inn else .85; a[j]=(x,y,z,ry,s,c,1.,np.clip(g*1.10+.06,.66 if tree else .35,1))
+  for j,(x,y,z,ry,s,c) in enumerate(L): inn=BX[0]<x<BX[1] and BZ[0]<z<BZ[1]; tree=k.startswith(('spruce','sap','col','birch','rock','crag','bush','skirt')); rg_=2.9 if k.startswith(('spruce','birch')) else 1.9; g=max(nr('sky',x+np.sin(t)*rg_*s,z+np.cos(t)*rg_*s) for t in np.arange(8)*np.pi/4) if tree and inn else nr('sky',x,z) if inn else .85; a[j]=(x,y,z,ry,s,c,1.,np.clip(g*1.10+.06,.66 if tree else .35,1))
   a[:,1]=np.minimum(a[:,1],diglim(a[:,:3].astype(float))+(-.05 if k!='skirt' else 0)); a[:,1]-=[settle(*q[:3]) for q in a]; toc['inst'][k]=add(a)+[len(L)]
 toc['inst']['wood']=add(_M['wood'].astype(np.float32))+[len(_M['wood'])]
 dc=decals(); dc={k:[(q[0],max(q[1],float(floorY(np.array([q[0]]),np.array([q[2]]))[0])+.030) if q[1]>-.02 else q[1],*q[2:]) for q in v] for k,v in dc.items()}

@@ -109,6 +109,9 @@ def natures():
   N={}
   for i,q in enumerate(SPR): [N.__setitem__(f'spruce{i}_{l}',spruce(q[0],q[1],l,*q[2:])) for l in(0,1,2,3)]
   for i,q in enumerate(((41,SAPH,1.25,.75,.02,.12,5,.8),(42,SAPH,.95,.95,.02,.10,6,.6))): [N.__setitem__(f'sapm{i}_{l}',spruce(q[0],q[1],l,*q[2:])) for l in(1,2,3)]
+  for i in range(4):                                       # 岩壁上嵌着的石柱：半高 1，朝 +z
+    for l in(0,1):
+      m=N[f'col{i}'+('_1' if l else '')]=Mesh(); g,sm=column(360+i,(330,110)[l]); q=((.74,1.,.70),(.95,1.,.75),(.62,1.,.62),(1.15,.92,.80))[i]; add_org(m,g,hexc((0x75818c,0x687480,0x808b95,0x6e7a85)[i]),ROCK,.12,None,(0,0,0),q); snowcap(m,sm,.13,.55,None,(0,0,0),q,seed=i); P_=m.arrays()[0]; m.ao=np.clip(.42+.34*ss(-1.,.6,P_[:,1])+.30*ss(-.3,.6,P_[:,2]),0,1)
   N['wood']=wood(); N['birch0']=rowan(31,5.2,True); N['birch1']=rowan(33,4.6,True)
   for i in range(5): N[f'rock{i}']=rock(i); N[f'rock{i}_1']=rock(i,far=True)
   K=N['skirt']=Mesh(); mound(K,(0,-.05,0),1.36,.25,9,18); N['crag0']=crag(1); N['crag1']=crag(2); N['crag0_1']=crag(1,True); N['crag1_1']=crag(2,True); N['bush']=bush(5); N['tuft']=tuft(2); N['clod0']=clods(1); N['clod1']=clods(2); N['litter']=litter(4); N['hare']=prints(3); N['boot']=boots(1); return N
