@@ -90,6 +90,7 @@ def tube(k):
   a=bark(w,h,sd); C=np.zeros((h,w,4)); C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=np.full((h,w,3),128,np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb'))
 def one(k):
   t0=time.time(); (X,Y,w,h),nn,nf,vx=SLOT[k]; info=getattr(rocks_def,k).__dict__; g=getattr(rocks_def,k)(vx*QK); ground=info.get('ground',0.); foot=info.get('foot',0.); sd=info.get('sd',0.)
+  if k.startswith('wall') and hasattr(g,'m1'): from scipy.ndimage import gaussian_filter as gf_; MB=gf_(g.m,.40/g.v,mode='nearest',truncate=2.)
   g=prep(g,info.get('k',1.)); p,f=g.mesh(2,info.get('soft',.085*g.k)); f=f[info['keep'](p[f].mean(1))]
   p,f=parts(p,f,400 if g.v>.01 else 120); print(k,'细模',len(f),'面 %.0fs'%(time.time()-t0))
   M={};out=np.zeros((h,w,4),np.float32);on=np.zeros((h,w,3),np.float32);cov=np.zeros((h,w),bool); fh=h//11
@@ -103,6 +104,10 @@ def one(k):
     c=c*(1-wd)+wd*np.array([.125,.115,.098])*np.array(info.get('tint',(1,1,1))); n2=n2*(1-wd)+N0*wd; n2/=np.maximum(np.linalg.norm(n2,axis=1,keepdims=True),1e-6)
     if k.startswith('step'):   # 边上积着土：石头和路面之间没有一刀切的硬边
       rm=ss(.70,1.02,np.hypot(P[:,0]/.53,P[:,2]/.43)+.20*nmap(P,5.,5.,5.,sd,3)); rm=np.maximum(rm,ss(.0,-.035,P[:,1]))[:,None]; c=c*(1-rm*.88)+rm*.88*np.array([.46,.30,.17])*(.9+.35*nmap(P,14.,14.,14.,sd+9.,2)[:,None])
+    if k=='rockA' and os.path.exists(f'{W}/rootA.pkl'):   # 树根压着的地方：一道暗缝，两边沾一点苔，根才像长在石头上
+      from scipy.spatial import cKDTree; r_=pickle.load(open(f'{W}/rootA.pkl','rb'))['rootA']; t_=r_['p'].astype(float)[r_['i'].reshape(-1,3).astype(int)]; b_=np.random.default_rng(3).dirichlet((1,1,1),(len(t_),40)); e_=cKDTree(np.einsum('nkc,ncd->nkd',b_,t_).reshape(-1,3)).query(P0)[0]
+      c=c*(1-.68*ss(.105,.015,e_)[:,None]); mk=np.maximum(mk,ss(.17,.05,e_+.10*nmap(P,3.,3.,3.,sd+7.,3))*.62*ss(-.25,.35,n2[:,1]+.35))
+    if k.startswith('wall') and hasattr(g,'m1'): mk=mk*ss(.10,.26,sample(MB,g.lo,g.v,P))   # 巴掌大的孤零零一点苔像贴纸，去掉
     out[m]=np.c_[c,mk];on[m]=n2;cov|=m
     va=_ao(g.b1,g.lo,g.v,q.astype(np.float32),nr,2.6*g.k,48,ground); vc=np.zeros((len(q),4)); vc[:,0]=np.clip(.30+va*1.05,.2,1)*255; vc[:,2]=KIND.get(k,255 if k.startswith(('wall','talus')) else 0); U=np.c_[(uv[:,0]+X)/AT[0],(uv[:,1]+Y)/AT[1]]
     M[k+sfx]=dict(p=(q*info.get('scale',1.)).astype('<f4'),n=np.c_[np.round(nr*127),np.zeros(len(q))].astype('i1'),u=np.round(np.clip(U,0,1)*65535).astype('<u2'),c=vc.astype('u1'),i=i.astype('<u2')); print('  ',k+sfx,len(i),'面',len(q),'点',q.min(0).round(2),q.max(0).round(2),'%.0fs'%(time.time()-t0))

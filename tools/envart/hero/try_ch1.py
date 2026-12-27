@@ -34,6 +34,7 @@ def main(old):
   # ---- 藤门左边的主石 ----
   drop(('big0',),lambda x,y,z:np.hypot(x+5.75,z+14.1)<.1); drop(('rock',),lambda x,y,z:(x>-8.)&(x<-3.2)&(z>-12.3)&(z<-11.)); drop(('ivyW',),lambda x,y,z:np.hypot(x+5.75,z+14.1)<.1)
   add('rockA',*ROCK); 'rootA' in names and add('rootA',*ROCK); unroot(f+'models.wasm')
+  R_=heropack.read(HERE+'/../../../site/models/hero_v1/hero.wasm')['rockA']['p']; drop(('clov','fern','grass','lup','dais','flower','moss','fung','bush','herb','leaf'),lambda x,y,z:(np.abs(x-ROCK[0])<2.9)&(np.abs(z-ROCK[2])<2.6)&(y>.5))   # 旧石头上的小草，会从新石头侧面戳出几片叶子
   # 平顶上、树干脚边长几丛真的草和小蕨：草皮不像一块地毯，树干也不是直接插在石头上
   import try_wall as tw; r=np.random.default_rng(5); T=tw.Tops(tw.tris([('rockA',*ROCK,0.,1.)]))
   for k,n,a,b,rr in(('fern',5,.42,.66,(.55,1.15)),('grassT',16,.45,.8,(.5,1.3)),('grass',26,.5,.95,(.5,1.45)),('clov',3,.6,.9,(.7,1.2))):
@@ -52,6 +53,8 @@ def main(old):
   # 藤门和坡道边上叠靠的大石头太多，像同一块：一半换成竖裂、平顶
   v=P['rockF']; q=xyz(v); o=np.argsort(q[:,2]+q[:,0]*.37); g=np.zeros(len(v),int); g[o]=np.arange(len(v))%4; P['rockF']=v[(g==0)|(g==2)]
   for i,k in((1,'rockB'),(3,'rockE')): P[k]=np.concatenate([P[k],v[g==i]])
+  v=P['rockE']; q=xyz(v); m=np.hypot(q[:,0]-10.2,q[:,2]+48.6)<.3   # 桥头右边那块石台放大了两倍多，贴图撑糊了：换成本来就大的主石 A
+  if m.any(): x_,y_,z_=q[m][0]; P['rockE']=v[~m]; add('rockA',x_,y_-.05,z_,4.26,.80,.6)
   # 拱树右脚：树干脚边一圈草、蕨和小石头，不是直接插在石头上
   import try_wall as tw; r=np.random.default_rng(15); B=[(k,*q_,v_['y']/255*2*np.pi,v_['p'][3]/3000.) for k in('rockB','rockC','rockD','rockE','rockF') for q_,v_ in zip(xyz(P[k]),P[k]) if np.hypot(q_[0]-4.9,q_[2]+14.7)<3.5]; T=tw.Tops(tw.tris(B)); n=0
   for k,m_,a,b,rr in(('fern',7,.45,.70,(.55,1.0)),('grassT',14,.45,.8,(.5,1.2)),('grass',26,.5,.95,(.45,1.3)),('clov',8,.6,.9,(.5,1.2)),('pebB',4,.10,.16,(.6,1.0))):

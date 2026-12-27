@@ -100,18 +100,18 @@ def tree(T,far=False,nm=None):
       rr*=np.interp(d[:,1],[-1.,-.35,.1],[.78,.88,1.]); x=q0+d*rr[:,None]
     v=x[f]; fn=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]); b=(fn*(v.mean(1)-E[0][:3])).sum(1)<0; f[b]=f[b][:,[0,2,1]]; gn=grad(E,x); ao=tint(x,gn,.84); nf=len(f); sz=r.uniform(.42,.60,nf); ox=r.uniform(0,1-sz); oy=r.uniform(0,1-sz); tri=np.array([[0,0],[1,0],[.5,1.]]); uv=np.stack([CARP[0]+(CARP[2]-CARP[0])*(ox[:,None]+tri[None,:,0]*sz[:,None]),CARP[1]+(CARP[3]-CARP[1])*(oy[:,None]+tri[None,:,1]*sz[:,None])],-1).reshape(-1,2); ff=f.reshape(-1); m.add(x[ff],gn[ff],uv,np.stack([ao[ff],np.full(len(ff),.22),np.full(len(ff),tone),np.ones(len(ff))],-1),np.arange(nf*3).reshape(-1,3))
     # 叶簇：均匀铺在外皮上，底下少、边上多；大小有别
-    n=int((6.5 if far else T['per']*1.14)*(s/1.6)**1.6*(1.25 if len(E)>2 else 1)); d=FIB(int(n*1.5)); q=r.random((len(d),3))*.16; d=nz(d+q-.08); d=d[d[:,1]>(-.56 if far else -.90)]; x=E[0][:3]+d*.05
+    n=int((6.5 if far else T['per']*1.14)*(s/1.6)**1.6*(1.25 if len(E)>2 else 1)); d=FIB(int(n*1.5)); q=r.random((len(d),3))*.16; d=nz(d+q-.08); d=d[d[:,1]>(-.56 if far else -.80)]; x=E[0][:3]+d*.05
     for _ in range(30): x=x+d*(-(sdf(E,x)+.10))[:,None]*.75
     gn=grad(E,x); big=nz(x-cen)
     for k in range(len(x)):
       nn=gn[k]; dn=nn[1]<-.12; rim=abs(nn[1])<.45; sm=T['card']*(2.0 if far else 1.)*r.uniform(.82,1.18)*(.86 if s<1.1 else 1.)
-      kind=DROOP if dn and r.random()<(.38 if far else .46) else SPRAY if r.random()<(.50 if rim else .34) else LOOSE if r.random()<.55 else DENSE
+      kind=DROOP if dn and r.random()<(.38 if far else .36) else SPRAY if r.random()<(.40 if rim else .28) else LOOSE if r.random()<.55 else DENSE
       fc=nz(nn*1.0+r.normal(0,.44,3)+[0,.10,0]); upv=nn*[1,0,1]*.9+[0,.75 if not dn else -.6,0]
       if kind is SPRAY: tg=nz(np.cross(nn,r.normal(size=3))); fc=nz(np.cross(tg,nn)*1.0+nn*.45+np.array([0,.35,0])*(abs(nn[1])<.6)); upv=nz(nn*1.0+tg*r.uniform(-.5,.5)+np.array([0,.15,0])); sm*=.92   # 叶梢从团里往外戳，叶尖翘起来：上面看下去才毛茸茸的，不是光球
       if kind is DROOP: fc=nz(nn*[1,.1,1]+[0,.35,0]+r.normal(0,.2,3)); upv=nz(nn*[1,0,1]*.55+[0,-.75,0]); sm*=.70   # 垂叶的叶片画得大，缩小才和别的叶子一样大
       Y=nz(upv-fc*(upv@fc)); X=np.cross(Y,fc)
       if kind in(DENSE,LOOSE): a=r.uniform(-1.1,1.1); X,Y=X*np.cos(a)+Y*np.sin(a),Y*np.cos(a)-X*np.sin(a)
-      o=x[k]+(Y*sm*.26 if kind is SPRAY else Y*sm*.30 if kind is DROOP else 0); h=sm*.5; fl=r.choice([-1,1]); c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[o+X*a*h+Y*b*h-fc*h*.30 for a,b in c4],[o+fc*h*.10]]
+      o=x[k]+(Y*sm*.19 if kind is SPRAY else Y*sm*.30 if kind is DROOP else 0); h=sm*.5; fl=r.choice([-1,1]); c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[o+X*a*h+Y*b*h-fc*h*.30 for a,b in c4],[o+fc*h*.10]]
       un=(kind[0]+kind[2])/2; vn=(kind[1]+kind[3])/2; hu=(kind[2]-kind[0])/2; hv=(kind[3]-kind[1])/2; U=np.r_[[[un+a*fl*hu,vn-b*hv] for a,b in c4],[[un,vn]]]
       N=nz(grad(E,V)*.80+nz(V-cen)*.32+nn*.25); ao=tint(V,N); A=np.stack([ao,np.r_[np.full(4,.62),.34],np.full(5,(tone*.35+r.random()*.65)),np.ones(5)],-1)
       if far: m.add(V[:4]+fc*h*.15,N[:4],U[:4],A[:4],[[0,1,2],[0,2,3]])

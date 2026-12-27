@@ -59,7 +59,7 @@ def rockD(v=.015):
   r=Rock(123); r.fl=(.040,.95,.55); r.clump=.4
   for x,hh,w,z,d,tn,yw in((-.42,1.16,.66,-.12,1.08,.05,6),(.52,.70,.36,.20,.92,-.04,-14),(.98,.30,.30,-.42,.55,.03,24)):
     r.block((x,.18,z),(w,hh,d),yaw=D(yw),roll=D(-24 if x<0 else -33 if x<.8 else -12),lean=(D(4),D(5),D(1),D(2)),top=(.42,.08),facet=3,tilt=.11,wear=.019,tone=tn,under=1.1,split=1,cuts=[((0,hh*.72,d*.84),(.10,.50,.80)),((-w*.5,hh*.3,-d*.80),(-.55,.12,-.75)),((w*.6,0,d*.80),(.62,.05,.60))])
-  _ch(r,(-1.02,-.02,.62),(.46,.40,.42),yaw=D(22),roll=D(12),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=.02,under=.6); _ch(r,(.12,.00,-.92),(.58,.50,.40),yaw=D(9),roll=D(-10),lean=(D(8),.1,D(8),D(8)),top=(.1,-.1),facet=3,tilt=.10,wear=.016,tone=.0,under=.7); _ch(r,(.02,-.10,1.02),(.42,.32,.34),yaw=D(-18),roll=D(-9),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=-.02,under=.6)   # 斜石底下垫两块，不留黑洞
+  _ch(r,(-1.02,-.02,.62),(.46,.40,.42),yaw=D(22),roll=D(12),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=.02,under=.6); _ch(r,(.42,.02,-.52),(.80,.52,.46),yaw=D(-7),roll=D(-14),lean=(D(8),.1,D(8),D(8)),top=(.1,-.1),facet=3,tilt=.10,wear=.016,tone=-.02,under=.7); _ch(r,(.12,.00,-.92),(.58,.50,.40),yaw=D(9),roll=D(-10),lean=(D(8),.1,D(8),D(8)),top=(.1,-.1),facet=3,tilt=.10,wear=.016,tone=.0,under=.7); _ch(r,(.02,-.10,1.02),(.42,.32,.34),yaw=D(-18),roll=D(-9),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=-.02,under=.6)   # 斜石底下垫两块，不留黑洞
   r.bites(3,(.20,.36),2,keep=lambda p:p[:,1]>.35); return _big(r,v,45.,moss=1.5)
 def rockE(v=.015):
   """主石 E「平顶」：一张又宽又矮的石台，后面坐着半高的一块，前沿缺一大口，掉下来的靠在脚边"""
@@ -200,6 +200,10 @@ def rootA():
       for t_,k_,l_ in fork:
         if i==int(n*t_): crawl(p,nz(d+np.cross(m,d)*k_*.42),l_,a*.52,r1*.8,[(p+m*a*.30-d*.22,a*.60,m),(p+m*a*.40-d*.08,a*.64,m)],wig*1.2)
       if p[1]<-.34: break
+    h_=len(head); q_=np.array([a_[0] for a_ in P]); k_=np.array([1,2,3,4,3,2,1.])/16   # 翻过石沿的地方转圆，不折死角
+    if len(P)>h_+12:
+      for _ in range(3): z_=np.pad(q_[h_:],((3,3),(0,0)),'edge'); z_=np.stack([np.convolve(z_[:,c_],k_,'valid') for c_ in range(3)],1); z_[0],z_[-1]=q_[h_],q_[-1]; q_[h_:]=z_
+      P=[(q_[i_],)+a_[1:] for i_,a_ in enumerate(P)]
     L.append(P)
   A=np.array([1.02,2.93,-.72]); E=np.array([.10,2.93,-.30])   # 拱树、老树的树干脚（中心）
   def from_trunk(c,R,ax,ang,length,r0,wig=.5,fork=()):
@@ -255,7 +259,7 @@ def rootA():
     for i in range(3,len(P)):
       b=b+1 if h[i]<.030 else 0
       if b>3: P=P[:max(i-b+3,2)]; break
-    n_=min(len(P)-1,13); return [(p,a,m) if j<len(P)-n_ else (lambda t:(p-m*a*1.9*t**1.5,a*(1-.86*t),m))((j-len(P)+n_+1)/n_) for j,(p,a,m) in enumerate(P)]   # 末梢收细，扎进石头里
+    n_=min(len(P)-1,13); return [(p,a,m) if j<len(P)-n_ else (lambda t:(p-m*(a*1.9*t**1.5+.05*t*t),a*(1-.86*t),m))((j-len(P)+n_+1)/n_) for j,(p,a,m) in enumerate(P)]   # 末梢收细，扎进石头里
   def build(paths,sides,tol,seg):
     paths=[P for P in map(trim,paths) if len(P)>9]
     O=[[],[],[],[],[]]

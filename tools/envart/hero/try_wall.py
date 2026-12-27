@@ -31,6 +31,7 @@ else:
   j=int(np.argmax(pit.p[:,0])); 
   for a in('p','n'): setattr(pit,a,np.roll(getattr(pit,a),-j,axis=0))
   pit.__dict__.pop('t',None); w=np.where(pit.p[:,0]<-37.)[0]; BANKS.append(Bank(pit,pit.s[w[0]],pit.s[w[-1]],-13.4,seed=21,drop=.6,H0=12.3,tal=-11.15,gap=.45))
+for q_ in BANKS: q_.W=[('wallC',)+tuple(w)[1:] if w[0].startswith('wallE') and np.hypot(w[1]-8.82,w[3]+50.42)<.6 else w for w in q_.W]   # 桥头右手边最近的一段：斜层那种正对镜头是个大鼓面，换成坍口
 W=[w for q in BANKS for w in q.W]; S=[t for q in BANKS for t in q.T]
 def tris(L):
   R=heropack.read(HERE+'/../../../site/models/hero_v1/hero.wasm'); T=[]
