@@ -39,7 +39,7 @@ export class Petals {
     for (const r of this.rings) r.t += dt; this.rings = this.rings.filter((r) => r.t < r.life);
     for (const r of this.rings) for (let w = 0; w < r.waves; w++) {
       const u = r.t / r.life - w * 0.16; if (u <= 0 || u >= 1) continue; const e = 1 - (1 - u) * (1 - u), R = r.r * e, N = Math.min(26, Math.max(8, Math.round(R * 5 + 6))), s = (1.5 - u) * (r.waves > 2 ? 0.8 : 1.25);
-      for (let i = 0; i < N && n < RN; i++) { const a = (i / N) * Math.PI * 2 + w * 0.4 + r.t * 0.5; M.compose(V.set(r.x + Math.cos(a) * R, r.y + Math.sin(u * 3.1) * 0.35, r.z + Math.sin(a) * R), Q.setFromEuler(E.set(-1.2, a, t * 2 + i)), S.set(s, s, s)); this.ringM.setMatrixAt(n, M); this.ringM.setColorAt(n++, C.setHex(r.color)); }
+      for (let i = 0; i < N && n < RN; i++) { const a = (i / N) * Math.PI * 2 + w * 0.4 + r.t * 0.5; M.compose(V.set(r.x + Math.cos(a) * R, r.y + Math.sin(u * 3.1) * 0.35, r.z + Math.sin(a) * R), Q.setFromEuler(E.set(-1.2 + (rnd(i * 7 + w) - 0.5) * 2.2, a + (rnd(i * 5 + w) - 0.5) * 1.6, t * 2 + i * 2.4)), S.set(s, s, s)); this.ringM.setMatrixAt(n, M); this.ringM.setColorAt(n++, C.setHex(r.color)); }
     }
     this.ringM.count = n; this.ringM.instanceMatrix.needsUpdate = true; if (this.ringM.instanceColor) this.ringM.instanceColor.needsUpdate = true; n = 0;
     for (const w of this.waves) w.t += dt; this.waves = this.waves.filter((w) => w.t < 2.1);
