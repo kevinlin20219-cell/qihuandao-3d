@@ -2,7 +2,7 @@
 import cv2, numpy as np, os, subprocess, sys; import title
 FW=os.environ.get('FW','/home/claude/fw'); D=FW+'/frames'; OUT=sys.argv[1] if len(sys.argv)>1 else FW+'/opening.mp4'; CRF=sys.argv[2] if len(sys.argv)>2 else '21'
 # (场景, 起帧, 止帧)；重叠的帧数就是交叉淡化的长度
-SEQ=[('leaf',0,96),('river',92,255),('night',254,321),('green',317,383),('cherry',379,435),('snow',430,475),('sky',468,561),('hill',558,767)]
+SEQ=[('leaf',0,96),('river',92,255),('night',254,321),('green',317,383),('cherry',379,435),('snow',430,475),('sky',468,566),('hill',558,767)]
 W,H=1920,1080
 CUT={'hill':(585,618,637,658),'night':(263,)}; DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); _r={}
 def raw(n,f):
@@ -22,10 +22,18 @@ def calm(n,f,R=2):
     return np.clip(S/W0,0,255).astype(np.uint8)
 def rd(n,f):
     a=cv2.resize(calm(n,f),(W,H),interpolation=cv2.INTER_LANCZOS4); b=cv2.GaussianBlur(a,(0,0),1.6); return cv2.addWeighted(a,1.5,b,-.5,0)
+def tear(a,b,k):
+    """落出云底：大团的软云从中间往外散开，一边散一边扑过镜头"""
+    if 'n' not in _t:
+        g=np.random.default_rng(12); q=sum(cv2.resize(g.random((4*2**o,7*2**o)).astype(np.float32),(960,540),interpolation=cv2.INTER_CUBIC)*.42**o for o in range(4)); q=(q-q.min())/(q.max()-q.min()); _t['n']=cv2.GaussianBlur(q,(0,0),7); Y,X=np.mgrid[0:540,0:960].astype(np.float32); _t['g']=(X-480,Y-260)
+    X,Y=_t['g']; z=.80-.42*k; n=cv2.remap(_t['n'],X*z+480,Y*z+260,cv2.INTER_LINEAR); r=np.sqrt((X/480)**2+(Y/330)**2); m=np.clip((k*2.15-.42*r-.75*n)/.95,0,1); m=cv2.resize(m*m*(3-2*m),(W,H),interpolation=cv2.INTER_CUBIC)[...,None]
+    a=a.astype(np.float32); a=a+(np.array((240,243,247),np.float32)-a)*.30*m*(1-m)*4   # 散开的边上透亮
+    return np.clip(a*(1-m)+b*m,0,255).astype(np.uint8)
+_t={}
 def frame(f):
     L=[(n,a,b) for n,a,b in SEQ if a<=f<=b]
     if len(L)==1: im=rd(L[0][0],f)
-    else: (n0,_,b0),(n1,a1,_)=L; k=(f-a1+1)/(b0-a1+2); im=cv2.addWeighted(rd(n0,f),1-k,rd(n1,f),k,0)
+    else: (n0,_,b0),(n1,a1,_)=L; k=(f-a1+1)/(b0-a1+2); im=cv2.addWeighted(rd(n0,f),1-k,rd(n1,f),k,0) if n1!='hill' else tear(rd(n0,f),rd(n1,f),k)
     return title.over(im[...,::-1],f/24.) if f/24.>=29.2 else im[...,::-1]
 if __name__=='__main__':
     p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','24','-i','-','-i',FW+'/score.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',CRF,'-maxrate','9M','-bufsize','18M','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT+'.tmp.mp4'],stdin=subprocess.PIPE)

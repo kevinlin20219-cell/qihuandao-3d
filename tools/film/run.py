@@ -38,7 +38,7 @@ def go(name,f0,f1,tick,cam,grade=None,blur=.42,comp=None,cuts=()):
         out=f'{D_}/{f:04d}.png' if a[0]!='still' else f'{FW}/still_{f:04d}.jpg'
         if a[0]!='still' and os.path.exists(out): continue
         s.frame_set(f); s.cycles.seed=f; s.render.motion_blur_position='END' if f in cuts else 'START'; # 剪辑点前一帧往回取模糊，免得突然变清楚
-        ex=f'{FW}/tmp_{name}.exr'; dt=render(ex); im,z_=post.read(ex,comp is not None); g=dict(grade(f)); im=comp(im,z_,f,cam) if comp else im; im=g.pop('fx',lambda x:x)(im); d=post.dev(im,seed=f,**g); d=g.get('post',lambda x:x)(d)
+        ex=f'{FW}/tmp_{name}.exr'; dt=render(ex); os.environ.get('KEEPEXR') and a[0]!='still' and (os.makedirs(D_+'_exr',exist_ok=True),__import__('shutil').copy(ex,f'{D_}_exr/{f:04d}.exr')); im,z_=post.read(ex,comp is not None); g=dict(grade(f)); im=comp(im,z_,f,cam) if comp else im; im=g.pop('fx',lambda x:x)(im); d=post.dev(im,seed=f,**g); d=g.get('post',lambda x:x)(d)
         import cv2; cv2.imwrite(out+('.tmp.png' if out.endswith('png') else ''),d[...,::-1],[cv2.IMWRITE_JPEG_QUALITY,93]) if not out.endswith('png') else (cv2.imwrite(out[:-4]+'_t.png',d[...,::-1]),os.replace(out[:-4]+'_t.png',out)); print(name,f,'%.1fs'%dt,flush=True)
 def cam_basis(cam):
     m=np.array(cam.matrix_world); return m[:3,3].copy(),np.stack([m[:3,0],m[:3,1],-m[:3,2]],1),math.degrees(cam.data.angle)

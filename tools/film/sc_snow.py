@@ -33,6 +33,6 @@ import flight; from cloud import clouds
 def fx(im,f):
     t=f/24.; k=1-float(ss(17.95,18.28,t)); im=im*(1-k)+np.array((.92,.97,1.06),np.float32)*k; q=float(ss(19.10,19.58,t))
     if q>0: # 真的体积云扑上来：先是几缕，再把山脊吞掉
-        p,R,fov=cam_basis(cam); h,w=im.shape[:2]; c=sum(clouds(w,h,o,R,fov,None,sun=(-.60,.62,.27),t=20.8,seed=f,far=60.+900*q,**flight.SUNC,**{**flight.par(t),'cover':.52+.18*q,'dens':.012*(.05+.95*q**2.2)}) for o in flight.subs(t))/len(flight.subs(t)); T=c[...,3:]; im=flight.wisps(im*T+c[...,:3],t)
+        p,R,fov=cam_basis(cam); h,w=im.shape[:2]; c=sum(clouds(w,h,o,R,fov,None,sun=(-.60,.62,.27),t=20.8,seed=f,far=60.+900*q,**flight.SUNC,**{**flight.par(t),'cover':.52+.18*q,'dens':.012*(.05+.95*q**2.2)}) for o in flight.subs(t))/len(flight.subs(t)); T=c[...,3:]; g=float(ss(19.33,19.50,t)); import cv2; bl=lambda x:cv2.GaussianBlur(x.astype(np.float32),(0,0),w/9); cl=bl(c[...,:3])/np.maximum(bl(1-T[...,0]),.05)[...,None]; im=flight.wisps(im*T*(1-g)+cl*(T*g)+c[...,:3],t) # 雪脊一进云就不再露出来
     return im.astype(np.float32)
 go('snow',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.05+flight.EV(f/24.),bl=.12,vig=.22,sat=1.2),blur=.28)

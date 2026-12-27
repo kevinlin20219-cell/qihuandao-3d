@@ -1,18 +1,18 @@
 """04 天空之上（19.8–23.4 秒）：冲破云层 → 寂静 → 浮岛和天空树 → 树冠深处一点金光 → 跟着光之叶落下"""
 from run import *
-F0,F1=462,562; clear(); s,cam=setup(spp=10,bounces=4,ao_dist=60); rg=np.random.default_rng(21); SUN=np.array((-.125,.94,.292)); SUN/=np.linalg.norm(SUN)
+F0,F1=462,567; clear(); s,cam=setup(spp=10,bounces=4,ao_dist=60); rg=np.random.default_rng(21); SUN=np.array((-.125,.94,.292)); SUN/=np.linalg.norm(SUN)
 w,wt,_=sky(.34,math.atan2(SUN[0],SUN[1]),.20,sun=0.); sunlamp(SUN,13.,.01,(1,.74,.45)); sunlamp((.45,-.8,.45),1.8,.3,(.80,.87,1.)); sunlamp((-.80,-.25,.55),10.,.03,(1.,.80,.55))
 bark=pbr('古树皮','bark',.0135,1.,7.,.9,tint=(1.75,1.5,1.22),moss=.75,mossup=.50); lf=leafmat('冠叶',(.030,.080,.014),(.13,.17,.030),.45,var=.05); gold=leafmat('金叶',(.30,.22,.03),(.42,.34,.06),.5,var=.05)
 from skyparts import *
 CL=[clump(k,[lf,lf,lf,gold][k]) for k in range(4)]
 # 天空树（12-27 用户：不够壮观 → 重做，见 skytree.py）
 import skytree; TP=np.array((40.,1760.,95.)); FP_,FS=skytree.build(TP,bark,CL,int(os.environ.get('SEED','4'))); n=len(FP_); scatter('树冠',CL,FP_,rg.random((n,3))*np.array((.5,.5,6.28)),FS,rg.choice(4,n,p=[.31,.31,.31,.07])); bark.displacement_method='BUMP'
-BD=skytree.birds(46,(-60,1010,455),(150,90,38)); BE=skytree.birds(26,(420,1180,560),(90,70,26),5)
+BD=skytree.birds(21,(-300,930,398)); BE=skytree.birds(13,(330,980,420),seed=5)
 # 浮岛
 ir=pbr('岛岩','rock',.022,1.,2.6,.85,tint=(1.15,1.05,.92),moss=.95,mossup=.38)
 def isle(seed,r):
     import bmesh; g=np.random.default_rng(seed); b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=6,radius=1); V=np.array([v.co for v in b.verts]); Fc=np.array([[v.index for v in f.verts] for f in b.faces]); b.free(); q=V.copy(); n1=ridged(V[:,0]*1.6+seed,V[:,1]*1.6+V[:,2]*1.1,6); rad=1+.35*(fbm(V[:,0]*1.5+seed,V[:,1]*1.5,3)-.5)*2; low=np.clip(-V[:,2],0,1); rq=g.uniform(.75,1.15); xy=V[:,:2]*rad[:,None]*(1-.60*low**2.2)[:,None]*(1+.55*(n1-.4)*np.clip(1.2-V[:,2],0,1))[:,None]; z=np.where(V[:,2]>0,V[:,2]*.20+.42*(fbm(V[:,0]*1.6+seed*3,V[:,1]*1.6+seed,5)-.35)*np.clip(V[:,2]*2.5,0,1),-low**1.15*rq*(1+1.1*(n1-.4))); o=mesh('浮岛',np.concatenate([xy,z[:,None]],1)*r,Fc,ir); return o,np.concatenate([xy,z[:,None]],1)*r,V
-IS=[(-560,1120,300,60),(470,1010,262,50),(790,1750,500,96),(-800,1950,560,120),(235,1130,452,20),(-235,1200,330,22),(-1350,2500,470,190),(1330,2700,430,200),(1010,1900,690,40),(150,190,176,15),(-190,330,292,19)]
+IS=[(-640,960,238,40),(470,1010,262,50),(900,1700,400,84),(-800,1950,560,120),(345,880,214,12),(-330,1250,300,14),(-1350,2500,470,190),(1330,2700,430,200),(-1050,3700,620,95),(1500,4300,760,120),(620,3900,470,70),(-1900,4600,900,130),(150,190,176,15),(-190,330,292,19)]
 tm=[]; TP2=[];TS=[]
 wf,wn_=mat('细瀑'); wn_.set(wn_.b,'Base Color',(.9,.93,.96)); nz_=wn_.n('ShaderNodeTexNoise',{0:wn_.n('ShaderNodeMapping',{0:wn_.n('ShaderNodeTexCoord').outputs['Object'],3:(.5,.5,.03)}),2:1.,3:5.}); wn_.set(wn_.b,'Alpha',wn_.rng(nz_,.42,.68,0,.8))
 for k,(x,y,z,r) in enumerate(IS):
@@ -22,17 +22,17 @@ for k,(x,y,z,r) in enumerate(IS):
     if k in(0,1,2,3,6,7): m2=MB(); u=np.linspace(0,1,24)[:,None]; e=Vv[np.argmin(np.abs(U[:,2]-.05)+np.abs(U[:,1]+.95)*2)]@M.T+(x,y,z+r*.04); tube(m2,e+np.array((0,-r*.10,-r*2.2))*np.concatenate([u*0,u**.5,u**1.3],1)*np.array((1,1,1)),np.linspace(r*.010,r*.038,24),8); q=m2.obj('细瀑',[wf]); q.visible_shadow=False
 TP2=np.concatenate(TP2); scatter('岛树',CL[:3],TP2+np.array((0,0,2.)),rg.random((len(TP2),3))*np.array((.4,.4,6.28)),np.concatenate(TS))
 # 树冠深处的金光
-gp=TP+np.array((-30.,-150.,560.)); gl=bpy.data.lights.new('心',type='POINT'); gl.color=(1,.62,.2); gl.shadow_soft_size=26; go_=bpy.data.objects.new('心',gl); s.collection.objects.link(go_); go_.location=gp; L=light_leaf(1.,42.); L.location=gp+np.array((0,-60,0)); L.rotation_euler=(1.3,.5,.4); hm=L.data.materials[0]; es=hm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength']; hm.node_tree.links.remove(es.links[0])
-FL=light_leaf(18.,.9); FL2=light_leaf(6.5,.9); FD=[]
-from flight import CK,par,SUNC,subs,EV,tw,wisps,curtain,P as FP
+gp=TP+np.array((-30.,-160.,770.)); gl=bpy.data.lights.new('心',type='POINT'); gl.color=(1,.62,.2); gl.shadow_soft_size=26; go_=bpy.data.objects.new('心',gl); s.collection.objects.link(go_); go_.location=gp; L=light_leaf(1.,42.); L.location=gp+np.array((0,-60,0)); L.rotation_euler=(1.3,.5,.4); hm=L.data.materials[0]; es=hm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength']; hm.node_tree.links.remove(es.links[0])
+FL=light_leaf(18.,.9); FL2=light_leaf(6.5,.5); FD=[]
+from flight import CK,par,SUNC,subs,EV,tw,wisps,curtain,dive,P as FP
 pulse=lambda t:sum(a*math.exp(-((t-c)/.13)**2) for c,a in((22.12,.8),(22.36,1.)))
 Lf=lambda t:np.array(path(CK,min(t,23.6)))+np.array((1.6*math.sin(t*2.6)+.5,14-5.*ss(22.5,23.2,t),6.2-12*(t-22.45)))
 def lead(t): # 光之叶在云里一路领着镜头，出了云继续往前飞进树冠深处（随后那里的金光闪一下）
     a=FP(t)+np.array((-1.6+1.3*math.sin(t*3.),13.,2.4+.9*math.sin(t*4.))); q=float(ss(20.30,21.75,t))**1.25; return a*(1-q)+(gp+np.array((0,-60,0)))*q
 def tick(t,f):
-    p=FP(t); k=pulse(t); key(gl,f,energy=4.2e7*k+6e5); es.default_value=22*k; es.keyframe_insert('default_value',frame=f); away=np.array((0,-9000.,0)); [key(o,f,location=q,rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*2.2)) for o,q in((FL,away if t>22.3 else lead(t)),(FL2,Lf(t) if t>22.3 else away))]; key(FL,f,rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*2.2))
-    key(BD,f,location=(-26*(t-20.5),14*(t-20.5),5*(t-20.5))); key(BE,f,location=(-20*(t-20.5),-10*(t-20.5),3*(t-20.5)))
-    l=np.array(path([(19.2,(150,-600,-20)),(19.75,(110,-300,70)),(20.1,(80,100,190)),(20.45,(60,1760,560)),(20.9,(48,1760,610)),(21.5,(40,1760,628)),(22.7,(34,1760,618)),(23.1,(18,700,120)),(23.4,(5,30,-60))],tw(t))); return dict(p=p,l=l,fov=float(64-9*ss(20.3,21.6,tw(t))-2*ss(21.6,22.8,t)),roll=float(-.10*(1-ss(19.6,20.7,tw(t)))+.045*math.sin((t-20.7)*1.1)*ss(20.7,21.2,t)))
+    p=FP(t); k=pulse(t); key(gl,f,energy=5.5e7*k+6e5); es.default_value=22*k; es.keyframe_insert('default_value',frame=f); away=np.array((0,-9000.,0)); [key(o,f,location=q,rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*2.2)) for o,q in((FL,away if t>22.3 else lead(t)),(FL2,Lf(t) if t>22.3 else away))]; key(FL,f,rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*2.2))
+    [key(o,f,location=(30*(t-20.5),11*(t-20.5),3.2*(t-20.5))) for o in(BD,BE)]
+    l=np.array(path([(19.2,(150,-600,-20)),(19.75,(110,-300,70)),(20.1,(80,100,190)),(20.45,(60,1760,590)),(20.9,(48,1760,612)),(21.5,(40,1760,628)),(22.7,(34,1760,640)),(23.1,(18,700,120)),(23.4,(5,30,-60))],tw(t))); return dict(p=p,l=l,fov=float(64-9*ss(20.3,21.6,tw(t))-3.5*ss(21.6,22.8,t)),roll=float(-.10*(1-ss(19.6,20.7,tw(t)))+.045*math.sin((t-20.7)*1.1)*ss(20.7,21.2,t)))
 def shafts(im,al,p,R,fov,k):
     """太阳从树冠缝里漏出来的光束（屏幕上朝太阳方向做放射模糊）"""
     import cv2; h,w=im.shape[:2]; q=R.T@SUN; tn=math.tan(math.radians(fov)/2)
@@ -43,6 +43,10 @@ def shafts(im,al,p,R,fov,k):
 def comp(im,z,f,cam):
     from cloud import clouds; t=f/24.; p,R,fov=cam_basis(cam); h,w=z.shape; D,n=rays(R,fov,w,h); bg=skybg(D,SUN,(1.10,.62,.30),(.045,.16,.52),(2.6,1.15,.30),.20,(26,17,9),soft=True); al=im[...,3].copy(); d=np.where(al>.02,z*n,1e9).astype(np.float32); o=with_clouds(im,z,p,R,fov,bg,(.55,.40,.34),1/11000.,sub=subs(t),sun=tuple(SUN),t=20.8 if f<500 else t,seed=f,**{**SUNC,'steps':170 if t<22.35 else 380,'suncol':tuple(np.array(SUNC['suncol'])*.48)},**par(t))
     if t>20.2: # 绕着树身的云带：只留 1250 米以外的，近处的会挡镜头
-        q=dict(sun=tuple(SUN),t=t,seed=11,suncol=(1.9,1.25,.75),top=(.22,.28,.42),bot=(.13,.15,.22),steps=150,wind=5.,z0=285.,z1=520.,scale=560.,cover=.43,dens=.0065,ds=60.,da=.80,far=2700.); cn=clouds(w,h,p,R,fov,np.minimum(d,1250.),**q); cf=clouds(w,h,p,R,fov,d,**q); T=np.clip(cf[...,3:]/np.maximum(cn[...,3:],.02),0,1); C=np.maximum(cf[...,:3]-cn[...,:3],0)/np.maximum(cn[...,3:],.05); k=float(ss(20.25,20.6,t)); o=o*(1-k+k*T)+k*C
+        T=np.ones((h,w,1),np.float32); C=np.zeros((h,w,3),np.float32)
+        for z0,z1,sc,cv,dn in((452.,486.,1050.,.50,.0041),(604.,626.,820.,.45,.0036)): # 两层薄云，平着看过去就是一条条长云带；树身要露得出来
+            q=dict(sun=tuple(SUN),t=t,seed=11,suncol=(1.9,1.25,.75),top=(.22,.28,.42),bot=(.13,.15,.22),steps=190,wind=5.,z0=z0,z1=z1,scale=sc,cover=cv,dens=dn,ds=60.,da=.34,far=4200.); cn=clouds(w,h,p,R,fov,np.minimum(d,1150.),**q); cf=clouds(w,h,p,R,fov,d,**q); T1=np.clip(cf[...,3:]/np.maximum(cn[...,3:],.02),0,1); C1=np.maximum(cf[...,:3]-cn[...,:3],0)/np.maximum(cn[...,3:],.05); C=C*T1+C1; T=T*T1
+        k=float(ss(20.25,20.6,t)); o=o*(1-k+k*T)+k*C
+    o=dive(o,t)
     return wisps(curtain(shafts(o,al,p,R,fov,.75*float(ss(20.3,20.9,t))),t),t)
 go('sky',F0,F1,tick,cam,lambda f:dict(ev=EV(f/24.)-.18*float(ss(20.3,20.8,f/24.)),bl=.14,vig=.25,sat=1.28,look='AgX - High Contrast'),blur=0.,comp=comp)
