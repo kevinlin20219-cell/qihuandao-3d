@@ -42,9 +42,9 @@ def cage(f):
     a=k*np.pi/3+.52; out=V(math.cos(a),0,math.sin(a)); up=V(-math.sin(a),0,math.cos(a)); o=out*1.5; T=np.linspace(.03,.985,f.n(21,10)); Q=np.array([V(math.cos(a)*q,HY(t),math.sin(a)*q) for t,q in((t,1.5+(RAD(t)-1.5)*ss(.03,.17,t)) for t in T)]); tn=nz(np.gradient(Q,axis=0)); no=nz(np.cross(up,tn)); no=np.where((no@out)[:,None]<0,-no,no)
     f.tube('rib',Q,.047,BRASS,9,200,cap=False,tag='rib'); f.tube('ribo',Q+no*.046,.0165,BRASS,6,130,cap=False)
     # 莲叶脚：铸铁盘、四颗大螺丝、三片往外翻的叶子
-    f.lathe('foot',[(.19,.455),(.195,.470),(.195,.505),(.180,.520),(.125,.535),(.098,.570),(.082,.640),(.074,.760,BRASS),(.096,.775),(.102,.805),(.096,.835),(.070,.850,DKT),(.066,.905),(.052,.925)],o,Y,DKT,12,'strip',220,sharp=62,tag='foot')
+    f.lathe('foot',[(.19,.455),(.195,.470),(.195,.505),(.180,.520),(.125,.535),(.098,.570),(.082,.640),(.074,.760,BRASS),(.096,.775),(.102,.805),(.096,.835),(.070,.850),(.066,.905),(.052,.925)],o,Y,ENA,12,'strip',220,sharp=62,tag='foot')
     if hi: bolts(f,o+Y*.512,Y,.158,4,.021,BRASS,a+.785)
-    for s,L in((0,1.),(-1.05,.82),(1.05,.82)): d=out*math.cos(s)+up*math.sin(s); blade(f,'fleaf',[o+Y*.555+d*.075,o+Y*(.70)+d*.092,o+Y*(.80+.04*L)+d*(.115+.03*L),o+Y*(.83+.03*L)+d*(.17+.05*L),o+Y*(.775)+d*(.215+.05*L)],np.cross(Y,d),.062*L,DKT,240)
+    for s,L in((0,1.),(-1.05,.82),(1.05,.82)): d=out*math.cos(s)+up*math.sin(s); blade(f,'fleaf',[o+Y*.555+d*.075,o+Y*(.70)+d*.092,o+Y*(.80+.04*L)+d*(.115+.03*L),o+Y*(.83+.03*L)+d*(.17+.05*L),o+Y*(.775)+d*(.215+.05*L)],np.cross(Y,d),.062*L,ENA,240)
     # 肋和箍的接头：铸铁套、铜环、正面一朵小铜花
     for t,s in((T1,1.),(T2,.82)):
       c=CGF(a,t); ax=nz(CGF(a,t+.01)-CGF(a,t-.01)); n_=nz(np.cross(up,ax)); n_=n_ if n_@out>0 else -n_; L=.165*s
@@ -129,6 +129,8 @@ def dial4(f):
     a=i*1.1; d=V(-math.sin(a),0,-math.cos(a)); f.lathe('dnut',[(.105,.52),(.135,.53),(.135,.585),(.112,.595),(.105,.62)],V(0,.235,0),d,BRASS,12,'strip',200,sharp=40); f.tube('dpip',[d*.56+Y*.235,d*.78+Y*.235,d*.95+Y*.200,d*1.10+Y*.130],.082,COPPER,11,190,n=9)
     f.lathe('cup',[(.265,-.10),(.270,.0),(.262,.020),(.215,.045),(.190,.080),(.186,.170),(.225,.195,BRASS),(.252,.205),(.256,.245),(.244,.262),(.216,.262),(.206,.240),(.200,.200)],d*1.15,Y,DKT,22,'strip',210,sharp=36,tag='cup')
     if hi: bolts(f,d*1.15+Y*.022,Y,.240,6,.017,BRASS,.3)
+    f.lathe('lcap',[(.150,.428),(.186,.430),(.194,.442),(.186,.456),(.130,.470),(.070,.492),(.040,.500),(.036,.516),(.052,.530),(.050,.550),(.028,.566),(0,.570)],d*1.15,Y,BRASS,20,'strip',230,sharp=50)     # 彩色接口：盖一顶铜帽，围几根护条，像小彩灯
+    for k in range(5): b=k*1.2566+a; e=V(math.sin(b),0,math.cos(b)); f.tube('lbar',[d*1.15+e*.214+Y*.24,d*1.15+e*.204+Y*.34,d*1.15+e*.186+Y*.440],.0085,BRASS,5,150)
 def needle(f):
   """原点在转轴，箭头朝 -z"""
   f.gplate('ndl',np.array([(-.026,-.10),(.026,-.10),(.030,.15),(.022,.345),(-.022,.345),(-.030,.15)]),(0,-.010,0),X,-Z,.034,.010,RED,nb=2,rings=(1.,),dens=300); t=np.arange(f.n(30,12))*2*np.pi/f.n(30,12); f.tube('nrg',np.stack([np.sin(t)*.118,np.full(len(t),.006),-.460+np.cos(t)*.118],-1),.0165,RED,7,260,closed=True); f.gplate('ntp',np.array([(-.052,.585),(.052,.585),(.0,.672)]),(0,-.010,0),X,-Z,.032,.009,RED,nb=2,rings=(1.,),dens=300)
@@ -139,6 +141,7 @@ def gauge4(f):
   q=rr(1.29,.94,.075,5,2); f.tube('gfr',np.stack([np.full(len(q),.030),q[:,1],-q[:,0]],-1),.036,BRASS,9,120,closed=True)
   for s in(-1,1):
     for t in(-1,1): f.gplate('gcr',rr(.095,.095,.03,3,0),(.030,t*.90,s*1.25),A,B,.034,.010,DKT,nb=1,dens=230); f.rivet([(.064,t*.90+j*.045,s*1.25+j*.045*t*s) for j in(-1,1)],X,.017,BRASS,hex=True)
+    f.gplate('gclp',rr(.050,.040,.012,3,0),(.030,0,s*1.262),A,B,.070,.010,BRASS,nb=1,dens=200); f.rivet((.101,0,s*1.262),X,.018,RED,hex=True)   # 夹住绿线两头的铜卡子
     f.lathe('gps',[(.075,-1.17),(.078,-1.13),(.060,-1.11),(.040,-1.085),(.036,-1.00),(.036,1.24),(.050,1.255),(.054,1.28),(.040,1.30),(.055,1.335),(.058,1.365),(.040,1.42),(0,1.43)],(-.065,0,s*1.10),Y,DKT,10,'strip',130,sharp=40)
   for i,w in enumerate((.14,.30,.56)):   # 三只水槽：铜底托、铜口沿、两根细杆
     z=.8-i*.8; h=w/2+.034
@@ -224,7 +227,7 @@ def decal(tag,u,P,v,c,g,hh,mat,NN):
   elif tag=='crnB': v+=.10*np.abs(np.cos(x/.45*6))-.05
   elif tag.startswith('stn') or tag=='dbas': v+=.10*NN(5.)+.06*NN(24.)
   return lay
-K.decal=decal; K.SHARE=('rivet','foot','fleaf','sleev','flor','scrl','scrs','sleaf','link','bead','tstm','tulp','tleaf','cleaf','ray','spk','nut','rimc','cpip','ccol','flg','bulb','plq','hous','mg','dnut','dpip','cup','gcr','gps','grd','hp','rib')
+K.decal=decal; K.SHARE=('rivet','foot','fleaf','sleev','flor','scrl','scrs','sleaf','link','bead','tstm','tulp','tleaf','cleaf','ray','spk','nut','rimc','cpip','ccol','flg','bulb','plq','hous','mg','dnut','dpip','cup','lcap','lbar','gclp','gcr','gps','grd','hp','rib')
 # 做的时候各件分开放，互相不挡光；会转的两件抬到半空。写文件时挪回来
 OFF=dict(cage4=V(0,0,0),wheel4=V(6,2.2,0),vstD=V(10,0,0),vstU=V(14,0,0),dial4=V(18,0,0),need4=V(22,2.2,0),gauge4=V(27,1.17,0))
 TURN={'vstU':np.array([[0,0,1.],[0,1,0],[-1,0,0]])}   # 上面那只手轮朝 +x
