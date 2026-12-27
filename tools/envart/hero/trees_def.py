@@ -111,6 +111,8 @@ def tree(T,far=False,nm=None):
     # 叶簇：均匀铺在外皮上，底下少、边上多；大小有别
     n=int((T.get('fper',6.5) if far else T['per']*1.14)*(s/1.6)**1.6*(1.25 if len(E)>2 else 1)); d=FIB(int(n*1.5)); q=r.random((len(d),3))*.16; d=nz(d+q-.08); d=d[d[:,1]>(-.56 if far else -.80)]; x=E[0][:3]+d*.05
     for _ in range(30): x=x+d*(-(sdf(E,x)+.10))[:,None]*.75
+    if T.get('rough'):   # 松：边上的针簇有的多伸出去一点，交界的明暗打散（单独的随机数，不动别的树）
+      rj=np.random.default_rng(T['seed']*13+j); x=x+d*(rj.random(len(x))**2*T['rough'])[:,None]; jt=rj.normal(0,.10,len(x))
     gn=grad(E,x); big=nz(x-cen)
     for k in range(len(x)):
       nn=gn[k]; dn=nn[1]<-.12; rim=abs(nn[1])<.45; sm=T['card']*(2.0 if far else 1.)*r.uniform(.82,1.18)*(.86 if s<1.1 else 1.)
@@ -122,7 +124,9 @@ def tree(T,far=False,nm=None):
       if kind in(DENSE,LOOSE): a=r.uniform(-1.1,1.1); X,Y=X*np.cos(a)+Y*np.sin(a),Y*np.cos(a)-X*np.sin(a)
       o=x[k]+(Y*sm*.19 if kind is SPRAY else Y*sm*.30 if kind is DROOP else 0); h=sm*.5; fl=r.choice([-1,1]); c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[o+X*a*h+Y*b*h-fc*h*.30 for a,b in c4],[o+fc*h*.10]]
       un=(kind[0]+kind[2])/2; vn=(kind[1]+kind[3])/2; hu=(kind[2]-kind[0])/2; hv=(kind[3]-kind[1])/2; U=np.r_[[[un+a*fl*hu,vn-b*hv] for a,b in c4],[[un,vn]]]
-      N=nz(grad(E,V)*.80+nz(V-cen)*.32+nn*.25); ao=tint(V,N); A=np.stack([ao,np.r_[np.full(4,.62),.34],np.full(5,(tone*.35+r.random()*.65)),np.ones(5)],-1)
+      N=nz(grad(E,V)*.80+nz(V-cen)*.32+nn*.25); ao=tint(V,N); 
+      if T.get('rough'): ao=np.clip(ao*(1+jt[k]),T.get('aomin',.22),1); N=nz(N+[0,jt[k]*.5,0])
+      A=np.stack([ao,np.r_[np.full(4,.62),.34],np.full(5,(tone*.35+r.random()*.65)),np.ones(5)],-1)
       if far: m.add(V[:4]+fc*h*.15,N[:4],U[:4],A[:4],[[0,1,2],[0,2,3]])
       else: m.add(V,N,U,A,[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
   return m.out()

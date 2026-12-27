@@ -95,3 +95,4 @@ tools/envart/ch1/dev/regen.sh ts && tools/envart/ch1/dev/go.sh /tmp/new 05_vine,
 - `pine_bl.py`：针叶枝在 Blender 里一根针一根针摆出来再拍，借 `leaf_bl.py` 的灯和相机。
 - 试摆：石头、阔叶树的补丁都打好、脚本都跑完以后，`git apply tools/envart/hero/try_pine.patch`，再跑 `python3 tools/envart/hero/try_pine.py`（加 `old` 只摆位置、不加小杉，用来拍旧版）。**脚本里的「试看台」只为拍图，在开阔地上硬摆了几棵、挪走了别的树，正式接进章节时不要用。** 材质是新的一类 `hpine`，照补丁里抄。固定机位 `cams_review_pine_ch1.json`、`cams_review_pine_ch4.json`（第一张 zz0 是空拍，等场景加载完，不用）。
 - 坑：大枝几乎是平着长的，平视会侧对镜头，「侧过来就藏」的界限要放宽（`graze: 9`），不然枝全没了只剩光杆；松针团正好相反，放宽了会拉成又长又弯的叶子，所以单独 3.2。松针簇不能画成正面的圆团，会像一个个圆盘，要画成从根往上散开的刷子。枝太密会糊成裹毛的圆锥，芯子要收小、留暗缝。
+- 针叶树最后一轮记下的：枝片做窄、根数加三成，比改贴图管用；松冠的明暗交界要打散，但打散过头就是迷彩（法线抖动 0.1、遮蔽抖动 10% 正好，0.3 就花了）。
