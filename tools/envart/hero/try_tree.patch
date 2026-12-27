@@ -138,7 +138,7 @@ index cf725a8..4ce7e0e 100644
    // 上午十点：金色的光从破洞斜着照进来，影子里带一点天空的蓝和叶子反出来的绿
 diff --git a/b/src/level/hero_leaf.ts b/src/level/hero_leaf.ts
 new file mode 100644
-index 0000000..0cf4532
+index 0000000..d18dad4
 --- /dev/null
 +++ b/src/level/hero_leaf.ts
 @@ -0,0 +1,34 @@
@@ -151,7 +151,7 @@ index 0000000..0cf4532
 +export type LeafLook = { dark: V3; mid: V3; light: V3; vary: V3; wood?: [V3, V3]; /** 底光：叶团背光面和树荫里的树干提亮多少，1 = 第一章的浓荫；天光亮、调子清淡的章用大一点 */ lift?: number };
 +export const LEAF_GREEN: LeafLook = { dark: [.046, .100, .034], mid: [.072, .158, .038], light: [.110, .216, .052], vary: [.17, .06, -.08], lift: 1.3 };
 +export const LEAF_AIRY: LeafLook = { dark: [.050, .128, .066], mid: [.078, .180, .064], light: [.098, .208, .062], vary: [.22, .06, -.06], lift: 1.75 }; // 第四章：清亮、偏青
-+export const LEAF_GOLD: LeafLook = { dark: [.150, .045, .014], mid: [.390, .125, .022], light: [.680, .310, .045], vary: [.10, .18, .0] };
++export const LEAF_GOLD: LeafLook = { dark: [.340, .115, .022], mid: [.560, .215, .034], light: [.680, .325, .050], vary: [.10, .20, .0], lift: 2.6 };
 +const v = (a: V3) => `vec3(${a.map((x) => x.toFixed(4)).join(', ')})`;
 +export function heroLeafFrag(s: { fragmentShader: string; vertexShader: string }, o: { amb: string; foot: string; ambient: (k: string) => string; look: LeafLook }) {
 +  const L = o.look, K = L.lift ?? 1, W = L.wood ?? [[.046, .032, .023], [.250, .172, .112]];

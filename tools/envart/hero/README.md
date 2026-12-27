@@ -83,3 +83,4 @@ tools/envart/ch1/dev/regen.sh ts && tools/envart/ch1/dev/go.sh /tmp/new 05_vine,
 - 试摆：先照上面把石头接好，再 `git apply tools/envart/hero/try_tree.patch`，跑 `python3 tools/envart/hero/try_tree.py`。补丁同时改第一章和第四章；只要一章就 `--include='src/level/ch4_*' --include='src/level/hero_leaf.ts'`。第四章的部分不依赖石头。
 - 坑：实例池按模型名分，同一个模型要两种颜色必须另起名字（`treeG` = 金色的 `treeA`）；近模、远模要一样多、按顺序对应，不然走近时会换成另一棵树。
 - 试过、盲评反而退步的做法（12-27，别再走一遍）：树顶叶簇全顺着球面铺、树皮加密一倍；在 Blender 版上把远处单片叶子的深浅收掉大半、亮面压暗（平均从 7.65 掉到 7.4）。画面更整齐，但七位评审里看这几版的三位给的分都不如前面，说像「迷彩」「西兰花」「鳞片苔藓球」。那一版整套存在云端 `/home/claude/w_hero/tree_v7`，没进仓库。
+- 又试过、对打输给选定版的做法（12-27 中午）：叶团之间补叶堵洞、细枝不出杆、叶团芯子和遮蔽下限改亮、垂叶减少又缩小。冠底变成一刀切的板子，枝头像断茬；四次对打平均 7.3，选定版 7.5，只有橙树调亮留了下来（`LEAF_GOLD`）。那一版整套在云端 `/home/claude/w_hero/tree_v15`，没进仓库。
