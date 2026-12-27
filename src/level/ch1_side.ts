@@ -131,7 +131,7 @@ export class Ch1Side {
   drive(a: Actor, dt: number): boolean { if (this.nestSt !== 'ride' && this.nestSt !== 'put') return false; if (a.def.id === 'paipai') { const T = this.act('tangtuan'); a.teleport(this.seat(T), T.yaw); a.pose = 'idle'; a.interWant = null; a.goal = null; return true; } if (this.nestSt === 'put') { a.move(dt, new THREE.Vector3(), false); a.pose = 'idle'; return true; } return false; }
   /** 树洞周围的树根用古树自己的材质：等第一章的环境装好了再长出来；环境换过一份就重做 */
   private roots: THREE.InstancedMesh | null = null; private rootT = 0;
-  private growRoots(dt: number) { (this.sun.material as THREE.ShaderMaterial).uniforms.uT.value += dt; { const p = this.x.g.leader.pos; this.sun.visible = Math.hypot(p.x + 6.85, p.z + 37.75) < 22; }
+  private growRoots(dt: number) { (this.sun.material as THREE.ShaderMaterial).uniforms.uT.value += dt; { const p = this.x.g.leader.pos; this.sun.visible = Math.hypot(p.x + 6.85, p.z + 37.75) < 32; }
     if ((this.rootT -= dt) > 0) return; this.rootT = 1.5; const Q = (window as any).__qhd, w = Q?.ch1env?.group ?? Q?.scene, e = w?.getObjectByName('ch1w_elder_b') as THREE.InstancedMesh | undefined; if (!e || this.roots?.material === e.material) return;
     if (this.roots) { this.roots.removeFromParent(); this.roots.geometry.dispose(); this.roots.dispose(); } this.hole.updateMatrix(); this.roots = holeRoots(e, this.hole.matrix); this.x.root.add(this.roots);
   }
