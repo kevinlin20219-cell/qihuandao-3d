@@ -1,6 +1,7 @@
 // 第一章「森林峡谷」的新环境（任务 A，12-25）。引擎在 env_world.ts（三章共用），地形和布点由 tools/envart/ch1/ 生成。
 // 只管外观：玩法、坐标、存档一律不动；可走区的地面高度就是从碰撞里量出来的。默认就用它；?ch1env=old 只留给调试对比。
 // 新版不再下载旧美术（106 MB）：只下载玩法道具（props.json，11 MB）、碰撞（col.wasm，和旧版同一份三角网）和这一套新环境。
+import { ROCKS } from './ch1_rocks';
 import * as THREE from 'three';
 import { EnvWorld, HAZE, type EnvCfg, type WorldOpts } from './ch1_envbase';
 import type { Level } from './chapter1';
@@ -62,9 +63,7 @@ export class Ch1World extends EnvWorld {
     const L: [string, string][] = [['mix(vec3(.64, .80, .78), vec3(1.26, 1.16, .88), smoothstep(-.35, .85, cy))', 'mix(vec3(.60, .80, .86), vec3(1.00, 1.05, .80), smoothstep(-.35, .85, cy)) * mix(.78, 1., smoothstep(1.8, 6.5, length(vViewPosition)))']];
     patch(this.leafMat, [], L); patch(this.woodMat, [], L);
     // 石头：石板、踏脚石（A 在 .01–.1）颜色和路边的石头接上
-    patch(this.rockMat, [], [['c * vec3(1.40, 1.22, .98)', 'c * mix(vec3(.50, .47, .42), vec3(.66, .63, .57), vH) * (.72 + .56 * texture2D(tD1, vWP.xz / 1.7 + vH * 3.).r) * mix(vec3(.62, .52, .42), vec3(1.), smoothstep(.45, .95, vC.r))'],
-      // 大石头近看：再叠一层小的裂纹和颗粒，离远了自己淡掉
-      ['if (length(vViewPosition) < 18.) c *= mix(vec3(.40, .40, .44)', '{ float nd = bkd ? smoothstep(12., 3.5, length(vViewPosition)) : 0.; if (nd > 0.) { vec3 an = pow(abs(nM), vec3(5.)); an /= an.x + an.y + an.z; vec3 q8 = vWP / 1.25 + vH * 3., a8 = texture2D(tRk, q8.zy).rgb, b8 = texture2D(tRk, q8.xz).rgb, c8 = texture2D(tRk, q8.xy).rgb, q9 = vWP / .47 + vH * 5.; vec3 g8 = vec3(0., a8.g * 2. - 1., a8.r * 2. - 1.) * an.x + vec3(b8.r * 2. - 1., 0., b8.g * 2. - 1.) * an.y + vec3(c8.r * 2. - 1., c8.g * 2. - 1., 0.) * an.z; float h8 = a8.b * an.x + b8.b * an.y + c8.b * an.z, f9 = texture2D(tD0, q9.zy).b * an.x + texture2D(tD0, q9.xz).b * an.y + texture2D(tD0, q9.xy).b * an.z, m9 = texture2D(tD1, vWP.xz / 2.1 + vWP.y * .31 + vH).g; nW = normalize(nW - g8 * .70 * nd); c *= mix(1., clamp(.30 + h8 * 1.05, .45, 1.18) * (.66 + .56 * f9) * (.86 + .28 * m9), nd); } }\n  if (length(vViewPosition) < 18.) c *= mix(vec3(.40, .40, .44)']]);
+    patch(this.rockMat, [], [['c * vec3(1.40, 1.22, .98)', 'c * mix(vec3(.50, .47, .42), vec3(.66, .63, .57), vH) * (.72 + .56 * texture2D(tD1, vWP.xz / 1.7 + vH * 3.).r) * mix(vec3(.62, .52, .42), vec3(1.), smoothstep(.45, .95, vC.r))']]);
     // 树皮近看：同一格树皮再细三倍叠一遍，带一点起伏
     const B: [string, string][] = [['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float nb = vC.a < .5 && vMapUv.x > .752 && vMapUv.x < .873 && vMapUv.y > .503 && vMapUv.y < .748 ? smoothstep(7., 2., length(vViewPosition)) : 0.; if (nb > 0.) { vec2 w0 = vec2(.757, .507), wh = vec2(.111, .236), k3 = (vMapUv - w0) / wh * vec2(2.7, 3.1), fk = 1. - abs(mod(k3, 2.) - 1.); vec2 uv3 = w0 + fk * wh; float hb = dot(textureGrad(map, uv3, dFdx(vMapUv) * 2.9, dFdy(vMapUv) * 2.9).rgb, vec3(.333)); vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); vec3 sg = sign(dt) * (dFdx(hb) * r1 + dFdy(hb) * r2); normal = normalize(abs(dt) * normal - .030 * nb * sg); diffuseColor.rgb *= mix(1., clamp(.35 + hb * 5.2, .5, 1.5), nb * .75); } }']];
     patch(this.leafMat, [], B); patch(this.woodMat, [], B);
@@ -200,6 +199,12 @@ function applyLook(scene: THREE.Scene, Q: any) {
 
 /** 要在 main.ts 读默认清单之前调用（buildChapter1 里）：把旧美术清单换成只含玩法道具的那一份 */
 export const CH1_BASE = 'models/ch1_env/'; const RETRY = 'qhd_ch1retry';
+/** 大石头换过模型：人走得到的那些照新形状补一层碰撞（用远看的简模，每块约 200 面），不然人会走进石头里。旧碰撞还在 */
+function rockWalls(w: Ch1World, ph: Physics) {
+  const V: number[] = [], I: number[] = [], v = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  for (const [k, x, y, z, yaw, s] of ROCKS) { const g = (w.group.getObjectByName('ch1w_' + k + '_f') as THREE.Mesh | undefined)?.geometry; if (!g) { console.warn('石头碰撞缺模型', k); continue; } m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)); const p = g.attributes.position, b = V.length / 3; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); V.push(v.x, v.y, v.z); } for (let i = 0; i < g.index!.count; i++) I.push(b + g.index!.getX(i)); }
+  if (I.length) ph.trimesh(new Float32Array(V), new Uint32Array(I));
+}
 export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, level: Level, ph: Physics) {
   const W = window as any, wait = (ok: () => unknown) => new Promise<void>((done) => { const t = () => (ok() ? done() : setTimeout(t, 150)); t(); });
   const w = new Ch1World(CH1_BASE, { origin: new THREE.Vector3(), water: level.water });
@@ -209,7 +214,7 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
     const col = loadCollision(CH1_BASE + 'col.wasm').then((c) => { bar(30); return c; }), wat = new THREE.TextureLoader().loadAsync('models/env_common/watn.webp').then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; return t; });
     const zoo = new Ch1Animals(), zooOk = zoo.load(CH1_BASE + 'animals.wasm').then(() => true, (e) => { console.warn('小动物没加载出来，不影响玩', e); return false; });
     if (!(await w.load())) return; bar(60);
-    const C = await col; ph.trimesh(C.V, C.I); for (const [x, y, z, r, h] of C.cyl) ph.cylinder({ x, y, z }, r, h * 2); level.roam?.open(ph, true); bar(20);
+    const C = await col; ph.trimesh(C.V, C.I); for (const [x, y, z, r, h] of C.cyl) ph.cylinder({ x, y, z }, r, h * 2); rockWalls(w, ph); level.roam?.open(ph, true); bar(20);
     const fall = waterfall(await wat), pen = pennants(); dapple(w); w.shafts = lightShafts(); w.group.add(w.shafts, fall.group, pen.o); w.group.name = 'ch1_world';
     const bench = buildBench(), wb = level.workbench; wb.gray.forEach((o) => { o.visible = false; }); wb.group.add(bench); const mk = new Mark(w.group), mk2 = new Mark(w.group);
     const spot = new THREE.Mesh(new THREE.RingGeometry(.55, .75, 32), new THREE.MeshBasicMaterial({ color: 0xe2b45a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); spot.rotation.x = -Math.PI / 2; spot.position.copy(wb.pos).add(new THREE.Vector3(0, .05, 0)); spot.name = 'ch1_bench_ring'; gray.add(spot);

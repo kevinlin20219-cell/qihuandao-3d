@@ -8,3 +8,14 @@ subprocess.check_output=lambda a,*k,**w: co([x.replace('origin/dev:',BASE+':') i
 import try_ch1,heropack; try_ch1.main(False)
 print(len(heropack.take(E+'/../../../site/models/hero_v1/trees.wasm',H+'/../../../site/models/ch1_env/common.wasm',['tree*','treeA=treeG','treeA_b=treeG_b'])),'个树模型')
 for f in('bramblefix.py','placefix.py'): subprocess.run([sys.executable,H+'/'+f],check=True)
+# 人走得到的地方的大石头 → src/level/ch1_rocks.ts：游戏里照新形状补碰撞（旧碰撞是照旧石头做的，还留着）
+import numpy as np; P=try_ch1.rd(open(try_ch1.G+'/site/models/ch1_env/place.wasm','rb').read()); L=[]
+for k in P:
+  if k.startswith('rock'):
+    for (x,y,z),v in zip(try_ch1.xyz(P[k]),P[k]):
+      if (abs(x)<30 and -48<z<24) or (abs(x)<17 and -100<z<-73): L.append([k,*np.round([x,y,z,v['y']/255*2*np.pi,v['p'][3]/3000],3).tolist()])
+open(try_ch1.G+'/src/level/ch1_rocks.ts','w').write('// tools/envart/ch1/hero1.py 生成，不要手改：人走得到的大石头 [模型, x, y, z, 朝向, 大小]\nexport const ROCKS: [string, number, number, number, number, number][] = '+__import__('json').dumps(L)+';\n'); print('要补碰撞的石头',len(L))
+# 换下来的旧模型不再用，从包里去掉（省约 1 MB 下载）
+import re; U=set(P)
+for f in('common','models'):
+  g=H+f'/../../../site/models/ch1_env/{f}.wasm'; M=heropack.read(g); D=[k for k in M if re.fullmatch(r'(rock[0-4]|big[0-4]|block[AC-F]|slab[A-D]|tstone\d|paver\d)(_f)?|oak(_b|F)?|maple(_b|F)?|broad|young(_b)?|elder(_b|F)?',k)]; [M.pop(k) for k in D]; heropack.write(g,M); print(f,'去掉旧模型',len(D),'个，剩',os.path.getsize(g)//1024,'KB')
