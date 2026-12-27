@@ -39,11 +39,11 @@ def dig(P,Nn,F):
   P=P.copy(); P[:,1]=y; f=F[ch[F].any(1)]; n=np.zeros_like(P); fn=np.cross(P[f[:,1]]-P[f[:,0]],P[f[:,2]]-P[f[:,0]]); [np.add.at(n,f[:,j],fn) for j in range(3)]; Nn=Nn.copy(); q=ch&(np.linalg.norm(n,axis=1)>1e-9); Nn[q]=nz(n[q]); print('挖路',int(ch.sum()),'个点'); return P,Nn
 def fillmap():
   """雪橇路在谷口拐角那一段原来悬空跨过去，只靠一条雪檐托着，两边露出黑窟窿（用户截图评审都指出来）：把路底下的地补实"""
-  from scipy.spatial import cKDTree; c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); d=np.arange(104,131,.1); Q=np.stack([np.interp(d,l,c[:,k]) for k in range(3)],-1); T=cKDTree(Q[:,[0,2]])
+  from scipy.spatial import cKDTree; c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); d=np.arange(104,131,.1); Q=np.stack([np.interp(d,l,c[:,k]) for k in range(3)],-1); T=cKDTree(Q[:,[0,2]]); G=np.gradient(Q,axis=0)[:,[0,2]]
   def f(x,z):
-    D,i=T.query(np.stack([np.ravel(x),np.ravel(z)],-1),distance_upper_bound=14.); ok=np.isfinite(D); i=np.where(ok,i,0); go=map_coordinates(_T['go'].astype(float),[(np.ravel(z)-_Z0)/_ST,(np.ravel(x)-_X0)/_ST],order=1,mode='nearest'); en=ss(104,108,d[i])*(1-ss(127,130.5,d[i])); return np.where(ok,Q[i,1]-.10-np.maximum(D-2.5,0)*(1.5+3.*ss(.02,.18,go))-(1-en)*6,-99.),np.where(ok,D,99.)
+    D,i=T.query(np.stack([np.ravel(x),np.ravel(z)],-1),distance_upper_bound=14.); ok=np.isfinite(D); i=np.where(ok,i,0); go=map_coordinates(_T['go'].astype(float),[(np.ravel(z)-_Z0)/_ST,(np.ravel(x)-_X0)/_ST],order=1,mode='nearest'); en=ss(104,108,d[i])*(1-ss(127,130.5,d[i])); cs=((np.ravel(x)-Q[i,0])*-G[i,1]+(np.ravel(z)-Q[i,2])*G[i,0])>0; go=np.where(cs,go,0.); return np.where(ok,Q[i,1]-.10-np.maximum(D-(2.6-1.1*ss(.0,.05,go)),0)*(1.0+5.5*ss(.0,.10,go))-(1-en)*6,-99.),np.where(ok,D,99.)      # 靠峡谷那一侧收窄、立陡，藏在雪檐下面；靠山那一侧铺宽
   return f
-_FILL=fillmap(); _zz,_xx=np.meshgrid(_Z0+np.arange(_H.shape[0])*_ST,_X0+np.arange(_H.shape[1])*_ST,indexing='ij'); _fy,_fd=_FILL(_xx,_zz); _fy=_fy.reshape(_H.shape); _FM=np.clip(gaussian_filter((_fy>_H+.05).astype(float),2.)*2.2,0,1); np.maximum(_H,_fy,out=_H)
+_FILL=fillmap(); _zz,_xx=np.meshgrid(_Z0+np.arange(_H.shape[0])*_ST,_X0+np.arange(_H.shape[1])*_ST,indexing='ij'); _fy,_fd=_FILL(_xx,_zz); _fy=_fy.reshape(_H.shape); _H0=_H.copy(); _FM=np.clip(gaussian_filter((_fy>_H+.05).astype(float),2.)*2.2,0,1); np.maximum(_H,_fy,out=_H)
 def flat(P):
   """走得到的地方不要比脚底低：踩出来的小路只留浅浅一道（原来低三四厘米，人像浮着）"""
   s=lambda M:map_coordinates(M,[(P[:,2]-_Z0)/_ST,(P[:,0]-_X0)/_ST],order=1,mode='nearest'); d=s(_T['d']); f=floorY(P[:,0],P[:,2]); dy=P[:,1]-f; k=ss(.45,.05,d)*(np.abs(dy)<.12); P=P.copy(); P[:,1]=np.where(dy<.02,P[:,1]+k*(np.maximum(dy,.012+.25*dy)-dy),P[:,1]); print('路面抬平',int((k>.5).sum())); return P
@@ -54,7 +54,7 @@ def settle(x,y,z):
 def sink(P,F):
   """插在路边的杆子、小雪堆：脚下的雪挖低了多少，就跟着落多少"""
   import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
-  n=len(P); w=np.unique(np.round(P*2000).astype(np.int64),axis=0,return_inverse=True)[1].ravel(); f=w[F]; m=w.max()+1; g=sp.coo_matrix((np.ones(len(f)*2),(np.concatenate([f[:,0],f[:,1]]),np.concatenate([f[:,1],f[:,2]]))),shape=(m,m)); k,c=connected_components(g,False); c=c[w]; cnt=np.bincount(c,minlength=k); cx=np.bincount(c,P[:,0],k)/np.maximum(cnt,1); cz=np.bincount(c,P[:,2],k)/np.maximum(cnt,1); q=np.stack([cx,cz*0,cz],-1); h=map_coordinates(_H,[(cz-_Z0)/_ST,(cx-_X0)/_ST],order=1,mode='nearest'); d=np.maximum(0,h-diglim(q)); print('落下去的零件',int((d>.05).sum())); P=P.copy(); P[:,1]-=d[c]; return P
+  n=len(P); w=np.unique(np.round(P*2000).astype(np.int64),axis=0,return_inverse=True)[1].ravel(); f=w[F]; m=w.max()+1; g=sp.coo_matrix((np.ones(len(f)*2),(np.concatenate([f[:,0],f[:,1]]),np.concatenate([f[:,1],f[:,2]]))),shape=(m,m)); k,c=connected_components(g,False); c=c[w]; cnt=np.bincount(c,minlength=k); cx=np.bincount(c,P[:,0],k)/np.maximum(cnt,1); cz=np.bincount(c,P[:,2],k)/np.maximum(cnt,1); q=np.stack([cx,cz*0,cz],-1); h=map_coordinates(_H0,[(cz-_Z0)/_ST,(cx-_X0)/_ST],order=1,mode='nearest'); hn=map_coordinates(_H,[(cz-_Z0)/_ST,(cx-_X0)/_ST],order=1,mode='nearest'); d=h-np.minimum(hn,diglim(q)); print('落下去的零件',int((d>.05).sum()),'抬起来的',int((d<-.05).sum())); P=P.copy(); P[:,1]-=d[c]; return P
 def tuck(P):
   """崖顶往里铺的那片雪，在雪橇路贴着崖边的地方收回来，免得盖住车辙"""
   from scipy.spatial import cKDTree; n=S['cliff'].wall[0].shape[0]*25; Q=P[:n].copy().reshape(-1,25,3); c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); D=cKDTree(c[(l>112)&(l<126.5)][:,[0,2]]).query(Q[:,1][:,[0,2]])[0]; k=(1-ss(3.6,4.6,D))[:,None]; Q[:,0]=Q[:,0]*(1-k)+(Q[:,1]+(Q[:,0]-Q[:,1])*.2*V(1,0,1)-V(0,.12,0))*k; return np.concatenate([Q.reshape(-1,3),P[n:]])

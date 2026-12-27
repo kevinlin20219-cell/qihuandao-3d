@@ -374,7 +374,9 @@ def stake(m,x,z,r,h=1.35):
   for a,b,c in((-.3,h*.62,DARK),(h*.62,h*.82,None),(h*.82,h,RED)): tube(m,[T(a),T(b)],.042,hexc(c) if c else wh,PAINT,7,.1)
   lathe(m,[(.055,0),(.045,.05),(.005,.085)],(1,1,1),SNOW,7,T(h)); mound(m,(x,y-.02,z),.34,.15,int(abs(x*3+z)),10)
 def drifts(m,P):
+  from scipy.spatial import cKDTree; T_=cKDTree(np.concatenate([c[:,[0,2]] for c in ROAD]))
   for i,(x,y,z) in enumerate(P):
+    if T_.query((x,z))[0]<3.6: continue                    # 雪橇镜头贴着走的地方不放雪包：太近，边和影子都露馅
     for a,b,q in((0,0,.82),(.62,.34,.62),(-.52,.48,.66)): mound(m,(x+a,y-.05,z+b),q*1.35,q*.30,i*3+int(q*10),14); Q_=m.P[-1]; w_=np.repeat([0,.1,.35,.7,.95,1,1],len(Q_)//7); Q_[:,1]+=(np.array([gy(u_,v_) for u_,v_ in Q_[:,[0,2]]])-(y-.05)-.02)*w_      # 雪包的边贴着坡，不悬出硬边
 def broken(m):
   """断桥：只剩两根桩子、几块翘起来的板、一段垂下去的绳"""
