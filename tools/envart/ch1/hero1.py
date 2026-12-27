@@ -15,6 +15,7 @@ def swap(a,x,z,b,yaw,s=None,dy=0.):
 swap('rockB',6.75,-35.7,'rockE',.6,1.12)   # 实验桌右前方：原来那块直上直下，像锯平的树桩（rockC 的上半截发黑，也不合适）
 try_ch1.wr(F,P)
 print(len(heropack.take(E+'/../../../site/models/hero_v1/trees.wasm',H+'/../../../site/models/ch1_env/common.wasm',['tree*','treeA=treeG','treeA_b=treeG_b'])),'个树模型')
+S_=E+'/../../../site/models/'; print(sum(len(heropack.take(S_+f'hero_v1/{n}.wasm',S_+'ch1_env/common.wasm',g)) for n,g in(('pines',['fir*','pinA*']),('shrub',['shr*']),('low',['shr*','fern*','vine*']))),'个针叶树、灌木、蕨、藤')   # 12-27 晚：位置、大小用原来的布点
 for f in('bramblefix.py','placefix.py'): subprocess.run([sys.executable,H+'/'+f],check=True)
 import colrock; colrock.settle()
 # 人走得到的地方的大石头 → src/level/ch1_rocks.ts：游戏里照新形状补碰撞；旧石头的碰撞由最后的 colrock.py 拿掉
@@ -29,3 +30,6 @@ import re; U=set(P)
 for f in('common','models'):
   g=H+f'/../../../site/models/ch1_env/{f}.wasm'; M=heropack.read(g); D=[k for k in M if re.fullmatch(r'(rock[0-4]|big[0-4]|block[AC-F]|slab[A-D]|tstone\d|paver\d)(_f)?|oak(_b|F)?|maple(_b|F)?|broad|young(_b)?|elder(_b|F)?',k)]; [M.pop(k) for k in D]; heropack.write(g,M); print(f,'去掉旧模型',len(D),'个，剩',os.path.getsize(g)//1024,'KB')
 colrock.main(BASE)   # 旧石头的碰撞从 col.wasm 里拿掉
+# 换下来的旧针叶树、灌木、蕨、藤：碰撞算完才能拿掉（colrock 要靠它们的形状），这样碰撞和以前一字不差
+for f in('common','models'):
+  g=H+f'/../../../site/models/ch1_env/{f}.wasm'; M=heropack.read(g); D=[k for k in M if re.fullmatch(r'pineF?|fern|ivy|bush[AB]|firD.*|shrD.*',k)]; [M.pop(k) for k in D]; heropack.write(g,M); print(f,'去掉旧模型',D,'剩',os.path.getsize(g)//1024,'KB')
