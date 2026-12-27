@@ -62,10 +62,10 @@ def tree(T,far=False):
   for j,(E,(az,rad,h,s,th,_)) in enumerate(zip(G,T['pads'])):
     if rad<.45: a=P[-2]; c=E[0][:3]; Q=bez(a,top+(top-a)*.6,c+[0,.1,0],3 if far else 5); tube(m,Q,np.linspace(R[-2]*.86,.06,len(Q)),4 if far else 7,1,.5); continue   # 从树干里头接上去，接口藏在里面
     if far and s<1.2: continue
-    c=E[0][:3]-[0,E[0][4]*.45,0]; hb=np.clip(h-1.5-.42*rad,T.get('fork',1.9),T['h']-.25); b=np.array([np.interp(hb,y,P[:,q]) for q in range(3)]); d=c-b; mid=b+d*[.62,.22 if 'fork' not in T else .42,.62]+r.normal(0,.20,3); Q=bez(b,mid,c,4 if far else 7); r0=T['r']*np.interp(s,[.8,2.0],[.20,.34]); Rr=r0*(1-np.linspace(0,1,len(Q)))**.75+.035; Rr[0]*=1.45
-    tube(m,Q,Rr,4 if far else T.get('bs',7),1,np.linspace(.66,.46,len(Q)),wind=np.linspace(0,.16,len(Q)))
+    c=E[0][:3]-[0,E[0][4]*.10,0]; hb=np.clip(h-1.5-.42*rad,T.get('fork',2.15)+(j*.618%1)*T.get('gap',1.15),T['h']-.25); b=np.array([np.interp(hb,y,P[:,q]) for q in range(3)]); d=c-b; mid=b+d*[.62,T.get('rise',.40),.62]+r.normal(0,.20,3); Q=bez(b,mid,c,4 if far else 7); r0=T['r']*np.interp(s,[.8,2.0],[.20,.34]); Rr=r0*(1-np.linspace(0,1,len(Q)))**.75+.035; Rr[0]*=1.45
+    tube(m,Q,Rr,4 if far else T.get('bs',7),1,np.interp(np.linspace(0,1,len(Q)),[0,.45,.80,1],[.66,.56,.10,.0]),wind=np.linspace(0,.16,len(Q)))
     if not far:
-      for e in E[1:3]: q0=Q[-3]; q2=e[:3]; q=bez(q0,(q0+q2)/2+r.normal(0,.16,3)-[0,.16,0],q2,3); tube(m,q,np.linspace(Rr[-3]*.7,.025,3),4,1,.42,wind=np.linspace(.08,.2,3))
+      for e in E[1:3]: q0=Q[-3]; q2=e[:3]; q=bez(q0,(q0+q2)/2+r.normal(0,.16,3)-[0,.16,0],q2,3); tube(m,q,np.linspace(Rr[-3]*.7,.02,3),4,1,np.array([.12,.04,.0]),wind=np.linspace(.08,.2,3))
   # ---- 叶团
   cen=np.array([0,np.mean([p[2] for p in T['pads']])-.6,0])+lean
   for j,E in enumerate(G):
@@ -76,7 +76,7 @@ def tree(T,far=False):
     d=FIB(14 if far else 34); d=d[d[:,1]>-.75] if far else d; x=E[0][:3]+d*.05
     for _ in range(26): x=x+d*np.maximum(.0,-(sdf(E,x)+(.46 if not far else .44)))[:,None]*.7
     from scipy.spatial import ConvexHull
-    f=ConvexHull(d).simplices; v=x[f]; fn=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]); b=(fn*(v.mean(1)-E[0][:3])).sum(1)<0; f[b]=f[b][:,[0,2,1]]; gn=grad(E,x); ao=tint(x,gn,.62); nf=len(f); sz=r.uniform(.42,.60,nf); ox=r.uniform(0,1-sz); oy=r.uniform(0,1-sz); tri=np.array([[0,0],[1,0],[.5,1.]]); uv=np.stack([CARP[0]+(CARP[2]-CARP[0])*(ox[:,None]+tri[None,:,0]*sz[:,None]),CARP[1]+(CARP[3]-CARP[1])*(oy[:,None]+tri[None,:,1]*sz[:,None])],-1).reshape(-1,2); ff=f.reshape(-1); m.add(x[ff],gn[ff],uv,np.stack([ao[ff],np.full(len(ff),.22),np.full(len(ff),tone),np.ones(len(ff))],-1),np.arange(nf*3).reshape(-1,3))
+    f=ConvexHull(d).simplices; v=x[f]; fn=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]); b=(fn*(v.mean(1)-E[0][:3])).sum(1)<0; f[b]=f[b][:,[0,2,1]]; gn=grad(E,x); ao=tint(x,gn,.84); nf=len(f); sz=r.uniform(.42,.60,nf); ox=r.uniform(0,1-sz); oy=r.uniform(0,1-sz); tri=np.array([[0,0],[1,0],[.5,1.]]); uv=np.stack([CARP[0]+(CARP[2]-CARP[0])*(ox[:,None]+tri[None,:,0]*sz[:,None]),CARP[1]+(CARP[3]-CARP[1])*(oy[:,None]+tri[None,:,1]*sz[:,None])],-1).reshape(-1,2); ff=f.reshape(-1); m.add(x[ff],gn[ff],uv,np.stack([ao[ff],np.full(len(ff),.22),np.full(len(ff),tone),np.ones(len(ff))],-1),np.arange(nf*3).reshape(-1,3))
     # 叶簇：均匀铺在外皮上，底下少、边上多；大小有别
     n=int((6.5 if far else T['per'])*(s/1.6)**1.6*(1.25 if len(E)>2 else 1)); d=FIB(int(n*1.5)); q=r.random((len(d),3))*.16; d=nz(d+q-.08); d=d[d[:,1]>-.56]; x=E[0][:3]+d*.05
     for _ in range(30): x=x+d*(-(sdf(E,x)+.10))[:,None]*.75
@@ -97,7 +97,7 @@ def tree(T,far=False):
   return m.out()
 # 阔叶树 A「伞盖」：低处三大团往外伸，中间三团错开，顶上收住；左右留两道缝看得见枝干
 # 每团 = 一块扁圆 + 三四个大小不同的鼓包 [往外, 往旁, 往上, 大小]，鼓包故意有大有小、不对称
-A=dict(seed=11,h=4.4,lean=(.45,-.25),r=.46,roots=6,card=1.36,per=30,pads=[
+A=dict(seed=11,h=4.4,lean=(.45,-.25),r=.46,roots=6,card=1.46,per=26,pads=[
  (18,2.45,4.70,1.70,1.12,[(.62,.35,-.25,.55),(-.10,-.80,.15,.66),(.30,-.30,.62,.48),(.10,.85,-.10,.42)]),(140,2.70,4.35,1.62,1.02,[(.60,-.45,.10,.58),(.05,.78,-.15,.60),(-.30,.1,.60,.50)]),(258,2.50,5.00,1.66,1.10,[(.50,.60,-.20,.60),(-.15,-.80,.10,.52),(.45,-.35,.50,.46)]),
  (80,1.85,6.10,1.58,1.12,[(.45,-.60,.15,.58),(.25,.70,-.25,.55),(0,.1,.65,.50)]),(200,2.00,6.30,1.66,1.14,[(.50,.50,.05,.60),(.05,-.82,.10,.55),(.55,-.15,-.40,.45)]),(318,1.95,6.55,1.52,1.10,[(.50,-.45,-.15,.62),(.10,.75,.10,.50),(-.1,-.1,.60,.45)]),
  (0,.25,7.75,1.70,1.25,[(.55,.50,-.35,.60),(-.65,.15,-.25,.64),(.10,-.75,-.20,.55),(.2,.1,.55,.50)]),
@@ -108,10 +108,11 @@ B=dict(A,seed=23,h=4.8,lean=(-.55,.35),r=.42,roots=5,pads=[
  (0,.25,8.55,1.50,1.25,[(.50,.45,-.35,.62),(-.60,.10,-.25,.60),(.1,-.6,.1,.5)]),
  (110,3.05,3.95,.95,.64,[(.4,.5,.1,.6)]),(330,2.7,5.6,.9,.62,[(.3,-.4,.1,.6)])])
 # 阔叶树 C「老树」：两人合抱的粗干，叶团从五米多高才开始，横着铺开，底下能走人
-C=dict(seed=37,h=6.9,lean=(.5,.4),r=.80,roots=7,flare=.55,fork=4.7,rep=4,sides=20,bs=8,card=1.62,per=20,pads=[
+C=dict(seed=37,h=6.9,lean=(.5,.4),r=.80,roots=7,flare=.55,fork=5.0,gap=.9,rise=.55,rep=4,sides=20,bs=8,card=1.62,per=19,pads=[
  (10,4.55,6.60,2.35,1.35,[(.60,.45,-.20,.52),(-.05,-.80,.10,.62),(.25,-.25,.65,.45),(-.1,.85,-.1,.42)]),(78,4.75,6.05,2.15,1.20,[(.60,-.50,.10,.56),(.0,.80,-.15,.56),(-.3,.1,.6,.46)]),(150,4.35,6.95,2.30,1.35,[(.50,.60,-.20,.56),(-.10,-.80,.10,.52),(.4,-.3,.55,.42)]),(222,4.85,6.20,2.20,1.25,[(.55,-.50,.0,.58),(.05,.80,-.1,.55),(-.2,-.1,.6,.45)]),(292,4.30,6.80,2.25,1.30,[(.55,.50,-.1,.58),(.0,-.78,.15,.55),(.3,.2,.6,.42)]),
  (45,2.75,9.10,2.20,1.40,[(.50,-.55,.1,.58),(.15,.78,-.2,.54),(0,.1,.62,.48)]),(165,2.85,9.35,2.15,1.40,[(.50,.55,.0,.58),(.05,-.80,.1,.52),(.5,-.2,-.4,.42)]),(278,2.80,9.25,2.20,1.42,[(.50,-.50,-.1,.60),(.10,.78,.1,.50),(-.1,-.1,.6,.45)]),
  (0,.35,11.25,2.10,1.45,[(.55,.50,-.35,.60),(-.65,.15,-.25,.62),(.10,-.78,-.20,.54),(.2,.1,.55,.48)]),
+ (200,.55,8.35,1.95,1.25,[(.5,.4,.1,.6),(-.3,-.6,.1,.55)]),
  (115,5.7,6.0,1.25,.80,[(.4,.5,.1,.6),(-.3,-.5,.1,.5)]),(330,5.8,6.1,1.20,.78,[(.4,-.5,0,.6)]),(255,2.0,7.6,1.35,.95,[(.4,.5,0,.6)])])
 C2=dict(C,seed=52,lean=(-.6,.2),roots=6,h=7.1,pads=[(a+38,ra*(.94+.1*((k*7)%3)/2),h+(-.35 if k%2 else .30),s_*(.95+.09*((k*5)%4)/3),t,[(o,-q,y,z) for o,q,y,z in l]) for k,(a,ra,h,s_,t,l) in enumerate(C['pads'])])
 # 阔叶树 D「小树」：细高，叶团一层层交错贴着树干往上收，像蜡烛火苗
