@@ -39,15 +39,15 @@ def willow(T,nm,far=False):
       for sx,sy in((-1,1),(1,1),(1,-1),(-1,-1),(0,0)):
         c=p+X*sx*w/2+Y*sy*h/2+(o*.16*w if sx==0 else 0)-(o*.10 if sy<0 else 0)*np.ones(3); P.append(c); N.append(nz(.60*nz(c-c0)+.35*nz((c-cen)*[1,1.25,1])+[0,.42,0])); U.append((TUF[0]+(TUF[2]-TUF[0])*(.5+.5*sx*fl),TUF[1]+(TUF[3]-TUF[1])*(.5-.5*sy))); hh=np.clip((c[1]-4.2)/2.6,0,1); C.append([np.clip(.58+.36*hh+.24*np.clip(nz(c-c0)[1],-.6,1)+.10*np.hypot(*(c-cen)[[0,2]])/3.4,.22,1),.22+.12*r.random(),g,1])
       m.add(P,N,U,C,[[0,4,1],[1,4,2],[2,4,3],[3,4,0]])
-  for ring,(rad,yt,n,ln) in enumerate(((3.30,5.35,14 if far else 30,3.9),(2.55,5.75,8 if far else 20,3.5),(1.55,6.0,4 if far else 9,2.7))):   # 帘子
-    bu=r.uniform(.62,1.12,9); jr=r.uniform(-.28,.22,9); f0=r.uniform(0,1)
+  for ring,(rad,yt,n,ln) in enumerate(((3.30,5.35,13 if far else 26,3.9),(2.55,5.75,7 if far else 15,3.5),(1.55,6.0,3 if far else 6,2.7))):   # 帘子
+    bu=r.permutation(np.linspace(.50,1.16,9)); jr=r.uniform(-.28,.22,9); f0=r.uniform(0,1)
     for k in range(n):
-      j=int((k/n*9+f0))%9; az=(k+ring*.5)*6.2832/n+r.normal(0,.05); 
-      if ring==0 and not far and k%9 in(4,): continue
+      j=int((k/n*9+f0))%9; az=(k+ring*.5)*6.2832/n; cj=((j+.5)-f0)/9*6.2832; az=az+.38*((cj-az+np.pi)%(2*np.pi)-np.pi)+r.normal(0,.05); 
+      if ring==0 and not far and k%7 in(3,): continue
       o=np.array([np.cos(az),0,np.sin(az)]); X=np.array([-o[2],0,o[0]]); tw=r.normal(0,.30); X=nz(X*np.cos(tw)+o*np.sin(tw)); R=rad*r.uniform(.92,1.08)+jr[j]; w=(.62 if not far else .95)*r.uniform(.8,1.15); cu=CUR[r.integers(2)]; L=min(ln*1.28*r.uniform(.82,1.12)*bu[j],yt-.35); top=yt+.35*np.sin(j*2.4)+r.uniform(-.10,.55); g=.30+.45*r.random(); fl=r.choice([-1,1]); P=[];N=[];U=[];C=[]; ts=(0,.07,.16,.30,.62,1.) if not far else (0,.12,.35,1.)
       for t in ts:
         c=cen*[1,0,1]+o*R*(.62+.38*(1-np.exp(-t*8.5)))+[0,top+.42*(1-np.exp(-t*14))*np.exp(-t*3.)-L*t,0]
-        for sx in(-1,1): P.append(c+X*sx*w*(1-.15*t)); N.append(nz((c-cen)*[1,0,1]/3.+X*sx*.35+[0,.75-.55*t,0])); U.append((cu[0]+(cu[2]-cu[0])*(.5+.5*sx*fl),cu[1]+(cu[3]-cu[1])*t)); C.append([np.clip((.92,.68,.52)[ring]*(1-(.42 if not far else .25)*t),.2 if not far else .5,1),.18+.68*t,g,1])
+        for sx in(-1,1): P.append(c+X*sx*w*(1-.15*t)); N.append(nz((c-cen)*[1,0,1]/3.+X*sx*.35+[0,.75-.55*t,0])); U.append((cu[0]+(cu[2]-cu[0])*(.5+.5*sx*fl),cu[1]+(cu[3]-cu[1])*t)); C.append([np.clip((.92,.68,.52)[ring]*(1-(.42 if not far else .46)*t),.2 if not far else .3,1),.18+.68*t,g,1])
       m.add(P,N,U,C,[x for q in range(len(ts)-1) for x in([2*q,2*q+2,2*q+1],[2*q+1,2*q+2,2*q+3])])
   return m.out()
 # ---------------- 睡莲 ----------------
