@@ -78,17 +78,17 @@ def tree(T,far=False,nm=None):
       for e in E[1:3]: q0=Q[-3]; q2=e[:3]; q=bez(q0,(q0+q2)/2+r.normal(0,.16,3)-[0,.16,0],q2,3); TW.append(q); T.get('twig') and tube(m,q,np.linspace(Rr[-3]*.7,.02,3),4,1,np.array([.52,.30,.10]),wind=np.linspace(.08,.2,3))
       # 枝梢上长小叶子：主枝快钻进叶团的那一截不再是光棍
       rs=np.random.default_rng(T['seed']*31+j)
-      for w,Q in[(w,Q) for w in cross(Q,E)]+[(w,q_) for q_ in TW for w in(.88,.97)]:
-        k=w*(len(Q)-1); a=int(k); p=Q[a]+(Q[min(a+1,len(Q)-1)]-Q[a])*(k-a); ax=nz(Q[min(a+1,len(Q)-1)]-Q[a]); sd=nz(np.cross(ax,rs.normal(size=3))); up=nz(sd*.65+ax*.85+[0,.10,0]); fc=nz(np.cross(ax,sd)*.7+[0,.7,0]); fc=nz(fc-up*(fc@up)); X=np.cross(up,fc); sz=T['card']*rs.uniform(.44,.62); o=p+up*sz*.44; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[o+X*q*sz*.5+up*t*sz*.5-fc*sz*.10*(t>0) for q,t in c4],[o+fc*sz*.05]]; un=(SPRAY[0]+SPRAY[2])/2; vn=(SPRAY[1]+SPRAY[3])/2; hu=(SPRAY[2]-SPRAY[0])/2; hv=(SPRAY[3]-SPRAY[1])/2; U=np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]]; m.add(V,np.tile(nz(fc*.6+[0,.6,0]),(5,1)),U,np.c_[np.full(5,.42),np.full(5,.5),np.full(5,rs.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
+      for w,Q in([(w,Q) for w in cross(Q,E)]+[(w,q_) for q_ in TW for w in(.88,.97)] if T.get('sprig',True) else []):
+        k=w*(len(Q)-1); a=int(k); p=Q[a]+(Q[min(a+1,len(Q)-1)]-Q[a])*(k-a); ax=nz(Q[min(a+1,len(Q)-1)]-Q[a]); sd=nz(np.cross(ax,rs.normal(size=3))); up=nz(sd*.65+ax*.85+[0,.10,0]); fc=nz(np.cross(ax,sd)*.7+[0,.7,0]); fc=nz(fc-up*(fc@up)); X=np.cross(up,fc); sz=T['card']*rs.uniform(.44,.62); o=p+up*sz*.44; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[o+X*q*sz*.5+up*t*sz*.5-fc*sz*.10*(t>0) for q,t in c4],[o+fc*sz*.05]]; un=(SPRAY[0]+SPRAY[2])/2; vn=(SPRAY[1]+SPRAY[3])/2; hu=(SPRAY[2]-SPRAY[0])/2; hv=(SPRAY[3]-SPRAY[1])/2; U=np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]]; m.add(V,np.tile(nz(fc*.6+[0,.6,0]),(5,1)),U,np.c_[np.full(5,T.get('twao',.42)),np.full(5,.5),np.full(5,rs.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
       for _ in range(4+2*len(TW)): r.normal(size=3); r.uniform(); r.random()   # 叶团的随机数照旧，枝梢怎么改都不动叶团
-  if not far:   # 叶团之间补叶：挨着的两团中间塞一簇暗一点的，挡住漏天的洞
+  if not far and T.get('fill',True):   # 叶团之间补叶：挨着的两团中间塞一簇暗一点的，挡住漏天的洞
     rx=np.random.default_rng(T['seed']+77); C0=np.array([E[0][:3] for E in G]); S0=np.array([E[0][3] for E in G])
     for a in range(len(G)):
       for b in range(a):
         L=np.linalg.norm(C0[a]-C0[b])
         if L<.6 or L>(S0[a]+S0[b])*1.22: continue
         p=(C0[a]*S0[b]+C0[b]*S0[a])/(S0[a]+S0[b]); out=nz((p-top)*[1,.35,1]+rx.normal(0,.05,3)); p=p-out*.12; fc=nz(out+rx.normal(0,.25,3)+[0,.25,0]); X=nz(np.cross(fc,rx.normal(size=3))); Yv=np.cross(fc,X); sz=T['card']*rx.uniform(1.0,1.25); kd=DENSE; un=(kd[0]+kd[2])/2; vn=(kd[1]+kd[3])/2; hu=(kd[2]-kd[0])/2; hv=(kd[3]-kd[1])/2; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[p+X*q*sz*.5+Yv*t*sz*.5-fc*sz*.12 for q,t in c4],[p+fc*sz*.06]]; m.add(V,np.tile(nz(fc+[0,.3,0]),(5,1)),np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]],np.c_[np.full(5,.40),np.full(5,.3),np.full(5,rx.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
-  if not far:   # 主干顶上裹一圈叶簇：收尖的地方不露断口
+  if not far and T.get('sprig',True):   # 主干顶上裹一圈叶簇：收尖的地方不露断口
     rc=np.random.default_rng(T['seed']+178); td_=nz(P[-1]-P[-2])
     for q_ in range(9):
       an=q_*2.4; e1=nz(np.cross(td_,[.3,.2,1.])); e2=np.cross(td_,e1); o_=e1*np.cos(an)+e2*np.sin(an); p=top+td_*T['r']*(.2+.42*q_)+o_*T['r']*1.05; fc=nz(o_+rc.normal(0,.2,3)+[0,.15,0]); X=nz(np.cross(fc,rc.normal(size=3))); Yv=np.cross(fc,X); sz=T['card']*rc.uniform(.62,.82); kd=LOOSE if q_%2 else DENSE; un=(kd[0]+kd[2])/2; vn=(kd[1]+kd[3])/2; hu=(kd[2]-kd[0])/2; hv=(kd[3]-kd[1])/2; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[p+X*q*sz*.5+Yv*t*sz*.5-fc*sz*.14 for q,t in c4],[p+fc*sz*.06]]; m.add(V,np.tile(nz(fc+[0,.1,0]),(5,1)),np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]],np.c_[np.full(5,.46),np.full(5,.25),np.full(5,rc.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
@@ -97,7 +97,7 @@ def tree(T,far=False,nm=None):
   for j,E in enumerate(G):
     s=E[0][3]; tone=r.random(); lo=E[0][1]; th=E[0][4]
     def tint(p,n,extra=1.): # 遮蔽：天光 × 团里高低
-      hh=np.clip((p[:,1]-(lo-th))/(2.*th),0,1); return np.clip((.22+.80*sky(p,ALL))*(.62+.45*hh)*1.08*extra,.22,1)
+      hh=np.clip((p[:,1]-(lo-th))/(2.*th),0,1); return np.clip((.22+.80*sky(p,ALL))*(.62+.45*hh)*1.08*extra,T.get('aomin',.22),1)
     # 芯子：比外形小一圈，满铺叶面，不透光
     d=FIB(14 if far else 34); d=d[d[:,1]>-.75] if far else d; x=E[0][:3]+d*.05
     for _ in range(26): x=x+d*np.maximum(.0,-(sdf(E,x)+(min(.46,s*.34) if not far else min(.44,s*.32))))[:,None]*.7
@@ -109,12 +109,12 @@ def tree(T,far=False,nm=None):
       rr*=np.interp(d[:,1],[-1.,-.35,.1],[.78,.88,1.]); x=q0+d*rr[:,None]
     v=x[f]; fn=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]); b=(fn*(v.mean(1)-E[0][:3])).sum(1)<0; f[b]=f[b][:,[0,2,1]]; gn=grad(E,x); ao=tint(x,gn,.84); nf=len(f); sz=r.uniform(.42,.60,nf); ox=r.uniform(0,1-sz); oy=r.uniform(0,1-sz); tri=np.array([[0,0],[1,0],[.5,1.]]); uv=np.stack([CARP[0]+(CARP[2]-CARP[0])*(ox[:,None]+tri[None,:,0]*sz[:,None]),CARP[1]+(CARP[3]-CARP[1])*(oy[:,None]+tri[None,:,1]*sz[:,None])],-1).reshape(-1,2); ff=f.reshape(-1); m.add(x[ff],gn[ff],uv,np.stack([ao[ff],np.full(len(ff),.22),np.full(len(ff),tone),np.ones(len(ff))],-1),np.arange(nf*3).reshape(-1,3))
     # 叶簇：均匀铺在外皮上，底下少、边上多；大小有别
-    n=int((6.5 if far else T['per']*1.14)*(s/1.6)**1.6*(1.25 if len(E)>2 else 1)); d=FIB(int(n*1.5)); q=r.random((len(d),3))*.16; d=nz(d+q-.08); d=d[d[:,1]>(-.56 if far else -.80)]; x=E[0][:3]+d*.05
+    n=int((T.get('fper',6.5) if far else T['per']*1.14)*(s/1.6)**1.6*(1.25 if len(E)>2 else 1)); d=FIB(int(n*1.5)); q=r.random((len(d),3))*.16; d=nz(d+q-.08); d=d[d[:,1]>(-.56 if far else -.80)]; x=E[0][:3]+d*.05
     for _ in range(30): x=x+d*(-(sdf(E,x)+.10))[:,None]*.75
     gn=grad(E,x); big=nz(x-cen)
     for k in range(len(x)):
       nn=gn[k]; dn=nn[1]<-.12; rim=abs(nn[1])<.45; sm=T['card']*(2.0 if far else 1.)*r.uniform(.82,1.18)*(.86 if s<1.1 else 1.)
-      kind=DROOP if dn and r.random()<(.38 if far else .36) else SPRAY if r.random()<(.40 if rim else .28) else LOOSE if r.random()<.55 else DENSE
+      kind=DROOP if dn and r.random()<T.get('droop',.38 if far else .36) else SPRAY if r.random()<(.40 if rim else .28) else LOOSE if r.random()<.55 else DENSE
       fc=nz(nn*1.0+r.normal(0,.44,3)+[0,.10,0]); upv=nn*[1,0,1]*.9+[0,.75 if not dn else -.6,0]
       if kind is SPRAY: tg=nz(np.cross(nn,r.normal(size=3))); fc=nz(np.cross(tg,nn)*1.0+nn*.45+np.array([0,.35,0])*(abs(nn[1])<.6)); upv=nz(nn*1.0+tg*r.uniform(-.5,.5)+np.array([0,.15,0])); sm*=.92   # 叶梢从团里往外戳，叶尖翘起来：上面看下去才毛茸茸的，不是光球
       if kind is DROOP: fc=nz(nn*[1,.1,1]+[0,.35,0]+r.normal(0,.2,3)); upv=nz(nn*[1,0,1]*.55+[0,-.75,0]); sm*=.70   # 垂叶的叶片画得大，缩小才和别的叶子一样大
