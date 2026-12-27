@@ -25,16 +25,19 @@ for i, k in enumerate(('glass', 'wheel', 'cherry', 'gear')):
 if have('side'): [P.mesh(n, m) for n, m in z('side')['items'].items()]
 if have('mist'): [P.mesh(n, m) for n, m in z('mist')['items'].items()]
 if have('pipe'): d = z('pipe'); P.mesh('sky.solid_pipe', d['solid']); P.mesh('sky.leaf_pipe', d['leaf'])
-def cutz(m, z0):
+def cutz(m, z0, ax=2):
     """按 z 切成两半：离大圆坑近的、林子深处的"""
-    c = m.p[m.t].mean(1)[:, 2]; out = []
-    for k in (c < z0, c >= z0): q = m.copy(); q.t = m.t[k]; out.append(q)
+    c = m.p[m.t].mean(1)[:, ax]; out = []
+    for k in (c < z0, c >= z0):    # 用不到的点一起扔掉，不然包围球还是整块那么大，转过身去也照样画
+        q = m.copy(); t = m.t[k]; u, inv = np.unique(t.ravel(), return_inverse=True); n = len(m.p); q.__dict__ = {a: (v[u] if isinstance(v, np.ndarray) and len(v) == n and a != 't' else v) for a, v in q.__dict__.items()}; q.t = inv.reshape(-1, 3).astype(m.t.dtype); out.append(q)
     return out
 if have('path'):
     d = z('path'); gidx(d['solid'], 13)
     for n in ('ground', 'solid', 'leaf'): a, b = cutz(d[n], 104); P.mesh(f'land.{n}_path', a); P.mesh(f'land.{n}_path_deep', b)
 if have('pit'): d = z('pit'); P.mesh('land.ground_pit', d['ground']); P.mesh('land.solid_pit', d['solid']); P.mesh('land.solid_pit_seats', d['seats']); P.mesh('land.leaf_pit', d['leaf']); [P.mesh(n, m) for n, m in d['items'].items()]
-if have('landfar'): d = z('landfar'); P.mesh('land.solid_far', d['solid']); P.mesh('land.leaf_far', d['leaf']);
+if have('landfar'):    # 分成前后两半：看这边时那边不用画
+    d = z('landfar')
+    for n in ('solid', 'leaf'): a, b = cutz(d[n], 14); P.mesh(f'land.{n}_far', b); aw, ae = cutz(a, 0, 0); P.mesh(f'land.{n}_far_nw', aw); P.mesh(f'land.{n}_far_ne', ae)
 LAMP = []; C0 = dict(plat=(0, -30), glass=(-20, -12), wheel=(-20, -48), cherry=(20, -12), gear=(20, -48), path=(0, 0), pit=(0, 0))
 for k, c in C0.items():
     if have(k): LAMP += [(l[0] + c[0], l[1], l[2] + c[1], l[3], l[5]) for l in z(k).get('lamps', [])]

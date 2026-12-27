@@ -12,8 +12,8 @@ for n, a, b in zip(('一 四勺水', '二 转水车', '三 花瓣下的地图', 
 seg('五 树冠观景台', C + ''.join(re.findall(r"if \(this\.spot === 'crown'\) P\.now\([^)]*\)|P\.then\('paipai', '木台[^;]*;|P\.then\('jiashuo', '投影灯[^;]*;", PH)))
 def seg_map(s, name): return [(m.group(1), m.group(2)) for m in re.finditer(rf"({I}): '([^']+)'", s[s.index(name):s.index('};', s.index(name)) if name != 'MORE' else s.index('HOLE')])]
 G = [(w, f'转了{n}格，水还够拉{c}次。') for w, n in (('tangtuan', '三'), ('beibei', '两')) for c in '一两三']
-DYN = {'二 转水车': G + [('tangtuan', f'水用完了，还差{x}格。') for x in '一两三四'] + [('tangtuan', '水用完了，转过头了。'), ('beibei', '水又满了。要是多绕一圈呢？'), ('beibei', '没关系，水又满了，再来。'), ('beibei', '大把手太重，让汤团来拉。'), ('tangtuan', '小把手要轻轻的，让北北来。')],
-       '三 花瓣下的地图': [('paipai', '地图和小岛，我来比一比。'), ('oudi', '星星在这里！旁边是什么？'), *[('oudi', t) for t in re.findall(r"\['v_\w+', '([^']+)'\]", Q)], ('paipai', '等等，地图是歪的！'), ('paipai', '地图还没对上，再转转看。')],
+DYN = {'二 转水车': G + [('tangtuan', f'水用完了，还差{x}格。') for x in '一两三四'] + [('tangtuan', '水用完了，转多了一点。'), ('beibei', '水又满了。要是多绕一圈呢？'), ('beibei', '没关系，水又满了，再来。'), ('beibei', '大把手太重，让汤团来拉。'), ('tangtuan', '小把手要轻轻的，让北北来。')],
+       '三 花瓣下的地图': [('paipai', '地图和小岛，我来比一比。'), ('oudi', '星星在这里！旁边是什么？'), *[('oudi', t) for t in re.findall(r"\['v_\w+', '([^']+)'\]", Q) if re.search('[\u4e00-\u9fff]', t)], ('paipai', '等等，地图是歪的！'), ('paipai', '地图还没对上，再转转看。')],
        '四 影子一样大': [('jiashuo', f'把{x}拿下来了。') for x in ('叶子', '星星', '月亮')] + [('jiashuo', f'这次放{x}。') for x in ('叶子', '星星', '月亮')] + [('jiaxun', f'{x}{y}') for x in ('叶子', '星星', '月亮') for y in ('对上了，一样大！', '的影子太大了。', '的影子太小了。')] + [('jiaxun', '我在看墙，走不开。')],
        '五 树冠观景台': seg_map(C, 'MORE') + seg_map(C, 'HOLE'), '总的、投影灯': seg_map(S, 'const LATER')}
 hint = [(m.group(1), m.group(2), [m.group(3), m.group(4), m.group(5)]) for m in re.finditer(rf"(v_\w+): h\('({I})', '([^']+)', '([^']+)', '([^']+)'\)", H)]

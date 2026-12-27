@@ -44,7 +44,7 @@ def side():
     # 观景台：圆木台半径 3.7，台面高 0；树枝编的栏杆高 .95，六个望远孔；正中一圈铜座放投影灯
     D = []; n = 26
     for i in range(n):
-        x = -3.62 + (i + .5) * 7.24 / n; L_ = 2 * np.sqrt(max(3.66 ** 2 - x * x, .05)); D.append(rbox(7.24 / n - .018, .09, L_, .014, 'wood', f32([1.42, 1.18, .90]) * (.88 + .24 * r.random()), 80 + i, .004, .5).move((x, -.045, 0)))
+        x = -3.62 + (i + .5) * 7.24 / n; L_ = 2 * np.sqrt(max(3.66 ** 2 - x * x, .05)); D.append(rbox(7.24 / n - .018, .09, L_, .014, 'wood', f32([1.72, 1.50, 1.22]) * (.86 + .28 * r.random()), 80 + i, .004, 1.1).move((x, -.045, 0)))
     for a in np.arange(12) * .5236: D.append(beam((0, -.17, 0), (np.sin(a) * 3.6, -.17, np.cos(a) * 3.6), .14, layer='wood', col=(.7, .55, .42), seed=110))
     t = np.linspace(0, 6.283, 64); ci = lambda R0, y, wob=0, ph=0: np.stack([np.sin(t) * (R0 + wob * np.sin(t * 11 + ph)), y + wob * np.cos(t * 9 + ph), np.cos(t) * (R0 + wob * np.sin(t * 11 + ph))], 1); D += [tube(ci(3.66, -.06), .095, 'bark', 8, (1, .6), (1.05, .9, .76), cap=False)]
     D += [tube(ci(3.62, y, .045, ph), rr, 'bark', 6, (1, .7), (1.1, .92, .74), cap=False) for y, ph, rr in ((.95, 0, .058), (.90, 1.5, .040), (.56, .7, .034), (.52, 2.6, .030), (.22, 1.9, .032))]
@@ -52,9 +52,11 @@ def side():
     for a in EYES:      # 望远孔：立柱上一只木圆筒
         o = np.array([np.sin(a) * 3.42, 0, np.cos(a) * 3.42]); D += [beam(o + [0, -.05, 0], o + [0, .98, 0], .12, layer='wood', col=(.85, .68, .5), seed=130), lathe([(.085, -.20), (.11, -.20), (.115, -.17), (.10, -.14), (.10, .14), (.13, .17), (.135, .21), (.11, .21), (.085, .18)], 'metal', 16, col=(1.15, .84, .42)).move(q=quat([1, 0, 0], np.pi / 2 + .10)).move(q=quat([0, 1, 0], a)).move(o + [0, 1.10, 0])]
     D += [lathe([(.001, .02), (.24, .02), (.27, .04), (.30, .10), (.27, .12), (.24, .07), (.001, .06)], 'metal', 24, col=(1.05, .78, .42)), *[poly(sym(0, .10), 0, .012, (1.2, .95, .45)).move(q=quat([1, 0, 0], -np.pi / 2)).move((np.sin(b) * .55, .004, np.cos(b) * .55), quat([0, 1, 0], b)) for b in np.arange(8) * .7854]]
+    D += [lathe([(.41, -.02), (.41, .05), (.45, .075), (.52, .075), (.56, .045), (.56, -.02)], 'bark', 26, (5, .5), col=(1.25, 1.0, .76)).move((-1.75, 0, 2.3)), *[rbox(.20, .05, .10, .01, 'metal', (1.0, .76, .42), 140 + i).move(q=quat([0, 1, 0], b)).move((-1.75 + np.sin(b) * .50, .07, 2.3 + np.cos(b) * .50)) for i, b in enumerate(np.arange(4) * 1.571 + .6)]]    # 滑下去的圆洞：一圈木边、四块铜扣
     LE = []
     for i in range(46): a = r.random() * 6.283; o = np.array([np.sin(a), 0, np.cos(a)]); LE.append(cards(o[None] * (3.75 + .35 * r.random()) + [[0, -.35 + .5 * r.random() ** 2, 0]], unit(o[None] + [[0, .7, 0]]), .8 + .5 * r.random(), r.choice([22, 23]), r.random() * 6.28, unit(o[None] * .4 + [[0, 1, 0]]), f32([[1.1, 1.15, .95]])))
-    lf = join(LE); dk = join(D); bake([dk, lf], (), (), rays=72); dk.lit[:, 0] = np.maximum(dk.lit[:, 0], .34); IT['v_deck'] = dk; IT['v_deck_leaf'] = lf
+    lf = join(LE); dk = join(D); bake([dk, lf], (), (), rays=72); dk.lit[:, 0] = np.maximum(dk.lit[:, 0], .34); k_ = (np.abs(dk.p[:, 1] + .045) < .05) & (np.hypot(dk.p[:, 0], dk.p[:, 2]) < 3.68) & (dk.A == TI['wood']); dk.lit[k_, 0] = np.maximum(dk.lit[k_, 0], .92); dk.lit[k_, 2] = np.maximum(dk.lit[k_, 2], .66);    # 长木板只有两头有点，栏杆的影子会从头拖到尾：台面直接按敞亮的算
+    IT['v_deck'] = dk; IT['v_deck_leaf'] = lf
     # 水斗：口朝 +y 的小木斗，长边沿 z，原点在斗底正中；前面留一块牌子的位置
     bk = [rbox(.36, .04, .74, .01, 'wood', wd, 150).move((0, .02, 0)), *[rbox(.04, .24, .74, .01, 'wood', f32(wd) * 1.05, 151 + i).move((x, .13, 0), quat([0, 0, 1], -x * 1.1)) for i, x in enumerate((-.18, .18))], *[rbox(.36, .24, .04, .01, 'wood', f32(wd) * .95, 153 + i).move((0, .13, z)) for i, z in enumerate((-.36, .36))]]
     one('v_bucket', bk, k=1.4)

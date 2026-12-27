@@ -113,12 +113,13 @@ void main() {
   float wB = 0., dv = length(cameraPosition - vW), dk = 1. - smoothstep(3., 13., dv);
   if (F < .5) { vec4 a = texture(tT, vec3(vU, A)); if (A == 9.) { a.rgb = mix(a.rgb, vec3(.60, .50, .36) * (.86 + .28 * vn(vU * 3.)), .94); a.a = .5; } al = a.rgb; h = a.a; if (w0 > .003) { vec4 b = tri(B); float w = smoothstep(.0, .35, w0 * 1.35 - .35 + (b.a - a.a) * .35 + .17); al = mix(a.rgb, b.rgb, w); h = mix(a.a, b.a, w); } }
   else { vec4 a = tri(A); if (A == 9.) { a.rgb = mix(a.rgb, vec3(.60, .50, .36), .94); a.a = .5; } al = a.rgb; h = a.a; if (w0 > .003 && A != B) { vec4 b = tri(B); float w = smoothstep(.0, .3, vBn * 1.3 - .3 + (b.a - a.a) * .45 + .15); al = mix(a.rgb, b.rgb, w); h = mix(a.a, b.a, w); wB = w; } }
+  if (A == 10.) al = mix(al, vec3(.50, .42, .40), .46);
   al = al * al * (al * .305306011 + .682171111) + al * .012522878; al *= vC.rgb;
   vec2 tx = F < .5 ? fwidth(vU) : fwidth(vP.xz + vP.y) * K(A); float near = (1. - smoothstep(6., 26., dv)) * (1. - smoothstep(.7, 1.7, max(tx.x, tx.y) * 1024.));
 #ifdef RECV
   float lay = wB > .5 ? B : A; if (dk > .01) { float dl = lay == 7. ? 2. : lay, dt = texture(tT, vec3(vP.xz * K(lay) * 4.3 + 3.1, dl)).a - .5, d2 = texture(tT, vec3(vP.zx * K(lay) * 9.7, dl)).a - .5; al *= 1. + (dt * .62 + d2 * .34) * dk; h += (dt * .42 + d2 * .22) * dk; }
   if (lay == 0.) { float m0 = textureLod(tT, vec3(vP.xz * .07 + .2, 0.), 3.6).a; al = mix(al, vec3(dot(al, vec3(.33))) * vec3(.62, 1.10, .42), .30) * (.60 + .42 * m0); float hz = vn(vP.xz * .23) * .6 + vn(vP.xz * .07 + 5.) * .4; al *= mix(vec3(.72, .94, 1.04), vec3(1.20, 1.05, .74), smoothstep(.28, .72, hz)); }
-  if (lay == 1.) { float in1 = smoothstep(.45, .85, A == 1. ? 1. : wB), dm = 1. - smoothstep(16., 34., dv), big = textureLod(tT, vec3(vP.xz * .031 + .3, 1.), 3.6).a, mid = textureLod(tT, vec3(vP.zx * .11 + .7, 1.), 3.).a, wet = smoothstep(.50, .60, big + (mid - .5) * .35); al *= mix(1., mix(1.16, .70, wet) * (.72 + .56 * mid), in1 * dm);
+  if (lay == 1.) { al *= mix(1.32, 1., uGold); float in1 = smoothstep(.45, .85, A == 1. ? 1. : wB), dm = 1. - smoothstep(16., 34., dv), big = textureLod(tT, vec3(vP.xz * .031 + .3, 1.), 3.6).a, mid = textureLod(tT, vec3(vP.zx * .11 + .7, 1.), 3.).a, wet = smoothstep(.50, .60, big + (mid - .5) * .35); al *= mix(1., mix(1.16, .70, wet) * (.72 + .56 * mid), in1 * dm);
     if (dm > .01) { vec4 g = grit(vP.xz * 1.9 + 3.3, .74, .40); float gk = g.z * dm * in1; al = mix(al * (1. - .42 * g.w * (1. - g.z) * dm * in1), vec3(.215, .20, .18) * g.w * (.80 + .5 * h), gk * .92); N = normalize(N + vec3(g.x, 0., g.y) * gk * .62); }
     if (dk > .01) { vec4 g = grit(vP.xz * 7., .66, .36); float gk = g.z * dk * in1; al = mix(al * (1. - .25 * g.w * (1. - g.z) * dk * in1), vec3(.16, .15, .145) * g.w * 1.5, gk * .85); N = normalize(N + vec3(g.x, 0., g.y) * gk * .75); } }
   if (lay == 6.) { float g1 = vn(vP.xz * 1.1) * .6 + vn(vP.xz * 3.1) * .4, g2 = vn(vP.xz * 34.) * .5 + vn(vP.zx * 71.) * .5; al = mix(al, vec3(.80, .845, .92) * vC.rgb, .82) * (.95 + .10 * g1 + (g2 - .5) * .12 * dk); h = .5 + (g1 - .5) * .9 + (g2 - .5) * .10 * dk; }
@@ -135,6 +136,7 @@ void main() {
   sh = shade7(); for (int i = 0; i < 8; i++) { vec3 q = vW - uFeet[i].xyz; float d2 = dot(q.xz, q.xz), o = exp(-d2 * 8.) * .42 * smoothstep(.5, .0, abs(q.y)); al *= 1. - o; }
   for (int i = 0; i < 16; i++) { vec3 q = vW - uSole[i].xyz; if (abs(q.x) + abs(q.z) < .55 && abs(q.y) < .4) { float cs = cos(uSole[i].w), sn = sin(uSole[i].w), u = q.x * cs - q.z * sn, v = q.x * sn + q.z * cs; float ft = smoothstep(.17, .03, -q.y); al *= (1. - .50 * exp(-(u * u * 24. + v * v * 10.)) * ft) * (1. - .72 * exp(-(u * u * 74. + v * v * 27.)) * ft); } } LT.x *= mix(mix(.54, .82, uGold), 1., sh);
 #endif
+  if (F < 1.5 && vP.z < 32. && vP.x < 290.) { float un = smoothstep(-.35, -2.6, vP.y); LT.x = mix(LT.x, LT.x * .62 + .40, un); al *= mix(vec3(1.), mix(vec3(.88, .96, 1.08), vec3(1.26, 1.10, .88), smoothstep(.30, .70, vn(vec2(vP.x * .31 + vP.z * .27, vP.y * .55)))) * 1.18, un); }
   LT.x = max(LT.x, .34 * uGold);
   float ng = max(dot(normalize(vN), uL), .22), S = LT.z * mix(1., clamp(dot(N, uL) / ng, .25, 1.7), .8) * sh;
   #ifdef LEAF

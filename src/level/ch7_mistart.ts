@@ -38,6 +38,7 @@ export class MistArt {
   constructor(A: Ch7Art, private P: Ch7Play) {
     const make = (n: string, G: THREE.Object3D, size: number, face: Look['face'], br: { value: number }, op: { value: number }, mouth: { value: number }, L: [number, number, number][]) => { const g = A.geo(n); L.forEach(([off, k, t0], i) => { const m = P.track(cloud7(A.U, { off, k, t0, size, face, br, op, mouth })), o = new THREE.Mesh(g, m); o.name = 'c7a_mist' + i; o.renderOrder = i ? 3 + i * 0.1 : 0; o.frustumCulled = false; G.add(o); }); };
     make('mistbody', this.body, 1, [0, 2.02, 1, 3.6], this.br, this.one, this.mouth, [[-0.05, 1, 0], [0.06, 0.62, 0.30], [0.15, 0.36, 0.44]]); this.body.position.set(TREE[0], 0, TREE[1]); A.sky.add(this.body);
+    { const t = P.tex((c) => { const g = c.createRadialGradient(64, 64, 8, 64, 64, 63); g.addColorStop(0, 'rgba(8,12,34,.62)'); g.addColorStop(0.55, 'rgba(8,12,34,.46)'); g.addColorStop(1, 'rgba(8,12,34,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }, 128, 128), o = new THREE.Mesh(P.track(new THREE.PlaneGeometry(9.4, 5.6)), P.track(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }))); o.rotation.x = -Math.PI / 2; o.position.set(0, 0.10, 3.3); o.renderOrder = 1; o.name = 'c7a_mistshade'; this.body.add(o); } // 云朵压在草地上的影子
     make('mistlet', this.small, 0.1, [0, 0.10, 0.78, 0.8], this.br2, this.op2, this.zero, [[-0.04, 1, 0], [0.10, 0.6, 0.30]]); A.both.add(this.small);
   }
   /** 每帧：哪一种样子、呼吸到哪、嘴张不张 */

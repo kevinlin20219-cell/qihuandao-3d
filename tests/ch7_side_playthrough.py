@@ -70,5 +70,8 @@ async def main():
         for i in range(3): await E(f"__T.P().openNotes({i})"); await asyncio.sleep(.8); await shot(f"v6{i}_note"); await E("__T.click('close')")
         # ---- 从头再玩 ----
         await E("__T.P().result()"); await E("__T.click('again')"); await asyncio.sleep(.8); await shot("v70_again"); await E("__T.click('yes')"); await asyncio.sleep(3); await E("__T.step(4)"); ck("从头再玩：碎片和灯都还在", await S("shards.length") == 4 and await S("lamp") and await E("__T.P().s.stage") == "lead", await st()); ck("没说完的话没被打断", not (c := await E("__T.P().cuts")), c)
+        miss = await E("[...new Set((window.__qhdLines?.missing??['没加载到']).filter(x=>!x.startsWith('null')))]"); ck("没有漏配的台词", not miss, miss)
+        idx = json.load(open(pathlib.Path(__file__).resolve().parents[1] / "site/voice/voice_ch7_v001/voice_index.json"))["lines"]; nm = lambda t: re.sub(r"[\s，。、；：！？…—,.;:!?“”\"'（）()《》「」·~～]", "", re.sub(r"[（(][^）)]*[）)]", "", t))
+        import subprocess, tempfile; tmp = tempfile.mkdtemp(); subprocess.run(["python3", str(pathlib.Path(__file__).resolve().parents[1] / "tools/audio/ch7/side_list.py"), tmp + "/a.md", tmp + "/a.json"], check=True); no = [x for x in json.load(open(tmp + "/a.json")) if x[0] + "|" + nm(x[1]) not in idx]; ck("支线每一句都录了音（连动态拼的也查）", not no, no)
         ck("没有报错", not R["errors"], R["errors"]); bad = [c for c in R["checks"] if not c[1]]; R["max"] = [max((v[i] for v in R["frames"].values()), default=0) for i in (0, 1)]; json.dump(R, open(f"{OUT}/r.json", "w"), ensure_ascii=False, indent=1); print(f"通过 {len(R['checks']) - len(bad)}/{len(R['checks'])}", "最多绘制/三角面", R["max"], "装不下的面板", R["over"]); await b.close()
 asyncio.run(main())
