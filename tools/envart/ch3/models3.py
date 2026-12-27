@@ -122,7 +122,7 @@ def stones(b,R0,h0,h1,rows,m,sw_=(4,11),seed=1,taper=0.):
 def course(b,R,h0,h1,m,sw_=(11,),seed=1,bev=.016,R1=None):
   """一圈弧面石块：每块三段弧、四边磨圆，进出只差一点点；R1 = 上沿的半径"""
   r=rr_(seed); R1=R if R1 is None else R1; w=r.uniform(.78,1.22,m); e=np.concatenate([[0],np.cumsum(w)/w.sum()])*6.2832+r.uniform(0,6.28); u,v=sw(4); a=np.linspace(0,6.2832,25)
-  P=np.array([[np.cos(t)*(q-.035),h,np.sin(t)*(q-.035)] for q,h in((R,h0),(R1,h1)) for t in a]); b.add(P,P*[1,0,1],np.tile([u,v],(50,1)),[.34,0,.5,0],[[j,j+25,j+1] for j in range(24)]+[[j+1,j+25,j+26] for j in range(24)])
+  P=np.array([[np.cos(t)*(q-.035),h,np.sin(t)*(q-.035)] for q,h in((R,h0),(R1,h1-.022)) for t in a]); b.add(P,P*[1,0,1],np.tile([u,v],(50,1)),[.34,0,.5,0],[[j,j+25,j+1] for j in range(24)]+[[j+1,j+25,j+26] for j in range(24)])
   for k in range(m):
     g=.006/R; A0,A1=e[k]+g,e[k+1]-g; d=r.normal(0,.007); u,v=sw(sw_[int(r.integers(len(sw_)))]); ao=r.uniform(.80,1.04); T=np.linspace(A0,A1,5); t2=np.concatenate([[A0+bev*.45/R],T[1:-1],[A1-bev*.45/R]]); pr=[(-.045,h0+.004,T),(-bev*.35,h0+bev*.5,T),(0,h0+bev*1.5,t2),(0,h1-bev*1.5,t2),(-bev*.35,h1-bev*.4,T),(-.80*R,h1-.002,T)]
     hk=lambda h: R+(R1-R)*(h-h0)/(h1-h0); Q=np.array([[[np.cos(t)*(hk(h)+d+q),h,np.sin(t)*(hk(h)+d+q)] for t in TT] for q,h,TT in pr]); du=np.gradient(Q,axis=1); dv=np.gradient(Q,axis=0); N=nz(np.cross(dv,du)); L=[]
