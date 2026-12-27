@@ -32,6 +32,29 @@ def obj(nm,V,F): m=bpy.data.meshes.new(nm); m.from_pydata(V.tolist(),[],F); o=bp
 def ev(o):
   g=bpy.context.evaluated_depsgraph_get(); m=o.evaluated_get(g).to_mesh(); m.calc_loop_triangles(); V=np.empty(len(m.vertices)*3,'f4'); m.vertices.foreach_get('co',V); F=np.empty(len(m.loop_triangles)*3,'i4'); m.loop_triangles.foreach_get('vertices',F); return V.reshape(-1,3).astype(float),F.reshape(-1,3)
 def vnorm(V,F): f=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.zeros_like(V); [np.add.at(N,F[:,k],f) for k in range(3)]; return nz(N)
+def edges(F):
+  """挨着的面，两两一对"""
+  e=np.sort(np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]],1); o=np.lexsort((e[:,1],e[:,0])); s=(e[o][1:]==e[o][:-1]).all(1); f=np.tile(np.arange(len(F)),3)[o]; return np.c_[f[:-1][s],f[1:][s]]
+def smooth(F,D,k=3):
+  """归属的分数和邻居平均几遍：交界线顺滑，不犬牙交错"""
+  E=edges(F)
+  for _ in range(k): A=D.copy(); w=np.ones(len(D)); np.add.at(A,E[:,0],D[E[:,1]]); np.add.at(A,E[:,1],D[E[:,0]]); np.add.at(w,E[:,0],1); np.add.at(w,E[:,1],1); D=A/w[:,None]
+  return D
+def flat(V,N,vi,tt,uv,I):
+  """贴图被拉成横条、挤成一团的面：一片一片改成顺着面平铺（竖着还是竖着）"""
+  P=V[vi]; a=P[I[:,1]]-P[I[:,0]]; b=P[I[:,2]]-P[I[:,0]]; ua=(uv[I[:,1]]-uv[I[:,0]])*[1,2]; ub=(uv[I[:,2]]-uv[I[:,0]])*[1,2]; x=nz(a); n=nz(np.cross(a,b)); y=np.cross(n,x); A=np.stack([np.stack([(a*x).sum(1),(b*x).sum(1)],1),np.stack([(a*y).sum(1),(b*y).sum(1)],1)],1); ok=np.abs(np.linalg.det(A))>1e-8; J=np.zeros((len(I),2,2)); J[ok]=np.stack([ua,ub],2)[ok]@np.linalg.inv(A[ok]); s=np.linalg.svd(J,compute_uv=False); bad=ok&((s[:,1]<.34)|(s[:,0]>3.2))
+  if not bad.any(): return vi,tt,uv,I
+  import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; E0=edges(vi[I]); E=E0[bad[E0].all(1)]; EB=E0[bad[E0].sum(1)==1]; EB=np.where(bad[EB[:,:1]],EB,EB[:,::-1])   # 左 = 要重铺的面，右 = 挨着的好面
+  gv=np.zeros((len(I),3)); q_=np.zeros((len(I),2)); Ji=np.zeros_like(J); g_=ok&~bad; Ji[g_]=np.linalg.inv(J[g_]); gv[g_]=nz(Ji[g_][:,0,1,None]*x[g_]+Ji[g_][:,1,1,None]*y[g_])   # 好面上树皮往哪边长
+  sg=np.sign(np.linalg.det(np.where(ok[:,None,None],J,np.eye(2)))); lb=cc(sp.coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(I),)*2),False)[1]; I0=I.copy(); I=I.copy(); q=[]; ar=np.linalg.norm(np.cross(a,b),axis=1); k=len(vi)
+  for c in np.unique(lb[bad]):
+    f=np.nonzero((lb==c)&bad)[0]; m=nz((n[f]*ar[f][:,None]).sum(0)); up=np.array([0,1.,0]); up=nz(up-m*(up@m)) if abs(m[1])<.9 else nz(np.cross(m,[1.,0,0])); nb=EB[lb[EB[:,0]]==c]; gd=(gv[nb[:,1]]).sum(0) if len(nb) else np.zeros(3); gd=gd-m*(gd@m)
+    if np.linalg.norm(gd)>.3: up=-nz(gd)
+    X=np.cross(up,m)*(1 if not len(nb) or sg[nb[:,1]].sum()*np.sign(np.linalg.det(np.array([[np.cross(up,m)@x[f[0]],np.cross(up,m)@y[f[0]]],[-up@x[f[0]],-up@y[f[0]]]])))>=0 else -1); w,j=np.unique(I[f],return_inverse=True); p=V[vi[w]]; u=np.c_[p@X,-(p@up)/2.]; o=uv[w].mean(0)-u.mean(0)
+    if len(nb):   # 和旁边好面共用的点：贴图坐标尽量对上（横着差整数格不算差）
+      dl=[uv[I0[h_][list(vi[I0[h_]]).index(v_)]]-u[list(vi[w]).index(v_)] for g1,h_ in nb for v_ in set(vi[I0[g1]])&set(vi[I0[h_]])]; dl=np.array(dl); an=np.angle(np.exp(2j*np.pi*dl).sum(0))/(2*np.pi); o=an+np.round(np.median(dl-an,0))
+    q.append((vi[w],tt[w],u+o)); I[f]=j.reshape(-1,3)+k; k+=len(w)
+  print('  重铺',int(bad.sum()),'面，',len(q),'片'); return np.r_[vi,np.concatenate([a for a,_,_ in q])],np.r_[tt,np.concatenate([b for _,b,_ in q])],np.r_[uv,np.concatenate([c for _,_,c in q])],I
 def sculpt(nm,T):
   kd=nm[4]; vox=VOX[kd]; r=np.random.default_rng(T['seed']+900); td.REC=[]; td.tree(T); rec=td.REC; td.REC=None; r0=T['r']; tr=next(x for x in rec if x['trunk']); br=[x for x in rec if not x['trunk'] and not x['twig']]
   # 树干：轴线带一点弯扭，顶上收尖，融进中间那根主枝
@@ -69,7 +92,7 @@ def sculpt(nm,T):
       h=tree.ray_cast(Vector(q),Vector(d),r0*4); w+=k; c+=k*(1. if h[0] is None and d[1]>-.15 else .35 if h[0] is None else min(1.,h[3]/(r0*4))*.6)
     ao[i]=c/w
   # 展开：每个面归一根管子，角度 → 横着铺，长度 → 竖着铺
-  ct=LV[LF].mean(1); dd=owner(ct)*np.array([1.65 if t.kind=='root' else 1. for t in tubes]); dd[:,0]=np.where(dd[:,0]>1.12,1.12+(dd[:,0]-1.12)*3.2,dd[:,0]); fo=dd.argmin(1)   # 鼓出树干的地方尽早归主枝，分叉处树皮才不打旋；板根那几根让一让：树皮从树干一直铺到根背上，接缝落在根梢、草里
+  ct=LV[LF].mean(1); dd=owner(ct)*np.array([1.65 if t.kind=='root' else 1.42 if t.kind=='branch' else 1. for t in tubes]); dd[:,0]=np.where(dd[:,0]>1.30,1.30+(dd[:,0]-1.30)*3.2,dd[:,0]); dd=smooth(LF,dd); fo=dd.argmin(1)   # 鼓出树干的地方尽早归主枝，分叉处树皮才不打旋；板根那几根让一让：树皮从树干一直铺到根背上，接缝落在根梢、草里
   fo=np.asarray(fo); P_=[];key={};I=[];loc=[t.local(LV) for t in tubes]
   for f,t in zip(LF,fo):
     _,th,sl,_=loc[t]; rep=max(1,round(2*np.pi*(r0*1.05 if t==0 else tubes[t].R[:max(3,len(tubes[t].R)//2)].mean())/1.)); a=th[f].copy(); a=a[0]+((a-a[0]+np.pi)%(2*np.pi)-np.pi); a+=2*np.pi*(np.ceil(-a.min()/(2*np.pi)+.0) if a.min()<0 else 0)
@@ -77,8 +100,12 @@ def sculpt(nm,T):
       u=q/(2*np.pi)*rep; k=(int(v),int(t),round(u,3))
       if k not in key: key[k]=len(P_); P_.append((v,t,u,sl[v]/2.))
       I.append(key[k])
-  vi=np.array([p[0] for p in P_]); tt=np.array([p[1] for p in P_]); uv=np.array([[p[2]+.37*(p[1]%5),p[3]+.21*(p[1]%4)] for p in P_]); uv[:,1]-=min(0,np.floor(uv[:,1].min())); L01=np.array([np.clip(loc[t][2][v]/tubes[t].L[-1],0,1) for v,t in zip(vi,tt)]); isb=np.array([tubes[t].kind=='branch' for t in tt])
-  np.savez_compressed(OUT+nm+'.npz',p=LV[vi].astype('f4'),n=LN[vi].astype('f4'),uv=uv.astype('f4'),ao=ao[vi].astype('f4'),l=L01.astype('f4'),b=isb,i=np.array(I).reshape(-1,3).astype('i4')); print(nm,'雕 %d 点 → %d 面 %d 点'%(len(HV),len(LF),len(vi)),'遮蔽',np.percentile(ao,[5,50,95]).round(2),'贴图',uv.min(0).round(1),uv.max(0).round(1))
+  # 换管子的地方：两边的点一起压暗，看着是一道自然的凹沟，不是树皮齐刷刷换了方向
+  I=np.array(I).reshape(-1,3); vi=np.array([p[0] for p in P_]); tt=np.array([p[1] for p in P_]); mn=np.full(len(LV),99); mx=np.full(len(LV),-1); np.minimum.at(mn,vi,tt); np.maximum.at(mx,vi,tt); seam=mn!=mx; ao=np.where(seam&(LV[:,1]>-.2),ao*np.where(LV[:,1]<1.2,.80,.66),ao)
+  uv=np.array([[p[2]+.37*(p[1]%5),p[3]+.21*(p[1]%4)] for p in P_]); vi,tt,uv,I=flat(LV,LN,vi,tt,uv,I); uv[:,1]-=min(0,np.floor(uv[:,1].min())); L01=np.array([np.clip(loc[t][2][v]/tubes[t].L[-1],0,1) for v,t in zip(vi,tt)]); isb=np.array([tubes[t].kind=='branch' for t in tt])
+  # 接缝：同一个点有两套对不上的贴图坐标。记下来，着色器在这里把树皮纹路淡掉
+  z0=np.exp(2j*np.pi*uv); lo_=np.full((len(LV),2),9.); hi_=-lo_; c0=np.zeros((len(LV),2),complex); np.add.at(c0,vi,z0); cnt=np.bincount(vi,minlength=len(LV)); sm=np.clip((1-(np.abs(c0)/np.maximum(cnt,1)[:,None]).min(1))/.02,0,1)[vi]
+  np.savez_compressed(OUT+nm+'.npz',s=sm.astype('f4'),p=LV[vi].astype('f4'),n=LN[vi].astype('f4'),uv=uv.astype('f4'),ao=ao[vi].astype('f4'),l=L01.astype('f4'),b=isb,i=I.astype('i4')); print(nm,'雕 %d 点 → %d 面 %d 点'%(len(HV),len(LF),len(vi)),'遮蔽',np.percentile(ao,[5,50,95]).round(2),'贴图',uv.min(0).round(1),uv.max(0).round(1))
   return HV,HF
 if __name__=='__main__':
   for k in sys.argv[1:] or td.JOB: sculpt(k,td.JOB[k])
