@@ -142,7 +142,7 @@ def pit():
     for i in range(44):    # 扯断的根，从坑壁上支出来
         w = r.random() * 6.283; y = -.30 - 3.1 * r.random() ** 1.4; R1 = float(np.interp(y, PR[::-1, 1], PR[::-1, 0])); o = np.array([np.sin(w), 0, np.cos(w)]); p = [o * (R1 + .3) + [0, y, 0], o * (R1 - .5) + [0, y - .05 + r.normal() * .1, 0], o * (R1 - 1.1 - .6 * r.random()) + [r.normal() * .3, y - .3 - .5 * r.random(), r.normal() * .3]]; s = .06 + .17 * r.random() ** 1.6; So.append(tube(spline(p, 8)[0] + at0, np.linspace(s, s * .35, 8), 'bark', 7, (1, .5), (1.0, .9, .78)))
     for i in range(30): w = r.random() * 6.283; R1 = 3.0 + 2.6 * r.random(); y = np.interp(R1, PR[::-1, 0], PR[::-1, 1]); s = .18 + .4 * r.random(); So.append(hrock(8000 + i, (s * 1.2, s, s)).move(at0 + [np.sin(w) * R1, y - .1, np.cos(w) * R1], euler(r.normal() * .4, r.random() * 6, r.normal() * .4)))
-    for i in range(30): w = (i + r.random() * .8) / 30 * 6.283; s = .13 + .52 * r.random() ** 2.2; So.append(hrock(8100 + i, (s * 1.3, s * .8, s)).move(at0 + [np.sin(w) * 6.12, .02 - s * .16, np.cos(w) * 6.12], quat([0, 1, 0], r.random() * 6)))
+    for i in range(30): w = (i + r.random() * .8) / 30 * 6.283 + .22 * np.sin(i * 2.3); s = (.13 + .52 * r.random() ** 2.2) * (1.35 if i % 5 == 0 else .82); So.append(hrock(8100 + i, (s * 1.3, s * .8, s)).move(at0 + [np.sin(w) * 6.12, .02 - s * .16, np.cos(w) * 6.12], quat([0, 1, 0], r.random() * 6)))
     seats = []
     for i in range(8): w = np.radians(22.5 + 45 * i); p = PIT + RING_R * np.array([np.sin(w), np.cos(w)]); m = leafseat(i).move(q=quat([0, 1, 0], float(np.arctan2(PIT[0] - p[0], PIT[1] - p[1]) + np.pi))).move((p[0], 0, p[1])); seats.append(m)
     # 石碑、笔记石、放掌机的石头
