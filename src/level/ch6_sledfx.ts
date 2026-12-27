@@ -45,7 +45,7 @@ export class SledFx {
   /** 一团雪。r 起始大小，g 多重，life 几秒 */
   puff(x: number, y: number, z: number, vx: number, vy: number, vz: number, r: number, life: number, g = 5, a = 0.8) { const i = this.pi; this.pi = (i + 1) % PN; this.P0.set([x, y, z], i * 3); this.V.set([vx, vy, vz], i * 3); this.L.set([life, life, r, g * 10 + a], i * 4); this.A0[i * 3 + 2] = Math.random(); this.stat.puff++; }
   /** 跑的时候每帧叫一次。v 速度，side 往哪边偏（-1…1），f 前方 */
-  spray(dt: number, p: THREE.Vector3, f: THREE.Vector3, v: number, steer: number, deer: THREE.Vector3) {
+  spray(dt: number, p: THREE.Vector3, f: THREE.Vector3, v: number, steer: number, deer: THREE.Vector3) { (this.pts.material as THREE.ShaderMaterial).uniforms.uC.value.setHex(this.P.look6.sky === 'night' ? 0x93add8 : 0xfff1ea);
     if (v < 1.5) return; const rx = -f.z, rz = f.x, R = () => Math.random() - 0.5; this.acc += dt * Math.min(150, 6 + v * v * 1.7 + Math.abs(steer) * 40);
     while (this.acc > 1) { this.acc--; const k = Math.random(), s = Math.random() < 0.5 ? -1 : 1;
       if (k < 0.52) { const o = s * (RUN + 0.16), b = 1.1 - Math.random() * 1.9, out = s * (1.5 + v * 0.26) - steer * v * 0.22; /* 从滑板底下往两边斜着喷出去 */ this.puff(p.x + rx * o + f.x * b, p.y + 0.10, p.z + rz * o + f.z * b, f.x * v * 0.12 + rx * out + R(), 0.8 + v * 0.17 + Math.random() * 1.6, f.z * v * 0.12 + rz * out + R(), 0.20 + Math.random() * 0.26, 0.55 + Math.random() * 0.4, 6, 0.95); }

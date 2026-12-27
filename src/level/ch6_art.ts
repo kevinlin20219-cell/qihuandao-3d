@@ -121,9 +121,9 @@ export class Ch6Art {
     this.swap(p.locks.shell, 'iceshell'); const lump = (o: THREE.Mesh, r: number) => { const a = this.swap(o, 'snowlump'); a.castShadow = false; a.scale.multiplyScalar(r); a.position.multiplyScalar(r); }; p.locks.snow.forEach((o: THREE.Mesh) => lump(o, (o.geometry as THREE.SphereGeometry).parameters.radius * 1.02));
     { // 支线：吊架和倒挂的小木屋、吊篮、倒过来的屋子、检修台、风口、小风车、路灯
       const S = p.side, T = S.store, W = S.wind, L = S.lamps, far = (o: THREE.Mesh, x: number, z: number, r: number) => { this.afar.push({ o, x, z, r }); return o; };
-      far(this.swap(T.rig, 's_rig'), 8.2, -26, 74); far(this.swap(T.basket, 's_basket'), 8.2, -22, 60); far(this.swap(T.sack, 's_sack'), 8.2, -14, 30); this.swap(T.box, 's_box'); { const o = this.swap(T.room, 's_room', [T.drw, T.aim, T.good, T.junk.o, T.key_, T.box]); o.castShadow = false; }
+      far(this.swap(T.rig, 's_rig'), 8.2, -26, 74); far(this.swap(T.basket, 's_basket'), 8.2, -22, 60); far(this.swap(T.sack, 's_sack'), 8.2, -14, 30); this.swap(T.box, 's_box'); const rm = this.own(propMat(U, '#define BAKESUN')); { const o = this.swap(T.room, 's_room', [T.drw, T.aim, T.good, T.junk.o, T.key_, T.box], rm); o.castShadow = false; } this.swap(S.mill.ice, 's_ice');
       W.mounds.forEach((o: THREE.Mesh) => lump(o, 0.64)); L.piles.forEach((o: THREE.Mesh) => lump(o, (o.geometry as THREE.SphereGeometry).parameters.radius * 1.02)); W.finds.forEach((g: THREE.Group, i: number) => this.swap(g, ['s_hare', 's_hat', 's_cone'][i])); this.swap(W.vent, 's_vent'); far(this.swap(W.deck, 's_deck'), -7.5, -10, 60); this.swap(W.toy, 's_stick', [W.blades]); this.swap(W.blades, 's_wheel');
-      const re = (o: THREE.InstancedMesh, name: string) => { o.geometry = this.geo(name, true); o.material = this.mat; o.receiveShadow = true; }; re(T.drw, 's_drawer'); re(L.posts, 's_post');
+      const re = (o: THREE.InstancedMesh, name: string) => { o.geometry = this.geo(name, true); o.material = this.mat; o.receiveShadow = true; }; re(T.drw, 's_drawer'); T.drw.material = rm; re(L.posts, 's_post');
     }
     for (const o of [...p.towers.lights, ...p.locks.lamps] as THREE.Mesh[]) this.bulb(o); this.names(p.towers); this.cage(p.windows.g); for (const g of p.crack.jars) this.glass(g);
     this.frost(p.windows.frost, p.locks.frost); this.bars(p.mend.bars);

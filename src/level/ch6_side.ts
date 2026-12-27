@@ -50,14 +50,16 @@ class Mill implements Bit {
 /** 小风车 → 找风口 → 甲溯飘上检修台 */
 class Wind implements Bit {
   out = false; up = false; t = 0; spin = 0; lv = 0; private bar = false; private lit = 0;
-  mounds: THREE.Mesh[] = []; finds: THREE.Group[] = []; vent = new THREE.Group(); toy = new THREE.Group(); blades = new THREE.Group(); deck = new THREE.Group(); private puffs: THREE.Mesh[] = []; private ring: THREE.Mesh; private k: number[] = [];
+  mounds: THREE.Mesh[] = []; finds: THREE.Group[] = []; vent = new THREE.Group(); toy = new THREE.Group(); blades = new THREE.Group(); deck = new THREE.Group(); private puffs = new THREE.Group(); /** 被风吹上去的雪粒 */ private bits!: THREE.Points; private ring: THREE.Mesh; private k: number[] = [];
   constructor(private S: Side, private P: Ch6Play) {
     const wh = P.std(0xfafdff); MOUNDS.forEach(([x, z], i) => { const o = P.mesh(new THREE.SphereGeometry(0.62, 14, 9), wh, x, Y1 + 0.02, z); o.scale.set(1, 0.62, 0.92); o.name = 'ch6_mound'; this.mounds.push(o); this.k.push(1); void i; });
     for (const i of [1, 2, 4]) { const g = new THREE.Group(); g.position.set(MOUNDS[i][0], Y1 + 0.02, MOUNDS[i][1]); P.root.add(g); P.mesh(new THREE.SphereGeometry(0.22, 10, 8), P.std([0, 0xf2f0ec, 0x6b4c3a, 0, 0x8a5a38][i]), 0, 0.18, 0, g); this.finds.push(g); }
     { const g = this.vent; g.position.set(VENT[0], Y1, VENT[1]); P.root.add(g); P.mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.12, 18), P.std(0x7f8a93), 0, 0.03, 0, g); }
     { const g = this.toy; P.root.add(g); g.add(this.blades); P.mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.42, 6), P.std(0x9a7350), 0, -0.2, 0, g); this.blades.position.set(0, 0.02, 0.03); for (let i = 0; i < 4; i++) { const b = P.box(0, 0, 0, 0.16, 0.09, 0.012, [0xd23a2a, 0xf0b52a, 0x3f8f5a, 0x3b7fb8][i], 0, this.blades); const a = (i * Math.PI) / 2; b.position.set(Math.cos(a) * 0.09, Math.sin(a) * 0.09, 0); b.rotation.z = a; } }
     { const g = this.deck; g.position.set(DECK[0], DECK_Y, DECK[1]); P.root.add(g); P.box(0, -0.05, 0, 1.7, 0.1, 1.5, 0x8a6446, 0, g); }
-    const pm = P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false })); for (let i = 0; i < 5; i++) { const o = P.mesh(new THREE.TorusGeometry(0.42, 0.028, 5, 22), pm, VENT[0], Y1, VENT[1]); o.rotation.x = Math.PI / 2; o.visible = false; this.puffs.push(o); }
+    { // 往上卷的风：四条两头尖、慢慢变淡的飘带
+      const pos: number[] = [], col: number[] = [], idx: number[] = [], n = 26; for (let k = 0; k < 4; k++) for (let i = 0; i <= n; i++) { const u = i / n, a = (k * Math.PI) / 2 + u * 4.4, r = 0.34 + 0.24 * u, w = 0.05 * Math.sin(Math.PI * u), y = 0.12 + u * (2.3 + (k % 2) * 0.5); for (const s of [-1, 1]) { pos.push(Math.cos(a) * r, y + s * w, Math.sin(a) * r); col.push(1, 1, 1, Math.pow(Math.sin(Math.PI * u), 1.5) * (s > 0 ? 0.8 : 0.25)); } if (i < n) { const b = k * (n + 1) * 2 + i * 2; idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } }
+      const g = P.track(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); const m = P.track(new THREE.MeshBasicMaterial({ color: 0xeaf6ff, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })), o = new THREE.Mesh(g, m); o.renderOrder = 7; this.puffs.add(o); { const q: number[] = []; for (let i = 0; i < 46; i++) { const u = (i * 0.618) % 1, a = i * 2.399, r = 0.12 + 0.42 * ((i * 0.37) % 1); q.push(Math.cos(a) * r, 0.1 + u * 2.9, Math.sin(a) * r); } const pg = P.track(new THREE.BufferGeometry()); pg.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); this.bits = new THREE.Points(pg, P.track(new THREE.PointsMaterial({ color: 0xffffff, size: 0.07, transparent: true, opacity: 0.95, depthWrite: false, fog: false }))); this.puffs.add(this.bits); } this.puffs.position.set(VENT[0], Y1, VENT[1]); this.puffs.visible = false; P.root.add(this.puffs); }
     { const g = new THREE.RingGeometry(0.72, 0.86, 32); g.rotateX(-Math.PI / 2); this.ring = P.mesh(g, P.glow(0x2f9a40, 0.85), VENT[0], Y1 + 0.06, VENT[1]); this.ring.visible = false; }
   }
   get got() { return this.S.s.shards.includes(1); } get found() { return this.S.s.dug.includes(0); }
@@ -112,7 +114,7 @@ class Wind implements Bit {
   anim(dt: number, t: number) {
     const s = this.S.s; this.mounds.forEach((o, i) => { const to = s.dug.includes(i) ? 0 : 1; this.k[i] += (to - this.k[i]) * Math.min(1, dt * 5); o.visible = this.k[i] > 0.03; o.scale.set(this.k[i] * (1 + (1 - this.k[i]) * 0.6), 0.62 * this.k[i], 0.92 * this.k[i] * (1 + (1 - this.k[i]) * 0.6)); });
     this.finds.forEach((g, i) => { g.visible = s.dug.includes([1, 2, 4][i]); }); this.vent.visible = this.found; this.finds[0].scale.set(1.5, 1.5 * (1 + Math.sin(t * 1.6) * 0.03), 1.5);
-    const near = this.found && this.P.dist(VENT) < 26 && this.P.local().y < 20; this.puffs.forEach((o, i) => { const u = (t * 0.55 + i / 5) % 1, g = 0.6 + 0.6 * Math.max(0, 1 - Math.abs(this.t % PERIOD - PEAK) / PEAK); o.visible = near; o.position.y = Y1 + 0.1 + u * 2.7 * g; o.scale.setScalar(0.7 + u * 0.75); o.rotation.z = u * 3 + i; }); if (near) (this.puffs[0].material as THREE.MeshBasicMaterial).opacity = 0.20;
+    const near = this.found && this.P.dist(VENT) < 26 && this.P.local().y < 20; { const g = Math.max(0, 1 - Math.abs(this.t % PERIOD - PEAK) / PEAK), o = this.puffs; o.visible = near; o.rotation.y = -t * 3.4; if (near) { const a = this.bits.geometry.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + dt * (1.2 + (i % 5) * 0.3 + g * 1.6); if (y > 3) y -= 2.9; a.setY(i, y); } a.needsUpdate = true; } o.scale.set(0.9 + g * 0.25, 0.55 + g * 0.6, 0.9 + g * 0.25); ((o.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.5 * g; }
     this.lit = Math.max(0, this.lit - dt); this.ring.visible = this.lit > 0; this.ring.scale.setScalar(1.1 + Math.sin(t * 5) * 0.12); const o = this.S.shards[1]; o.visible = !this.got; o.position.set(DECK[0] + 0.45, DECK_Y + 0.55 + Math.sin(t * 1.7) * 0.05, DECK[1] - 0.1); o.rotation.y = t * 1.1;
   }
   step(): Step { return this.found ? 'sVent' : 'sWind'; } target(st: Step): XZ | null { return st === 'sVent' || this.lit > 0 ? VENT : null; }
@@ -153,7 +155,7 @@ export class Side {
     if ((this.near -= dt) > 0 || !this.quiet() || P.sled.riding || this.store.inside) return; this.near = 0.4;
     if (!s.shards.includes(0) && P.s.met && P.dist(WHEEL) < 3.4 && P.local().y < 3 && !this.mill.learned && this.once('mill')) P.talk([['paipai', '冰里有个东西，一闪一闪的！', 2.2], ['paipai', '可是冻得好厚，拿不出来。', 2.2]]);
     else if (!s.shards.includes(0) && this.mill.learned && s.seen.includes('mill') && P.s.stage === 'court' && P.local().z > 13.6 && this.once('mill2')) P.then('jiashuo', '水车里那个亮亮的，拿到了吗？', 2.6);
-    else if (P.s.stage === 'giant' && s.room >= 2 && P.dist([0, -69]) < 12 && this.once('giant')) P.then('paipai', '日记里说，它点着灯在等人。', 2.8);
+    else if (P.s.stage === 'giant' && s.room >= 2 && P.dist([0, -69]) < 12 && this.once('giant')) P.then('paipai', '日记里说，有人点着灯，在等孩子们。', 2.8);
   }
   /** 动作都算好以后 */
   late(dt: number) { this.wind.late(dt); this.store.late(); }
