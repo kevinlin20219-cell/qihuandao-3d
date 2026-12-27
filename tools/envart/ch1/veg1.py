@@ -160,15 +160,30 @@ def arch(seed):
   for k in range(34): i=r.integers(1,n-1); card(b,q[i]+[r.normal(0,.12),.27,r.normal(0,.16)],nz(np.array([r.normal(0,.25),1,r.normal(0,.3)])),[1,0,.01],r.uniform(.4,.62),.5,BU[0],nz(np.array([0,1.,.2])),[.85,.06,r.random(),1],.07)
   return b.out()
 def bramble(seed):
-  """东边死路的荆棘墙：一根根拱起来的带刺老藤缠成一团，挂着红果。宽约 4.6 米（x 方向），高 2.4 米"""
+  """东边死路的荆棘墙：几根粗老藤顺着弯拱起来、从粗到细，细藤从老藤上绕着长出去，叶子和红果挂在藤上。宽约 4.6 米（x 方向），高 2.4 米"""
+  from scipy.interpolate import CubicSpline
   r=np.random.default_rng(seed); b=B(); red=sw(0); th=sw(1); v1,f1=ico(0)
-  for k in range(26):
-    x=r.uniform(-2.3,2.3); z=r.normal(0,.42); a=r.choice([0,np.pi])+r.normal(0,.55); d=np.array([np.cos(a),0,np.sin(a)*.6]); H_=r.uniform(.9,2.5); S_=r.uniform(1.,2.3); t=np.linspace(0,1,8)[:,None]; q=np.array([x,-.1,z])+d*S_*t+np.array([0,1,0])*H_*4*t*(1-t)*(1-.25*t)+np.stack([np.sin(t[:,0]*7+k)*.10,np.zeros(8),np.cos(t[:,0]*6+k)*.12],1); R_=np.linspace(.075,.028,8)*r.uniform(.8,1.35); trunk(b,q,R_,5,rep=1,ao=np.linspace(.42,.72,8),wind=np.linspace(0,.05,8))
-    for m_ in range(7):
-      i=r.integers(1,7); f=r.random(); c=q[i]*(1-f)+q[min(i+1,7)]*f; n=nz(r.normal(0,1,3)); s_=nz(np.cross(n,[.3,1,.2])); u=np.cross(n,s_); w=.022; P=[c+s_*w,c-s_*.5*w+u*w,c-s_*.5*w-u*w,c+n*r.uniform(.13,.2)]; b.add(P,n,np.tile(th,(4,1)),[.85,0,.5,0],[[0,1,3],[1,2,3],[2,0,3]])
-    for m_ in range(2): i=r.integers(2,7); card(b,q[i]+r.normal(0,.08,3),nz(r.normal(0,.5,3)+[0,.7,.4]),[0,1,.01],.36,.36,BU[0],nz(np.array([0,1.,.3])),[.55,.12,r.random(),1],.04)
-    if k%2: 
-      for m_ in range(3): i=r.integers(2,7); b.add(v1*.055+q[i]+[r.normal(0,.05),-.10-.06*m_,r.normal(0,.05)],v1,np.tile(red,(len(v1),1)),[.95,.08,.5,0],f1)
+  def cane(K,n,r0,r1,sides,knots=0.,ao=(.40,.80)):
+    K=np.asarray(K,float); L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(K,axis=0),axis=1))]); t=np.linspace(0,1,n); q=CubicSpline(L/L[-1],K)(t); R_=(r0+(r1-r0)*t**.75)*(1+knots*np.sin(t*23+r.random()*6)); R_[0]*=1.35; trunk(b,q,R_,sides,rep=1,ao=np.clip(ao[0]+(ao[1]-ao[0])*np.clip(q[:,1]/1.7,0,1),.1,1),wind=np.linspace(0,.06,n)); return q
+  def thorn(q,R_,n,L_):
+    for m_ in range(n):
+      i=r.integers(1,len(q)-2); g=nz(q[i+1]-q[i]); n_=nz(np.cross(g,r.normal(0,1,3))); s_=np.cross(g,n_); w=.016; c=q[i]+n_*R_*.7; P=[c+g*w*1.7,c-g*w+s_*w,c-g*w-s_*w,c+n_*L_*r.uniform(.7,1.2)-g*L_*.45]; b.add(P,n_,np.tile(th,(4,1)),[.80,0,.5,0],[[0,1,3],[1,2,3],[2,0,3]])
+  def leaf(c,z,ao): card(b,c,nz(r.normal(0,.45,3)+[0,.75,.45]),[0,1,.01],z,z,BU[0],nz(np.array([0,1.,.3])),[ao,.12,r.random(),1],.05)
+  M=[]
+  for k in range(9):
+    x=-2.05+k*.50+r.uniform(-.18,.18); z=r.normal(0,.30); s_=r.choice([-1,1]); S_=r.uniform(1.0,1.9); H_=r.uniform(1.25,2.35); dz=r.normal(0,.35); u=r.uniform(.30,.46)
+    K=[[x,-.30,z],[x+s_*S_*.05,H_*.42,z+dz*.2],[x+s_*S_*u*.75,H_*.86,z+dz*.55],[x+s_*S_*(u+.18),H_,z+dz],[x+s_*S_*.86,H_*.74,z+dz*1.1],[x+s_*S_*1.04,H_*.36,z+dz*.9],[x+s_*S_*1.18,H_*.16,z+dz*.7+r.normal(0,.1)]]
+    q=cane(K,15,r.uniform(.060,.088),.016,6,.07); M.append(q); thorn(q,.05,7,.11)
+  for k in range(15):   # 细藤：绕着老藤走一段再甩出去
+    q0=M[k%9]; i=r.integers(3,9); p=q0[i]; d=nz(np.array([r.normal(0,1),r.uniform(.1,.9),r.normal(0,.6)])); s_=nz(np.cross(d,[.2,1,.4])); L_=r.uniform(.7,1.3); K=[p,p+d*L_*.28+s_*.10,p+d*L_*.62+s_*.02+[0,.10,0],p+d*L_*.92-s_*.14+[0,-.02,0],p+d*L_*1.05-s_*.22+[0,-.24,0]]; K=np.array(K); K[:,1]=np.maximum(K[:,1],.12); q=cane(K,9,.024,.006,4,.04,(.50,.92)); thorn(q,.015,3,.07)
+    for m_ in (3,5,7): leaf(q[m_]+r.normal(0,.05,3),r.uniform(.30,.44),.70)
+    leaf(q[-1],.34,.86)
+    if k%2==0:
+      for m_ in range(3): b.add(v1*.045+q[-2]+[r.normal(0,.05),-.07-.055*m_,r.normal(0,.05)],v1,np.tile(red,(len(v1),1)),[.95,.08,.5,0],f1)
+  for k,q in enumerate(M):
+    for m_ in range(5): i=r.integers(1,13); leaf(q[i]+r.normal(0,.09,3)*[1,.6,1],r.uniform(.34,.54),.48+.2*min(1,q[i][1]/1.6))
+    if k%2:
+      for m_ in range(3): i=r.integers(7,11); b.add(v1*.050+q[i]+[r.normal(0,.05),-.09-.06*m_,r.normal(0,.05)],v1,np.tile(red,(len(v1),1)),[.95,.08,.5,0],f1)
   return b.out()
 def wm(name):
   b=open(HERE+'/../../../site/models/ch1_env/common.wasm','rb').read(); n=struct.unpack('<I',b[:4])[0]; o,nv,ni=json.loads(b[4:4+n])[name]; o+=4+n
