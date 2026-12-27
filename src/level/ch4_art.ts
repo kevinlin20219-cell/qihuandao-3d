@@ -145,7 +145,7 @@ export class Ch4Art {
   }
   /** 实验桌落地：桌底一片淡影，四条腿脚下各一小团实的，再顺着太阳拖一点。先画影子、后画桌子（tanks 里把桌子排到后面），影子不会糊在桌脚上 */
   private legs() {
-    const f = this.foot; if (!f) return; const L: number[][] = []; for (const [t, dz, lx, lz] of [[TABLE1, 0, .87, .37], [TABLE2, .5, 1.37, .32]] as [readonly [number, number], number, number, number][]) { const x = t[0], z = t[1] + dz; L.push([x + .08, z - .05, lx * 2 + 1.0, lz * 2 + .9, .42, 0]); for (const a of [-1, 1]) for (const b of [-1, 1]) L.push([x + a * lx, z + b * lz, .36, .36, 1, 0], [x + a * lx + .863 * .13, z + b * lz - .504 * .13, .54, .26, .66, .528]); }
+    const f = this.foot; if (!f) return; const L: number[][] = []; for (const [t, dz, lx, lz] of [[TABLE1, 0, .87, .37], [TABLE2, .5, 1.37, .32]] as [readonly [number, number], number, number, number][]) { const x = t[0], z = t[1] + dz; L.push([x + .08, z - .05, lx * 2 + 1.0, lz * 2 + .9, .53, 0]); for (const a of [-1, 1]) for (const b of [-1, 1]) L.push([x + a * lx, z + b * lz, .36, .36, 1, 0], [x + a * lx + .863 * .13, z + b * lz - .504 * .13, .54, .26, .66, .528]); }
     const m = new THREE.InstancedMesh(f.geometry, f.material, L.length), M = new THREE.Matrix4(), K = new THREE.Color(); L.forEach(([x, z, w, d, k, a], i) => { M.makeRotationY(a).scale(new THREE.Vector3(w, 1, d)).setPosition(x, .043, z); m.setMatrixAt(i, M); m.setColorAt(i, K.setRGB(k, k, k)); }); m.frustumCulled = false; m.renderOrder = 5.45; m.name = 'ch4_legs_contact'; this.P.root.add(m); this.P.keep(m); this.res.push(m);
   }
   /** 人物吃场景的光：树和铁架子的影子落在身上（往太阳那边错开 1.1 米取影，自己的头发、背包不会在脸上投影）；轮廓勾一道天光；各区颜色跟着变 */
