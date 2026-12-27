@@ -222,3 +222,35 @@ async load() { const ok = await super.load(); if (ok) { await addSakura(this, { 
 - 机位 `cams_green.json`，底图 `base/`，分数 `score.json`。
 
 坑：柳树先后试过「一根一根贴柳条」，近看像粗绳，远看像拖把，比旧的还差；改成「一团团叶子卡片 + 一张帘子画十来根细柳条」才对。叶团的图不能从中心往四周长，会像棕榈叶，要都往外往下倒。帘子上端要弯四段以上，不然是直角折。
+
+## 灌木深浅、石头近看怎么接（12-27 深夜）
+
+- **改共用文件，只做一次**：`git apply tools/envart/hero/fix_shrub.patch`，排在 `fix_ch1six`、`fix_water` 后面。改 `hero_leaf.ts`、`hero_rock.ts`，主对话合并时打，各章合 `dev` 就有。
+- **灌木**：一丛一个深浅，深、中、浅三种（`LeafLook` 的 `tones`，默认 `TONES`），团灌木、树篱、圆叶矮灌木都有，蕨和藤不变。各章照 `{ ...LEAF_SHRUB, … }` 写颜色的自动就有；不想要写 `tones: undefined`，想拉大或收小就自己给三组数。
+- **石头**：`hero_rock_c.webp` 重画了主石和小石头，去掉等高线似的弯边和浅起伏上的亮线。模型和贴图坐标一个没变，不用重拷。岩壁没动。
+- **第六章石头的弯纹还在一半**：另一半是第六章自己叠的石纹（`ch6_mat.ts` 里 `#ifdef HERO` 那行的 `tri6(1.,…)`）。试过把它关掉，交叉的弯线就没了，但石面变素；建议换成 `hero_rock_d.webp`（通用细节，蓝 = 深浅，红绿 = 法线）。归 `art-ch47`。
+- **柳树**：`hero_willow.ts` 和 `green.wasm` 更新，远处不再冒黑点，柳条分了束。已经接过旧版的，重拷一次模型、换掉这个文件。
+
+坑：远处细柳条去黑点，不能整棵垫亮，会变成一块没有明暗的绿板；要按遮蔽分上下。拍第二章的图，不要在同一次里先拍第一章，调色会被第一章冲掉，整张偏灰。
+
+## 第二轮石头，和白桦、小花、浮空岛怎么接（12-28 凌晨）
+
+- **改共用文件，主对话合并时打，按顺序**：先 `git apply tools/envart/hero/fix_shrub.patch`，再 `git apply tools/envart/hero/fix_stone2.patch`。第二个改 `hero_rock.ts`（近处石缝是一道干净的裂口、不再拉丝，苔边不发白）、`hero_water.ts`（白沫更碎更透）、`hero_willow.ts`（远处柳条不成一格格锯齿），新加 `hero_wild.ts`。各章合 `dev` 就有，不要自己打。
+- **已经接过草、柳树、睡莲的章（第一、二、三章）**：`green.wasm` 更新了，重跑一次换模型的脚本。草丛底下多了贴地短草，柳树的叶顺着往下挂，睡莲一张一个深浅。
+- **白桦、小花、浮空岛的模型**：`heropack.take(V1 + 'wild.wasm', D + 'models.wasm', ['*'])`。贴图 `hero_birch.webp` 不用拷，试玩包要带上。
+- **代码**：照 `try_wild.patch` 里 `ch2_world.ts` 的写法登记 `lod`，`load()` 里加一句 `await addWild(this);`。这个补丁是第二章的试摆，主对话不要打，由管画面的窗口接。
+- `try_green.patch`、`try_ground.patch` 里的共用文件已经在 `dev` 里了，不要再从补丁里拿，会退回旧的。
+
+| 东西 | kind | 注意 |
+|---|---|---|
+| `birchA`（一根干）、`birchB`（两根干），远模带 `F` | `hleaf` | 树皮在 `hero_wild.ts` 里画；高约 8.4 米，树干和旧的差不多粗，碰撞不动 |
+| `flW` `flY` `flP` `flB`，远模带 `F` | `hlow` | 同名换新，布点不动。比旧的高（花要露出草），草矮的章用小一点的缩放 |
+| `isleA` | `hero` | 换掉旧的 `isle`；`isleV`（岛上旧的垂草）不用了，照补丁里那样登记成不画 |
+
+- 必须配 `addWild`，不配会贴成别的图。三样的颜色都能乘：`addWild(this, { birch, flower, isle })`，夜里压暗，没试过。
+- 只在第二章试过。机位 `cams_wild.json`。重做：`python3 wild_def.py paint`（重画白桦叶团）或不带 `paint`（只重搭模型）。
+
+## 压贴图 `squeeze.py`
+
+重画石头、地面、砖、木板的贴图以后跑一次，压过的会自动跳过。整套上限 12 MB。
+坑：透明通道里存的是高低，**一点都不能压**（`alpha_quality=100`）。压到 75 只剩五十几级，走近了土路上会出一圈圈木纹。
