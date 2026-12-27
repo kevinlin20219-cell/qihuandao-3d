@@ -4,6 +4,7 @@ cd /home/claude/qihuandao-3d || exit 1
 # 新字还不在界面字体里：打包时临时重跑子集，打完把字体还原（公用文件，正式的由主对话合并时重跑）
 if [ -d /tmp/hcqyt/package ]; then python3 tools/font/subset.py /tmp/hcqyt/package >/dev/null; trap 'git -C /home/claude/qihuandao-3d checkout -q -- src/ui2/round-400.woff2 src/ui2/round-700.woff2' EXIT; else echo '没有字体包：先 mkdir -p /tmp/hcqyt && cd /tmp/hcqyt && npm pack @chinese-fonts/hcqyt && tar xzf *.tgz'; fi
 VITE_CH6=1 VITE_TRIAL=1 bash tools/cloud/mk.sh /tmp/ch6full >/dev/null && rm -rf /tmp/ch6site && mkdir -p /tmp/ch6site/models && cd /tmp/ch6full && cp -rL assets audio basis /tmp/ch6site/ && mkdir -p /tmp/ch6site/voice && { [ -d voice/voice_ch6_v001 ] && cp -rL voice/voice_ch6_v001 /tmp/ch6site/voice/ || echo '还没有配音'; } && cp -rL models/magnifier_k1.wasm models/v2 models/life_v1 models/grip_v001 models/env_common models/ch6_env /tmp/ch6site/models/ && rm -rf /tmp/ch6site/models/v2/tangtuan_row.wasm /tmp/ch6site/assets/viewer-*.js /tmp/ch6site/audio/ch3 /tmp/ch6site/audio/ch4 /tmp/ch6site/audio/ch5
+mkdir -p /tmp/ch6site/models/hero_v1 && for f in hero.wasm hero_rock_c.webp hero_rock_n.webp; do cp -L /tmp/ch6full/models/hero_v1/$f /tmp/ch6site/models/hero_v1/; done   # 通用石头：第六章只用这三个文件
 python3 - <<'E'
 import re,json
 s=open('/tmp/ch6full/index.html').read(); m=re.search(r'window\.__DEFAULT_MODELS=(\{.*?\});',s,re.S); d=json.loads(m.group(1))
