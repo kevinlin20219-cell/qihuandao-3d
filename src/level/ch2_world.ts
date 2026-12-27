@@ -2,6 +2,8 @@
 import { addGround } from './hero_ground';
 import { addFoam } from './hero_water';
 import { LEAF_AIRY, LEAF_PINE, LEAF_SHRUB } from './hero_leaf';
+import { addGrass } from './hero_grass';
+import { addWillow } from './hero_willow';
 import { addSakura } from './hero_sakura';
 import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world';
 
@@ -18,7 +20,9 @@ const CFG: EnvCfg = {
     pine: { ...LEAF_PINE, dark: [.022, .058, .016], mid: [.046, .100, .020], light: [.104, .164, .032], lift: .98 },
     shrub: { ...LEAF_SHRUB, dark: [.026, .076, .012], mid: [.056, .126, .015], light: [.096, .170, .028], vary: [.36, .20, .06], lift: .92 },
   },
-  lod: { grass: { near: ['grassN', 'grassN_b'], far: ['grass', 'grass_b'], lod: 8.5, max: 44, r: .4, kind: 'grass' },   // 树、石头、灌木、蕨、藤是通用精修的（tools/envart/ch2/hero2.py 换上）；柳树、白桦、动物还是本章自己的
+  lod: {   // 树、石头、灌木、蕨、藤、草、柳树、睡莲是通用精修的（tools/envart/ch2/hero2.py 换上）；白桦、动物还是本章自己的
+    grass: { near: ['grass', 'grass_b'], far: ['grassF', 'grass_bF'], lod: 9, max: 44, r: .4, kind: 'grass' }, grassT: { near: ['grassT'], far: ['grassTF'], lod: 11, max: 52, r: .8, kind: 'grass' },
+    willow: { near: ['willowA', 'willowB'], far: ['willowAF', 'willowBF'], lod: 30, max: 170, shadow: true, r: 5.5, kind: 'hshr' }, lily: { near: ['lilyA', 'lilyB'], max: 70, r: 1, kind: 'hlow' },
     oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 40, max: 400, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeA_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
     pine: { near: ['firA', 'firA_b', 'firA'], far: ['firAF', 'firA_bF', 'firAF'], lod: 30, max: 400, shadow: true, r: 6, kind: 'hpine' }, pineF: { near: ['firAF', 'firA_bF'], max: 400, r: 7, kind: 'hpine' },
     ...Object.fromEntries((['rockB', 'rockC', 'rockD', 'rockE', 'rockF', 'pebA', 'pebB', 'pebC'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: 13, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])),
@@ -31,4 +35,4 @@ const CFG: EnvCfg = {
   look: { soil: [[.110, .070, .040], [.345, .236, .142], [.560, .425, .275]] },
   birds: { x: 4, y: 0, z: -14 }, hills: { x: 12, z: 8, dense: .8 },
 };
-export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) { await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'] }); await addGround(this); await addFoam(this); } return ok; } } // 樱花、手绘地面、白沫：通用精修。瀑布不接 addFall：ch2_side.ts 要照旧瀑布的算法拉开
+export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'] }); await addGround(this); await addFoam(this); } return ok; } } // 樱花、手绘地面、白沫：通用精修。瀑布不接 addFall：ch2_side.ts 要照旧瀑布的算法拉开

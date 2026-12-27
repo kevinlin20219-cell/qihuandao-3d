@@ -38,15 +38,6 @@ P.update({k:np.concatenate(v) for k,v in new.items()}); try_ch1.wr(D+'place.wasm
 # ---- 模型：拷进本章的包，去掉不再用的旧模型 ----
 N=[]
 for f,n in(('hero',['rockB','rockC','rockD','rockE','rockF','pebA','pebB','pebC','stepD']),('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('pines',['firA','firA_b','firD','pinA']),('shrub',['shrA','shrA_b','shrC']),('low',['shrB','shrBf','fernA','fernA_b','vineA','vineB','vineC'])): N+=heropack.take(V1+f+'.wasm',D+'models.wasm',n)
-M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('oak','oak_b','oak_c','oak_d','oakF','oakF_b','oakF_c','pine','pine_b','pineF','pineF_b','fern','vine','vine_b','cherry_b')]; # ---- 近看的草 grassN：把原来每片草叶收细，再插进一批更细、朝向不同的；8 米以外还是原来的草 ----
-def finegrass(g):
-    r=np.random.default_rng(5); p,n,u,c,t=[],[],[],[],[]; nb=len(g['p'])//5; tri=g['i'][:3].astype(int)-g['i'][:3].min()
-    for k in range(nb*2):
-        j=k%nb; q=g['p'][j*5:j*5+5].astype(float).copy(); e=k>=nb; f=.40 if e else .52
-        for a_,b_ in((0,1),(2,3)): m_=(q[a_]+q[b_])/2; q[a_]=m_+(q[a_]-m_)*f; q[b_]=m_+(q[b_]-m_)*f
-        if e:
-            z=r.uniform(0,6.283); C,S=np.cos(z),np.sin(z); q[:,[0,2]]=q[:,[0,2]]@np.array([[C,S],[-S,C]])*r.uniform(.75,1.1); q[2:,1]*=r.uniform(.70,1.08)
-        cc=g['c'][j*5:j*5+5].copy(); cc[:,2]=r.integers(20,236); b=len(p)*5; p.append(q); n.append(g['n'][j*5:j*5+5]); u.append(g['u'][j*5:j*5+5]); c.append(cc); t.append(tri+b)
-    return dict(p=np.concatenate(p).astype('<f4'),n=np.concatenate(n),u=np.concatenate(u),c=np.concatenate(c),i=np.concatenate(t).astype('<u2'))
-M['grassN'],M['grassN_b']=finegrass(M['grass']),finegrass(M['grass_b']); heropack.write(D+'models.wasm',M)
+M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('oak','oak_b','oak_c','oak_d','oakF','oakF_b','oakF_c','pine','pine_b','pineF','pineF_b','fern','vine','vine_b','cherry_b')];
+heropack.write(D+'models.wasm',M); print(len(heropack.take(V1+'green.wasm',D+'models.wasm',['grass','grass_b','grassT','willow*','lily*'])),'个草、柳树、睡莲')   # 通用精修的（12-27 夜），代替原来自己收细的 grassN
 print('大石头',int(big.sum()),'小石头',int((~big).sum()),'拷进模型',len(N),'包',os.path.getsize(D+'models.wasm')//1024,'KB')
