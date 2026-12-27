@@ -115,7 +115,7 @@ export function setupIntro() {
   };
   placeCh2(); requestAnimationFrame(placeCh2);
   { // 11-22 版本号：卡片右下角小字，用户一眼看出公网是不是最新
-    const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v142 · 12-27';
+    const ver = document.createElement('div'); ver.id = 'qhdVer'; ver.textContent = 'v144 · 12-27';
     ver.style.cssText = 'position:absolute;right:16px;bottom:10px;font-size:12px;color:rgba(36,56,43,.45);pointer-events:none';
     if (getComputedStyle(card).position === 'static') card.style.position = 'relative'; card.appendChild(ver); }
   // 第三章灰盒试玩入口：平时不显示；网址末尾带 #chapter-3，或构建时设 VITE_CH3=1（只给第三章的私有试玩页）才出现
@@ -139,17 +139,24 @@ export function setupIntro() {
     ch5Btn.style.cssText = ch2Base; chBox.appendChild(ch5Btn);
     ch5Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(5); });
   }
+  // 第六章灰盒试玩入口：同第四章，网址末尾带 #chapter-6，或构建时设 VITE_CH6=1 才出现
+  const ch6Btn = location.hash === '#chapter-6' || (import.meta as any).env?.VITE_CH6 === '1' ? document.createElement('button') : null;
+  if (ch6Btn) {
+    ch6Btn.id = 'startCh6'; ch6Btn.textContent = '第六章 ›';
+    ch6Btn.style.cssText = ch2Base; chBox.appendChild(ch6Btn);
+    ch6Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(6); });
+  }
   // 进第二章不放剪纸动画（用户 11-10）：还没加载完就留在简介卡上显示进度，加载好直接进
   let ch2Chosen = false;
-  const goCh2 = (n: 2 | 3 | 4 | 5 = 2) => {
+  const goCh2 = (n: 2 | 3 | 4 | 5 | 6 = 2) => {
     ch2Chosen = true;
     try { history.replaceState(null, '', '#chapter-' + n); } catch { location.hash = 'chapter-' + n; }
-    choice = true; animDone = true; label = `正在准备第${'二三四五'[n - 2]}章`;
-    for (const x of [startBtn, fresh, ch2Btn, ch3Btn, ch4Btn, ch5Btn]) if (x) x.disabled = true;
-    ((n === 3 && ch3Btn) || (n === 4 && ch4Btn) || (n === 5 && ch5Btn) || ch2Btn).textContent = label + '…'; paint(); tryEnter();
+    choice = true; animDone = true; label = `正在准备第${'二三四五六'[n - 2]}章`;
+    for (const x of [startBtn, fresh, ch2Btn, ch3Btn, ch4Btn, ch5Btn, ch6Btn]) if (x) x.disabled = true;
+    ((n === 3 && ch3Btn) || (n === 4 && ch4Btn) || (n === 5 && ch5Btn) || (n === 6 && ch6Btn) || ch2Btn).textContent = label + '…'; paint(); tryEnter();
   };
   ch2Btn.addEventListener('click', (e) => { e.stopPropagation(); goCh2(); });
-  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : location.hash === '#chapter-3' ? goCh2(3) : location.hash === '#chapter-4' ? goCh2(4) : location.hash === '#chapter-5' ? goCh2(5) : go(hasSave)));
+  startBtn.addEventListener('click', () => (location.hash === '#chapter-2' ? goCh2() : location.hash === '#chapter-3' ? goCh2(3) : location.hash === '#chapter-4' ? goCh2(4) : location.hash === '#chapter-5' ? goCh2(5) : location.hash === '#chapter-6' ? goCh2(6) : go(hasSave)));
   fresh?.addEventListener('click', () => go(false));
 
   return {
