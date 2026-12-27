@@ -29,15 +29,15 @@ def shade(g,p,sd=0.,ground=-9.,K=28,R=1.1,foot=0.,key=(-.55,.35,.6),tint=(1,1,1)
   k1=S(g.b1)/(.030*q); k2=S(g.b2)/(.10*q); mo=S(g.m); tone=S(g.t); ao=_ao(g.d,g.lo,g.v,p,n,R*q,K,ground)
   N=lambda a,b,c,s,o=3: nmap(p,a/q,b/q,c/q,sd+s,o)
   mm=S(g.m1) if hasattr(g,'m1') else mo   # 青苔附近：石头的亮棱收掉，不在苔边冒白点
-  edge=ss(.06,.30,k1)*ss(-.3,.25,N(2.3,2.3,2.3,1.)+.25)*(1-ss(.03,.20,mm)); wide=ss(.05,.26,k2)*(1-.6*ss(.05,.30,mm)); cav=ss(.04,.34,-k1); cav2=ss(.05,.34,-k2)
+  near=q<1.3; edge=ss(.15 if near else .06,.42 if near else .30,k1)*ss(-.3,.25,N(2.3,2.3,2.3,1.)+.25)*(1-ss(.03,.20,mm)); wide=ss(.13 if near else .05,.36 if near else .26,k2)*(1-.6*ss(.05,.30,mm)); cav=ss(.04,.34,-k1); cav2=ss(.05,.34,-k2)
   f=nmap(grad(g.b1,g.lo,g.v,p,g.v*2),4.2,4.2,4.2,sd+5.,2)   # 同一个小面一个深浅：颜色跟着切面走，不是满脸噪点
   st=N(5.0,2.2,5.0,9.,3)*(1-np.abs(n[:,1]))+N(3.2,3.2,3.2,12.,3)*np.abs(n[:,1]); bed=N(.55,3.0,.55,15.,2)
   n1=grad(g.b1,g.lo,g.v,p,g.v*1.5); rel=n1-nb; pa=N(1.5,1.3,1.5,120.,3); pb=N(3.9,3.0,3.9,124.,2)
   kt=.45*(nb@np.array(nz(key)))+.55*(n1@np.array(nz(key)))   # 朝向分三档，边界清楚
-  v=.57+tone+.15*nb[:,1]+(.17 if q<1.3 else .095)*np.clip(f*1.8,-.6,.6)+.09*kt+(.10 if q>1.3 else .16)*(ss(-.12,.02,kt)-.5)+.09*(ss(.38,.50,kt)-.5)+.025+.035*st+.05*bed+.05*N(.5,.5,.5,20.,2)
-  v=v+.36*np.clip(rel[:,1],-.20,.3)+.16*np.clip(rel[:,0]*-.6+rel[:,2]*.5,-.3,.3)   # 每片凿痕：朝上的半边亮、朝下的半边暗，阴影里也看得出起伏
-  v=v+(.075 if q>1.3 else .06)*(ss(-.035,.035,pa)-.5)+.040*(ss(-.04,.04,pb)-.5)   # 一笔一笔有边的色块，不是糊成一片的渐变
-  v=v+(.20 if q>1.3 else .07)*edge*ss(-.45,.35,nb[:,1]+.5*kt)+(.09 if q>1.3 else .04)*wide*(.6+.8*ss(-.2,.2,pb))-.20*cav*(1-.65*ss(.02,.22,mm))-.09*cav2*(1-.5*ss(.02,.22,mm))-(.24 if q<1.3 else .23)*(1-ss(.20,.85,ao)); v=v-.12*ss(.9,.0,p[:,1]-foot+.4*pa)
+  v=.57+tone+.15*nb[:,1]+(.17 if q<1.3 else .095)*np.clip(f*1.8,-.6,.6)+.09*kt+(.10 if q>1.3 else .16)*(ss(-.12,.02,kt)-.5)+.09*(ss(.38,.50,kt)-.5)+.025+(.012 if near else .035)*st+(.018 if near else .05)*bed+.05*N(.5,.5,.5,20.,2)
+  v=v+(.24 if q<1.3 else .36)*np.clip(rel[:,1],-.20,.3)+(.10 if q<1.3 else .16)*np.clip(rel[:,0]*-.6+rel[:,2]*.5,-.3,.3)   # 每片凿痕：朝上的半边亮、朝下的半边暗，阴影里也看得出起伏
+  v=v+(.075*(ss(-.035,.035,pa)-.5)+.040*(ss(-.04,.04,pb)-.5) if q>1.3 else .035*(ss(-.30,.30,pa)-.5))   # 岩壁：一笔一笔有边的色块。近看的石头不要：等高线似的弯边走近了像水波纹
+  v=v+(.20 if q>1.3 else .03)*edge*ss(-.45,.35,nb[:,1]+.5*kt)+(.09 if q>1.3 else .0)*wide*(1. if near else .6+.8*ss(-.2,.2,pb))-.20*cav*(1-.65*ss(.02,.22,mm))-.09*cav2*(1-.5*ss(.02,.22,mm))-(.24 if q<1.3 else .23)*(1-ss(.20,.85,ao)); v=v-.12*ss(.9,.0,p[:,1]-foot+.4*pa)
   if hasattr(g,'m1'):   # 台沿底下往下淌的水渍
     h=n*np.array([1,0,1]); w=0.
     for a in(.22,.5,.9,1.4): w=np.maximum(w,sample(g.m1,g.lo,g.v,(p+h*.05*q+np.array([0,a*q*.8,0])).astype(np.float32))*(1-a/1.8))
@@ -47,7 +47,7 @@ def shade(g,p,sd=0.,ground=-9.,K=28,R=1.1,foot=0.,key=(-.55,.35,.6),tint=(1,1,1)
   c=ramp(np.clip(v,0,1),ROCK)*np.array(tint); wm=(ss(-.35,.45,kt)-.5)[:,None]; c=c*(1+wm*np.array([[.035,.0,-.045]])+np.clip(tone*6.,-.5,.5)[:,None]*np.array([[.075,.01,-.095]]))   # 迎光的面偏暖、背光的面偏冷；石块和石块之间也有冷暖
   w=ss(.05,.45,N(.8,.8,.8,31.,3)); c=c*(1+w[:,None]*np.array([.10,.015,-.12]))   # 几处偏暖的水锈
   w=ss(.10,.45,N(.7,.7,.7,35.,2)); c=c*(1+w[:,None]*np.array([-.06,-.01,.06]))     # 几处偏冷
-  li=ss(.30,.42,N(2.6,2.6,2.6,44.,3)+.10*nb[:,1])*ss(.25,.6,v)*(1-cav); c=c*(1-.10*li[:,None])+.10*li[:,None]*np.array([.52,.52,.40])   # 地衣：很淡，几小片
+  li=(.25 if near else 1.)*ss(.30,.42,N(2.6,2.6,2.6,44.,3)+.10*nb[:,1])*ss(.25,.6,v)*(1-cav); c=c*(1-.10*li[:,None])+.10*li[:,None]*np.array([.52,.52,.40])   # 地衣：很淡，几小片
   dirt=ss(.45,.0,p[:,1]-foot+.35*N(1.3,1.3,1.3,50.,2)); c=c*(1-dirt[:,None]*np.array([.22,.32,.44]))
   halo=ss(.02,.30,mm); c=c*(1-.12*halo[:,None])   # 苔边压一圈暗，看得出厚度
   e=np.array([.02,0,0],np.float32); G2=np.stack([nmap(p+np.roll(e,a),6.,4.,6.,sd+90.,3)-nmap(p-np.roll(e,a),6.,4.,6.,sd+90.,3) for a in range(3)],-1); n2=n-G2*.35; n2/=np.maximum(np.linalg.norm(n2,axis=1,keepdims=True),1e-6)
