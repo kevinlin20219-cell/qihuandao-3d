@@ -128,3 +128,61 @@ tools/envart/ch1/dev/regen.sh ts && tools/envart/ch1/dev/go.sh /tmp/new 05_vine,
 - 看图：`python3 tools/envart/hero/sak_shot.py 网址 输出目录 ch1,ch2,ch3`，前面加 `OLD=1` 拍旧樱花。
 - 第五章改了树形或花图，重跑 `python3 tools/envart/hero/sakura_take.py`，第五章的文件只读不改。
 - 坑：第三章原先挑了八重樱，花团正好把碎片盖住，要按玩家眼睛的位置算遮挡，不能只看碎片离枝多远。
+
+## 手绘地面、水、小苗怎么接（第四到六批）
+
+都是独立小模块，不改引擎，碰撞和玩法不动。读不到贴图就保留旧样子，只在控制台提醒。
+
+**先拿共用文件**（和别的补丁谁先谁后都行；几章要一字不差，不要改）：
+
+```
+git apply --include='src/level/hero_*.ts' tools/envart/hero/try_ground.patch
+git apply --include='src/level/hero_sprout.ts' tools/envart/hero/try_sprout.patch
+```
+
+别的章已经加过的文件就不用再打。两个补丁里还带着我在各章试摆的写法。**`chN_world.ts` 那几段和樱花补丁改的是同一行，两个都要的话，手工把几行并进同一个 `load()`**：
+
+```ts
+async load() { const ok = await super.load(); if (ok) { await addSakura(this, { … }); await addGround(this); await addFoam(this); } return ok; }
+```
+
+### 地面 `addGround(this, { … })`
+
+换掉本章地面的土路、草皮、卵石三层细节，草和土的交界按高低咬合，路边带一溜碎石子。哪里是路、什么颜色还是本章定。
+
+| 章 | 谁接 | 参数 |
+|---|---|---|
+| 一、二 | 本章画面归谁谁接 | 不用写 |
+| 三（夜里） | `art-ch13` | `{ relief: 1.4 }`，灯一照石子有明暗 |
+| 四 | 不用接 | 它自己的泥地、草皮是在 Blender 里铺的，着色器写法也不同 |
+| 五 | `ch5-dev` | 不用写 |
+| 六、七 | 各自窗口 | 地面着色器要是照前几章的写法，能直接接；控制台报「手绘地面接不上」就是写法不同，要自己取贴图。雪地没试过，先把 `turf` 调小 |
+
+`path`、`turf`、`gravel` 是三层各用多少（0 = 用原来的），`relief` 是高低明显多少。
+
+### 水面白沫 `addFoam(this, { … })`
+
+白沫换成手绘的花边沫，顺着原来的水流走；静水里加一层很淡的亮网；岸边加一道细水线。第三章夜里用 `{ tint: [.62, .72, .86], shore: .85 }`，第五章 `{ shore: .6 }`，第一、二章不用写。`shore` 太大，岸边会冒出一块块白片。
+
+### 瀑布 `addFall(世界, { … })`
+
+`streams` 一股一股写，每股几个点 `[x, y, z, 宽]`，从上往下：相邻两点差不到 0.3 米当平流，差得多就按落水的弧线走。最好一宽两窄，中间撞一次石台。`foot` 是落点白沫圈，`hide` 藏旧瀑布，`rocks` 借本章的石头摆分水石，`tint` 调颜色。第一章的数在 `try_ground.patch` 的 `ch1_world.ts` 里，照抄就行；`rocks` 写的是本章石头模型的名字，没换通用石头的章要写自己的旧名字（`rock0`、`rock2` 这些）。第二章的瀑布本来就分股，没换。
+
+### 石砖、木板 `paintWall(材质, 贴图, { … })`
+
+给任意道具、墙、地板的材质贴一层，不用展 UV。`const t = await wallMap('plank')`（或 `'brick'`），离开本章时 `t.dispose()`。`turn` 转 90 度，`world` 按世界坐标贴（几件拼一起要对得上时用），`shift` 错开。只在方块上试过，没放进哪一章。
+
+### 小苗 `HeroSprout`
+
+`const s = await HeroSprout.load('young', { origin: 'mid' })`，把 `s.g` 放进原来的花盆组，每帧 `s.update(dt, 秒)`，离开时 `s.dispose()`。`origin: 'mid'` 是原点在盆身中间，给 `ch5_hold.ts` 双手抱用；`r` 是盆口半径。
+
+- **第四章**（`art-ch47`）：`bud`，照 `try_sprout.patch` 的 `ch4_art.ts`。旧零件藏起来、由玩法接着动，新芽跟着旧茎的高度长出来。
+- **第五章**（`ch5-dev`）：`young`，照补丁的 `ch5_art.ts`；大树唱完歌从三片叶长到四片。
+- **第六章**：`young`。原来喝到水新长的那片叶子 `bud` 不要了，改成 `s.set(4)`，没喝之前 `s.set(3, true)`。**没试过。**
+- **第七章**：`big`。方法名和 `ch7_mist.ts` 的 `Sprout` 一样（`set`、`lean`、`stretch`、`tip`、`bare`、`update`），`load` 是异步的，先建一个空的 `g`，读到以后放进去。原来 `ch7_dress.ts` 里换叶子、换茎、换盆的几行去掉。抱在胸前时最高的叶子会挡到脸，和旧的一样高，嫌挡就把整盆缩小或把苗歪一点。**没在第七章里试过**，只在第五章临时摆出来看过。
+
+拍图：`hshot.py 网址 输出目录 机位.json`，机位有 `cams_ground.json`、`cams_water.json`、`cams_sprout.json`；第四章的小苗用 `tools/envart/ch4/review.py` 配 `cams_sprout_ch4.json`。
+
+重画：`ground.py`（约 20 秒）、`water.py`、`wall.py`、`sprout.py`。
+
+坑：地面一开始在草慢慢变稀的地方碎成一块块黑绿斑，交界的咬合要看过渡有多宽，宽的地方浅一点；石子四周不要描深圈，像贴纸；瀑布落点的沫不要画成球，要边上散、半透明；水丝要跟着大块起伏左右摆，不然像挂面；宏的参数名不要叫 `a`，会把 `.a` 一起换掉，整片地面编译不出来。
