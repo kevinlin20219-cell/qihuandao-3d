@@ -8,7 +8,7 @@ import { Mark } from './ch1_bench';
 import { gripBar, squat } from './ch3_pose';
 import { BRACE, LEVER } from './chapter2_rescue_kit';
 import type { Ch2Extra } from './ch2_extra';
-import { barkTex, logGeo, logLen, Ropes, stakes } from './ch2_props';
+import { barkTex, logGeo, logLen, Ropes, stakes, PROPS_UNDER } from './ch2_props';
 import { BTN_E, BTN_W, FEEL, LOGS, OVER, SEE, STAKES, STELE, type V3, type XZ } from './ch2_spots';
 
 /** 一道浪：横跨河面的一条水脊，尖上翻白沫 */
@@ -31,7 +31,7 @@ export class Jam {
     { // 四根木头合成一次画（各自还能动）
       const gs = LOGS.map((d, i) => logGeo(i, logLen(i), d.r)), b = this.bm = new THREE.BatchedMesh(4, gs.reduce((n, g) => n + g.attributes.position.count, 0), 0, this.mat); b.name = 'ch2x_logs'; b.castShadow = b.receiveShadow = true; b.frustumCulled = false; b.sortObjects = false; for (const g of gs) { b.addInstance(b.addGeometry(g)); g.dispose(); } x.own(b); x.root.add(b); }
     this.logs = LOGS.map(() => ({ m: new THREE.Object3D(), k: 0, to: 0, speed: 1, wob: 0 }));
-    this.stakeM = stakes([BTN_W, BTN_E]); x.own(this.stakeM.geometry); x.root.add(this.stakeM, this.ropes.im);
+    this.stakeM = stakes(); x.own(this.stakeM.geometry); x.root.add(this.stakeM, this.ropes.im);
     this.marks = STAKES.map(() => new Mark(x.root)); this.see = [0, 1, 2].map(() => new Mark(x.root));
     this.crest = wave(); this.crest.visible = false; x.own(this.crest.geometry, this.crest.material as THREE.Material); x.root.add(this.crest);
   }
@@ -45,7 +45,7 @@ export class Jam {
   leave() { this.act = null; this.call = null; this.post.west = this.post.east = false; }
   /** 读档：拿走的木头直接躺好 */
   restore() { this.act = null; this.call = null; this.wait = 0; this.post.west = this.post.east = false; this.logs.forEach((l, i) => { l.k = l.to = i < this.s.got ? 1 : 0; if (l.k) this.collide(i); }); this.place(0, 0); }
-  dress(prop: (n: string, k: 'leaf' | 'rock' | 'wood') => THREE.Object3D | null) { const d = prop('duckS', 'wood'); if (d) { this.duck = d; d.visible = false; d.scale.setScalar(1.5); this.x.root.add(d); } }
+  dress(prop: (n: string, k: 'leaf' | 'rock' | 'wood' | 'hero') => THREE.Object3D | null) { const st = prop('rockF', 'hero') as THREE.InstancedMesh | null; if (st) { const im = new THREE.InstancedMesh(st.geometry, st.material, PROPS_UNDER.length), q = new THREE.Quaternion(); PROPS_UNDER.forEach(([x, y, z, s, k, r], i) => im.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r), new THREE.Vector3(s, k, s)))); im.name = 'ch2x_under'; im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); this.x.root.add(im); this.x.own(im); } const d = prop('duckS', 'wood'); if (d) { this.duck = d; d.visible = false; d.scale.setScalar(1.5); this.x.root.add(d); } }
 
   // ---------- 木头摆在哪 ----------
   private at(i: number, t: number): { c: THREE.Vector3; d: THREE.Vector3 } {

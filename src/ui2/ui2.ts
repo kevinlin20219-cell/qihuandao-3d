@@ -99,7 +99,7 @@ export function taskHtml(t: Task) {
     + (t.side ? `<div class="sd2"><span>${esc(t.side.at)}</span>${t.side.who.map((id) => ava(id)).join('')}<em>${rich(t.side.text)}</em></div>` : '');
 }
 export function party(el: HTMLElement, squad: CharId[], active: CharId) {
-  el.innerHTML = squad.map((id, i) => `<div class="pm${id === active ? ' on' : ''}"><span class="nm">${CHARS[id].name}${id === active ? `<small>${DO_NOW[id] ?? DO[id] ?? CHARS[id].skill}</small>` : ''}</span>${ava(id)}<span class="kn">${i + 1}</span></div>`).join('');
+  el.innerHTML = squad.map((id, i) => `<div class="pm${id === active ? ' on' : ''}"><span class="nm">${CHARS[id].name}${id === active ? `<small>${DO_NOW[id] ?? DO[id] ?? CHARS[id].skill}</small>` : ''}</span>${ava(id)}${squad.length > 1 ? `<span class="kn">${i + 1}</span>` : ''}</div>`).join('');
 }
 export function bagHtml(items: { icon: string; name: string; img?: string; pic?: string; n?: number }[]) {
   return items.slice(0, 6).map((it) => `<div class="st it">${it.img ? `<img src="${it.img}" alt="">` : pic(it.pic ?? 'leaf')}${it.name}${it.n ? `<span class="n">${it.n}</span>` : ''}</div>`).join('');
