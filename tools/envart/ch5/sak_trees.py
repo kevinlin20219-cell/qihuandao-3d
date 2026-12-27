@@ -29,6 +29,39 @@ def somei(seed,R,H,lean,az,th=1.35,base=.30,bots=(2.75,.95),pipe=None,Dk=.42,n=2
   f=S.P[tr[-1]]; S.path([f,f+[r.normal(0,.15),(H-f[1])*.30,r.normal(0,.15)],f+[r.normal(0,.3),(H-f[1])*.66,r.normal(0,.3)]],tr[-1])
   A=crown(r,n,R,lambda q:H-flat*q**2.3,lambda q:bots[0]-bots[1]*q**1.6+(1-ss(.0,.35,q))*.9,void=void); fk=f.copy()
   S.grow(A,lambda i:i>=nt and np.linalg.norm(S.P[i]-fk)>.80,1.3,Dk,droop(R),r); return S.finish(.0062,base)
+def cloudy(seed,R,H,lean,az,th=1.35,base=.33,pipe=None,pl=None):
+  """一团一团的樱花：先定十来个分得开的大花团（S.lobes：中心和半径），大枝一直伸到每个团底下，细枝只在团里长"""
+  r=np.random.default_rng(seed); S=Skel(.2); S.rng=r; tr=S.path([[0,-.5,0],[-lean*.12,.35,.03],[lean*.16,.85,-.04],[lean*.5,th,r.normal(0,.06)]]); nt=len(tr); f=S.P[tr[-1]].copy(); LB=[]
+  def twig(st,c,ry,k=.45):
+    p=S.P[st]; e=np.array(c)-[0,ry*k,0]; m=(p+e)/2+[0,-.10*np.linalg.norm(e-p),0]+r.normal(0,.05,3); return S.path([p,m,e],st)
+  if pipe:
+    x,h=pipe; S.pl=S.path([f,[f[0]*.6+.06,f[1]+(h-f[1])*.52,.02],[x*.62,h-.13,.0],[x,h,.0],[x+.62,h+.22,.10],[R*.70,h+.30,.22]],tr[-1]); LB+=[(R*.80,h+.78,.30,1.06,.72),(R*.42,h+1.28,-.42,.98,.74)]; twig(S.pl[-3],LB[1][:3],.74)
+  for k,(a,L,h) in enumerate(az):                          # 每根大枝：梢上一大团，半路分一根枝到旁边高一点的一团
+    b=limb(S,tr[-1-(k%2)],a,L*R*.86,h-.30,r,.46,.84,.07); d=np.array([np.cos(a),0,np.sin(a)]); s=r.uniform(.92,1.12); LB.append((*(d*L*R*1.04+[0,h+.10,0]),1.02*s,.74*s)); a3=a+(.42 if k%2 else -.40); s3=r.uniform(.60,.74); e3=np.array([np.cos(a3),0,np.sin(a3)]); LB.append((*(e3*L*R*1.12+[0,h-.42,0]),s3,.52)); twig(b[-2],LB[-1][:3],.2)
+    a2=a+(.62 if k%2 else -.58)*r.uniform(.85,1.15); d2=np.array([np.cos(a2),0,np.sin(a2)]); s=r.uniform(.80,1.0); c=(*(d2*L*R*.66+[0,h+r.uniform(.78,1.05),0]),.94*s,.72*s); LB.append(c); twig(b[len(b)//2],c[:3],c[4])
+  t=S.path([f,f+[r.normal(0,.12),(H-f[1])*.34,r.normal(0,.12)],[lean*.2,H-.95,r.normal(0,.15)]],tr[-1]); LB.append((lean*.2,H-.40,0.,1.10,.76)); c=(-lean*1.6-.3,H-.95,.75*(1 if r.random()<.5 else -1),.98,.72); LB.append(c); twig(t[len(t)//2],c[:3],c[4])
+  S.lobes=np.array(LB,float); A=[]
+  for x,y,z,a,b in LB:
+    n=int(210*a*a); d=nz(r.normal(0,1,(n,3))); u=r.uniform(.40,.97,n)[:,None]**.7; A.append(np.array([x,y,z])+d*u*[a,b,a])
+  A=np.vstack(A); S.grow(A,lambda i:i>=nt and min(np.linalg.norm((S.P[i]-q[:3])/[q[3],q[4],q[3]]) for q in S.lobes)<1.25,1.0,.34,lambda p:np.array([0,.06,0]),r); return S.finish(.0062,base)
+def lobe_of(S,C):
+  """每朵花在哪个团上：团上的朝向、离团心多远（1=表面）、在团里的高低（-1 底 1 顶）、离第二近的团多远"""
+  L=S.lobes; q=np.stack([np.linalg.norm((C-l[:3])/[l[3],l[4],l[3]],axis=1) for l in L],1); o=np.argsort(q,axis=1); a=np.arange(len(C)); l=L[o[:,0]]; rr=np.stack([l[:,3],l[:,4],l[:,3]],1); v=(C-l[:,:3])/rr; return nz(v/rr),q[a,o[:,0]],np.clip(v[:,1],-1,1),q[a,o[:,1]]
+def skin(S,r,gap,size):
+  """花团表面铺一层花把：团和团交叠的地方不铺，底下疏一点"""
+  C=[];Z=[];X=[]
+  for j,(x,y,z,a,b) in enumerate(S.lobes):
+    n=int(12.57*((a*a*2+0)/2*.5+a*b*.5)*1.0/gap**2); i=np.arange(n)+.5; ph=np.arccos(1-2*i/n); t=np.pi*(1+5**.5)*i+r.random()*6; d=np.stack([np.cos(t)*np.sin(ph),np.cos(ph),np.sin(t)*np.sin(ph)],1); d=nz(d+r.normal(0,.10,d.shape)); bump=1+.07*np.sin(d[:,0]*7+j)+.07*np.sin(d[:,2]*8+j*2)+.05*np.sin(d[:,1]*9+j*3); p=np.array([x,y,z])+d*bump[:,None]*r.uniform(.90,1.03,n)[:,None]*[a,b,a]
+    m=(r.random(n)<np.where(d[:,1]<-.35,.62,1.))&np.all([np.linalg.norm((p-l[:3])/[l[3],l[4],l[3]],axis=1)>.90 for k,l in enumerate(S.lobes) if k!=j],axis=0); C.append(p[m]); Z.append(r.uniform(*size,m.sum())); X.append(nz(np.cross(d[m],r.normal(0,1,(m.sum(),3)))))
+  return np.vstack(C),np.concatenate(Z),np.vstack(X)
+def braid(S,base,r,n=3,turn=3.5):
+  """树干外面几股拧着往上，顶上并进分叉"""
+  o=[]; q=S.P[:]; T=np.linspace(0,1,9); Y=[-.35+1.62*t for t in T]; m=[i for i in range(len(S.P)) if S.main[i] and S.P[i][1]<1.35 and np.hypot(S.P[i][0],S.P[i][2])<.4]; m=sorted(m,key=lambda i:S.P[i][1]); yy=S.P[m][:,1]
+  for k in range(n):
+    a0=k*6.283/n+r.uniform(-.2,.2); w=base*r.uniform(.52,.62); P=[]
+    for t,y in zip(T,Y): a=a0+turn*t; R_=base*(.74-.26*t)*(1-.35*ss(.5,1.,t)); P.append(np.array([np.interp(y,yy,S.P[m][:,0])+np.cos(a)*R_,y,np.interp(y,yy,S.P[m][:,2])+np.sin(a)*R_]))
+    W=[w*(1.12-.34*t)*(1-.62*ss(.45,1.,t)) for t in T]; o+=[(P[i],P[i+1],W[i],W[i+1],.022,'r') for i in range(8)]
+  S.r[m]*=.62+.34*ss(.45,1.15,yy); return o                                  # 芯子收细，外面几股才分得出来
 def yae(seed):
   r=np.random.default_rng(seed); S=Skel(.18); S.rng=r; R=2.45; H=4.75; tr=S.path([[0,-.5,0],[-.06,.4,.04],[.03,.85,-.02],[.06,1.22,0]]); nt=len(tr); a0=r.random()*6
   for k in range(6): limb(S,tr[-1-k%3],a0+k*1.047+r.uniform(-.2,.2),R*r.uniform(.55,.78),r.uniform(3.3,4.0),r,.50,.86,.08)
@@ -105,7 +138,7 @@ def clumps(C,Z,X,K,r,cell,size,mean):
   """远景：相邻的花并成一团，团的大小跟着花的多少走"""
   g=np.floor(C/cell+r.random(3)).astype(int); _,inv=np.unique(g,axis=0,return_inverse=True); inv=inv.ravel(); n=inv.max()+1; w=Z**2; W=np.bincount(inv,w,n); c=np.stack([np.bincount(inv,w*C[:,j],n)/W for j in range(3)],1); x=nz(np.stack([np.bincount(inv,w*X[:,j],n) for j in range(3)],1)); k=np.zeros(n,int); k[inv]=K; m=W>.12*np.median(W); return c[m],size*np.clip((W[m]/mean)**.45,.55,1.30),x[m],k[m]
 SPEC=dict(
- A=lambda:somei(3,3.30,5.25,.42,[(1.35,.74,4.0),(2.75,.78,3.7),(4.25,.72,4.2),(5.35,.66,3.5)],pipe=(.676,3.28)),
+ A=lambda:cloudy(3,3.30,5.35,.42,[(1.35,.72,3.75),(2.75,.78,3.45),(4.25,.72,3.95)],pipe=(.676,3.28)),
  B=lambda:somei(11,3.55,5.05,-.30,[(.95,.70,4.3),(2.05,.80,3.6),(3.30,.70,4.0),(4.35,.78,3.5),(5.45,.70,4.2)],th=1.25,base=.31,pipe=(.62,3.90),flat=1.6),
  C=lambda:somei(24,3.10,5.75,.62,[(1.75,.78,4.4),(3.15,.72,3.8),(4.70,.80,4.5)],th=1.50,base=.29,pipe=(.69,2.96),flat=2.1,void=8),
  D=lambda:shidare(5),E=lambda:yae(7),F=lambda:yama(9),G=lambda:old(13),H=lambda:young(17))
