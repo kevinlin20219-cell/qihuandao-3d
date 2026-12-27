@@ -17,6 +17,8 @@ try_ch1.wr(F,P)
 print(len(heropack.take(E+'/../../../site/models/hero_v1/trees.wasm',H+'/../../../site/models/ch1_env/common.wasm',['tree*','treeA=treeG','treeA_b=treeG_b'])),'个树模型')
 S_=E+'/../../../site/models/'; print(sum(len(heropack.take(S_+f'hero_v1/{n}.wasm',S_+'ch1_env/common.wasm',g)) for n,g in(('pines',['fir*','pinA*']),('shrub',['shr*']),('low',['shr*','fern*','vine*']))),'个针叶树、灌木、蕨、藤')   # 12-27 晚：位置、大小用原来的布点
 for f in('bramblefix.py','lupinfix.py','placefix.py'): subprocess.run([sys.executable,H+'/'+f],check=True)
+P=try_ch1.rd(open(F,'rb').read())   # 12-27 夜：路中间那块像揉皱纸的白石板，换成平的、小一点
+swap('stepC',1.05,-.36,'stepF',2.2,.60,.02); try_ch1.wr(F,P)
 import colrock; colrock.settle()
 # 人走得到的地方的大石头 → src/level/ch1_rocks.ts：游戏里照新形状补碰撞；旧石头的碰撞由最后的 colrock.py 拿掉
 P=try_ch1.rd(open(try_ch1.G+'/site/models/ch1_env/place.wasm','rb').read()); L=[]
