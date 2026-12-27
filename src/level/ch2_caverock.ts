@@ -52,7 +52,7 @@ export class CaveRock {
       fragmentShader: `varying vec3 vP, vN, vE; varying vec4 vL, vM; uniform vec4 uTorch, uAct[8]; uniform vec3 uG[5]; uniform sampler2D tRock, tFloor, tMural, tHD;
 ${LIT}
 // 把圆滚滚的石头削成一面一面：整个洞一组朝向（像天然石头的劈裂面），取最近的那面；e = 离棱边多近
-vec3 facet(vec3 g, float id, out float e){ float b1 = -2., b2 = -2.; vec3 r = g; for (int i = 0; i < 18; i++) { float k = float(i) + .5, y = 1. - k / 9., q = sqrt(1. - y * y), a = k * 2.39996 + id * 41.; vec3 d = normalize(vec3(cos(a) * q, y, sin(a) * q) + .34 * sin(vec3(k * 3.1, k * 5.7, k * 7.3) + id * 60.)); float t = dot(g, d); if (t > b1) { b2 = b1; b1 = t; r = d; } else if (t > b2) b2 = t; } e = 1. - smoothstep(.0, .055, b1 - b2); return r; }
+vec3 facet(vec3 g, float id, out float e){ float b1 = -2., b2 = -2.; vec3 r = g, r2 = g; for (int i = 0; i < 18; i++) { float k = float(i) + .5, y = 1. - k / 9., q = sqrt(1. - y * y), a = k * 2.39996 + id * 41.; vec3 d = normalize(vec3(cos(a) * q, y, sin(a) * q) + .34 * sin(vec3(k * 3.1, k * 5.7, k * 7.3) + id * 60.)); float t = dot(g, d); if (t > b1) { b2 = b1; r2 = r; b1 = t; r = d; } else if (t > b2) { b2 = t; r2 = d; } } e = 1. - smoothstep(.0, .085, b1 - b2); return normalize(mix(r, r2, .5 * e)); }
 void main(){ vec3 g = normalize(vN), w = pow(abs(g), vec3(6.)); w /= w.x + w.y + w.z; vec3 P = vP; /* 不能按石头编号错开：编号在两块石头之间是渐变的，会把石纹扭成一圈圈木纹 */
  float fl = smoothstep(.62, .86, g.y) * smoothstep(.34, .10, vP.y);
  vec3 rx = texture2D(tRock, P.zy * .55, -.7).rgb, ry = texture2D(tRock, P.xz * .55, -.7).rgb, rz = texture2D(tRock, P.xy * .55, -.7).rgb, f1 = texture2D(tFloor, vP.xz * .47, -.6).rgb, f2 = texture2D(tFloor, vP.zx * .173 + .37).rgb;
@@ -69,14 +69,14 @@ void main(){ vec3 g = normalize(vN), w = pow(abs(g), vec3(6.)); w /= w.x + w.y +
  a = mix(a, mix(vec3(.200, .158, .118), mix(vec3(.295, .238, .178), vec3(.43, .375, .30), smoothstep(.45, .92, h)), smoothstep(.02, .45, h)) * (.78 + .44 * mid) * mix(vec3(.86, .95, 1.05), vec3(1.06, 1., .9), big), fl);
  a *= mix(mix(.66, .30, fl), 1.05, smoothstep(.08, .56, cav)) * (1. + .55 * smoothstep(.62, .92, cav) * (1. - fl)); a *= 1. - .22 * smoothstep(.06, -.05, vP.y) * smoothstep(.10, .5, wet); float ms = smoothstep(.34, .62, vM.y * (.50 + .85 * mid) + (h - .5) * .30); a = mix(a, mix(vec3(.035, .060, .014), vec3(.20, .28, .070), h) * (.75 + .5 * big), ms);
  float ww = clamp(wet * 1.25 - (h - .5) * .35 * step(.02, wet), 0., 1.); a *= 1. - .50 * ww; a = mix(a, pow(pg.rgb, vec3(1.22)) * (.74 + .30 * h), pg.a * .97);
- a *= 1. + .20 * fe * smoothstep(.25, .60, cav) - .20 * fk * (1. - smoothstep(-.4, .5, fg.y)); // 棱上磨亮一线，朝下的面压一点
+ a *= 1. - .20 * fk * (1. - smoothstep(-.4, .5, fg.y)); // 棱上磨亮一线，朝下的面压一点
  // 光：烘好的四份乘上各自的亮度，再按凹凸微调
  float kr = (uK[0] + uK[1] + uK[2] * .5) / 2.5, kl = (uK[4] + uK[3] + uK[2] * .5) / 2.5, kk = (kr + kl) * .5; vec3 D = normalize(vec3(0., .28, 1.)), ld = lampDir(vP), V = normalize(vE); float lm = length(ld); vec3 ln = ld / lm;
  float fd = clamp((dot(n, D) + .55) / (dot(g, D) + .55 + .08), .45, 1.7), fm = clamp((dot(n, ln) + .35) / (max(dot(g, ln), -.1) + .42), .35, 1.9);
  vec3 L = vec3(.50, .74, 1.02) * vL.x * 1.25 * fd * mix(1., .75, kk) + vec3(.66, .84, 1.) * vL.y * 1.10 * uB * mix(1., .55, kk) + (vL.z * kr + vL.w * kl) * 2.25 * vec3(1.18, .74, .39) * fm * mix(1., .80, pl) + vec3(.034, .046, .064) * (.75 + .25 * n.y) + vec3(.075, .046, .026) * kk;
  // 天窗直射的一块光，边上有藤叶的影子
  { float t = (8.3 - vP.y) / 8.3; vec3 ax = vec3(${(BF.x - BT.x).toFixed(3)}, -8.3, ${(BF.z - BT.z).toFixed(3)}), c = vec3(${BT.x}, 8.3, ${BT.z}) + ax * t; vec2 q = vP.xz - c.xz; float r = length(q) / (${BR} * (.62 + .38 * t)), lf = texture2D(tFloor, q * .19 + vec2(sin(uT * .5) * .006, .2)).b; L += vec3(1.02, 1.10, 1.02) * uB * 1.5 * smoothstep(1.02, .70, r + (lf - .5) * .55) * mix(.42, 1., smoothstep(.30, .52, lf)) * max(0., dot(n, normalize(-ax))) * step(vP.y, 4.0); }
- { vec3 d = vec3(${BF.x.toFixed(2)}, 1.4, ${BF.z.toFixed(2)}) - vP; float r = dot(d, d); L += vec3(.46, .64, .74) * uB * (1. - .85 * kk) * (.92 / (1. + r * .11)) * clamp(dot(n, normalize(d)) * .6 + .5, 0., 1.); } // 天窗那块亮地往四周反出来的光：没点灯时石板、洞壁朝里的一面分得出来
+ { vec3 d = vec3(${BF.x.toFixed(2)}, 1.4, ${BF.z.toFixed(2)}) - vP; float r = dot(d, d); L += vec3(.60, .70, .74) * uB * (1. - .85 * kk) * (1.50 / (1. + r * .11)) * clamp(dot(n, normalize(d)) * .6 + .5, 0., 1.); } // 天窗那块亮地往四周反出来的光：没点灯时石板、洞壁朝里的一面分得出来
  for (int i = 0; i < 5; i++) { vec3 d = uG[i] - vP; float r = dot(d, d); L += vec3(.05, .62, .56) * .30 * (.75 + .25 * sin(uT * 1.1 + float(i) * 2.)) * exp(-r * 3.2); }
  float tq = uTorch.w * smoothstep(1.05, .55, distance(vP.xy, uTorch.xy)) * smoothstep(1.6, .4, abs(vP.z - uTorch.z)); L += vec3(1.5, 1.35, 1.0) * tq;
  for (int i = 0; i < 8; i++) { float d = distance(vP.xz, uAct[i].xy) / uAct[i].z; L *= 1. - uAct[i].w * smoothstep(1., .12, d) * fl; }

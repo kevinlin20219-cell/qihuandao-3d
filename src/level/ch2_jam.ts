@@ -31,7 +31,7 @@ export class Jam {
     { // 四根木头合成一次画（各自还能动）
       const gs = LOGS.map((d, i) => logGeo(i, logLen(i), d.r)), b = this.bm = new THREE.BatchedMesh(4, gs.reduce((n, g) => n + g.attributes.position.count, 0), 0, this.mat); b.name = 'ch2x_logs'; b.castShadow = b.receiveShadow = true; b.frustumCulled = false; b.sortObjects = false; for (const g of gs) { b.addInstance(b.addGeometry(g)); g.dispose(); } x.own(b); x.root.add(b); }
     this.logs = LOGS.map(() => ({ m: new THREE.Object3D(), k: 0, to: 0, speed: 1, wob: 0 }));
-    this.stakeM = stakes([BTN_W, BTN_E]); x.own(this.stakeM.geometry); x.root.add(this.stakeM, this.ropes.im);
+    this.stakeM = stakes(); x.own(this.stakeM.geometry); x.root.add(this.stakeM, this.ropes.im);
     this.marks = STAKES.map(() => new Mark(x.root)); this.see = [0, 1, 2].map(() => new Mark(x.root));
     this.crest = wave(); this.crest.visible = false; x.own(this.crest.geometry, this.crest.material as THREE.Material); x.root.add(this.crest);
   }
