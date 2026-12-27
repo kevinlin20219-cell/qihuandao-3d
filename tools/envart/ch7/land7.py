@@ -177,7 +177,7 @@ def landfar():
     for i in range(3000):
         a, b = -130 + 260 * r.random(), -55 + 260 * r.random(); e = max(abs(a) - 26, 28 - b, b - 164)
         if np.hypot(a - CH[0], b - CH[1]) < 17 or np.hypot(a - GH[0], b - GH[1]) < 12 or (0 < b - GH[1] < 34 and abs(a - GH[0] * (1 - (b - GH[1]) / 123)) < 6): continue
-        if e < 1 or len(So) > 330 or e > 70 or (abs(a - -9 * 0) < 14 and b < 28 and b > -20 and r.random() < .6): continue
+        if e < 1 or len(So) > 308 or e > 70 or (abs(a - -9 * 0) < 14 and b < 28 and b > -20 and r.random() < .6): continue
         h = 8 + 6 * r.random(); m, l = tallpine(r, h, .06, f32([.9, 1, .95]) * (.85 + .3 * r.random())) if r.random() < .62 else oak(r, h * .95, f32([1, 1.03, .9]) * (.8 + .3 * r.random()), dens=.35, sz=1.75); yy = min(float(np.ravel(f((a + dx, b + dz)))[0]) for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) - .35; So.append(m.move((a, yy, b))); Le.append(l.move((a, yy, b)))
     li = []; gy = lambda p: float(np.ravel(f((p[0], p[1])))[0])
     for i in range(17):   # 樱花林：一小片粉色的树，树下有几盏灯
