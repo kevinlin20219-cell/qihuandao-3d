@@ -213,7 +213,7 @@ export class Ch1Extra {
   /** 三个人一人抱一根木头 */
   private dipT = 0; private dips() { this.dipT = 1; }
   /** 圆木、方木都是合成一次画的，每步把位置抄过去 */
-  private sticks() { const R = this.round, Q = this.square, z = this.g.leader.pos.z, on = this.g.chapter === 'ch1' && z < -16 && z > -72, w = this.dark ? 0 : this.wood; R.begin(); Q.begin(); if (w) this.g.squad.forEach((_, i) => { if (this.carry[i]) (w === 2 ? R : Q).put(this.carry[i]); }); else for (const l of this.relay.logs) if (l.m.visible) R.put(l.m); R.end(on); Q.end(on); }
+  private sticks() { const R = this.round, Q = this.square, z = this.g.leader.pos.z, on = this.g.chapter === 'ch1' && z < -16 && z > -72, w = this.dark ? 0 : this.wood; R.begin(); Q.begin(); if (w) this.g.squad.forEach((_, i) => { if (this.carry[i]) (w === 2 ? R : Q).put(this.carry[i]); }); else for (const l of this.relay.logs) if (l.m.visible) { R.put(l.m); R.shade(l.m, GY); } R.end(on); Q.end(on); }
   /** 动画之后：抱木头的手、托举的坐姿……摆之前先把骨头记下来，下一步开头放回去 */
   bones(dt: number, t: number) {
     const K = (a: Actor) => this.keepBones(a); this.relay.bones(dt, K); this.side.bones(dt, t, K);
