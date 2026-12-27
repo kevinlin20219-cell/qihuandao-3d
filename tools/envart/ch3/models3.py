@@ -119,6 +119,17 @@ def stones(b,R0,h0,h1,rows,m,sw_=(4,11),seed=1,taper=0.):
     R=R0-taper*(j+.5)/rows; off=(j%2)*.5
     for k in range(m):
       a=(k+off+r.normal(0,.05))*6.2832/m; w=6.2832*R/m*.95; c=[np.cos(a)*(R-.13+r.normal(0,.012)),h0+(j+.5)*H,np.sin(a)*(R-.13)]; box(b,c,[.30,H*.93,w],sw_[int(r.integers(len(sw_)))],-a,ao=r.uniform(.70,1.02)*(.80+.2*(j+1)/rows))
+def course(b,R,h0,h1,m,sw_=(11,),seed=1,bev=.016,R1=None):
+  """一圈弧面石块：每块三段弧、四边磨圆，进出只差一点点；R1 = 上沿的半径"""
+  r=rr_(seed); R1=R if R1 is None else R1; w=r.uniform(.78,1.22,m); e=np.concatenate([[0],np.cumsum(w)/w.sum()])*6.2832+r.uniform(0,6.28); u,v=sw(4); a=np.linspace(0,6.2832,25)
+  P=np.array([[np.cos(t)*(q-.035),h,np.sin(t)*(q-.035)] for q,h in((R,h0),(R1,h1)) for t in a]); b.add(P,P*[1,0,1],np.tile([u,v],(50,1)),[.34,0,.5,0],[[j,j+25,j+1] for j in range(24)]+[[j+1,j+25,j+26] for j in range(24)])
+  for k in range(m):
+    g=.006/R; A0,A1=e[k]+g,e[k+1]-g; d=r.normal(0,.007); u,v=sw(sw_[int(r.integers(len(sw_)))]); ao=r.uniform(.80,1.04); T=np.linspace(A0,A1,5); t2=np.concatenate([[A0+bev*.45/R],T[1:-1],[A1-bev*.45/R]]); pr=[(-.045,h0+.004,T),(-bev*.35,h0+bev*.5,T),(0,h0+bev*1.5,t2),(0,h1-bev*1.5,t2),(-bev*.35,h1-bev*.4,T),(-.80*R,h1-.002,T)]
+    hk=lambda h: R+(R1-R)*(h-h0)/(h1-h0); Q=np.array([[[np.cos(t)*(hk(h)+d+q),h,np.sin(t)*(hk(h)+d+q)] for t in TT] for q,h,TT in pr]); du=np.gradient(Q,axis=1); dv=np.gradient(Q,axis=0); N=nz(np.cross(dv,du)); L=[]
+    for i in range(5):
+      for j in range(4): x=i*5+j; L+=[[x,x+5,x+1],[x+1,x+5,x+6]]
+    b.add(Q.reshape(-1,3),N.reshape(-1,3),np.tile([u,v],(30,1)),np.stack([np.repeat(np.array([.45,.72,.95,1.0,1.10,.98])*ao,5),np.zeros(30),np.full(30,.5),np.zeros(30)],1),L)
+    for j,s_ in((0,-1),(4,1)): E=Q[:,j]; t=T[j]; I_=E.copy(); I_[:,0]-=np.cos(t)*.05; I_[:,2]-=np.sin(t)*.05; b.add(np.concatenate([E,I_]),[-np.sin(t)*s_,0,np.cos(t)*s_],np.tile([u,v],(12,1)),[.55*ao,0,.5,0],[q for i in range(5) for q in([[i,i+1,i+6],[i+1,i+7,i+6]] if s_<0 else [[i,i+6,i+1],[i+1,i+6,i+7]])])
 def deck(b,x0,x1,z0,z1,r,skip=None,y=.0,ax='x'):
   """一块块木板拼的台面（木板横着铺，沿 z 排）；skip=(z0,z1) 这一段空着"""
   n=int(round((z1-z0)/.30)); d=(z1-z0)/n
@@ -270,9 +281,11 @@ def board3():
   b=B(); beam(b,[0,0,0],[0,.56,0],.52,.045,k=1,roll=np.pi/2); log(b,[0,.02,-.22],[0,.02,.22],.03,.03,6); return b.out()
 def lamp3():
   """点灯人的石灯台：八角石座、石柱、朝 +z 的红靶开关、铁灯笼罩（灯泡、反光碗、光束由程序放）"""
-  b=B(); stones(b,.66,-.15,.12,1,12,(11,),seed=12); stones(b,.58,.12,.34,1,10,(11,),seed=14); disc(b,[0,.12,0],.60,11,m=14,ao=.8); disc(b,[0,.34,0],.52,11,m=12,ao=.9); stones(b,.46,.34,.50,1,9,(11,),seed=15); stones(b,.325,.50,1.56,5,6,(11,11,4),seed=16,taper=.05); stones(b,.36,1.56,1.66,1,8,(11,),seed=17); stones(b,.44,1.66,1.80,1,9,(11,),seed=18); disc(b,[0,1.80,0],.40,11,m=12); disc(b,[0,.50,0],.34,11,m=12,ao=.8)
+  b=B(); course(b,.68,-.15,.13,9,seed=12,bev=.022); course(b,.57,.13,.34,8,seed=14,bev=.020); course(b,.455,.34,.50,7,seed=15,R1=.42); disc(b,[0,.49,0],.38,11,m=18,ao=.8)
+  for j in range(5): course(b,.335-.010*j,.50+.212*j,.50+.212*(j+1),5 if j%2 else 6,seed=40+j,R1=.325-.010*j)
+  course(b,.345,1.56,1.66,7,seed=17,R1=.40); course(b,.45,1.66,1.80,8,seed=18,bev=.020,R1=.445);disc(b,[0,1.796,0],.12,11,m=12)
   for h in(.72,1.36): ring(b,[0,h,0],.318-.05*(h-.5),.014,sw_=9)
-  lathe(b,[(.34,-.05),(.36,0),(.30,.045),(0,.06)],18,0); P=b.p.pop(); Nn=b.n.pop(); q=lambda V:np.stack([V[:,0],-V[:,2],V[:,1]],1); b.p.append(q(P)+[0,2.10,.30]); b.n.append(q(Nn)); disc(b,[0,2.10,.246],.355,17,(0,0,-1),20,ao=.5); [beam(b,[x,2.10-np.sqrt(.350**2-x*x),.240],[x,2.10+np.sqrt(.350**2-x*x),.240],.128,.03,k=i%4,ao=1.02+.05*(i%2)) for i,x in enumerate((-.268,-.134,0,.134,.268))]; ring(b,[0,0,0],.36,.018,m=20,sw_=14); P=b.p.pop(); b.p.append(q(P)+[0,2.10,.27]); Nn=b.n.pop(); b.n.append(q(Nn)); [beam(b,[-.29,y,.212],[.29,y,.212],.075,.035,k=1,ao=1.1) for y in(1.95,2.25)]   # 靶子背面是木板
+  lathe(b,[(.34,-.05),(.36,0),(.30,.045),(0,.06)],18,0); P=b.p.pop(); Nn=b.n.pop(); q=lambda V:np.stack([V[:,0],-V[:,2],V[:,1]],1); b.p.append(q(P)+[0,2.10,.30]); b.n.append(q(Nn)); disc(b,[0,2.10,.246],.355,17,(0,0,-1),20,ao=.5); disc(b,[0,2.10,.238],.345,17,(0,0,-1),28,ao=.95); [box(b,[x,2.10,.237],[.011,2*np.sqrt(.340**2-x*x),.004],9,ao=.35) for x in(-.21,-.07,.07,.21)]; ring(b,[0,0,0],.352,.022,m=28,sw_=9); P=b.p.pop(); b.p.append(q(P)+[0,2.10,.250]); Nn=b.n.pop(); b.n.append(q(Nn)); [beam(b,[-.25,y,.222],[.25,y,.222],.062,.028,k=1,ao=1.1) for y in(1.96,2.24)]   # 靶子背面是木板
   disc(b,[0,2.10,.352],.21,1,(0,0,1),16,dome=.012); disc(b,[0,2.10,.367],.10,0,(0,0,1),14,dome=.01)
   beam(b,[0,1.80,.16],[0,2.32,.16],.10,.09,k=1); beam(b,[0,1.80,-.02],[0,2.34,-.02],.12,.12,k=2)
   lathe(b,[(.0,2.30),(.34,2.31),(.36,2.36),(.30,2.39)],10,9)
@@ -376,8 +389,12 @@ def clasp():
 def kit3():
   """空玻璃瓶 + 捕虫网"""
   b=B(); o=(-.26,0,0); lathe(b,[(.0,.0),(.15,.01),(.17,.06),(.17,.26),(.12,.33),(.12,.38),(.135,.39)],14,15,o=o); lathe(b,[(.125,.37),(.125,.42),(0,.43)],12,6,o=o); ring(b,[-.26,.30,0],.155,.012); 
-  log(b,[.05,.03,-.75],[.34,.12,.30],.022,.02,6); ring(b,[.40,.16,.52],.24,.016,m=14); u,v=sw(1); m=12
-  for j in range(m): a0,a1=j*6.2832/m,(j+1)*6.2832/m; f=lambda a,q,h:[.40+np.cos(a)*.24*q,.16+h,.52+np.sin(a)*.24*q]; b.add([f(a0,1,0),f(a1,1,0),f(a1,.62,.26),f(a0,.62,.26)],[0,.6,.6],np.tile([u,v],(4,1)),[.8+.2*(j%2),.02,.5,0],[[0,1,2],[0,2,3]]); b.add([f(a0,.62,.26),f(a1,.62,.26),[.40,.52,.52]],[0,.6,.6],np.tile([u,v],(3,1)),[.75+.2*(j%2),.02,.5,0],[[0,1,2]])
+  log(b,[.05,.03,-.75],[.34,.12,.30],.022,.02,6); ring(b,[.40,.16,.52],.24,.016,m=18)
+  # 网兜：一根根细线编的，软塌塌歪向一边，看得穿；原来是一整块白布，像顶小帐篷（12-27 夜）
+  f=lambda a,k: np.array([.40+np.cos(a)*.235*(1-k**1.7)+.10*k*k,.165+.30*np.sin(k*1.62)*(1-.10*np.cos(a-.8)*k),.52+np.sin(a)*.235*(1-k**1.7)-.07*k*k+.012*np.sin(a*3+k*5)*k*(1-k)*4]); u,v=sw(1); C_=(u,v,u,v)
+  for j in range(12):
+    for d in(1,-1): tube(b,np.array([f(j*.5236+d*k*1.15,k) for k in np.linspace(0,.985,8)]),np.full(8,.0042),3,C_,ao=np.linspace(.80,1.05,8))
+  for k in(.985,): tube(b,np.array([f(t,k) for t in np.linspace(0,6.2832,7)]),np.full(7,.010),4,C_)
   return b.out()
 def lan3():
   """手提灯：原点在提手"""
