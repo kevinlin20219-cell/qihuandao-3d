@@ -322,8 +322,9 @@ vec3 gN; float gAO, gCS;`)
   /** 灯比 12 盏多时：挑离镜头近的、在镜头前面的（远处湖对岸的灯也要有倒影） */
   private pickLights(cam: THREE.PerspectiveCamera) {
     const L = this.lights, c = this.U.uCamL.value, f = cam.getWorldDirection(this.lDir), P = this.U.uLP.value, C = this.U.uLC.value, W = this.U.uLW.value; if (this.lOrd.length !== L.length) this.lOrd = L.map((_, i) => ({ i, d: 0 }));
-    for (const o of this.lOrd) { const l = L[o.i], x = l.p[0] - c.x, y = l.p[1] - c.y, z = l.p[2] - c.z, d = Math.hypot(x, y, z); o.d = l.k <= 0.001 ? 1e9 : Math.max(0, d - l.r) * (x * f.x + y * f.y + z * f.z < -l.r ? 12 : 1) * (d > 34 && x * f.x + z * f.z > d * .8 && l.p[1] < 4 ? .22 : 1); } // 湖对面、正前方的灯也排得上号：水面中间才有它们的倒影
-    this.lOrd.sort((a, b) => a.d - b.d);
+    for (const o of this.lOrd) { const l = L[o.i], x = l.p[0] - c.x, y = l.p[1] - c.y, z = l.p[2] - c.z, d = Math.hypot(x, y, z); o.d = l.k <= 0.001 ? 1e9 : Math.max(0, d - l.r) * (x * f.x + y * f.y + z * f.z < -l.r ? 4 : 1); } this.lOrd.sort((a, b) => a.d - b.d);
+    // 站在岸边看湖对面：名额里照不到画面的灯（整圈光都在镜头背后）让出来，给正前方对岸的灯，最多两盏，水面中间才有它们的倒影。照得到画面的灯一盏都不换
+    if (c.y < 8) { let n = 0; const O = this.lOrd, at = (o: { i: number }) => { const l = L[o.i], x = l.p[0] - c.x, y = l.p[1] - c.y, z = l.p[2] - c.z; return [x * f.x + y * f.y + z * f.z, Math.hypot(x, y, z)]; }; for (let j = NL; j < O.length && n < 2; j++) { const q = L[O[j].i]; if (O[j].d > 1e8 || q.p[1] > 4) continue; const [v, d] = at(O[j]); if (d < 34 || v < d * .8) continue; let k = -1; for (let i = NL - 1; i >= 0; i--) { const l = L[O[i].i]; if (at(O[i])[0] < -l.r) { k = i; break; } } if (k < 0) break; const t = O[k]; O[k] = O[j]; O[j] = t; n++; } }
     for (let i = 0; i < NL; i++) { const o = this.lOrd[i], l = o && L[o.i]; if (!l || l.k <= 0.001) { P[i].set(0, -999, 0, 1); C[i].set(0, 0, 0); W[i] = 0; continue; } P[i].set(l.p[0], l.p[1], l.p[2], 1 / (l.r * l.r)); C[i].set(l.c[0] * l.k, l.c[1] * l.k, l.c[2] * l.k); W[i] = l.w ?? 1; }
   }
   private lastLite = false; private lastA = 0;
