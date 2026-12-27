@@ -45,9 +45,12 @@ def sky(p,ALL,skip=.25):
     for e in ALL: a=(q-e[:3])/(e[3:]*.94); b=d/(e[3:]*.94); A=b@b; B=a@b; C=(a*a).sum(1)-1; D=B*B-A*C; t=(-B+np.sqrt(np.maximum(D,0)))/A; hit=np.maximum(hit,((D>0)&(t>0))*np.clip(t*np.sqrt(A)*.9,0,1))
     o+=wi*(1-hit*.92)
   return o
+def cross(Q,E):
+  """主枝从哪里钻进自己那团叶子：在那一圈挂上小叶子，遮住接口"""
+  t=np.linspace(0,1,60); P=np.stack([np.interp(t*(len(Q)-1),np.arange(len(Q)),Q[:,c]) for c in range(3)],1); k=np.nonzero(sdf(E,P)<.10)[0]; w=t[k[0]] if len(k) else .75; return np.clip([w-.10,w-.05,w-.02,w+.02,w+.07],.3,.98)
 def carved(m,nm,T):
   """把 trunk_bl.py 雕好的树干拼进来。遮蔽 = 雕的时候打射线算的 × 越往叶团里钻越暗；青苔：根背上、朝上的地方"""
-  z=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'trunks',nm+'.npz')); p,n,l,b=z['p'].astype(float),z['n'].astype(float),z['l'],z['b']; r0=T['r']; ao=z['ao']*np.where(b,np.interp(l,[0,.45,.80,1],[.86,.74,.34,.16]),np.interp(p[:,1],[-.4,.1,.9,T['h']*.7,T['h']*1.2],[.55,.80,1.,.86,.40])); mo=np.clip(1.05-p[:,1]/(1.5*r0+.35),0,1)*np.clip(n[:,1]*1.3+.42,0,1); m.add(p,n,z['uv']/16.,np.stack([np.clip(ao,0,1),np.where(b,l*.16,0),mo,np.zeros(len(p))],-1),z['i'])
+  z=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'trunks',nm+'.npz')); p,n,l,b=z['p'].astype(float),z['n'].astype(float),z['l'],z['b']; r0=T['r']; ao=z['ao']*np.where(b,np.interp(l,[0,.45,.80,1],[.86,.74,.34,.16]),np.interp(p[:,1],[-.4,.1,.9,T['h']*.7,T['h']*1.2],[.55,.80,1.,.86,.40])); ALL_=T.get('_all'); ao=ao if ALL_ is None else ao*(lambda sd_:np.where(p[:,1]>1.2,np.interp(sd_,[-.35,-.05,.30,.9],[.24,.36,.66,1.]),1.))(np.min([np.linalg.norm((p-e[:3])/(e[3:]),axis=1)*e[3:].min()-e[3:].min() for e in ALL_],0)); mo=np.clip(1.05-p[:,1]/(1.5*r0+.35),0,1)*np.clip(n[:,1]*1.3+.42,0,1); m.add(p,n,z['uv']/16.,np.stack([np.clip(ao,0,1),np.where(b,l*.16,0),mo,np.zeros(len(p))],-1),z['i'])
 def tree(T,far=False,nm=None):
   """T：dict(seed, h 树干高, lean, r 树干粗, roots, pads=[(方位角°,离中轴,高,半径,厚,[小鼓包…])…], card 叶簇大小, per 每团几张)"""
   r=np.random.default_rng(T['seed']); m=M(); lean=np.array([T['lean'][0],0,T['lean'][1]]); top=np.array([0,T['h'],0])+lean
@@ -62,7 +65,7 @@ def tree(T,far=False,nm=None):
   def shape(a,k):
     f=np.interp(y[k],[-.45,.15,.8,2.2],[1,.85,.32,.08]); d=[abs((a-b+np.pi)%(2*np.pi)-np.pi) for b,_ in ro]; g=max(np.exp(-(q/.30)**2)*w for q,(_,w) in zip(d,ro)); return 1+f*(.95*g-.22)*T.get('flare',1.)
   gm=lambda V,N: np.clip(1.15-V[...,1]*.85,0,1)*np.clip(N[...,1]*1.6+.35,0,1)
-  if nm: carved(m,nm,T)
+  if nm: carved(m,nm,dict(T,_all=ALL))
   else: tube(m,P,R,7 if far else T.get('sides',15),T.get('rep',2),np.interp(y,[-.45,0,.5,2.,T['h']],[.30,.42,.74,.86,.52]),shape=shape,moss=gm)
   # ---- 主枝：从树干不同高度分出去，先往外再往上，一直伸到叶团当中
   for j,(E,(az,rad,h,s,th,_)) in enumerate(zip(G,T['pads'])):
@@ -74,8 +77,10 @@ def tree(T,far=False,nm=None):
       TW=[]
       for e in E[1:3]: q0=Q[-3]; q2=e[:3]; q=bez(q0,(q0+q2)/2+r.normal(0,.16,3)-[0,.16,0],q2,3); TW.append(q); T.get('twig') and tube(m,q,np.linspace(Rr[-3]*.7,.02,3),4,1,np.array([.52,.30,.10]),wind=np.linspace(.08,.2,3))
       # 枝梢上长小叶子：主枝快钻进叶团的那一截不再是光棍
-      for w,Q in[(w,Q) for w in(.58,.70,.80,.88)]+[(w,q_) for q_ in TW for w in(.88,.97)]:
-        k=w*(len(Q)-1); a=int(k); p=Q[a]+(Q[min(a+1,len(Q)-1)]-Q[a])*(k-a); ax=nz(Q[min(a+1,len(Q)-1)]-Q[a]); sd=nz(np.cross(ax,r.normal(size=3))); up=nz(sd*.65+ax*.85+[0,.10,0]); fc=nz(np.cross(ax,sd)*.7+[0,.7,0]); fc=nz(fc-up*(fc@up)); X=np.cross(up,fc); sz=T['card']*r.uniform(.44,.62); o=p+up*sz*.44; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[o+X*q*sz*.5+up*t*sz*.5-fc*sz*.10*(t>0) for q,t in c4],[o+fc*sz*.05]]; un=(SPRAY[0]+SPRAY[2])/2; vn=(SPRAY[1]+SPRAY[3])/2; hu=(SPRAY[2]-SPRAY[0])/2; hv=(SPRAY[3]-SPRAY[1])/2; U=np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]]; m.add(V,np.tile(nz(fc*.6+[0,.6,0]),(5,1)),U,np.c_[np.full(5,.42),np.full(5,.5),np.full(5,r.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
+      rs=np.random.default_rng(T['seed']*31+j)
+      for w,Q in[(w,Q) for w in cross(Q,E)]+[(w,q_) for q_ in TW for w in(.88,.97)]:
+        k=w*(len(Q)-1); a=int(k); p=Q[a]+(Q[min(a+1,len(Q)-1)]-Q[a])*(k-a); ax=nz(Q[min(a+1,len(Q)-1)]-Q[a]); sd=nz(np.cross(ax,rs.normal(size=3))); up=nz(sd*.65+ax*.85+[0,.10,0]); fc=nz(np.cross(ax,sd)*.7+[0,.7,0]); fc=nz(fc-up*(fc@up)); X=np.cross(up,fc); sz=T['card']*rs.uniform(.44,.62); o=p+up*sz*.44; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[o+X*q*sz*.5+up*t*sz*.5-fc*sz*.10*(t>0) for q,t in c4],[o+fc*sz*.05]]; un=(SPRAY[0]+SPRAY[2])/2; vn=(SPRAY[1]+SPRAY[3])/2; hu=(SPRAY[2]-SPRAY[0])/2; hv=(SPRAY[3]-SPRAY[1])/2; U=np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]]; m.add(V,np.tile(nz(fc*.6+[0,.6,0]),(5,1)),U,np.c_[np.full(5,.42),np.full(5,.5),np.full(5,rs.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
+      for _ in range(4+2*len(TW)): r.normal(size=3); r.uniform(); r.random()   # 叶团的随机数照旧，枝梢怎么改都不动叶团
   if not far:   # 叶团之间补叶：挨着的两团中间塞一簇暗一点的，挡住漏天的洞
     rx=np.random.default_rng(T['seed']+77); C0=np.array([E[0][:3] for E in G]); S0=np.array([E[0][3] for E in G])
     for a in range(len(G)):
@@ -83,6 +88,10 @@ def tree(T,far=False,nm=None):
         L=np.linalg.norm(C0[a]-C0[b])
         if L<.6 or L>(S0[a]+S0[b])*1.22: continue
         p=(C0[a]*S0[b]+C0[b]*S0[a])/(S0[a]+S0[b]); out=nz((p-top)*[1,.35,1]+rx.normal(0,.05,3)); p=p-out*.12; fc=nz(out+rx.normal(0,.25,3)+[0,.25,0]); X=nz(np.cross(fc,rx.normal(size=3))); Yv=np.cross(fc,X); sz=T['card']*rx.uniform(1.0,1.25); kd=DENSE; un=(kd[0]+kd[2])/2; vn=(kd[1]+kd[3])/2; hu=(kd[2]-kd[0])/2; hv=(kd[3]-kd[1])/2; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[p+X*q*sz*.5+Yv*t*sz*.5-fc*sz*.12 for q,t in c4],[p+fc*sz*.06]]; m.add(V,np.tile(nz(fc+[0,.3,0]),(5,1)),np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]],np.c_[np.full(5,.40),np.full(5,.3),np.full(5,rx.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
+  if not far:   # 主干顶上裹一圈叶簇：收尖的地方不露断口
+    rc=np.random.default_rng(T['seed']+178); td_=nz(P[-1]-P[-2])
+    for q_ in range(9):
+      an=q_*2.4; e1=nz(np.cross(td_,[.3,.2,1.])); e2=np.cross(td_,e1); o_=e1*np.cos(an)+e2*np.sin(an); p=top+td_*T['r']*(.2+.42*q_)+o_*T['r']*1.05; fc=nz(o_+rc.normal(0,.2,3)+[0,.15,0]); X=nz(np.cross(fc,rc.normal(size=3))); Yv=np.cross(fc,X); sz=T['card']*rc.uniform(.62,.82); kd=LOOSE if q_%2 else DENSE; un=(kd[0]+kd[2])/2; vn=(kd[1]+kd[3])/2; hu=(kd[2]-kd[0])/2; hv=(kd[3]-kd[1])/2; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[p+X*q*sz*.5+Yv*t*sz*.5-fc*sz*.14 for q,t in c4],[p+fc*sz*.06]]; m.add(V,np.tile(nz(fc+[0,.1,0]),(5,1)),np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]],np.c_[np.full(5,.46),np.full(5,.25),np.full(5,rc.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
   # ---- 叶团
   cen=np.array([0,np.mean([p[2] for p in T['pads']])-.6,0])+lean
   for j,E in enumerate(G):
@@ -127,8 +136,8 @@ A=dict(seed=11,h=4.4,lean=(.45,-.25),r=.46,roots=6,card=1.46,per=26,pads=[
 B=dict(A,seed=23,h=4.8,lean=(-.55,.35),r=.42,roots=5,pads=[
  (40,2.15,5.05,1.58,1.10,[(.60,.45,-.20,.60),(-.05,-.80,.10,.55),(.2,.1,.62,.48)]),(165,2.35,5.35,1.70,1.15,[(.55,-.50,.05,.58),(.10,.80,-.15,.60),(-.2,.0,.60,.46)]),(285,2.30,4.60,1.52,1.00,[(.50,.60,-.10,.58),(-.15,-.75,.15,.52)]),
  (105,1.55,6.85,1.58,1.15,[(.45,-.55,.10,.60),(.15,.72,-.20,.52),(.1,0,.6,.5)]),(235,1.65,7.10,1.52,1.12,[(.50,.50,0,.58),(.05,-.75,.10,.52)]),(345,1.60,6.45,1.48,1.08,[(.50,-.45,-.15,.58),(.0,.7,.15,.5)]),
- (0,.25,8.55,1.50,1.25,[(.50,.45,-.35,.62),(-.60,.10,-.25,.60),(.1,-.6,.1,.5)]),
- (110,3.05,3.95,.95,.64,[(.4,.5,.1,.6)]),(330,2.7,5.6,.9,.62,[(.3,-.4,.1,.6)])])
+ (0,.25,8.80,1.42,1.30,[(.50,.45,-.35,.62),(-.60,.10,-.25,.60),(.1,-.6,.1,.5)]),
+ (110,3.05,3.95,.95,.64,[(.4,.5,.1,.6)]),(330,2.30,5.75,1.05,.74,[(.3,-.4,.1,.6)])])
 # 阔叶树 C「老树」：两人合抱的粗干，叶团从五米多高才开始，横着铺开，底下能走人
 C=dict(seed=37,h=6.9,lean=(.5,.4),r=.80,roots=7,flare=.55,fork=5.5,gap=.9,rise=.55,rep=4,sides=20,bs=8,card=1.62,per=19,pads=[
  (10,4.55,7.45,2.26,1.35,[(.60,.45,-.20,.52),(-.05,-.80,.10,.62),(.25,-.25,.65,.45),(-.1,.85,-.1,.42)]),(78,4.75,6.90,2.06,1.20,[(.60,-.50,.10,.56),(.0,.80,-.15,.56),(-.3,.1,.6,.46)]),(150,4.35,7.80,2.21,1.35,[(.50,.60,-.20,.56),(-.10,-.80,.10,.52),(.4,-.3,.55,.42)]),(222,4.85,7.05,2.11,1.25,[(.55,-.50,.0,.58),(.05,.80,-.1,.55),(-.2,-.1,.6,.45)]),(292,4.30,7.65,2.16,1.30,[(.55,.50,-.1,.58),(.0,-.78,.15,.55),(.3,.2,.6,.42)]),

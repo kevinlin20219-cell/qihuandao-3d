@@ -32,6 +32,7 @@ else:
   for a in('p','n'): setattr(pit,a,np.roll(getattr(pit,a),-j,axis=0))
   pit.__dict__.pop('t',None); w=np.where(pit.p[:,0]<-37.)[0]; BANKS.append(Bank(pit,pit.s[w[0]],pit.s[w[-1]],-13.4,seed=21,drop=.6,H0=12.3,tal=-11.15,gap=.45))
 for q_ in BANKS: q_.W=[('wallC',)+tuple(w)[1:] if w[0].startswith('wallE') and np.hypot(w[1]-8.82,w[3]+50.42)<.6 else w for w in q_.W]   # 桥头右手边最近的一段：斜层那种正对镜头是个大鼓面，换成坍口
+for q_ in BANKS: q_.W=[('wallAx',)+tuple(w)[1:] if w[0]=='wallDx' and np.hypot(w[1]+47.36,w[3]+57.67)<.6 else w for w in q_.W]   # 瀑布左边远处那段碎块太多，挤成一团
 W=[w for q in BANKS for w in q.W]; S=[t for q in BANKS for t in q.T]
 def tris(L):
   R=heropack.read(HERE+'/../../../site/models/hero_v1/hero.wasm'); T=[]
@@ -115,7 +116,7 @@ def go(P,add,drop,xyz):
             t=T.at(*(u+d*w))
             if t and t[0][0]>top and t[0][1]>.8: g=(*(u+d*w),t[0][0]); break
           if g: add('ivy',g[0]+d[0]*.10,g[2]+r.uniform(-.06,.05),g[1]+d[1]*.10,float(np.arctan2(d[0],d[1])+r.normal(0,.22)),r.uniform(.45,1.25),r.random()); m+=1
-      s+=r.uniform(.8,1.6) if r.random()<.62 else r.uniform(2.2,4.0)
+      s+=r.uniform(.7,1.4) if r.random()<.80 else r.uniform(1.6,2.6)
     for w_,x,y,z,yw,sc,s in q.W:   # 每块岩壁：台沿垂一两条短藤；隔一块种一棵树蕨，给崖壁一个大小参照
       d=np.array([np.sin(yw),np.cos(yw)]); f=np.where((N[:,1]>.88)&(A>.18)&(C[:,1]<y-2.4)&(C[:,1]>max(q.base+1.6,-9.3))&(np.hypot(C[:,0]-x,C[:,2]-z)<5.4))[0]
       f=np.array([i for i in f if A[f][(np.hypot(C[f,0]-C[i,0],C[f,2]-C[i,2])<1.)&(np.abs(C[f,1]-C[i,1])<.5)].sum()>1.9],int)   # 台面够大才挂，不然像凭空贴在石面上
@@ -134,6 +135,8 @@ def go(P,add,drop,xyz):
       if len(a)==1 and a[0][0]-p[i,1]<.45 and a[0][1]>.70: P[k]['p'][i,1]=round((a[0][0]-.05+256)*128); up+=1
       else: keep[i]=False; gone+=1
     P[k]=P[k][keep]
+  for k in('bushA','bushB'):   # 崖壁半腰上的大灌木：没有台子托着，像飘在石面上
+    if k in P: p=xyz(P[k]); g=np.zeros(len(p),bool); [g.__ior__(q.off(p[:,0],p[:,2])[0]&(q.off(p[:,0],p[:,2])[1]>-.5)&(p[:,1]<-1.)&(p[:,1]>q.base+2.)) for q in BANKS]; print('半腰的灌木',k,g.sum()); P[k]=P[k][~g]
   print('压在石头里的草木：抬起来',up,'拿掉',gone)
 def sink(f):
   """旧崖面平着往后推到新岩壁里面（只动看得见的地形，不动碰撞；这里人走不到），不然旧台子会从新岩壁前面戳出来。高低不变，万一哪里有缝，看到的也还是石头。水面附近的旧崖脚压到水下去，不然会从新石头中间露出一块块黄的"""

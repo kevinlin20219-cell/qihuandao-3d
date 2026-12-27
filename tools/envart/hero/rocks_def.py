@@ -32,7 +32,7 @@ HULL={'B':[(-.33,.61,.72,1.25),(-.79,.27,-.55,1.28),(.69,.26,.68,1.23),(.41,.23,
  'pB':[(-.50,.29,.81,.69),(.81,0,.59,.71),(-.12,.04,-.99,.58),(.84,.47,-.25,.70),(-.21,.98,.01,.61),(-.81,-.08,.59,.65),(.22,.70,.68,.70),(-.96,.17,-.21,.76)],
  'pC':[(-.39,.52,-.76,.69),(.37,.68,.63,.68),(.62,.06,-.78,.62),(-.74,.06,.67,.77),(.23,.97,-.11,.62),(.80,.52,.30,.68),(-.95,.30,-.11,.83),(.32,-.06,.95,.85)]}
 def _big(r,v,seed,moss=1.05,up=.88,hi=2.35):   # moss 越大苔越少
-  g=r.field((-2.15,-.62,-2.15),(2.15,hi,2.15),v,warp=(.045,.50,.014,2.2)).fill(.035).pockets(.10,.04,.30,.015).shallow(.09,.05); return g.turf(th=.050,hang=.11,upmin=up,seed=seed,ylo=.55,moss=moss,mth=.032,k=.8)
+  g=r.field((-2.15,-.62,-2.15),(2.15,hi,2.15),v,warp=(.045,.50,.014,2.2)).fill(.035).pockets(.10,.04,.30,.015).shallow(.09,.05); return g.turf(th=.055,hang=.17,upmin=up-.05,seed=seed,ylo=.55,moss=moss,mth=.032,k=.8)
 # B–F 第三版：和主石 A 一样，用两三块棱角利落的大块叠出来，侧面陡、顶面平或斜，大小差得开。原来照旧石头的外壳切，个个宽底窄顶，加个尖就像融化的蜡
 def _ch(r,c,h,cuts=(),**k):
   """一块石头，四个竖角随机削掉两三个、深浅不一：平面看是五六边形，不是方砖"""
@@ -46,28 +46,29 @@ def rockB(v=.015):
   _ch(r,(-.52,.50,-.06),(.72,1.08,1.10),yaw=D(9),roll=D(4),lean=(D(5),D(5),D(3),D(5)),top=(.36,-.16),facet=3,tilt=.12,wear=.020,tone=.04,under=1.2,split=3,amp=.16,flat=.45,dip=(.34,.10),cuts=[((-.60,.70,.80),(-.62,.42,.62)),((.50,.92,.80),(.40,.66,.60))])
   _ch(r,(.72,.18,.04),(.50,.86,.98),yaw=D(-5),roll=D(-3),lean=(D(6),D(5),D(6),D(2)),top=(.10,.13),facet=3,tilt=.12,wear=.020,tone=-.04,under=.9,split=3,amp=.12,flat=.7,dip=(-.2,.05),cuts=[((.42,.55,.70),(.66,.48,.56))])
   _ch(r,(.50,-.02,1.08),(.40,.36,.30),yaw=D(28),roll=D(-14),pitch=D(10),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=.05,under=.6)
-  r.bites(3,(.20,.32),3,keep=lambda p:(p[:,1]>.35)&((p[:,0]<-.45)|(p[:,0]>.75))); return _big(r,v,21.,moss=1.55)   # 缺口不砸在中缝两边：那里一道横口像张嘴，整块石头像人脸
+  r.bites(3,(.20,.32),3,keep=lambda p:(p[:,1]>.35)&((p[:,0]<-.45)|(p[:,0]>.75))); return _big(r,v,21.,moss=1.2)   # 缺口不砸在中缝两边：那里一道横口像张嘴，整块石头像人脸
 def rockC(v=.015):
   """主石 C「层叠」：三块厚板错开摞着，每层都露出一截平台"""
   r=Rock(112); r.fl=(.040,1.0,.60); r.clump=.3
   _ch(r,(.02,.02,.02),(1.30,.44,1.10),yaw=D(6),lean=(D(4),D(5),D(3),D(6)),top=(.05,.05),facet=3,tilt=.11,wear=.020,tone=-.03,under=.7,split=3,amp=.14,flat=.15,cuts=[((1.05,.1,.90),(.70,.12,.70))])
   _ch(r,(-.16,.64,-.12),(1.12,.27,.92),yaw=D(-13),roll=D(4),lean=(D(3),D(5),D(6),D(2)),top=(.07,.04),facet=3,tilt=.11,wear=.018,tone=.05,under=.32,split=2,amp=.12,flat=.1,cuts=[((-.90,.05,.75),(-.68,.10,.72))])
   _ch(r,(.26,1.06,-.26),(.72,.26,.62),yaw=D(24),roll=D(-8),lean=(D(4),D(5),D(3),D(5)),top=(-.05,.06),facet=3,tilt=.12,wear=.018,tone=.01,under=.30,cuts=[((.55,.12,.48),(.62,.30,.66))])
-  r.bites(3,(.20,.34),5,keep=lambda p:p[:,1]>.30); return _big(r,v,33.,moss=1.45)
+  return _big(r,v,33.,moss=1.1)
 def rockD(v=.015):
   """主石 D「斜劈」：一大片厚石斜插进地里，旁边靠着一片小的、脚下一块更小的，朝向各不一样"""
   r=Rock(123); r.fl=(.040,.95,.55); r.clump=.4
   for x,hh,w,z,d,tn,yw in((-.42,1.16,.66,-.12,1.08,.05,6),(.52,.70,.36,.20,.92,-.04,-14),(.98,.30,.30,-.42,.55,.03,24)):
-    r.block((x,.18,z),(w,hh,d),yaw=D(yw),roll=D(-24 if x<0 else -33 if x<.8 else -12),lean=(D(4),D(5),D(1),D(2)),top=(.42,.08),facet=3,tilt=.11,wear=.019,tone=tn,under=1.1,split=1,cuts=[((0,hh*.72,d*.84),(.10,.50,.80)),((-w*.5,hh*.3,-d*.80),(-.55,.12,-.75)),((w*.6,0,d*.80),(.62,.05,.60))])
-  _ch(r,(-1.02,-.02,.62),(.46,.40,.42),yaw=D(22),roll=D(12),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=.02,under=.6); _ch(r,(.42,.02,-.52),(.80,.52,.46),yaw=D(-7),roll=D(-14),lean=(D(8),.1,D(8),D(8)),top=(.1,-.1),facet=3,tilt=.10,wear=.016,tone=-.02,under=.7); _ch(r,(.12,.00,-.92),(.58,.50,.40),yaw=D(9),roll=D(-10),lean=(D(8),.1,D(8),D(8)),top=(.1,-.1),facet=3,tilt=.10,wear=.016,tone=.0,under=.7); _ch(r,(.02,-.10,1.02),(.42,.32,.34),yaw=D(-18),roll=D(-9),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=-.02,under=.6)   # 斜石底下垫两块，不留黑洞
-  r.bites(3,(.20,.36),2,keep=lambda p:p[:,1]>.35); return _big(r,v,45.,moss=1.5)
+    r.block((x,.18,z),(w,hh,d),yaw=D(yw),roll=D(-24 if x<0 else -33 if x<.8 else -12),lean=(D(4),D(5),D(1),D(2)),top=(.42,.08),facet=3,tilt=.11,wear=.019,tone=tn,under=1.1,split=3,amp=.13,flat=.35,dip=(.12,.05),cuts=[((0,hh*.72,d*.84),(.10,.50,.80)),((-w*.5,hh*.3,-d*.80),(-.55,.12,-.75)),((w*.6,0,d*.80),(.62,.05,.60))])
+  _ch(r,(-1.02,-.02,.62),(.46,.40,.42),yaw=D(22),roll=D(12),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=.02,under=.6); _ch(r,(.74,.16,-.80),(.56,.56,.42),yaw=D(14),roll=D(-16),lean=(D(8),.1,D(8),D(8)),top=(.12,-.08),facet=3,tilt=.10,wear=.016,tone=.01,under=.8); _ch(r,(.42,.02,-.52),(.80,.52,.46),yaw=D(-7),roll=D(-14),lean=(D(8),.1,D(8),D(8)),top=(.1,-.1),facet=3,tilt=.10,wear=.016,tone=-.02,under=.7); _ch(r,(.12,.00,-.92),(.58,.50,.40),yaw=D(9),roll=D(-10),lean=(D(8),.1,D(8),D(8)),top=(.1,-.1),facet=3,tilt=.10,wear=.016,tone=.0,under=.7); _ch(r,(.02,-.10,1.02),(.42,.32,.34),yaw=D(-18),roll=D(-9),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=-.02,under=.6)   # 斜石底下垫两块，不留黑洞
+  r.crack((-1.05,.55,.10),(.55,.80,.12),up=(0,.15,1),w=.045,depth=.30,length=1.5,wob=.16); r.crack((-.85,.80,-.35),(-.25,.35,.9),up=(.6,.8,0),w=.032,depth=.24,length=.8,wob=.14)   # 大斜面上两道裂缝，不是一张白板
+  r.bites(2,(.18,.30),5,keep=lambda p:(p[:,1]>.35)&(p[:,1]<.95)); return _big(r,v,45.,moss=1.15)
 def rockE(v=.015):
   """主石 E「平顶」：一张又宽又矮的石台，后面坐着半高的一块，前沿缺一大口，掉下来的靠在脚边"""
   r=Rock(134); r.fl=(.045,1.0,.55); r.clump=.4
   _ch(r,(-.05,.10,-.02),(1.50,.74,1.28),yaw=D(-6),roll=D(6),pitch=D(4),lean=(D(6),D(6),D(4),D(6)),top=(.12,.10),facet=3,tilt=.11,wear=.022,tone=.0,under=.8,split=4,amp=.17,flat=.35,cuts=[((1.05,.30,1.05),(.62,.34,.70)),((-1.30,.35,.80),(-.72,.40,.56))])
   _ch(r,(-.52,.86,-.42),(.76,.34,.66),yaw=D(31),roll=D(-7),lean=(D(4),D(3),D(5),D(3)),top=(.24,.18),facet=3,tilt=.07,wear=.011,tone=.05,under=.5,split=3,amp=.14,flat=.8,dip=(.14,.06),cuts=[((.60,.20,.50),(.70,.30,.62)),((-.62,.24,.40),(-.60,.42,.62))])
   _ch(r,(1.10,.20,1.02),(.56,.50,.46),yaw=D(-30),roll=D(16),pitch=D(12),lean=(D(6),.1,D(7),D(6)),facet=3,tilt=.09,wear=.016,tone=.06,under=.7,cuts=[((-.3,.28,.2),(-.5,.8,.5))])
-  r.bites(4,(.22,.40),6,keep=lambda p:p[:,1]>.30); return _big(r,v,57.,moss=1.5,up=.90)
+  r.bites(4,(.22,.40),6,keep=lambda p:p[:,1]>.30); return _big(r,v,57.,moss=1.15,up=.90)
 def rockF(v=.015):
   """主石 F「叠靠」：一大块宽厚的主石，顶是一整面斜坡；右边靠着矮一半的一块，前面一级台"""
   r=Rock(145); r.fl=(.045,.95,.55); r.clump=.5
@@ -75,7 +76,7 @@ def rockF(v=.015):
   _ch(r,(.86,.10,.12),(.52,.74,.86),yaw=D(12),roll=D(9),lean=(D(6),D(5),D(6),D(2)),top=(.10,.14),facet=3,tilt=.12,wear=.020,tone=-.04,under=.9,split=2,amp=.10,flat=.8,cuts=[((.40,.42,.60),(.66,.45,.58))])
   _ch(r,(-.30,.02,.96),(.74,.40,.40),yaw=D(-14),lean=(D(8),0,D(6),D(6)),top=(.06,.10),facet=3,tilt=.08,wear=.018,tone=.02,under=.7,split=2,amp=.08,flat=.2)
   r.crack((-.25,.75,.8),(.52,.80,.20),up=(.80,-.55,.1),w=.040,depth=.40,length=1.1,wob=.16)
-  r.bites(4,(.22,.40),4,keep=lambda p:p[:,1]>.35); return _big(r,v,69.,moss=1.6)
+  r.bites(4,(.22,.40),4,keep=lambda p:p[:,1]>.35); return _big(r,v,69.,moss=1.25)
 for f_,s_ in((rockB,3.),(rockC,6.),(rockD,9.),(rockE,12.),(rockF,15.)): f_.keep=lambda c:c[:,1]>-.42; f_.sd=s_; f_.k=.8; f_.soft=.040; f_.key=(0,1,0); f_.scale=1/1.5; f_.ground=-9.; f_.foot=-.10; f_.tint=(.94,.885,.78)   # 每处埋的深浅不一样，入土的地方交给游戏里算
 def _peb(r,v): return r.field((-1.15,-.42,-1.15),(1.15,.98,1.15),v,warp=(.035,.9,.012,4.)).fill(.016).pockets(.05,.02,.16,.008).turf(th=.03,hang=.08,upmin=.965,seed=float(r.seed),ylo=.30,moss=1.2,mth=.016,k=.45)
 def pebA(v=.0085): r=Rock(201); r.fl=(.030,1.6,.55); r.hull(HULL['pA'],split=3,amp=.09,dip=(.16,.1),flat=.6,facet=1,tilt=.10,wear=.014,low=-.45,cuts=[((.38,.55,.35),(.62,.6,.5))]); r.bites(7,(.05,.15),2,keep=lambda p:p[:,1]>.1); return _peb(r,v)
@@ -110,7 +111,7 @@ def wallA(v=.040):
   r.block((2.35,-11.05,1.75),(1.95,1.65,1.35),yaw=D(14),roll=D(-5),lean=(D(9),0,D(9),D(5)),top=(.08,.16),facet=3,tilt=.09,wear=.060,tone=.03,split=5,amp=.30,dip=(-.08,.1),flat=.4,cuts=[((1.6,1.2,1.1),(.7,.55,.6))])   # 基座右
   r.block((-.85,-11.35,2.75),(1.55,1.25,1.15),yaw=D(19),roll=D(-6),lean=(D(10),0,D(10),D(9)),top=(.10,.14),facet=3,tilt=.09,wear=.055,tone=.0,split=3,amp=.24,flat=.4,cuts=[((1.2,.8,.9),(.6,.62,.55))])   # 主柱脚下的墩子：柱子坐在它上面
   r.block((-3.35,-11.45,1.95),(1.35,1.35,1.25),yaw=D(-32),roll=D(9),lean=(D(10),0,D(8),D(10)),top=(-.10,.14),facet=3,tilt=.09,wear=.055,tone=-.02,split=3,amp=.26,flat=.4,cuts=[((1.1,.9,1.),(.55,.7,.6))])            # 基座左
-  r.bites(8,(.95,1.6),7,keep=lambda p:(p[:,2]>.2)&(p[:,1]>-12.),gap=1.5)
+  r.bites(6,(.75,1.25),4,keep=lambda p:(p[:,2]>.2)&(p[:,1]>-12.),gap=1.5)
   return _wall(r,v,6.,(-.16,.05))
 def wallB(v=.040):
   """岩壁 B「层台」：中间凹进去。左上一大块托在下面的石头上，三级台子一级宽、两级窄，左右错开；右边斜倚一大片石板"""
@@ -166,7 +167,7 @@ def _wall(r,v,seed,dip):
   q=np.random.default_rng(int(seed*13+1))
   h=np.random.default_rng(int(seed*13+2)); W_=h.permutation([1.75,1.25,.95,.75,.60])   # 后墙前面几根背景石柱：宽窄、高低都不一样，一直通到崖脚。贴小方块会像砖墙
   for n_,(w,x) in enumerate(zip(W_,np.cumsum(W_*2)-W_-W_.sum())):
-    t=h.uniform(-1.1,-.3) if n_%2==int(seed)%2 else h.uniform(-6.8,-2.6); H=h.uniform(1.5,2.6); r.block((x*1.02+h.uniform(-.25,.25),t-H,h.uniform(-.10,.55)),(w*1.08,H,h.uniform(.70,1.0)),under=13.-H+t,yaw=h.uniform(-.28,.28),roll=-dip[0]*.35+h.uniform(-.05,.05),lean=(D(3),0,D(4),D(4)),top=(h.choice([-1,1])*h.uniform(.15,.45),.12),facet=3,tilt=.10,wear=.05,tone=h.uniform(-.07,.03),split=4,amp=.46,dip=dip,flat=.75)
+    t=h.uniform(-1.1,-.3) if n_%2==int(seed)%2 else h.uniform(-3.6,-1.4); H=h.uniform(1.5,2.6); r.block((x*1.02+h.uniform(-.25,.25),t-H,h.uniform(-.10,.55)),(w*1.08,H,h.uniform(.70,1.0)),under=13.-H+t,yaw=h.uniform(-.28,.28),roll=-dip[0]*.35+h.uniform(-.05,.05),lean=(D(3),0,D(4),D(4)),top=(h.choice([-1,1])*h.uniform(.15,.45),.12),facet=3,tilt=.10,wear=.05,tone=h.uniform(-.07,.03),split=4,amp=.46,dip=dip,flat=.75)
   x=-5.7   # 崖脚：一溜塌下来的碎石板，高高低低，把岩壁和地面接上
   while x<5.9:
     w=q.uniform(.55,1.25); r.block((x+w*.6,-12.35+q.uniform(-.25,.45),q.uniform(1.9,4.0)),(w,q.uniform(.45,.95),q.uniform(.8,1.5)),yaw=q.uniform(-.7,.7),roll=q.uniform(-.28,.28),pitch=q.uniform(.02,.30),lean=(D(8),0,D(8),D(8)),facet=2,tilt=.10,wear=.040,tone=q.uniform(-.07,.05),under=1.4,split=int(q.integers(1,4)),amp=.16,flat=.4); x+=w*1.05

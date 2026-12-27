@@ -99,7 +99,7 @@ def main(old):
         if abs(h-y)>1.6*s_ or (abs(u)<2.2 and z>-46): continue   # 路中间不种
         for kk,p_,a_,b_ in(('grass',.95,.7,1.3),('grassT',.40,.5,.95),('fern',.16,.45,.75)):
           if r.random()<p_: add(kk,u+r.normal(0,.10),h-.03,v_+r.normal(0,.10),r.uniform(0,6.28),r.uniform(a_,b_),r.random()); n+=1
-      for a in r.uniform(0,6.28,5):   # 脚边几块崩下来的小石头：大中小有三档，石脚不是一刀插进草里
+      for a in r.uniform(0,6.28,9):   # 脚边几块崩下来的小石头：大中小有三档，石脚不是一刀插进草里
         R_=s_*r.uniform(.88,1.22); u,v_=x+np.sin(a)*R_,z+np.cos(a)*R_; h=float(tw.hy([u],[v_])[0]); g=r.choice([.08,.11,.16,.24],p=[.35,.3,.22,.13])*min(1.3,s_)
         if abs(h-y)<1.2*s_ and not(abs(u)<2.6 and z>-46 or abs(u)<1.9): add(('pebA','pebB','pebC')[r.integers(3)],u,h-g*.10,v_,r.uniform(0,6.28),g,r.random()); n+=1
   for k in['step'+c for c in 'ABCDEF']:   # 路外面的踏脚石边上长几根短草，像埋了很久
