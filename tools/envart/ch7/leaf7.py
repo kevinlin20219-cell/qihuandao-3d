@@ -152,6 +152,20 @@ def fine(seed, G):
     n = 250
     for i in range(n): t = i / n; R = 226 * np.sqrt(r.random()) * (1.03 - .34 * t); b = r.random() * 6.283; R *= 1 + .10 * np.sin(b * 5 + seed) + .06 * np.sin(b * 9); x, y = 256 + np.cos(b) * min(R, 226), 256 + np.sin(b) * min(R, 226); a = b + r.normal() * .7; l = 46 * (.75 + .5 * r.random()); s.leaf(x - np.cos(a) * l * .5, y - np.sin(a) * l * .5, a, l, 11.5 * (.8 + .4 * r.random()), mix(G, t * .82 + .16 * r.random() + .05 * r.normal()) * (1 + r.normal() * .05), 1.2)
     return s
+def shotcell(L, dim=0.):
+    """把 Blender 拍好的几张花贴进一格：L = [(哪张, 左上角 x, y, 多大, 转几度, 明暗)]，先贴的在后面"""
+    A = np.zeros((C, C, 4), np.float32)
+    for n, x, y, w, an, k in L:
+        q = cv2.imread(f'{OUT}/bl6/{n}.png', -1).astype(np.float32) / 255; q[..., :3] *= q[..., 3:]; q = cv2.resize(q, (w, w), interpolation=cv2.INTER_AREA)
+        if an: q = cv2.warpAffine(q, cv2.getRotationMatrix2D((w / 2, w / 2), an, 1), (w, w))
+        x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + w, C), min(y + w, C); q = q[y0 - y:y1 - y, x0 - x:x1 - x]; q[..., :3] *= np.array(k) if np.ndim(k) else k; A[y0:y1, x0:x1] = q + A[y0:y1, x0:x1] * (1 - q[..., 3:])
+    a = A[..., 3]; return A[..., 2::-1] / np.maximum(a, 1e-3)[..., None], a
+def sak4(): return shotcell([(f'sb{i}', i % 2 * 256 + 3, i // 2 * 256 + 3, 250, 0, 1.) for i in range(4)])
+def sakpad():
+    r = np.random.default_rng(9); L = []
+    for lay, (n, R, k) in enumerate(((9, 165, .70), (8, 140, .86), (5, 80, 1.))):
+        for i in range(n): b = i / n * 6.283 + lay * .5 + r.normal() * .15; d = R * (.75 + .3 * r.random()); L.append((f'sb{r.integers(4)}', int(256 + np.cos(b) * d - 90), int(256 + np.sin(b) * d - 90), 180, r.random() * 360, (k * .96, k * .93, k)))
+    return shotcell(L)
 def petals():
     s = Cell(150); r = s.r
     for i in range(70): R = 235 * np.sqrt(r.random()); b = r.random() * 6.283; s.leaf(256 + np.cos(b) * R, 256 + np.sin(b) * R, r.random() * 6.283, 25 + 8 * r.random(), 8.5, mix([hx('ec9fb8'), hx('f9cfdb'), hx('fff0f4')], r.random()), vein=False, fold=.05)
@@ -172,5 +186,6 @@ if __name__ == '__main__':
     for i, s in enumerate(build()):
         c, a = s.done()
         if i in SHOT: q = cv2.resize(cv2.imread(f'{OUT}/bl6/{SHOT[i]}.png', -1), (C, C), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; c, a = q[..., 2::-1], q[..., 3]
+        if i in (2, 3): c, a = (sak4 if i == 2 else sakpad)()      # 樱花：Blender 拍的（bl/bl_sakura.py）
         y, x = i // 4 * C, i % 4 * C; a[:2] = a[:, :2] = a[:, -2:] = 0; A[y:y + C, x:x + C, :3] = spill(np.asarray(c, np.float32), np.asarray(a, np.float32)); A[y:y + C, x:x + C, 3] = a
     cv2.imwrite(OUT + '/leaf.png', (A[..., [2, 1, 0, 3]] * 255 + .5).astype(np.uint8)); bg = np.array([.42, .5, .62]); p = A[..., :3] * A[..., 3:] + bg * (1 - A[..., 3:]); cv2.imwrite('/tmp/leaf.jpg', cv2.resize((p[..., ::-1] * 255).astype(np.uint8), (1200, 1800), interpolation=cv2.INTER_AREA))

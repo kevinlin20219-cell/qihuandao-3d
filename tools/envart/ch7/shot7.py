@@ -1,5 +1,5 @@
 """第七章截图。用法：python3 shot7.py 网址 机位.json 输出目录 [只拍哪几张，逗号隔开] [宽x高]
-机位：{"n":名字, "save":跳段编号, "patch":{存档里改几项}, "js":拍之前跑的脚本, "step":推几个 0.1 秒, "walk":[[x,z],…], "pos":[x,y,z], "look":[x,y,z]}；没有 pos 就是玩家平时的镜头；"burst":几张连拍, "wish":[往哪走 x, z]"""
+机位：{"n":名字, "save":跳段编号, "patch":{存档里改几项}, "js":拍之前跑的脚本, "step":推几个 0.1 秒, "walk":[[x,z],…], "pos":[x,y,z], "look":[x,y,z]}；没有 pos 就是玩家平时的镜头；"on":[谁, 前, 左, 高, 看多高] 绕着这个人拍；"burst":几张连拍, "wish":[往哪走 x, z]"""
 import asyncio, json, re, sys, pathlib, os
 from playwright.async_api import async_playwright
 R = pathlib.Path(__file__).resolve().parents[3]; H = re.search(r'H = r"""(.*?)"""', (R / 'tests/ch7_full_playthrough.py').read_text(), re.S).group(1)
@@ -18,6 +18,7 @@ async def main():
                 if 'wish' in c: await E(f"window.__qhdTestWish={{x:{c['wish'][0]},z:{c['wish'][1]}}}; __T.step(16,0.05)")
                 await E(f"__T.step({c.get('step', 6)})" if 'wish' not in c else "__T.step(1,0.05)")
             if 'pos' in c: await E(f"(()=>{{const P=__qhd.game.ch7Play,O=P.O; __qhd.camOverride={{pos:[{c['pos'][0]}+O.x,{c['pos'][1]},{c['pos'][2]}+O.z],look:[{c['look'][0]}+O.x,{c['look'][1]},{c['look'][2]}+O.z]}}}})()")
+            elif 'on' in c: await E(f"(()=>{{const P=__qhd.game.ch7Play,a=P.g.actors['{c['on'][0]}'],[f,r,h,l]={c['on'][1:]},s=Math.sin(a.yaw),k=Math.cos(a.yaw),p=a.pos; __qhd.camOverride={{pos:[p.x+s*f+k*r,p.y+h,p.z+k*f-s*r],look:[p.x,p.y+l,p.z]}}}})()")
             else: await E("delete __qhd.camOverride")
             await E("document.getElementById('noui')?.remove()"); c.get('ui') or await E("(()=>{let s=document.getElementById('noui');if(!s){s=document.createElement('style');s.id='noui';s.textContent='body>*:not(canvas):not(script):not(style){visibility:hidden!important} canvas{visibility:visible!important}';document.head.appendChild(s)}})()"); await E("window.__qhdNoRender=false; __T.step(2,1/30)"); await pg.screenshot(path=f"{out}/{c['n']}.png", type='png'); f = await E("__qhd.frameStats"); cam = await E("(()=>{const c=__qhd.camera,O=__qhd.game.ch7Play.O,e=c.matrixWorld.elements; return [c.position.x-O.x,c.position.y,c.position.z-O.z,Math.atan2(-e[8],-e[10])*57.2958,Math.asin(-e[9])*57.2958].map(v=>Math.round(v*10)/10)})()"); print(c['n'], f['calls'], f['triangles'], '镜头', cam[:3], '朝', cam[3], '俯仰', cam[4], flush=True);
             for i in range(1, c.get('burst', 1)): await E(f"window.__qhdNoRender=true; window.__qhdTestWish={{x:{c['wish'][0]},z:{c['wish'][1]}}}; __T.step(3,0.05); window.__qhdNoRender=false; __T.step(1,0.05)"); await pg.screenshot(path=f"{out}/{c['n']}_{i + 1}.png", type='png')

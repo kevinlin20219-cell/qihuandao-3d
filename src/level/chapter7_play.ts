@@ -1,6 +1,7 @@
 // 第七章·不同的本领，点亮奇幻岛：整章流程（灰盒）。只管流程、移动、岗位、天色、存档、面板；每段怎么玩写在各自的文件里（见 ch7_state.ts 的 Part）。
 // 依据：项目文档《第七章设计与任务单 v0.1》（用户 2026-12-26 13:49 确认，全按推荐）。
 // 已定：八个人四组分在四座岛，互相送东西；派派第一个走进雾里；佑佑等八个人到齐才种；涵涵先问再喊；答错不惩罚；没有坏人。
+import { Hold } from './ch5_hold';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Game } from '../game';
@@ -205,9 +206,16 @@ export class Ch7Play {
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.42, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.lKey = false; this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
   }
+  /** 谁抱小苗，谁就双手抱住花盆（第五章的 Hold）；只有开头佑佑带路那段用自己的动作。Hold 认的是盆身中间，小苗的原点在盆底，所以中间垫一个空节点 */
+  private grip = new THREE.Object3D(); private arms = new Hold(this.grip, 0.14, 0.9);
+  private carry(dt: number) {
+    const o = this.sprout.g, a = this.g.actors[this.sproutWho], p = this.local(a); if (!this.grip.parent) this.root.add(this.grip); if (this.gone.has(this.sproutWho)) o.visible = false; this.keepPose(this.sproutWho);
+    if (this.arms.update(a, Math.min(0.1, dt), { cheer: a.pose === 'cheer', raise: this.sproutWho === 'youyou' ? this.pit.upK : 0 })) { o.quaternion.copy(this.grip.quaternion); o.scale.copy(this.grip.scale); o.position.set(0, -0.085 * o.scale.y, 0).applyQuaternion(o.quaternion).add(this.grip.position); }
+    else { o.position.set(p.x + Math.sin(a.yaw) * 0.27, p.y + a.def.height * 0.46, p.z + Math.cos(a.yaw) * 0.27); o.rotation.set(0, a.yaw, 0); o.scale.setScalar(1); } // 人物模型还没好
+  }
   private holdSprout(dt: number, t: number) {
-    const o = this.sprout.g, w = this.sproutAt; o.visible = w !== 'off' && !(w === 'bed' && this.sh.place !== 'sky'); this.sprout.update(dt, t); if (w === 'arms' && this.s.stage === 'lead' && this.sproutWho === 'youyou') { this.lead.hold(o); if (this.gone.has('youyou')) o.visible = false; } else if (w === 'arms') { const a = this.g.actors[this.sproutWho], p = this.local(a); o.position.set(p.x + Math.sin(a.yaw) * 0.27, p.y + a.def.height * 0.46, p.z + Math.cos(a.yaw) * 0.27); o.rotation.y = a.yaw; o.scale.setScalar(1); if (this.gone.has(this.sproutWho)) o.visible = false; }
-    else if (w === 'table') { o.position.set(POT[0], 0.72, POT[1]); o.scale.setScalar(1); } else if (w === 'bed') { o.position.set(BED[0], 0.12, BED[1]); o.scale.setScalar(1.5); }
+    const o = this.sprout.g, w = this.sproutAt; o.visible = w !== 'off' && !(w === 'bed' && this.sh.place !== 'sky'); this.sprout.update(dt, t); if (w === 'arms' && this.s.stage === 'lead' && this.sproutWho === 'youyou') { o.rotation.set(0, 0, 0); this.lead.hold(o); if (this.gone.has('youyou')) o.visible = false; } else if (w === 'arms') this.carry(dt); // 开头佑佑带路：一只手托苗，保留原来的动作（用户 12-27 10:34）
+    else if (w === 'table') { o.rotation.set(0, 0, 0); o.position.set(POT[0], 0.72, POT[1]); o.scale.setScalar(1); } else if (w === 'bed') { o.rotation.set(0, 0, 0); o.position.set(BED[0], 0.12, BED[1]); o.scale.setScalar(1.5); }
   }
   /** 演出的时候，谁贴着镜头、挡在镜头和要看的东西中间，就先藏一下 */
   private shy() {
