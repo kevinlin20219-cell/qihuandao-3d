@@ -31,10 +31,10 @@ async def main():
                         await asyncio.sleep(0.25)
                 await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true")
             log.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:Math.round(performance.memory.usedJSHeapSize/1048576)}})()"))
-        ck("六章来回切 5 轮不涨", all(all(x[k] == log[1][k] for k in ("geo", "tex", "col", "act")) for x in log[1:]) and min(x["heap"] for x in log[3:]) <= min(x["heap"] for x in log[:3]) + 12, log)
+        ck("六章来回切 5 轮不涨", all(all(x[k] == log[1][k] for k in ("geo", "tex", "col", "act")) for x in log[1:]) and min(x["heap"] for x in log[4:]) <= min(x["heap"] for x in log[1:4]) + 12, log)  # 第一圈各章的缓存还没建齐，不拿来比
         await E(f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters.ch6={json.dumps(saves[3])}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await E("__qhdChapter('ch6')"); hp = []
         for i in range(6): # 每轮 5 分钟游戏时间：来回走、换人、开关面板
             await E("(()=>{for(let k=0;k<10;k++){ __T.walk(-4+(k%5)*2,24+(k%2)*4,15); __T.key('Digit'+(1+k%4)); __T.P().openNotes(k%2); __T.P().closePanel(); __T.step(220,0.1); }})()"); hp.append(await E("(async()=>{for(let i=0;i<4;i++){gc&&gc();await new Promise(r=>setTimeout(r,150))} return Math.round(performance.memory.usedJSHeapSize/1048576)})()"))
-        ck("30 分钟内存不涨", max(hp[1:]) <= hp[0] + 8, hp); ck("没有报错", not errs, errs[:3]); await b.close()
+        ck("30 分钟内存不涨", max(hp[2:]) <= hp[1] + 8, hp); ck("没有报错", not errs, errs[:3]); await b.close()
     sys.exit(1 if bad else 0)
 asyncio.run(main())

@@ -123,7 +123,7 @@ void main(){
   if(L>9.5&&L<10.5){ float fl=.92+.08*sin(uT*7.+p.x*3.+p.z*5.)*sin(uT*4.3+p.x); float fc=pow(clamp(dot(Ng,V),0.,1.),1.6); vec3 e=pow(col,vec3(1.,1.45,1.9))*uLit*fl*mix(.80,1.55,fc); e+=vec3(.55,.42,.20)*fc*fc*uLit*.8; gl_FragColor=vec4(mix(e,fog6(e,vWP,vDep),.55),1.); ${END.slice(0, -2)}
     return; }
   vec4 A,B; vec3 N; float near=1.-smoothstep(16.,70.,vDep)*.7;
-  if(L>.5&&L<1.5){ vec3 n,n2; vec4 A2,B2; tri6(1.,p,Ng,1./3.3,A,B,n); tri6(4.,p,Ng,1./1.3,A2,B2,n2); A.rgb=mix(vec3(.5),A.rgb,.60)*mix(vec3(1.),A2.rgb*2.,.25); B.z=mix(mix(1.,B.z,.65),B2.z,.2); N=normalize(Ng+(n*.62+n2*.18)*near); { /* 斜着的岩层：大石面上看得出一道道 */ float q=fract((p.y+p.x*.22-p.z*.13+texture(tN,p.xz*.05).r*1.6)*.62),e=smoothstep(.0,.10,q)*smoothstep(1.,.55,q); float sd=smoothstep(.85,.5,abs(Ng.y)); A.rgb*=mix(1.,.84+.24*e,sd); N=normalize(N+vec3(0.,(smoothstep(.70,1.,q)-smoothstep(.16,.0,q))*-.28*sd*near,0.)); } }
+  if(L>.5&&L<1.5){ vec3 n,n2; vec4 A2,B2; tri6(1.,p,Ng,1./3.3,A,B,n); tri6(4.,p,Ng,1./1.3,A2,B2,n2); A.rgb=mix(vec3(.5),A.rgb,.60)*mix(vec3(1.),A2.rgb*2.,.25); B.z=mix(mix(1.,B.z,.65),B2.z,.2); N=normalize(Ng+(n*.40+n2*.14)*near); { /* 斜着的岩层：大石面上看得出一道道 */ float q=fract((p.y+p.x*.22-p.z*.13+texture(tN,p.xz*.05).r*1.6)*.62),e=smoothstep(.0,.10,q)*smoothstep(1.,.55,q); float sd=smoothstep(.85,.5,abs(Ng.y)); A.rgb*=mix(1.,.84+.24*e,sd); N=normalize(N+vec3(0.,(smoothstep(.70,1.,q)-smoothstep(.16,.0,q))*-.28*sd*near,0.)); } }
   else if(L>10.5){ vec3 n; tri6(4.,p,Ng,1./2.4,A,B,n); N=normalize(Ng+n*.34*near); }
   else if(L<.5){ vec2 q=(p.xz+p.y*vec2(.31,.47))*(${S}); A=texture(tA,vec3(q,0.)); B=texture(tB,vec3(q,0.)); vec2 n=B.xy*2.-1.; N=normalize(Ng+vec3(n.x,0.,n.y)*.55*near); }
   else { A=texture(tA,vec3(vU6,T)); B=texture(tB,vec3(vU6,T)); N=bump6(Ng,vWP,vU6,B.xy*2.-1.,.9*near); }
@@ -235,7 +235,7 @@ export function cloudMesh(U: Uni) {
 varying vec3 vW; varying float vD,vH;
 float H6(vec2 p){ return texture(tN,p*.0052+uT*.0012).r*.7+texture(tN,p*.0131-uT*.0010).g*.3+(texture(tN,p*.036+uT*.002).b-.5)*.26+(texture(tN,p*.095-uT*.003).r-.5)*.07; }
 void main(){ vec2 p=vW.xz-uO.xz; float h=H6(p),e=2.6; vec3 n=normalize(vec3(h-H6(p+vec2(e,0.)),.075,h-H6(p+vec2(0.,e)))); float l=clamp(dot(n,uSun)*.62+.46,0.,1.); float bg=texture(tN,p*.0031-uT*.0006).b; vec3 c=mix(uCShade*.94,uCloud,smoothstep(.40,.88,l)*(.45+.55*smoothstep(.38,.62,bg)))*(.76+.38*smoothstep(.34,.70,h)); /* 谷底多半在影子里，偏冷；只有浪尖是亮的 */ c+=uSunC*.10*pow(l,3.);
-  vec3 d=normalize(vW-cameraPosition); float f=smoothstep(60.,430.,vD)*max(uFogP.z,.86); f=max(f,smoothstep(uFogP.x,uFogP.y,vD)*uFogP.z); c=mix(c,horizon6(d),f); gl_FragColor=vec4(c,1.);` + END, { fog: false });
+  vec3 d=normalize(vW-cameraPosition); float f=smoothstep(60.,430.,vD)*max(uFogP.z,.86); f=max(f,smoothstep(uFogP.x,uFogP.y,vD)*uFogP.z); c*=mix(vec3(.50,.60,.80),vec3(1.),smoothstep(18.,120.,vD)); c=mix(c,horizon6(d),f); gl_FragColor=vec4(c,1.);` + END, { fog: false });
   const o = new THREE.Mesh(g, m); o.name = 'ch6_clouds'; o.frustumCulled = false; o.renderOrder = -50; return o;
 }
 /** 木屋烟囱里冒出来的烟：十几团软圆片，越飘越大越淡 */

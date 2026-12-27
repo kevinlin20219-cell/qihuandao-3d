@@ -186,7 +186,7 @@ def column(seed,tris=230):
   P=D*d[:,None]; f=noise3(seed+7,4); g=noise3(seed+17,3); y=P[:,1]*3.1+g(P*1.2)*.6; P=P*(1+.030*f(P*3.)+.030*g(P*1.3))[:,None]; P[:,[0,2]]*=(1-.05*ss(.18,.0,np.abs((y%1)-.5)))[:,None]; o=bl_from(P,F); mod(o,'DECIMATE',ratio=min(1,tris/len(F))); o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool)); sm=bl_eval(o); mod(o,'EDGE_SPLIT',split_angle=math.radians(34)); q=bl_eval(o); bpy.data.objects.remove(o); return q,sm
 def dug(q):
   """雪橇路最后一段两边挖开以后，地面最高到哪儿（和 pack6.diglim 一样）"""
-  from scipy.spatial import cKDTree; c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); d=np.arange(117,l[-1],.1); Q=np.stack([np.interp(d,l,c[:,k]) for k in range(3)],-1); D,i=cKDTree(Q[:,[0,2]]).query(q); k=ss(117,121,d[i]); return Q[i,1]-.32*(1-ss(130.5,133,d[i]))-.03+np.where(D<2.,0,np.maximum(D-2.,0)**1.25)+(1-k)*9
+  from scipy.spatial import cKDTree; c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); d=np.arange(108,l[-1],.1); Q=np.stack([np.interp(d,l,c[:,k]) for k in range(3)],-1); D,i=cKDTree(Q[:,[0,2]]).query(q); k=ss(108,113,d[i]); return Q[i,1]-.32*(1-ss(130.5,133,d[i]))-.03+np.where(D<2.,0,np.maximum(D-2.,0)**1.25)+(1-k)*9
 def cliffs(m):
   """云桥下面的谷壁：沿谷口走一圈，一根根岩柱、一道道台阶，台阶上积雪"""
   import cv2; from scipy.ndimage import gaussian_filter1d
@@ -205,8 +205,9 @@ def cliffs(m):
       if x>45 or y+h<-12 or (abs(x)<4.3 and y+h*1.2>Y2-1.0): continue
       near_=RT.query((x,z))
       if near_[0]<6. and k==0: continue                    # 雪橇路正下方不放头一排：只会露出一片被切平的石头
-      y=min(y,ROAD[0][near_[1],1]-.55-h) if near_[0]<6. else y; q=(w,h,r.uniform(1.0,1.45)); R=rotm(r.normal()*.04-.05,a+r.normal()*.35,r.normal()*.07); T=(x+nn[i,0]*out,y,z+nn[i,1]*out); g,sm=G[r.integers(7)]; add_org(m,g,hexc((0x74808b,0x67727d,0x808b94)[r.integers(3)])*(1+r.normal()*.05),ROCK,.10,R,T,q)
-      if y+h>-7 and r.random()<.85:                                              # 顶面上一整块雪帽，斜着贴住顶面
+      y=min(y,ROAD[0][near_[1],1]-.55-h) if near_[0]<6. else y; q=(w,h,r.uniform(1.0,1.45)); R=rotm(r.normal()*.04-.05,a+r.normal()*.35,r.normal()*.07); T=(x+nn[i,0]*out,y,z+nn[i,1]*out); g,sm=G[r.integers(7)]; add_org(m,g,hexc((0x74808b,0x67727d,0x808b94)[r.integers(3)])*(1+r.normal()*.05),ROCK,lambda P,N:.95*ss(.62,.86,N[:,1]),R,T,q)
+      r.random()
+      if False:                                              # 顶面上一整块雪帽，斜着贴住顶面
         P_=sm[0]*V(*q)@R.T; N_=nz(sm[1]/V(*q))@R.T; e=N_[:,1]>.72; e&=P_[:,1]>P_[:,1].max()*.45
         if e.sum()>5 and np.ptp(P_[e][:,0])>.7 and np.ptp(P_[e][:,2])>.7: c_=P_[e].mean(0); ny=nz(N_[e].mean(0)); ax=nz(np.cross(ny,V(np.sin(a),0,np.cos(a)))); az=np.cross(ax,ny); X_=(P_[e]-c_)@ax; Z_=(P_[e]-c_)@az; pillow(m,max(.5,np.ptp(X_)*.92),max(.5,np.ptp(Z_)*.92),r.uniform(.20,.34),np.stack([ax,ny,az],1),c_+V(*T)+ax*(X_.max()+X_.min())/2+az*(Z_.max()+Z_.min())/2-ny*.05,seed=int(s*7)%97,nu=7,nv=7,lip=.05,droop=.16)
   # 崖沿的雪檐：厚厚一条，往外探、往下卷，厚薄不匀
