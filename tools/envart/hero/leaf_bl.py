@@ -7,7 +7,7 @@
       python3 leaf_bl.py pack   只重画树皮、重新拼图"""
 import os,sys,math,numpy as np,cv2
 OUT=os.environ.get('HERO_OUT','/home/claude/w_hero')+'/leaf/'; HERE=os.path.dirname(os.path.abspath(__file__)); os.makedirs(OUT,exist_ok=True)
-def blender():
+def blender(run=None):   # run：别的贴图脚本（pine_bl.py）借这里的相机、灯和材质
   import bpy
   from mathutils import Vector,Matrix,Euler
   def leaf(nm,L,W,fold,curl,seg=8):
@@ -82,6 +82,7 @@ def blender():
   def carpet(S,A):   # 满铺：给叶团里面的实心芯子用，不透光
     r=np.random.default_rng(5); me=[leaf('a',.36,.13,.26,.30),leaf('b',.40,.12,.34,.46)]; [m.materials.append(A) for m in me]
     for k in range(420): put(S,me[r.integers(2)],Vector((r.uniform(-1.3,1.3),r.uniform(-1.3,1.3),r.uniform(0,.5))),Euler((0,0,r.uniform(0,6.28))).to_quaternion()@Euler((r.normal(-.1,.25),r.normal(0,.3),0)).to_quaternion(),r.uniform(.85,1.15))
+  if run: return run(shot,put,twig)
   shot('dense',cluster(3,46,.31,.118,.90,.40,.10)); shot('loose',cluster(12,26,.34,.122,.90,.50,.17)); shot('spray',spray(7)); shot('droop',spray(19,1.,11,.36,.100,.62),512); shot('carpet',carpet,512)
 def bark(h=512,w=256,seed=4):
   """树皮：竖着的长条厚皮互相咬合，条沿亮、缝里暗，像手刻的。上下左右都能接"""
