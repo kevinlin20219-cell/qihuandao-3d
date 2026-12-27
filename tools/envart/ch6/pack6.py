@@ -162,14 +162,30 @@ def pillars(num=230):
     a=math.atan2(-gx_[i,j],-gz_[i,j]); got.append((x,z,w)); n+=1; al.append((k,x+math.sin(a)*.24*s*min(1.6,sl[i,j]),_H[i,j]-s*r.uniform(.42,.66),z+math.cos(a)*.24*s*min(1.6,sl[i,j]),a+r.normal()*.25,s,r.uniform(.92,1.08)))
   q=np.array([(l[1],l[3]) for l in al]); nb=np.array([(np.hypot(*(q-v).T)<3.4).sum()-1 for v in q]); kp=nb>=3; kp=np.array([k and (np.hypot(*(q[kp]-v).T)<3.4).sum()>=3 for k,v in zip(kp,q)]); [SC.setdefault(f'col{l[0]}',[]).append(l[1:]) for l,k in zip(al,kp) if k]; print('嵌石柱',n,'成组留下',int(kp.sum()))      # 孤零零一根立在雪坡上不像山岩，只留三根以上挤在一起的
 pillars()
+def herowall():
+  """云桥峡谷：沿谷壁一块接一块排通用精修的岩壁（site/models/hero_v1，五种加左右反过来的）；原点在崖顶边线，+z 朝谷里"""
+  p,nn,top,base=S['cliff'].wall; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]); r=np.random.default_rng(616); from scipy.spatial import cKDTree; RT=cKDTree(ROAD[0][:,[0,2]]); K=['A','B','C','D','E']; last=[]; n=0; at=lambda v,s:np.array([np.interp(s,l,v[:,k]) for k in range(v.shape[1])]) if v.ndim>1 else float(np.interp(s,l,v))
+  s=3.
+  while s<l[-1]-2:
+    k_=1.02+r.uniform(-.07,.10); a_,b_=at(p,max(0,s-3.8)),at(p,min(l[-1],s+3.8)); t=(b_-a_)/max(1e-6,np.linalg.norm(b_-a_)); q=np.array([t[1],-t[0]]); m=at(nn,s); q=q if q@m>0 else -q; c=at(p,s); x,z=c+q*1.15
+    y=min(at(top,np.clip(s+d,0,l[-1])) for d in(-4.6,-2.3,0,2.3,4.6))-.42; dn,i=RT.query((x,z)); y=min(y,ROAD[0][i,1]-.75) if dn<7 else y
+    if x<49:
+      if abs(x)<8: y=min(y,Y2-1.1)
+      c_=[k for k in K if k not in last[-3:]]; k=str(r.choice(c_)); last.append(k); SC.setdefault('hw'+k+('x' if r.random()<.5 else ''),[]).append((x,y,z,math.atan2(q[0],q[1])+r.normal()*.04,k_,r.uniform(.94,1.06))); n+=1
+    s+=7.7*k_
+  print('通用岩壁',n,'块')
+herowall()
+from scene6 import HEROB,gy as _gy
+for i,x,z,q in HEROB: SC['crag%d'%(i%2) if q>.55 else 'rock%d'%(i%5)].append((x,_gy(x,z)-.02,z,i*1.3,q*(1.25 if q>.55 else 1.05),1.))
+for k in[k for k in SC if k.startswith('col')]: SC[k]=[(x,y-.80*s,z,a,s*1.12,c) for x,y,z,a,s,c in SC[k]]      # 换成通用大石：原点在石脚，不在正中
 for k,L in SC.items():
   if not L: continue
   if k.startswith(('rock','crag')): L=[(x,y-(.16 if k.startswith('rock') else .10)*s,z,ry,s,c) for x,y,z,ry,s,c in L]      # 石头埋深一点
   if k.startswith('spruce'):                                # 坡上的树往下坐：下坡那边的裙边才不会悬空
     g0=lambda x,z:float(map_coordinates(_H,[[(z-_Z0)/_ST],[(x-_X0)/_ST]],order=1,mode='nearest')[0]); L=[(x,y-min(.55*s,max(0.,max(g0(x,z)-g0(x+math.cos(t)*1.1*s,z+math.sin(t)*1.1*s) for t in np.arange(8)*np.pi/4)-.10)*.62),z,ry,s,c) for x,y,z,ry,s,c in L]
   a=np.zeros((len(L),8),np.float32)
-  for j,(x,y,z,ry,s,c) in enumerate(L): inn=BX[0]<x<BX[1] and BZ[0]<z<BZ[1]; tree=k.startswith(('spruce','sap','col','birch','rock','crag','bush','skirt')); rg_=2.9 if k.startswith(('spruce','birch')) else 1.9; g=max(nr('sky',x+np.sin(t)*rg_*s,z+np.cos(t)*rg_*s) for t in np.arange(8)*np.pi/4) if tree and inn else nr('sky',x,z) if inn else .85; a[j]=(x,y,z,ry,s,c,1.,np.clip(g*1.10+.06,.66 if tree else .35,1))
-  a[:,1]=np.minimum(a[:,1],diglim(a[:,:3].astype(float))+(-.05 if k!='skirt' else 0)); a[:,1]-=[settle(*q[:3]) for q in a]; toc['inst'][k]=add(a)+[len(L)]
+  for j,(x,y,z,ry,s,c) in enumerate(L): inn=BX[0]<x<BX[1] and BZ[0]<z<BZ[1]; tree=k.startswith(('spruce','sap','hw','col','birch','rock','crag','bush','skirt')); rg_=2.9 if k.startswith(('spruce','birch')) else 1.9; g=max(nr('sky',x+np.sin(t)*rg_*s,z+np.cos(t)*rg_*s) for t in np.arange(8)*np.pi/4) if tree and inn else nr('sky',x,z) if inn else .85; a[j]=(x,y,z,ry,s,c,1.,np.clip(g*1.10+.06,.66 if tree else .35,1))
+  a[:,1]=np.minimum(a[:,1],diglim(a[:,:3].astype(float))+(-.05 if k!='skirt' else 0)) if not k.startswith('hw') else a[:,1]; a[:,1]-=[0. if k.startswith('hw') else settle(*q[:3]) for q in a]; toc['inst'][k]=add(a)+[len(L)]
 toc['inst']['wood']=add(_M['wood'].astype(np.float32))+[len(_M['wood'])]
 dc=decals(); dc={k:[(q[0],max(q[1],float(floorY(np.array([q[0]]),np.array([q[2]]))[0])+.030) if q[1]>-.02 else q[1],*q[2:]) for q in v] for k,v in dc.items()}
 for k in('boot','hare'): dc[k]=[(x+o*np.sin(ry),y,z+o*np.cos(ry),ry,s,s) for j,(x,y,z,ry,s,c) in enumerate(SC.get(k,[])) for o in[(.22 if j%2 else -.20)+_r.normal()*.05 if k=='boot' else 0.]]      # 两个人的靴子印错开半步，不要并排; toc['inst'].pop(k,None)

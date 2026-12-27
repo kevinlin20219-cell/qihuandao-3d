@@ -20,7 +20,7 @@ const u = <T>(value: T) => ({ value });
 export type Uni = ReturnType<typeof uniforms6>;
 export function uniforms6(origin: THREE.Vector3) {
   return { uO: u(origin.clone()), uSun: u(SUN6.clone()), uSunC: u(new THREE.Color()), uHi: u(new THREE.Color()), uLo: u(new THREE.Color()), uZen: u(new THREE.Color()), uHor: u(new THREE.Color()), uGlow: u(new THREE.Color()), uCloud: u(new THREE.Color()), uCShade: u(new THREE.Color()), uFogP: u(new THREE.Vector4(48, 330, 0.7, -3.0)), uLampC: u(new THREE.Color()), uLit: u(1), uWisp: u(0), uStar: u(0), uAur: u(0), /** 极光：多亮、升到多高、飘到哪儿、粉紫多少 */ uAurP: u(new THREE.Vector4(1, 1, 0, 0.35)), uSpk: u(1), uT: u(0), uGust: u(0), /** 鹿的步子：相位、幅度 */ uRun: u(new THREE.Vector2()), uFt: u(Array.from({ length: 8 }, () => new THREE.Vector3(1e4, 0, 1e4))),
-    tA: u(null as THREE.Texture | null), tB: u(null as THREE.Texture | null), tG: u(null as THREE.Texture | null), tL: u(null as THREE.Texture | null), tN: u(null as THREE.Texture | null), tF: u(null as THREE.Texture | null), tM: u(null as THREE.Texture | null) };
+    tA: u(null as THREE.Texture | null), tB: u(null as THREE.Texture | null), tG: u(null as THREE.Texture | null), tL: u(null as THREE.Texture | null), tN: u(null as THREE.Texture | null), tF: u(null as THREE.Texture | null), tM: u(null as THREE.Texture | null), tHC: u(null as THREE.Texture | null), tHN: u(null as THREE.Texture | null) };
 }
 /** 从一种天色慢慢走到另一种；k = 这一步走多少（1 = 直接到） */
 export function toneTo(U: Uni, s: Sky, k: number) {
@@ -88,11 +88,14 @@ function patch(m: THREE.MeshStandardMaterial, U: Uni, key: string, frag: string,
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${defs}\n${VARY}\nattribute vec4 aC; attribute vec4 aB; attribute vec2 aU;\n#ifdef SCAT\nattribute vec3 aI;\n#endif\nuniform float uT,uGust;
+#ifdef HERO
+flat varying vec2 vYw;
+#endif
 #ifdef GALLOP
 uniform vec2 uRun;
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef GALLOP\n  { vec4 G=GALLOP; vec3 o=transformed*G.w+G.xyz; float sx=sign(o.x);\n  if(uRun.y>.001){ float fr=step(0.,o.z),hz=mix(-.46,.40,fr),k=smoothstep(.94,.64,o.y)*step(abs(o.z),.72)*smoothstep(.12,.26,abs(o.z)),ph=uRun.x+(1.-fr)*2.5+sx*.55,a=(sin(ph)*.78+.10)*uRun.y*k,b=max(0.,cos(ph))*1.25*uRun.y*smoothstep(.56,.36,o.y); vec2 d=vec2(o.y-.92,o.z-hz); float ky=-.44; if(d.x<ky){ float r=d.x-ky; d=vec2(ky+r*cos(b),d.y+r*sin(b)); } float s=sin(a),c=cos(a); o.y=.92+d.x*c+d.y*s; o.z=hz+d.y*c-d.x*s; }\n  /* 站着：慢慢转头、点头，偶尔抖一下耳朵、甩一下尾巴；跑起来头跟着步子点 */ float q=smoothstep(1.02,1.46,o.y)*smoothstep(.34,.62,o.z),ear=smoothstep(.14,.36,abs(o.x))*step(1.6,o.y)*step(o.y,1.84)*step(.55,o.z)*step(o.z,.80),tl=smoothstep(-.63,-.74,o.z)*step(.95,o.y);\n  o.y+=ear*sin(uT*31.)*.045*pow(max(0.,sin(uT*.83+sx*1.4)),30.); o.x+=tl*sin(uT*17.)*.045*pow(max(0.,sin(uT*.61+.8)),12.);\n  float ya=q*(.20*sin(uT*.41)*smoothstep(-.2,.5,sin(uT*.23+1.))+.03*sin(uT*1.1))*(1.-uRun.y*.8),pi=q*(.035*sin(uT*.73)+.07*sin(uRun.x+.8)*uRun.y); vec2 e=vec2(o.x,o.z-.55); o.x=e.x*cos(ya)+e.y*sin(ya); o.z=.55+e.y*cos(ya)-e.x*sin(ya); e=vec2(o.y-1.30,o.z-.55); o.y=1.30+e.x*cos(pi)-e.y*sin(pi); o.z=.55+e.y*cos(pi)+e.x*sin(pi);\n  transformed=(o-G.xyz)/G.w; }\n#endif\n#if defined(SCAT) && defined(SWAY)\n  { float k=max(position.y+.6,0.); vec3 o=instanceMatrix[3].xyz; transformed.x+=sin(uT*(1.1+uGust*3.)+o.x*.7+o.z+position.y*2.)*k*k*(.010+.030*uGust); transformed.z+=cos(uT*(.9+uGust*2.)+o.z*.6)*k*k*(.006+.016*uGust); }\n#endif`)
-      .replace('#include <project_vertex>', `#include <project_vertex>\n  { vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n  w=instanceMatrix*w;\n#endif\n  vWP=(modelMatrix*w).xyz; } vWN=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz); vDep=-mvPosition.z; vC6=vec4(aC.rgb*aC.rgb*1.6,aC.a); vB6=vec3(aB.x,aB.y*aB.y*4.,aB.z); vL6=floor(aB.w*255.+.5); vU6=aU/512.; vI6=vec3(1.);\n#ifdef SCAT\n  vI6=aI;\n#endif\n#ifdef USE_INSTANCING_COLOR\n  vC6.rgb*=instanceColor.rgb;\n#endif`);
+      .replace('#include <project_vertex>', `#include <project_vertex>\n  { vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n  w=instanceMatrix*w;\n#endif\n  vWP=(modelMatrix*w).xyz; } vWN=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz); vDep=-mvPosition.z; vC6=vec4(aC.rgb*aC.rgb*1.6,aC.a); vB6=vec3(aB.x,aB.y*aB.y*4.,aB.z); vL6=floor(aB.w*255.+.5); vU6=aU/512.; vI6=vec3(1.);\n#ifdef SCAT\n  vI6=aI;\n#endif\n#ifdef HERO\n  vYw=normalize(instanceMatrix[0].xz);\n#endif\n#ifdef USE_INSTANCING_COLOR\n  vC6.rgb*=instanceColor.rgb;\n#endif`);
     s.fragmentShader = defs + '\n' + frag;
   };
   return m;
@@ -108,7 +111,7 @@ void snow6(vec3 p,vec3 Ng,float dep,float gi0,float sv0,out vec3 al,out vec3 N,o
   al=mix(vec3(1.),a0.rgb*2.,.35+.5*wind)*vec3(.80,.845,.915); N=normalize(N+vec3(n.x,0.,n.y)); al*=mix(vec3(1.),vec3(.965,.985,1.01),smoothstep(.35,.7,w0.b)); al*=.93+.12*w1.b; float tk=smoothstep(.12,.70,tr); al*=mix(vec3(1.),vec3(.50,.61,.76),tk*(.72+.28*w1.r)); al*=mix(1.,.86+.28*b0.w,nr*(.35+.4*tr)); 
 }
 `;
-const PROP = FRAG0 + TRI + '#ifndef SCAT\n' + SNOWG + '#endif\n' + /* glsl */`
+const PROP = FRAG0 + TRI + '#ifdef HERO\nuniform sampler2D tHC,tHN; flat varying vec2 vYw;\n#endif\n' + '#ifndef SCAT\n' + SNOWG + '#endif\n' + /* glsl */`
 vec3 bump6(vec3 N,vec3 p,vec2 uv,vec2 n,float k){ vec3 a=dFdx(p),b=dFdy(p); vec2 s=dFdx(uv),t=dFdy(uv); vec3 q=cross(b,N),r=cross(N,a),T=q*s.x+r*t.x,B=q*s.y+r*t.y; float d=max(dot(T,T),dot(B,B)); return !(d>1e-16)?N:normalize(N+(T*n.x+B*n.y)*inversesqrt(d)*k); }
 void main(){
 #ifdef CLIPY
@@ -127,6 +130,11 @@ void main(){
   if(L>9.5&&L<10.5){ float fl=.92+.08*sin(uT*7.+p.x*3.+p.z*5.)*sin(uT*4.3+p.x); float fc=pow(clamp(dot(Ng,V),0.,1.),1.6); vec3 e=pow(col,vec3(1.,1.45,1.9))*uLit*fl*mix(.80,1.55,fc); e+=vec3(.55,.42,.20)*fc*fc*uLit*.8; gl_FragColor=vec4(mix(e,fog6(e,vWP,vDep),.55),1.); ${END.slice(0, -2)}
     return; }
   vec4 A,B; vec3 N; float wd=0.; float near=1.-smoothstep(16.,70.,vDep)*.7; float cu=clamp(length(fwidth(Ng))/max(length(fwidth(vWP)),1e-4)*.020-.12,0.,1.)*(1.-smoothstep(10.,34.,vDep));
+#ifdef HERO
+  /* 通用精修的石头（site/models/hero_v1）：手绘的颜色和法线在图集里。原来长青苔的地方，这一章是积雪 */
+  float hm=0.; { vec3 h=texture(tHN,vU6).xyz*2.-1.; if(vC6.r>.5) h.x=-h.x; vec4 hc=texture(tHC,vU6); hm=hc.a; vec3 nW=normalize(vec3(h.x*vYw.x-h.z*vYw.y,h.y,h.x*vYw.y+h.z*vYw.x)); vec4 A2,B2; vec3 n2; tri6(1.,p,nW,1./2.6,A2,B2,n2); N=normalize(mix(nW,normalize(nW+n2*.42*near),1.)); float g=dot(hc.rgb,vec3(.3,.55,.15)); vec3 st=mix(vec3(g),hc.rgb,.30)*vec3(.80,.90,1.06); st=pow(st,vec3(1.35))*mix(.95,.80,vC6.g); A=vec4(st*(.70+.60*A2.g)*.5,.86); B=vec4(.5,.5,mix(1.,B2.z,.35),.5+.4*(A2.g-.5)); col=vI6.xxx; }
+  if(true){} else
+#endif
   if(L>.5&&L<1.5){ vec3 n,n2; vec4 A2,B2; tri6(1.,p,Ng,1./3.3,A,B,n); tri6(1.,p+5.3,Ng,1./10.,A2,B2,n2); A.rgb=vec3(.5)+(A.rgb-.5)*.20+(A2.rgb-.5)*.55; B.z=mix(1.,B2.z,.4); N=normalize(Ng+(n*.12+n2*.42)*near); { /* 斜着的岩层：大石面上看得出一道道 */ float q=fract((p.y+p.x*.22-p.z*.13+texture(tN,p.xz*.05).r*1.6)*.62),e=smoothstep(.0,.10,q)*smoothstep(1.,.55,q); float sd=smoothstep(.85,.5,abs(Ng.y)); A.rgb*=mix(1.,.84+.24*e,sd); N=normalize(N+vec3(0.,(smoothstep(.70,1.,q)-smoothstep(.16,.0,q))*-.28*sd*near,0.)); } }
   else if(L>10.5){ vec3 n; tri6(4.,p,Ng,1./2.4,A,B,n); N=normalize(Ng+n*.34*near); }
   else if(L<.5){ vec2 q=(p.xz+p.y*vec2(.31,.47))*(${S}); A=texture(tA,vec3(q,0.)); B=texture(tB,vec3(q,0.)); vec2 n=B.xy*2.-1.; N=normalize(Ng+vec3(n.x,0.,n.y)*.55*near); }
@@ -148,7 +156,11 @@ void main(){
   if(L<.5&&abs(Ng.y)<.80){ vec3 n; vec4 B3,A3; tri6(0.,p,Ng,${S},A3,B3,n); float k=smoothstep(.80,.55,abs(Ng.y)); al=mix(al,col*A3.rgb*2.,k); N=normalize(mix(N,normalize(Ng+n*.45*near),k)); }
   if(L<.5){ sn=1.; al=min(al,vec3(1.))*vec3(.80,.85,.925); ro=.62; cav=1.; }
   else if(vC6.a>.01&&!(L>5.5&&L<6.5&&vC6.a<.4)){                                                                                      // 落在上面的雪：朝上的、凹进去的先积
-    float up=Ng.y*.75+N.y*.25+(B.w-.5)*.34; if(L>.5&&L<1.5) up+=(texture(tN,p.xz*.21+p.y*.05).r-.5)*.85-.06; float t=mix(1.12,.26,sqrt(max(vC6.a,0.))); sn=smoothstep(t,t+.16,up); if(sn>0.){ vec4 a=texture(tA,vec3(p.xz*(${S}),0.)); al=mix(al,a.rgb*2.*vec3(.80,.85,.925),sn); ro=mix(ro,.62,sn); N=normalize(mix(N,Ng,sn*.7)); cav=mix(cav,1.,sn); ic*=1.-sn;
+    float up=Ng.y*.75+N.y*.25+(B.w-.5)*.34; 
+#ifdef HERO
+ up=Ng.y*.30+N.y*.62+(hm-.35)*.42+(vC6.g>.5?.0:.20);
+#endif
+ if(L>.5&&L<1.5) up+=(texture(tN,p.xz*.21+p.y*.05).r-.5)*.85-.06; float t=mix(1.12,.26,sqrt(max(vC6.a,0.))); sn=smoothstep(t,t+.16,up); if(sn>0.){ vec4 a=texture(tA,vec3(p.xz*(${S}),0.)); al=mix(al,a.rgb*2.*vec3(.80,.85,.925),sn); ro=mix(ro,.62,sn); N=normalize(mix(N,Ng,sn*.7)); cav=mix(cav,1.,sn); ic*=1.-sn;
 #ifdef SCAT
     gi=mix(gi,max(gi,.94*vI6.z),sn);
 #else

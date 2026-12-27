@@ -3,6 +3,7 @@ from props_b import *
 import props_a, props_b
 from props_b import _T,_H,_X0,_Z0,_ST
 R0=np.random.default_rng(66)
+HEROB=[]   # 路边单摆的大石头：换成通用精修的，由 pack6.py 摆进实例里，这里只留石脚的雪堆
 def put(m,o,t=(0,0,0),ry=0.,k=1.,R=None): return m.join(o,R if R is not None else rotm(0,ry,0),t,k)
 def lamps_from(n,off=(0,0,0)):
   for i in range(n,len(props_a.LAMPS)): x,y,z,k=props_a.LAMPS[i]; props_a.LAMPS[i]=(x+off[0],y+off[1],z+off[2],k)
@@ -37,10 +38,10 @@ def statics():
   m=S['camp']=Mesh(); cabin(m); mill(m); snowman(m,(-2.6,0,46.9),.5) ; put(m,rowan(3),(-10.2,0,46.6)); put(m,rowan(8,3.4),(10.1,0,47.6),1.); put(m,rowan(12,3.0),(-9.9,0,38.0),2.); bench(m,4.3,48.7,math.pi+.25,r)
   for x,z in((6.3,47.6),(-1.9,37.2),(1.9,37.2),(-10.6,43.6),(-10.6,47.4)): lantern(m,(x,gy(x,z),z),r,1.75,k=1.15)
   for x,z,q in((-1.0,49.4,1),(6.6,49.3,2),(10.3,41.2,3),(-9.9,40.2,4),(9.9,37.0,5)): put(m,bush(q),(x,gy(x,z),z),q)
-  for i,(x,z,q) in enumerate(((5.4,46.2,.34),(6.1,46.5,.22),(10.4,45.2,.5),(-10.3,36.9,.45),(10.2,36.9,.42))): g=ROCKS[i]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.10,.45,rotm(0,i,0),t,q,seed=i); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
+  for i,(x,z,q) in enumerate(((5.4,46.2,.34),(6.1,46.5,.22),(10.4,45.2,.5),(-10.3,36.9,.45),(10.2,36.9,.42))): g=ROCKS[i]; t=(x,gy(x,z)+q*.18,z); HEROB.append((i,x,z,q)); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
   m=S['snow']=Mesh(); pipe_burst(m); jars_table(m); waterhouse(m); mould_table(m); shed(m); tracks(m)
   for x,z in((-2.9,17.2),(2.9,17.2),(5.4,24.4),(-6.2,20.2),(14.6,26.0),(-14.8,33.0)): lantern(m,(x,gy(x,z),z),r,1.75,k=1.15)
-  for i,(x,z,q) in enumerate(((14.9,18.0,.75),(14.2,17.0,.42),(-15.0,17.6,.7),(-14.0,16.9,.4),(15.0,33.8,.62),(-15.2,28.8,.55),(15.2,21.4,.5),(5.0,17.0,.34),(-5.1,16.9,.40),(13.9,34.9,.40))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
+  for i,(x,z,q) in enumerate(((14.9,18.0,.75),(14.2,17.0,.42),(-15.0,17.6,.7),(-14.0,16.9,.4),(15.0,33.8,.62),(-15.2,28.8,.55),(15.2,21.4,.5),(5.0,17.0,.34),(-5.1,16.9,.40),(13.9,34.9,.40))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); HEROB.append((i,x,z,q)); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
   for i,(x,z) in enumerate(((-14.6,20.2),(14.4,30.6),(4.3,17.2),(-13.6,35.0),(9.6,34.6),(-6.6,17.0),(16.05,17.95))): put(m,bush(20+i),(x,gy(x,z),z),i)
   put(m,tuft(5),(14.15,gy(14.15,18.75)-.02,18.75),0)
   m=S['court']=Mesh(); court(m); ramp(m,16,11,0,Y1,1)
@@ -49,13 +50,13 @@ def statics():
   for (x,z) in((-12.9,-7.2),(2.3,-13.),(12.6,-7.4)): lectern(m,x,z,Y1,r)
   foxhole(m)
   for x,z in((-6.3,-3.1),(6.3,-3.1),(-9.4,-14.6),(10.6,-15.2),(-3.3,-18.8),(3.3,-18.8),(-18.6,-4.2),(18.6,-3.6)): lantern(m,(x,gy(x,z),z),r,1.75,k=1.15)
-  for i,(x,z,q) in enumerate(((-18.8,-17.9,.9),(-17.6,-18.7,.5),(18.8,-17.6,.85),(17.5,-18.8,.5),(-18.9,-1.5,.6),(18.7,-1.3,.6),(-7.6,-18.6,.55))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
+  for i,(x,z,q) in enumerate(((-18.8,-17.9,.9),(-17.6,-18.7,.5),(18.8,-17.6,.85),(17.5,-18.8,.5),(-18.9,-1.5,.6),(18.7,-1.3,.6),(-7.6,-18.6,.55))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); HEROB.append((i,x,z,q)); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
   for i,(x,z) in enumerate(((-19,-12.4),(19,-13),(-11.6,-18.8),(12.8,-1.2),(-12.4,-1.4),(7.4,-1.4))): put(m,bush(40+i),(x,gy(x,z),z),i)
   m=S['bridge']=Mesh(); bridge(m)
   m=S['cliff']=Mesh(); cliffs(m)
   m=S['gate']=Mesh(); gatewall(m); locks(m); runestone(m,(10.5,Y2,-60.5),1.62,r)
   for x,z in((-3.6,-58.6),(3.6,-58.6),(-11.6,-66.5),(11.6,-67.5),(-11.4,-58.4)): post_stone(m,(x,gy(x,z)-.1,z),1.25,r)
-  for i,(x,z,q) in enumerate(((-11.8,-73.4,.8),(-10.7,-74.0,.45),(11.9,-73.6,.75),(12.0,-58.6,.6),(-11.9,-70.,.42),(12.1,-64.2,.5))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
+  for i,(x,z,q) in enumerate(((-11.8,-73.4,.8),(-10.7,-74.0,.45),(11.9,-73.6,.75),(12.0,-58.6,.6),(-11.9,-70.,.42),(12.1,-64.2,.5))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); HEROB.append((i,x,z,q)); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
   m=S['pool']=Mesh(); pool(m)
   m=S['way']=Mesh(); broken(m); D=DRIFT; drifts(m,D)
   c=ROAD[0]; 

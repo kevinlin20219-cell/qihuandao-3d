@@ -187,6 +187,7 @@ def column(seed,tris=230):
 def dug(q):
   """雪橇路最后一段两边挖开以后，地面最高到哪儿（和 pack6.diglim 一样）"""
   from scipy.spatial import cKDTree; c=ROAD[0]; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(c,axis=0),axis=1))]); d=np.arange(108,l[-1],.1); Q=np.stack([np.interp(d,l,c[:,k]) for k in range(3)],-1); D,i=cKDTree(Q[:,[0,2]]).query(q); k=ss(108,113,d[i]); return Q[i,1]-.32*(1-ss(130.5,133,d[i]))-.03+np.where(D<2.,0,np.maximum(D-2.,0)**1.25)+(1-k)*9
+HERO=True
 def cliffs(m):
   """云桥下面的谷壁：沿谷口走一圈，一根根岩柱、一道道台阶，台阶上积雪"""
   import cv2; from scipy.ndimage import gaussian_filter1d
@@ -200,7 +201,7 @@ def cliffs(m):
   G=[column(300+k) for k in range(7)]; row=((2.3,2.0),(5.6,2.1),(9.4,2.3))
   for k,(d0,step) in enumerate(row):
     s=r.uniform(0,step)
-    while s<l[-1]:
+    while s<l[-1] and not HERO:                              # 换成通用精修的岩壁（pack6.py 里的 herowall），原来一根根的石柱不摆了
       i=min(int(s/l[-1]*(n-1)),n-1); w=r.uniform(.95,1.75); h=r.uniform(1.9,3.3)*(1. if k else .85); d1=d0+r.normal()*.8; x,z=p[i]; a=math.atan2(nn[i,0],nn[i,1]); s+=step*r.uniform(.55,.95)*w/1.2; y=top[i]-max(d1,h+.12); out=base(d1)-.55+r.normal()*.38
       if x>45 or y+h<-12 or (abs(x)<4.3 and y+h*1.2>Y2-1.0): continue
       near_=RT.query((x,z))
