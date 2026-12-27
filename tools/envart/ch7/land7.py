@@ -1,6 +1,7 @@
 """第七章地面：林间小路（path）、大圆坑（pit）、远处（landfar）。大树落下来以后草地上的树影另外烘一份，存在颜色的透明度里。"""
 import sys, pickle
 from sky7 import *
+from hero7 import hrock, htree, hfern, EMPTY
 TRAIL = [((0, 152), 4), ((0, 140), 3.1), ((-9, 131), 3.3), ((8.5, 132.5), 2.4), ((-8, 119.5), 3.1), ((1.5, 111.5), 3.3), ((-16, 112.5), 2.4), ((3, 101), 3.8), ((-5, 93), 3.3), ((4.6, 89.8), 2.2), ((13, 96.4), 2.4)]; ED = [(0, 1), (1, 2), (1, 3), (2, 4), (4, 5), (4, 6), (5, 7), (7, 8), (7, 9), (7, 10), (8, -1)]; END = lambda i: np.array((0, 84.1) if i < 0 else TRAIL[i][0], float); LEGL = [2, 5, 8]; LOFF = [(-1.9, -.9), (1.9, .9), (-1.9, .6)]
 PIT = np.array([0, 62.]); PIT_R, RING_R = 6, 9.2; GX = (-18, 18, 42, 84)
 def droom(q):
@@ -58,8 +59,9 @@ def path():
         T.append((x, z)); h = 9 + 5 * r.random(); k = r.random()
         if e < 3.2 or k < .75: a, b = tallpine(r, h, .30 if e < 4.5 else .12, f32([1, 1, 1]) * (.85 + .3 * r.random()))
         else: a, b = oak(r, h * .8, (.7, .85, .8), dens=.8)
+        rh = np.random.default_rng(int(abs(x * 97 + z * 31) * 10)); a, b = (htree(rh, h * 1.12, 'pin', near=e < 2.05) if e < 6.6 else htree(rh, h * (1.15 if k < .75 else .85), 'fir' if k < .75 else 'oak')), EMPTY()    # 通用树：路边用下半截光杆的松树，不挡镜头
         q = quat([0, 1, 0], r.random() * 6); So.append(a.move(q=q).move((x, H(x, z), z))); Le.append(b.move(q=q).move((x, H(x, z), z)))
-        if e < 4.5:   # 树脚的根
+        if False:   # 树脚的根（通用树自带板根）
             w0 = r.random(); rq = np.random.default_rng(int(abs(x * 97 + z * 31)))
             for j in range(6):
                 w = w0 + j * 1.047 + rq.normal() * .16; k = .8 + .5 * rq.random(); b = w + rq.choice([-1, 1]) * (.2 + .3 * rq.random()); y0 = H(x, z); g_ = lambda a_, d_: (x + np.sin(a_) * h * d_, z + np.cos(a_) * h * d_); p0, p1, p2, p3 = g_(w, .012), g_(w, .036), g_(w, .062 * k), g_(b, .125 * k)
@@ -71,7 +73,7 @@ def path():
         n += 1; k = r.random(); y = H(x, z) if e > 1.2 else -.02
         if k < .30: Le.append(bush(r, (x, y, z), .32 + .34 * r.random() * min(1, e), 6, (.82, .95, .9), dense=.8))
         elif k < .62: q = np.array([[x, z]]) + r.normal(size=(2, 2)) * .2; Le.append(tufts(r, q, (.45, .75), 7, (.95, 1.08, .95), 71, y - .02, planes=3))
-        elif k < .80: s = .22 + .42 * r.random() ** 1.6; So.append(rock(7000 + n, (s * 1.25, s * .85, s), 1., tris=380, cracks=0).move((x, y - .08 + s * .08, z), quat([0, 1, 0], r.random() * 6)))
+        elif k < .80: s = .22 + .42 * r.random() ** 1.6; So.append(hrock(7000 + n, (s * 1.25, s * .85, s)).move((x, y - .08 + s * .08, z), quat([0, 1, 0], r.random() * 6)))
         elif k < .90: So += [mush(r, (x + r.normal() * .12, y, z + r.normal() * .12), .10 + .09 * r.random(), [(1.15, .32, .24), (1.2, .85, .5)][int(r.random() < .5)]) for _ in range(3)]
         else: b, l = bell(r, x, z, y, .6 + .3 * r.random(), 13, r.random() * 6, .9); So.append(b); La.append((*l[:3], .9, .07, 13))
     q = np.stack([-25 + 48 * r.random(16000), 85 + 74 * r.random(16000)], 1); e = droom(q); q = q[(e > .06) & (e < 3.2) & (r.random(len(q)) < np.clip(1.15 - e * .3, .2, 1))]; q = q[noise(np.c_[q[:, 0], 0 * q[:, 0], q[:, 1]], .5, 2) > -.35]; Le.append(tufts(r, q, (.14, .30), 8, (1.0, 1.1, 1.05), 71))
@@ -92,10 +94,10 @@ def path():
             So += [mush(rw, tuple(c + d * (.3 + .3 * j) * rw.choice([-1, 1]) + [0, R1 * .92, 0]), .09 + .05 * rw.random(), (1.2, .85, .5)) for j in range(3)]
         elif k == 1:   # 树桩
             s = .30 + .14 * rw.random(); So += [lathe([(s * 1.5, -.12), (s * 1.12, .10), (s * .98, .30), (s, .48), (s * .93, .50)], 'bark', 14, (3, .6), col=(1.0, .92, .82)).move((x, y, z)), lathe([(s * .95, .495), (s * .5, .50), (.001, .50)], 'wood', 14, col=(1.4, 1.15, .84)).move((x, y, z))]; So += [mush(rw, (x + np.sin(a) * s * 1.35, y, z + np.cos(a) * s * 1.35), .11 + .06 * rw.random()) for a in (rw.random() * 6, 2 + rw.random() * 3)]
-        else: Le += [tufts(rw, np.array([[x, z]]) + rw.normal(size=(5, 2)) * .34, (.75, 1.15), 7, (1.05, 1.22, 1.0), 71, y - .03, planes=3)] + ([bush(rw, (x + .5, y, z + .3), .42, 6, (.9, 1.05, .95), dense=.9)] if k == 3 else [])
-    for i, p in enumerate(lp): m, l = lamppost(p, 9 + i); So.append(m); La.append(l); So.append(rock(7500 + i, (.4, .26, .34), 1., tris=360, cracks=0).move((p[0] - .35, -.1, p[1] - .3)))
+        else: Le += [hfern(rw, (x + rw.normal() * .3, y - .02, z + rw.normal() * .3), 1.0 + .5 * rw.random()) for _ in range(3)] + ([bush(rw, (x + .5, y, z + .3), .42, 6, (.9, 1.05, .95), dense=.9)] if k == 3 else [])
+    for i, p in enumerate(lp): m, l = lamppost(p, 9 + i); So.append(m); La.append(l); So.append(hrock(7500 + i, (.4, .26, .34)).move((p[0] - .35, -.1, p[1] - .3)))
     # 死路上的小东西
-    x, z = TRAIL[3][0]; So += [trough((x + .6, z - 2.9), (x + .6, z - .9), .62, .34, 'block', (.95, 1, 1.05)), trough((x + .75, z - .7), (x + 1.35, z - .15), .6, .22, 'block', (.95, 1, 1.05)), rock(7601, (.4, .3, .35), 1., tris=500).move((x + .2, -.05, z - .55)), rock(7602, (.3, .22, .3), 1., tris=400).move((x + 1.3, -.05, z + .3)), rock(7603, (.6, .5, .5), 1., tris=700).move((x + .7, -.1, z - 3.1))]
+    x, z = TRAIL[3][0]; So += [trough((x + .6, z - 2.9), (x + .6, z - .9), .62, .34, 'block', (.95, 1, 1.05)), trough((x + .75, z - .7), (x + 1.35, z - .15), .6, .22, 'block', (.95, 1, 1.05)), hrock(7601, (.4, .3, .35)).move((x + .2, -.05, z - .55)), hrock(7602, (.3, .22, .3)).move((x + 1.3, -.05, z + .3)), hrock(7603, (.6, .5, .5)).move((x + .7, -.1, z - 3.1))]
     x, z = TRAIL[6][0]; So.append(hedgehog((x - .5, z - .8))); Le.append(bush(r, (x - 1.25, 0, z - 1.4), .5, 7)); x, z = TRAIL[9][0]; So += [mush(r, (x + np.sin(a) * 1.15, 0, z + np.cos(a) * 1.15), .20 + .06 * r.random()) for a in np.arange(11) / 11 * 6.283]
     q = np.stack([-22 + 44 * r.random(9000), 86 + 72 * r.random(9000)], 1); e = droom(q); Le.append(litter(r, q[(e > -.6) & (e < .7) & (r.random(len(q)) < np.clip(.75 + e * 1.3, .06, .9))][:620], (.10, .24)))
     q = np.stack([-22 + 44 * r.random(16000), 86 + 72 * r.random(16000)], 1); e = droom(q); k = (e < -.1) & (noise(np.c_[q[:, 0], 0 * q[:, 0] + 3, q[:, 1]], .55, 3) + .25 * r.normal(size=len(q)) > .12) & (r.random(len(q)) < .5); Le.append(litter(r, q[k][:260], (.09, .20), .034)); n = 0
@@ -126,7 +128,7 @@ def leafseat(i):
     return join(L)
 def gshade(ms, nolit):
     """有树和没树两次烘焙的比值，存进光泽那一栏"""
-    for m, a in zip(ms, nolit): m.g = f32(np.clip((m.lit[:, 2] + .012) / (a[:, 2] + .012), 0, 1)); m.g2 = m.lit[:, 0] / np.maximum(a[:, 0], .02); m.lit = a
+    for m, a in zip(ms, nolit): m.g = np.where(m.flag >= 20, m.g, f32(np.clip((m.lit[:, 2] + .012) / (a[:, 2] + .012), 0, 1))); m.g2 = m.lit[:, 0] / np.maximum(a[:, 0], .02); m.lit = a
 def pit():
     r = np.random.default_rng(800); T0 = tree(); at0 = np.array([PIT[0], 0, PIT[1]]); rp = lambda q: np.hypot(*(q - PIT).T); inb = lambda q: np.maximum(np.abs(q[:, 0]) - 18, np.maximum(42 - q[:, 1], q[:, 1] - 84))
     to = gridmesh(-34, 34, 28, 88, .30, lambda q: (rp(q) > 5.6) & ((droom(q) > .2) | (q[:, 1] < 84.6)), 'turf', 'dirt', (1.0, 1.0, .9), 81); q = to.q; d = rp(q); n1 = noise(to.P3, .8, 3); n2 = noise(to.P3, 2.6, 2); ringp = np.clip(1 - np.abs(d - 8.2 - n1 * .3) / 1.0, 0, 1) * .75; way = np.clip(.8 - dseg(q, (0, 85), (0, 70)) + n1 * .3, 0, 1); way2 = np.clip(.6 - dseg(q, (0, 54), (0, 47)) + n1 * .3, 0, 1); rim = np.clip(1 - (d - 6) / .75 - n1 * .3, 0, 1); to.w = f32(np.clip(np.maximum.reduce([ringp, way, way2, rim * 1.2, np.clip((noise(to.P3, .33, 3) - .5) * 2, 0, .6)]), 0, 1)); out = np.clip(inb(q), 0, None); to.p[:, 1] = f32(n1 * .024 * np.clip((d - 7) / 1, 0, 1) + .012 - .004 * to.w + rim * .10 * (d > 6.1) - np.clip(6.2 - d, 0, 1) * .5 + np.clip(out - 1.2, 0, 30) ** 1.25 * .13 * (.7 + .5 * noise(to.P3, .12, 2))); to.n = normals(to.p, to.t); to.n[to.n[:, 1] < 0] *= -1; HH = lambda x, z: groundy(x, z)
@@ -135,14 +137,14 @@ def pit():
     bowl.w = f32(np.clip((noise(V, .7, 3) - .25) * 2. + 1.25 * np.clip(1 - np.abs(bowl.n[:, 1]) * 1.35, 0, 1), 0, 1)); So.append(bowl)
     for i in range(44):    # 扯断的根，从坑壁上支出来
         w = r.random() * 6.283; y = -.30 - 3.1 * r.random() ** 1.4; R1 = float(np.interp(y, PR[::-1, 1], PR[::-1, 0])); o = np.array([np.sin(w), 0, np.cos(w)]); p = [o * (R1 + .3) + [0, y, 0], o * (R1 - .5) + [0, y - .05 + r.normal() * .1, 0], o * (R1 - 1.1 - .6 * r.random()) + [r.normal() * .3, y - .3 - .5 * r.random(), r.normal() * .3]]; s = .06 + .17 * r.random() ** 1.6; So.append(tube(spline(p, 8)[0] + at0, np.linspace(s, s * .35, 8), 'bark', 7, (1, .5), (1.0, .9, .78)))
-    for i in range(30): w = r.random() * 6.283; R1 = 3.0 + 2.6 * r.random(); y = np.interp(R1, PR[::-1, 0], PR[::-1, 1]); s = .18 + .4 * r.random(); So.append(rock(8000 + i, (s * 1.2, s, s), .3, tris=360, cracks=0).move(at0 + [np.sin(w) * R1, y - .1, np.cos(w) * R1], euler(r.normal() * .4, r.random() * 6, r.normal() * .4)))
-    for i in range(30): w = (i + r.random() * .8) / 30 * 6.283; s = .13 + .52 * r.random() ** 2.2; So.append(rock(8100 + i, (s * 1.3, s * .8, s), .7, tris=300, cracks=0).move(at0 + [np.sin(w) * 6.15, -.10 - s * .22, np.cos(w) * 6.15], quat([0, 1, 0], r.random() * 6)))
+    for i in range(30): w = r.random() * 6.283; R1 = 3.0 + 2.6 * r.random(); y = np.interp(R1, PR[::-1, 0], PR[::-1, 1]); s = .18 + .4 * r.random(); So.append(hrock(8000 + i, (s * 1.2, s, s)).move(at0 + [np.sin(w) * R1, y - .1, np.cos(w) * R1], euler(r.normal() * .4, r.random() * 6, r.normal() * .4)))
+    for i in range(30): w = (i + r.random() * .8) / 30 * 6.283; s = .13 + .52 * r.random() ** 2.2; So.append(hrock(8100 + i, (s * 1.3, s * .8, s)).move(at0 + [np.sin(w) * 6.15, -.10 - s * .22, np.cos(w) * 6.15], quat([0, 1, 0], r.random() * 6)))
     seats = []
     for i in range(8): w = np.radians(22.5 + 45 * i); p = PIT + RING_R * np.array([np.sin(w), np.cos(w)]); m = leafseat(i).move(q=quat([0, 1, 0], float(np.arctan2(PIT[0] - p[0], PIT[1] - p[1]) + np.pi))).move((p[0], 0, p[1])); seats.append(m)
     # 石碑、笔记石、放掌机的石头
     st = join([stone_slab(820, 1.15, 1.85, .40, (1.05, 1.05, 1.0), .9, rec=(1.18, .32)), poly(sym(0, .26), .14, .172, (1.7, 1.45, .85)).move((0, 1.18, 0)), *[rbox(.62 - .1 * (k % 2), .035, .03, .008, 'rock', (.35, .35, .36), k).move((0, .84 - k * .12, .185)) for k in range(4)]]); st.flag[(st.flag == 16)] = 2; So.append(st.move(q=quat([0, 1, 0], -.5 + 0)).move((6.5, 0, 76))); So.append(rock(830, (.72, .52, .56), .8, tris=1300).move((0, -.02, 51.2))); So.append(lathe([(.72, -.1), (.68, .08), (.56, .16), (.52, .56), (.62, .66), (.60, .75), (.001, .75)], 'rock', 14, (3, .7), col=(1.08, 1.08, 1.02)).move((9.6, 0, 46.6)))
     # 水渠：从涵洞里出来，到坑边断了
-    So += [trough((-6, 79.4), (-6, 87.4), 1.7, .36, 'block', (.95, 1, 1.05)), *[rock(840 + i, s, .9, tris=500).move(p) for i, (s, p) in enumerate((((.5, .35, .4), (-6.6, -.05, 79.1)), ((.4, .28, .35), (-5.3, -.05, 79.0)), ((.9, .8, .7), (-7.2, -.1, 88.2)), ((.8, .7, .7), (-4.8, -.1, 88.3)), ((1.1, .6, .7), (-6.0, .55, 88.6))))]]
+    So += [trough((-6, 79.4), (-6, 87.4), 1.7, .36, 'block', (.95, 1, 1.05)), *[hrock(840 + i, s).move(p) for i, (s, p) in enumerate((((.5, .35, .4), (-6.6, -.05, 79.1)), ((.4, .28, .35), (-5.3, -.05, 79.0)), ((.9, .8, .7), (-7.2, -.1, 88.2)), ((.8, .7, .7), (-4.8, -.1, 88.3)), ((1.1, .6, .7), (-6.0, .55, 88.6))))]]
     # 四周的树：近处阔叶，后面一层层松树
     T = []
     for i in range(6000):
@@ -150,18 +152,20 @@ def pit():
         if o < 1.6 or o > 24 or len(T) > 150 or (z > 80 and droom([[x, z]])[0] < 3) or (z < 42 and abs(x) < 7.5 and z > 26): continue
         if any((x - a) ** 2 + (z - b) ** 2 < (3.1 if o < 6 else 3.6) ** 2 for a, b in T): continue
         T.append((x, z)); h = (6.5 + 3.5 * r.random()) * (1 + o * .02)
-        if r.random() < (.74 if o < 9 else .35): a, b = oak(r, h, f32([1.0, 1.02, .92]) * (.86 + .26 * r.random()) * ([1.12, 1.05, .8] if r.random() < .3 else [1, 1, 1]), dens=1. if o < 9 else .6, sz=1. if o < 9 else 1.3)
+        ok_ = r.random() < (.74 if o < 9 else .35)
+        if ok_: a, b = oak(r, h, f32([1.0, 1.02, .92]) * (.86 + .26 * r.random()) * ([1.12, 1.05, .8] if r.random() < .3 else [1, 1, 1]), dens=1. if o < 9 else .6, sz=1. if o < 9 else 1.3)
         else: a, b = tallpine(r, h * 1.35, .08, f32([1, 1, 1]) * (.9 + .25 * r.random()))
+        rh = np.random.default_rng(int(abs(x * 97 + z * 31) * 10)); a, b = htree(rh, h * (1.06 if ok_ else 1.38), 'oak' if ok_ else 'fir', near=o < 3.7), EMPTY()
         w = quat([0, 1, 0], r.random() * 6); So.append(a.move(q=w).move((x, HH(x, z), z))); Le.append(b.move(q=w).move((x, HH(x, z), z)))
     print('树', len(T)); n = 0
-    for i in range(26): x, z = -7 + 14 * r.random(), 29 + 11 * r.random(); y = float(HH(x, z)); (Le.append(bush(r, (x, y - .05, z), .40 + .35 * r.random(), [6, 0, 7][i % 3], (1.05, 1.08, .92))) if i % 4 else So.append(rock(8600 + i, (.5 + .3 * r.random(), .34, .42), .9, tris=420, cracks=1).move((x, y - .08, z), quat([0, 1, 0], r.random() * 6))))
+    for i in range(26): x, z = -7 + 14 * r.random(), 29 + 11 * r.random(); y = float(HH(x, z)); (Le.append(bush(r, (x, y - .05, z), .40 + .35 * r.random(), [6, 0, 7][i % 3], (1.05, 1.08, .92))) if i % 4 else So.append(hrock(8600 + i, (.5 + .3 * r.random(), .34, .42), .9, tris=420, cracks=1).move((x, y - .08, z), quat([0, 1, 0], r.random() * 6))))
     for i in range(3000):
         w = r.random(); x, z = [(-18 - r.random() * 2, 42 + 42 * r.random()), (18 + r.random() * 2, 42 + 42 * r.random()), (-18 + 36 * r.random(), 42 - r.random() * 2), (-18 + 36 * r.random(), 84 + r.random() * 1.4)][int(w * 4)]
         if n > 120 or (z > 83 and abs(x) < 2.6) or (z > 83 and -8 < x < -4) or any((x - a) ** 2 + (z - b) ** 2 < .5 for a, b in T): continue
         n += 1; k = r.random()
         if k < .55: Le.append(bush(r, (x, -.05, z), .42 + .4 * r.random(), [6, 6, 0][int(r.integers(3))], (1.05, 1.08, .92)))
         elif k < .78: Le.append(tufts(r, np.array([[x, z]]) + r.normal(size=(3, 2)) * .3, (.5, .8), 7, (1.1, 1.15, .95), 81, -.05, planes=3))
-        else: s = .3 + .5 * r.random() ** 1.5; So.append(rock(8300 + n, (s * 1.3, s * .8, s), .9, tris=480, cracks=1).move((x, -.08, z), quat([0, 1, 0], r.random() * 6)))
+        else: s = .3 + .5 * r.random() ** 1.5; So.append(hrock(8300 + n, (s * 1.3, s * .8, s)).move((x, -.08, z), quat([0, 1, 0], r.random() * 6)))
     for i in range(16): w = i / 16 * 6.283 + .2; p = PIT + np.array([np.sin(w), np.cos(w)]) * [16.6, 19.6]; b, l = bell(r, p[0], p[1], 0, .85 + .3 * r.random(), 31, r.random() * 6, 1.05); So.append(b); La.append((*l[:3], 1.6, .07, 31))
     for i in range(8): w = np.radians(45 * i); p = PIT + (RING_R + 1.9) * np.array([np.sin(w), np.cos(w)]); b, l = bell(r, p[0], p[1], 0, .8 + .25 * r.random(), 31, w + 3.14 + r.normal() * .4, 1.0); So.append(b) if i not in (0, 4) else None; La.append((*l[:3], 1.7, .07, 31)) if i not in (0, 4) else None
     So += pebbles(r, [PIT + np.array([np.sin(b), np.cos(b)]) * (7.15 if k % 2 else 9.35) for k, b in enumerate(np.arange(15) * .419 + r.random(15) * .2)])
@@ -197,7 +201,8 @@ def landfar():
         a, b = -130 + 260 * r.random(), -55 + 260 * r.random(); e = max(abs(a) - 26, 28 - b, b - 164)
         if np.hypot((a - BR[0]) / 1.5, b - BR[1]) < 8 or np.hypot(a - RV[0], (b - RV[1]) / 1.4) < 12 or np.hypot(a - CH[0], b - CH[1]) < 17 or np.hypot(a - GH[0], b - GH[1]) < 12 or (0 < b - GH[1] < 34 and abs(a - GH[0] * (1 - (b - GH[1]) / 123)) < 6): continue
         if e < 1 or len(So) > 308 or e > 70 or (abs(a - -9 * 0) < 14 and b < 28 and b > -20 and r.random() < .6): continue
-        h = 8 + 6 * r.random(); m, l = tallpine(r, h, .06, f32([.9, 1, .95]) * (.85 + .3 * r.random())) if r.random() < .62 else oak(r, h * .95, f32([1, 1.03, .9]) * (.8 + .3 * r.random()), dens=.35, sz=1.75); yy = min(float(np.ravel(f((a + dx, b + dz)))[0]) for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) - .35; So.append(m.move((a, yy, b))); Le.append(l.move((a, yy, b)))
+        h = 8 + 6 * r.random(); m, l = tallpine(r, h, .06, f32([.9, 1, .95]) * (.85 + .3 * r.random())) if r.random() < .62 else oak(r, h * .95, f32([1, 1.03, .9]) * (.8 + .3 * r.random()), dens=.35, sz=1.75)
+        rh = np.random.default_rng(int(abs(a * 97 + b * 31) * 10)); pk = m.p[:, 1].max(); m, l = htree(rh, h * 1.05, 'fir' if len(l.p) and (l.flag == 12).any() else 'oak', near=np.hypot(a - RV[0], b - RV[1]) < 19), EMPTY(); yy = min(float(np.ravel(f((a + dx, b + dz)))[0]) for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))) - .35; So.append(m.move((a, yy, b))); Le.append(l.move((a, yy, b)))
     li = []; gy = lambda p: float(np.ravel(f((p[0], p[1])))[0])
     for i in range(17):   # 樱花林：一小片粉色的树，树下有几盏灯
         a = i * 2.4; d = 3.4 * np.sqrt(i + .3) * (.9 + .2 * r.random()); p = CH + [np.sin(a) * d * 1.15, np.cos(a) * d * .85]; h = 7.5 + 3. * r.random(); m, l = oak(r, h, f32([1.16, 1.02, 1.08]) * (.92 + .16 * r.random()), cell=(2, 3), dens=.42, sz=1.75); So.append(m.move((p[0], gy(p) - .35, p[1]))); Le.append(l.move((p[0], gy(p) - .35, p[1])))
@@ -214,8 +219,8 @@ def landfar():
     wv = lambda s1: 4.7 + .9 * np.sin(t * 9 + s1) + .5 * np.sin(t * 23 + 2 * s1); V = np.r_[np.c_[cx - wv(-1), hy - .05, cz], np.c_[cx + wv(1), hy - .05, cz]]; li.append(Mesh(V, np.r_[np.c_[k, k + 22, k + 23], np.c_[k, k + 23, k + 1]][:, ::-1], np.tile([0, 1, 0], (44, 1)), V[:, [0, 2]] * .3, 'dirt', col=(1.45, 1.30, 1.05)))
     W_ = np.linspace(-1, 1, 9); hw_ = 3.75 + .30 * np.sin(t * 13); V = np.stack([np.stack([cx + hw_ * w_, hy, cz], 1) for w_ in W_], 1).reshape(-1, 3); U_ = np.stack([np.tile(W_, 22), np.repeat(t * 21, 9)], 1); wm = Mesh(V, grid(22, 9), np.tile([0, 1, 0], (len(V), 1)), U_, 'paint', col=1.); wm.t = wm.t if np.cross(*(V[wm.t[0][[1, 2]]] - V[wm.t[0][0]]))[1] > 0 else wm.t[:, ::-1]; RV_ = [wm]      # 河面：颜色、水花都在 ch7_mat.ts 的 river7 里画
     for i in range(30):      # 石头：大小悬殊，三三两两，一大半埋进沙里；有几块站在水里
-        j = int(r.integers(21)); s1 = -1 if i % 2 else 1; a = (.35 + 1.5 * r.random() ** 2.4); q = 3.9 + 1.3 * r.random(); (q - 1.25 * a < 3.9) and RV_.append((cx[j] + s1 * q, hy[j], cz[j], a, i)); li.append(rock(900 + i, (1.5 * a, .95 * a, 1.2 * a), .75, tris=170, cracks=0, base=(1.02, 1.0, .95)).move((cx[j] + s1 * q, hy[j] - .42 * a, cz[j] + (zr := 2 * r.random())), quat([0, 1, 0], r.random() * 6)))
-        if isinstance(RV_[-1], tuple): x_, y_, z_, a, _ = RV_[-1]; b_ = np.linspace(0, 6.2832, 25); rg_ = lambda k_, e_: np.stack([x_ + np.sin(b_) * (1.38 * a * k_ + e_), 0 * b_ + y_ + .03, z_ + zr + np.cos(b_) * (1.22 * a * k_ + e_)], 1); vv = np.r_[rg_(.80, 0), rg_(1.0, .42)]; k_ = np.arange(24); RV_[-1] = Mesh(vv, np.r_[np.c_[k_, k_ + 25, k_ + 26], np.c_[k_, k_ + 26, k_ + 1]], np.tile([0, 1, 0], (50, 1)), np.r_[np.c_[np.full(25, 2.), b_ * 2], np.c_[np.full(25, 3.), b_ * 2]], 'paint', col=1.); m_ = RV_[-1]; ce = m_.p[m_.t].mean(1); w_ = np.interp(ce[:, 2], cz, cx); m_.t = m_.t[np.abs(ce[:, 0] - w_) < 3.45]      # 水圈只画在水里
+        j = int(r.integers(21)); s1 = -1 if i % 2 else 1; a = (.35 + 1.5 * r.random() ** 2.4); q = 3.9 + 1.3 * r.random(); (q - 1.25 * a < 3.9) and RV_.append((cx[j] + s1 * q, hy[j], cz[j], a, i)); li.append(hrock(900 + i, (1.5 * a, .95 * a, 1.2 * a)).move((cx[j] + s1 * q, hy[j] - .42 * a, cz[j] + (zr := 2 * r.random())), quat([0, 1, 0], r.random() * 6)))
+        if isinstance(RV_[-1], tuple): x_, y_, z_, a, _ = RV_[-1]; b_ = np.linspace(0, 6.2832, 25); rg_ = lambda k_, e_: np.stack([x_ + np.sin(b_) * (1.38 * a * k_ + e_), np.interp(z_ + zr + np.cos(b_) * (1.22 * a * k_ + e_), cz[np.argsort(cz)], hy[np.argsort(cz)]) + .09, z_ + zr + np.cos(b_) * (1.22 * a * k_ + e_)], 1); vv = np.r_[rg_(.80, 0), rg_(1.0, .42)]; k_ = np.arange(24); RV_[-1] = Mesh(vv, np.r_[np.c_[k_, k_ + 25, k_ + 26], np.c_[k_, k_ + 26, k_ + 1]], np.tile([0, 1, 0], (50, 1)), np.r_[np.c_[np.full(25, 2.), b_ * 2], np.c_[np.full(25, 3.), b_ * 2]], 'paint', col=1.); m_ = RV_[-1]; ce = m_.p[m_.t].mean(1); w_ = np.interp(ce[:, 2], cz, cx); m_.t = m_.t[np.abs(ce[:, 0] - w_) < 3.45]      # 水圈只画在水里
     for i in range(104):
         j = int(r.integers(21)); s1 = -1 if i % 2 else 1; q = 4.8 + (3.2 if i < 44 else 13) * r.random(); x_, z_ = cx[j] + s1 * q, cz[j] + 2 * r.random(); Le.append(bush(r, (x_, gy((x_, z_)) - .1, z_), .55 + .75 * r.random(), [6, 0, 7][i % 3], (1.05, 1.08, .9)) if i % 3 == 0 and i < 60 else tufts(r, np.array([[x_, z_]]) + r.normal(size=(4, 2)) * .5, (.8, 1.5), 7, (1.1, 1.15, .95), 82, gy((x_, z_)) - .1, planes=2))
     # 河两岸：一丛丛真的草和小花，近岸密、远处稀；水边一圈湿石头
@@ -229,7 +234,7 @@ def landfar():
         a_, b_ = -140 + 280 * rg.random(), -185 + 120 * rg.random()
         if len(So) > 308 + 150: break
         if noise(np.array([[a_, 3., b_]]), .035, 2)[0] < -.05: continue
-        h = 10 + 7 * rg.random(); m, l = pine(rg, h, 5, 0, f32([.82, 1., .92]) * (.8 + .3 * rg.random()), .30); y_ = gy((a_, b_)) - .5; l.p[:, 1] = np.maximum(l.p[:, 1], 0); So.append(m.move((a_, y_, b_))); Le.append(l.move((a_, y_, b_)))
+        h = 10 + 7 * rg.random(); m, l = htree(rg, h, 'fir'), EMPTY(); y_ = gy((a_, b_)) - .5; So.append(m.move((a_, y_, b_))); Le.append(l.move((a_, y_, b_)))
     li += [*[tube([(RV[0] - 1.1 + i * .5, hy[11] + .16, RV[1] - 1.7), (RV[0] - 1.1 + i * .5, hy[11] + .16, RV[1] + 1.7)], .25, 'wood', 7, col=(1.25, .95, .66)) for i in range(5)], beam((RV[0] - .1, hy[11], RV[1]), (RV[0] - .1, hy[11] + 3.4, RV[1]), .14, layer='wood', col=(1.1, .85, .6)), rbox(1.5, 1.0, .05, .01, 'paint', (1.7, .75, .45)).move((RV[0] + .7, hy[11] + 2.8, RV[1]))]
     La += [(BR[0], yb + 1.5, BR[1] + 3, 4., .5, 18), (RV[0], hy[11] + 3, RV[1] + 3, 4., .5, 18)]
     for (a, b, n, sp) in ((68, -12, 4, 6), (74, 60, 8, 9), (-80, 70, 7, 9)):

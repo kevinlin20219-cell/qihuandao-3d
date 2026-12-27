@@ -16,7 +16,7 @@ export const TONES: Record<'haze' | 'night' | 'white' | 'dawn' | 'gold', Tone7> 
 };
 const C = (h: number) => new THREE.Color(h);
 export function uniforms7(origin: THREE.Vector3): Uni {
-  const T = TONES.night; return { tT: { value: null }, tF: { value: null }, tS: { value: null }, tP: { value: null }, tQ: { value: null }, uFar: { value: new THREE.Vector2(0, 0) }, uO: { value: origin.clone() }, uL: { value: SUN7.clone() }, uSky: { value: C(T.sky) }, uGnd: { value: C(T.gnd) }, uSun: { value: C(T.sun) }, uLamp: { value: C(T.lamp) }, uFog: { value: C(T.fog) }, uFogM: { value: C(T.fogM) }, uFog2: { value: new THREE.Vector2(...T.fog2) }, uMist: { value: 0 }, /** 站在树顶上：远山的山脚慢慢化进天边，不露底 */ uTop: { value: 0 }, uZen: { value: C(T.zen) }, uHor: { value: C(T.hor) }, uMid: { value: C(T.mid) }, uLow: { value: C(T.low) }, uSkyK: { value: new THREE.Vector4(1, 1, 1, 0) }, uCl: { value: C(T.cloud) }, uClD: { value: C(T.cloudD) }, uRim: { value: T.rim }, uG: { value: new Float32Array(32) }, uT: { value: 0 }, uGold: { value: 0 }, uFeet: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uSole: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uA2C: { value: 0 }, uCloudY: { value: -24 }, uDown: { value: 0 }, uMe: { value: new THREE.Vector4(0, -99, 0, 0) }, tW: { value: null }, uWa: { value: new THREE.Vector4(0, 0, 1, 0) } };
+  const T = TONES.night; return { tT: { value: null }, tF: { value: null }, tS: { value: null }, tP: { value: null }, tQ: { value: null }, tHC: { value: null }, tHN: { value: null }, tHD: { value: null }, tHL: { value: null }, tHP: { value: null }, tHW: { value: null }, tBk: { value: null }, uFar: { value: new THREE.Vector2(0, 0) }, uO: { value: origin.clone() }, uL: { value: SUN7.clone() }, uSky: { value: C(T.sky) }, uGnd: { value: C(T.gnd) }, uSun: { value: C(T.sun) }, uLamp: { value: C(T.lamp) }, uFog: { value: C(T.fog) }, uFogM: { value: C(T.fogM) }, uFog2: { value: new THREE.Vector2(...T.fog2) }, uMist: { value: 0 }, /** 站在树顶上：远山的山脚慢慢化进天边，不露底 */ uTop: { value: 0 }, uZen: { value: C(T.zen) }, uHor: { value: C(T.hor) }, uMid: { value: C(T.mid) }, uLow: { value: C(T.low) }, uSkyK: { value: new THREE.Vector4(1, 1, 1, 0) }, uCl: { value: C(T.cloud) }, uClD: { value: C(T.cloudD) }, uRim: { value: T.rim }, uG: { value: new Float32Array(32) }, uT: { value: 0 }, uGold: { value: 0 }, uFeet: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uSole: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uA2C: { value: 0 }, uCloudY: { value: -24 }, uDown: { value: 0 }, uMe: { value: new THREE.Vector4(0, -99, 0, 0) }, tW: { value: null }, uWa: { value: new THREE.Vector4(0, 0, 1, 0) } };
 }
 /** 每帧往这种天色靠一点。u=1 就是马上变过去 */
 export function toneTo(U: Uni, k: keyof typeof TONES, u: number, thin = 0, /** 白天在天上：云海和雪地太亮，太阳收一点 */ high = false) {
@@ -172,7 +172,7 @@ export function mat7(U: Uni, o: { leaf?: boolean; inst?: boolean; recv?: boolean
 
 /** 从高处看的小河：岸边一圈清楚的水花，中间一道道水纹往下流，越往中间越深。aU = (横着 -1..1, 顺水多少米)；横着 2..3 是石头脚下的水圈 */
 export function river7(U: Uni) {
-  return new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'attribute vec2 aU; varying vec3 vW; varying vec2 vU; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vU = aU; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `
+  return new THREE.ShaderMaterial({ uniforms: U, vertexShader: 'attribute vec2 aU; varying vec3 vW; varying vec2 vU; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vU = aU; gl_Position = projectionMatrix * viewMatrix * w; if (aU.x > 1.5) gl_Position.z -= gl_Position.w * .00003; }', fragmentShader: `
 uniform vec3 uSky, uSun, uHor, uMid; uniform float uT; varying vec3 vW; varying vec2 vU; ${FOG} ${NOISE}
 void main() {
   vec3 V = normalize(cameraPosition - vW); float ring = step(1.5, vU.x), s = vU.y - uT * .9, x = vU.x * 3.8;
@@ -183,7 +183,7 @@ void main() {
   float shore = smoothstep(.075, .045, e + wob) + .75 * smoothstep(.022, .0, abs(e + wob * 1.5 - .16)) * smoothstep(.35, .6, n1);
   float streak = smoothstep(.73, .82, n2 * .55 + n3 * .45) * .6 * smoothstep(.10, .3, e) * smoothstep(.50, .72, vn(vec2(x * .5 + 9., s * .20)));
   float f = clamp(max(shore, streak), 0., 1.);
-  if (ring > .5) { float k = 3. - vU.x; f = smoothstep(.42, .60, k * .9 + (n3 - .5) * .9 + .10 * sin(uT * 1.6 + vU.y)); if (f < .5) discard; }
+  if (ring > .5) { float k = 3. - vU.x; f = smoothstep(.42, .60, k * .9 + (vn(vW.xz * 1.6 + uT * .15) - .5) * .7 + .10 * sin(uT * 1.6 + vU.y)); if (f < .5) discard; }
   vec3 N = normalize(vec3((n2 - .5) * .5, 1., (n3 - .5) * .5)); float fr = pow(1. - max(dot(N, V), 0.), 3.), gl = pow(max(dot(reflect(-V, N), uL), 0.), 60.);
   vec3 L = uSky * .72 + uSun * .34; c = mix(c * L * 1.25, mix(uHor, uMid, .5) * .9, fr * .55) + uSun * gl * .8; c = mix(c, vec3(.93, .97, .98) * (uSky * .62 + uSun * .30), f * .92);
   gl_FragColor = vec4(fogged(c, vW), 1.);

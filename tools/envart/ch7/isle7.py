@@ -105,6 +105,9 @@ def sit(m):
     if (m.flag == 10).any(): bill(m, 10); m.w[m.flag == 10] = 0
     return m
 def bush(r, c, s, cell=6, tint=(1, 1, 1), n=None, dense=1.):
+    """灌木：旧的照样算一遍（随机数的先后不变，别的东西不挪位），画出来的是通用灌木"""
+    bush0(r, c, s, cell, tint, n, dense); import hero7; return hero7.hbush(np.random.default_rng(int(abs(c[0] * 131 + c[2] * 977) * 10) + 5), c, s)
+def bush0(r, c, s, cell=6, tint=(1, 1, 1), n=None, dense=1.):
     """灌木：几个球叠起来，叶片朝外"""
     c = np.asarray(c, float); L = []; k = 2 + int(r.integers(3))
     for i in range(k): o = c + np.array([r.normal() * s * .45, s * (.30 + .22 * r.random()), r.normal() * s * .45]) * (i > 0) + [0, s * .34 * (i == 0), 0]; R0 = s * (.62 if i == 0 else .36 + .2 * r.random()); m = n or int(26 * dense * (R0 / .4) ** .6); u = unit(r.normal(size=(m, 3))); u[:, 1] = np.abs(u[:, 1]) * .95 - .12; u = unit(u); q = o + u * R0 * np.array([1, .82, 1]) * (.82 + .24 * r.random((m, 1))); L.append(cards(q, unit(u + r.normal(size=(m, 3)) * .4), R0 * (1.05 + .4 * r.random(m)), cell, r.random(m) * 6.28, unit(u + [0, .5, 0]), f32(tint) * (.85 + .3 * r.random((m, 1)))))
@@ -148,7 +151,7 @@ def lash(p, ax, rad, seed=0):
     return join([tube([np.array(p) + np.array([np.cos(t) * rad, 0, np.sin(t) * rad]) * 1. + np.array([0, (k - 1) * .035, 0]) for t in np.linspace(0, 6.283, 13)], .018, 'rope', 5, (1, 3), cap=False).move((0, 0, 0)) for k in range(3)])
 def pot(r, p, s=.2, cell=6, col=(1.25, .62, .42)):
     """一盆小植物"""
-    a = lathe([(.001, 0), (.62, 0), (.66, .02), (.86, .92), (.98, .94), (1., 1.08), (.86, 1.08), (.8, .98), (.001, .94)], 'paint', 14, col=col).move(k=s).move(p); return a, bush(r, (p[0], p[1] + s * .8, p[2]), s * 1.35, cell, dense=.55)
+    a = lathe([(.001, 0), (.62, 0), (.66, .02), (.86, .92), (.98, .94), (1., 1.08), (.86, 1.08), (.8, .98), (.001, .94)], 'paint', 14, col=col).move(k=s).move(p); return a, bush0(r, (p[0], p[1] + s * .8, p[2]), s * 1.35, cell, dense=.55)
 def litter(r, q, s=(.12, .25), y=.040):
     """落在地上的叶子：一小撮一小撮，黄的褐的，平躺着"""
     q = np.asarray(q); n = len(q)

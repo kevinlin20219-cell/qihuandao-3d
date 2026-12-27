@@ -2,6 +2,7 @@
 用法：python3 sky7.py plat cherry glass wheel gear（不写就全部）"""
 import sys, pickle, os
 from isle7 import *
+from hero7 import hrock
 import tree7, sakura7
 from tree7 import spline
 def tree():
@@ -22,7 +23,7 @@ def rimdecor(r, R, gaps, grp, tint=(1, 1, 1), nlamp=12, stones=True, cell=6, roc
         a = (i + r.random() * .8) / n * 6.283; k = r.random(); 
         if not free(a) or not keep(a): continue
         d = R + .02 + r.normal() * .1; x, z = np.sin(a) * d, np.cos(a) * d
-        if stones and k < .46: s = .2 + .32 * r.random() ** 1.5; m = rock(int(seed * 100 + i), (s * 1.2, s * .9, s), moss, tris=420, base=rockcol, cracks=0, top='snow' if snow else 'moss'); So.append(m.move((x, -.06 + s * .1, z), euler(r.normal() * .15, r.random() * 6.28, r.normal() * .15)))
+        if stones and k < .46: s = .2 + .32 * r.random() ** 1.5; m = hrock(int(seed * 100 + i), (s * 1.2, s * .9, s), snow); So.append(m.move((x, -.06 + s * .1, z), euler(r.normal() * .15, r.random() * 6.28, r.normal() * .15)))
         elif k < .46 + .34 * bushes: Le.append(bush(r, (x, -.1, z), .34 + .3 * r.random(), cell, tint))
         elif k < .92: q = np.array([[x, z]]) + r.normal(size=(2, 2)) * .16; Le.append(tufts(r, q, (.45, .7), 7, f32(tint) * .95, seed, -.06, planes=3))
     for i in range(int(nlamp * .7)):

@@ -3,6 +3,17 @@ import os, pickle, glob, cv2, numpy as np
 from kit7 import *
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../site/models/ch7_env'); os.makedirs(D, exist_ok=True)
 z = lambda n: pickle.load(open(f'{OUT}/z_{n}.pkl', 'rb')); have = lambda n: os.path.exists(f'{OUT}/z_{n}.pkl'); P = Pack()
+mesh0 = P.mesh
+def split_mesh(name, m):
+    """flag 20、21 是通用石头和树，材质不一样，挑出来放进 hrock_…、hleaf_…"""
+    f = m.flag[m.t[:, 0]]
+    for fl, pre in ((20, 'hrock_'), (21, 'hleaf_')):
+        k = f == fl
+        if not k.any(): continue
+        z_, _, rest = name.partition('.'); assert rest, name; q = m.copy(); q.t = m.t[k]; HP.setdefault((z_, pre + rest.split('_', 1)[-1] if '_' in rest else pre + 'main'), []).append(q)
+    k = f < 20
+    if k.any(): q = m.copy(); q.t = m.t[k]; mesh0(name, q)
+HP = {}; P.mesh = split_mesh
 def gid(m, g): m.lit = m.lit.copy() if m.lit is not None else None; m.lit[m.flag == 2, 3] = g; return m
 def gidx(m, g):
     """路灯按最近的一盏分组，别的小灯都归 g"""
@@ -44,6 +55,7 @@ for k, c in C0.items():
 import pickle as _p
 if have('plat'): LAMP += [(l[0], l[1], l[2] - 30, l[3], l[5]) for l in _p.load(open(OUT + '/tree.pkl', 'rb'))['lamps']]
 P.data('peaks', np.load(OUT + '/peak.npy').ravel()); P.data('lamps', np.array(LAMP, np.float32)); print('灯', len(LAMP))
+for (z_, n), L_ in HP.items(): mesh0(f'{z_}.{n}', join(L_))
 P.save(D + '/ch7.wasm')
 for f, q in (('tiles_col.png', 88), ('tiles_h.png', 82)): cv2.imwrite(f"{D}/{'tiles' if 'col' in f else 'tiles_h'}.webp", (lambda im: np.concatenate([np.concatenate([np.pad(t, ((16, 16), (16, 16)) + ((0, 0),) * (t.ndim - 2), mode='wrap') for t in np.split(q4, 4)], 1) for q4 in np.split(im, 4)]))(cv2.imread(f'{OUT}/{f}', -1)), [cv2.IMWRITE_WEBP_QUALITY, q])
 for f, q in (('peak', 86), ('peak_l', 78)): cv2.imwrite(f'{D}/{f}.webp', cv2.imread(f'{OUT}/{f}.png', -1), [cv2.IMWRITE_WEBP_QUALITY, q])

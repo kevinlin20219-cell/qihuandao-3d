@@ -19,7 +19,9 @@ class Mesh:
     K = ('p', 'n', 'uv', 'A', 'B', 'w', 'c', 'flag', 'g')
     def move(s, t=(0, 0, 0), q=None, k=1.):
         s.p = s.p * np.float32(k); 
-        if q is not None: s.p = f32(rotq(q, s.p)); s.n = f32(rotq(q, s.n))
+        if q is not None:
+            s.p = f32(rotq(q, s.p)); s.n = f32(rotq(q, s.n)); k20 = s.flag == 20
+            if k20.any(): s.w[k20] = (s.w[k20] + 2 * np.arctan2(q[1], q[3]) / (2 * np.pi)) % 1.      # 通用石头：法线贴图跟着转
         if not np.isscalar(k): s.n = unit(s.n / np.float32(k))
         s.p = s.p + f32(t); return s
     def copy(s): m = object.__new__(Mesh); m.__dict__ = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in s.__dict__.items()}; return m
