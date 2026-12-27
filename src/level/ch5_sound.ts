@@ -20,7 +20,7 @@ export class Ch5Sound {
   log: string[] = [];
   /** 接上第五章的配音；总配音本还没下载完就过一会儿再试 */
   private voiced = false; private get book() { return (window as any).__qhdLines as { add(u: string): Promise<void>; speak(w: string, t: string): number; stop(): void } | undefined; }
-  private voice() { const v = this.voiced ? null : this.book; if (v) { this.voiced = true; for (const u of ['voice_ch5_v001', 'voice_ch5s_v001']) v.add(`voice/${u}/voice_index.json`).catch((e: unknown) => console.warn('第五章配音没加载到', u, e)); } }
+  private voice() { const v = this.voiced ? null : this.book; if (v) { this.voiced = true; for (const u of ['voice_ch5_v001', 'voice_ch5s_v001', 'voice_ch5g_v001']) v.add(`voice/${u}/voice_index.json`).catch((e: unknown) => console.warn('第五章配音没加载到', u, e)); } }
   private tellT = 0; telling = false;
   /** 面板里的话（羊皮书）没有字幕条，配音从这里一句接一句念；关掉面板就停 */
   tell(who: string, L: string[]) { this.hush(); const v = this.book; if (!v) return; const go = () => { const t = L.shift(); if (!t) { this.telling = false; return; } this.telling = true; this.tellT = window.setTimeout(go, (v.speak(who, t) || 0.05) * 1000 + 240); }; go(); }
