@@ -30,7 +30,7 @@ gl,gt=mat('玻璃'); gt.set(gt.b,'Base Color',(.55,.75,.72)); gt.set(gt.b,'Rough
 gr=leafmat('草',(.035,.085,.012),(.14,.19,.035),.42,.5,.3); dry=leafmat('干草',(.22,.19,.07),(.36,.30,.12),.35,.6,.2); st=leafmat('茎',(.05,.11,.02),(.10,.17,.03),.3); wh=leafmat('白瓣',(.80,.80,.76),(.92,.90,.86),.35,.5,.2,(1,1,1),.0); ye,yt=mat('蕊'); yt.set(yt.b,'Base Color',(.80,.45,.03)); yl=leafmat('黄瓣',(.85,.55,.03),(.95,.70,.08),.4,.5,.2,(1,1,.8),.0); bl=leafmat('蓝瓣',(.12,.20,.62),(.25,.36,.80),.4,.5,.2,(1,1,1.1),.0); rdp=leafmat('红瓣',(.62,.05,.02),(.80,.12,.04),.45,.5,.2,(1.2,.8,.7),.0)
 gg=[grass(k,gr,34,.20,.09,.0052) for k in range(4)]+[grass(7,dry,14,.27,.09,.0036)]; fl=[daisy(k,[st,wh,ye],.24,.024,13) for k in range(3)]+[daisy(5,[st,yl,ye],.20,.017,6,n=4),daisy(6,[st,bl,ye],.17,.011,5,n=6),daisy(7,[st,rdp,ye],.27,.034,5,n=2)]
 def strew(n,x0,x1,y0,y1,pw=1.): x=rg.uniform(-1,1,n); x=np.sign(x)*np.abs(x)**pw*x1; y=rg.uniform(y0,y1,n); return np.stack([x,y,G(x,y)],1)
-P=np.concatenate([strew(52000,-1,11,-21,32,1.25),strew(26000,-1,34,-44,40,1.)]); FT_=os.environ.get('FEET')=='1'; low=(np.abs(P[:,0]-(2.9 if FT_ else 2.35))<(.75 if FT_ else .5))&(P[:,1]>-13.6)&(P[:,1]<-8.6); keep=np.ones(len(P),bool) if FT_ else ~low; lowk=low[keep]; P=P[keep]; n=len(P); near=[scatter('草',gg,P,np.stack([rg.normal(-.05,.13,n),rg.normal(0,.13,n),rg.random(n)*6.28],1),rg.uniform(.65,1.35,n)*np.where(np.arange(n)<51000,1,1.35)*np.where(lowk&FT_,.34,1),rg.choice(5,n,p=[.235,.235,.235,.235,.06]))]
+P=np.concatenate([strew(52000,-1,11,-21,32,1.25),strew(26000,-1,34,-44,40,1.)]); FT_=os.environ.get('FEET')=='1'; low=(np.abs(P[:,0]-(2.2 if FT_ else 2.35))<(1.45 if FT_ else .5))&(P[:,1]>-13.6)&(P[:,1]<-8.6); keep=np.ones(len(P),bool) if FT_ else ~low; lowk=low[keep]; P=P[keep]; n=len(P); near=[scatter('草',gg,P,np.stack([rg.normal(-.05,.13,n),rg.normal(0,.13,n),rg.random(n)*6.28],1),rg.uniform(.65,1.35,n)*np.where(np.arange(n)<51000,1,1.35)*np.where(lowk&FT_,.52,1),rg.choice(5,n,p=[.235,.235,.235,.235,.06]))]
 P=np.concatenate([strew(4200,-1,12,-21,31,1.1),strew(2600,-1,32,-40,36)]); P=P[(fbm(P[:,0]*.35,P[:,1]*.35,3)>.42)]; n=len(P); near.append(scatter('花',fl,P,np.stack([rg.normal(0,.1,n),rg.normal(0,.1,n),rg.random(n)*6.28],1),rg.uniform(.8,1.3,n),rg.choice(6,n,p=[.2,.18,.18,.2,.16,.08])))
 rk=pbr('石','rock',1.1,1.,.03,.85,moss=.8,mossup=.6); near.append(scatter('石',[rock(k,rk,4) for k in range(3)],strew(60,-1,13,-20,30),rg.random((60,3))*np.array((.3,.3,6.28)),rg.uniform(.05,.3,60)))
 for L_ in near+[fs]:
@@ -103,7 +103,7 @@ def leafpos(t):
 def tick(t,f):
     kids_tick(t,f); key(LV,f,location=leafpos(t),rotation_euler=(.5+.5*math.sin(t*4),.7*math.sin(t*3.1),t*2.1)); T=lambda f_:f_/24.
     if f<586: # A 贴地：脚步
-        if FT_: q=(t-23.3)/1.15; y_=-12.6+3.2*q; return dict(p=(3.25-.2*q,y_,gz(3.2,y_)+.21),l=(.6,y_+1.35+.5*q,gz(.6,y_+1.4)+.27),fov=46,focus=1.95,f=3.2,roll=.03)
+        if FT_: q=(t-23.3)/1.15; y_=-12.6+3.2*q; return dict(p=(3.25-.2*q,y_,gz(3.2,y_)+.33),l=(.9,y_+1.2+.5*q,gz(.9,y_+1.2)+.17),fov=44,focus=1.8,f=4.,roll=.03)
         q=(t-23.3)/1.15; p=(2.75-.25*q,-12.7+3.3*q,gz(2.6,-12.7+3.3*q)+.30); l=(.2,-10.9+3.9*q,gz(.2,-11+4*q)+.36); return dict(p=p,l=l,fov=50,focus=2.2,f=2.2,roll=.03)
     if f<619: # B 跟在后面，佑佑停下回头
         q=(t-24.42)/1.36; p=(-.95+.25*q,-11.6+2.9*q,gz(-1,-11.6+2.9*q)+.95-.05*q); l=(.12,-4.4,gz(0,-4.4)+1.0); return dict(p=p,l=l,fov=42-4*q,focus=float(np.hypot(p[0]-.05,p[1]-body('youyou',t)[1])),f=2.0)

@@ -4,8 +4,24 @@ FW=os.environ.get('FW','/home/claude/fw'); D=FW+'/frames'; OUT=sys.argv[1] if le
 # (场景, 起帧, 止帧)；重叠的帧数就是交叉淡化的长度
 SEQ=[('leaf',0,96),('river',92,255),('night',254,321),('green',317,383),('cherry',379,435),('snow',430,480),('sky',474,561),('hill',558,767)]
 W,H=1920,1080
+CUT={'hill':(585,618,637,658),'night':(263,)}; DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); _r={}
+def raw(n,f):
+    if (n,f) not in _r:
+        if len(_r)>14: _r.pop(next(iter(_r)))
+        _r[n,f]=cv2.imread(f'{D}/{n}/{f:04d}.png')
+    return _r[n,f]
+def calm(n,f,R=2):
+    """按运动对齐前后各两帧再平均，压掉逐帧闪动；对不上的地方（遮挡、快动作）自动不参与"""
+    a=raw(n,f); g=cv2.cvtColor(a,6); h,w=g.shape; Y,X=np.mgrid[0:h,0:w].astype(np.float32); A=a.astype(np.float32); S=A.copy(); W0=np.ones((h,w,1),np.float32); A1=cv2.GaussianBlur(A,(0,0),2.2); sh=lambda q:sum(q>c for c in CUT.get(n,()))
+    for d in range(-R,R+1):
+        q=f+d
+        if d==0 or sh(q)!=sh(f) or raw(n,q) is None: continue
+        b=raw(n,q); fl=DIS.calc(g,cv2.cvtColor(b,6),None); 
+        if np.abs(fl).mean()>14: continue # 飞得快的镜头有动态模糊，不用管
+        B=cv2.remap(b,X+fl[...,0],Y+fl[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32); e=np.abs(cv2.GaussianBlur(B,(0,0),2.2)-A1).max(-1,keepdims=True); k=np.exp(-(e/7.)**2)*(.9 if abs(d)==1 else .7); S+=B*k; W0+=k
+    return np.clip(S/W0,0,255).astype(np.uint8)
 def rd(n,f):
-    a=cv2.imread(f'{D}/{n}/{f:04d}.png'); a=cv2.resize(a,(W,H),interpolation=cv2.INTER_LANCZOS4); b=cv2.GaussianBlur(a,(0,0),1.6); return cv2.addWeighted(a,1.45,b,-.45,0)
+    a=cv2.resize(calm(n,f),(W,H),interpolation=cv2.INTER_LANCZOS4); b=cv2.GaussianBlur(a,(0,0),1.6); return cv2.addWeighted(a,1.5,b,-.5,0)
 def frame(f):
     L=[(n,a,b) for n,a,b in SEQ if a<=f<=b]
     if len(L)==1: im=rd(L[0][0],f)
@@ -15,5 +31,5 @@ if __name__=='__main__':
     p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','24','-i','-','-i',FW+'/score.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',CRF,'-maxrate','9M','-bufsize','18M','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT+'.tmp.mp4'],stdin=subprocess.PIPE)
     for f in range(768):
         im=frame(f); p.stdin.write(np.ascontiguousarray(im).tobytes())
-        if f==767: cv2.imwrite(FW+'/last_title.jpg',im[...,::-1],[1,92]); cv2.imwrite(FW+'/last.jpg',rd('hill',767),[1,88])
+        if f==767: cv2.imwrite(FW+'/last_title.jpg',im[...,::-1],[1,92]); cv2.imwrite(FW+'/last.jpg',rd('hill',767),[1,86])
     p.stdin.close(); assert p.wait()==0; os.replace(OUT+'.tmp.mp4',OUT); print(OUT,os.path.getsize(OUT)/1e6,'MB')

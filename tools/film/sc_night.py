@@ -49,7 +49,7 @@ def fx(im,f):
     if f<UW: # 水下：蓝绿的光、从水面漏下来的光柱
         Y,X=np.mgrid[0:h,0:w].astype(np.float32); X=X/w-.5; Y=Y/h; r=np.arctan2(X,Y+.55); ry=(fbm(r*22+t*1.6,np.full_like(r,t*.8),3)**2.6*2.6)*np.exp(-Y*1.7); k=np.exp(-Y*1.5); base=np.stack([.004+.02*k,.05+.24*k,.09+.30*k],-1)*.8; lum=im.mean(-1,keepdims=True); return (base+ry[...,None]*np.array((.14,.55,.60))*.62+lum*np.array((.8,1.6,1.8))*2.4).astype(np.float32)
     fl=float(ss(13.02,13.40,t))**2.2; Y,X=np.mgrid[0:h,0:w].astype(np.float32); d=np.hypot((X/w-.62)*1.78,Y/h-.40); im=im+(np.exp(-d*d*(9*(1-fl)+.12))*fl*7)[...,None]*np.array((1.,.88,.66),np.float32)
-    if f<UW+4: im=im+np.array((.7,.9,1.),np.float32)*max(0,1-(f-UW)/4.)*.5
+    if f<UW+4: im=im+np.array((.7,.9,1.),np.float32)*max(0,1-(f-UW)/4.)*.13
     if t<11.3: q=math.exp(-(t-11.)*7); im=im*(1+.4*q)+np.array((.05,.10,.12),np.float32)*q # 镜头上的水
     return im
 go('night',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.75 if f>=UW else 0.,bl=.20,vig=.3,sat=1.2,th=.7),blur=.4,cuts=(UW-1,))

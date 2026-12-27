@@ -25,9 +25,9 @@ def whoosh(d,v=1.,lo=250,hi=2600,pk=.6): # 掠过
 def plip(f0=900,v=1.,d=.22): t=T(d); f=f0*(1+.9*np.exp(-((t-.03)/.05)**2)*0+t*4.5); return fade(np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-t*24)*np.minimum(1,t/.004)*v*.3,.002,.03)
 def step(v=1.): # 草地上的脚步
     t=T(.20); return fade((bp(R.normal(size=len(t)),900,6500)*np.exp(-((t-.045)/.04)**2)*.16+lp(R.normal(size=len(t)),220)*np.exp(-t*42)*.5)*v,.003,.05)
-def cutadd(m): # 20.72 秒冲破云层：在那之前开始的声音全部掐断
+def cutadd(m): # 20.36 秒冲破云层：在那之前开始的声音全部掐断
     def f(x,at,pan=0.,send=1.):
-        if at<20.72: x=x[:max(0,int((20.74-at)*SR))]; x=fade(x,.0005,.02) if len(x)>2000 else x
+        if at<20.36: x=x[:max(0,int((20.38-at)*SR))]; x=fade(x,.0005,.02) if len(x)>2000 else x
         m.add(x,at,pan,send)
     return f
 M=Mix(L,.34,3.0); A=cutadd(M); X=Mix(L,.18,1.8); S=cutadd(X); J=lambda s=.006:R.normal(0,s); P=lambda i,a=.5:a*np.sin(i*2.39)
@@ -77,15 +77,15 @@ for t,c,d in((15.95,'Am7',.72),(16.65,'Fmaj',.70),(17.33,'G',.70)):
 for x,t,d in(('E5',15.95,.45),('G5',16.4,.25),('C6',16.65,.5),('A5',17.1,.23),('D6',17.33,.35),('G6',17.68,.5)): A(strings(nt(x),d,1.1,.05,.3,4800),t,.2,1.1); A(flute(nt(x),d,.75),t,-.25,1.2)
 S(noise(2.3,500,5200,[(0,0),(.1,1.8),(.6,.6),(1.6,1.6),(2.3,0)]),15.85,0,.8); [S(whoosh(.45,.7,600,4000),16.6+k*.30,(-1)**k*.8,.9) for k in range(4)]
 # —— 18–20.72 雪山：越来越强，然后一下子全停 ——
-q=2.72/8; T1=18.0
+q=2.36/8; T1=18.0
 for b,c in enumerate(['F','G','Am','G/B']):
     n=ch(c); t=T1+b*2*q; v=.7+.16*b; pad(c,t,2*q,.55+.12*b,3800,.06,rl=.25); [A(horn(x,2*q*.96,v*.62),t,P(x),.9) for x in n[1:]]; A(strings(n[0]-12,2*q,1.1,.05,.2,500),t,0,.4); A(drum(.9+.15*b,50),t,0,.8); A(drum(.6+.1*b,66),t+q,.3,.8); A(timp(n[0],1.2,.7+.1*b),t,0,.8)
     for k in range(16): A(spic(n[1+k%3]+12+12*(k%8>4),(.6+.1*b)),t+k*q/8,(-1)**k*.4,.6)
 for x,b,d in(('C5',0,1),('G5',1,1),('A5',2,1),('B5',3,1),('C6',4,1),('E6',5,1),('G6',6,2)): A(horn(nt(x)-12,d*q*.96,1.25),T1+b*q,-.2,1.); A(strings(nt(x),d*q*.96,1.25,.04,.2,5600),T1+b*q,.2,1.); A(strings(nt(x)+12,d*q*.96,.6,.04,.2,6800),T1+b*q,-.3,1.)
-for k in range(26): t=19.6+k*1.1/26; A(timp(nt('G2'),.5,.18+.030*k),t,0,.5)
-S(noise(2.75,250,3600,[(0,1.),(.7,1.),(1.2,2.4),(1.9,2.6),(2.5,4.4),(2.70,5.),(2.75,0)]),18.0,0,.2)
+for k in range(26): t=19.3+k*1.04/26; A(timp(nt('G2'),.5,.18+.030*k),t,0,.5)
+S(noise(2.40,250,3600,[(0,1.),(.7,1.),(1.0,2.4),(1.6,2.6),(2.1,4.4),(2.35,5.),(2.40,0)]),18.0,0,.2)
 # —— 23.3–28 温暖：脚步、草、钢琴（一直缺最后一个音）——
-S(heart(.95),22.06,0,.8); S(fade(noise(3.2,900,2600,[(0,0),(.8,.13),(2.4,.16),(3.2,.05)]),.2,.4),20.85,0,.4)
+S(heart(.95),22.06,0,.8); S(fade(noise(3.2,900,2600,[(0,0),(.8,.13),(2.4,.16),(3.2,.05)]),.2,.4),20.5,0,.4)
 for i,(x0,dt) in enumerate(((23.32,.21),(23.38,.20),(23.45,.215),(23.36,.205),(23.5,.22),(23.42,.21),(23.55,.225))):
     e=25.0+.1*i
     for k in range(10):
@@ -116,14 +116,14 @@ def fin(m,wetdry=None):
 a,b=fin(M),fin(X); t=np.arange(a.shape[1])/SR
 k=float(sys.argv[2]) if len(sys.argv)>2 else 1.; y=a*1.0+b*1.05
 # 冲破云层：20.72 起所有声音一起断掉（混响也断），留一口空气
-cut=np.interp(t,[0,20.70,20.76,21.0],[1,1,.0,.0]); aft=(t>20.80); y=y*np.where(t<20.80,cut,1.)
+cut=np.interp(t,[0,20.34,20.40,21.0],[1,1,.0,.0]); aft=(t>20.44); y=y*np.where(t<20.44,cut,1.)
 if True:
     M2=Mix(L,.34,3.0)
 # 混响尾巴里 20.72 之前的部分要去掉：重算一遍只含 20.8 秒以后的声音
 def tail(m): 
-    d=m.d.copy(); w=m.w.copy(); i=int(20.8*SR); d[:,:i]=0; w[:,:i]=0; h=ir(m.room); h/=np.sqrt((h**2).sum(1,keepdims=True)); return (d+m.wet*np.stack([fftconvolve(w[c],h[c])[:m.n] for c in(0,1)]))[:,:int(L*SR)]
-z=tail(M)+tail(X)*1.05; y=np.where(t<20.80,y,z); y=hp(y,30)
+    d=m.d.copy(); w=m.w.copy(); i=int(20.44*SR); d[:,:i]=0; w[:,:i]=0; h=ir(m.room); h/=np.sqrt((h**2).sum(1,keepdims=True)); return (d+m.wet*np.stack([fftconvolve(w[c],h[c])[:m.n] for c in(0,1)]))[:,:int(L*SR)]
+z=tail(M)+tail(X)*1.05; y=np.where(t<20.44,y,z); y=hp(y,30)
 # 水下那半秒闷住
 i0,i1=int(10.60*SR),int(11.0*SR); lo=lp(y,420); g=np.interp(t,[0,10.56,10.62,10.97,11.0,L],[0,0,1,1,0,0]); y=y*(1-g)+lo*g
-gn=np.interp(t,[0,3.9,4.0,10.5,11,18,20.7,20.8,23.2,26.9,27.4,L],[1.35,1.35,1.05,1.05,1.05,1.0,1.05,1.3,.95,1.0,1.15,1.15]); y=y*gn; y*=.50/np.percentile(np.abs(y),99.7); y=np.tanh(y*1.25)/np.tanh(1.25)*.93; y=y*np.interp(t,[0,.03,31.95,32.5,L],[0,1,1,0,0]); sf.write(sys.argv[1],y[:,:int(32.5*SR)].T,SR,subtype='PCM_16')
+gn=np.interp(t,[0,3.9,4.0,10.5,11,18,20.34,20.44,23.2,26.9,27.4,L],[1.35,1.35,1.05,1.05,1.05,1.0,1.05,1.3,.95,1.0,1.15,1.15]); y=y*gn; y*=.50/np.percentile(np.abs(y),99.7); y=np.tanh(y*1.25)/np.tanh(1.25)*.93; y=y*np.interp(t,[0,.03,31.95,32.5,L],[0,1,1,0,0]); sf.write(sys.argv[1],y[:,:int(32.5*SR)].T,SR,subtype='PCM_16')
 for p,q_ in((0,4),(4,10.6),(11,13.4),(13.4,16),(16,18),(18,20.7),(20.8,22),(23.3,26.9),(27.4,32)): s_=y[:,int(p*SR):int(q_*SR)]; print(p,q_,'%.1f dB 峰 %.2f'%(20*np.log10(np.sqrt((s_**2).mean())+1e-9),np.abs(s_).max()))

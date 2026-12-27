@@ -18,7 +18,6 @@ const CSS = `
 #film.on .fb{opacity:.85}#film .fb:hover,#film .fb:focus-visible{background:rgba(4,12,24,.8);opacity:1}
 #film .skip{top:20px}#film .snd{bottom:20px}
 body.film-bg #title{background:linear-gradient(rgba(8,20,34,.06),rgba(8,20,34,.34)),url(${DIR}last.jpg) center/cover no-repeat #14253c!important}
-#filmAgain{align-self:center;border:0;background:none;font:inherit;font-size:15px;color:var(--soft,#5b6b58);text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:6px 10px}
 @keyframes film-breathe{50%{filter:drop-shadow(0 0 34px rgba(255,200,100,1));transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){#film .gate svg{animation:none}}`;
 const LEAF = '<svg viewBox="0 0 76 112" aria-hidden="true"><defs><linearGradient id="fl" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffeaa0"/><stop offset=".55" stop-color="#ffbf4a"/><stop offset="1" stop-color="#e8811c"/></linearGradient></defs><path d="M38 2C64 24 66 62 38 94 10 62 12 24 38 2Z" fill="url(#fl)"/><g stroke="#fff6cf" fill="none" stroke-linecap="round"><path d="M38 8V110" stroke-width="2.4"/><path d="M38 34 54 22M38 34 22 22M38 50 58 36M38 50 18 36M38 66 56 52M38 66 20 52M38 80 48 70M38 80 28 70" stroke-width="1.4"/></g></svg>';
@@ -46,7 +45,7 @@ function play(gate: boolean) {
 }
 function addAgain() {
   const card = document.querySelector('#title .card'); if (!card || document.getElementById('filmAgain')) return;
-  const b = document.createElement('button'); b.id = 'filmAgain'; b.type = 'button'; b.textContent = '再看开场动画'; b.onclick = () => play(false); card.appendChild(b);
+  const b = document.createElement('button'); b.id = 'filmAgain'; b.type = 'button'; b.className = 'ghost'; b.textContent = '再看开场动画'; b.onclick = () => play(false); card.appendChild(b);
 }
 if (Q.get('film') !== '0' && (!navigator.webdriver || Q.get('film') === '1')) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); document.body.classList.add('film-bg');
