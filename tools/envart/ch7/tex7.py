@@ -69,8 +69,14 @@ def facet(seed, n, tilt, wob=.012):
 def rock():
     a, e = facet(31, 26, .9); b, f = facet(41, 170, .7); H = nz(a) * .66 + nz(b) * .26 + nz(noise(45, 30, 3, .6)) * .08; crack = np.clip(1 - e / .045, 0, 1) ** 1.6 * np.clip(noise(46, 3, 2) * 2 + .45, 0, 1); H = H - crack * .5; c = ramp(nz(H * .75 + noise(47, 3, 3) * .12), [(0, '4b4f55'), (.35, '6d7073'), (.7, '90908c'), (1, 'b3afa3')]); c = tone(c, noise(48, 2, 3), .06); c = c * (1 + np.clip(cavity(H, 7), -.5, .5)[..., None] * 1.5) + shade(H, 3.2, 1.2)[..., None] * .5; c = c * (1 - crack[..., None] * .55 * np.array([1, .95, .85])); out('rock', c, H, 5)
 def bark():
-    """大树皮：顺着 v 方向的长脊，脊会分叉、扭；缝里暗红褐，脊背暖灰"""
-    w = noise(51, 3, 3, .5, 1, .35) * .035 + noise(52, 9, 2, .5, 1, .3) * .008; d, e, i = cells(53, 225, 1., 1., .10, warp=(w, 0 * w)); r = rng(54); lift = r.random(400)[i]; ridge = np.clip(e * 14 / .42, 0, 1) ** .55; H = ridge * (.62 + .38 * lift) + noise(55, 26, 3, .6, 1, .16) * .09 + noise(56, 60, 2, .5, 1, .12) * .04; c = ramp(nz(H), [(0, '2c2521'), (.28, '4e4438'), (.62, '766a56'), (1, 'a3967c')]); c = tone(c, noise(57, 2, 2) + (lift - .5) * .8, .08); c = c * (1 + np.clip(cavity(H, 6), -.4, .4)[..., None] * 1.0) + shade(H, 2.4, 1.4)[..., None] * .4; g = np.clip(noise(58, 4, 3) * 1.6 - .5, 0, 1)[..., None] * np.clip(ridge, .3, 1)[..., None]; c = c * (1 - g * .5) + hx('6f7f45') * g * .5; out('bark', c, H, 5)
+    """大树皮（顺着 v 往上长）：几条宽脊互相分开又并拢，脊面上有竖纹和横裂；缝里暗红褐，脊背暖灰褐，边上磨亮。对比收着，远看是一整片，不是毛"""
+    Y, X = np.mgrid[0:N, 0:N].astype(np.float32) / N; w = noise(51, 2, 3, .5, 1, .45) * .050 + noise(52, 7, 2, .5, 1, .35) * .010
+    f = 7; ph = (X + w) * f; k = np.abs((ph % 1) - .5) * 2; split = noise(53, 5, 2, .5, 1, .30); k2 = np.abs(((X + w * 1.5 + .013 * split) * f * 2 % 1) - .5) * 2      # k=0 在脊中间，1 在缝里
+    g1 = np.clip((k - .70) / .30, 0, 1) ** 1.3; g2 = np.clip((k2 - .82) / .18, 0, 1) * np.clip(split * 2.2 + .1, 0, 1)
+    d, e, i = cells(54, 100, 1., 1., .22, warp=(w, noise(55, 6, 2) * .012)); crk = np.clip(1 - e / .009, 0, 1) ** .8 * np.clip(1 - g1 * 2, 0, 1) * np.clip(noise(61, 6, 2) * 1.6 + .35, 0, 1); r = rng(56); lift = r.random(200)[i]
+    grain = noise(57, 30, 3, .6, 1, .12); H = (1 - g1) ** .6 * (.78 + .12 * lift) - g2 * .34 - crk * .24 + grain * .085 + noise(58, 60, 2, .5, 1, .14) * .02
+    c = ramp(nz(H), [(0, '2f211d'), (.34, '523f33'), (.68, '735d49'), (1, '9a8266')]); c = tone(c, noise(59, 2, 2) + (lift - .5) * .5, .08); c = c * (1 + np.clip(cavity(H, 9), -.35, .30)[..., None] * .8) + shade(H, 1.9, 1.8)[..., None] * .35
+    g = np.clip(noise(60, 4, 3) * 1.5 - .7, 0, 1)[..., None] * np.clip(1 - g1 * 2, 0, 1)[..., None]; c = c * (1 - g * .4) + hx('7c8a52') * g * .4; out('bark', c, H, 5)
 def wood():
     """木板：木纹顺着 u；一张里 4 条，深浅不一"""
     Y, X = np.mgrid[0:N, 0:N].astype(np.float32) / N; r = rng(61); H = np.zeros((N, N), np.float32); C = np.zeros((N, N, 3), np.float32); g = noise(62, 3, 3, .5, .3, 1); 

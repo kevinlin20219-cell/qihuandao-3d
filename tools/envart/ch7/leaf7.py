@@ -168,5 +168,9 @@ def spill(c, a):
     return np.where(a[..., None] > .9, c, o).astype(np.float32)
 if __name__ == '__main__':
     A = np.zeros((3072, 2048, 4), np.float32)
-    for i, s in enumerate(build()): c, a = s.done(); y, x = i // 4 * C, i % 4 * C; a[:2] = a[:, :2] = a[:, -2:] = 0; A[y:y + C, x:x + C, :3] = spill(np.asarray(c, np.float32), np.asarray(a, np.float32)); A[y:y + C, x:x + C, 3] = a
+    SHOT = {11: 't7v', 22: 't7a', 23: 't7b'}      # 这三格用 Blender 拍的真叶子（bl/bl_tree7.py）
+    for i, s in enumerate(build()):
+        c, a = s.done()
+        if i in SHOT: q = cv2.resize(cv2.imread(f'{OUT}/bl6/{SHOT[i]}.png', -1), (C, C), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; c, a = q[..., 2::-1], q[..., 3]
+        y, x = i // 4 * C, i % 4 * C; a[:2] = a[:, :2] = a[:, -2:] = 0; A[y:y + C, x:x + C, :3] = spill(np.asarray(c, np.float32), np.asarray(a, np.float32)); A[y:y + C, x:x + C, 3] = a
     cv2.imwrite(OUT + '/leaf.png', (A[..., [2, 1, 0, 3]] * 255 + .5).astype(np.uint8)); bg = np.array([.42, .5, .62]); p = A[..., :3] * A[..., 3:] + bg * (1 - A[..., 3:]); cv2.imwrite('/tmp/leaf.jpg', cv2.resize((p[..., ::-1] * 255).astype(np.uint8), (1200, 1800), interpolation=cv2.INTER_AREA))

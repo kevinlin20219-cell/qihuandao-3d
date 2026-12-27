@@ -136,6 +136,7 @@ void main() {
 #endif
   float ng = max(dot(normalize(vN), uL), .22), S = LT.z * mix(1., clamp(dot(N, uL) / ng, .25, 1.7), .8) * sh;
   #ifdef LEAF
+  if (F == 8.) LT.x = LT.x * .80 + .16;
   if (F == 9.) { LT.x = LT.x * .62 + .42; al *= vec3(1.14, .97, .94); }
 #endif
   vec3 c = mix(uGnd, uSky, N.y * .5 + .5) * LT.x + uSun * S + uLamp * pow(max(LT.y, 0.), .82) * lampK;
@@ -147,7 +148,7 @@ void main() {
   if (gl > .02) { vec3 H = normalize(V + uL); c += uSun * sh * LT.z * gl * pow(max(dot(N, H), 0.), 48.) * 1.2; c += uLamp * al * pow(max(LT.y, 0.), .82) * lampK * gl * 7. * pow(max(dot(N, normalize(V + vec3(0., .55, .35))), 0.), 22.); }
   if (A == 9. && F < 1.5) { vec3 R = reflect(-V, N); float up = smoothstep(-.35, .75, R.y), ln = exp(-pow((R.y - .10) * 4.2, 2.)), l2 = pow(max(LT.y, 0.), .82) * lampK, fm = .30 + .70 * pow(1. - max(dot(N, V), 0.), 2.5); vec3 env = mix(uGnd * .5, uSky * 1.1, up) * LT.x + uSun * S * .5 + (uLamp * .9 + .25) * l2 * (.25 + .95 * up); env += (uSky * LT.x * .9 + (uLamp * .7 + .5) * l2 * 1.3) * ln; vec3 tn = al / max(max(al.r, max(al.g, al.b)), .02); c = c * .58 + env * mix(tn, vec3(1.), .30 + .4 * fm) * fm * (.42 + .5 * gl); }
   if (F == 2.) c = vC.rgb * uLamp * (.010 + 1.40 * lampK) * (.34 + .66 * max(dot(N, V), 0.)) * (.84 - .40 * N.y) + al * (uSky * vL.x + uSun * vL.z) * .16;
-  if (F == 8.) { float g = uGold; vec3 y = al * vec3(3.4, 1.75, .42); c = mix(c, y * (LT.x * .9 + LT.z * .7 + .22) * 1.5, g * .8); }
+  if (F == 8.) { float g = uGold; vec3 y = al * vec3(2.9, 1.80, .55); c = mix(c, y * (LT.x * .85 + LT.z * .95 + .04) * 1.42, g * .62); }
   if (F == 16.) c = al * 2.2;
   if (!(c.r + c.g + c.b < 1e4)) c = uFog;
   gl_FragColor = vec4(fogged(c, vW), cover);
