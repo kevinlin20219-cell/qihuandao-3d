@@ -1,17 +1,17 @@
 diff --git a/src/level/ch1_world.ts b/src/level/ch1_world.ts
-index e66c133..ce96a0b 100644
+index adcbb6a..9adbcae 100644
 --- a/src/level/ch1_world.ts
 +++ b/src/level/ch1_world.ts
-@@ -1,6 +1,8 @@
- // 第一章「森林峡谷」的新环境（任务 A，12-25）。引擎在 env_world.ts（三章共用），地形和布点由 tools/envart/ch1/ 生成。
- // 只管外观：玩法、坐标、存档一律不动；可走区的地面高度就是从碰撞里量出来的。默认就用它；?ch1env=old 只留给调试对比。
+@@ -3,6 +3,8 @@
  // 新版不再下载旧美术（106 MB）：只下载玩法道具（props.json，11 MB）、碰撞（col.wasm，和旧版同一份三角网）和这一套新环境。
+ import { ROCKS } from './ch1_rocks';
+ import * as THREE from 'three';
 +import { addGround } from './hero_ground';
 +import { addFall, addFoam } from './hero_water';
- import * as THREE from 'three';
  import { EnvWorld, HAZE, type EnvCfg, type WorldOpts } from './ch1_envbase';
  import type { Level } from './chapter1';
-@@ -48,7 +50,7 @@ const CFG: EnvCfg = {
+ import { buildBench, Mark } from './ch1_bench';
+@@ -52,7 +54,7 @@ const CFG: EnvCfg = {
  export class Ch1World extends EnvWorld {
    constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
    async load() {
@@ -20,14 +20,14 @@ index e66c133..ce96a0b 100644
      if (ok) this.paint(); return ok;
    }
    private named<T extends THREE.Material>(n: string) { return (this.group.getObjectByName('ch1w_' + n) as THREE.Mesh | undefined)?.material as T | undefined; }
-@@ -202,6 +204,10 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
+@@ -220,6 +222,10 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
      if (!(await w.load())) return; bar(60);
-     const C = await col; ph.trimesh(C.V, C.I); for (const [x, y, z, r, h] of C.cyl) ph.cylinder({ x, y, z }, r, h * 2); level.roam?.open(ph, true); bar(20);
+     const C = await col; ph.trimesh(C.V, C.I); for (const [x, y, z, r, h] of C.cyl) ph.cylinder({ x, y, z }, r, h * 2); rockWalls(w, ph); level.roam?.open(ph, true); bar(20);
      const fall = waterfall(await wat), pen = pennants(); dapple(w); w.shafts = lightShafts(); w.group.add(w.shafts, fall.group, pen.o); w.group.name = 'ch1_world';
 +    await addFall(w, { level: LV, foot: [-21, -64.6, 5.2, 4.2], hide: /^ch1w_fall$/, tint: [1, .97, .90], streams: [ // 瀑布口：通用精修。一宽两窄，中间撞石台
 +      [[-21, .99, -76.4, 1.9], [-21, .95, -71.2, 2.5], [-20.9, -4.25, -68.9, 2.3], [-20.9, -4.5, -68.2, 2.7], [-20.8, -11, -65.7, 3.3]],
 +      [[-19.6, .97, -71.9, .7], [-19.45, .95, -71.05, .9], [-19.0, -4.6, -68.5, 1.0], [-18.9, -11, -66.3, 1.9]], [[-22.4, .97, -71.9, .5], [-22.5, .95, -71.05, .6], [-22.7, -4.4, -68.7, .9], [-22.8, -11, -66.1, 1.5]]],
-+      rocks: [['rock2', -19.75, .75, -71.2, .55, .6], ['rock0', -22.25, .8, -71.25, .42, 2.1], ['rock2', -23.9, -11.2, -65.2, .9, 1.2], ['rock0', -18.0, -11.2, -65.0, .75, 3.3], ['rock0', -20.0, -4.5, -68.0, .5, .4]] });
++      rocks: [['rockE', -19.75, .72, -71.2, .50, .6], ['pebA', -22.25, .75, -71.25, .42, 2.1], ['rockB', -23.9, -11.4, -65.2, .85, 1.2], ['rockE', -18.0, -11.4, -65.0, .75, 3.3], ['pebB', -20.0, -4.6, -68.0, .5, .4]] });
      const bench = buildBench(), wb = level.workbench; wb.gray.forEach((o) => { o.visible = false; }); wb.group.add(bench); const mk = new Mark(w.group), mk2 = new Mark(w.group);
      const spot = new THREE.Mesh(new THREE.RingGeometry(.55, .75, 32), new THREE.MeshBasicMaterial({ color: 0xe2b45a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); spot.rotation.x = -Math.PI / 2; spot.position.copy(wb.pos).add(new THREE.Vector3(0, .05, 0)); spot.name = 'ch1_bench_ring'; gray.add(spot);
      const live = await zooOk; if (live) w.group.add(zoo.group); const SH = await loadShade().catch(() => null);

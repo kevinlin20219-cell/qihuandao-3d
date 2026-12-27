@@ -166,7 +166,7 @@ async load() { const ok = await super.load(); if (ok) { await addSakura(this, { 
 
 ### 瀑布 `addFall(世界, { … })`
 
-`streams` 一股一股写，每股几个点 `[x, y, z, 宽]`，从上往下：相邻两点差不到 0.3 米当平流，差得多就按落水的弧线走。最好一宽两窄，中间撞一次石台。`foot` 是落点白沫圈，`hide` 藏旧瀑布，`rocks` 借本章的石头摆分水石，`tint` 调颜色。第一章的数在 `try_ground.patch` 的 `ch1_world.ts` 里，照抄就行；**第一章换过通用石头以后，`rocks` 里的 `rock2`、`rock0` 要改成新石头的名字**（`rockB`、`pebA` 这些）。第二章的瀑布本来就分股，没换。
+`streams` 一股一股写，每股几个点 `[x, y, z, 宽]`，从上往下：相邻两点差不到 0.3 米当平流，差得多就按落水的弧线走。最好一宽两窄，中间撞一次石台。`foot` 是落点白沫圈，`hide` 藏旧瀑布，`rocks` 借本章的石头摆分水石，`tint` 调颜色。第一章的数在 `try_ground.patch` 的 `ch1_world.ts` 里，照抄就行；`rocks` 写的是本章石头模型的名字，没换通用石头的章要写自己的旧名字（`rock0`、`rock2` 这些）。第二章的瀑布本来就分股，没换。
 
 ### 石砖、木板 `paintWall(材质, 贴图, { … })`
 
