@@ -110,7 +110,7 @@ export class Turn extends Base implements Quest {
     P.play([[0.3, () => P.now('beibei', '停在最上面了！', 1.6)], [2, () => P.now('tangtuan', '多绕了一圈，刚刚好！', 2)], [4, () => { this.s.wheel = 2; this.S.got(this, V(WHEEL[0], 3.8, WHEEL[1] + 0.3), () => P.now('beibei', '这次，是我先开口的。', 2)); }]]);
   }
   update(dt: number) {
-    const P = this.P; this.S.markAt = P.g.active === 'tangtuan' ? [BIG[0], BIG[1] + 0.8] : P.g.active === 'beibei' ? [SMALL[0], SMALL[1] + 0.8] : null; if (!P.busy && !P.panelOpen) P.view(V(-22.3, 3.1, -41.3), V(-23.5, 1.65, -48.8), 0);
+    const P = this.P; this.S.markAt = P.g.active === 'tangtuan' ? [BIG[0], BIG[1] + 0.8] : P.g.active === 'beibei' ? [SMALL[0], SMALL[1] + 0.8] : null; if (!P.busy && !P.panelOpen) P.view(V(-22.3, 3.1, -40.9), V(-23.5, 1.4, -48.8), 0);
     if (this.moving) { const d = this.to - this.ang; this.ang += Math.sign(d) * Math.min(Math.abs(d), dt * Math.max(0.35, Math.min(2.3, Math.abs(d) * 2.6))); if (Math.floor(this.ang / STEP8) !== Math.floor((this.ang + dt) / STEP8)) P.snd.tick(); if (Math.abs(this.to - this.ang) < 0.004) { this.ang = this.to; this.moving = false; this.settle(); } }
     // 水又满了，水车自己转回原来的地方
     if (this.refill > 0) { this.refill -= dt; const home = -Math.ceil(this.sum / 8 - 1e-6) * 8 * STEP8; if (this.refill < 2) this.ang += (home - this.ang) * Math.min(1, dt * 3); if (this.refill <= 0) { this.ang = this.to = 0; this.pulls = []; this.refill = 0; P.snd.water({ at: WHEEL }); } }
