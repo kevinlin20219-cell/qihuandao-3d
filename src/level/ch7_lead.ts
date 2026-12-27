@@ -37,7 +37,8 @@ export class Lead implements Part {
     if (!on && !this.back) this.back = P.col(ENTRY[0], 1.2, ENTRY[1] + 0.1, 5, 3, 0.3); else if (on && this.back) { P.uncol(this.back); this.back = null; }
   }
   /** 七个人站在一块空地上，让开要走的方向 */
-  private spots(node: number, out: XZ): XZ[] { const c = TRAIL[node].at, a0 = Math.atan2(-out[0], -out[1]); return REST.map((_, i) => { const a = a0 + (i - 3) * 0.62, r = 1.75 + (i % 2) * 0.45; return [c[0] + Math.sin(a) * r, c[1] + Math.cos(a) * r]; }); }
+  private spots(node: number, out: XZ): XZ[] { const c = TRAIL[node].at, a0 = Math.atan2(-out[0], -out[1]); const li = LEGS.findIndex((l) => l.lamp === node), L = li < 0 ? null : this.lampAt(li);
+    return REST.map((_, i) => { const a = a0 + (i - 3) * 0.62, r = 1.75 + (i % 2) * 0.45, p: XZ = [c[0] + Math.sin(a) * r, c[1] + Math.cos(a) * r]; if (L) { const dx = p[0] - L[0], dz = p[1] - L[1], d = Math.hypot(dx, dz); if (d < 0.95) { const k = 0.95 / Math.max(d, 0.05); p[0] = L[0] + dx * k; p[1] = L[1] + dz * k; } } return p; }); } // 别踩在灯座上
   /** 七个人排在岔口前面的小路上，等佑佑选路 */
   private line(leg: number): XZ[] { const e = EDGES[edge(LEGS[leg].from, LEGS[leg].fork)]; return REST.map((_, i) => { const d = 0.7 + i * 0.72, s = i % 2 ? 0.5 : -0.5; return [e.q[0] - e.u[0] * d + e.u[1] * s, e.q[1] - e.u[1] * d - e.u[0] * s]; }); }
   restore() {
