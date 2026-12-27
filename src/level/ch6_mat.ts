@@ -158,7 +158,7 @@ void main(){
   float sa=vC6.a;
 #if defined(HERO)&&!defined(WALL)
   /* 石头脚边：雪拥上来盖住底边，高高低低的 */
-  float hf=smoothstep(.04+.46*smoothstep(.30,.72,texture(tN,p.xz*.33).r*.75+texture(tN,p.xz*.8).g*.25),-.02,vHy); sa=max(sa,hf);
+  float hf=smoothstep(.03+.30*smoothstep(.30,.72,texture(tN,p.xz*.33).r*.75+texture(tN,p.xz*.8).g*.25),-.02,vHy); sa=max(sa,hf);
 #endif
   if(L<.5){ sn=1.; al=min(al,vec3(1.))*vec3(.80,.85,.925); ro=.62; cav=1.; }
   else if(sa>.01&&!(L>5.5&&L<6.5&&vC6.a<.4)){                                                                                      // 落在上面的雪：朝上的、凹进去的先积
@@ -182,9 +182,8 @@ void main(){
 #endif
 #ifndef SCAT
   if(L<.5&&vC6.a>.004){ vec3 a2,N2; float g2,l2,s2; snow6(p,Ng,vDep,gi,sv,a2,N2,g2,l2,s2); float k=vC6.a; al=mix(al,a2,k); N=normalize(mix(N,N2,k)); gi=mix(gi,clamp(.20+g2*.86,0.,1.),k); la=mix(la,l2,k); sv=mix(sv,s2,k); }
-  if((L<.5||L>4.5&&L<5.5)&&abs(p.y)<2.&&p.z>15.&&p.z<38.&&p.x<3.){ /* 冰坑的沿：往里斜下去，向光的一边亮、背光的一边蓝；冰的边上糊着一层薄雪 */ vec2 o=vec2(9.); for(int i=0;i<7;i++){ vec2 q=p.xz-PITS[i]; if(dot(q,q)<dot(o,o)) o=q; } float r=length(o)+(texture(tN,p.xz*.42).r-.5)*.34,k=smoothstep(1.62,1.30,r)*smoothstep(.55,.90,r); vec2 e=o/max(length(o),.01);
-    if(L<.5){ N=normalize(N-vec3(e.x,0.,e.y)*k*.95); gi*=mix(1.,.80,k); float sh=smoothstep(.45,-.65,dot(-e,normalize(uSun.xz))); al*=mix(vec3(1.),vec3(.56,.70,.90),sh*smoothstep(.62,.85,r)*smoothstep(2.05,1.35,r)); al*=mix(vec3(1.),vec3(.80,.90,1.),smoothstep(1.05,.70,r)); }
-    else if(ic<.5){ /* 冰边上的雪：坑底，靠背光那面坑壁的在影子里 */ float sh=smoothstep(.55,-.55,dot(-e,normalize(uSun.xz))); al*=mix(vec3(.86,.93,1.),vec3(.50,.66,.88),sh); al*=mix(1.,.90,smoothstep(.95,.70,r)); sv*=1.-.55*sh; }
+  if(L>4.5&&L<5.5&&abs(p.y)<2.&&p.z>15.&&p.z<38.&&p.x<3.){ /* 冰坑的沿：往里斜下去，向光的一边亮、背光的一边蓝；冰的边上糊着一层薄雪 */ vec2 o=vec2(9.); for(int i=0;i<7;i++){ vec2 q=p.xz-PITS[i]; if(dot(q,q)<dot(o,o)) o=q; } float r=length(o)+(texture(tN,p.xz*.42).r-.5)*.34,k=smoothstep(1.62,1.30,r)*smoothstep(.55,.90,r); vec2 e=o/max(length(o),.01);
+    if(ic<.5){ /* 冰边上的雪：坑底，靠背光那面坑壁的在影子里 */ float sh=smoothstep(.55,-.55,dot(-e,normalize(uSun.xz))); al*=mix(vec3(.86,.93,1.),vec3(.50,.66,.88),sh); al*=mix(1.,.90,smoothstep(.95,.70,r)); sv*=1.-.55*sh; }
     else { float f=smoothstep(.62,.98,r+(texture(tN,p.xz*1.7).g-.5)*.40); al=mix(al,vec3(.74,.82,.92),f*.85); ro=mix(ro,.7,f); ic*=1.-f; N=normalize(N-vec3(e.x,0.,e.y)*f*.5); } }
 #endif
   sv=sun6(sv); if(ic>.5&&Ng.y>.6) sv=mix(.24,1.,sv);
