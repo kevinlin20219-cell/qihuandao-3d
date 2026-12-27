@@ -133,7 +133,7 @@ def crag(seed,far=False):
 def cabin(m):
   r=rg(1); x,z=-7.,42.; W,Dp,H=5.,4.,2.35; X=lambda a,b,c:(x+a,b,z+c); E=rotm(0,math.pi/2,0); S_=np.eye(3); Nn=rotm(0,math.pi,0); Wt=rotm(0,-math.pi/2,0); rise=1.55; ov=.62; slope=math.atan2(rise,W/2)
   for R,o,w in((S_,X(0,0,Dp/2-.12),W+.1),(Nn,X(0,0,-Dp/2+.12),W+.1),(E,X(W/2-.12,0,0),Dp-.1),(Wt,X(-W/2+.12,0,0),Dp-.1)): stonewall(m,V(*o),w,.34,.30,r,R,(.44,.17),0x858d94,snow=.6)
-  gab=lambda a:H-.34+max(0,rise*(1-abs(a)/(W/2)))
+  gab=lambda a:H-.34+.07+max(0,rise*(1-abs(a)/(W/2)))
   planks(m,X(0,.34,Dp/2-.10),W-.06,0,r,S_,.19,.06,RED,cut=gab); planks(m,X(0,.34,-Dp/2+.10),W-.06,0,r,Nn,.19,.06,RED,cut=gab); planks(m,X(W/2-.10,.34,0),Dp-.1,H-.34,r,E,.19,.06,RED); planks(m,X(-W/2+.10,.34,0),Dp-.1,H-.34,r,Wt,.19,.06,RED)
   box(m,X(0,H/2,0),(W-.34,H,Dp-.34),hexc(0x3a201a),PAINT,bev=.01)
   for a in(-1,1):

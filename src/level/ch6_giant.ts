@@ -56,7 +56,7 @@ export class Giant implements Part {
     if (this.sliding) { this.side = Math.min(1, this.side + dt * 0.45); if (this.side >= 1) { this.sliding = false; this.solid(); } } this.put();
     const wave = s.braced ? 0 : 1; this.lean += ((s.braced && !s.open ? 1 : 0) - this.lean) * Math.min(1, dt * 2); this.rest += ((s.thanked ? 1 : 0) - this.rest) * Math.min(1, dt * 1.5); const tremble = Math.sin(t * 31) * 0.022 * (s.open ? 0 : 1);
     this.arms.forEach((a, i) => { const k = i ? 1 : -1, up = wave * (2.15 + Math.sin(t * 3.4 + i * 0.7) * 0.42), down = 0.18 + this.lean * 0.32; a.rotation.set(-0.35 * wave - this.lean * 0.45 + tremble, 0, k * (up + (1 - wave) * down) + tremble); });
-    this.body.rotation.x = -0.05 * (s.open ? 0 : 1) - this.jolt * 0.05; this.head.rotation.set(0.06 + Math.sin(t * 0.8) * 0.04 + this.rest * 0.16, s.open ? 0.5 + Math.sin(t * 0.5) * 0.1 : Math.sin(t * 0.6) * 0.14 * (1 - this.lean), 0);
+    this.body.rotation.x = -0.014 * (s.open ? 0 : 1) - this.jolt * 0.05; this.head.rotation.set(0.06 + Math.sin(t * 0.8) * 0.04 + this.rest * 0.16, s.open ? 0.5 + Math.sin(t * 0.5) * 0.1 : Math.sin(t * 0.6) * 0.14 * (1 - this.lean), 0);
     this.snow.forEach((o, i) => { o.visible = this.jolt > 0.02; if (o.visible) { const u = 1 - this.jolt; o.position.set((i - 2.5) * 0.9, Y2 + 5.4 - u * 3.4 - (i % 3) * 0.3, -74.4 + (i % 2) * 0.2); } }); void this.shaken;
   }
   step(): Step { const s = this.P.s; return !s.gsaw.includes('hands') ? 'near' : s.gsaw.length < 3 ? 'clues' : 'guess'; }

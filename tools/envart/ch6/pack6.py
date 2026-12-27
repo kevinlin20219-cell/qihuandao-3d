@@ -157,6 +157,8 @@ pillars()
 for k,L in SC.items():
   if not L: continue
   if k.startswith(('rock','crag')): L=[(x,y-(.16 if k.startswith('rock') else .10)*s,z,ry,s,c) for x,y,z,ry,s,c in L]      # 石头埋深一点
+  if k.startswith('spruce'):                                # 坡上的树往下坐：下坡那边的裙边才不会悬空
+    g0=lambda x,z:float(map_coordinates(_H,[[(z-_Z0)/_ST],[(x-_X0)/_ST]],order=1,mode='nearest')[0]); L=[(x,y-min(.55*s,max(0.,max(g0(x,z)-g0(x+math.cos(t)*1.1*s,z+math.sin(t)*1.1*s) for t in np.arange(8)*np.pi/4)-.10)*.62),z,ry,s,c) for x,y,z,ry,s,c in L]
   a=np.zeros((len(L),8),np.float32)
   for j,(x,y,z,ry,s,c) in enumerate(L): inn=BX[0]<x<BX[1] and BZ[0]<z<BZ[1]; tree=k.startswith(('spruce','sap','col','birch','rock','crag','bush','skirt')); rg_=2.9 if k.startswith(('spruce','birch')) else 1.9; g=max(nr('sky',x+np.sin(t)*rg_*s,z+np.cos(t)*rg_*s) for t in np.arange(8)*np.pi/4) if tree and inn else nr('sky',x,z) if inn else .85; a[j]=(x,y,z,ry,s,c,1.,np.clip(g*1.10+.06,.66 if tree else .35,1))
   a[:,1]=np.minimum(a[:,1],diglim(a[:,:3].astype(float))+(-.05 if k!='skirt' else 0)); a[:,1]-=[settle(*q[:3]) for q in a]; toc['inst'][k]=add(a)+[len(L)]

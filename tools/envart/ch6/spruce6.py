@@ -12,7 +12,7 @@ def spruce(seed,H,lod,fat=1.,sagk=1.,LO=.09,irr=0.,tiers=11,snow=.55,top=1.):
   bark=hexc(0x7a6353)*(1+r.normal()*.05); k=(11,8,5,4)[lod]; th=np.arange(k+1)*2*np.pi/k; w=1+.06*np.sin(th*3+seed)+.04*np.sin(th*5+1); w[-1]=w[0]
   ys=np.array(((-.5,-.05,.05,.16,.40,.95*HH),(-.5,.0,.12,.40,.9*HH),(-.5,.2,.9*HH),(-.5,.9*HH))[lod]); rad=np.where(ys<.4,tr*(1+1.1*np.exp(-np.maximum(ys+.05,0)/.13)),tr*np.clip(1-ys/H,.05,1)**.85); fl=np.exp(-np.maximum(ys,0)/.22)[:,None]*.28*np.sin(th*4+seed)[None]
   P=np.stack([rad[:,None]*(w+fl)*np.sin(th),np.repeat(ys[:,None],k+1,1),rad[:,None]*(w+fl)*np.cos(th)],-1); grid(m,P,bark,WOOD,np.stack(np.broadcast_arrays(ys[:,None]/.8,th[None]/(2*np.pi)*max(1,round(tr*9))),-1).reshape(-1,2),.0,True,flip=True)
-  core=[(Rc(q)*((.36-.22*q) if q>.02 else .10),H*(LO+.035+(.93-LO)*q)) for q in np.linspace(0,1,(7,6,5,4)[lod])]; core=[(a,b) for a,b in core if b<HH*.95]+[(.012,HH*.955)]; lathe(m,core,hexc(0x3a6250),LEAF,(10,8,6,5)[lod])      # 树心：深绿，枝缝里看进去是暗的绿，不是黑树干
+  core=[(Rc(q)*((.21-.12*q)*(1+.22*(-1)**int(q*40)) if q>.02 else .07),H*(LO+.035+(.93-LO)*q)) for q in np.linspace(0,1,(7,6,5,4)[lod])]; core=[(a,b) for a,b in core if b<HH*.95]+[(.012,HH*.955)]; lathe(m,core,hexc(0x24402f),LEAF,(10,8,6,5)[lod])      # 树心：深绿，枝缝里看进去是暗的绿，不是黑树干
   soft=lambda n,o,u:nz(n*.50+o*(.30+.45*u)+up*.40); lean=V(r.normal()*.02,0,r.normal()*.02)*H
   # 一层一层：下疏上密
   T=1-(1-np.linspace(0,1,tiers))**1.38

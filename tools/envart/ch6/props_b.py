@@ -146,8 +146,6 @@ def bridge(m):
     z=z0+(i+.5)*(z1-z0)/n; w=5.2+r.uniform(-.10,.14); box(m,(r.normal()*.03,y-.045+r.normal()*.004,z),(w,.09,(z0-z1)/n-.016),hexc([0x9a7350,0x8c6847,0xa67e59,0x7d5d42][r.integers(4)])*(1+r.normal()*.06),WOOD,rotm(0,r.normal()*.006,0),bev=.014,jit=.004,rng=r,snow=.12)
   for s in(-1,1):
     for k in range(8): a,b=z0+k*(z1-z0)/8,z0+(k+1)*(z1-z0)/8; log(m,(s*2.15,y-.27,a+.1),(s*2.15,y-.27,b-.1),.17,r,DARK,.1,True,9)
-    # 挂在下面的粗绳和斜撑
-    t=np.linspace(0,1,25); c=np.stack([np.full(25,s*2.45),y-.5-3.6*np.sin(np.pi*t),z0+(z1-z0)*t],-1); tube(m,c,.075,hexc(0xa98a58),WOOL,7,.35); [tube(m,[c[k],(s*2.35,y-.2,c[k][2])],.028,hexc(0xa98a58),WOOL,5,.3,False) for k in range(2,24,2)]
     # 栏杆：木桩、雪帽、两道下垂的绳
     P=[]
     for z in np.arange(-25.6,-57,-3.1): box(m,(s*2.5,y+.46,z),(.15,1.16,.15),hexc(DARK)*1.15,WOOD,rotm(r.normal()*.03,r.normal()*.2,r.normal()*.03),bev=.025,snow=.5); pillow(m,.17,.17,.11,c=(s*2.5,y+1.03,z),nu=6,nv=6,lip=.02); box(m,(s*2.5,y+.93,z),(.17,.045,.17),hexc(RED),PAINT,bev=.01); P.append(z); mound(m,(s*2.42,y-.01,z),.30,.10,int(abs(z)))
@@ -376,7 +374,7 @@ def stake(m,x,z,r,h=1.35):
   lathe(m,[(.055,0),(.045,.05),(.005,.085)],(1,1,1),SNOW,7,T(h)); mound(m,(x,y-.02,z),.34,.15,int(abs(x*3+z)),10)
 def drifts(m,P):
   for i,(x,y,z) in enumerate(P):
-    for a,b,q in((0,0,.82),(.62,.34,.62),(-.52,.48,.66)): mound(m,(x+a,y-.05,z+b),q,q*.46,i*3+int(q*10),14); Q_=m.P[-1]; w_=np.repeat([0,.1,.35,.7,.95,1,1],len(Q_)//7); Q_[:,1]+=(np.array([gy(u_,v_) for u_,v_ in Q_[:,[0,2]]])-(y-.05)-.02)*w_      # 雪包的边贴着坡，不悬出硬边
+    for a,b,q in((0,0,.82),(.62,.34,.62),(-.52,.48,.66)): mound(m,(x+a,y-.05,z+b),q*1.35,q*.30,i*3+int(q*10),14); Q_=m.P[-1]; w_=np.repeat([0,.1,.35,.7,.95,1,1],len(Q_)//7); Q_[:,1]+=(np.array([gy(u_,v_) for u_,v_ in Q_[:,[0,2]]])-(y-.05)-.02)*w_      # 雪包的边贴着坡，不悬出硬边
 def broken(m):
   """断桥：只剩两根桩子、几块翘起来的板、一段垂下去的绳"""
   r=rg(85); ex,y,ez=ROAD[2][-1]
