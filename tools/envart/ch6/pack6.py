@@ -66,7 +66,7 @@ def rebake(k,P):
 for grp in(S,M,N):
   for k,m in grp.items():
     if k in('boot','hare'): continue
-    P,Nn,U,C,L,Sn,F=m.arrays(); m.ao is None and rebake(k,P); [BK[t].pop(k) for t in('sky','lamp','sun') if m.ao is not None and k in BK[t] and len(BK[t][k])!=len(P)]; P=sink(P,F) if k=='way' else P; n=len(P); z=np.zeros(n,np.float32)
+    P,Nn,U,C,L,Sn,F=m.arrays(); assert np.isfinite(P).all() and np.isfinite(Nn).all(),k+' 有空的坐标或法线（画面会全黑）'; Nn=np.where((np.abs(Nn).sum(1)<.05)[:,None],V(0,1,0),Nn); m.ao is None and rebake(k,P); [BK[t].pop(k) for t in('sky','lamp','sun') if m.ao is not None and k in BK[t] and len(BK[t][k])!=len(P)]; P=sink(P,F) if k=='way' else P; n=len(P); z=np.zeros(n,np.float32)
     if m.ao is not None: BK['sky'][k]=m.ao
     if k=='pool': BK['sky'][k]=np.where(L==ROCK,np.maximum(BK['sky'][k],.42),BK['sky'][k])
     if k.startswith('giant'): BK['sky'][k]=.40+.60*smooth(BK['sky'][k],F,n,5)            # 石巨人会动：贴身的暗部只留淡淡一层，不留死黑
@@ -139,7 +139,7 @@ def sprinkle(num=120):
     if not(.9<d<9) or S_(_T['go'],x,z)>.01 or S_(_T['rockm'],x,z)>.1 or f(np.array([x*.16]),np.array([z*.16]))[0]<.12 or rd.query((x,z))[0]<3.3 or big.query((x,z))[0]<1.7 or math.hypot(H(x+.6,z)-H(x-.6,z),H(x,z+.6)-H(x,z-.6))>.75: continue
     if any((x-a)**2+(z-b)**2<.8 for a,b in got): continue
     got.append((x,z)); n+=1; y=H(x,z)
-    if r.random()<.62: k=int(r.integers(5)); s=r.uniform(.55,1.45)/SPR[k][1]; SC.setdefault(f'sap{k}',[]).append((x,y-.16*s*SPR[k][1],z,r.uniform(0,6.28),s,r.uniform(.9,1.1)))
+    if r.random()<.62: k=int(r.integers(5)); k%=2; s=r.uniform(.55,1.45)/SAPH; SC.setdefault(f'sap{k}',[]).append((x,y-.14*s*SAPH,z,r.uniform(0,6.28),s,r.uniform(.9,1.1)))
     else: SC['bush'].append((x,y-.03,z,r.uniform(0,6.28),r.uniform(.6,1.15),r.uniform(.9,1.1)))
   print('添的小树苗和枯枝',n)
 sprinkle()

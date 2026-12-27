@@ -298,7 +298,7 @@ def fuse(M,vox,tris,sm=3):
   P,N,U,C,L,S,F=M.arrays(); o=bl_from(P,F); mod(o,'REMESH',mode='VOXEL',voxel_size=vox,use_smooth_shade=True); mod(o,'SMOOTH',factor=.5,iterations=sm); p,n,f=bl_eval(o); import bpy; bpy.data.objects.remove(o); o=bl_from(p,f); mod(o,'DECIMATE',ratio=min(1,tris/len(f))); o.data.polygons.foreach_set('use_smooth',np.ones(len(o.data.polygons),bool)); q=bl_eval(o); bpy.data.objects.remove(o); return q
 def gsap():
   """石巨人肩上的小雪松：单独一件（镂空的针叶材质）"""
-  m=Mesh(); sp=spruce(7,1.05,0); m.join(sp,rotm(.10,0,-.22),(-1.10,2.92,-.12)); m.ao=sp.ao; return m
+  m=Mesh(); sp=spruce(7,1.05,0,1.1,.8,.03,.1,5,.6); m.join(sp,rotm(.10,0,-.22),(-1.10,2.92,-.12)); m.ao=sp.ao; return m
 def giant():
   """三块：身子、头、手臂（各自的原点和灰盒里的组一样）"""
   st,dk,mo=hexc(0xc3cbc4),hexc(0xadb7b0),hexc(0x86a062); f=noise3(91,3)
