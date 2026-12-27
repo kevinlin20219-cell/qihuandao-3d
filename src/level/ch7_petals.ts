@@ -23,7 +23,7 @@ void main() {
   float o = 0.; for (int i = 0; i < 8; i++) { vec3 q = vW - uFeet[i].xyz; o = max(o, exp(-dot(q.xz, q.xz) * 8.) * .42 * smoothstep(.5, .0, abs(q.y))); } vC *= (1. - o) * (1. + .55 * smoothstep(.06, .30, aP.y));
   vec3 transformedNormal = normalMatrix * n;
   #include <shadowmap_vertex>
-  gl_Position = projectionMatrix * viewMatrix * worldPosition;
+  gl_Position = projectionMatrix * viewMatrix * worldPosition; if (distance(vW, cameraPosition) < 1.1) gl_Position = vec4(0., 0., 9., 1.); // 贴着镜头飘的那几片不画，不然是一大块粉色
 }`;
 const FS = `
 uniform vec3 uSky, uGnd, uSun, uLamp; uniform float uG[32]; varying vec3 vW, vN, vC; varying vec4 vL;

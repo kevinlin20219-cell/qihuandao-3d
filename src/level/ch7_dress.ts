@@ -8,6 +8,8 @@ import { MistArt } from './ch7_mistart';
 import { pool, stream, WheelWater } from './ch7_water';
 
 const any = (x: unknown) => x as any;
+/** 远处那条河的水面高（land7.py 的 landfar 会打印出来） */
+const RIVER_Y = 9.99;
 /** 一片对折的叶子：小苗用 */
 function leafGeo() {
   const n = 14, P: number[] = [], T: number[] = [], I: number[] = []; for (let i = 0; i <= n; i++) { const u = i / n, b = Math.max(0, (u - 0.13) / 0.87), w = Math.max(0.014, Math.sin(Math.PI * b ** 0.72) * 0.36 * (1 - b ** 5)), y = Math.sin(u * 2.3) * 0.20 - u * u * 0.20; P.push(u * 1.2, y, 0, u * 1.2, y + w * 0.30, w, u * 1.2, y + w * 0.30, -w); T.push(u, 0.5, u, 0.5 + w, u, 0.5 - w); if (i < n) { const a = i * 3; I.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a, a + 3, a + 2, a + 2, a + 3, a + 5); } }
@@ -33,7 +35,7 @@ export function dress(A: Ch7Art, P: Ch7Play) {
   // 地面：树根、树底的土、路灯、水渠、金叶子
   if (A.has('hangroot')) { const g = A.geo('hangroot'); for (const o of sh.roots.children) { (o as THREE.Mesh).geometry = g; (o as THREE.Mesh).material = A.M.solid; } A.hide(sh.clod); A.clod = A.mesh('clod', 'solid', sh.tree); if (A.has('clod_leaf')) A.clod.add(A.mesh('clod_leaf', 'leaf')); }
   { const l = any(P.lead); if (A.has('land.solid_path')) { A.hide(...l.halo); for (const o of [l.mine, ...l.pools]) o.layers.disableAll(); l.pools.forEach((o: THREE.Object3D) => (o.visible = false)); }
-    const wm = (a: XZ, b: XZ, y: number, hw: number) => A.land.add(new THREE.Mesh(P.track(stream([a, b], hw, y, { step: 0.5 })), A.M.water)); wm([-6, 79.4], [-6, 87.4], 0.325, 0.71); wm([9.1, 129.6], [9.1, 131.6], 0.285, 0.18); const d = any(P.dawn), g = P.track(leafGeo()); g.scale(0.55, 0.55, 0.55); g.translate(-0.3, 0, 0); d.leaves.geometry = g; d.leaves.material.side = THREE.DoubleSide; }
+    const wm = (a: XZ, b: XZ, y: number, hw: number) => A.land.add(new THREE.Mesh(P.track(stream([a, b], hw, y, { step: 0.5 })), A.M.water)); wm([-6, 79.4], [-6, 87.4], 0.325, 0.71); wm([9.1, 129.6], [9.1, 131.6], 0.285, 0.18); { const pts = Array.from({ length: 22 }, (_, i): XZ => { const t = -1 + i / 10.5; return [32 + 3.5 * Math.sin(t * 2.4), -36 + 21 * t]; }); A.land.add(new THREE.Mesh(P.track(stream(pts, 3.6, RIVER_Y, { step: 1 })), A.M.water)); } const d = any(P.dawn), g = P.track(leafGeo()); g.scale(0.55, 0.55, 0.55); g.translate(-0.3, 0, 0); d.leaves.geometry = g; d.leaves.material.side = THREE.DoubleSide; }
   // 苗床、滑下去的树根、小水壶
   if (A.has('slide')) { A.skin(any(P.ring).slide, [['slide', 'solid']]); const pl = any(P.plant); A.skin(pl.mound, [['mound', 'solid']]); A.skin(pl.pot, [['waterpot', 'solid']]); }
   // 雾
@@ -71,7 +73,7 @@ const ease = new Float32Array(32);
 export function live(A: Ch7Art, P: Ch7Play, dt: number, t: number) {
   const sh = P.sh, now = P.look7.jump, G = (i: number, k: number, v = 1.6) => { ease[i] = now ? k : ease[i] + Math.max(-dt * v, Math.min(dt * v, k - ease[i])); A.lamp(i, ease[i] * (1 + Math.sin(t * 2.3 + i * 1.7) * 0.05)); };
   A.U.uGold.value = sh.glow; G(0, P.look7.sky === 'gold' ? 0.35 : P.look7.sky === 'dawn' ? 0.55 : 0.6 + 0.4 * sh.glow); if (A.clod) A.clod.visible = sh.place === 'ground'; const dl = P.look7.sky === 'dawn' ? 0.6 : 1; ISLES.forEach((k, i) => { G(1 + i, sh.lit(k) ? dl : 0.42); G(5 + i, sh.isOpen(k) ? dl : 0.3); });
-  G(14, sh.lit('glass') ? 1 : 0.45); G(15, P.s.half.gear >= 1 ? 1.2 : 0.05); G(16, 1); G(17, 1); G(18, 1);
+  G(14, sh.lit('glass') ? 1 : 0.45); G(15, P.s.half.gear >= 1 ? 1.2 : 0.05); G(16, 1); G(17, P.side.on?.id === 3 ? 2.3 : 1); G(18, 1);
   A.U.uDown.value = sh.place === 'ground' ? Math.max(0, 1 - sh.treeNow / 5) : 0; { const k = sh.farNow, st = THREE.MathUtils.smoothstep; A.U.uFar.value.set(st(k, 0, 0.16), st(k, 0.62, 0.9)); G(18, st(k, 0.16, 0.36) * 1.5); G(19, st(k, 0.44, 0.68) * 1.3); }   /* 片尾：灯塔、温室、樱花林、雪山一处一处亮 */ G(31, sh.place === 'ground' ? (P.look7.sky === 'gold' ? 0.3 : 0.75) : 0); G(13, 0.8); for (let i = 0; i < 3; i++) A.lamp(9 + i, Math.max(0.03, any(P.lead).glowK[i])); for (let i = 0; i < 8; i++) { const k = sh.seatNow(i); G(23 + i, k === 2 ? (P.look7.sky === 'gold' ? 0.03 : 0.6) : k === 1 ? 0.4 + Math.sin(t * 3 + i) * 0.15 : 0.03); }
   const c = any(P.isle.cherry); for (let i = 0; i < 3; i++) A.lamp(20 + i, 0.34 + Math.min(1.6, c.barM[i].emissiveIntensity * 1.6));
   // 主角手里的光：小路上亮一些，夜里淡淡一圈

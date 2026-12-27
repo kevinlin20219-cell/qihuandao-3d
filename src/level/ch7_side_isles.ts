@@ -5,7 +5,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { CharId } from '../data/characters';
 import type { Task } from '../ui2/ui2';
 import type { Ch7Art } from './ch7_art';
-import { HARP, ISLE, PULSE, SAKURA, WHEEL, DEN, ROPE, type XZ } from './ch7_layout';
+import { HARP, ISLE, PULSE, SAKURA, WHEEL, ROPE, type XZ } from './ch7_layout';
 import type { Quest, Side7 } from './ch7_side';
 import type { Step } from './ch7_state';
 
@@ -110,7 +110,7 @@ export class Turn extends Base implements Quest {
     P.play([[0.3, () => P.now('beibei', '停在最上面了！', 1.6)], [2, () => P.now('tangtuan', '多绕了一圈，刚刚好！', 2)], [4, () => { this.s.wheel = 2; this.S.got(this, V(WHEEL[0], 3.8, WHEEL[1] + 0.3), () => P.now('beibei', '这次，是我先开口的。', 2)); }]]);
   }
   update(dt: number) {
-    const P = this.P; this.S.markAt = P.g.active === 'tangtuan' ? [BIG[0], BIG[1] + 0.8] : P.g.active === 'beibei' ? [SMALL[0], SMALL[1] + 0.8] : null; if (!P.busy && !P.panelOpen) P.view(V(-22.2, 2.7, -40.6), V(-23.7, 1.75, -48.8), 0);
+    const P = this.P; this.S.markAt = P.g.active === 'tangtuan' ? [BIG[0], BIG[1] + 0.8] : P.g.active === 'beibei' ? [SMALL[0], SMALL[1] + 0.8] : null; if (!P.busy && !P.panelOpen) P.view(V(-22.3, 3.1, -41.3), V(-23.5, 1.65, -48.8), 0);
     if (this.moving) { const d = this.to - this.ang; this.ang += Math.sign(d) * Math.min(Math.abs(d), dt * Math.max(0.35, Math.min(2.3, Math.abs(d) * 2.6))); if (Math.floor(this.ang / STEP8) !== Math.floor((this.ang + dt) / STEP8)) P.snd.tick(); if (Math.abs(this.to - this.ang) < 0.004) { this.ang = this.to; this.moving = false; this.settle(); } }
     // 水又满了，水车自己转回原来的地方
     if (this.refill > 0) { this.refill -= dt; const home = -Math.ceil(this.sum / 8 - 1e-6) * 8 * STEP8; if (this.refill < 2) this.ang += (home - this.ang) * Math.min(1, dt * 3); if (this.refill <= 0) { this.ang = this.to = 0; this.pulls = []; this.refill = 0; P.snd.water({ at: WHEEL }); } }
@@ -136,17 +136,17 @@ const CH = ISLE.cherry, SLAB7: XZ = [18.2, -13.2];
 export const DIG: XZ[] = [[13.9, -10.9], [21.1, -5.9], [26.1, -13.1], [18.9, -18.1], [26.1, -10.9]];
 const FOUND: [string, string][] = [['', ''], ['v_shell', '一只空贝壳，没有呀！'], ['v_marble', '一颗旧弹珠，不是碎片。'], ['v_spoon', '是一把小木勺。'], ['v_shell', '又是一只贝壳。']];
 export class Star extends Base implements Quest {
-  id = 2; at: XZ = [18.9, -13]; team: [CharId, CharId] = ['oudi', 'paipai']; stand: [XZ, XZ] = [[20.6, -12.7], [20.8, -14]]; yaw = Math.PI / 2; name = '花瓣下面硬硬的'; go = '看看花瓣堆'; shard: [number, number, number] = [18.2, 0.5, -13.2];
+  id = 2; at: XZ = [18.9, -13]; team: [CharId, CharId] = ['oudi', 'paipai']; stand: [XZ, XZ] = [[20.5, -11.9], [20.4, -14.7]]; yaw = Math.PI / 2; name = '花瓣下面硬硬的'; go = '看看花瓣堆'; shard: [number, number, number] = [18.2, 0.5, -13.2];
   private slabG: THREE.Group; private pic: THREE.Group; private mounds: THREE.Group[] = []; private finds: Record<string, THREE.Group> = {}; private clean = 0; private last = V(0, 0, 0); private map = false; private digT = 0; private item: THREE.Group | null = null; private itemT = 0; private help_ = 0; private piled = false;
   constructor(S: Side7) {
     super(S); const P = this.P; this.slabG = this.sub(SLAB7[0], 0, SLAB7[1]); P.mesh(new THREE.CylinderGeometry(1.12, 1.12, 0.1, 20), P.std(0xa8adb4), 0, 0, 0, this.slabG); this.pic = this.sub(0, 0.062, 0, 0, this.slabG);
-    const tx = P.tex((c) => this.chart(c), 512, 512), g = new THREE.PlaneGeometry(1.98, 1.98); g.rotateX(-Math.PI / 2); P.mesh(g, P.track(new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, color: 0xd9d4cc, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 })), 0, 0, 0, this.pic);
+    const tx = P.tex((c) => this.chart(c), 512, 512), g = new THREE.PlaneGeometry(1.98, 1.98); g.rotateX(-Math.PI / 2); P.mesh(g, P.track(new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, color: 0xe2dacb, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 })), 0, 0, 0, this.pic);
     for (const [x, z] of DIG) { const o = this.sub(x, 0, z); P.mesh(new THREE.SphereGeometry(0.42, 12, 6, 0, 7, 0, 1.2), P.std(0x7d5c40), 0, -0.22, 0, o); this.mounds.push(o); } for (const n of ['v_shell', 'v_marble', 'v_spoon']) { const o = this.sub(0, 0, 0); P.box(0, 0.06, 0, 0.2, 0.1, 0.12, 0xe9d8c4, 0, o); o.visible = false; this.finds[n] = o; }
   }
   /** 石板上刻的小地图：和真的小岛一样画，盖在石板上时整张转了四分之一圈 */
   private chart(c: CanvasRenderingContext2D) {
     const k = 33, at = (p: XZ): XZ => [256 + (p[0] - CH[0]) * k, 256 + (p[1] - CH[1]) * k], line = (f: () => void, w: number, s = '#5b4636') => { c.lineWidth = w + 7; c.strokeStyle = 'rgba(255,250,236,.75)'; c.beginPath(); f(); c.stroke(); c.lineWidth = w; c.strokeStyle = s; c.beginPath(); f(); c.stroke(); }; c.lineCap = c.lineJoin = 'round';
-    c.fillStyle = 'rgba(250,240,218,.62)'; c.beginPath(); c.arc(256, 256, 246, 0, 7); c.fill(); line(() => c.arc(256, 256, 240, 0, 7), 7);
+    c.fillStyle = 'rgba(252,242,216,.90)'; c.beginPath(); c.arc(256, 256, 246, 0, 7); c.fill(); line(() => c.arc(256, 256, 240, 0, 7), 7);
     { const [x, y] = at(SAKURA); c.fillStyle = '#ef8fb4'; for (const [a, b, r] of [[0, -30, 34], [-32, -8, 30], [32, -8, 30], [0, 2, 30]]) { c.beginPath(); c.arc(x + a, y + b, r, 0, 7); c.fill(); } line(() => { c.moveTo(x, y + 54); c.lineTo(x, y + 8); c.moveTo(x, y + 26); c.lineTo(x - 18, y + 4); c.moveTo(x, y + 26); c.lineTo(x + 18, y + 4); }, 9, '#7a4a30'); }
     { const [x, y] = at(HARP); ['#8a5ab0', '#3f9ac0', '#d8902a'].forEach((q, i) => { c.fillStyle = 'rgba(255,250,236,.8)'; c.beginPath(); c.roundRect(x - 44 + i * 30, y - 34 - i * 7, 26, 66 + i * 9, 6); c.fill(); c.fillStyle = q; c.beginPath(); c.roundRect(x - 41 + i * 30, y - 31 - i * 7, 20, 60 + i * 9, 5); c.fill(); }); }
     { const [x, y] = at(PULSE); line(() => { c.moveTo(x - 40, y + 20); c.quadraticCurveTo(x, y - 62, x + 40, y + 20); }, 13, '#7a4a30'); }
@@ -206,7 +206,7 @@ const LX = 331.15, LZ = -0.35, LY = 0.96, CARD = 0.23, LANE: XZ[] = [[-0.125, 0.
 const shapeOf = (c: CanvasRenderingContext2D, k: number, x: number, y: number, r: number) => { c.beginPath(); if (k === 0) { c.moveTo(x, y - r); c.bezierCurveTo(x + r * 0.5, y - r * 0.55, x + r * 1.05, y + r * 0.45, x + r * 0.09, y + r * 0.62); c.lineTo(x + r * 0.13, y + r); c.lineTo(x - r * 0.09, y + r); c.lineTo(x - r * 0.09, y + r * 0.62); c.bezierCurveTo(x - r * 1.05, y + r * 0.45, x - r * 0.5, y - r * 0.55, x, y - r); } else if (k === 1) for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.48 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } else { c.arc(x, y, r, 0.874, Math.PI * 2 - 0.874); c.arc(x + r * 0.5, y, r * 0.78, -1.388, 1.388, true); } c.closePath(); };
 export class Shade extends Base implements Quest {
   id = 3; at: XZ = [17.6, -51.5]; team: [CharId, CharId] = ['jiaxun', 'jiashuo']; stand: [XZ, XZ] = [[17.6, -51.6], [18.7, -51.4]]; name = '石头上有一扇小窗'; go = '往里面看'; shard: [number, number, number] = [17.6, 1.25, -52.1];
-  private peek: THREE.Group; private lampG: THREE.Group; private rail: THREE.Group; private cards: THREE.Group[] = []; private pos: number[] = [0, 0, 0]; private wall: THREE.Mesh; private wt: THREE.CanvasTexture; private wc!: CanvasRenderingContext2D; private key_ = ''; private sel = 0; private won = 0; private hid: [THREE.Object3D, boolean][] = []; private hint = 0; private inn: THREE.Group; /** 从小窗看进去时，挡住没有墙的那一边 */ private near_: THREE.Mesh;
+  private peek: THREE.Group; private lampG: THREE.Group; private rail: THREE.Group; private cards: THREE.Group[] = []; private pos: number[] = [0, 0, 0]; private wall: THREE.Mesh; private wt: THREE.CanvasTexture; private wc!: CanvasRenderingContext2D; private key_ = ''; private sel = 0; private won = 0; private hint = 0; private inn: THREE.Group; /** 从小窗看进去时，挡住没有墙的那一边 */ private near_: THREE.Mesh;
   constructor(S: Side7) {
     super(S); const P = this.P; this.boxes = [[17.6, 0.8, -52.7, 1.2, 1.6, 0.7, 0]]; this.peek = this.sub(17.6, 0, -52.6); P.box(0, 0.8, 0, 1.2, 1.6, 0.6, 0x8d968c, 0, this.peek);
     this.inn = this.sub(0, 0, 0); this.rail = this.sub(LX, 0, LZ, 0, this.inn); P.box(1.55, 0.72, 0, 3.7, 0.07, 0.3, 0x9a7650, 0, this.rail); this.lampG = this.sub(LX, 0.77, LZ, 0, this.inn); P.box(0, 0.19, 0, 0.3, 0.26, 0.24, 0xc98f3e, 0, this.lampG);
@@ -217,14 +217,13 @@ export class Shade extends Base implements Quest {
   skin(A: Ch7Art) { A.skin(this.peek, [['v_peek', 'solid']]); A.skin(this.rail, [['v_rail', 'solid']]); A.skin(this.lampG, [['v_lamp', 'solid']]); }
   private slot(k: number) { const i = this.s.cards[k]; return i < 0 ? -1 : SHADOW.SLOT[i]; }
   get right() { return this.s.cards.every((v, k) => v === SHADOW.WANT[k]); }
-  restore() { this.won = this.fin ? 1 : 0; this.sel = 0; this.key_ = ''; this.unhide(); }
-  private unhide() { for (const [o, v] of this.hid) o.visible = v; this.hid = []; }
+  restore() { this.won = this.fin ? 1 : 0; this.sel = 0; this.key_ = ''; }
   enter() {
-    const P = this.P, r = any(P.isle.gear); this.unhide(); for (const o of r.dials as THREE.Object3D[]) this.hid.push([o, o.visible]); for (const o of P.sky.children) if ((o as THREE.Mesh).isMesh && o.position.x > DEN[0] - 1 && o.position.x < DEN[1] + 1 && o.position.y > 1.9 && o.position.y < 2.4) this.hid.push([o, o.visible]); for (const [o] of this.hid) o.visible = false;
+    const P = this.P; 
     this.sel = Math.max(0, this.s.cards.findIndex((v) => v < 0)); P.post('jiaxun', { at: this.stand[0], pose: 'observe', look: [17.6, -52.6] }); P.g.actors.jiaxun.holding = true; P.pins.set('jiaxun', '我在看墙，走不开。'); P.place('jiashuo', [332.2, 0.6], Math.PI); P.sw('jiaxun');
     P.talk([['jiaxun', '里面有一面墙，刻着三个图案。', 2.6], ['jiashuo', '哥哥，这里有灯，还有纸片！', 2.4], ['jiaxun', '让影子和图案一样大。', 2.4], ['jiashuo', '墙在我后面，我看不见。', 2.4], ['jiaxun', '我看得见，我来告诉你。', 2.2]]);
   }
-  leave() { super.leave(); this.S.round(0); const P = this.P; this.unhide(); P.pins.delete('jiaxun'); P.unpost('jiaxun'); P.place('jiashuo', this.stand[1], 0); if (P.g.active === 'jiashuo') P.snapCam(); }
+  leave() { super.leave(); this.S.round(0); const P = this.P; P.pins.delete('jiaxun'); P.unpost('jiaxun'); P.place('jiashuo', this.stand[1], 0); if (P.g.active === 'jiashuo') P.snapCam(); }
   away() { return false; }
   /** 甲溯站在哪个卡口前面 */
   private front(): number { const x = this.P.local(this.P.g.actors.jiashuo).x; let b = 0; SLOTX.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(SLOTX[b] - x)) b = i; }); return Math.abs(SLOTX[b] - x) < 0.6 ? b : -1; }
@@ -235,11 +234,11 @@ export class Shade extends Base implements Quest {
   }
   q() { const P = this.P; if (P.g.active !== 'jiashuo' || this.won) return false; this.sel = (this.sel + 1) % 3; P.snd.tick(); P.now('jiashuo', `这次放${CNAME[this.sel]}。`, 1.2); return true; }
   private solved() {
-    const P = this.P; this.won = 0.01; P.snd.glow(); P.play([[1.3, () => P.now('jiaxun', '三个都一样大！小门开了！', 2.2)], [3.6, () => P.now('jiashuo', '哥哥，我没看见，可是放对了！', 2.6)], [6.2, () => P.now('jiaxun', '我看见了，是你放的。', 2.2)], [8.5, () => { P.unpost('jiaxun'); P.pins.delete('jiaxun'); P.place('jiashuo', this.stand[1], 0.3); this.S.round(0); this.unhide(); P.sw('jiaxun'); P.resetCam(); this.S.got(this, V(17.6, 1.25, -52.1), () => { this.s.lamp = true; P.save(); P.now('jiashuo', '这盏旧灯，我们带上吧！', 2.2); P.then('jiaxun', '没事的时候，按 Q 开灯。', 2.6); }); }]]);
+    const P = this.P; this.won = 0.01; P.snd.glow(); P.play([[1.3, () => P.now('jiaxun', '三个都一样大！小门开了！', 2.2)], [3.6, () => P.now('jiashuo', '哥哥，我没看见，可是放对了！', 2.6)], [6.2, () => P.now('jiaxun', '我看见了，是你放的。', 2.2)], [8.5, () => { P.unpost('jiaxun'); P.pins.delete('jiaxun'); P.place('jiashuo', this.stand[1], 0.3); this.S.round(0); P.sw('jiaxun'); P.resetCam(); this.S.got(this, V(17.6, 1.25, -52.1), () => { this.s.lamp = true; P.save(); P.now('jiashuo', '这盏旧灯，我们带上吧！', 2.2); P.then('jiaxun', '没事的时候，按 Q 开灯。', 2.6); }); }]]);
   }
   update(dt: number) {
     const P = this.P, a = P.g.active; this.hint = Math.max(0, this.hint - dt); if (P.g.cinematic) return; if (this.won > 0.9 && P.g.actors.jiashuo.pos.x - P.O.x < 200) { this.S.markAt = null; this.S.round(0); return; }
-    const out = (this.out = a === 'jiaxun' || this.won > 0), Y = P.g.actors.jiashuo; if (!out && !Y.root.visible) { Y.root.visible = true; any(Y).occT = 0; } this.S.round(out ? 45 : 0); this.near_.visible = out; if (out) P.view(V(331.95, 1.62, 0.5), V(WX, 1.5, -0.02), 0); else P.view(V(335.5, 1.95, 3.3), V(332.5, 0.98, -0.5), 0.55); const i = a === 'jiashuo' && this.hint > 0 ? SHADOW.WANT[this.sel] : -1; this.S.markAt = i >= 0 ? [SLOTX[i], 0.45] : null;
+    const out = (this.out = a === 'jiaxun' || this.won > 0), Y = P.g.actors.jiashuo; if (!out && !Y.root.visible) { Y.root.visible = true; any(Y).occT = 0; } this.S.round(out ? 45 : 0); this.near_.visible = true; if (out) P.view(V(331.95, 1.62, 0.5), V(WX, 1.5, -0.02), 0); else P.view(V(336.3, 1.85, 1.5), V(333.0, 0.88, -1.15), 0.9); const i = a === 'jiashuo' && this.hint > 0 ? SHADOW.WANT[this.sel] : -1; this.S.markAt = i >= 0 ? [SLOTX[i], 0.45] : null;
   }
   private out = false;
   /** 从小窗看墙时，弟弟和纸片正好挡在中间，先不画 */

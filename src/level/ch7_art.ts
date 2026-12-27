@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { veil } from '../ui2/chapter_ui';
 import type { Ch7Play } from './chapter7_play';
 import { dress, live, pitGlow, shafts } from './ch7_dress';
-import { PIT } from './ch7_layout';
+import { ISLES, PIT } from './ch7_layout';
 import { beam7, glass7, mat7, mist7, peak7, peakGeo, PEAKS_LAND, PEAKS_SKY, sea7, sky7, SUN7, toneTo, uniforms7, type Uni } from './ch7_mat';
 import type { MistArt } from './ch7_mistart';
 import { Petals } from './ch7_petals';
@@ -85,10 +85,10 @@ export class Ch7Art {
   hide(...L: (THREE.Object3D | null | undefined)[]) { for (const o of L) if (o) this.skin(o, []); }
   /** 灰盒里被换掉的东西藏起来 */
   private root0() { const P = this.P; P.root.traverse((q) => { if (/^(ch7_)?ch7_(sky|ground|props_sky|props_land|aurora)$/.test(q.name) && (q as THREE.Mesh).isMesh) (q as THREE.Mesh).material = HIDE; }); this.hide(...P.sh.lumps); dress(this, P); this.shaft = shafts(this, P); this.pit = pitGlow(this, P); { const g = this.sky.getObjectByName('c7a_sky.ground_cherry') as THREE.Mesh | undefined; if (g) { this.petals = new Petals(this.U, P, g.geometry, (o) => this.own(o)); this.sky.add(this.petals.mesh); } } }
-  private glare: { threshold: number; strength: number }[] = [];
+  private inside = false; private glare: { threshold: number; strength: number }[] = [];
   tone(now = false, dt = 0) { const P = this.P, L = P.look7; { const hi = L.sky === 'gold' && (P.sh.place === 'sky' || P.side.crown.up); for (const g of this.glare) { g.threshold = hi ? 1.7 : 1.02; g.strength = hi ? 0.2 : 0.34; } } toneTo(this.U, L.sky, now || L.jump ? 1 : Math.min(1, dt * 0.8), L.thin, L.sky === 'gold' && P.sh.place === 'sky'); }
   update(dt: number, t: number) {
-    if (!this.ready) return; const U = this.U, P = this.P; U.uT.value = t; this.tone(false, dt); if (this.pit) this.pit.visible = P.s.stage !== 'done'; if (P.sh.place !== 'sky' && P.look7.sky === 'night') { const f = U.uFog2.value; f.x = 13; f.y = 105; } live(this, P, dt, t); this.near(dt); if (Q7()) Q7().sunOff = [SUN7.x * 38, SUN7.y * 38, SUN7.z * 38]; const s = P.sh.place === 'sky'; this.sky.visible = s; this.land.visible = !s; U.uCloudY.value = s ? -24 : -3; let i = 0; for (const a of Object.values(P.g.actors)) if (i < 8 && a.root.visible) { a.root.getWorldPosition(this.feet); U.uFeet.value[i++].set(this.feet.x, this.feet.y, this.feet.z, 1); this.sole(a.root, U.uSole.value, i - 1); } for (; i < 8; i++) { U.uFeet.value[i].y = -99; U.uSole.value[i * 2].y = U.uSole.value[i * 2 + 1].y = -99; } U.uA2C.value = Q7()?.composer?.readBuffer?.samples > 0 ? 1 : 0; if (s) this.petals?.update(dt, t);
+    if (!this.ready) return; const U = this.U, P = this.P; U.uT.value = t; this.tone(false, dt); if (this.pit) this.pit.visible = P.s.stage !== 'done'; { const off = P.side.indoor; if (off !== this.inside) { this.inside = off; for (const o of this.sky.children) if (/^c7a_(sky\.(ground|solid|leaf)(_(glass|wheel|cherry|pipe))?|petals)$/.test(o.name)) o.visible = !off; P.sh.tree.visible = !off; for (const k of ISLES) P.sh.span(k).visible = !off; } } const top = P.side.crown.up; U.uTop.value = top ? 1 : 0; if (P.sh.place !== 'sky' && P.look7.sky === 'night') { const f = U.uFog2.value; f.x = top ? 34 : 13; f.y = top ? 330 : 105; } live(this, P, dt, t); this.near(dt); if (Q7()) Q7().sunOff = [SUN7.x * 38, SUN7.y * 38, SUN7.z * 38]; const s = P.sh.place === 'sky'; this.sky.visible = s; this.land.visible = !s; U.uCloudY.value = s ? -24 : -3; let i = 0; for (const a of Object.values(P.g.actors)) if (i < 8 && a.root.visible) { a.root.getWorldPosition(this.feet); U.uFeet.value[i++].set(this.feet.x, this.feet.y, this.feet.z, 1); this.sole(a.root, U.uSole.value, i - 1); } for (; i < 8; i++) { U.uFeet.value[i].y = -99; U.uSole.value[i * 2].y = U.uSole.value[i * 2 + 1].y = -99; } U.uA2C.value = Q7()?.composer?.readBuffer?.samples > 0 ? 1 : 0; if (s) this.petals?.update(dt, t);
   }
   private bones = new WeakMap<THREE.Object3D, THREE.Object3D[]>();
   /** 两只脚各在哪、朝哪：脚底下单独压一块影子 */

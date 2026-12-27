@@ -9,7 +9,7 @@ import type { Ch7Art } from './ch7_art';
 import type { Ch7Play } from './chapter7_play';
 import { Crown } from './ch7_crown';
 import { PICS } from './ch7_hud';
-import { ALL, PIT, roomsAt, SLIDE, TREE, type XZ } from './ch7_layout';
+import { ALL, BED, PIT, roomsAt, SLIDE, TREE, type XZ } from './ch7_layout';
 import { Pour, Shade, Star, Turn } from './ch7_side_isles';
 import type { Step } from './ch7_state';
 import { carry } from './ch3_pose';
@@ -23,7 +23,7 @@ export interface Quest {
   step(): Step; target(st: Step): XZ | null; task(st: Step): Task; keys(k: [string, string][]): void; help(st: Step): void; locked?(): boolean;
 }
 /** 投影灯的八张图案：谁的、画的是什么、他在光里说什么 */
-const SLIDES: [CharId, string, string][] = [['tangtuan', 'c7rope', '是我的钩绳！'], ['paipai', 'c7glass', '放大镜照得好大呀！'], ['hanhan', 'c7flag', '大家看，小旗在这里！'], ['youyou', 'c7boat', '小船开到天上去了！'], ['beibei', 'c7note', '听，石琴在响。'], ['oudi', 'c7ball', '好大的足球！我来踢！'], ['jiaxun', 'c7game', '我的掌机变成星星啦！'], ['jiashuo', 'c7gear', '检修员，上班啦！']];
+const SLIDES: [CharId, string, string][] = [['tangtuan', 'c7hook', '是我的钩绳！'], ['paipai', 'c7glass', '放大镜照得好大呀！'], ['hanhan', 'c7flag', '大家看，小旗在这里！'], ['youyou', 'c7boat', '小船开到天上去了！'], ['beibei', 'c7note', '听，石琴在响。'], ['oudi', 'c7ball', '好大的足球！我来踢！'], ['jiaxun', 'c7game', '我的掌机变成星星啦！'], ['jiashuo', 'c7gear', '检修员，上班啦！']];
 
 export class Side7 {
   quests: Quest[]; on: Quest | null = null; crown: Crown; private gem = new THREE.Group(); private tw: THREE.Sprite[] = []; private gemT = -1; private gemA = new THREE.Vector3(); private ready = false; mark: THREE.Mesh; markAt: XZ | null = null;
@@ -54,6 +54,8 @@ export class Side7 {
   get tour() { return this.P.dawn.tour; }
   /** 这一帧归支线管：在做题，或者在观景台上 */
   get busy() { return !!this.on || this.crown.up; }
+  /** 正在齿轮小屋里面看影子：外面的岛都看不见，不用画 */
+  get indoor() { const P = this.P; return this.on?.id === 3 && !P.g.cinematic && P.local(P.g.actors.jiashuo).x > 200; }
   skin(A: Ch7Art) { A.skin(this.lampG, [['v_lamp', 'solid']]); for (const q of this.quests) q.skin(A); this.crown.skin(A); }
   restore() { this.round(0); this.on = null; this.light = false; this.lk = 0; this.act = null; this.gemT = -1; this.gem.visible = false; if (this.open) this.setup(); for (const q of this.quests) q.restore(); this.crown.restore(); }
   /** 支线的桌子、把手这些，天亮以后才摆出来 */
@@ -82,8 +84,8 @@ export class Side7 {
   toggle() { const P = this.P; this.light = !this.light; P.snd.tick(); this.act = null; if (this.light) { P.look7.set('night'); P.snd.glow(); this.aim(); this.call(); } else P.look7.set('gold'); }
   /** 云上的图案放在背着大树的那一边，天空最空 */
   private aim() {
-    const P = this.P, p = P.local(), c = P.sh.place === 'sky' ? TREE : PIT, d = (this.dir = Math.atan2(p.x - c[0], p.z - c[1])), x = Math.sin(d), z = Math.cos(d), sky = P.sh.place === 'sky' || this.crown.up; this.high = sky ? 19 : 37; P.g.leader.faceTo(P.W(p.x + x * 3, p.z + z * 3));
-    P.shot([p.x - x * 3.6 + z * 0.9, p.y + 1.15, p.z - z * 3.6 - x * 0.9], [p.x - x * 4.2 + z * 1.1, p.y + 0.95, p.z - z * 4.2 - x * 1.1], [p.x + x * 9, p.y + (sky ? 3.4 : 6), p.z + z * 9], 2.8); // 镜头抬起来，看得见云上的图案
+    const P = this.P, p = P.local(), c = P.sh.place === 'sky' ? TREE : PIT, d = (this.dir = Math.atan2(p.x - c[0], p.z - c[1])), x = Math.sin(d), z = Math.cos(d), sky = P.sh.place === 'sky' || this.crown.up; this.high = sky ? 25 : 37; const k = Math.hypot(p.x - x * 3.9 - BED[0], p.z - z * 3.9 - BED[1]) < 3 ? -1.9 : 1; // 别让苗床里的小苗挡在镜头前 P.g.leader.faceTo(P.W(p.x + x * 3, p.z + z * 3));
+    P.shot([p.x - x * 3.6 + z * 0.9 * k, p.y + 1.15, p.z - z * 3.6 - x * 0.9 * k], [p.x - x * 4.2 + z * 1.1 * k, p.y + 0.95, p.z - z * 4.2 - x * 1.1 * k], [p.x + x * 9, p.y + (sky ? 4.1 : 6), p.z + z * 9], 2.8); // 镜头抬起来，看得见云上的图案
   }
   private high = 19;
   next() { this.slide = (this.slide + 1) % 8; this.P.snd.leaf(this.slide); this.aim(); this.call(); }
