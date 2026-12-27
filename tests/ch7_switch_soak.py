@@ -37,7 +37,7 @@ async def main():
                 await asyncio.sleep(3)   # 别的章的美术是后台加载的：没加载完就切走再量，内存会忽高忽低
                 await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true")
             log.append(await E("(async()=>{for(let i=0;i<6;i++){gc&&gc();await new Promise(r=>setTimeout(r,200))} const m=__qhd.renderer.info.memory; return {geo:m.geometries,tex:m.textures,col:__qhd.ph.world.colliders.len(),act:Object.keys(__qhd.game.actors).length,heap:Math.round(performance.memory.usedJSHeapSize/1048576)}})()"))
-        ck("各章来回切 5 轮不涨", all(all(x[k] == log[1][k] for k in ("tex", "col", "act")) for x in log[1:]) and min(x["heap"] for x in log[3:]) <= min(x["heap"] for x in log[:3]) + 12 and log[-1]["geo"] - log[0]["geo"] <= 5, log)   # 几何体每圈多 1 个是第二章的（2026-12-26 单独量过），已写进进度文档
+        ck("各章来回切 5 轮不涨", all(all(x[k] == log[1][k] for k in ("tex", "col", "act")) for x in log[1:]) and min(x["heap"] for x in log[4:]) <= min(x["heap"] for x in log[1:4]) + 8 and log[-1]["geo"] - log[0]["geo"] <= 5, log)   # 几何体每圈多 1 个是第二章的（2026-12-26 单独量过），已写进进度文档。第一圈会多十几 MB，是一次性的缓存（2026-12-27 多切几圈量过，停在 198–200），所以从第二圈开始比
         only = []
         for i in range(5):
             await E("__qhdChapter('ch7')"); await asyncio.sleep(3); await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true"); await E("__qhdChapter('ch1')"); await E("window.__qhdNoRender=false; __T.step(3); window.__qhdNoRender=true"); only.append(await E("(()=>{const m=__qhd.renderer.info.memory; return [m.geometries,m.textures,__qhd.ph.world.colliders.len(),Object.keys(__qhd.game.actors).length]})()"))
