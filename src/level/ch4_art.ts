@@ -1,6 +1,7 @@
 // 第四章正式美术：把温室环境装进来，灰盒的地面、墙、方块道具全部变透明，会动的道具挂到原来的位置上。
 // 只管外观：碰撞、坐标、流程一律不动。网址带 ?ch4art=0（或没有美术资源）时就是原来的灰盒。
 import * as THREE from 'three';
+import { HeroSprout } from './hero_sprout';
 import { veil } from '../ui2/chapter_ui';
 import type { Ch4Play } from './chapter4_play';
 import { BED, BELLY, BUTTON, NICHE, PLANTERS, RACK, ROBOT, CABIN, CATCH, DIAL, DRAIN, floorY, FLOWERS, GAP, GAUGE, NURSERY, SHADE, STONE, TABLE1, TABLE2, TRAYS, UP_Y, VALVE_D, VALVE_U, WALK } from './ch4_layout';
@@ -45,6 +46,7 @@ export class Ch4Art {
     this.loaded = true; this.cover(false);
   }
   private camL = new THREE.Vector3(); private ballP = new THREE.Vector3(0, -9, 0);
+  /** 旅行幼苗：通用精修 */ private bud4: HeroSprout | null = null;
   private hold: Hold | null = null; private grip = new THREE.Object3D(); private held = false; private hdt = 0;
   /** 北北双手抱着小苗。Hold 要的原点在盆身中间，这一章的花盆原点在盆底：先摆一个看不见的点，再把花盆挂上去 */
   private carry() {
@@ -94,7 +96,7 @@ export class Ch4Art {
     P.root.traverse((o) => { const m = o as THREE.Mesh, q = m.material as THREE.MeshStandardMaterial | undefined; if (m.isMesh && P.isKept(m) && q?.color?.getHex() === 0x3aa04a) { m.scale.set(1.3, .55, .99); m.material = this.own(new THREE.MeshLambertMaterial({ color: 0x2c8a48, emissive: 0x0c2a12 })); } }); // 温室水面那条绿线：做细一点
     // 种子库、苗床
     put('drawer4', P.root, [18.95, 0, -3.75]); TRAYS.forEach(([x, z], i) => put(i === 2 ? 'tray4a' : 'tray4', P.root, [x, 0, z])); put('seed4', P.seeds.seed);
-    put('nurs4', P.root, [NURSERY[0], 0, NURSERY[1]]); put('nursP', P.root, [NURSERY[0], 0, NURSERY[1]], 1, 0, 'leaf'); put('cageP', P.root, [NURSERY[0], 0, NURSERY[1]], 1, 0, 'leaf'); put('wire4', P.root, [NURSERY[0], 6.4, NURSERY[1]]); put('bellk', P.seeds.bell); { const m = P.seeds.bell.material as THREE.MeshStandardMaterial; m.opacity = .13; m.color.setHex(0xd8f2f0); m.roughness = .12; } put('pot4', P.seeds.plant);
+    put('nurs4', P.root, [NURSERY[0], 0, NURSERY[1]]); put('nursP', P.root, [NURSERY[0], 0, NURSERY[1]], 1, 0, 'leaf'); put('cageP', P.root, [NURSERY[0], 0, NURSERY[1]], 1, 0, 'leaf'); put('wire4', P.root, [NURSERY[0], 6.4, NURSERY[1]]); put('bellk', P.seeds.bell); { const m = P.seeds.bell.material as THREE.MeshStandardMaterial; m.opacity = .13; m.color.setHex(0xd8f2f0); m.roughness = .12; } { const q = P.seeds.plant, off = this.own(new THREE.MeshBasicMaterial({ visible: false })); q.traverse((o) => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).material = off; o.castShadow = false; } }); void HeroSprout.load('bud', { r: .172 }).then((s) => { if (this.dead) { s.dispose(); return; } this.bud4 = s; s.g.name = ''; /* 玩法把有名字的零件当苗，没发芽时会藏起来；花盆要一直看得见 */ q.add(s.g); this.un.push(() => s.dispose()); }, (e) => console.warn('小苗没读到', e)); }
     { const g = this.own(new THREE.SphereGeometry(.15, 16, 10)), p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / .15, z = p.getZ(i) / .15; p.setXYZ(i, x * .20, p.getY(i) + (1 - z * z) * .02 - Math.abs(z) * .02, z * .13 * (1 - .55 * Math.max(0, Math.abs(x)) ** 2)); } g.computeVertexNormals(); for (const o of P.seeds.plant.children) if (o.name === 'leaf') { (o as THREE.Mesh).geometry = g; o.scale.set(1.25, .45, 1.1); o.position.x *= 1.9; } else if (o.name === 'stem') o.scale.x = o.scale.z = 1.8; } put('cloth4', P.seeds.cloth); put('shade4', P.root, [SHADE[0], UP_Y, SHADE[1]]); put('handle4', P.root, [SHADE[0] + .15, UP_Y + .98, SHADE[1]]);
     // 机器人、红按钮、笔记石
     const R = P.robot, B = this.bot!; B.put('bot', R.bot); put('botP', R.bot, [0, 0, 0], 1, 0, 'leaf'); for (const a of R.arms) B.put('arm', a); B.put('lid', R.lid); put('bpost4', P.root, [BUTTON[0], UP_Y, BUTTON[2] - .25]); { const b = put('btn4', R.btn, [0, .12, 0]); if (b) b.rotation.set(-Math.PI / 2, 0, 0); } put('stone4', P.root, [STONE[0], UP_Y, STONE[1]], 1.05);
@@ -227,6 +229,7 @@ export class Ch4Art {
       const F = this.face, wild = !P.past('robot'), aw = P.robot.awake, st = wild ? 0 : aw > .72 ? 2 : 1, lv = wild ? (Math.sin(t * .9) > .93 ? 1 : -1) : aw <= .02 ? 3 : aw < .35 ? 2 : aw < .6 ? 1 : aw < .85 ? 0 : -1; F.mouths.forEach((m, i) => { m.visible = i === st; }); F.lids.forEach((L) => L.forEach((o, i) => { o.visible = i === lv; })); F.lash.forEach((o) => { o.visible = lv === 3; }); F.pupils.forEach((p, i) => { const a = t * 7 * (i ? -1 : 1), r = wild ? .11 : 0; p.visible = lv < 3; p.position.x = (i ? .65 : -.65) + Math.cos(a) * r; p.position.y = 4.4 + Math.sin(a) * r - (lv === 1 || lv === 2 ? .12 : 0); }); if (wild) F.mouths[0].scale.y = 1 + Math.sin(t * 19) * .35; }
     // 北北抱着小苗：两只手从两侧扶住花盆（ch5_hold.ts，八个孩子通用）。要等骨骼动作更新完才能算，所以放到画每一帧之前，见 load 里的 carry
     { const q = P.seeds.plant, held = Math.hypot(q.position.x - NURSERY[0], q.position.z - NURSERY[1]) > .6; this.held = held && q.visible; if (!held) { q.scale.setScalar(1); q.rotation.set(0, 0, 0); } this.hdt += dt; /* 抱着时苗矮一截、叶子收小，不挡脸（高度每帧由玩法重新给，这里只挪画面） */ const k = held ? .66 : 1; for (const o of q.children) if (o.name === 'leaf') { const b = (o.userData.b4 ??= [...o.scale.toArray(), o.position.x]) as number[]; o.scale.set(b[0] * k, b[1] * k, b[2] * k); o.position.x = b[3] * k; if (held) o.position.y = .345; } else if (o.name === 'stem' && held) { o.scale.y = .44; o.position.y = .272; } }
+    if (this.bud4) { this.bud4.g.position.y = this.held ? 0 : -.03; /* 盆底坐进土里一点 */ const st = P.seeds.plant.children.find((o) => o.name === 'stem'); this.bud4.open(!st || this.held ? 1 : st.visible ? Math.min(1, st.scale.y) : 0); }
     { const q = P.seeds.plant, on = q.visible && Math.hypot(q.position.x - NURSERY[0], q.position.z - NURSERY[1]) < .5; if (this.potSh) this.potSh.visible = on; }
     if ((this.smallT -= dt) <= 0) { this.smallT = .25; const c = (window as any).__qhd.camera.position as THREE.Vector3, v = new THREE.Vector3(); for (const q of this.small) { q.o.updateWorldMatrix(true, false); const d = v.setFromMatrixPosition(q.o.matrixWorld).distanceTo(c), k = q.r / Math.max(d - q.r, .1); q.o.layers.mask = k > .014 ? 1 : 0; q.o.castShadow = q.c && k > .034; } const lk = w.lite ? 1.6 : 1; this.bot?.lod(c, lk); this.desk?.lod(c, lk); this.iron?.lod(c, lk); } /* 远处看不清的小道具不画、不投影，省绘制 */
     this.P.side.seeds.forEach((g, i) => { const q = g.position, on = g.visible && g.scale.x > 1; /* 放进罐子里的会缩小，不再发光 */ this.seedFx?.(i, on, q.x, q.y, q.z, on ? Math.max(floorY(q.x, q.z), q.y < 1 ? P.sh.waterY : 0) : 0); });
