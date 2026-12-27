@@ -14,7 +14,7 @@ def row(x,y,z,yaw=0.,s=1.,r=.0): a=np.zeros(1,DT); a['p'][0]=[round((x+256)*128)
 def add(k,*a): P[k]=np.concatenate([P[k],row(*a)]) if k in P else row(*a)
 # ---- 模型 ----
 KIND=['wall'+c+x for x in('','x') for c in'ABCDE']; BIG=['rockB','rockC','rockD','rockE','rockF']; SM=['pebA','pebB','pebC']
-got=heropack.take(HV+'hero.wasm',D+'models.wasm',KIND+BIG+SM+['talusA','talusAx'])+heropack.take(HV+'trees.wasm',D+'models.wasm',['treeA','treeA_b','treeA_c','treeDF','treeD_bF']); print('拷进来',len(got),'个模型')
+got=heropack.take(HV+'hero.wasm',D+'models.wasm',KIND+BIG+SM+['talusA','talusAx'])+heropack.take(HV+'trees.wasm',D+'models.wasm',['treeA','treeA_b','treeA_c','treeDF','treeD_bF']); got+=heropack.take(HV+'pines.wasm',D+'models.wasm',['firA','firAF','firA_b','firA_bF','pinA','pinAF'])+heropack.take(HV+'shrub.wasm',D+'models.wasm',['shrA','shrAF','shrA_b','shrA_bF','shrC','shrCF'])+heropack.take(HV+'low.wasm',D+'models.wasm',['shrB*','fernA*']); print('拷进来',len(got),'个模型')
 # ---- 石头一对一 ----
 r=np.random.default_rng(31); old=0
 for k in('rock0','rock1','rock2','rock3','rock4','block'):
@@ -29,6 +29,7 @@ for k in('rock0','rock1','rock2','rock3','rock4','block'):
 print('石头',old,'块 ->',{k:len(P[k]) for k in BIG+SM if k in P})
 # ---- 橡树：新树高 10 米，旧的 8.3 米 ----
 for k in('oak','oakF'): P[k]['p'][:,3]=np.round(P[k]['p'][:,3]*.86)
+P['bushA']['p'][:,3]=np.round(P['bushA']['p'][:,3]*.80); P['fern3']['p'][:,3]=np.round(P['fern3']['p'][:,3]*1.35)            # 新灌木高一截，缩一点；新蕨矮一截，放大一点
 # ---- 岩壁 ----
 T=np.load(OUT+'/terrain.npz'); H=gf(T['H'],2); N=H.shape[0]; C=224/N; X0,Z0=-112,-128
 hy=lambda x,z:map_coordinates(H,[(np.asarray(z,float)-Z0)/C-.5,(np.asarray(x,float)-X0)/C-.5],order=1,mode='nearest')
@@ -116,6 +117,7 @@ for w,t in zip(W,TR):
     f=float(np.median(to[s_].mean(1)[np.argsort(-to[s_].mean(1))[:3]]))
     if ou[i]>f-.9*k: dq=ou[i]-(f-.9*k); V[i,0]-=g[0]*dq; V[i,2]-=g[1]*dq; n[2]+=1
 b[12+a_:12+a_+c_]=V.astype('<f4').tobytes(); open(D+'terrain.wasm','wb').write(b); print('往里推的地形点',n[2])
+MO=heropack.read(D+'models.wasm'); no=[k for k in MO if k in('pine_n','pine','pine_b','pine_c','pineF','pineF_b','pineF_c','fern3')]; heropack.write(D+'models.wasm',{k:m for k,m in MO.items() if k not in no}); print('用不上的旧模型拿掉',no)
 P={k:v for k,v in P.items() if len(v)}; h=json.dumps({k:len(v) for k,v in P.items()}).encode(); h+=b' '*(-len(h)%4); open(D+'place.wasm','wb').write(struct.pack('<I',len(h))+h+b''.join(v.tobytes() for v in P.values()))
 if __name__=='__main__' and '-v' in sys.argv: [print(w[0],np.round(w[1:],1).tolist()) for w in W]
 print({f:os.path.getsize(D+f)//1024 for f in('place.wasm','terrain.wasm','models.wasm')})

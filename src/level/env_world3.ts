@@ -6,12 +6,12 @@
 // 资源由 tools/envart 生成：共用的在 models/env_common/，每章自己的在各章目录。
 import * as THREE from 'three';
 import { HERO_TEX, heroRockFrag } from './hero_rock';
-import { HERO_BARK, HERO_LEAF, type LeafLook, heroLeafFrag } from './hero_leaf';
+import { HERO_BARK, HERO_LEAF, HERO_LOW, HERO_PINE, type LeafLook, heroLeafFrag } from './hero_leaf';
 
 type U = Record<string, { value: unknown }>;
 type V3 = [number, number, number];
 export interface WorldOpts { origin: THREE.Vector3; water?: THREE.Mesh; foam?: THREE.Vector3[]; path?: THREE.Vector2[] }
-type LodDef = { near: string[]; far?: string[]; lod?: number; max: number; shadow?: boolean; r: number; kind: 'leaf' | 'grass' | 'rock' | 'wood' | 'reef' | 'hero' | 'hleaf'; mid?: string[]; midAt?: number };
+type LodDef = { near: string[]; far?: string[]; lod?: number; max: number; shadow?: boolean; r: number; kind: 'leaf' | 'grass' | 'rock' | 'wood' | 'reef' | 'hero' | 'hleaf' | 'hpine' | 'hshr' | 'hlow'; mid?: string[]; midAt?: number };
 /** 颜色全是线性空间 0..1。不写的项用第二章白天的颜色 */
 export interface EnvLook {
   ambSky: V3; ambGround: V3; sun: V3;                         // 环境光（天 / 地）、太阳
@@ -122,10 +122,10 @@ export class EnvWorld {
     const L = new THREE.TextureLoader(), lt = (u: string, k = 2): Promise<THREE.Texture> => L.loadAsync(u).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => lt(u, k - 1)); }), tx = (n: string, srgb: boolean, rep: boolean, an = 4, d = b) => lt(d + n + '.webp').then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; this.tex.push(t); return t; });
     const wet = !!this.cfg.water; const [terr, models, own, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud, rockn, rockb] = await Promise.all([buf('terrain'), buf('models', cm), this.cfg.models ? buf('models') : null, buf('place'), wet ? buf('flow') : new ArrayBuffer(4), get(b + 'extra.json').then((r) => r.json()) as Promise<{ up?: number[][] }>,
       tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det0', false, true, 6), tx('det1', false, true, 4, cm), tx('leaf', true, false, 2), tx('watn', false, true, 4, cm), tx('cloud', false, true, 1, cm), tx('rockn', false, true, 4, cm), tx('rockb', false, false, 4, cm)]);
-    const hd = b.replace(/models\/.*$/, 'models/hero_v1/'), [heroC, heroN, heroD, heroL, heroB] = await Promise.all([tx(HERO_TEX.c, true, false, 6, hd), tx(HERO_TEX.n, false, false, 4, hd), tx(HERO_TEX.d, false, true, 4, hd), tx(HERO_LEAF, false, false, 8, hd), tx(HERO_BARK, false, true, 8, hd)]); // 通用精修的石头和树，各章共用同一份贴图
+    const hd = b.replace(/models\/.*$/, 'models/hero_v1/'), [heroC, heroN, heroD, heroL, heroB, heroP, heroW] = await Promise.all([tx(HERO_TEX.c, true, false, 6, hd), tx(HERO_TEX.n, false, false, 4, hd), tx(HERO_TEX.d, false, true, 4, hd), tx(HERO_LEAF, false, false, 8, hd), tx(HERO_BARK, false, true, 8, hd), tx(HERO_PINE, false, false, 8, hd), tx(HERO_LOW, false, false, 8, hd)]); // 通用精修的石头和树，各章共用同一份贴图
     if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; }
     const flow = new THREE.DataTexture(new Uint8Array(flowB), wet ? 512 : 1, wet ? 512 : 1, THREE.RGBAFormat); flow.magFilter = flow.minFilter = THREE.LinearFilter; flow.needsUpdate = true; this.tex.push(flow);
-    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tHC: { value: heroC }, tHN: { value: heroN }, tHD: { value: heroD }, tHL: { value: heroL }, tBk: { value: heroB } };
+    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tHC: { value: heroC }, tHN: { value: heroN }, tHD: { value: heroD }, tHL: { value: heroL }, tBk: { value: heroB }, tHP: { value: heroP }, tHW: { value: heroW } };
     this.terrain(terr, T); this.readModels(models); if (own) this.readModels(own); this.vegetation(place, leaf, T); this.critters(leaf, this.cherries); if (wet) this.water(T, ex.up ?? []); this.skyAndHills(T, leaf);
     this.ready = true; return true;
   }
@@ -283,16 +283,20 @@ vec3 gN; float gAO, gCS;`)
   { float so = smoothstep(1.35, .55, distance(vWP.xz, vec2(3., 41.))); diffuseColor.rgb = mix(diffuseColor.rgb, dot(hc.rgb, vec3(.33, .5, .17)) * vec3(.250, .205, .180), so); } /* 营火边的石头是黑的 */
   { float fz = smoothstep(22., 70., vd), lm = dot(diffuseColor.rgb, vec3(.33, .5, .17)); diffuseColor.rgb = mix(diffuseColor.rgb, lm * vec3(.72, .98, 1.42), fz * .70); } /* 越远越蓝 */\n#include <alphatest_fragment>`)
         .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse += diffuseColor.rgb * lamps(vWP, nW) * .72;\n#include <aomap_fragment>`); };
-    const hl = this.mk(new THREE.MeshLambertMaterial({ map: T.tHL.value as THREE.Texture, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide })); hl.shadowSide = THREE.DoubleSide; hl.customProgramCacheKey = () => this.pre + 'hleaf';
-    const NIGHT_LEAF: LeafLook = { dark: [.018, .046, .040], mid: [.034, .084, .062], light: [.054, .124, .086], vary: [.10, .06, .02], wood: [[.030, .026, .026], [.112, .092, .080]], lift: 1.35 };
-    hl.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, { tD1: T.tD1, tBk: T.tBk }); patchV(s, 0); softEdge(s); heroLeafFrag(s, { amb: this.GLA, foot: GL_FOOT, ambient, look: NIGHT_LEAF });
-      s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `{ float dz = length(vViewPosition), lm = dot(diffuseColor.rgb, vec3(.33, .5, .17)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(lm, .040, smoothstep(16., 60., dz) * .55) * vec3(.62, .90, 1.24), smoothstep(6., 46., dz) * .80) * mix(1., .74, smoothstep(10., 45., dz)); } /* 近处绿、中间青、远处蓝 */\n#include <alphatest_fragment>`)
-        .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse += diffuseColor.rgb * lamps(vWP, inverseTransformDirection(normal, viewMatrix)) * .60;\n#include <aomap_fragment>`); };
-    for (const mm of [lm, wm, rm, hm, hl]) { const f0 = mm.onBeforeCompile; mm.onBeforeCompile = (s, r) => { f0.call(mm, s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', FOG); }; }
+    const W3: LeafLook['wood'] = [[.030, .026, .026], [.112, .092, .080]], NIGHT: Record<string, LeafLook> = { // 夜里的叶子：阔叶树、针叶树、灌木、蕨和开小花的矮灌木
+      hleaf: { dark: [.018, .046, .040], mid: [.034, .084, .062], light: [.054, .124, .086], vary: [.10, .06, .02], wood: W3, lift: 1.35 },
+      hpine: { dark: [.011, .034, .036], mid: [.021, .060, .054], light: [.044, .102, .078], vary: [.10, .05, .02], wood: W3, lift: 1.35, graze: 9, tip: .20 },
+      hshr: { dark: [.013, .034, .022], mid: [.028, .064, .035], light: [.048, .094, .050], vary: [.14, .10, .03], wood: W3, lift: 1.1, graze: 5, near: .5 },
+      hlow: { dark: [.013, .035, .022], mid: [.030, .068, .036], light: [.052, .102, .054], vary: [.12, .05, .0], wood: W3, lift: 1.1, graze: 7, near: .5, bloom: [.44, .48, .66] } };
+    const [hl, hp, hs, hw] = (['hleaf', 'hpine', 'hshr', 'hlow'] as const).map((kd) => { const x = this.mk(new THREE.MeshLambertMaterial({ map: (kd === 'hpine' ? T.tHP : kd === 'hlow' ? T.tHW : T.tHL).value as THREE.Texture, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide })); x.shadowSide = THREE.DoubleSide; x.customProgramCacheKey = () => this.pre + kd;
+      x.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, { tD1: T.tD1, tBk: T.tBk }); patchV(s, 0); softEdge(s); heroLeafFrag(s, { amb: this.GLA, foot: GL_FOOT, ambient, look: NIGHT[kd] });
+        s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `{ float dz = length(vViewPosition), lm = dot(diffuseColor.rgb, vec3(.33, .5, .17)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(lm, ${kd === 'hpine' ? '.032' : '.040'}, smoothstep(16., 60., dz) * .55) * vec3(.62, .90, 1.24), smoothstep(6., 46., dz) * .80) * mix(1., .74, smoothstep(10., 45., dz)); } /* 近处绿、中间青、远处蓝 */\n#include <alphatest_fragment>`)
+          .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse += diffuseColor.rgb * lamps(vWP, inverseTransformDirection(normal, viewMatrix)) * .60;\n#include <aomap_fragment>`); }; return x; });
+    for (const mm of [lm, wm, rm, hm, hl, hp, hs, hw]) { const f0 = mm.onBeforeCompile; mm.onBeforeCompile = (s, r) => { f0.call(mm, s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', FOG); }; }
     // 礁石单独一份材质：漂流时石头从筏边滑到镜头跟前会挡住筏尾，按整块石头到镜头的距离网点淡出，旁边的小石先消失
     const rf = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); rf.customProgramCacheKey = () => this.pre + 'reef';
     rf.onBeforeCompile = (s, r) => { rm.onBeforeCompile.call(rm, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFd; uniform float uRaftV;').replace('#include <project_vertex>', '#include <project_vertex>\n{ float rs = length(instanceMatrix[1].xyz), rd = distance((modelMatrix * instanceMatrix[3]).xz, cameraPosition.xz); vFd = uRaftV > 0. ? (rs > .7 ? smoothstep(3.9, 4.9, rd) : smoothstep(4.9, 5.9, rd)) : 1.; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFd;').replace('void main() {', 'void main() {\n  if (vFd < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= vFd) discard;'); };
-    const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf, hero: hm, hleaf: hl };
+    const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf, hero: hm, hleaf: hl, hpine: hp, hshr: hs, hlow: hw };
     // 布点表 → 每种来源一份矩阵（按 12 米格子排好），再开出每种模型的实例池
     const pl = new Uint32Array(pb, 0, 1)[0], PJ = JSON.parse(new TextDecoder().decode(new Uint8Array(pb, 4, pl))) as Record<string, number>; const dv = new DataView(pb, 4 + pl), N0 = dv.byteLength / 10, F = new Float32Array(N0 * 6); for (let i = 0, b = 0, a = 0; i < N0; i++, b += 10, a += 6) { F[a] = dv.getUint16(b, true) / 128 - 256; F[a + 1] = dv.getUint16(b + 2, true) / 128 - 256; F[a + 2] = dv.getUint16(b + 4, true) / 128 - 256; F[a + 4] = dv.getUint16(b + 6, true) / 3000; F[a + 3] = dv.getUint8(b + 8) / 255 * 6.2831853; F[a + 5] = dv.getUint8(b + 9) / 256; } let o = 0, total = 0;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); const cap = new Map<string, number>();

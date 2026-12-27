@@ -1,4 +1,5 @@
 // 第三章「星光湖」的环境配置（夜晚）。引擎在 env_world.ts（三章共用），地形、布点、自制道具由 tools/envart/ch3/ 生成。
+import { addSakura } from './hero_sakura';
 import * as THREE from 'three';
 import { EnvWorld, type EnvCfg, type EnvLight, type WorldOpts } from './env_world3';
 import { SLAMPS, WRECK } from './ch3_layout';
@@ -31,12 +32,12 @@ const CFG: EnvCfg = {
     hills: [[.088, .148, .245], [.076, .130, .218], [.062, .108, .182]], haze: [.092, .158, .250],
   },
   lod: {
-    // 通用精修的岩壁、石头、阔叶树：tools/envart/ch3/hero3.py 摆的
+    // 通用精修的岩壁、石头、阔叶树、针叶树、灌木：tools/envart/ch3/hero3.py 摆的
     ...Object.fromEntries(['talusA', 'talusAx', ...['A', 'B', 'C', 'D', 'E'].flatMap((c) => ['wall' + c, 'wall' + c + 'x'])].map((k) => [k, { near: [k], far: [k + '_f'], lod: k.startsWith('wall') ? 26 : 20, max: 300, r: k.startsWith('wall') ? 9 : 4, kind: 'hero' as const }])),
     ...Object.fromEntries(['rockB', 'rockC', 'rockD', 'rockE', 'rockF'].map((k) => [k, { near: [k], far: [k + '_f'], lod: 15, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])),
     ...Object.fromEntries(['pebA', 'pebB', 'pebC'].map((k) => [k, { near: [k], far: [k + '_f'], lod: 18, max: 150, shadow: true, r: 1.5, kind: 'hero' as const }])),
     oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 34, max: 400, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeDF', 'treeA_bF', 'treeD_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
-    reed: { near: ['reed', 'reed_b', 'reed_c'], far: ['reedF'], lod: 21, max: 95, shadow: true, r: 1.6, kind: 'leaf' }, slab: { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, r: 3, kind: 'rock' }, block: { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, r: 1.7, kind: 'rock' }, /* 崖壁都在 14 米外：不投影子，省绘制 */ pine: { near: ['pine_n'], mid: ['pine', 'pine_b', 'pine_c'], midAt: 13, far: ['pineF', 'pineF_b', 'pineF_c'], lod: 36, max: 400, r: 6.5, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b', 'pineF_c'], max: 400, r: 7, kind: 'leaf' }, fern3: { near: ['fern3'], max: 30, r: .9, kind: 'leaf' }, weed: { near: ['weed', 'weed_b'], max: 20, r: .4, kind: 'grass' }, litter: { near: ['litter', 'litter_b'], max: 24, r: .8, kind: 'wood' }, scree: { near: ['scree', 'scree_b'], max: 20, r: .6, kind: 'rock' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['lampN', 110, 1.5], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
+    reed: { near: ['reed', 'reed_b', 'reed_c'], far: ['reedF'], lod: 21, max: 95, shadow: true, r: 1.6, kind: 'leaf' }, slab: { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, r: 3, kind: 'rock' }, block: { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, r: 1.7, kind: 'rock' }, /* 崖壁都在 14 米外：不投影子，省绘制 */ pine: { near: ['firA', 'firA_b', 'pinA'], far: ['firAF', 'firA_bF', 'pinAF'], lod: 34, max: 400, r: 6.5, kind: 'hpine' }, pineF: { near: ['firAF', 'firA_bF', 'firAF', 'pinAF'], max: 400, r: 7, kind: 'hpine' }, fern3: { near: ['fernA', 'fernA_b'], far: ['fernAF', 'fernA_bF'], lod: 13, max: 38, r: 1, kind: 'hlow' }, bushA: { near: ['shrA', 'shrA_b', 'shrC'], far: ['shrAF', 'shrA_bF', 'shrCF'], lod: 20, max: 95, shadow: true, r: 1.6, kind: 'hshr' }, bushB: { near: ['shrBf', 'shrB'], far: ['shrBfF', 'shrBF'], lod: 18, max: 95, shadow: true, r: 1.2, kind: 'hlow' }, weed: { near: ['weed', 'weed_b'], max: 20, r: .4, kind: 'grass' }, litter: { near: ['litter', 'litter_b'], max: 24, r: .8, kind: 'wood' }, scree: { near: ['scree', 'scree_b'], max: 20, r: .6, kind: 'rock' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['lampN', 110, 1.5], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
 };
 /** 本章自制道具的石头、铜、铸铁原来是纯色块：这里按颜色格加石纹、裂缝、青苔、铜锈和高光 */
 const STONE_HEAD = `
@@ -69,6 +70,7 @@ export class Ch3World extends EnvWorld {
     m.customProgramCacheKey = () => 'ch3_detail'; m.needsUpdate = true;
   }
   constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
+  async load() { const ok = await super.load(); if (ok) await addSakura(this, { kinds: ['F', 'H', 'A'], tint: [.60, .70, .66], amb: 1.05, tweak: (t, i) => { if (!i) { t.yaw = 3.7; t.s = 1.05; } else t.s *= i === 1 ? 1.45 : 1.1; } }); return ok; } // 樱花：通用精修，月光下的灰粉色；小岛那棵放大，隔着湖也认得出。最西边那棵挂着「岛之碎片」：这个朝向和大小，碎片紧挨着枝条、从草地上看不被花挡住，不要改
   /** 自制模型的几何体（给倒影用） */
   geo(name: string) { return (this as unknown as { geoMap: Map<string, THREE.BufferGeometry> }).geoMap.get(name) ?? null; }
   /** 改一盏灯：亮度倍数 k，位置可选 */
