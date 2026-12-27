@@ -3,6 +3,8 @@
 // 新版不再下载旧美术（106 MB）：只下载玩法道具（props.json，11 MB）、碰撞（col.wasm，和旧版同一份三角网）和这一套新环境。
 import { ROCKS } from './ch1_rocks';
 import { addSakura } from './hero_sakura';
+import { addGround } from './hero_ground';
+import { addFall, addFoam } from './hero_water';
 import * as THREE from 'three';
 import { EnvWorld, HAZE, type EnvCfg, type WorldOpts } from './ch1_envbase';
 import type { Level } from './chapter1';
@@ -53,7 +55,7 @@ const CFG: EnvCfg = {
 export class Ch1World extends EnvWorld {
   constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
   async load() {
-    const ok = await super.load(); if (ok) await addSakura(this, { kinds: ['F', 'A'] }); // 樱花：通用精修
+    const ok = await super.load(); if (ok) { await addSakura(this, { kinds: ['F', 'A'] }); await addGround(this); await addFoam(this); } // 樱花、手绘地面、白沫：通用精修
     if (ok) this.paint(); return ok;
   }
   private named<T extends THREE.Material>(n: string) { return (this.group.getObjectByName('ch1w_' + n) as THREE.Mesh | undefined)?.material as T | undefined; }
@@ -221,6 +223,10 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
     if (!(await w.load())) return; bar(60);
     const C = await col; ph.trimesh(C.V, C.I); for (const [x, y, z, r, h] of C.cyl) ph.cylinder({ x, y, z }, r, h * 2); rockWalls(w, ph); level.roam?.open(ph, true); bar(20);
     const fall = waterfall(await wat), pen = pennants(); dapple(w); w.shafts = lightShafts(); w.group.add(w.shafts, fall.group, pen.o); w.group.name = 'ch1_world';
+    await addFall(w, { level: LV, foot: [-21, -64.6, 5.2, 4.2], hide: /^ch1w_fall$/, tint: [1, .97, .90], streams: [ // 瀑布口：通用精修。一宽两窄，中间撞石台
+      [[-21, .99, -76.4, 1.9], [-21, .95, -71.2, 2.5], [-20.9, -4.25, -68.9, 2.3], [-20.9, -4.5, -68.2, 2.7], [-20.8, -11, -65.7, 3.3]],
+      [[-19.6, .97, -71.9, .7], [-19.45, .95, -71.05, .9], [-19.0, -4.6, -68.5, 1.0], [-18.9, -11, -66.3, 1.9]], [[-22.4, .97, -71.9, .5], [-22.5, .95, -71.05, .6], [-22.7, -4.4, -68.7, .9], [-22.8, -11, -66.1, 1.5]]],
+      rocks: [['rockE', -19.75, .72, -71.2, .50, .6], ['pebA', -22.25, .75, -71.25, .42, 2.1], ['rockB', -23.9, -11.4, -65.2, .85, 1.2], ['rockE', -18.0, -11.4, -65.0, .75, 3.3], ['pebB', -20.0, -4.6, -68.0, .5, .4]] });
     const bench = buildBench(), wb = level.workbench; wb.gray.forEach((o) => { o.visible = false; }); wb.group.add(bench); const mk = new Mark(w.group), mk2 = new Mark(w.group);
     const spot = new THREE.Mesh(new THREE.RingGeometry(.55, .75, 32), new THREE.MeshBasicMaterial({ color: 0xe2b45a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); spot.rotation.x = -Math.PI / 2; spot.position.copy(wb.pos).add(new THREE.Vector3(0, .05, 0)); spot.name = 'ch1_bench_ring'; gray.add(spot);
     const live = await zooOk; if (live) w.group.add(zoo.group); const SH = await loadShade().catch(() => null);

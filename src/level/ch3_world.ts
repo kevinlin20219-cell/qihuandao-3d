@@ -1,5 +1,7 @@
 // 第三章「星光湖」的环境配置（夜晚）。引擎在 env_world.ts（三章共用），地形、布点、自制道具由 tools/envart/ch3/ 生成。
 import { addSakura } from './hero_sakura';
+import { addGround } from './hero_ground';
+import { addFoam } from './hero_water';
 import * as THREE from 'three';
 import { EnvWorld, type EnvCfg, type EnvLight, type WorldOpts } from './env_world3';
 import { SLAMPS, WRECK } from './ch3_layout';
@@ -71,7 +73,7 @@ export class Ch3World extends EnvWorld {
     m.customProgramCacheKey = () => 'ch3_detail'; m.needsUpdate = true;
   }
   constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
-  async load() { const ok = await super.load(); if (ok) await addSakura(this, { kinds: ['F', 'H', 'A'], tint: [.60, .70, .66], amb: 1.05, tweak: (t, i) => { if (!i) { t.yaw = 3.7; t.s = 1.05; } else t.s *= i === 1 ? .98 : 1.1; } }); return ok; } // 樱花：通用精修，月光下的灰粉色；小岛那棵别再放大，会挡住水母。最西边那棵挂着「岛之碎片」：这个朝向和大小，碎片紧挨着枝条、从草地上看不被花挡住，不要改
+  async load() { const ok = await super.load(); if (ok) await addSakura(this, { kinds: ['F', 'H', 'A'], tint: [.60, .70, .66], amb: 1.05, tweak: (t, i) => { if (!i) { t.yaw = 3.7; t.s = 1.05; } else t.s *= i === 1 ? .98 : 1.1; } }); if (ok) { await addGround(this, { relief: 1.4 }); await addFoam(this, { tint: [.62, .72, .86], shore: .85 }); } return ok; } // 樱花：通用精修，月光下的灰粉色；小岛那棵别再放大，会挡住水母。最西边那棵挂着「岛之碎片」：这个朝向和大小，碎片紧挨着枝条、从草地上看不被花挡住，不要改
   /** 自制模型的几何体（给倒影用） */
   geo(name: string) { return (this as unknown as { geoMap: Map<string, THREE.BufferGeometry> }).geoMap.get(name) ?? null; }
   /** 改一盏灯：亮度倍数 k，位置可选 */
