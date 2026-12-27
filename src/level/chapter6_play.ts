@@ -142,7 +142,7 @@ export class Ch6Play {
   // ======================= 存档 =======================
   save() { if (this.g.noSave) return; writeChapter('ch6', this.s as unknown as Record<string, unknown>); }
   /** 把四个人摆成一小群：自己操作的站前面 */
-  row(p: XZ, lead: CharId, yaw = Math.PI) { const OFF: XZ[] = [[0, 0], [-1.15, 0.45], [1.15, 0.5], [-0.5, 1.45]]; [lead, ...FOUR.filter((id) => id !== lead)].forEach((id, i) => { if (!this.posts.has(id)) this.place(id, [p[0] + OFF[i][0], p[1] + OFF[i][1]], yaw); }); }
+  row(p: XZ, lead: CharId, yaw = Math.PI) { const nar = p[1] < -19.5 && p[1] > -58, OFF: XZ[] = [[0, 0], [-1.15, 0.45], [1.15, 0.5], nar ? [-0.5, 1.45] : [-2.15, 0.15]]; /* 桥上窄，才排两排；别处站成一弯，小个子不被挡住 */ [lead, ...FOUR.filter((id) => id !== lead)].forEach((id, i) => { if (!this.posts.has(id)) this.place(id, [p[0] + OFF[i][0], p[1] + OFF[i][1]], yaw); }); }
   private restore() {
     const s = this.s, st = s.stage; for (const id of ALL) { const a = this.g.actors[id]; a.goal = null; a.holding = false; a.root.visible = true; }
     const lead: CharId = ({ arrive: 'tangtuan', tracks: 'paipai', crack: 'paipai', windows: 'paipai', mend: 'tangtuan', court: 'tangtuan', towers: 'tangtuan', bridge: 'jiaxun', sled: 'youyou', giant: 'paipai', locks: 'jiaxun', water: 'tangtuan', done: 'tangtuan' } as Record<Ch6Stage, CharId>)[st];

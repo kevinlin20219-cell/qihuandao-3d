@@ -59,7 +59,7 @@ def _cb():
 _S,_CP,_CN,_CF=_cb()
 def box(m,c,sz,col,lay=WOOD,R=None,bev=.02,snow=0.,jit=0.,rng=None,taper=None,grain=None,uvo=None,skew=None):
   """c 中心、sz 全尺寸。grain = 木纹沿哪个轴（默认最长的）；taper=(顶面缩放x,z)；jit = 每个角随机挪动"""
-  h=np.asarray(sz,float)/2; b=np.minimum(bev,h*.48); P=np.array([_S[k]*(h-b*(np.arange(3)!=a)) for k,a in _CP]); g=int(np.argmax(h)) if grain is None else grain
+  h=np.asarray(sz,float)/2; b=np.minimum(bev*(1.45 if lay in(WOOD,PAINT) else 1.),h*.48); P=np.array([_S[k]*(h-b*(np.arange(3)!=a)) for k,a in _CP]); g=int(np.argmax(h)) if grain is None else grain
   U=np.zeros((24,2)); o=(rng.random(2)*7 if rng is not None else V(*(np.abs(np.asarray(c)[:2])*1.37%7))) if uvo is None else uvo
   for i,(k,a) in enumerate(_CP):
     q=[x for x in range(3) if x!=a]; u=g if g in q else q[0]; w=[x for x in q if x!=u][0]; U[i]=(P[i][u]/SCALE[lay]+o[0],P[i][w]/SCALE[lay]+o[1]+a*.31)
@@ -133,13 +133,13 @@ def stonewall(m,o,w,h,d,rng,R=None,size=(.42,.24),col=0x8b97a1,var=.12,snow=.3,l
       ww=min(size[0]*rng.uniform(.65,1.45),w/2-x); ww=w/2-x if w/2-x-ww<size[0]*.4 else ww; c=c0*(1+np.clip(rng.normal(),-1.15,1.3)*var)*(1+rng.normal(size=3)*var*.18); p=V(x+ww/2,y+hh/2,rng.normal()*.012); s=(ww-.022,hh-.022,d+rng.uniform(-.02,.05))
       p2=p if R is None else R@p; box(m,V(*o)+p2,s,np.clip(c,0,1),lay,R,bev=min(.05,hh*.2),snow=snow,jit=.010,rng=rng); x+=ww
     y+=hh; r0+=1
-def planks(m,o,w,h,rng,R=None,pw=.17,th=.05,col=0xa5372b,lay=PAINT,vert=True,var=.07,gap=.008,snow=0.,ends=.0,cut=None):
+def planks(m,o,w,h,rng,R=None,pw=.17,th=.05,col=0xa5372b,lay=PAINT,vert=True,var=.10,gap=.017,snow=0.,ends=.0,cut=None):
   """一面木板墙：左下角在 o - w/2；cut(x)=这块板的高度（山墙用）"""
   n=max(1,round(w/pw)); q=w/n; c0=hexc(col)
   for i in range(n):
     x=-w/2+(i+.5)*q; H=h if cut is None else cut(x); 
     if H<=.03: continue
-    c=np.clip(c0*(1+rng.normal()*var)*(1+rng.normal(size=3)*var*.25),0,1); e=rng.uniform(-ends,ends); p=V(x,H/2+e/2,rng.normal()*.004) if vert else V(H/2,x+w/2,rng.normal()*.004); s=(q-gap,H+e,th) if vert else (H,q-gap,th); p=p if R is None else R@p; box(m,V(*o)+p,s,c,lay,R,bev=.012,snow=snow,jit=.003,rng=rng)
+    c=np.clip(c0*(1+rng.normal()*var)*(1+rng.normal(size=3)*var*.25),0,1); e=rng.uniform(-ends,ends); z_=rng.normal(); z_=float(np.clip(z_,-1.4,1.4))*.011; p=V(x,H/2+e/2,z_) if vert else V(H/2,x+w/2,z_); s=(q-gap,H+e,th) if vert else (H,q-gap,th); p=p if R is None else R@p; box(m,V(*o)+p,s,c,lay,R,bev=.012,snow=snow,jit=.003,rng=rng)
 # ---- Blender ----
 def bl_reset():
   import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); return bpy

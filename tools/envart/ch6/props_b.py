@@ -82,7 +82,7 @@ def tower(i):
     a=k*2*np.pi/n; R=rotm(0,a,0); w=lambda rad:2*rad*np.tan(np.pi/n)
     stonewall(m,R@V(0,-.12,1.22),w(1.34)-.02,1.02,.24,r,R,(.42,.25),0x858f98,.12,.35)
     np_=5; q=w(1.17)/np_
-    for j in range(np_): x=(j-(np_-1)/2)*q; box(m,R@V(x*.96,2.13,1.145),(q*.955-.008,2.50,.055),np.clip(hexc(col)*(1+r.normal()*.07),0,1),PAINT,R@rotm(-.028,0,0),bev=.012,jit=.003,rng=r,snow=.2)
+    for j in range(np_): x=(j-(np_-1)/2)*q; box(m,R@V(x*.96,2.13,1.145+.011*((j*7+k*3)%3-1)),(q*.955-.020,2.50,.060),np.clip(hexc(col)*(1+r.normal()*.07),0,1),PAINT,R@rotm(-.028,0,0),bev=.012,jit=.003,rng=r,snow=.2)
     for y,h,d in((.96,.14,1.24),(3.24,.16,1.18),(2.62 if k%2 else 2.62,.075,1.175)): box(m,R@V(0,y,d),(w(d)+.05,h,.09),wh,PAINT,R,bev=.016,snow=.7)
     e=rotm(0,at(k)-0,0); box(m,e@V(0,2.1,1.245),(.13,2.3,.10),wh,PAINT,e@rotm(-.028,0,0),bev=.018,snow=.2)
     if k%2==0 and k: window(m,R@V(0,2.02,1.165),R@rotm(-.028,0,0),.34,.52,r,.9)

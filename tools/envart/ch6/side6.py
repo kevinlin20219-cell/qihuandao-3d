@@ -124,6 +124,7 @@ def deck():
   for y in(.40,.74): log(m,(-.88,y,-.70),(.88,y,-.70),.036,r,RAW,.4,False,7); log(m,(-.88,y,-.70),(-.88,y,.70),.036,r,RAW,.4,False,7)
   t=np.linspace(0,1,17); c=np.stack([.35+1.30*t,.02-2.85*(t*t*(3-2*t))*.98-.02,.72+6.0*t],-1); d=nz(np.gradient(c,axis=0)); s=nz(np.cross(np.broadcast_to(V(0,1,0),d.shape),d)); n=np.cross(d,s)
   u=np.array([-.52,-.50,-.42,-.22,0,.22,.42,.50,.52]); hh=np.array([-.10,.17,.20,.05,.02,.05,.20,.17,-.10]); P=c[:,None]+s[:,None]*u[None,:,None]+n[:,None]*hh[None,:,None]; grid(m,P,(1,1,1),SNOW,None,0,flip=False if np.dot(np.cross(P[1,4]-P[0,4],P[0,5]-P[0,4]),V(0,1,0))>0 else True)
+  c=c.copy(); k_=ss(.80,1.,t)[:,None]; c[:,1]+=(k_*.16)[:,0]; n=nz(n*(1-k_)+V(0,1,0)*k_); s=nz(np.cross(n,d)*np.sign((np.cross(n,d)*s).sum(1))[:,None])
   for sg in(-1,1):                                         # 两边的红护板：外面一面、里面一面、白的上沿
     b=c+s*(sg*.53)+n*-.14; tp=c+s*(sg*.55)+n*.27; o=s*(sg*.055)
     for A_,B_,fl in((b+o,tp+o,sg<0),(b,tp,sg>0)): P=np.stack([A_,B_],1); f_=np.dot(np.cross(P[1,0]-P[0,0],P[0,1]-P[0,0]),s[0]*sg)>0; grid(m,P,(hexc(RED)*1.12)[None,None]*np.where((np.arange(17)//2)%2,1.10,.86)[:,None,None]*np.ones((1,2,1)),PAINT,None,0,flip=(not f_) if B_ is not tp else f_)
@@ -175,7 +176,7 @@ def chair(r,col=0xa8392c):
   m=Mesh(); box(m,(0,.43,0),(.42,.045,.40),plankv(col,r,.04),PAINT,bev=.014); [box(m,(a*.17,.21,b*.16),(.045,.43,.045),plankv(RAW,r),WOOD,bev=.010) for a in(-1,1) for b in(-1,1)]; [box(m,(a*.18,.68,-.18),(.045,.52,.04),plankv(RAW,r),WOOD,bev=.010) for a in(-1,1)]; [box(m,(0,y,-.18),(.40,.075,.03),plankv(col,r,.04),PAINT,bev=.010) for y in(.66,.82,.93)]; return m
 def logwall(m,a,b,h,r,col=0xd2ab78,holes=()):
   """从里面看的原木墙：a→b 沿墙走，朝左手边鼓。只有里面一面，镜头在外面就看得穿"""
-  a,b=V(a[0],0,a[1]),V(b[0],0,b[1]); L=np.linalg.norm(b-a); d=(b-a)/L; n=V(-d[2],0,d[0]); R=.125; k=int(round(h/(2*R))); R=h/(2*k); nu=max(2,int(L/.24)); u=np.linspace(0,L,nu+1)
+  a,b=V(a[0],0,a[1]),V(b[0],0,b[1]); L=np.linalg.norm(b-a); d=(b-a)/L; n=V(-d[2],0,d[0]); R=.125; k=int(round(h/(2*R))); R=h/(2*k); nu=max(2,int(L/.13)); u=np.linspace(0,L,nu+1)
   for j in range(k):
     th=np.linspace(-1.25,1.25,6); c=plankv(col if j<k*.62 else 0x5f938c,r,.06)*(1+.08*(j%2)); P=np.stack([a+d*x+n*(np.cos(th)*R*.62)[:,None]+V(0,1,0)*((j+.5)*2*R+np.sin(th)/math.sin(1.25)*R)[:,None] for x in u]); fl=np.dot(np.cross(P[1,3]-P[0,3],P[0,4]-P[0,3]),n)>0; grid(m,P,c,WOOD,np.stack(np.broadcast_arrays(u[:,None],th[None]*R),-1).reshape(-1,2)/SCALE[WOOD]+r.random(2),0,flip=not fl)
 def cup(m,p,k,c,r):
@@ -183,7 +184,7 @@ def cup(m,p,k,c,r):
 def room():
   m=Mesh(); r=rg(37); hx,hz,hy=3.6,3.0,3.4; J=lambda o,p,R=None:m.join(o,R if R is not None else np.eye(3),p)
   # 脚下：以前的天花板。头顶：以前的地板
-  for i in range(24): x=-hx+(i+.5)*2*hx/24; c=plankv(0xcdbb9c,r,.08); quad(m,(x-.15,0,hz),(x+.15,0,hz),(x+.15,0,-hz),(x-.15,0,-hz),c,WOOD,2,26); quad(m,(x-.146,hy,-hz),(x+.146,hy,-hz),(x+.146,hy,hz),(x-.146,hy,hz),plankv(0x6f4c33,r,.09),WOOD,1,12)
+  for i in range(24): x=-hx+(i+.5)*2*hx/24; c=plankv(0xb99c74,r,.13); edge=np.array([.50,.92,1.,1.,.92,.50])[None,:,None]*np.ones((27,1,1)); quad(m,(x+.15,0,hz),(x+.15,0,-hz),(x-.15,0,-hz),(x-.15,0,hz),c*edge,WOOD,26,5); quad(m,(x-.146,hy,-hz),(x+.146,hy,-hz),(x+.146,hy,hz),(x-.146,hy,hz),plankv(0x6f4c33,r,.09),WOOD,1,12)
   for z in(-1.9,0.,1.9): box(m,(0,.02,z),(2*hx,.10,.16),hexc(0x6b4c35),WOOD,bev=.02,grain=0)
   logwall(m,(-hx,-hz),(hx,-hz),hy,r); logwall(m,(hx,hz),(-hx,hz),hy,r); logwall(m,(-hx,hz),(-hx,-hz),hy,r); logwall(m,(hx,-hz),(hx,hz),hy,r)
   for a in(-1,1):
@@ -234,7 +235,7 @@ def room():
   # 掉到脚下的东西：书、木球、垫子、小板凳
   for i in range(4): box(m,(2.75,.05+i*.062,2.45),(.34-.02*i,.055,.25),hexc([0xa8392c,0x3b6f96,0xd9a441,0x3f7a70][i]),WOOL,rotm(0,.3*i-.4,0),bev=.008); 
   box(m,(1.7,.13,2.5),(.58,.22,.50),hexc(0xd98f5a),WOOL,rotm(.1,.4,0),bev=.09); lathe(m,[(.12*math.sqrt(max(0,1-t*t)),.12+.12*t) for t in np.linspace(-1,1,11)],hexc(0xc8402c),PAINT,16,(-1.2,0,2.3)); q=chair(r,0x8a6446); m.join(q,rotm(1.57,.9,0),(-2.2,.24,-.9)) if False else None
-  L=((lx,1.32,lz,5.6),(-2.7,.75,-2.3,.0)); cook(m,L,n=16,far=1.1); m.ao=np.clip(m.ao,.12,1)*.50
+  L=((lx,1.32,lz,7.2),(-2.7,.75,-2.3,.0)); cook(m,L,n=16,far=1.1); m.ao=np.clip(m.ao,.10,1)*.46
   # 从门和窗照进来的天光：地上两块斜斜的亮斑，越往里越淡
   P,N=m.arrays()[:2]; def_=lambda x0,x1,z0,z1,k:ss(x0-.16,x0+.16,P[:,0])*(1-ss(x1-.05,x1+.12,P[:,0]))*ss(z0-.10,z0+.10,P[:,2]+k*(hx-P[:,0]))*(1-ss(z1-.10,z1+.10,P[:,2]+k*(hx-P[:,0])))*(P[:,1]<.4)*(N[:,1]>.5)
   m.sunv=np.clip(.8*def_(2.0,3.7,.42,1.38,.10)*ss(1.7,3.4,P[:,0]),0,1).astype(np.float32); return m
@@ -242,7 +243,7 @@ def ice():
   """冻住水车下半圈的冰：几大块透明的冰，底下挂着冰柱（原点在碎片的位置）"""
   m=Mesh(); m.ice=Mesh(); r=rg(38)
   for i,(p,k) in enumerate((((-.06,.02,0),(.24,.27,.27)),((.20,.0,.0),(.24,.40,.42)),((.02,-.34,.66),(.26,.24,.24)),((.08,-.36,.30),(.34,.30,.36)),((.05,-.34,-.36),(.32,.32,.34)),((.16,.10,-.34),(.24,.30,.26)),((.18,.08,.36),(.22,.26,.24)))):
-    P,N,F=rock_mesh(170+i,k,900,.0,9,.24,5)
+    P,N,F=rock_mesh(170+i,k,700,.0,15,.05,5)
     if i==0: m.ice.add(P+V(*p),N,P[:,[0,2]],F,(1,1,1),ICE,.55)      # 包着碎片的这一块是透的，看得见里面
     else: c=hexc(0xbfe2f4)*(1.05+.30*ss(-.2,.5,N[:,1]))[:,None]; m.add(P+V(*p),N,P[:,[0,2]]/SCALE[ICE],F,c,ICE,.10+.35*ss(.4,.9,N[:,1]))
   icicles(m,(-.18,-.32,-.62),(-.18,-.32,.62),12,r,.12,.42); pillow(m,.34,.42,.10,rotm(0,0,.1),(.06,.34,.02),seed=6,nu=8,nv=9,lip=.03); return cook(m)

@@ -34,7 +34,7 @@ export class Sled implements Part {
   // ---------- 路上的位置 ----------
   private R = () => this.P.sh.roads;
   at(d: number, u = 0, c = this.R().main) { const L = c.getLength(), k = Math.max(0, Math.min(1, d / L)), p = c.getPointAt(k), f = c.getTangentAt(k); p.x -= f.z * u; p.z += f.x * u; return p; }
-  private dir(d: number, c = this.R().main) { return c.getTangentAt(Math.max(0, Math.min(1, d / c.getLength()))); }
+  dir(d: number, c = this.R().main) { return c.getTangentAt(Math.max(0, Math.min(1, d / c.getLength()))); }
   /** 雪橇、驯鹿、坐在上面的人，都摆到路上的这一点 */
   private pose(d: number, u: number, t: number, c = this.R().main, back = 1) {
     const P = this.P, p = this.at(d, u, c), f = this.dir(d, c).multiplyScalar(back), v = Math.abs(this.v), main = c === this.R().main, h0 = Math.hypot(f.x, f.z), yT = Math.atan2(f.x, f.z);
