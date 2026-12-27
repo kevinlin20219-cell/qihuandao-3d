@@ -73,11 +73,11 @@ def petals(green,cherry,f):
 # 6 花瓣 → 雪（427–437 帧）：镜头从仰望往下摇，雪林从下面升上来；飞着的花瓣接着当雪花
 def tilt(cherry,snow,f):
     h,w=cherry.shape[:2]; k=(f-426.5)/10.5; s=float(ss(0,1,k)); s1=float(ss(0,1,(f+.45-426.5)/10.5)); D=1.02
-    def sh(im,o0,o1,n=9):
+    def sh(im,o0,o1,n=9,bd=cv2.BORDER_REPLICATE):
         a=np.zeros(im.shape,np.float32)
-        for i in range(n): o=o0+(o1-o0)*i/(n-1); a+=cv2.warpAffine(im,np.float32([[1,0,0],[0,1,o*h]]),(w,h),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+        for i in range(n): o=o0+(o1-o0)*i/(n-1); a+=cv2.warpAffine(im,np.float32([[1,0,0],[0,1,o*h]]),(w,h),flags=cv2.INTER_LINEAR,borderMode=bd)
         return a/n
-    a=sh(cherry,-s*D,-s1*D); b=sh(snow,(1-s)*D,(1-s1)*D); X,Y=grid(h,w); y0=(1-s)*D; m=ss(-.04,.30,Y-y0)[...,None]; o=a*(1-m)+b*m; return U(flakes(o,cherry,.9*(1-.3*s),-s*D*.25))
+    a=sh(cherry,-s*D,-s1*D,bd=cv2.BORDER_REFLECT); b=sh(snow,(1-s)*D,(1-s1)*D); X,Y=grid(h,w); y0=(1-s)*D; m=ss(-.04,.30,Y-y0)[...,None]; o=a*(1-m)+b*m; return U(flakes(o,cherry,.9*(1-.3*s),-s*D*.25))
 def flakes(o,cherry,k,dy=0.):
     """把花瓣（已经白了）里的小亮片单独挑出来，叠在雪林上"""
-    h,w=cherry.shape[:2]; g=F(cherry).min(-1); hp=np.clip(g-cv2.GaussianBlur(g,(0,0),w/110)-26,0,255)*1.7; hp=cv2.warpAffine(hp,np.float32([[1,0,0],[0,1,dy*h]]),(w,h),borderMode=cv2.BORDER_CONSTANT); return scr(F(o),hp[...,None]*np.array((1.,.98,.95),np.float32)*k)
+    h,w=cherry.shape[:2]; g=F(cherry).min(-1); hp=np.clip(g-cv2.GaussianBlur(g,(0,0),w/110)-26,0,255)*1.7; hp=cv2.warpAffine(hp,np.float32([[1,0,0],[0,1,dy*h]]),(w,h),borderMode=cv2.BORDER_REFLECT); return scr(F(o),hp[...,None]*np.array((1.,.98,.95),np.float32)*k)
