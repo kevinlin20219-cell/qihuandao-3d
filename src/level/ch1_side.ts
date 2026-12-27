@@ -7,7 +7,7 @@ import { phrases } from '../ui2/chapter_ui';
 import { pic, type Task } from '../ui2/ui2';
 import type { BabyBird, GuideSquirrel, PalBird } from './ch1_animals';
 import type { Ch1Extra } from './ch1_extra';
-import { dapple, hole, holeRoots, nest, scope, shard } from './ch1_props';
+import { dapple, drape, fitHole, hole, nest, scope, shard } from './ch1_props';
 import { Scope, SEEN } from './ch1_scope';
 import { CHICK, FLOWER, GY, NEST, NEST_AT, SCOPE, SCOPE_AT, type XZ } from './ch1_spots';
 import { reach, sit } from './ch3_pose';
@@ -18,7 +18,7 @@ const PATH: V3[] = [[-7.5, GY, -45.3], [-9.4, GY, -44.5], [-9.2, GY, -42.5], [-7
 const V = (p: V3) => new THREE.Vector3(...p), ease = (k: number) => k * k * (3 - 2 * k), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Ch1Side {
-  private shards: { o: THREE.Group; at: THREE.Vector3; pop: number }[]; private sc = new Scope(); private lens = scope(); private bird = new THREE.Group(); private baby: BabyBird | null = null; private bowl = nest(TRUNK.clone().sub(V(NEST))); private hole = hole(); private sun = dapple(1.75);
+  private shards: { o: THREE.Group; at: THREE.Vector3; pop: number }[]; private sc = new Scope(); private lens = scope(); private bird = new THREE.Group(); private baby: BabyBird | null = null; private bowl = nest(TRUNK.clone().sub(V(NEST))); private hole = hole(); private sun = dapple(2.0);
   private sq: GuideSquirrel | null = null; private pal: PalBird | null = null; private scareT = 0; private waitT = 0; private lidK = 0; private closeT = -1; private holeK = 0;
   /** 小小鸟：在地上 → 派派捧着 → 坐在汤团肩上 → 放回窝里 */
   nestSt: 'ground' | 'hand' | 'ride' | 'put' | 'home' = 'ground'; private up = 0; private from = new THREE.Vector3(); private fk = 1; private palHid = 0;
@@ -132,8 +132,8 @@ export class Ch1Side {
   /** 树洞周围的树根用古树自己的材质：等第一章的环境装好了再长出来；环境换过一份就重做 */
   private roots: THREE.InstancedMesh | null = null; private rootT = 0;
   private growRoots(dt: number) { (this.sun.material as THREE.ShaderMaterial).uniforms.uT.value += dt; { const p = this.x.g.leader.pos; this.sun.visible = Math.hypot(p.x + 6.85, p.z + 37.75) < 32; }
-    if ((this.rootT -= dt) > 0) return; this.rootT = 1.5; const Q = (window as any).__qhd, w = Q?.ch1env?.group ?? Q?.scene, e = w?.getObjectByName('ch1w_elder_b') as THREE.InstancedMesh | undefined; if (!e || this.roots?.material === e.material) return;
-    if (this.roots) { this.roots.removeFromParent(); this.roots.geometry.dispose(); this.roots.dispose(); } this.hole.updateMatrix(); this.roots = holeRoots(e, this.hole.matrix); this.x.root.add(this.roots);
+    if ((this.rootT -= dt) > 0) return; this.rootT = 1.5; const Q = (window as any).__qhd, w = Q?.ch1env?.group ?? Q?.scene, e = w?.getObjectByName('ch1w_treeC_b') as THREE.InstancedMesh | undefined; if (!e || this.roots?.material === e.material) return;
+    if (this.roots) { this.roots.removeFromParent(); this.roots.geometry.dispose(); this.roots.dispose(); } this.roots = fitHole(this.hole, e); drape(this.sun, w!); this.x.root.add(this.roots);
   }
   update(dt: number, t: number) { this.growRoots(dt);
     const x = this.x, g = this.g, s = this.s, ui = g.ui, p = g.leader.pos; if (this.open) this.look(dt); this.squirrel(dt);
