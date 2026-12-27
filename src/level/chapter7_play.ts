@@ -10,7 +10,7 @@ import { Actor } from '../actor';
 import { CHARS, type CharId } from '../data/characters';
 import { readChapter, writeChapter } from '../runtime/chapter_save';
 import { NO_CAM, type Ch7Shell } from './chapter7_shell';
-import { ALL, BED, DOOR, floorY, FRONT, ISLES, LATE, LEGS, POT, roomsAt, ROUND, SPAWN, TEAM, TRAIL, type IsleId, type XZ } from './ch7_layout';
+import { ALL, BED, CROWN, DOOR, floorY, FRONT, ISLES, LATE, LEGS, POT, roomsAt, ROUND, SPAWN, TEAM, TRAIL, type IsleId, type XZ } from './ch7_layout';
 import { FRESH7, ORDER, settle, type Ch7Save, type Ch7Stage, type Part, type Step } from './ch7_state';
 import { SkyLook, type Sky } from './ch7_look';
 import { Ch7Sound } from './ch7_sound';
@@ -32,6 +32,7 @@ import { FogPart, MistWalk } from './ch7_fog';
 import { Plant } from './ch7_plant';
 import { Ring, Pull } from './ch7_pull';
 import { Dawn } from './ch7_photo';
+import { Side7 } from './ch7_side';
 import { HINTS } from './ch7_hints';
 import { notesPage } from './ch7_notes';
 import { addPics, jumpList, PICS } from './ch7_hud';
@@ -50,7 +51,7 @@ const SKY: Record<Ch7Stage, Sky> = { lead: 'haze', pit: 'night', pairs: 'night',
 
 export class Ch7Play {
   root: THREE.Group; sh: Ch7Shell; s: Ch7Save; O: THREE.Vector3; look7: SkyLook; snd: Ch7Sound; ball: Ball; mist: Mist; sprout: Sprout; lamps: Lamps; teams: Teams;
-  lead: Lead; pit: Pit; pairs: Pairs; isle: { glass: Glass; wheel: Wheel; cherry: Cherry; gear: Gear }; fogPart: FogPart; mistWalk: MistWalk; plant: Plant; ring: Ring; pull: Pull; dawn: Dawn; parts: Part[];
+  lead: Lead; pit: Pit; pairs: Pairs; isle: { glass: Glass; wheel: Wheel; cherry: Cherry; gear: Gear }; fogPart: FogPart; mistWalk: MistWalk; plant: Plant; ring: Ring; pull: Pull; dawn: Dawn; side: Side7; parts: Part[];
   /** 守岗位的人：换成别人操作时留在原地接着做；自己走开 1.3 米就算离岗 */
   posts = new Map<CharId, Post>();
   /** 松不开手的人：换到他也走不动 */
@@ -71,7 +72,7 @@ export class Ch7Play {
     addPics(); this.look7 = new SkyLook(this.root); this.snd = new Ch7Sound(this); this.ball = new Ball(this); this.mist = new Mist(this); this.sprout = new Sprout(this); this.lamps = new Lamps(this); this.teams = new Teams(this);
     this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true)), this.track(new THREE.MeshBasicMaterial({ color: 0xff9020, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }))); this.root.add(this.beacon);
     for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 80)); g.actors[id] = a; this.extras.push(a); (g as unknown as { loadCharModel?: (id: string) => void }).loadCharModel?.(id); }
-    this.pit = new Pit(this); this.lead = new Lead(this); this.pairs = new Pairs(this); this.isle = { glass: new Glass(this), wheel: new Wheel(this), cherry: new Cherry(this), gear: new Gear(this) }; this.fogPart = new FogPart(this); this.mistWalk = new MistWalk(this); this.plant = new Plant(this); this.ring = new Ring(this); this.pull = new Pull(this); this.dawn = new Dawn(this);
+    this.pit = new Pit(this); this.lead = new Lead(this); this.pairs = new Pairs(this); this.isle = { glass: new Glass(this), wheel: new Wheel(this), cherry: new Cherry(this), gear: new Gear(this) }; this.fogPart = new FogPart(this); this.mistWalk = new MistWalk(this); this.plant = new Plant(this); this.ring = new Ring(this); this.pull = new Pull(this); this.dawn = new Dawn(this); this.side = new Side7(this);
     for (const [k, L] of Object.entries(this.stills)) { const m = bake(this.group(k as 'sky' | 'land'), L, 'ch7_props_' + k); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } } this.stills = { sky: [], land: [] }; this.merge(this.ball.mesh);
     this.parts = [this.lead, this.pit, this.pairs, this.isle.glass, this.isle.wheel, this.isle.cherry, this.isle.gear, this.fogPart, this.mistWalk, this.plant, this.ring, this.pull, this.dawn];
     g.ui.theme(true); this.hud = buildTools('ch7hud', { notes: () => this.openNotes(), hint: () => this.hint(), jump: () => this.openJump() }); this.tags = new Tags(() => Object.values(g.actors));
@@ -141,7 +142,8 @@ export class Ch7Play {
   /** 飘起来、滑下去：沿一道弧线到 to（局部坐标，带高度） */
   fly(id: CharId, to: [number, number, number], dur: number, h = 0.5, done?: () => void, wait = 0) { const a = this.g.actors[id]; if (this.posts.has(id)) this.unpost(id); a.goal = null; this.flights.set(id, { from: a.pos.clone(), to: this.sh.world(...to), t: 0, dur, h, wait, done }); }
   call(who: CharId, words: string[], win: number, ok: () => void, miss: (early: boolean) => void) { this.g.ui.clearLines(); this.shout = { t: -0.6, beat: 0, words, win, who, ok, miss }; }
-  waits(_id: CharId) { return false; }
+  /** 支线做题时，搭档留在自己那边，不跟过来 */
+  waits(id: CharId) { return !!this.side.on?.team.includes(id); }
   /** 小苗现在该有几片叶子：开头 3 片，修好一座岛加 1 片，八个人到齐才有第 8 片 */
   leavesNow() { const s = this.s; return s.stage === 'lead' || s.stage === 'pit' || s.stage === 'pairs' ? 3 : (this.past('plant') || (s.stage === 'plant' && s.pstep >= 3) ? 8 : 3 + ISLES.filter((k) => s.half[k] === 2).length); }
   bag() { const s = this.s, L: { icon: string; name: string; pic: string; n?: number }[] = []; if (!this.past('plant')) L.push({ icon: '', name: '小苗的叶子', pic: 'leaf', n: this.leavesNow() }); if (s.stage === 'isles' && s.vine && s.half.glass === 0) L.push({ icon: '', name: '长藤', pic: 'c7rope' }); this.g.ui.bag(L); }
@@ -269,7 +271,7 @@ export class Ch7Play {
   /** 真的穿出地图（正常不会）就放回这一段的起点 */
   private checkFalls() { for (const [id, a] of Object.entries(this.g.actors) as [CharId, Actor][]) if (!this.flights.has(id)) { const p = this.local(a), away = (this.sh.place === 'ground') !== (p.z > 30) && p.x < 200; if (p.y < -1.5 || away || !roomsAt(p.x, p.z, 0.8).length) this.place(id, this.safe(id)); } }
   safe(id: CharId): XZ {
-    const s = this.s, st = s.stage; if (st === 'lead') { const c = TRAIL[s.leg === 0 ? 0 : LEGS[s.leg - 1].lamp].at, a = ALL.indexOf(id) * 0.8; return [c[0] + Math.sin(a) * 1.6, c[1] + Math.cos(a) * 1.6]; } if (st === 'pit') return [SPAWN[0] + (ALL.indexOf(id) % 4) - 1.5, SPAWN[1] - (ALL.indexOf(id) >> 2)]; if (this.sh.place === 'ground') return [(ALL.indexOf(id) - 3.5) * 1.1, 76];
+    const s = this.s, st = s.stage; if (st === 'lead') { const c = TRAIL[s.leg === 0 ? 0 : LEGS[s.leg - 1].lamp].at, a = ALL.indexOf(id) * 0.8; return [c[0] + Math.sin(a) * 1.6, c[1] + Math.cos(a) * 1.6]; } if (st === 'pit') return [SPAWN[0] + (ALL.indexOf(id) % 4) - 1.5, SPAWN[1] - (ALL.indexOf(id) >> 2)]; if (CROWN.on) return [CROWN.at[0] + (ALL.indexOf(id) % 4 - 1.5) * 0.9, CROWN.at[1] + (ALL.indexOf(id) >> 2) * 0.9 + 0.6]; if (this.sh.place === 'ground') return [(ALL.indexOf(id) - 3.5) * 1.1, 76];
     if (st === 'isles' || st === 'fog') { const k = ISLES.find((q) => TEAM[q].includes(id))!; return STAND[k][TEAM[k].indexOf(id)]; } return st === 'plant' && id === 'jiashuo' && s.pstep < 2 ? LATE : FRONT[id];
   }
   private plainQ() { const T: Partial<Record<CharId, string>> = { tangtuan: '我先看看往哪边推。', paipai: '我看看……这里没有特别的。', jiaxun: '路在这边，我记着呢。', jiashuo: '低的地方我都看过啦。', youyou: '书上没写这个。', beibei: '我听听……好安静。', oudi: '球在我脚边呢！', hanhan: '大家都还好吗？' }; this.now(this.g.active, T[this.g.active] ?? '我看看……', 2); }
@@ -284,7 +286,7 @@ export class Ch7Play {
   }
   private tickHints(dt: number) {
     const st = this.part().step(); if (st !== this.stepNow) { this.stepNow = st; this.progress(); }
-    if (this.panelEl || this.shout || this.busy || st === 'done' || st === 'watch' || st === 'd_free') return;
+    if (this.panelEl || this.shout || this.busy || st === 'done' || st === 'watch' || st === 'd_free' || st === 'v_find' || st === 'v_down' || st === 'v_arch' || st === 'v_top') return;
     if (this.g.ui.busy()) return; this.idle += dt; if (this.errs >= 2 || this.idle >= 40) this.hint();
   }
   private showKeys() {
@@ -306,7 +308,7 @@ export class Ch7Play {
   closePanel() { closePanel(); this.panelEl = null; (window as any).__qhdPanel = false; }
   get panelOpen() { return !!this.panelEl; }
   sfx(n: string) { if (n !== 'try') this.snd.good(); }
-  openNotes(page = 0, back: () => void = () => this.closePanel()) { this.panel('实验笔记', notesPage(this.s, page) + '<div class="row end"><button data-a="close">合上笔记</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), close: back }); }
+  openNotes(page = 0, back: () => void = () => this.closePanel()) { this.panel('实验笔记', notesPage(this.s, page, this.side) + '<div class="row end"><button data-a="close">合上笔记</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), p2: () => this.openNotes(2, back), close: back }); }
   /** 试玩用：写一份那一段的存档，刷新后从开始画面进第七章就落在那里（会覆盖第七章进度） */
   jumps() { return jumpList(); }
   openJump() {
@@ -319,13 +321,13 @@ export class Ch7Play {
     this.panel('第七章完成！', finale('八片光之叶，都回到大树上了！', ALL, ALL, [['c7tree', '大树回家'], ['leaf', '种下小苗'], ['c7photo', '八人合影']], `奇幻岛亮了。用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
       + `<div class="row" style="justify-content:center"><button data-a="stay">在岛上逛逛</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
       stay: () => this.closePanel(), notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
-      again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch7', FRESH7() as unknown as Record<string, unknown>); g.enterChapter('ch7'); } }) }, 'fine');
+      again: () => this.panel('从头再玩一次？', `<p class="q">这一章会从头开始。</p>${this.s.side.shards.length ? '<p>拿到的碎片和投影灯，都还在。</p>' : ''}<div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>`, { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch7', { ...FRESH7(), side: { ...this.s.side, sky: false } } as unknown as Record<string, unknown>); g.enterChapter('ch7'); } }) }, 'fine');
   }
 
   // ======================= 释放 =======================
   dispose() {
     for (const a of Object.values(this.g.actors)) if (a.model) a.model.visible = true;
-    removeEventListener('keydown', this.onL, true); this.unpose(); this.closePanel(); this.unview(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.mist.dispose(); this.lamps.dispose(); this.snd.dispose(); this.art?.dispose(); this.look7.dispose();
+    removeEventListener('keydown', this.onL, true); this.unpose(); this.closePanel(); this.unview(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.mist.dispose(); this.lamps.dispose(); this.side.crown.dispose(); this.snd.dispose(); this.art?.dispose(); this.look7.dispose();
     const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); isleMap(null); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉

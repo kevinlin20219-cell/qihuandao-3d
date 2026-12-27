@@ -19,6 +19,7 @@ function leafPic(c: CanvasRenderingContext2D) {
   c.strokeStyle = 'rgba(60,118,44,.5)'; c.lineWidth = 13; c.beginPath(); c.moveTo(0, 128); c.lineTo(250, 128); c.stroke(); c.strokeStyle = '#e6f6b4'; c.lineWidth = 6; c.stroke();
 }
 export function dress(A: Ch7Art, P: Ch7Play) {
+  P.side.skin(A);
   const sh = P.sh;
   // 大树、桥
   A.skin(sh.tree, [['trunk', 'solid'], ['fruit', 'solid'], ['crown', 'crown']], [sh.roots, sh.clod]); A.hide(...sh.lights, ...sh.seats);

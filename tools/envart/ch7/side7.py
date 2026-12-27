@@ -55,6 +55,20 @@ def side():
     LE = []
     for i in range(46): a = r.random() * 6.283; o = np.array([np.sin(a), 0, np.cos(a)]); LE.append(cards(o[None] * (3.75 + .35 * r.random()) + [[0, -.35 + .5 * r.random() ** 2, 0]], unit(o[None] + [[0, .7, 0]]), .8 + .5 * r.random(), r.choice([22, 23]), r.random() * 6.28, unit(o[None] * .4 + [[0, 1, 0]]), f32([[1.1, 1.15, .95]])))
     lf = join(LE); dk = join(D); bake([dk, lf], (), (), rays=72); dk.lit[:, 0] = np.maximum(dk.lit[:, 0], .34); IT['v_deck'] = dk; IT['v_deck_leaf'] = lf
+    # 水斗：口朝 +y 的小木斗，长边沿 z，原点在斗底正中；前面留一块牌子的位置
+    bk = [rbox(.36, .04, .74, .01, 'wood', wd, 150).move((0, .02, 0)), *[rbox(.04, .24, .74, .01, 'wood', f32(wd) * 1.05, 151 + i).move((x, .13, 0), quat([0, 0, 1], -x * 1.1)) for i, x in enumerate((-.18, .18))], *[rbox(.36, .24, .04, .01, 'wood', f32(wd) * .95, 153 + i).move((0, .13, z)) for i, z in enumerate((-.36, .36))]]
+    one('v_bucket', bk, k=1.4)
+    # 小鱼：头朝 +x，原点在肚子正中
+    fb = lathe([(.001, -.20), (.028, -.17), (.055, -.08), (.066, .02), (.056, .12), (.030, .18), (.001, .20)], 'paint', 14, col=(.55, 1.05, 1.35)).move(q=quat([0, 0, 1], -np.pi / 2)); fb.p[:, 2] *= .62; one('v_fish', [fb, *[petal(.13, .045, 1., a, (1.35, .75, .45), 0, .1).move(q=quat([0, 0, 1], .9 * s1)).move((-.17, 0, 0)) for s1, a in ((1, -np.pi / 2), (-1, -np.pi / 2))]], k=1.6)
+    # 挖到的东西：贝壳、弹珠、木勺，原点都在地上
+    one('v_shell', [petal(.15, .036, .9, -1.1 + i * .37, f32([1.35, 1.12, .98]) * (.85 + .3 * (i % 2)), .02, .5) for i in range(7)] + [lathe([(.001, 0), (.04, .01), (.03, .05), (.001, .06)], 'paint', 10, col=(1.3, 1.0, .85))], k=1.6)
+    one('v_marble', [lathe([(.07 * np.sin(a) + .0005, .07 - .07 * np.cos(a)) for a in np.linspace(0, np.pi, 11)], 'paint', 18, col=(.45, .95, 1.4))], k=1.8)
+    sp = lathe([(.001, 0), (.03, .004), (.05, .02), (.056, .04), (.048, .04), (.03, .018), (.001, .014)], 'wood', 14, col=(1.0, .78, .55)); one('v_spoon', [sp, tube([(.05, .035, 0), (.14, .06, 0), (.26, .07, 0)], [.012, .011, .015], 'wood', 7, col=(1.0, .78, .55))], k=1.6)
+    # 可以挖的小土堆，原点在地上
+    one('v_mound', [heap(r, 0, 0, .34, .17, col=(1.0, .80, .62)), *[petal(.07, .025, 1., r.random() * 6, (1.35, .85, 1.1), .0, .1).move((np.sin(a) * .28, .12, np.cos(a) * .28)) for a in np.arange(5) * 1.25]])
+    # 看墙的小窗：一块长着青苔的石头，中间一只铜管，里面透出光；原点在地上，朝 +z
+    st = rock(760, (.62, .92, .34), .6, tris=900, cracks=0, base=(1.0, .98, .92)); st.p[:, 1] *= -1; st.t = st.t[:, ::-1].copy(); st.n[:, 1] *= -1; st.move((0, .62, -.10)); st.B[:] = TI['moss']; st.w = f32(np.clip(st.n[:, 1] * 1.2 + noise(st.p, 1.8, 2) * .7 - .45, 0, 1) * .9)
+    one('v_peek', [st, lathe([(.12, -.30), (.15, -.30), (.155, .22), (.185, .24), (.19, .30), (.15, .31), (.12, .28)], 'metal', 20, col=(1.15, .84, .42)).move(q=quat([1, 0, 0], np.pi / 2)).move((0, .98, .20)), (lambda m: (m.flag.__setitem__(slice(None), 2), m)[1])(disc(.13, 0, 2, 18, 'paint', col=(2.2, 1.5, .7)).move(q=quat([1, 0, 0], np.pi / 2)).move((0, .98, .34)))])
     save('side', dict(items=IT)); print({k: len(m.t) for k, m in IT.items()})
 EYES = [np.pi + d for d in (-1.35, -.81, -.27, .27, .81, 1.35)]     # 六个望远孔朝哪边（和 ch7_crown.ts 的 EYE 一样）
 if __name__ == '__main__': side()

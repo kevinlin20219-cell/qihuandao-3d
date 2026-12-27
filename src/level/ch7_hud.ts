@@ -1,6 +1,6 @@
 // 第七章自己的小图、试玩用的跳段清单（样式都用 src/ui2，这里只画图形）。
 import { addPic } from '../ui2/ui2';
-import { FRESH7, type Ch7Save } from './ch7_state';
+import { FRESH7, FRESH_SIDE7, type Ch7Save } from './ch7_state';
 import type { CharId } from '../data/characters';
 
 const O = 'stroke="#5a3d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
@@ -21,6 +21,10 @@ export const PICS: Record<string, string> = {
   c7hole: `<path d="M4 35V19Q4 6 24 6t20 13v16z" fill="#a9a08c" ${O}/><path d="M16 35v-8q0-7 8-7t8 7v8z" fill="#3a2f28"/>`,
   c7drum: `<path d="M9 14v14c0 4 7 7 15 7s15-3 15-7V14" fill="#c8432f" ${O}/><ellipse cx="24" cy="14" rx="15" ry="6.500" fill="#fdf6e4" ${O}/><path d="M9 28l8-9 7 14 7-14 8 9" fill="none" stroke="#ffc838" stroke-width="2"/>`,
   c7photo: `<rect x="6" y="7" width="36" height="28" rx="2" fill="#fffdf5" ${O}/><path d="M10 11h28v17H10z" fill="#9fd0e4"/><circle cx="18" cy="21" r="4" fill="#e8512b"/><circle cx="27" cy="21" r="4" fill="#ffc838"/><path d="M12 28q12-7 24 0z" fill="#3c8d4c"/>`,
+  c7flag: `<path d="M12 37V5" stroke="#8a5526" stroke-width="4" stroke-linecap="round"/><path d="M13 6h26l-7 8 7 8H13z" fill="#e8512b" ${O}/>`,
+  c7boat: `<path d="M5 25h38l-7 11H12z" fill="#c98f4e" ${O}/><path d="M24 4v20" stroke="#8a5526" stroke-width="3"/><path d="M26 5q14 6 13 17H26z" fill="#fffdf5" ${O}/><path d="M22 9q-10 5-11 13h11z" fill="#9fd0e4" ${O}/>`,
+  c7gear: `<g fill="#b98324" ${O}>${[0, 45, 90, 135].map((a) => `<rect x="20.500" y="3" width="7" height="34" rx="2" transform="rotate(${a} 24 20)"/>`).join('')}<circle cx="24" cy="20" r="12"/></g><circle cx="24" cy="20" r="5" fill="#fdf6e4" ${O}/>`,
+  c7lamp: `<path d="M9 14h20v16H9z" fill="#d9a441" ${O}/><path d="M29 17l12-5v20l-12-5z" fill="#ffe08a" ${O}/><path d="M7 30h24v5H7z" fill="#8a5526" ${O}/><path d="M13 14q6-14 12 0" fill="none" stroke="#5a3d14" stroke-width="3"/><circle cx="19" cy="22" r="4" fill="#fffdf5" ${O}/>`,
   c7tree: `<path d="M21 36c1-6 1-10 0-15h6c-1 5-1 9 0 15z" fill="#8a5526" ${O}/><path d="M24 3c9 0 17 5 17 12s-8 10-17 10S7 22 7 15 15 3 24 3z" fill="#e0b53c" ${O}/>`,
 };
 /** 每个人一路用过的东西 */
@@ -32,5 +36,5 @@ export function jumpList(): [string, Ch7Save][] {
   const S = (o: Partial<Ch7Save>): Ch7Save => Object.assign(FRESH7(), o), T = { guess: 0, tried: [0, 1], concl: 0, done: true }, V = { guess: 2, tried: [0, 1, 2], concl: 0, done: true };
   const a: Partial<Ch7Save> = { given: true, leg: 3, met: true, told: true, picked: ['glass', 'wheel', 'cherry', 'gear'], stage: 'isles' }, half1 = { booked: true, vine: true, up: true, rot: [2, 1, 2, 0, 2, 0, 1, 0, 2], seen: true, heard: true, note: 4, drum: true, gate: 3 };
   const h = (g: 0 | 1 | 2, w: 0 | 1 | 2, c: 0 | 1 | 2, r: 0 | 1 | 2) => ({ half: { glass: g, wheel: w, cherry: c, gear: r } }), full: Partial<Ch7Save> = { ...a, ...half1, ...h(2, 2, 2, 2), root: T, strand: V, tight: [1, 4, 6], round: 3, dials: [0, 1] }, f2: Partial<Ch7Save> = { ...full, fround: 2 }, p: Partial<Ch7Save> = { ...f2, sat: true }, r: Partial<Ch7Save> = { ...p, pstep: 6, soil: 8 }, u: Partial<Ch7Save> = { ...r, slid: true, seats: [0, 1, 2, 3, 4, 5, 6, 7] };
-  return [['开头：佑佑提灯带路', S({})], ['小路：第三个岔口（有风）', S({ given: true, leg: 2 })], ['大圆坑', S({ given: true, leg: 3, stage: 'pit' })], ['大家说说自己会什么', S({ given: true, leg: 3, met: true, stage: 'pairs' })], ['四座岛：全部从头', S(a)], ['小温室、雪地水车的后一半', S({ ...a, ...half1, ...h(1, 1, 0, 0), note: 0, seen: false, heard: false, drum: false, gate: 0 })], ['樱花石琴、齿轮小门的后一半', S({ ...full, isle: 'cherry', ...h(2, 2, 1, 1), round: 0, dials: [2, 4] })], ['雾醒了', S({ ...full, stage: 'fog', isle: 'gear' })], ['派派走进雾里', S({ ...f2, stage: 'walk' })], ['佑佑种幼苗', S({ ...p, stage: 'plant' })], ['滑下来、八叶环', S({ ...r, stage: 'ring' })], ['一起拉', S({ ...u, stage: 'pull' })], ['天亮、合影', S({ ...u, stage: 'done', asked: true, pulls: 3 })]];
+  return [['开头：佑佑提灯带路', S({})], ['小路：第三个岔口（有风）', S({ given: true, leg: 2 })], ['大圆坑', S({ given: true, leg: 3, stage: 'pit' })], ['大家说说自己会什么', S({ given: true, leg: 3, met: true, stage: 'pairs' })], ['四座岛：全部从头', S(a)], ['小温室、雪地水车的后一半', S({ ...a, ...half1, ...h(1, 1, 0, 0), note: 0, seen: false, heard: false, drum: false, gate: 0 })], ['樱花石琴、齿轮小门的后一半', S({ ...full, isle: 'cherry', ...h(2, 2, 1, 1), round: 0, dials: [2, 4] })], ['雾醒了', S({ ...full, stage: 'fog', isle: 'gear' })], ['派派走进雾里', S({ ...f2, stage: 'walk' })], ['佑佑种幼苗', S({ ...p, stage: 'plant' })], ['滑下来、八叶环', S({ ...r, stage: 'ring' })], ['一起拉', S({ ...u, stage: 'pull' })], ['天亮、合影', S({ ...u, stage: 'done', asked: true, pulls: 3 })], ...((v: Partial<Ch7Save>): [string, Ch7Save][] => [['支线：四块碎片，在天上', S({ ...v, side: { ...FRESH_SIDE7(), sky: true } })], ['支线：有投影灯，去树顶', S({ ...v, side: { ...FRESH_SIDE7(), shards: [0, 1, 2, 3], wheel: 2, swept: true, turn: 0, cards: [1, 2, 3], lamp: true } })], ['支线：在树顶点灯', S({ ...v, side: { ...FRESH_SIDE7(), shards: [0, 1, 2, 3], wheel: 2, swept: true, turn: 0, cards: [1, 2, 3], lamp: true, up: true, eyes: [0, 1, 2, 3, 4, 5], pic: true } })]])({ ...u, stage: 'done', asked: true, pulls: 3, dawn: true, stone: true, photo: true, over: true })];
 }

@@ -76,7 +76,7 @@ export class Ch7Art {
     // 两盏跟着主角走的点光：最近的两盏亮着的灯，照在人身上（场景自己的灯光是烘好的，不受影响）
     if (this.toc.data.lamps) this.lampL = this.arr(this.toc.data.lamps) as Float32Array; for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffb066, 0, 9, 1.6); l.name = 'c7a_lamp'; this.both.add(l); this.pl.push(l); }
     // 辉光：灯、月亮、极光边上化开一点
-    for (const ps of Q7()?.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { ps.threshold = 1.02; ps.strength = 0.34; ps.radius = 0.7; }
+    for (const ps of Q7()?.composer?.passes ?? []) if ('threshold' in ps && 'strength' in ps) { ps.threshold = 1.02; ps.strength = 0.34; ps.radius = 0.7; this.glare.push(ps); }
     // 边缘平滑：第二、四章用的同一个公用开关，帧数不够时公用那边会先关它
     const w = window as any; w.__qhdMsaa = true; this.un.push(() => { w.__qhdMsaa = false; }); for (const ps of Q7()?.composer?.passes ?? []) { const u = ps.uniforms; if (u?.uFx) { const v = u.uFx.value; u.uFx.value = 1; this.un.push(() => { u.uFx.value = v; }); } }
   }
@@ -85,7 +85,8 @@ export class Ch7Art {
   hide(...L: (THREE.Object3D | null | undefined)[]) { for (const o of L) if (o) this.skin(o, []); }
   /** 灰盒里被换掉的东西藏起来 */
   private root0() { const P = this.P; P.root.traverse((q) => { if (/^(ch7_)?ch7_(sky|ground|props_sky|props_land|aurora)$/.test(q.name) && (q as THREE.Mesh).isMesh) (q as THREE.Mesh).material = HIDE; }); this.hide(...P.sh.lumps); dress(this, P); this.shaft = shafts(this, P); this.pit = pitGlow(this, P); { const g = this.sky.getObjectByName('c7a_sky.ground_cherry') as THREE.Mesh | undefined; if (g) { this.petals = new Petals(this.U, P, g.geometry, (o) => this.own(o)); this.sky.add(this.petals.mesh); } } }
-  tone(now = false, dt = 0) { const P = this.P, L = P.look7; toneTo(this.U, L.sky, now || L.jump ? 1 : Math.min(1, dt * 0.8), L.thin); }
+  private glare: { threshold: number; strength: number }[] = [];
+  tone(now = false, dt = 0) { const P = this.P, L = P.look7; { const hi = L.sky === 'gold' && (P.sh.place === 'sky' || P.side.crown.up); for (const g of this.glare) { g.threshold = hi ? 1.7 : 1.02; g.strength = hi ? 0.2 : 0.34; } } toneTo(this.U, L.sky, now || L.jump ? 1 : Math.min(1, dt * 0.8), L.thin, L.sky === 'gold' && P.sh.place === 'sky'); }
   update(dt: number, t: number) {
     if (!this.ready) return; const U = this.U, P = this.P; U.uT.value = t; this.tone(false, dt); if (this.pit) this.pit.visible = P.s.stage !== 'done'; if (P.sh.place !== 'sky' && P.look7.sky === 'night') { const f = U.uFog2.value; f.x = 13; f.y = 105; } live(this, P, dt, t); this.near(dt); if (Q7()) Q7().sunOff = [SUN7.x * 38, SUN7.y * 38, SUN7.z * 38]; const s = P.sh.place === 'sky'; this.sky.visible = s; this.land.visible = !s; U.uCloudY.value = s ? -24 : -3; let i = 0; for (const a of Object.values(P.g.actors)) if (i < 8 && a.root.visible) { a.root.getWorldPosition(this.feet); U.uFeet.value[i++].set(this.feet.x, this.feet.y, this.feet.z, 1); this.sole(a.root, U.uSole.value, i - 1); } for (; i < 8; i++) { U.uFeet.value[i].y = -99; U.uSole.value[i * 2].y = U.uSole.value[i * 2 + 1].y = -99; } U.uA2C.value = Q7()?.composer?.readBuffer?.samples > 0 ? 1 : 0; if (s) this.petals?.update(dt, t);
   }

@@ -7,15 +7,22 @@ def gid(m, g): m.lit = m.lit.copy() if m.lit is not None else None; m.lit[m.flag
 def gidx(m, g):
     """路灯按最近的一盏分组，别的小灯都归 g"""
     lp = np.array([[-10.9, 130.1], [3.4, 112.4], [-6.9, 93.6]]); f = np.where(m.flag == 2)[0]; d = np.hypot(m.p[f][:, None, 0] - lp[:, 0], m.p[f][:, None, 2] - lp[:, 1]); m.lit[f, 3] = np.where(d.min(1) < .35, 9 + d.argmin(1), g); return m
+def clearing(m, L):
+    """支线摆东西的地方，把草和小花拿掉。L = [(x, z, 半径)…]，m 已经在章节坐标里"""
+    c = m.p[m.t].mean(1); w = m.flag[m.t[:, 0]]; k = np.ones(len(m.t), bool)
+    for x, zz, r in L: k &= ~((np.hypot(c[:, 0] - x, c[:, 2] - zz) < r) & (c[:, 1] < 1.0))
+    q = m.copy(); q.t = m.t[k]; print('让开', len(m.t) - k.sum()); return q
+CLEAR = dict(glass=[(-22.7, -8.6, .95)], cherry=[(18.2, -13.2, 1.2), *[(x, zz, .42) for x, zz in ((13.9, -10.9), (21.1, -5.9), (26.1, -13.1), (18.9, -18.1), (26.1, -10.9))]], gear=[(17.6, -52.6, .55)], wheel=[(-24.6, -46.6, .45), (-22, -46.2, .4)])
 if have('plat'): d = z('plat'); P.mesh('sky.ground', d['ground']); P.mesh('sky.solid', gid(d['solid'], 0)); P.mesh('sky.leaf', d['leaf']); P.mesh('trunk', d['trunk']); P.mesh('fruit', gid(d['fruit'], 0)); [P.mesh(n, m) for n, m in d['items'].items()]; P.mesh('crown', d['crown'])
 for i, k in enumerate(('glass', 'wheel', 'cherry', 'gear')):
     if have('bridge_' + k): d = z('bridge_' + k); P.mesh('bridge_' + k, gid(d['solid'], 5 + i)); P.mesh('bridge_' + k + '_leaf', d['leaf'])
     if have(k):
-        d = z(k); P.mesh(f'sky.ground_{k}', d['ground']); P.mesh(f'sky.solid_{k}', d['solid'] if k in ('glass', 'gear') else gid(d['solid'], i + 1)); P.mesh(f'sky.leaf_{k}', d['leaf'])
+        d = z(k); P.mesh(f'sky.ground_{k}', d['ground']); P.mesh(f'sky.solid_{k}', d['solid'] if k in ('glass', 'gear') else gid(d['solid'], i + 1)); P.mesh(f'sky.leaf_{k}', clearing(d['leaf'], CLEAR[k]))
         for n, m in d.get('items', {}).items(): P.mesh(n, m)
         if k == 'cherry':
             for j, m in enumerate(d['harp']): P.mesh(f'harp{j}', gid(m, 20 + j))
             P.mesh('pulse', d['pulse']); [(P.mesh(f'twig{j}', a), P.mesh(f'twig{j}_leaf', b)) for j, (a, b) in enumerate(d['twigs'])]
+if have('side'): [P.mesh(n, m) for n, m in z('side')['items'].items()]
 if have('mist'): [P.mesh(n, m) for n, m in z('mist')['items'].items()]
 if have('pipe'): d = z('pipe'); P.mesh('sky.solid_pipe', d['solid']); P.mesh('sky.leaf_pipe', d['leaf'])
 def cutz(m, z0):

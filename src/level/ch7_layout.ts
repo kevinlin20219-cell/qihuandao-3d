@@ -8,7 +8,7 @@ export const CH7_ORIGIN = new THREE.Vector3(-9000, 0, 0);
 export type XZ = [number, number];
 export type Rect = [number, number, number, number]; // x0, x1, z0, z1
 export type IsleId = 'glass' | 'wheel' | 'cherry' | 'gear';
-export type RoomId = `t_${number}` | `e_${number}` | 'ground' | 'plat' | IsleId | 'b_glass' | 'b_wheel' | 'b_cherry' | 'b_gear' | 'cave' | 'den';
+export type RoomId = `t_${number}` | `e_${number}` | 'ground' | 'plat' | IsleId | 'b_glass' | 'b_wheel' | 'b_cherry' | 'b_gear' | 'cave' | 'den' | 'crown';
 
 export const ISLES: IsleId[] = ['glass', 'wheel', 'cherry', 'gear'];
 export const TEAM: Record<IsleId, CharId[]> = { glass: ['youyou', 'oudi'], wheel: ['tangtuan', 'jiaxun'], cherry: ['paipai', 'beibei'], gear: ['jiashuo', 'hanhan'] };
@@ -59,19 +59,22 @@ export const SPAWN: XZ = [0, 81], CANAL: XZ = [-6, 79.5], STELE: XZ = [6.5, 76],
 export const SEAT_OF: CharId[] = ['tangtuan', 'paipai', 'youyou', 'hanhan', 'jiashuo', 'jiaxun', 'beibei', 'oudi'];
 const at = (i: number, r: number): XZ => { const a = ((22.5 + 45 * i) * Math.PI) / 180; return [PIT[0] + r * Math.sin(a), PIT[1] + r * Math.cos(a)]; };
 export const SEATS: XZ[] = SEAT_OF.map((_, i) => at(i, RING_R)), SEAT_ST: XZ[] = SEAT_OF.map((_, i) => at(i, RING_R + 1.35)), HOLD_ST: XZ[] = SEAT_OF.map((_, i) => at(i, RING_R - 1.45));
+/** 支线：树冠观景台，在地面那棵大树的顶上。on = 现在人在上面 */
+export const CROWN: { at: XZ; y: number; r: number; on: boolean } = { at: [0, 62], y: 27.15, r: 3.4, on: false };
 /** 大树离地多高：开头、放好东西以后、每拉一次以后 */
 export const TREE_Y = [26, 10.5, 7, 3.5, 0];
 
 const inR = (r: Rect, x: number, z: number, m: number) => x > r[0] - m && x < r[1] + m && z > r[2] - m && z < r[3] + m;
 /** 这个位置属于哪几块（在口子上会同时属于两块） */
 export function roomsAt(x: number, z: number, m = 0.3): RoomId[] {
+  if (CROWN.on && Math.hypot(x - CROWN.at[0], z - CROWN.at[1]) < CROWN.r + 0.6 + m) return ['crown'];
   const L: RoomId[] = []; if (inR(GROUND, x, z, m) && Math.hypot(x - PIT[0], z - PIT[1]) > PIT_R - m) L.push('ground'); if (inR(CAVE, x, z, m)) L.push('cave'); if (inR(DEN, x, z, m)) L.push('den');
   if (z > 82 && x < 200) { TRAIL.forEach((n, i) => { if (Math.hypot(x - n.at[0], z - n.at[1]) < n.r + m) L.push(`t_${i}`); }); EDGES.forEach((e, i) => { const a = (x - e.p[0]) * e.u[0] + (z - e.p[1]) * e.u[1], b = Math.abs((x - e.p[0]) * e.u[1] - (z - e.p[1]) * e.u[0]); if (a > -0.6 - m && a < e.len + 0.6 + m && b < TRAIL_W / 2 + m) L.push(`e_${i}`); }); return L; }
   const d = Math.hypot(x - TREE[0], z - TREE[1]); if (d < DECK_R + m && d > TRUNK_R - m) L.push('plat');
   for (const k of ISLES) { if (Math.hypot(x - ISLE[k][0], z - ISLE[k][1]) < ISLE_R + m) L.push(k); const { u, p, q } = BRIDGE[k], a = (x - p[0]) * u[0] + (z - p[1]) * u[1], b = Math.abs((x - p[0]) * u[1] - (z - p[1]) * u[0]), len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (a > -0.5 - m && a < len + 0.5 + m && b < BRIDGE_W / 2 + m) L.push(('b_' + k) as RoomId); }
   return L;
 }
-export function floorY(x: number, z: number) { return Math.abs(x - TOWER[0]) < 0.62 && Math.abs(z - TOWER[1]) < 0.62 ? TOWER_H : 0; }
+export function floorY(x: number, z: number) { return CROWN.on && Math.hypot(x - CROWN.at[0], z - CROWN.at[1]) < CROWN.r + 0.6 ? CROWN.y : Math.abs(x - TOWER[0]) < 0.62 && Math.abs(z - TOWER[1]) < 0.62 ? TOWER_H : 0; }
 /** 两块地方之间的口子 */
 export const LINKS: { a: RoomId; b: RoomId; at: XZ }[] = ISLES.flatMap((k) => [{ a: 'plat' as RoomId, b: ('b_' + k) as RoomId, at: BRIDGE[k].p }, { a: ('b_' + k) as RoomId, b: k as RoomId, at: BRIDGE[k].q }]).concat(EDGES.flatMap((e, i) => [{ a: `t_${e.a}` as RoomId, b: `e_${i}` as RoomId, at: e.p }, { a: `e_${i}` as RoomId, b: (e.b < 0 ? 'ground' : `t_${e.b}`) as RoomId, at: e.q }]));
 /** 要绕着走的圆：大树干、大圆坑 */

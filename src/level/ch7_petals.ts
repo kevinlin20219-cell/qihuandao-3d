@@ -78,6 +78,12 @@ export class Petals {
     // 地上那道痕迹
     const c = NW / (HALF * 2), wr = 0.135 * c, X = (bx - this.c[0] + HALF) * c, Z = (bz - this.c[1] + HALF) * c, N = Math.max(1, Math.ceil(L * c * 0.6)); for (let t = 0; t < N; t++) { const mx = X - dx * c * t / N, mz = Z - dz * c * t / N; for (let z = Math.max(0, Math.ceil(mz - wr)); z <= Math.min(NW - 1, mz + wr); z++) for (let x = Math.max(0, Math.ceil(mx - wr)); x <= Math.min(NW - 1, mx + wr); x++) { const e = 1 - ((x - mx) ** 2 + (z - mz) ** 2) / (wr * wr); if (e > 0) { const o = z * NW + x; this.w[o] = Math.min(1, this.w[o] + e * (0.10 + 0.05 * sp) / Math.sqrt(N)); } } } this.wOn = this.wDirty = true;
   }
+  /** 支线：别处的花瓣挪过来，厚厚地盖住一块地方 */
+  pile(x: number, z: number, r: number, n: number) { const A = this.aP.array; let k = Math.min(n, Math.floor(this.n * 0.4)); for (let t = 0; t < this.n * 3 && k > 0; t++) { const i = Math.floor(rnd() * this.n); if (this.st[i] || Math.hypot(A[i * 4] - x, A[i * 4 + 2] - z) < r) continue; this.lift(i); this.air.pop(); const a = rnd() * 6.283, d = r * Math.sqrt(rnd()); A[i * 4] = x + Math.sin(a) * d; A[i * 4 + 2] = z + Math.cos(a) * d; A[i * 4 + 3] = 0.11 + 0.05 * rnd(); this.rest(i, true); A[i * 4 + 1] = 0.07 + 0.26 * (0.35 + 0.65 * rnd()) * (1 - (d / r) ** 2); k--; } this.aP.needsUpdate = this.aR.needsUpdate = this.aS.needsUpdate = true; }
+  /** 剩下的全吹走 */
+  clear(x: number, z: number, r: number) { const A = this.aP.array; for (let i = 0; i < this.n; i++) { const dx = A[i * 4] - x, dz = A[i * 4 + 2] - z, d = Math.hypot(dx, dz); if (!this.st[i] && d < r) this.push(i, dx / (d + 0.05) * (2 + 2 * rnd()), 1.4 + 1.6 * rnd(), dz / (d + 0.05) * (2 + 2 * rnd())); } }
+  /** 球滚过去，也扫开一道 */
+  sweep(ax: number, az: number, bx: number, bz: number, dt: number) { this.foot(ax, az, bx, bz, dt); }
   update(dt: number, t: number) {
     if (dt <= 0) return; dt = Math.min(dt, 0.05); const S = this.U.uSole.value as THREE.Vector4[], F = this.feet, O = this.P.O;
     for (let i = 0; i < 16; i++) { const y = S[i].y, x = S[i].x - O.x, z = S[i].z - O.z, o = i * 3, on = y > -50 && Math.hypot(x - this.c[0], z - this.c[1]) < ISLE_R + 0.6; if (on && F[o] < 1e8 && y < 0.16 && Math.hypot(x - F[o], z - F[o + 1]) < 0.9) this.foot(F[o], F[o + 1], x, z, dt); F[o] = on ? x : 1e9; F[o + 1] = z; }
