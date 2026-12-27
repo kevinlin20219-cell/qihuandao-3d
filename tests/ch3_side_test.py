@@ -48,7 +48,7 @@ async def main():
         html = await E("__T.P().side.html()")
         async def sung(): # 离开第三章，给第五章写上「唱过歌」，再回来
             await E("__qhdChapter('ch1')"); await E("__T.step(3)"); await E("(()=>{const k='qhd3d_save_v2',o=JSON.parse(localStorage[k]); (o.chapters??={}).ch5={sung:true}; localStorage[k]=JSON.stringify(o)})()"); await E("__qhdChapter('ch3')"); await ready(); await E("__T.step(3)"); await E("__T.quiet()")
-        await sung(); await E("__T.who('paipai')"); await E("__T.walk(9.6,-44.2)"); ck("唱过歌：船边提示请北北吹歌", "请北北吹新歌" in await E("__T.keys()"), await E("__T.keys()")); await E("__T.key('KeyE')"); ck("北北开始吹歌", await E("__T.P().side.tune>=0"), [await E("__T.keys()"), await E("__T.loc()")]); await E("__T.step(90)"); s = await E(S); ck("小鱼让开，拿到第 4 块", 3 in s["shards"] and len(s["shards"]) == 4 and await E("__T.P().side.tune<0"), s); await E("__T.quiet()")
+        await sung(); await E("__T.who('paipai')"); await E("__T.walk(9.6,-44.2)"); ck("唱过歌：船边提示请北北吹歌", "请北北吹新歌" in await E("__T.keys()"), await E("__T.keys()")); await E("__T.key('KeyE')"); ck("北北开始吹歌", await E("__T.P().side.tune>=0"), [await E("__T.keys()"), await E("__T.loc()")]); await E("__T.step(150)"); s = await E(S); ck("小鱼让开，拿到第 4 块", 3 in s["shards"] and len(s["shards"]) == 4 and await E("__T.P().side.tune<0"), s); await E("__T.quiet()")
         await E("__qhdChapter('ch1')"); await E("__T.step(3)"); await E("__qhdChapter('ch3')"); await ready(); await E("__T.step(3)"); s = await E(S); ck("退出再进，第 4 块还在", 3 in s["shards"] and "碎片拿到了" in await E("__T.P().side.html()"), s)
 
         ck("笔记里写着沉船以后再来", "新歌" in html or "新曲子再来" in html, None)
