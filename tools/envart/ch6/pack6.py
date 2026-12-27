@@ -22,6 +22,7 @@ def mesh(name,P,Nn,U,C,L,Sn,F,sky,lamp,sun):
   if name in S: F,cut=order(P,L,F)
   elif name in N or name in('giantB','giantH','giantA','sled','deer','mill'):                       # 影子只画枝叶正面和树干，雪、背面、小颗粒不画
     l=L[F[:,0]]; k=(l==SNOW)|(((l==LEAF)|(l==12))&(Nn[F].mean(1)[:,1]<0))|((l==LEAF)&name.startswith('spruce')); o=np.argsort(k,kind='stable'); F=F[o]; cut=[0,int((~k).sum())*3]
+  if name=='deer': cut=[0,int(M['deer'].cast)*3]                                            # 眼睛、挽具、流苏不画影子
   if name.startswith('ic_'):                                                             # 大的冰柱、冰边排前面；离远了小的不画
     import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components
     n=len(P); g=sp.coo_matrix((np.ones(len(F)*2),(np.concatenate([F[:,0],F[:,1]]),np.concatenate([F[:,1],F[:,2]]))),shape=(n,n)); k,c=connected_components(g,False); lo=np.full((k,3),1e9); hi=-lo; np.minimum.at(lo,c,P); np.maximum.at(hi,c,P); s=(hi-lo).max(1)[c[F[:,0]]]; o=np.argsort(-s,kind='stable'); F=F[o]; cut=[int((s>.20).sum())*3]
