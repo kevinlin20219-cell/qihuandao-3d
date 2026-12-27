@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { EnvWorld } from './ch1_envbase';
 import type { Level } from './chapter1';
+import { oldStump, propMat } from './ch1_props';
 import { bridgeBoards, bridgeHaul, bridgeRopes, gateMortar, gateSign, vineCurtain } from './ch1_bridge';
 
 const rng = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -27,6 +28,11 @@ function veil(level: Level, w: EnvWorld) {
   m.position.copy(level.vine.pos).add(new THREE.Vector3(0, 2.7, -1.15)); m.position.x = 0; m.name = 'ch1w_veil'; m.renderOrder = 3; m.onBeforeRender = (_r, _s, cam) => { m.position.z = level.vine.pos.z + (cam.matrixWorld.elements[14] > level.vine.pos.z ? -1.0 : cam.matrixWorld.elements[14] < level.vine.pos.z - 30 ? -1.0 : .9); m.updateMatrixWorld(); m.modelViewMatrix.multiplyMatrices(cam.matrixWorldInverse, m.matrixWorld); const u = (m.material as THREE.ShaderMaterial).uniforms.uA; const fr = Math.abs(cam.matrixWorld.elements[14] - level.vine.pos.z) > 30; u.value = level.vine.collider ? Math.min(1, u.value + .04) : fr ? 1. : Math.max(0, u.value - .03); /* 藤帘拨开以后：走近看是空的；从河对岸远远望过来，门洞里留一团林子的暗影，不是一块发白的方片 */ }; w.group.add(m);
 }
 
+/** 石门左墙最上面两层：探出来的长石条往里收，墙头成了一级一级塌下来的样子（只动看得见的模型，碰撞另有一份） */
+function gateEnd(scene: THREE.Object3D) {
+  const v = new THREE.Vector3(), iM = new THREE.Matrix4(); scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !/^VIS_(weathered_masonry_wings|soft_broken_wing_caps|soft_moss_top_rim|growth_)/.test(m.name) || m.userData.gateEnd) return; m.userData.gateEnd = true; m.updateWorldMatrix(true, false); iM.copy(m.matrixWorld).invert();
+    const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (v.x > -4.45 || v.x < -5.6 || v.y < 2.02) continue; const k = v.y < 2.71 ? .84 : v.y < 3.2 ? .50 : .34; v.x = -4.45 + (v.x + 4.45) * k; v.applyMatrix4(iM); p.setXYZ(i, v.x, v.y, v.z); } p.needsUpdate = true; });
+}
 export function dress(w: EnvWorld, scene: THREE.Object3D, level: Level, skip: Set<THREE.Object3D>, sun: THREE.Vector3) {
   const one = (g: THREE.BufferGeometry, m: THREE.Material, name: string) => { const im = new THREE.InstancedMesh(g, m, 1); im.setMatrixAt(0, new THREE.Matrix4()); im.castShadow = im.receiveShadow = true; im.name = 'ch1w_' + name; im.frustumCulled = false; return im; };
   // 玩法道具：影子去网点、桥头木桩的裂纹改成木头自己的颜色（原来是一道道黑锯齿）
@@ -34,6 +40,8 @@ export function dress(w: EnvWorld, scene: THREE.Object3D, level: Level, skip: Se
   gateSign(scene, w.group, level, sun); w.softProp(gateMortar(w.group).material as THREE.Material); bridgeRopes(level, sun); bridgeHaul(scene, level, sun); bridgeBoards(level); vineCurtain(level); veil(level, w);
   // 巨石：挂在玩法那颗球下面，跟着滚
   { const b = level.boulder.mesh; b.traverse((o) => { if (o !== b && (o as THREE.Mesh).isMesh) o.visible = false; }); const im = one(w.geo('bould')!.clone().scale(level.boulder.radius * 1.02, level.boulder.radius * 1.02, level.boulder.radius * 1.02), w.rollRock(), 'boulder'); im.frustumCulled = true; im.geometry.computeBoundingSphere(); b.add(im); const s = b.getWorldScale(new THREE.Vector3()); im.scale.setScalar(1 / s.x); im.position.y = -.05 / s.x; }
+  { const o = scene.getObjectByName('VIS_old_stump') as THREE.Mesh | undefined; if (o?.isMesh) { o.geometry = oldStump(); o.material = propMat(); o.castShadow = o.receiveShadow = true; } }   // 西边小路尽头挂铁钩的木桩
+  gateEnd(scene);
   // 石门前两块踏石
   { const g = plateGeo(.86, .128); for (const p of level.gate.pads) { const im = one(g, w.rockMat!, 'plate'); im.position.set(p.pos.x, 0, p.pos.z); im.frustumCulled = true; g.computeBoundingSphere(); w.group.add(im); } for (const v of level.gate.padVis) v.visible = false; }
 }

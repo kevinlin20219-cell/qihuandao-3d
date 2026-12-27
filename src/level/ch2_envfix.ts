@@ -40,10 +40,15 @@ export function waterStain(mat: THREE.MeshStandardMaterial, y0: number, h: numbe
   mat.needsUpdate = true;
 }
 
+/** 水闸棚子的新木头做旧：灰褐一层、竖着的雨水印、朝上的面和脚下长青苔，和旧闸门是一套 */
+const OLDWOOD = `
+  { vec3 q = mod(vOw, 512.), n = normalize(vOn); float a = owN(q * 1.7), b = owN(q * vec3(9., 1.1, 9.)), c = owN(q * 6.5), up = smoothstep(.35, .85, n.y); float l = dot(diffuseColor.rgb, vec3(.30, .55, .15));
+    vec3 w = mix(diffuseColor.rgb, l * vec3(1.80, 1.38, .98), .46 + .26 * a); w *= mix(.74, 1.20, smoothstep(.25, .70, b)) * mix(.80, 1.06, a); w = mix(w, w * vec3(.55, .58, .50), smoothstep(1.3, .1, vOw.y) * .75);
+    float m = smoothstep(.50, .66, c * .5 + a * .5 + up * .16 + smoothstep(1.4, .2, vOw.y) * .10 - .04) * (.25 + .60 * up + .35 * smoothstep(1.6, .3, vOw.y)); diffuseColor.rgb = mix(w, vec3(.085, .125, .030) * (.7 + .8 * c), clamp(m, 0., .85)); }`;
 /** 贴图太像照片的旧模型（闸门的石墩、木框）：把细碎的高频压掉一部分，和手绘的木屋、石龟放在一起不打架 */
 export function paintOver(mat: THREE.Material, k: number, tint: [number, number, number] = [1, 1, 1]) {
-  const f0 = mat.onBeforeCompile, k0 = mat.customProgramCacheKey.bind(mat); mat.onBeforeCompile = (sh, r) => { f0.call(mat, sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  const old = mat.name === 'aged_oak_neutral', f0 = mat.onBeforeCompile, k0 = mat.customProgramCacheKey.bind(mat); mat.onBeforeCompile = (sh, r) => { f0.call(mat, sh, r); if (old) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOw, vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOw = (modelMatrix * vec4(position, 1.)).xyz; vOn = mat3(modelMatrix) * objectNormal;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOw, vOn; float owH(vec3 p){ return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.5); } float owN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(owH(i), owH(i + vec3(1., 0., 0.)), f.x), mix(owH(i + vec3(0., 1., 0.)), owH(i + vec3(1., 1., 0.)), f.x), f.y), mix(mix(owH(i + vec3(0., 0., 1.)), owH(i + vec3(1., 0., 1.)), f.x), mix(owH(i + vec3(0., 1., 1.)), owH(i + 1.), f.x), f.y), f.z); }'); } sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 #ifdef USE_MAP
   { vec3 lo = texture2D(map, vMapUv, 4.5).rgb, md = texture2D(map, vMapUv, 2.5).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * mix(md, lo, .45), ${k.toFixed(2)}) * vec3(${tint.map((v) => v.toFixed(3)).join(', ')}); }
-#endif`); }; mat.customProgramCacheKey = () => k0() + 'paint' + k + tint.join(); mat.needsUpdate = true;
+#endif${old ? OLDWOOD : ''}`); }; mat.customProgramCacheKey = () => k0() + 'paint' + k + tint.join(); mat.needsUpdate = true;
 }
