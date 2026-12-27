@@ -108,7 +108,7 @@ export class Ch2Extra {
   after() { this.jam.after(); }
   update(dt: number, t: number) { this.jam.update(dt, t); this.side.update(dt, t); this.cave.update(dt); }
   /** 动画之后：拉绳子、抱水车的手 */
-  bones(dt: number, t: number) { const K = (a: Actor) => this.keepBones(a); this.jam.bones(dt, t, K); this.cave.bones(K); }
+  bones(dt: number, t: number) { const K = (a: Actor) => this.keepBones(a); this.jam.bones(dt, t, K); this.cave.bones(K); this.side.hop(dt); }
   private kept = new Map<Actor, { b: THREE.Object3D[]; q: Float32Array; p: Float32Array; on: boolean }>();
   private keepBones(a: Actor) { let k = this.kept.get(a); if (!k || !k.b.length) { const b: THREE.Object3D[] = []; a.model?.traverse((o) => { if ((o as THREE.Bone).isBone) b.push(o); }); k = { b, q: new Float32Array(b.length * 4), p: new Float32Array(b.length * 3), on: false }; this.kept.set(a, k); } if (k.on) return; k.on = true; k.b.forEach((o, i) => { o.quaternion.toArray(k!.q, i * 4); o.position.toArray(k!.p, i * 3); }); }
   private unpose() { for (const k of this.kept.values()) { if (!k.on) continue; k.on = false; k.b.forEach((o, i) => { o.quaternion.fromArray(k.q, i * 4); o.position.fromArray(k.p, i * 3); }); } }

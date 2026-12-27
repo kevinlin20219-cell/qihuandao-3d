@@ -29,7 +29,7 @@ export class Ch1Extra {
   private cone = cone(); private carry = [0, 1, 2].map(() => new THREE.Object3D()); private round = new Sticks(true, 4); private square = new Sticks(false, 3); private marks: [Mark, Mark]; private dark: { t: number; f: (() => void) | null } | null = null; private pushT = 0; private busyT = 0;
   constructor(public g: Game) {
     this.root.name = 'ch1_extra'; g.scene.add(this.root);
-    this.root.add(yard({ round: ROUND, square: SQUARE, table: TABLE, y: GY })); this.cone.position.set(...CONE); this.cone.rotation.set(.35, .4, 1.25); this.root.add(this.cone);
+    this.root.add(yard({ round: ROUND, square: SQUARE, table: TABLE, tree: [-6.70, -37.88], y: GY })); this.cone.position.set(...CONE); this.cone.rotation.set(.35, .4, 1.25); this.root.add(this.cone);
     for (const [q, w, d] of [[ROUND, 1.5, .9], [SQUARE, 1.5, .9], [TABLE, 1.2, .62]] as [XZ, number, number][]) g.ph.box({ x: q[0], y: GY + .4, z: q[1] }, { x: w, y: .8, z: d }, q === ROUND ? .35 : q === SQUARE ? .15 : .12);
     g.ph.box({ x: -10.8, y: 1.28, z: -40.3 }, { x: 1.0, y: .44, z: 1.4 }, 0); // 桥头左边大石头和树中间，地面碰撞原来缺一小块，挤进去跳几下会掉下去：补一块看不见的
     this.relay = new Relay(this); this.side = new Ch1Side(this); this.marks = [new Mark(this.root), new Mark(this.root)]; this.root.add(this.round.im, this.square.im);

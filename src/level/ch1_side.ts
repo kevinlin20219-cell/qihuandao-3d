@@ -7,7 +7,7 @@ import { phrases } from '../ui2/chapter_ui';
 import { pic, type Task } from '../ui2/ui2';
 import type { BabyBird, GuideSquirrel, PalBird } from './ch1_animals';
 import type { Ch1Extra } from './ch1_extra';
-import { hole, holeRoots, nest, scope, shard } from './ch1_props';
+import { dapple, hole, holeRoots, nest, scope, shard } from './ch1_props';
 import { Scope, SEEN } from './ch1_scope';
 import { CHICK, FLOWER, GY, NEST, NEST_AT, SCOPE, SCOPE_AT, type XZ } from './ch1_spots';
 import { reach, sit } from './ch3_pose';
@@ -18,14 +18,14 @@ const PATH: V3[] = [[-7.5, GY, -45.3], [-9.4, GY, -44.5], [-9.2, GY, -42.5], [-7
 const V = (p: V3) => new THREE.Vector3(...p), ease = (k: number) => k * k * (3 - 2 * k), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Ch1Side {
-  private shards: { o: THREE.Group; at: THREE.Vector3; pop: number }[]; private sc = new Scope(); private lens = scope(); private bird = new THREE.Group(); private baby: BabyBird | null = null; private bowl = nest(TRUNK.clone().sub(V(NEST))); private hole = hole();
+  private shards: { o: THREE.Group; at: THREE.Vector3; pop: number }[]; private sc = new Scope(); private lens = scope(); private bird = new THREE.Group(); private baby: BabyBird | null = null; private bowl = nest(TRUNK.clone().sub(V(NEST))); private hole = hole(); private sun = dapple(1.75);
   private sq: GuideSquirrel | null = null; private pal: PalBird | null = null; private scareT = 0; private waitT = 0; private lidK = 0; private closeT = -1; private holeK = 0;
   /** 小小鸟：在地上 → 派派捧着 → 坐在汤团肩上 → 放回窝里 */
   nestSt: 'ground' | 'hand' | 'ride' | 'put' | 'home' = 'ground'; private up = 0; private from = new THREE.Vector3(); private fk = 1; private palHid = 0;
   constructor(public x: Ch1Extra) {
     const R = x.root; this.shards = ([[FLOWER[0], .95, FLOWER[1]], [SCOPE[0] + .62, .95, SCOPE[1] + .62], [NEST[0], NEST[1] + .30, NEST[2]], [HOLE_AT[0] + .30, GY + .85, HOLE_AT[1] - .18]] as V3[]).map((p) => { const o = shard(); R.add(o); return { o, at: V(p), pop: 1 }; });
     this.lens.g.position.set(SCOPE[0], .05, SCOPE[1]); this.lens.g.rotation.y = Math.PI / 2 - .35; R.add(this.lens.g); x.g.ph.cylinder({ x: SCOPE[0], y: .7, z: SCOPE[1] }, .42, 1.4);
-    this.bowl.position.set(...NEST); this.bird.position.set(CHICK[0], .06, CHICK[1]); this.hole.position.set(...HOLE); this.hole.rotation.y = Math.atan2(HOLE_AT[0] - HOLE[0], HOLE_AT[1] - HOLE[2]); R.add(this.bowl, this.bird, this.hole);
+    this.bowl.position.set(...NEST); this.bird.position.set(CHICK[0], .06, CHICK[1]); this.hole.position.set(...HOLE); this.hole.rotation.y = Math.atan2(HOLE_AT[0] - HOLE[0], HOLE_AT[1] - HOLE[2]); this.sun.position.set(-6.85, GY + .035, -37.75); this.sun.rotation.y = .6; R.add(this.bowl, this.bird, this.hole, this.sun);
   }
   private get g() { return this.x.g; }
   private get s() { return this.x.s; }
@@ -131,7 +131,7 @@ export class Ch1Side {
   drive(a: Actor, dt: number): boolean { if (this.nestSt !== 'ride' && this.nestSt !== 'put') return false; if (a.def.id === 'paipai') { const T = this.act('tangtuan'); a.teleport(this.seat(T), T.yaw); a.pose = 'idle'; a.interWant = null; a.goal = null; return true; } if (this.nestSt === 'put') { a.move(dt, new THREE.Vector3(), false); a.pose = 'idle'; return true; } return false; }
   /** 树洞周围的树根用古树自己的材质：等第一章的环境装好了再长出来；环境换过一份就重做 */
   private roots: THREE.InstancedMesh | null = null; private rootT = 0;
-  private growRoots(dt: number) {
+  private growRoots(dt: number) { (this.sun.material as THREE.ShaderMaterial).uniforms.uT.value += dt; { const p = this.x.g.leader.pos; this.sun.visible = Math.hypot(p.x + 6.85, p.z + 37.75) < 22; }
     if ((this.rootT -= dt) > 0) return; this.rootT = 1.5; const Q = (window as any).__qhd, w = Q?.ch1env?.group ?? Q?.scene, e = w?.getObjectByName('ch1w_elder_b') as THREE.InstancedMesh | undefined; if (!e || this.roots?.material === e.material) return;
     if (this.roots) { this.roots.removeFromParent(); this.roots.geometry.dispose(); this.roots.dispose(); } this.hole.updateMatrix(); this.roots = holeRoots(e, this.hole.matrix); this.x.root.add(this.roots);
   }
