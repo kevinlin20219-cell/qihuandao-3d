@@ -1,31 +1,36 @@
 diff --git a/src/level/ch2_world.ts b/src/level/ch2_world.ts
-index e7a205c..b590094 100644
+index e7a205c..83a6a11 100644
 --- a/src/level/ch2_world.ts
 +++ b/src/level/ch2_world.ts
-@@ -1,6 +1,8 @@
+@@ -1,6 +1,11 @@
  // 第二章「河谷」的环境配置。引擎在 env_world.ts（三章共用），地形和布点由 tools/envart/ch2/ 生成。
  import { LEAF_AIRY, LEAF_PINE, LEAF_SHRUB } from './hero_leaf';
  import { addSakura } from './hero_sakura';
 +import { addGrass } from './hero_grass';
 +import { addWillow } from './hero_willow';
++import { addGround } from './hero_ground';
++import { addFoam } from './hero_water';
++import { addWild } from './hero_wild';
  import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world';
  
  const CFG: EnvCfg = {
-@@ -17,6 +19,8 @@ const CFG: EnvCfg = {
+@@ -17,6 +22,10 @@ const CFG: EnvCfg = {
      shrub: { ...LEAF_SHRUB, dark: [.026, .076, .012], mid: [.056, .126, .015], light: [.110, .188, .028], lift: .92 },
    },
    lod: {   // 树、石头、灌木、蕨、藤是通用精修的（tools/envart/ch2/hero2.py 换上）；柳树、白桦、动物还是本章自己的
 +    grass: { near: ['grass', 'grass_b'], far: ['grassF', 'grass_bF'], lod: 9, max: 44, r: .4, kind: 'grass' }, grassT: { near: ['grassT'], far: ['grassTF'], lod: 11, max: 52, r: .8, kind: 'grass' },
 +    willow: { near: ['willowA', 'willowB'], far: ['willowAF', 'willowBF'], lod: 30, max: 170, shadow: true, r: 5.5, kind: 'hshr' }, lily: { near: ['lilyA', 'lilyB'], max: 70, r: 1, kind: 'hlow' },
++    birch: { near: ['birchA', 'birchB'], far: ['birchAF', 'birchBF'], lod: 26, max: 190, shadow: true, r: 5.5, kind: 'hleaf' }, ...Object.fromEntries((['flW', 'flY', 'flP', 'flB'] as const).map((k) => [k, { near: [k], far: [k + 'F'], lod: 9, max: 46, r: .5, kind: 'hlow' as const }])),
++    isle: { near: ['isleA'], max: 900, r: 1.3, kind: 'hero' }, isleV: { near: ['grassTF'], max: .01, r: .1, kind: 'grass' },
      oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 40, max: 400, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeA_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
      pine: { near: ['firA', 'firA_b', 'firA'], far: ['firAF', 'firA_bF', 'firAF'], lod: 30, max: 400, shadow: true, r: 6, kind: 'hpine' }, pineF: { near: ['firAF', 'firA_bF'], max: 400, r: 7, kind: 'hpine' },
      ...Object.fromEntries((['rockB', 'rockC', 'rockD', 'rockE', 'rockF', 'pebA', 'pebB', 'pebC'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: 13, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])),
-@@ -29,4 +33,4 @@ const CFG: EnvCfg = {
+@@ -29,4 +38,4 @@ const CFG: EnvCfg = {
    look: { soil: [[.110, .070, .040], [.345, .236, .142], [.560, .425, .275]] },
    birds: { x: 4, y: 0, z: -14 }, hills: { x: 12, z: 8, dense: .8 },
  };
 -export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'] }); return ok; } } // 樱花：通用精修
-+export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); } if (ok) await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'] }); return ok; } } // 樱花：通用精修
++export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); await addGround(this); await addFoam(this); await addWild(this); } if (ok) await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'] }); return ok; } } // 樱花：通用精修
 diff --git a/src/level/hero_grass.ts b/src/level/hero_grass.ts
 new file mode 100644
 index 0000000..888697b
@@ -57,9 +62,170 @@ index 0000000..888697b
 +  }
 +  return S.size > 0;
 +}
+diff --git a/src/level/hero_ground.ts b/src/level/hero_ground.ts
+new file mode 100644
+index 0000000..8d49296
+--- /dev/null
++++ b/src/level/hero_ground.ts
+@@ -0,0 +1,39 @@
++// 通用精修的手绘地面：踩实的土路、草皮、卵石滩三张（site/models/hero_v1/hero_path、hero_turf、hero_grav，tools/envart/hero/ground.py 画的）。
++// 用法：世界类 load() 成功以后 `await addGround(this, { … })`。不改引擎：在本章地面材质编译前把三处颜色换掉。哪里是路、哪里是草、什么颜色，仍由本章自己定；碰撞、地形不动。
++import * as THREE from 'three';
++export interface GroundOpts {
++  /** 土路、草皮、卵石各用多少，0 = 用本章原来的，默认都是 1 */ path?: number; turf?: number; gravel?: number;
++  /** 高低明显到什么程度，默认 1。夜里有灯照着可以大一点 */ relief?: number;
++}
++type World = { group: THREE.Group; base?: string; tex: THREE.Texture[]; dead?: boolean };
++type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> };
++const f = (x: number) => x.toFixed(3);
++function patch(src: string, o: GroundOpts) {
++  const P = f(o.path ?? 1), T = f(o.turf ?? 1), G = f(o.gravel ?? 1), R = f(o.relief ?? 1), k0 = 'vec3 c = mix(cg, cs, wP)', k1 = 'vec3 cg = grassCol(', k2 = 'clamp(so * 1.1', k3 = 'clamp(pe * 1.05';
++  if (![k0, k1, k2, k3].every((k) => src.split(k).length === 2)) { console.warn('手绘地面接不上：这一章的地面着色器写法不一样'); return src; }
++  // 本章原来的细节收平（只留大块深浅），换成手绘的
++  let s = src.replace(k2, `clamp(mix(so, .5 + (so - .5) * .12, ${P}) * 1.1`).replace(k3, `clamp(mix(pe, .5 + (pe - .5) * .08, ${G}) * 1.05`);
++  s = s.replace(k1, `${''}
++  // —— 手绘地面：每张用两种大小、两个方向叠着，看不出重复；远处细节收掉，留大块 ——
++  float hD = length(vViewPosition), hF = 1. - smoothstep(26., 70., hD), hM = smoothstep(.40, .60, mac2), hN = 1. - smoothstep(9., 24., hD); vec4 hP = vec4(.25), hT = vec4(.25), hG = vec4(.25);
++  vec2 pa = lp / 4.1, pb = rp / 5.3 + .37, ta = lp / 2.3, tb = rp / 3.1 + .21, ga = lp / 1.9, gb = rp / 2.4 + .43;
++  float w0 = wP; if (wP > .003) hP = mix(texture2D(tHP, pa), texture2D(tHP, pb), hM); if (wP < .997) hT = mix(texture2D(tHT, ta), texture2D(tHT, tb), hM); if (wS > .003) hG = mix(texture2D(tHG, ga), texture2D(tHG, gb), hM);
++  float hE = clamp(fwidth(w0) / max(fwidth(lp.x) + fwidth(lp.y), 1e-5) * 2.2, .30, 1.); /* 交界窄的地方咬合深一点；草慢慢变稀的地方浅一点，不会碎成一块块 */ float hW = w0 * (1. - w0) * 4.; wP = mix(wP, smoothstep(.26, .74, wP + (hP.a - hT.a * .9 + .10) * 1.15 * hF * hE + (texture2D(tHT, lp / .83).a - .55) * .34 * hN), step(.003, w0) * step(w0, .997) * min(${P}, ${T})); if (hW > .02 && wS <= .003) hG = texture2D(tHG, ga); wS = max(wS, hW * wP * .62 * hN); wS = mix(wS, smoothstep(.22, .70, wS + (hG.a - .42) * .9 * hF), step(.003, wS) * step(wS, .997) * ${G}); // 交界处按高低咬合：草叶搭在土上，石子从土里露头；路边一溜碎石子和踩秃的土，不是一刀切
++  { float hS = wS * (1. - wP * .35) * ${G}, e = mix(.0026, .0075, smoothstep(2., 14., hD)); vec2 hn = vec2(0.); mat2 back = mat2(.8, -.6, .6, .8);
++    #define HGR(T, Q1, Q2, K) ((hM < .5 ? vec2(texture2D(T, Q1 + vec2(e, 0.)).a, texture2D(T, Q1 + vec2(0., e)).a) - texture2D(T, Q1).a : back * (vec2(texture2D(T, Q2 + vec2(e, 0.)).a, texture2D(T, Q2 + vec2(0., e)).a) - texture2D(T, Q2).a)) * (K / e))
++    if (hN > .01 && gSl < .4) { if (wP * (1. - hS) > .02) hn += HGR(tHP, pa, pb, .030) * wP * (1. - hS) * ${P}; if (hS > .02) hn += HGR(tHG, ga, gb, .042) * hS; if ((1. - wP) * (1. - hS) > .3) hn += HGR(tHT, ta, tb, .012) * (1. - wP) * (1. - hS) * ${T}; gN = normalize(gN - vec3(hn.x, 0., hn.y) * hN * ${R}); } }
++  ${k1}`).replace(/(vec3 cg = grassCol\([^;]*?)\(g - \.5\)/, `$1mix(g - .5, (g - .5) * .30, ${T})`);
++  s = s.replace('float n5 = smoothstep(9., 2., length(vViewPosition)) * wP', `float n5 = smoothstep(9., 2., length(vViewPosition)) * wP * (1. - ${P})`); // 第五章自己那层近处小石子，不和新的叠在一起
++  return s.replace(k0, `cs *= mix(vec3(1.), hP.rgb * 4., ${P} * mix(.55, 1., hF)); cg *= mix(vec3(1.), hT.rgb * 4., ${T} * mix(.25, .78, hF) * mix(.72, 1., smoothstep(2.5, 9., hD))); cb *= mix(vec3(1.), hG.rgb * 4., ${G} * mix(.4, 1., hF)); cb = mix(cb, cs * mix(vec3(1.), hG.rgb * 4., .55), smoothstep(.05, .5, hW) * ${G} * .75); /* 路边的碎石跟着土色走，不发白 */\n  ${k0}`)
++    .replace('#include <common>', '#include <common>\nuniform sampler2D tHP, tHT, tHG;').replace(/(uniform sampler2D tHP, tHT, tHG;)([\s\S]*)\1/, '$1$2');
++}
++/** 换上手绘地面。读不到贴图就保持原样，只在控制台提醒 */
++export async function addGround(world: unknown, o: GroundOpts = {}): Promise<boolean> {
++  const w = world as World, hd = (w.base ?? 'models/').replace(/models\/.*$/, 'models/hero_v1/'), L = new THREE.TextureLoader(), mats = new Set<THREE.Material>();
++  w.group.traverse((x) => { if (/terrain$/.test(x.name) && (x as THREE.Mesh).isMesh) mats.add((x as THREE.Mesh).material as THREE.Material); }); if (!mats.size || w.dead) return false;
++  let T: THREE.Texture[]; try { T = await Promise.all(['hero_path', 'hero_turf', 'hero_grav'].map((n) => L.loadAsync(hd + n + '.webp'))); } catch (e) { console.warn('手绘地面没读到，先用旧的', e); return false; }
++  if (w.dead) { T.forEach((t) => t.dispose()); return false; }
++  for (const t of T) { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 6; } w.tex.push(...T);
++  for (const m of mats) { const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = (s, r) => { old.call(m, s, r); const q = s as unknown as Shader; q.uniforms.tHP = { value: T[0] }; q.uniforms.tHT = { value: T[1] }; q.uniforms.tHG = { value: T[2] }; q.fragmentShader = patch(q.fragmentShader, o); }; m.customProgramCacheKey = () => `${key}heroGnd${JSON.stringify(o)}`; m.needsUpdate = true; }
++  return true;
++}
+diff --git a/src/level/hero_water.ts b/src/level/hero_water.ts
+new file mode 100644
+index 0000000..dc5747e
+--- /dev/null
++++ b/src/level/hero_water.ts
+@@ -0,0 +1,71 @@
++// 通用精修的水：手绘白沫（addFoam）和瀑布口一组（addFall）。水图 site/models/hero_v1/hero_water.webp 由 tools/envart/hero/water.py 画：R 水丝、G 花边白沫、B 翻起来的沫团。
++// addFoam：世界类 load() 成功以后 `await addFoam(this)`，这一章的水面、岸边、急流、石头旁的白沫换成手绘的，顺着原来的水流走；哪里有沫、水什么颜色仍由本章定。
++// addFall：`await addFall(world, { … })`，按给的几股水摆一条瀑布，带落点的白沫圈、波纹、水雾和溅起的水珠。都只管外观，没有碰撞。
++import * as THREE from 'three';
++type V4 = [number, number, number, number]; type Tint = [number, number, number];
++export interface FoamOpts { /** 白沫多少，默认 1 */ amount?: number; /** 岸边那圈一进一退的水线，默认 1，0 = 不要 */ shore?: number; /** 白沫颜色乘多少，夜里压暗 */ tint?: Tint }
++export interface FallOpts {
++  /** 一股一股的水，每股几个点 [x, y, z, 宽]，从上往下。相邻两点差不到 0.3 米当平流，差得多就按落水的弧线走 */ streams: V4[][];
++  /** 落点的水面高度 */ level: number; /** 落点白沫圈：中心 x、z，半宽 x、半宽 z */ foot: V4;
++  /** 换掉的旧瀑布，按名字藏起来 */ hide?: RegExp; /** 分水石、落点的石头：[本章石头模型的名字, x, y, z, 大小, 朝向]，材质跟本章同名石头走 */ rocks?: [string, number, number, number, number, number][];
++  /** 水的颜色乘多少（黄昏、夜里） */ tint?: Tint; /** 水雾浓淡，默认 1 */ mist?: number;
++}
++type World = { group: THREE.Group; base?: string; tex: THREE.Texture[]; mats: THREE.Material[]; geos: THREE.BufferGeometry[]; U: Record<string, THREE.IUniform>; dead?: boolean; waterMat?: THREE.Material; geoMap?: Map<string, THREE.BufferGeometry> };
++type Shader = { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> };
++const v3 = (t: Tint) => `vec3(${t.map((x) => x.toFixed(3)).join(', ')})`, maps = new WeakMap<object, Promise<THREE.Texture | null>>();
++function map(w: World) {
++  let p = maps.get(w); if (p) return p; const hd = (w.base ?? 'models/').replace(/models\/.*$/, 'models/hero_v1/');
++  p = new THREE.TextureLoader().loadAsync(hd + 'hero_water.webp').then((t) => { if (w.dead) { t.dispose(); return null; } t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; w.tex.push(t); return t; }, (e) => { console.warn('手绘的水没读到，先用旧的', e); return null; }); maps.set(w, p); return p;
++}
++/** 水面的白沫换成手绘的 */
++export async function addFoam(world: unknown, o: FoamOpts = {}): Promise<boolean> {
++  const w = world as World, m = w.waterMat; if (!m) return false; const t = await map(w); if (!t) return false; const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m), A = (o.amount ?? 1).toFixed(3), S = (o.shore ?? 1).toFixed(3);
++  m.onBeforeCompile = (s0, r) => { old.call(m, s0, r); const s = s0 as unknown as Shader, k = 'gF = fo;'; if (s.fragmentShader.split(k).length !== 2) { console.warn('手绘白沫接不上：这一章的水面着色器写法不一样'); return; }
++    s.uniforms.tHW = { value: t }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tHW; vec3 hCol = vec3(.8);').replace(k, `
++  { float hq = length(v), hf = 1. - smoothstep(30., 80., cdist); vec2 hu = lp / 3.4, hv = lp / 1.45, hd = v * .55; // 两段交替推进，顺着水流走、不会越拉越歪
++    float l0 = mix(texture2D(tHW, hu - hd * p0).g, texture2D(tHW, hu + .37 - hd * p1).g, wk), l1 = mix(texture2D(tHW, hv - hd * 2.2 * p0).g, texture2D(tHW, hv + .61 - hd * 2.2 * p1).g, wk), l2 = mix(texture2D(tHW, lp / .62 - hd * 4. * p0).g, texture2D(tHW, lp / .62 + .27 - hd * 4. * p1).g, wk), lc = clamp((l0 * .44 + l1 * .34 + l2 * .22 - .5) * 1.5 + .5, 0., 1.);
++    float bw = texture2D(tD1, lp / 7.).g, bk = .060 + .030 * sin(uT * .75 + bw * 9.) + (l1 - .5) * .05, ln = smoothstep(bk + .022, bk, dep) * smoothstep(bk - .055, bk - .008, dep) * smoothstep(.34, .52, bw + .12), sb = (1. - smoothstep(.0, .16, dep)) * ${S};
++    float am = clamp(fo * 1.12 * ${A} + sb * .12, 0., 1.), th = 1. - am; float ft = smoothstep(th - .14, th + .46, lc) * smoothstep(.04, .34, am); ft = max(ft, ln * smoothstep(.28, .62, l1) * .46 * ${S}); fo = mix(fo * ${A}, ft * mix(.40, .84, lc), hf);
++    { float cq = mix(texture2D(tHW, lp / 6.1 - hd * .5 * p0).g, texture2D(tHW, lp / 6.1 + .43 - hd * .5 * p1).g, wk), cr = texture2D(tHW, lp.yx / 9.7 + uT * .006).g, cw = smoothstep(.62, .95, cq * .55 + cr * .45); c *= .93 + .10 * cr; c += c * cw * .42 * ${S} * hf * (1. - smoothstep(16., 46., cdist) * .6); } // 水里淡淡的亮网，静水也有笔触
++    c *= 1. - .10 * smoothstep(th - .22, th, lc) * am * (1. - ft); hCol = mix(vec3(.50, .66, .70), vec3(.82, .89, .89), smoothstep(.35, .95, lc)) * ${v3(o.tint ?? [1, 1, 1])}; }
++  gF = fo;`).replace(/diffuseColor\.rgb = mix\(c, [^;]*?, fo\);/, 'diffuseColor.rgb = mix(c, hCol, fo);'); };
++  m.customProgramCacheKey = () => `${key}heroFoam${JSON.stringify(o)}`; m.needsUpdate = true; return true;
++}
++/** 摆一条瀑布 */
++export async function addFall(world: unknown, o: FallOpts): Promise<THREE.Group | null> {
++  const w = world as World, t = await map(w); if (!t) return null; const T = v3(o.tint ?? [1, 1, 1]), G = new THREE.Group(); G.name = 'hero_fall'; const un = { tHW: { value: t }, uT: w.U.uT }, tail = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
++  const mk = (vertexShader: string, fragmentShader: string) => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: un, vertexShader, fragmentShader: `uniform sampler2D tHW; uniform float uT; float ss(float a, float b, float x) { return smoothstep(a, b, x); }\n${fragmentShader}${tail}` }); w.mats.push(m); return m; };
++  const geo = (A: Record<string, [number[], number]>, idx: number[]) => { const g = new THREE.BufferGeometry(); for (const [k, [a, n]] of Object.entries(A)) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(idx); w.geos.push(g); return g; };
++  if (o.hide) w.group.traverse((x) => { if (o.hide!.test(x.name)) x.visible = false; });
++  // —— 水幕：每股里外两层，里层厚、外层碎；越往下越散、越白，边上撕成一缕缕
++  const P: number[] = [], F: number[] = [], B: number[] = [], I: number[] = [], nx = 10, ends: { p: V4; s: number; last: boolean }[] = [];
++  o.streams.forEach((S, si) => { const seed = si * 3.7 + 1; for (let l = 0; l < 2; l++) { let tau = 0, air = 0; const R: number[][] = [];
++    for (let k = 0; k + 1 < S.length; k++) { const a = S[k], b = S[k + 1], h = a[1] - b[1], hz = Math.hypot(b[0] - a[0], b[2] - a[2]), fall = h > .3, T1 = fall ? Math.sqrt(2 * h / 9.8) * 1.3 : hz / 2.2, n = Math.max(3, Math.round(fall ? h * 2.4 : hz * 1.6)); if (l === 0 && fall && h > 1.2) ends.push({ p: b, s: seed, last: k + 2 === S.length });
++      for (let j = k ? 1 : 0; j <= n; j++) { const q = j / n; R.push([a[0] + (b[0] - a[0]) * q, a[1] - h * (fall ? q * q : q), a[2] + (b[2] - a[2]) * (fall ? q ** .8 : q), a[3] + (b[3] - a[3]) * q ** 1.3, tau + T1 * q, fall ? Math.min(1, air + (h / 7) * q) : Math.max(0, air - .3 * q), fall ? 1 : 0]); } tau += T1; air = fall ? Math.min(.8, air + h / 7) : Math.max(0, air - .3); }
++    const b0 = P.length / 3; R.forEach(([x, y, z, wd, ta, wh, fl], j) => { for (let i = 0; i <= nx; i++) { const u = i / nx, v = u * 2 - 1, c = Math.sqrt(Math.max(0, 1 - v * v * .96)), ww = wd * (l ? 1.14 : 1); P.push(x + v * ww * .5 + .06 * Math.sin(ta * 5 + seed) * fl, y - .06 * v * v + l * .02, z + (c * (.08 + .16 * Math.min(1.2, wd)) + .09 * Math.sin(v * 5 + seed + ta * 2)) * fl + l * .09 * fl); F.push(u, ta, v * ww * .5 + seed, l); B.push(wh, seed, wd, Math.min(1, j / 2) ); }
++      if (j) for (let i = 0; i < nx; i++) { const a = b0 + (j - 1) * (nx + 1) + i; I.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); } }); } });
++  const f = new THREE.Mesh(geo({ position: [P, 3], fa: [F, 4], fb: [B, 4] }, I), mk('attribute vec4 fa, fb; varying vec4 vF, vB; void main() { vF = fa; vB = fb; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', `varying vec4 vF, vB; void main() { float ph = vF.y - uT, wh = vB.x, v = vF.x * 2. - 1.;
++  float w0 = texture2D(tHW, vec2(vF.z * .17 + vB.y * .3, ph * .13)).b - .45, zz = vF.z + w0 * (.10 + .34 * wh) * min(1., vB.z); float s1 = texture2D(tHW, vec2(zz * .30 + vB.y * .37, ph * .20), .4).r, s2 = texture2D(tHW, vec2(zz * .72 + vB.y * .61, ph * .31 + .3), .6).r, s = max(s1 * .92, s2 * .86), bg = texture2D(tHW, vec2(vF.z * .11 + vB.y * .2, ph * .21)).b;
++  float ed = (1. - abs(v)) * vB.z * .5, eg = ss(0., .05 + .08 * wh, ed - (.03 + (.10 + .34 * wh) * min(1., vB.z)) * (1.12 - s * 1.1)); // 边上跟着水丝撕开
++  s *= mix(1., smoothstep(-.42, .20, w0), .30 + .55 * wh); float g = s * .80 + bg * .26 + wh * .16 + (vF.w > .5 ? .05 : 0.); vec3 c = mix(vec3(.040, .135, .175), vec3(.115, .265, .325), ss(.16, .40, g)); c = mix(c, vec3(.29, .435, .475), ss(.42, .66, g)); c = mix(c, vec3(.60, .675, .69), ss(.70, .98, g)); c *= mix(.76, 1.06, ss(-1., .5, .25 - v * .9));
++  float a = vF.w < .5 ? eg * mix(mix(.88, .22, wh * ss(3.6, .6, vB.z)), .97, ss(.20, .55, s + bg * .25)) : eg * ss(.60, .74, s + wh * .10) * .9; gl_FragColor = vec4(c * ${T}, a * vB.w);`)); f.name = 'hero_fall_water'; f.renderOrder = 2; G.add(f);
++  // —— 落点：翻滚的白沫（真的有高低）+ 一圈圈往外推、越远越稀的花边沫
++  { const [cx, cz, rx, rz] = o.foot, nr = 22, na = 56, A: number[] = [], J: number[] = []; for (let i = 0; i <= nr; i++) for (let j = 0; j <= na; j++) { const r = (i / nr) ** 1.2, a = j / na * Math.PI * 2; A.push(cx + Math.cos(a) * r * rx, o.level + .02, cz + Math.sin(a) * r * rz); if (i && j) { const q = i * (na + 1) + j; J.push(q, q - 1, q - na - 1, q - 1, q - na - 2, q - na - 1); } }
++    const uv: number[] = []; for (let i = 0; i <= nr; i++) for (let j = 0; j <= na; j++) uv.push((i / nr) ** 1.2, j / na); const vs = `uniform sampler2D tHW; uniform float uT; attribute vec2 ra; varying vec3 vR; varying vec2 vQ; void main() { vec3 p = position; vQ = p.xz; vec2 o = vec2(cos(ra.y * 6.2832), sin(ra.y * 6.2832)) * uT; float h = textureLod(tHW, p.xz * .23 - o * .10, 2.).b * .6 + textureLod(tHW, p.xz * .47 + .3 - o * .22, 2.).b * .4, k = smoothstep(.42, .04, ra.x); vR = vec3(ra, h); p.y += k * h * .62 + .05 * sin(ra.x * 22. - uT * 3.) * smoothstep(1., .3, ra.x) * smoothstep(.1, .35, ra.x); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }`;
++    const m = mk(vs, `varying vec3 vR; varying vec2 vQ; void main() { float r = vR.x; vec2 o = vec2(cos(vR.y * 6.2832), sin(vR.y * 6.2832)); float p0 = fract(uT * .22), p1 = fract(p0 + .5), wk = abs(p0 * 2. - 1.); vec2 q = vQ / 2.9, d = o * .34;
++  float l = mix(texture2D(tHW, q - d * p0).g, texture2D(tHW, q + .37 - d * p1).g, wk), l2 = mix(texture2D(tHW, q * 2.3 - d * 1.6 * p0).g, texture2D(tHW, q * 2.3 + .6 - d * 1.6 * p1).g, wk), lc = clamp((l * .6 + l2 * .4 - .5) * 1.5 + .5, 0., 1.);
++  float rg = .5 + .5 * sin(r * 24. - uT * 1.9 + (l - .5) * 3.), am = max(ss(.52, .14, r) * 1.05, ss(1., .35, r) * (.30 + .34 * rg)); float th = 1. - am, a = ss(th - .05, th + .14, lc) * ss(.03, .16, am); vec3 c = mix(vec3(.24, .37, .41), vec3(.62, .69, .70), ss(.25, .85, lc * .5 + vR.z * .5 * ss(.5, .1, r) + .25 * ss(.5, .1, r)));
++  gl_FragColor = vec4(c * ${T}, a * .94);`); const me = new THREE.Mesh(geo({ position: [A, 3], ra: [uv, 2] }, J), m); me.name = 'hero_fall_foam'; me.renderOrder = 2; G.add(me); }
++  // —— 沫团（0）、薄雾（1）、水珠（2），一次画完
++  { const C: number[] = [], Q: number[] = [], K: number[] = [], J: number[] = []; let sd = 11, n = 0; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, add = (x: number, y: number, z: number, k: number, s: number) => { const a = r(), b = r(); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { Q.push(i, j, 0); C.push(x, y, z); K.push(k, a, s, b); } J.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; };
++    for (const { p: [x, y, z, wd], last } of ends) { const k = last ? 1 : .55; for (let i = 0; i < Math.max(4, wd * 9 * k); i++) add(x + (r() - .5) * wd * 1.2, y + .04, z + .12 + r() * .35, 0, (.38 + r() * .42) * (last ? 1 : .55)); for (let i = 0; i < wd * 7; i++) add(x + (r() - .5) * wd, y + .1, z + .2, 2, (.022 + r() * .028)); if (last) for (let i = 0; i < 3 + wd * 3; i++) add(x + (r() - .5) * wd * 2, y + .2 + r() * .6, z + r() * 1.2, 1, .9 + r() * 1.0); }
++    const M = (o.mist ?? 1).toFixed(3), m = mk(`attribute vec3 aC; attribute vec4 aK; varying vec2 vU; varying vec3 vK; uniform float uT; void main() { vU = position.xy; float sp = aK.x < .5 ? .70 : aK.x < 1.5 ? .13 : 1.05, f = fract(uT * sp * (.8 + .4 * aK.w) + aK.y), an = aK.y * 37., s = aK.z; vec3 o = aC;
++  if (aK.x < .5) { o += vec3(cos(an) * .40 * f, sin(f * 3.14159) * .36 * (s / .4), (.25 + .5 * aK.w) * f); s *= .6 + .75 * f; } else if (aK.x < 1.5) { o += vec3(sin(an + f * 2.) * .5, f * 2., .5 * f); s *= .7 + 1.1 * f; } else { o += vec3(cos(an) * .9 * f, 1.6 * f * (1.25 - 1.5 * f) * (.5 + aK.w), (.4 + aK.w * .8) * f); s *= 1.2 - .6 * f; }
++  vK = vec3(aK.x, f, aK.y); vec4 mv = modelViewMatrix * vec4(o, 1.); mv.xy += position.xy * s; gl_Position = projectionMatrix * mv; if (aK.x > .5 && aK.x < 1.5) { vec4 pz = projectionMatrix * (mv + vec4(0., 0., 1.6, 0.)); gl_Position.z = pz.z / pz.w * gl_Position.w; } }`,
++      `varying vec2 vU; varying vec3 vK; void main() { float r = length(vU); if (r > 1.) discard; if (vK.x > 1.5) { gl_FragColor = vec4(vec3(.62, .69, .70) * ${T}, ss(1., .6, r) * (1. - vK.y) * .9); } else if (vK.x > .5) { float n = texture2D(tHW, vU * .09 + vK.z * 7.).b; gl_FragColor = vec4(vec3(.56, .63, .65) * ${T}, pow(1. - r, 1.4) * (.6 + n * .5) * ss(0., .2, vK.y) * ss(1., .35, vK.y) * .34 * ${M}); }
++  else { vec2 q = vU * .115 + vec2(vK.z * 7.1, vK.z * 3.7); float h = texture2D(tHW, q).b, hx = texture2D(tHW, q + vec2(.010, 0.)).b - h, hy = texture2D(tHW, q + vec2(0., .010)).b - h; float ls = texture2D(tHW, vU * .19 + vec2(vK.z * 5.3, vK.z * 2.9 - vK.y * .05)).g, e = ss(1., .15, r + (.5 - h) * .5), a = e * ss(.95 - e * .95, 1.35 - e * .95, ls * .75 + h * .55) * ss(0., .15, vK.y) * ss(1., .4, vK.y); vec3 c = mix(vec3(.25, .39, .44), vec3(.66, .72, .72), ss(-.35, .7, vU.y * .45 + (hy - hx) * 3. + (ls - .4) * .8)); gl_FragColor = vec4(c * ${T}, a * .82); }`);
++    const me = new THREE.Mesh(geo({ position: [Q, 3], aC: [C, 3], aK: [K, 4] }, J), m); me.name = 'hero_fall_spray'; me.renderOrder = 3; me.frustumCulled = false; G.add(me); }
++  // —— 分水石、落点的石头：借本章的石头模型和材质
++  for (const [n, x, y, z, s, ry] of o.rocks ?? []) { const g = w.geoMap?.get(n); let mt: THREE.Material | null = null; w.group.traverse((q) => { const m = q as THREE.Mesh; if (!mt && m.isMesh && m.geometry === g && !Array.isArray(m.material)) mt = m.material; }); if (!g || !mt) { console.warn('瀑布的石头没找到', n); continue; } const im = new THREE.InstancedMesh(g, mt, 1); im.setMatrixAt(0, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s))); im.receiveShadow = im.castShadow = true; im.name = 'hero_fall_rock'; G.add(im); }
++  w.group.add(G); return G;
++}
+diff --git a/src/level/hero_wild.ts b/src/level/hero_wild.ts
+new file mode 100644
+index 0000000..4950eba
+--- /dev/null
++++ b/src/level/hero_wild.ts
+@@ -0,0 +1,33 @@
++// 通用精修的白桦、小花、浮空岛（tools/envart/hero/wild_def.py）。光、雾、风都用本章已有的那份材质，这里只换贴图和颜色，不改引擎。
++// 用法：lod 里登记 birch（kind 'hleaf'）、flW flY flP flB（'hlow'）、isle（'hero'），世界类 load() 成功以后 `await addWild(this)`。
++import * as THREE from 'three';
++type V3 = [number, number, number];
++export interface WildOpts { /** 白桦叶子颜色乘多少 */ birch?: V3; /** 小花颜色乘多少，夜里压暗 */ flower?: V3; /** 浮空岛石头颜色乘多少 */ isle?: V3 }
++type World = { group: THREE.Group; base?: string; mats?: THREE.Material[]; tex?: THREE.Texture[]; dead?: boolean };
++type Sh = { vertexShader: string; fragmentShader: string };
++const v3 = (c: V3) => `vec3(${c.map((x) => x.toFixed(3)).join(', ')})`;
++export async function addWild(world: unknown, o: WildOpts = {}): Promise<boolean> {
++  const w = world as World, find = (re: RegExp) => { const L: THREE.InstancedMesh[] = []; w.group.traverse((x) => { const m = x as THREE.InstancedMesh; if (m.isInstancedMesh && re.test(m.name)) L.push(m); }); return L; };
++  const skin = (L: THREE.InstancedMesh[], key: string, map: THREE.Texture | null, edit: (s: Sh) => void) => {
++    const old = L[0].material as THREE.MeshLambertMaterial, m = new THREE.MeshLambertMaterial({ map: map ?? old.map, alphaTest: old.alphaTest, side: old.side }); m.shadowSide = old.shadowSide; w.mats?.push(m);
++    if (map) { map.flipY = old.map?.flipY ?? false; map.colorSpace = old.map?.colorSpace ?? THREE.NoColorSpace; map.anisotropy = old.map?.anisotropy ?? 4; map.needsUpdate = true; w.tex?.push(map); }
++    m.customProgramCacheKey = () => old.customProgramCacheKey() + key; m.onBeforeCompile = (s, r) => { old.onBeforeCompile.call(old, s, r); edit(s); }; for (const x of L) x.material = m;
++  };
++  const B = find(/w_birch[AB]/), F = find(/w_fl[WYPB]F?$/), I = find(/w_isleA/);
++  if (B.length) {
++    let map: THREE.Texture; try { map = await new THREE.TextureLoader().loadAsync((w.base ?? 'models/').replace(/models\/.*$/, 'models/hero_v1/') + 'hero_birch.webp'); } catch (e) { console.warn('白桦贴图没读到', e); return false; }
++    if (w.dead) { map.dispose(); return false; } const t = o.birch ?? [1.30, 1.17, .90];
++    skin(B, 'hbir' + t, map, (s) => { s.fragmentShader = s.fragmentShader.replace('if (!lf) { vec3 q0', 'if (false) { vec3 q0').replace('#include <alphatest_fragment>', `if (lf) { diffuseColor.rgb *= ${v3(t)} * mix(vec3(.84, .92, 1.), vec3(1.08, 1.03, .94), smoothstep(.35, .92, vC.r)); diffuseColor.a *= 1. + .35 * smoothstep(20., 45., length(vViewPosition)); }
++  else { float an = atan(nW.z, nW.x), y = vWP.y; float ln = bn(vec2(an * 1.5 + vH * 9., y * 15.)), l2 = bn(vec2(an * 2.6 + 7., y * 31.)), sm = max(smoothstep(.64, .70, ln) * smoothstep(.28, .42, bn(vec2(an * 1.1 + 3., y * 2.7))), smoothstep(.70, .78, l2) * .6); /* 横着的短黑纹 */ float pt = smoothstep(.74, .79, bn(vec2(an * .9 + vH * 5., y * 1.45)) + (bn(vec2(an * 5., y * 9.)) - .5) * .22); /* 几块大黑疤 */
++    float rt = smoothstep(.0, .14, vC.b * 1.05 - bn(vec2(an * 1.9 + vH * 3., y * 5.5)) * .72 - bn(vec2(an * 5., y * 15.)) * .28); /* 黑斑从根上往上一块块变稀 */ vec3 wh = mix(vec3(.30, .285, .262), vec3(.50, .49, .465), bn(vec2(an * 1.7, y * 2.3))); wh *= mix(vec3(.80, .84, .94), vec3(1.04, 1.01, .95), smoothstep(-.4, .6, dot(nW, uSun))); vec3 dk = vec3(.040, .034, .030); float tw = smoothstep(.40, .60, vC.g);
++    diffuseColor.rgb = mix(mix(wh, dk, clamp(sm * .90 + pt * .92 + rt * .90, 0., .94)), vec3(.105, .070, .048), tw) * mix(.42, 1., smoothstep(.40, .85, vC.r)); } // 白桦皮：白底、横纹、黑疤，树根发黑\n#include <alphatest_fragment>`); });
++  }
++  if (F.length) { const t = o.flower ?? [1, 1, 1];
++    skin(F, 'hflo' + t, null, (s) => { s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `{ float ci = floor(vMapUv.x * 8.), t = vMapUv.y; vec3 c = mix(vec3(.050, .120, .018), vec3(.120, .230, .040), t);
++  if (ci > .5 && ci < 1.5) c = mix(vec3(.40, .43, .32), vec3(.56, .555, .54), smoothstep(.0, .45, t)); else if (ci > 1.5 && ci < 2.5) c = mix(vec3(.56, .28, .01), vec3(.66, .45, .03), t); else if (ci > 2.5 && ci < 3.5) c = mix(vec3(.30, .10, .42), vec3(.56, .33, .74), smoothstep(.1, .9, t)); else if (ci > 3.5 && ci < 4.5) c = mix(vec3(.62, .70, .86), vec3(.17, .34, .80), smoothstep(.05, .40, t)); else if (ci > 4.5) c = mix(vec3(.52, .24, .02), vec3(.66, .38, .03), t);
++  if (ci > .5) c *= mix(vec3(.93, .95, 1.03), vec3(1.04, 1.0, .96), vH) * (.92 + .16 * vC.b); diffuseColor = vec4(c * ${v3(t)}, 1.); } // 花瓣根深梢浅，每丛一点冷暖\n#include <alphatest_fragment>`); }); }
++  if (I.length) { const t = o.isle ?? [.98, .97, .96];
++    skin(I, 'hisl' + t, null, (s) => { s.fragmentShader = s.fragmentShader.replace(/vec3 nW = normalize\(vec3\(hn\.x \* vYw\.x[^;]*;/, 'vec3 nW = inverseTransformDirection(normalize(vNormal), viewMatrix);').replace('vec4 hc = texture2D(tHC, vRu);', 'vec4 hc = texture2D(tHC, vRu); hc.a = max(vC.a, smoothstep(.62, .84, nW.y + (hc.g - .5) * .5) * .9);')
++      .replace('if (vC.a > .5) hn.x = -hn.x;', '').replace('diffuseColor.rgb = c;', `diffuseColor.rgb = c * mix(${v3(t)}, vec3(1.), gk); diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.3, .55, .15)) * vec3(1.0, 1.02, 1.05), .62 * (1. - gk));`); }); }
++  return true;
++}
 diff --git a/src/level/hero_willow.ts b/src/level/hero_willow.ts
 new file mode 100644
-index 0000000..44968b8
+index 0000000..f504388
 --- /dev/null
 +++ b/src/level/hero_willow.ts
 @@ -0,0 +1,14 @@
@@ -74,6 +240,6 @@ index 0000000..44968b8
 +  if (w.dead) { map.dispose(); return false; }
 +  const old = hit[0].material as THREE.MeshLambertMaterial, m = new THREE.MeshLambertMaterial({ map, alphaTest: .40, side: THREE.DoubleSide }), t = o.tint ?? [1.32, 1.27, 1.95], f = o.fade ?? 1; map.flipY = old.map?.flipY ?? false; map.colorSpace = old.map?.colorSpace ?? THREE.NoColorSpace; map.anisotropy = old.map?.anisotropy ?? 4; map.needsUpdate = true; w.tex?.push(map); w.mats?.push(m);
 +  m.shadowSide = THREE.DoubleSide; m.customProgramCacheKey = () => old.customProgramCacheKey() + 'hwil' + t + f;
-+  m.onBeforeCompile = (s, r) => { old.onBeforeCompile.call(old, s, r); s.fragmentShader = s.fragmentShader.replace('fract(vH * 5.17 + .13)', '.55').replace('#include <alphatest_fragment>', `if (lf) diffuseColor.rgb *= vec3(${t.map((x) => x.toFixed(3)).join(', ')}) * mix(vec3(${(1 - .30 * f).toFixed(3)}, ${(1 - .16 * f).toFixed(3)}, 1.), vec3(1.42, 1.21, .95), smoothstep(.30, .92, vC.r)); // 顶上偏黄亮，垂到底下偏青暗\n  float wf = lf ? smoothstep(16., 42., length(vViewPosition)) : 0.; diffuseColor.a *= 1. + .7 * wf; diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(.056, .108, .030)), wf); // 远处柳条细得不到一个像素：连成线，不断成点\n#include <alphatest_fragment>`).replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * mix(.55, 1.35, smoothstep(.35, .85, vC.r)) * wf); // 落在阴影里的也垫亮，不冒黑点\n#include <opaque_fragment>'); };
++  m.onBeforeCompile = (s, r) => { old.onBeforeCompile.call(old, s, r); s.fragmentShader = s.fragmentShader.replace('fract(vH * 5.17 + .13)', '.55').replace('#include <alphatest_fragment>', `if (lf) diffuseColor.rgb *= vec3(${t.map((x) => x.toFixed(3)).join(', ')}) * mix(vec3(${(1 - .30 * f).toFixed(3)}, ${(1 - .16 * f).toFixed(3)}, 1.), vec3(1.42, 1.21, .95), smoothstep(.30, .92, vC.r)) * (1. + .32 * smoothstep(.62, .30, vC.r)); // 顶上偏黄亮，垂到底下偏青暗\n  float wf = lf ? smoothstep(16., 42., length(vViewPosition)) : 0.; diffuseColor.a *= 1. + .7 * wf; diffuseColor.rgb = mix(diffuseColor.rgb, max(diffuseColor.rgb, vec3(.064, .122, .032)), wf); // 远处柳条细得不到一个像素：连成线，不断成点\n#include <alphatest_fragment>`).replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * mix(.70, 1.35, smoothstep(.35, .85, vC.r)) * wf); // 落在阴影里的也垫亮，不冒黑点\n#include <opaque_fragment>'); };
 +  for (const x of hit) x.material = m; return true;
 +}

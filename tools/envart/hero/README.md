@@ -232,3 +232,23 @@ async load() { const ok = await super.load(); if (ok) { await addSakura(this, { 
 - **柳树**：`hero_willow.ts` 和 `green.wasm` 更新，远处不再冒黑点，柳条分了束。已经接过旧版的，重拷一次模型、换掉这个文件。
 
 坑：远处细柳条去黑点，不能整棵垫亮，会变成一块没有明暗的绿板；要按遮蔽分上下。拍第二章的图，不要在同一次里先拍第一章，调色会被第一章冲掉，整张偏灰。
+
+## 第二轮石头，和白桦、小花、浮空岛怎么接（12-28 凌晨）
+
+- **改共用文件，只做一次**：`git apply tools/envart/hero/fix_stone2.patch`，排在 `fix_shrub.patch` 后面（顺序：`fix_ch1six` → `fix_water` → `fix_shrub` → `fix_stone2`）。只改 `hero_rock.ts`：近处石缝是一道干净的裂口、不再拉丝，苔边不发白。各章合 `dev` 就有。
+- **模型**：`heropack.take(V1 + 'wild.wasm', D + 'models.wasm', ['*'])`，贴图 `hero_birch.webp` 不用拷。`green.wasm`（草、柳树、睡莲）也更新了，接过旧版的重拷一次。
+- **代码**：`git apply --include='src/level/hero_*.ts' tools/envart/hero/try_green.patch` 拿 `hero_grass`、`hero_ground`、`hero_water`、`hero_willow`、`hero_wild` 五个共用文件，再照补丁里 `ch2_world.ts` 的写法登记 `lod`，`load()` 里加 `addGrass`、`addWillow`、`addGround`、`addFoam`、`addWild`。`try_ground.patch` 里的 `hero_ground.ts`、`hero_water.ts` 是旧的，用这份的。
+
+| 东西 | kind | 注意 |
+|---|---|---|
+| `birchA`（一根干）、`birchB`（两根干），远模带 `F` | `hleaf` | 树皮在 `hero_wild.ts` 里画；高约 8.4 米，树干和旧的差不多粗，碰撞不动 |
+| `flW` `flY` `flP` `flB`，远模带 `F` | `hlow` | 同名换新，布点不动。比旧的高（花要露出草），草矮的章用小一点的缩放 |
+| `isleA` | `hero` | 换掉旧的 `isle`；`isleV`（岛上旧的垂草）不用了，照补丁里那样登记成不画 |
+
+- 必须配 `addWild`，不配会贴成别的图。三样的颜色都能乘：`addWild(this, { birch, flower, isle })`，夜里压暗，没试过。
+- 只在第二章试过。重做：`python3 wild_def.py paint`（重画白桦叶团）或不带 `paint`（只重搭模型）。
+
+## 压贴图 `squeeze.py`
+
+重画石头、地面、砖、木板的贴图以后跑一次，压过的会自动跳过。整套上限 12 MB。
+坑：透明通道里存的是高低，**一点都不能压**（`alpha_quality=100`）。压到 75 只剩五十几级，走近了土路上会出一圈圈木纹。
