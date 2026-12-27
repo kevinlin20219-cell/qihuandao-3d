@@ -32,6 +32,8 @@ foot('grass',[(x_+rs.uniform(-.05,.05),.36+.10*rs.random()) for x_ in np.linspac
 foot('pebA',[(-.10,.47),(.20,.50),(-.38,.62),(.62,.60)],.075,.0); foot('pebC',[(.05,.56),(-.86,.76),(.90,.60)],.06,.0)
 # ---- 林边：正挡着两只小鹿的那丛大灌木换成一丛矮蕨（用户 12-27 21:22）----
 v=P['bushA']; q=xyz(v); m=np.hypot(q[:,0]-24.41,q[:,2]+5.31)<.1; assert m.sum()==1; w=v[m].copy(); w['p'][:,3]=round(1.0*3000); P['bushA']=v[~m]; P['fern']=np.concatenate([P['fern'],w])
+# ---- 出口左边：那几块石头朝镜头的一面背着光，远看像一个灰方块。石头前面补一丛蕨、两丛矮灌木（12-27 夜）----
+for k,x_,z_,sz,yw in(('bushB',44.62,68.50,.62,40),('bushB',45.22,68.30,.50,150),('fern',44.95,68.05,.70,90),('fern',44.25,68.72,.75,210)): V=P[k][:1].copy(); V['p'][0]=[round(x_*128)+32768,32768-3,round(z_*128)+32768,round(sz*3000)]; V['y']=yw; P[k]=np.concatenate([P[k],V])
 P.update({k:np.concatenate(v) for k,v in new.items()}); try_ch1.wr(D+'place.wasm',P)
 # ---- 模型：拷进本章的包，去掉不再用的旧模型 ----
 N=[]
