@@ -16,6 +16,8 @@ export class Kick {
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private E = new THREE.Euler(); private V = new THREE.Vector3(); private S = new THREE.Vector3(); private C = new THREE.Color();
   /** 测试用：一共踢起过几片 */ count = 0;
   constructor(private P: Ch5Play, private sak: Sakura) {
+    // 飞到镜头跟前的花瓣缩掉，不会有一大片糊在画面上
+    this.mat.customProgramCacheKey = () => 'ch5kick'; this.mat.onBeforeCompile = (h) => { h.vertexShader = h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(1.3, 2.8, length((modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz));'); };
     const im = this.im = new THREE.InstancedMesh(this.geo, this.mat, N); im.name = 'ch5_kick'; im.frustumCulled = false; im.visible = false; this.S.set(0, 0, 0); for (let i = 0; i < N; i++) { im.setMatrixAt(i, this.M.makeScale(0, 0, 0)); im.setColorAt(i, this.C.setHex(0xffc4d4)); } P.root.add(im);
     this.clear(); const t = this.tex = sak.wake; (t.image as { data: Uint8Array }).data = this.data; t.needsUpdate = true;
   }

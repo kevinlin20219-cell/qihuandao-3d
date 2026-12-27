@@ -10,7 +10,12 @@ def skeleton(r):
     for sg in(-1,1):
       b=a+sg*r.uniform(.30,.52); g=np.array([np.cos(b),0,np.sin(b)]); i=m[int(len(m)*r.uniform(.52,.80))]; q=S.P[i]; l=r.uniform(3.0,4.4); e=r.uniform(8.3,10.2) if sg<0 else r.uniform(10.2,11.8); tips+=S.path([q,q+g*l*.35+[0,(e-q[1])*.55,0],q+g*l*.72+[0,(e-q[1])*.98,0]+r.normal(0,.2,3),q+g*l+[0,e-q[1]-.35,0]],i); u=1.+.10*np.sin(k*2.1+sg); LB.append((*(q+g*l*1.02)[[0]],e+.35,*(q+g*l*1.02)[[2]],(2.30 if sg<0 else 2.0)*u,(1.48 if sg<0 else 1.34)*u))
   t=S.P[tr[-1]]; S.path([t,t+[.25,2.4,.1],t+[-.1,5.2,-.2],t+[.2,7.4,.1]],tr[-1])
-  LB+=[(.2,13.15,.1,2.15,1.35),(1.9,12.45,1.2,1.75,1.15),(-1.8,12.35,-.9,1.85,1.2)]; S.lobes=np.array(LB,float); A=[]     # 花团：五根大枝头上各一团、十根二枝头上各一团、顶上三团；团和团之间看得见枝和天
+  LB+=[(.2,13.15,.1,2.15,1.35),(1.9,12.45,1.2,1.75,1.15),(-1.8,12.35,-.9,1.85,1.2)]
+  for j in range(12):                                      # 伞边上哪儿空就补一团：远看是一把撑满的伞
+    a=.2+j*.5236; c=np.array([np.cos(a)*7.2,9.7+.6*np.sin(j*2.3),np.sin(a)*7.2])
+    if min(np.linalg.norm((np.array(q[:3])-c)*[1,.8,1]) for q in LB)<1.95: continue
+    LB.append((*c,2.05,1.34)); P_=np.array(S.P); k_=int(np.argmin(np.linalg.norm(P_-c*[.55,.86,.55],axis=1))); p=S.P[k_]; S.path([p,(p+c)/2+[0,-.25,0],c-[0,.5,0]],k_)
+  S.lobes=np.array(LB,float); print('巨树 花团',len(LB)); A=[]     # 花团：五根大枝头上各一团、十根二枝头上各一团、顶上三团；团和团之间看得见枝和天
   for x,y,z,a,b in LB: n=int(62*a*a); d=nz(r.normal(0,1,(n,3))); A.append(np.array([x,y,z])+d*(r.uniform(.35,.97,n)[:,None]**.7)*[a,b,a])
   A=np.vstack(A)
   S.grow(A,lambda i:i>=nt and S.P[i][1]>6.6 and min(np.linalg.norm((S.P[i]-q[:3])/[q[3],q[4],q[3]]) for q in S.lobes)<1.3,2.6,.74,lambda p:np.array([0,.10,0]) if np.hypot(p[0],p[2])<5.4 else np.array([0,-.12,0]),r,iters=90); n1=len(S.P)
