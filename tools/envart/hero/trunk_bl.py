@@ -76,7 +76,7 @@ def sculpt(nm,T):
   def owner(q): D=np.stack([t.local(q)[0]/np.maximum(t.local(q)[3],.02) for t in tubes],1); return D
   # 雕：树瘤、断枝疤、起伏
   th,sl,Rl=trunk.local(HV)[1:]; own=owner(HV); on=own.argmin(1)==0; dz=np.zeros(len(HV)); top=T.get('fork',2.1 if kd=='A' else 1.8)
-  for _ in range({'A':3,'C':5,'D':1}[kd]):
+  for _ in range({'A':3,'C':5,'D':1,'W':3}[kd]):
     a=r.uniform(-3.1,3.1); h=r.uniform(.8,top*.92)+.45; w=r0*r.uniform(.24,.38); d=np.hypot(np.abs((th-a+np.pi)%(2*np.pi)-np.pi)*Rl,(sl-h)*.72); dz+=on*(w*.75*np.exp(-(d/w)**2)-w*1.0*np.exp(-(d/(w*.42))**2)*(r.random()<.65))
   dz+=noise3(HV,3.2/r0**.5,T['seed'])*.018*r0**.5*np.clip(own.min(1),0,1); HV=HV+N*dz[:,None]; hi=obj('hi',HV,HF.tolist()); N=vnorm(HV,HF); tree=BVHTree.FromPolygons(HV.tolist(),HF.tolist())
   # 减面：地下的先切掉
