@@ -1,4 +1,6 @@
 // 第三章「星光湖」的环境配置（夜晚）。引擎在 env_world.ts（三章共用），地形、布点、自制道具由 tools/envart/ch3/ 生成。
+import { addGrass } from './hero_grass';
+import { addWillow } from './hero_willow';
 import { addSakura } from './hero_sakura';
 import { addGround } from './hero_ground';
 import { addFoam } from './hero_water';
@@ -40,6 +42,8 @@ const CFG: EnvCfg = {
     ...Object.fromEntries(['pebA', 'pebB', 'pebC'].map((k) => [k, { near: [k], far: [k + '_f'], lod: 18, max: 150, shadow: true, r: 1.5, kind: 'hero' as const }])),
     oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 34, max: 400, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeDF', 'treeA_bF', 'treeD_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
     ...Object.fromEntries(['vineA', 'vineB', 'vineC'].map((k) => [k, { near: [k], far: [k + 'F'], lod: 30, max: 200, r: 3, kind: 'hlow' as const }])),
+    grass: { near: ['grass', 'grass_b'], far: ['grassF', 'grass_bF'], lod: 9, max: 44, r: .4, kind: 'grass' }, grassT: { near: ['grassT'], far: ['grassTF'], lod: 11, max: 52, r: .8, kind: 'grass' },
+    willow: { near: ['willowA', 'willowB'], far: ['willowAF', 'willowBF'], lod: 30, max: 170, shadow: true, r: 5.5, kind: 'hshr' }, lily: { near: ['lilyA', 'lilyB'], max: 70, r: 1, kind: 'hlow' },
     reed: { near: ['reed', 'reed_b', 'reed_c'], far: ['reedF'], lod: 21, max: 95, shadow: true, r: 1.6, kind: 'leaf' }, slab: { near: SK, far: SK.map((c) => c + '_f'), lod: 30, max: 260, r: 3, kind: 'rock' }, block: { near: BK, far: BK.map((c) => c + '_f'), lod: 27, max: 260, r: 1.7, kind: 'rock' }, /* 崖壁都在 14 米外：不投影子，省绘制 */ pine: { near: ['firA', 'firA_b', 'pinA'], far: ['firAF', 'firA_bF', 'pinAF'], lod: 34, max: 400, r: 6.5, kind: 'hpine' }, pineF: { near: ['firAF', 'firA_bF', 'firAF', 'pinAF'], max: 400, r: 7, kind: 'hpine' }, fern3: { near: ['fernA', 'fernA_b'], far: ['fernAF', 'fernA_bF'], lod: 13, max: 38, r: 1, kind: 'hlow' }, bushA: { near: ['shrA', 'shrA_b', 'shrC'], far: ['shrAF', 'shrA_bF', 'shrCF'], lod: 20, max: 95, shadow: true, r: 1.6, kind: 'hshr' }, bushB: { near: ['shrBf', 'shrB'], far: ['shrBfF', 'shrBF'], lod: 18, max: 95, shadow: true, r: 1.2, kind: 'hlow' }, weed: { near: ['weed', 'weed_b'], max: 20, r: .4, kind: 'grass' }, litter: { near: ['litter', 'litter_b'], max: 24, r: .8, kind: 'wood' }, scree: { near: ['scree', 'scree_b'], max: 20, r: .6, kind: 'rock' }, ...Object.fromEntries(([['pierR', 90, 4], ['pierB', 90, 4], ['plat', 90, 2.6], ['fireW', 60, 1.2], ['lampN', 110, 1.5], ['pumpB', 90, 1.8], ['table3', 70, 1.4], ['bench3', 70, 2.8], ['lamp3', 140, 2.2], ['hook', 60, .8], ['stone3', 110, 1.2], ['slamp', 90, .9], ['flag3', 90, 1.4], ['wreck3', 200, 6]] as const).map(([k, m, r]) => [k, { near: [k], ...own(m, r) }]).concat([['tower3', { near: ['tower3'], ...own(900, 12) }], ['glass', { near: ['glass'], ...own(900, 7, false) }]] as never)) } as EnvCfg['lod'],
 };
 /** 本章自制道具的石头、铜、铸铁原来是纯色块：这里按颜色格加石纹、裂缝、青苔、铜锈和高光 */
@@ -73,7 +77,7 @@ export class Ch3World extends EnvWorld {
     m.customProgramCacheKey = () => 'ch3_detail'; m.needsUpdate = true;
   }
   constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
-  async load() { const ok = await super.load(); if (ok) await addSakura(this, { kinds: ['F', 'H', 'A'], tint: [.60, .70, .66], amb: 1.05, tweak: (t, i) => { if (!i) { t.yaw = 3.7; t.s = 1.05; } else t.s *= i === 1 ? .98 : 1.1; } }); if (ok) { await addGround(this, { relief: 1.05, gravel: .4 }); await addFoam(this, { tint: [.62, .72, .86], shore: .85 }); } return ok; } // 樱花：通用精修，月光下的灰粉色；小岛那棵别再放大，会挡住水母。最西边那棵挂着「岛之碎片」：这个朝向和大小，碎片紧挨着枝条、从草地上看不被花挡住，不要改
+  async load() { const ok = await super.load(); if (ok) { addGrass(this, { top: .16 }); await addWillow(this, { tint: [1.30, 1.48, 2.05] }); } if (ok) await addSakura(this, { kinds: ['F', 'H', 'A'], tint: [.60, .70, .66], amb: 1.05, tweak: (t, i) => { if (!i) { t.yaw = 3.7; t.s = 1.05; } else t.s *= i === 1 ? .98 : 1.1; } }); if (ok) { await addGround(this, { relief: 1.05, gravel: .4 }); await addFoam(this, { tint: [.62, .72, .86], shore: .85 }); } return ok; } // 樱花：通用精修，月光下的灰粉色；小岛那棵别再放大，会挡住水母。最西边那棵挂着「岛之碎片」：这个朝向和大小，碎片紧挨着枝条、从草地上看不被花挡住，不要改
   /** 自制模型的几何体（给倒影用） */
   geo(name: string) { return (this as unknown as { geoMap: Map<string, THREE.BufferGeometry> }).geoMap.get(name) ?? null; }
   /** 改一盏灯：亮度倍数 k，位置可选 */
