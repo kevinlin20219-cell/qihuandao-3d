@@ -58,6 +58,53 @@ async def main():
         async def press(k, wait=0.4):
             await pg.keyboard.press(k); await asyncio.sleep(wait)
 
+        # ---- 12-26 加的新内容（level/ch1_extra.ts）用到的小工具 ----
+        async def x1(expr):
+            return await pg.evaluate("(()=>{const g=__qhd.game,x=g.x1,R=x.relay;return " + expr + "})()")
+
+        async def go_cam(x, z, tol=0.4, timeout=20, run=False, until=None):
+            """镜头固定时按 W A S D 走（方向跟着镜头算）"""
+            t0 = time.time(); held = set()
+
+            async def keys(want):
+                for k in list(held - want): await pg.keyboard.up(k); held.discard(k)
+                for k in want - held: await pg.keyboard.down(k); held.add(k)
+            while time.time() - t0 < timeout:
+                px, pz, yaw, stop = await pg.evaluate("(()=>{const p=__qhd.game.leader.pos;return [p.x,p.z,__qhd.cam.yaw,!!(" + (until or "0") + ")]})()")
+                dx, dz = x - px, z - pz; d = math.hypot(dx, dz)
+                if d < tol or stop: break
+                f = (-dx * math.sin(yaw) - dz * math.cos(yaw)) / d; r = (dx * math.cos(yaw) - dz * math.sin(yaw)) / d
+                w = set()
+                if f > .38: w.add("KeyW")
+                if f < -.38: w.add("KeyS")
+                if r > .38: w.add("KeyD")
+                if r < -.38: w.add("KeyA")
+                if run and d > 1.5: w.add("ShiftLeft")
+                await keys(w); await asyncio.sleep(0.07)
+            await keys(set()); await asyncio.sleep(0.07)
+
+        async def click(a, wait=0.5):
+            await pg.evaluate("a=>document.querySelector(`#ch1panel [data-a=\"${a}\"]`).click()", a); await asyncio.sleep(wait)
+
+        async def relay(who_key):
+            """滚木接力：操作派派（或涵涵）搬圆木，把石头送进架子"""
+            await press(who_key, 0.5); t0 = time.time(); n = 0
+            while time.time() - t0 < 240 and await x1("x.s.weight") == 3:
+                n += 1
+                q = await x1("(()=>{const h=R.heldBy(g.active),o=R.logs.filter(l=>l.st==='out').sort((a,b)=>b.g-a.g)[0],s=h?R.slotAt(h.j):null,c=R.at();return {aim:R.aim&&R.aim.n,e:R.eDo(),held:!!h,slot:s&&[s.x+Math.cos(s.yaw)*1.05,s.z-Math.sin(s.yaw)*1.05],redo:!!R.redo,mine:R.mine,out:o&&[o.m.position.x,o.m.position.z],way:R.inWay(g.active),side:[c.x+Math.cos(c.yaw)*2,c.z-Math.sin(c.yaw)*2]}})()")
+                if q["aim"] is not None:
+                    if q["aim"] < 2: await press("KeyD", 0.15)
+                    else:
+                        await asyncio.sleep(0.25); await press("KeyE", 0.4)
+                elif q["held"]:
+                    if q["e"]: await press("KeyE", 0.3)
+                    else: await go_cam(*q["slot"], tol=0.35, timeout=1.2, run=True)
+                elif q["way"]: await go_cam(*q["side"], tol=0.4, timeout=1.5)
+                elif q["mine"] and q["e"] == "抱起来": await press("KeyE", 0.4)
+                elif q["mine"] and q["out"]: await go_cam(*q["out"], tol=0.9, timeout=1.0, run=True)
+                else: await asyncio.sleep(0.15)
+            print("relay", await x1("({weight:x.s.weight,seg:x.s.seg,stops:R.stops,miss:R.miss})"), "loops", n, flush=True)
+
         async def wait_stage(target, timeout=20):
             t0 = time.time()
             while time.time() - t0 < timeout:
@@ -141,6 +188,30 @@ async def main():
         await press("KeyE", 1.0)
         print("rope fixed", await pg.evaluate("__qhd.game.level.ropeclipFix.fixed"), flush=True)
         await shot("rope_fixed")
+        # 12-26 起：绞盘、配重石也要先修好
+        await press("Digit1", 0.6)
+        await walk_to(0, -44.2, tol=0.6); await walk_to(-5, -45.2, tol=0.4)
+        await press("KeyE", 0.6)  # 汤团转不动
+        await press("Digit3", 0.6); await walk_to(-4.6, -44.6, tol=0.5)
+        await press("KeyQ", 0.6); await asyncio.sleep(2.6)
+        await shot("winch_pinecone")
+        await press("KeyQ", 0.4); await press("KeyE", 0.8)
+        print("winch", await x1("x.s.winch"), "bag", await pg.evaluate("__qhd.game.bag"), flush=True)
+        # 配重石：推不动 → 小木桌做实验 → 抱圆木 → 垫上 → 滚木接力
+        await press("Digit1", 0.6); await walk_to(0, -43.6, tol=0.6); await walk_to(4.6, -42.6, tol=0.6); await walk_to(6.4, -41.6, tol=0.5)
+        await press("KeyE", 1.0); print("stone", await x1("x.s.weight"), (await st())["say"], flush=True)
+        await walk_to(5.4, -40.2, tol=0.5); await walk_to(6.0, -39.6, tol=0.5)
+        await press("KeyE", 0.6); await shot("test_guess")
+        await click("g2")
+        for t in ("t0", "t1", "t2"): await click(t)
+        await shot("test_try"); await click("next"); await click("next"); await click("c1", 0.8)
+        print("test", await x1("({w:x.s.weight,t:x.s.test})"), flush=True)
+        await walk_to(4.0, -39.6, tol=0.6); await walk_to(-1.5, -39.0, tol=0.6); await walk_to(-2.6, -34.4, tol=0.6); await walk_to(-5.4, -34.2, tol=0.5)
+        await press("KeyE", 0.8); print("wood", await x1("x.wood"), flush=True); await shot("carry_logs")
+        await walk_to(-2.6, -34.4, tol=0.6); await walk_to(-1.5, -39.0, tol=0.6); await walk_to(4.0, -40.6, tol=0.6); await walk_to(6.6, -41.0, tol=0.5)
+        await press("KeyE", 1.6); print("under", await x1("x.s.weight"), flush=True); await shot("relay_start")
+        await relay("Digit3"); await asyncio.sleep(1.0); await shot("weight_done")
+        print("three ok", await x1("x.allOk"), flush=True)
         # 涵涵号令
         await press("Digit2", 1.0)
         await walk_to(-4.0, -45.0, run=True)
@@ -213,7 +284,13 @@ async def main():
         await shot("deer_low")
         await press("KeyE", 0.5)
         print("deer freed", await pg.evaluate("__qhd.game.level.deerState.freed"), "leaves", await pg.evaluate("__qhd.game.leaves"), flush=True)
-        await asyncio.sleep(6.5)
+        # 12-26 起：苔鹿让开以后，汤团去读它身后的石头，再结算
+        for _ in range(200):
+            if await x1("x.s.deer"): break
+            await asyncio.sleep(0.2)
+        await press("Digit1", 0.6); await walk_to(-1.2, -86.5, tol=0.6, timeout=40); await walk_to(-2.8, -87.9, tol=0.6, timeout=40)
+        await press("KeyE", 0.8); print("note", await x1("x.s.note"), (await st())["say"], flush=True); await shot("note_stone")
+        await asyncio.sleep(18.5)
         done = await pg.evaluate("!!document.querySelector('#ch1panel .fin')||!document.querySelector('#done').hidden")
         await shot("done" if done else "not_done")
         s = await st()
