@@ -14,10 +14,10 @@ const LV = -11; // 峡谷里的河面
 const CFG: EnvCfg = {
   id: 'ch1', map: { x0: -112, z0: -142, span: 224 }, level: LV, models: true, water: { boil: { z: -40, at: [-21 * .75, -65.2] }, probes: [[3, -9.4, -61], [-32, -9.4, -61.5]] }, // 白沫在瀑布脚下
   lod: {
-    elder: { near: ['elder', 'elder_b'], far: ['elderF'], lod: 52, max: 400, shadow: true, r: 9, kind: 'leaf' },
-    young: { near: ['young'], max: 150, shadow: true, r: 5.5, kind: 'leaf' }, broad: { near: ['broad'], max: 260, shadow: true, r: 6.5, kind: 'leaf' },
+    elder: { near: ['treeC', 'treeC_b'], far: ['treeCF', 'treeC_bF'], lod: 52, max: 400, shadow: true, r: 9, kind: 'hleaf' },
+    young: { near: ['treeD', 'treeD_b'], far: ['treeDF', 'treeD_bF'], lod: 34, max: 150, shadow: true, r: 5.5, kind: 'hleaf' }, broad: { near: ['treeA_b'], far: ['treeA_bF'], lod: 46, max: 260, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeA_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
     // 外围林子不投影：斜阳要能照进来；影子只由近处的古树和小树投（也省绘制）
-    oak: { near: ['oak', 'oak_b'], far: ['oakF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, birch: { near: ['birch', 'birch_b'], max: 150, r: 5.5, kind: 'leaf' }, pine: { near: ['pine'], far: ['pineF'], lod: 62, max: 400, r: 6, kind: 'leaf' },
+    oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 46, max: 400, r: 6.5, kind: 'hleaf' }, birch: { near: ['birch', 'birch_b'], max: 150, r: 5.5, kind: 'leaf' }, pine: { near: ['pine'], far: ['pineF'], lod: 62, max: 400, r: 6, kind: 'leaf' },
     ivy: { near: ['ivy'], max: 60, r: 1.8, kind: 'leaf' }, ivyW: { near: ['ivyW'], max: 90, r: 1.3, kind: 'leaf' }, ivyE: { near: ['ivyE'], max: 90, r: 1.4, kind: 'leaf' },
     arch: { near: ['arch'], max: 120, shadow: true, r: 6.5, kind: 'leaf' }, bramble: { near: ['bramble'], max: 90, shadow: true, r: 3, kind: 'leaf' },
     paver0: { near: ['paver0'], max: 60, r: .6, kind: 'rock' }, paver1: { near: ['paver1'], max: 60, r: .6, kind: 'rock' }, paver2: { near: ['paver2'], max: 60, r: .6, kind: 'rock' },
@@ -28,7 +28,10 @@ const CFG: EnvCfg = {
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
     slab: { near: ['slabA', 'slabB', 'slabC'], far: ['slabA_f', 'slabB_f', 'slabC_f'], lod: 36.6, max: 260, shadow: true, r: 3, kind: 'rock' }, // 排得比原来密，近模少画几米
     ...Object.fromEntries([0, 1, 2, 3, 4].map((k) => ['big' + k, { near: ['big' + k], far: [`big${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' as const }])), // 大石头：Blender 里劈出来的，见 tools/envart/ch1/blender/rocks.py
-    fall: { near: ['fall'], max: 26, r: .5, kind: 'leaf' }, maple: { near: ['maple', 'maple_b'], far: ['mapleF'], lod: 58, max: 400, r: 6.5, kind: 'leaf' }, mapleF: { near: ['mapleF'], max: 400, r: 7, kind: 'leaf' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
+    ...Object.fromEntries((['rockA', 'rootA', 'talusA', 'talusAx', 'wallA', 'wallAx', 'wallB', 'wallBx', 'wallC', 'wallCx', 'wallD', 'wallDx', 'wallE', 'wallEx'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: k.startsWith('wall') ? 28 : 22, max: k === 'rootA' ? 70 : 300, shadow: true, r: k.startsWith('wall') ? 9 : 4, kind: 'hero' as const }])), // 通用精修石头（tools/envart/hero）
+    ...Object.fromEntries((['rockB', 'rockC', 'rockD', 'rockE', 'rockF', 'pebA', 'pebB', 'pebC'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])), // 一对一换掉 big0–4、rock0/1/3
+    ...Object.fromEntries((['stepA', 'stepB', 'stepC', 'stepD', 'stepE', 'stepF'] as const).map((k) => [k, { near: [k], max: 52, r: .7, kind: 'hero' as const }])), // 换掉踏脚石
+    fall: { near: ['fall'], max: 26, r: .5, kind: 'leaf' }, maple: { near: ['treeG', 'treeG_b'], far: ['treeGF', 'treeG_bF'], lod: 46, max: 400, r: 6.5, kind: 'hgold' }, mapleF: { near: ['treeGF', 'treeG_bF'], max: 400, r: 7, kind: 'hgold' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
     berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 60, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
     lupin: { near: ['lupin'], max: 48, r: .8, kind: 'leaf' }, foxg: { near: ['foxg'], max: 48, r: .9, kind: 'leaf' }, goldr: { near: ['goldr'], max: 48, r: .8, kind: 'leaf' }, pamp: { near: ['pamp'], max: 58, r: 1.6, kind: 'leaf' },
     flO: { near: ['flO'], max: 40, r: .5, kind: 'leaf' }, flC: { near: ['flC'], max: 40, r: .5, kind: 'leaf' }, clov: { near: ['clov'], max: 24, r: .5, kind: 'leaf' },
@@ -39,7 +42,7 @@ const CFG: EnvCfg = {
   // 下午四点：斜阳是金的，影子里留一点天空的冷色，天边和远山蒙一层金雾
   look: {
     sun: [1, .74, .37], ambSky: [.272, .362, .505], ambGround: [.195, .182, .140],
-    grass: [[.054, .108, .026], [.166, .262, .052], [.375, .448, .115]], soil: [[.172, .118, .080], [.375, .268, .172], [.60, .462, .318]], gravel: [[.30, .220, .140], [.42, .325, .215], [.575, .475, .335]], rock: [[.092, .092, .100], [.35, .325, .285], [.68, .59, .46]],
+    grass: [[.054, .108, .026], [.166, .262, .052], [.375, .448, .115]], soil: [[.172, .118, .080], [.375, .268, .172], [.60, .462, .318]], gravel: [[.30, .220, .140], [.42, .325, .215], [.575, .475, .335]], rock: [[.095, .090, .084], [.36, .322, .262], [.66, .57, .435]],
     sky: [[1.0, .88, .64], [.25, .53, .88], [.09, .31, .74]], cloud: [[.56, .56, .66], [1.02, .92, .76]], cloudAmount: 1,
     haze: HAZE,
     reflect: [[1.0, .80, .50], [.28, .46, .66]],
@@ -100,7 +103,7 @@ function dapple(w: Ch1World) {
     float n = sin(q.x * 1.55) * sin(q.y * 1.95 + .8) + .55 * sin(q.x * .62 + q.y * .81) + .30 * sin(q.x * 3.3 - q.y * 2.7);
     // 大影子的边和里头再按叶子大小打碎：树荫是一片叶影和一粒粒光点，不是一整块圆斑
     vec2 a = mat2(.86, .51, -.51, .86) * p; float lf = dvn(a * vec2(3.1, 4.3)) * .62 + dvn(a.yx * vec2(8.7, 6.4) + 5.3) * .38; if (n + (lf - .5) * 3.4 > -.04 || dvn(a * vec2(4.3, 5.2) + 11.7) > .70) discard; }`); };
-  for (const o of w.group.children) if (/w_(elder|elder_b|young|young_b|broad|arch)$/.test(o.name)) (o as THREE.Mesh).customDepthMaterial = m;
+  for (const o of w.group.children) if (/w_(tree[ACDG](_[bc])?|arch)$/.test(o.name)) (o as THREE.Mesh).customDepthMaterial = m;
 }
 
 /** 阴影图跟着领队走，这里把取景框按像素格对齐（对着地面不动），走路时叶影的小光点不会一闪一闪。离开第一章还原 */
@@ -218,7 +221,7 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
       applyLook(scene, Q); gray.add(w.group); w.attachWater(); level.water.visible = true;
       // 藤门是玩法道具，模型不换；材质原来按旧灯光配得偏灰，乘亮一点、偏绿一点
       { const done = new Set<THREE.Material>(); level.vine.group.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(1.15, 1.42, .80)); } } }); }
-      { const done = new Set<THREE.Material>(); level.boulder.mesh.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && m.visible && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(1.75, 1.7, 1.6)); } } }); } // 巨石原来几乎是黑的，和两边的石头接不上
+      { const done = new Set<THREE.Material>(); level.boulder.mesh.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (c && m.visible && !done.has(m)) { done.add(m); c.multiply(new THREE.Color(.94, 1.09, 1.36)); } } }); } // 巨石原来几乎是黑的，和两边的石头接不上
       { const done = new Set<THREE.Material>(); for (const n of ['env_ch1_winch_v001_0', 'env_ch1_counterweight_v001_0', 'env_ch1_ropeclip_v001_0', 'env_ropeclip_post_0']) scene.getObjectByName(n)?.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (!c || done.has(m)) continue; done.add(m); if (/bronze|flange|ring|eye|binding/.test(o.name)) c.setHex(0xffb443); else if (/rope/.test(o.name)) c.multiplyScalar(1.7); else if (/stone/.test(o.name)) c.multiplyScalar(.86); else c.multiply(new THREE.Color(1.35, 1.18, .95)); } }); } // 三处机关提亮、铜件更亮，和黄土分开
       dress(w, scene, level, new Set([...Object.values(Q.game.actors).map((a: any) => a.root), zoo.group].filter(Boolean)), SUN); level.gate.padVis.forEach((o) => { o.traverse((m) => { m.visible = false; }); });
       level.vine.footprints.forEach((p) => { p.position.y = .07; });
