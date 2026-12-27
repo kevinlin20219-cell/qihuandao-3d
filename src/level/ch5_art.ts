@@ -9,6 +9,7 @@ import { floorY } from './ch5_layout';
 import { petalGeo } from './ch5_petals';
 import { Mirror } from './ch5_mirror';
 import { Hold } from './ch5_hold';
+import { dressSide } from './ch5_side_art';
 
 /** 太阳：从左后方照过来，人的脸亮、花瓣边上透光 */
 const SUN5: [number, number, number] = [-25, 23, 9], SUN = new THREE.Vector3(...SUN5).normalize(); const UP5 = new THREE.Vector3(0, 1, 0);
@@ -87,7 +88,7 @@ export class Ch5Art {
     const put = (n: string, to: THREE.Object3D = R, k?: KitMat, shadow = true) => { const o = K.mesh(n, k, shadow); if (o) to.add(o); return o; };
     /** 会亮的：跟着灰盒那份材质的亮度走 */ const lit = (c: [number, number, number], m: THREE.MeshStandardMaterial, g = 1) => { const k = K.mat(); k.glow.set(c[0], c[1], c[2], 0); this.track.push({ k, f: () => m.emissiveIntensity * g }); return k; }, WARM: [number, number, number] = [1, .70, .36], BAM: [number, number, number] = [.55, .75, .25];
     const ids = new Set(['ch5_land', 'ch5_ground', 'ch5_trunks', 'ch5_crowns', 'ch5_big_trunk', 'ch5_weeping', 'ch5_stills', 'ch5_baked']); R.traverse((o) => { if (ids.has(o.name) && o.parent?.name !== 'ch5_ball') hide(o); });
-    for (const n of ['path', 'mist', 'glade', 'lake', 'tree']) { const o = put('st_' + n); if (o) { const b = o.geometry.boundingSphere!; this.statics.push({ o, c: b.center.clone().add(P.O), r: b.radius }); } }
+    for (const n of ['path', 'mist', 'glade', 'lake', 'tree', 'sroot', 'sleaf', 'snest', 'sstump']) { const o = put('st_' + n); if (o) { const b = o.geometry.boundingSphere!; this.statics.push({ o, c: b.center.clone().add(P.O), r: b.radius }); } }
     // 风铃、小灯
     const any = (x: unknown) => x as Record<string, any>; for (const b of any(P.bells).g as { all: THREE.Group; swing: THREE.Group; lamp: THREE.MeshStandardMaterial }[]) { const l = b.all.children.find((o) => (o as THREE.Mesh).material === b.lamp)!; off(b.swing); put('furin', b.swing); const g = put('furinG', b.swing, this.glass ??= K.mat({ glass: true }), false); if (g) g.renderOrder = 9; const k = lit(WARM, b.lamp); this.lampAt.push({ x: b.all.position.x, z: b.all.position.z, f: () => b.lamp.emissiveIntensity * .5 }); hide(l); put('bpaper', l, k); }
     (any(P.gate).leaf as THREE.Group[]).forEach((g, i) => put(i ? 'gleafR' : 'gleafL', g));
@@ -103,7 +104,7 @@ export class Ch5Art {
     // 小鼓、巨树下的音管、刻字石、花铃、小苗、树枝桥
     { const Q = any(P.isle); put('kdrum', P.isle.drum); hide(Q.skin); const k = put('kskin', Q.skin); if (k) k.scale.set(1, 1, 1); }
     { const Q = any(P.tree); (Q.pm as THREE.MeshStandardMaterial[]).forEach((m, i) => { const g = Q.pipes[i] as THREE.Group, k = lit(BAM, m, .6); off(g); put(i ? 'bpipeR' : 'bpipeL', g, k); }); { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === Q.stoneM) o = c as THREE.Mesh; }); if (o) { const k = lit([1, .74, .28], Q.stoneM, 2.4); hide(o); put('nstone', o, k); } } off(Q.chime); { const k = K.mat(); k.glow.set(1, .5, .68, .30); put('hchime', Q.chime, k)?.scale.setScalar(1.5); } { const t = Q.sprout.getObjectByName('third') as THREE.Mesh; off(Q.sprout); put('spot', Q.sprout); { const s5 = new THREE.Mesh(this.own(new THREE.CircleGeometry(.112, 20)), this.own(new THREE.MeshLambertMaterial({ color: 0x3a2618 }))); s5.rotation.x = -Math.PI / 2; s5.position.y = .0665; s5.receiveShadow = true; Q.sprout.add(s5); } /* 盆里的泥土 */ const l = put('sleaf', t); if (l) { l.scale.set(1 / 1.2, 1 / .35, 1 / .7); } } }
-    off(sh.exitG); put('exitbr', sh.exitG);
+    off(sh.exitG); put('exitbr', sh.exitG); dressSide(P.side, { K, hide, off, put, lit });
     // 鼓肚兽：一层层的绒毛；睡着时眼睛是两道弯弯的线；耳朵越听越红
     for (const b of P.beasts) { const B = any(b), body = B.body as THREE.Group, big = b.size > 1.2, F = K.mat({ fur: 1 }), E = K.mat({ fur: 2 }), H2 = K.mat({ fur: 2 }); E.glow.set(.62, .10, .05, 0); if (big) for (const k of [F, E, H2]) k.mul.setRGB(.80, .72, .70); off(body);
       const m = K.fur('bbody', F)!, e = K.fur('bear', E, 9, true)!, h = K.fur('bpaw', H2, 9, true)!; body.add(m, h); B.earG.add(e); b.ears = [new THREE.Object3D(), new THREE.Object3D()]; /* 两只耳朵一次画完：这两个只记位置 */ this.furs.push({ b, body: m, ear: e, hand: h, F, E, H: H2, paws: B.paws, eye: B.eyes[0] }); }
@@ -163,7 +164,7 @@ export class Ch5Art {
   private thin(c: THREE.PerspectiveCamera) {
     const P = this.P, O = P.O; this.fru.setFromProjectionMatrix(this.m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (x: number, y: number, z: number, r: number, near: number) => { this.sph.center.set(x, y, z); this.sph.radius = r; return Math.hypot(c.position.x - x, c.position.z - z) < near || this.fru.intersectsSphere(this.sph); };
     for (const a of Object.values(P.g.actors)) if (a.model) a.model.visible = see(a.pos.x, a.pos.y + .7, a.pos.z, 2.4, 6);
-    for (const x of this.furs) { const s = x.b.size, v = see(O.x + x.b.at[0], .6 * s, O.z + x.b.at[1], 2.2 * s, 5 * s) && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < (c.position.y < 6 ? 58 : 100) * s; const d2 = Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]); x.body.visible = v; x.ear.visible = v && d2 < 36 * s; x.hand.visible = v && d2 < 26 * s; }
+    for (const x of this.furs) { const s = x.b.size, v = see(O.x + x.b.at[0], .6 * s, O.z + x.b.at[1], 2.2 * s, 5 * s) && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < (c.position.y < 6 ? 58 : 100) * s; const d2 = Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]); if (d2 < .80 * s + .25 && c.position.y < 1.5 * s + .3) { x.body.visible = x.ear.visible = x.hand.visible = false; continue; } /* 镜头钻进肚子里：先不画 */ x.body.visible = v; x.ear.visible = v && d2 < 36 * s; x.hand.visible = v && d2 < 26 * s; }
     for (const s of this.tiny) { s.o.getWorldPosition(this.sph.center); s.o.layers.mask = this.sph.center.distanceTo(c.position) < 13 ? 1 : 0; }
     for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < s.r + 104; }
   }

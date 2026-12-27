@@ -9,14 +9,15 @@ export interface KitMat { m: THREE.MeshPhongMaterial; glow: THREE.Vector4; mul: 
 
 export class Kit {
   private geo = new Map<string, THREE.BufferGeometry>(); private mats: THREE.Material[] = []; private meshes: THREE.InstancedMesh[] = []; readonly base: KitMat; private furT = { value: 0 };
-  constructor(buf: ArrayBuffer, private E: KitEnv) {
+  constructor(buf: ArrayBuffer, private E: KitEnv) { this.add(buf); this.base = this.mat(); }
+  /** 再装一包道具（支线的 side5） */
+  add(buf: ArrayBuffer) {
     const hl = new Uint32Array(buf, 0, 1)[0], H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))) as Record<string, [number, number, number]>;
     for (const [k, [off, nv, ni]] of Object.entries(H)) {
       let p = 4 + hl + off; const g = new THREE.BufferGeometry(), at = (n: string, A: THREE.TypedArray, sz: number, norm: boolean) => { g.setAttribute(n, new THREE.BufferAttribute(A, sz, norm)); };
       at('position', new Float32Array(buf.slice(p, p += nv * 12)), 3, false); at('normal', new Int8Array(buf.slice(p, p += nv * 4)), 4, true); at('uv', new Uint16Array(buf.slice(p, p += nv * 4)), 2, true); at('kcol', new Uint8Array(buf.slice(p, p += nv * 4)), 4, true); at('kmat', new Uint8Array(buf.slice(p, p += nv * 4)), 4, true);
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(p, p += ni * 2)), 1)); g.computeBoundingSphere(); this.geo.set(k, g);
     }
-    this.base = this.mat();
   }
   mat(o: { fur?: number; glass?: boolean } = {}): KitMat {
     const E = this.E, fur = o.fur ?? 0, m = new THREE.MeshPhongMaterial({ color: 0xffffff, ...(o.glass ? { transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide } : {}) }), glow = new THREE.Vector4(1, .72, .38, 0), mul = new THREE.Color(1, 1, 1), lay = { value: 9 }; this.mats.push(m); m.shadowSide = THREE.BackSide;

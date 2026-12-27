@@ -20,7 +20,7 @@ export class Ch5Sound {
   log: string[] = [];
   /** 接上第五章的配音；总配音本还没下载完就过一会儿再试 */
   private voiced = false; private get book() { return (window as any).__qhdLines as { add(u: string): Promise<void>; speak(w: string, t: string): number; stop(): void } | undefined; }
-  private voice() { const v = this.voiced ? null : this.book; if (v) { this.voiced = true; v.add('voice/voice_ch5_v001/voice_index.json').catch((e: unknown) => console.warn('第五章配音没加载到', e)); } }
+  private voice() { const v = this.voiced ? null : this.book; if (v) { this.voiced = true; for (const u of ['voice_ch5_v001', 'voice_ch5s_v001']) v.add(`voice/${u}/voice_index.json`).catch((e: unknown) => console.warn('第五章配音没加载到', u, e)); } }
   private tellT = 0; telling = false;
   /** 面板里的话（羊皮书）没有字幕条，配音从这里一句接一句念；关掉面板就停 */
   tell(who: string, L: string[]) { this.hush(); const v = this.book; if (!v) return; const go = () => { const t = L.shift(); if (!t) { this.telling = false; return; } this.telling = true; this.tellT = window.setTimeout(go, (v.speak(who, t) || 0.05) * 1000 + 240); }; go(); }
@@ -102,6 +102,10 @@ export class Ch5Sound {
   /** 一片花开了 */
   bloom(o: Snd = {}) { const D = this.dest('bloom', { far: 80, ...o }); if (D) this.smp(D, 'bloom', 0.75); }
   door(o: Snd = {}) { const D = this.dest('door', { far: 40, ...o }); if (D) this.smp(D, 'door', 0.8); }
+  /** 叶笛：薄薄的「吱——」 */
+  flute(f: number, o: Snd = {}) { const D = this.dest('flute', o); if (!D) return; if (this.smp(D, 'flute', 0.6, f / 880)) return; this.osc(D, f, 0.16, 0.5, 'sawtooth', 0.03, f * 1.02); this.osc(D, f * 2.01, 0.07, 0.42, 'square', 0.03); this.hiss(D, f * 2, 0.05, 0.4, 2, 0.02); }
+  /** 宝宝：咕？ */
+  squeak(o: Snd = {}) { const D = this.dest('squeak', { far: 30, ...o }); if (!D) return; if (this.smp(D, 'squeak', 0.7)) return; this.osc(D, 420, 0.22, 0.22, 'triangle', 0.02, 760); }
   page() { const D = this.dest('page', {}); if (D) this.smp(D, 'page', 0.7); }
   beat(last: boolean) { const D = this.dest('beat', {}); if (!D) return; if (this.smp(D, 'stone', 0.6, (last ? STONES[2] : STONES[0]) * 2 / 440)) return; this.osc(D, last ? STONES[2] * 2 : STONES[0] * 2, 0.3, 0.7); }
 
