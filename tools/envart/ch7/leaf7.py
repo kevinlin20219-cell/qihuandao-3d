@@ -109,11 +109,11 @@ def ray(s, x, y, R, n, W, cols, sq, a0=0., notch=False):
 def low(seed, n, h, cols): return grass(seed, n, h, [hx(c) for c in cols])
 def daisy():
     s = low(161, 18, 190, ('2f5a26', '4f8135', '78a84a')); r = s.r
-    for i in range(9): x = 256 + (i - 4) * 47 + r.normal() * 14; y = 120 + 150 * r.random() + abs(x - 256) * .4; stem(s, 256 + (x - 256) * .4, x, y); R = 40 + 11 * r.random(); sq = .55 + .35 * r.random(); ray(s, x, y, R, 15, 6.6, [hx('e9ecf4'), hx('ffffff')], sq, r.random()); disc_(s, x, y + 1.5, R * .30, R * .30 * sq, hx('c98a1e')); disc_(s, x - 1, y - 1, R * .25, R * .24 * sq, hx('f7c637'))
+    for i in range(9): x = 256 + (i - 4) * 46 + r.normal() * 24; y = 70 + 290 * ((i * .618) % 1) + r.normal() * 14; stem(s, 256 + (x - 256) * .4, x, y); R = 40 + 11 * r.random(); sq = .55 + .35 * r.random(); ray(s, x, y, R, 15, 6.6, [hx('e9ecf4'), hx('ffffff')], sq, r.random()); disc_(s, x, y + 1.5, R * .30, R * .30 * sq, hx('c98a1e')); disc_(s, x - 1, y - 1, R * .25, R * .24 * sq, hx('f7c637'))
     return s
 def butter():
     s = low(171, 20, 210, ('35602a', '568a38', '86b44e')); r = s.r
-    for i in range(12): x = 256 + (i - 5.5) * 36 + r.normal() * 12; y = 90 + 190 * r.random() + abs(x - 256) * .4; stem(s, 256 + (x - 256) * .4, x, y, '6b963f', 2.); R = 23 + 6 * r.random(); sq = .62 + .3 * r.random(); ray(s, x, y, R, 5, R * .42, [hx('f3b71c'), hx('ffd93f')], sq, r.random() * 6); disc_(s, x, y, R * .26, R * .24 * sq, hx('d98f12'))
+    for i in range(12): x = 256 + (i - 5.5) * 36 + r.normal() * 20; y = 90 + 270 * ((i * .618) % 1) + r.normal() * 14; stem(s, 256 + (x - 256) * .4, x, y, '6b963f', 2.); R = 23 + 6 * r.random(); sq = .62 + .3 * r.random(); ray(s, x, y, R, 5, R * .42, [hx('f3b71c'), hx('ffd93f')], sq, r.random() * 6); disc_(s, x, y, R * .26, R * .24 * sq, hx('d98f12'))
     for x, y, R in ((120, 80, 44), (372, 58, 47), (268, 30, 28)):   # 蒲公英的绒球
         y += R; stem(s, 256 + (x - 256) * .3, x, y, '8a9a5c', 3); disc_(s, x, y, R * .16, R * .16, hx('8d7a55'))
         for k in range(46): a = r.random() * 6.283; q = R * (.72 + .28 * r.random()); e = np.array([x + np.cos(a) * q, y + np.sin(a) * q]); s.line([[x, y], e], hx('cfd3cf'), .8); [s.line([e, e + 7 * np.array([np.cos(a + b), np.sin(a + b)])], hx('f8faf6'), 1.1) for b in (-.9, -.3, .3, .9)]
@@ -121,13 +121,13 @@ def butter():
 def forget():
     s = low(181, 30, 170, ('2c5a2e', '4b8040', '74a657')); r = s.r
     for i in range(9):
-        x = 256 + (i - 4) * 46 + r.normal() * 12; y = 210 + 90 * r.random() + abs(x - 256) * .3; stem(s, 256 + (x - 256) * .45, x, y)
+        x = 256 + (i - 4) * 46 + r.normal() * 20; y = 130 + 230 * ((i * .618) % 1) + r.normal() * 12; stem(s, 256 + (x - 256) * .45, x, y)
         for k in range(9): a = r.random() * 6.283; d = 34 * np.sqrt(r.random()); u, v = x + np.cos(a) * d, y + np.sin(a) * d * .7; ray(s, u, v, 13, 5, 5.6, [hx('5f8fe6'), hx('92b8fb'), hx('b9a4f0')], .8, r.random() * 6); disc_(s, u, v, 3.4, 3., hx('fff3b0'))
     return s
 def poppy():
     s = low(191, 14, 230, ('3a6232', '5d8c42', '8bb45c')); r = s.r
     for i in range(6):
-        x = 256 + (i - 2.5) * 70 + r.normal() * 12; y = 85 + 130 * r.random() + abs(x - 256) * .3; stem(s, 256 + (x - 256) * .4, x, y, '6d8f4a', 2.6); R = 50 + 12 * r.random(); C = [[hx('e2502f'), hx('ff8551')], [hx('ee6f86'), hx('ffa9b0')], [hx('f08a2c'), hx('ffc06a')]][i % 3]; sq = .62 + .2 * r.random(); ray(s, x, y, R, 4, R * .62, C, sq, .4 + r.random(), True); ray(s, x, y + 3, R * .74, 4, R * .44, [C[1], C[1] * 1.05], sq, 1.2 + r.random(), True); disc_(s, x, y + 2, R * .20, R * .17, hx('4b4a2c')); [disc_(s, x + np.cos(b) * R * .26, y + 2 + np.sin(b) * R * .20, 2.2, 2.2, hx('f5d873'), 8) for b in np.arange(9) * .7]
+        x = 256 + (i - 2.5) * 66 + r.normal() * 22; y = 75 + 260 * ((i * .618 + .3) % 1) + r.normal() * 14; stem(s, 256 + (x - 256) * .4, x, y, '6d8f4a', 2.6); R = 50 + 12 * r.random(); C = [[hx('e2502f'), hx('ff8551')], [hx('ee6f86'), hx('ffa9b0')], [hx('f08a2c'), hx('ffc06a')]][i % 3]; sq = .62 + .2 * r.random(); ray(s, x, y, R, 4, R * .62, C, sq, .4 + r.random(), True); ray(s, x, y + 3, R * .74, 4, R * .44, [C[1], C[1] * 1.05], sq, 1.2 + r.random(), True); disc_(s, x, y + 2, R * .20, R * .17, hx('4b4a2c')); [disc_(s, x + np.cos(b) * R * .26, y + 2 + np.sin(b) * R * .20, 2.2, 2.2, hx('f5d873'), 8) for b in np.arange(9) * .7]
     stem(s, 230, 196, 150, '6d8f4a', 2.2); disc_(s, 190, 158, 11, 17, hx('7c9a55')); return s
 def lupin():
     s = low(201, 16, 180, ('2d5a36', '4d8248', '77a75c')); r = s.r
