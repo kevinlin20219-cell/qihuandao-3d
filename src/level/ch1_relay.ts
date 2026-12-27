@@ -184,7 +184,7 @@ export class Relay {
       l.m.visible = l.st !== 'off'; if (l.st === 'off') continue; l.k = Math.min(1, l.k + dt / (l.st === 'out' ? .45 : .30));
       if (l.st === 'held') { const a = this.g.actors[l.by!]; if (this.aim?.log === l) { const P = this.slotAt(l.j); l.m.position.lerp(V().set(P.x, GY + LOG_R + .02, P.z), Math.min(1, dt * 14)); l.m.rotation.set(0, P.yaw - this.aim.n * STEP, 0, 'YXZ'); continue; } this.inHand(a, l); continue; }
       const lat = l.st === 'out' ? l.lat || SIDE : l.lat, P = along(l.g, l.st === 'out' ? lat * ease(l.k) : lat), roll2 = l.st === 'out' ? l.roll - (1 - ease(l.k)) * 4 : l.roll; if (l.st === 'out' && !l.lat && l.k >= 1) l.lat = SIDE; const mv = l.st === 'under' || l.st === 'front';
-      let y = P.yaw + l.ang; const T = V().set(P.x + (mv ? ox : 0), GY + LOG_R - (l.st === 'out' ? .028 * l.k : 0), P.z + (mv ? oz : 0));
+      let y = P.yaw + l.ang; const T = V().set(P.x + (mv ? ox : 0), GY + LOG_R - (l.st === 'out' ? .055 * l.k : 0), P.z + (mv ? oz : 0));
       if (l.j === TURN && mv && this.s < STOPS[TURN] + .5) { const Q = this.slotAt(TURN), u = ease(THREE.MathUtils.clamp((this.s - STOPS[TURN]) / .5, 0, 1)), y0 = Q.yaw + (this.aim?.log === l ? -this.aim.n * STEP : l.ang); T.set(Q.x + (P.x - Q.x) * u + ox, T.y, Q.z + (P.z - Q.z) * u + oz); y = y0 + wrap(P.yaw - y0) * u; } else if (l.j === TURN && mv) l.ang = 0; /* 石头压上来以后，跟着弯道走 */
       if (l.st === 'front' && l.k < 1) { l.m.position.lerpVectors(l.from, T, ease(l.k)); l.m.position.y += Math.sin(l.k * Math.PI) * .06; l.m.rotation.set(0, l.fy + wrap(y - l.fy) * ease(l.k), 0, 'YXZ'); } else { l.m.position.copy(T); l.m.rotation.set(roll2 + (mv ? roll : 0), y, 0, 'YXZ'); }
     }
