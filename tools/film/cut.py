@@ -33,10 +33,11 @@ _t={}
 TR=[(78,95,'leaf','river',trans.drop),(246,251,'river','uw',trans.dive),(263,270,'uw','night',trans.rise),(313,324,'night','green',trans.beam),(376,385,'green','cherry',trans.petals),(427,437,'cherry','snow',trans.tilt)]
 def frame(f):
     for a,b,n0,n1,fn in TR:
-        if a<=f<=b: s0=min(86,int(round(trans.drop_src(f)[1]))) if n0=='leaf' else min({'green':384}.get(n0,9999),f); return fn(rd(n0,s0),rd(n1,max({'river':80,'uw':247}.get(n1,0),f)),f)[...,::-1]
+        if fn is trans.beam and a<=f<=b and trans.GLASS is None: trans.GLASS=rd('green',354)
+        if a<=f<=b: s0=min(86,int(round(trans.drop_src(f)[1]))) if n0=='leaf' else min({'green':384}.get(n0,9999),f); return fn(rd(n0,s0),rd(n1,max({'river':80,'uw':247,'night':265}.get(n1,0),f)),f)[...,::-1]
     if 438<=f<=442: return trans.U(trans.flakes(rd('snow',f),rd('cherry',min(440,f)),.63*(443-f)/6,-.25))[...,::-1]
     L=[(n,a,b) for n,a,b in SEQ if a<=f<=b]
-    if len(L)==1: im=rd(L[0][0],f)
+    if len(L)==1: im=rd(L[0][0],f); im=trans.dusk(im,f) if L[0][0]=='uw' else im
     else: (n0,_,b0),(n1,a1,_)=L; k=(f-a1+1)/(b0-a1+2); im=cv2.addWeighted(rd(n0,f),1-k,rd(n1,f),k,0) if n1!='hill' else tear(rd(n0,f),rd(n1,f),k)
     return title.over(im[...,::-1],f/24.) if f/24.>=29.2 else im[...,::-1]
 if __name__=='__main__':

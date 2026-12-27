@@ -133,7 +133,7 @@ def fin(m,wetdry=None):
 a,b=fin(M),fin(X); t=np.arange(a.shape[1])/SR
 k=float(sys.argv[2]) if len(sys.argv)>2 else 1.; y=a*1.0+b*1.05
 # 冲破云层：20.72 起所有声音一起断掉（混响也断），留一口空气
-cut=np.interp(t,[0,20.34,20.40,20.52,20.80,21.2],[1,1,.26,.12,.0,.0]); aft=(t>20.44); yt=y*cut; y=y*np.where(t<20.44,cut,1.) # 只留 10 帧左右的混响尾巴
+cut=np.interp(t,[0,20.34,20.44,20.56,20.80,21.2],[1,1,.80,.42,.12,.0]); aft=(t>20.44); yt=y*cut; y=y*np.where(t<20.44,cut,1.) # 只留 10 帧左右的混响尾巴
 if True:
     M2=Mix(L,.34,3.0)
 # 混响尾巴里 20.72 之前的部分要去掉：重算一遍只含 20.8 秒以后的声音

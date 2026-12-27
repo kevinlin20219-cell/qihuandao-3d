@@ -28,15 +28,25 @@ def dive(river,uw,f):
     h,w=river.shape[:2]; X,Y=grid(h,w); k=(f-245.)/6.5; y0=1.16-1.42*k**1.15; n=samp(noise(5),X*.55+.13*f,X*0+.21*f); n2=samp(noise(6,base=8),X*1.1+.2*f,Y*.8+.35*f); d=Y-(y0+.16*(n-.5)+.10*(n2-.5)-.10*np.cos((X-.5)*3.)+.06); m=ss(-.015,.035,d)[...,None]; wd=.050+.05*n2; foam=(np.exp(-(np.clip(d,0,9)/(wd*2.2))**1.4)*(d>0)+np.exp(-(d/wd)**2)*(d<=0)); foam=foam*(.45+.75*samp(noise(7,base=16),X*1.6+.1*f,Y*1.4+.5*f)); foam=np.clip(foam,0,1)[...,None]
     j=(.010*np.exp(-np.clip(d,0,9)/.12)*np.sin(X*60+f)).astype(np.float32); b=cv2.remap(uw,((X+j)*w).astype(np.float32),((Y+j)*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT); o=F(river)*(1-m)+F(b)*m; return U(o*(1-foam*.92)+np.array((252,248,240),np.float32)*foam*.92)
 # 3 水下 → 星夜（263–270 帧）：水面线从上往下划过镜头
+def dusk(uw,f):
+    """254–265 帧：水里的日光慢慢沉成月光，金叶不变色"""
+    k=float(ss(253,264.5,f))
+    if k<=0: return uw
+    a=F(uw); wm=cv2.GaussianBlur(ss(-30,60,a[...,2]-a[...,0]*.86),(0,0),16)[...,None]; l=a.mean(-1,keepdims=True)/255; g=np.array((.70,.44,.26),np.float32)*(.62+.62*l); return U(a*(1-k)+k*(a*g*(1-wm)+a*np.array((.56,.84,1.04),np.float32)*wm))
 def rise(uw,night,f):
+    uw=dusk(uw,f)
     h,w=uw.shape[:2]; X,Y=grid(h,w); k=(f-262.)/8.; y0=-.14+1.42*float(ss(-.15,1.28,k)); n=samp(noise(5),X*.40+.05*f,X*0+.09*f); L=y0+.050*np.sin(X*5.2+f*.55)+.022*np.sin(X*13.+f*.9+1.)+.07*(n-.5)+.05*(X-.5); d=Y-L   # d<0 在水面以上
     m=ss(-.004,.006,d)[...,None]; e=np.exp(-np.clip(d,0,9)/.10); b=cv2.remap(uw,((X+.018*e*np.sin(Y*70+f))*w).astype(np.float32),((Y+.10*e)*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
     g=float(np.exp(-(f-263.)*.16)); wob=(.010*g*np.exp(np.clip(d,-9,0)/.35)*np.sin(X*34+Y*9+f*.7)).astype(np.float32); a=cv2.remap(night,((X+wob)*w).astype(np.float32),((Y+wob*1.6)*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
     o=F(a)*(1-m)+F(b)*(1-.35*e[...,None])*m; ln=(np.exp(-(d/.0055)**2)*1.0+np.exp(-((d-.022)/.016)**2)*.42+np.exp(-(np.clip(-d,0,9)/.05))*(d<0)*.16)*(.55+.6*samp(noise(6,base=8),X*1.3+.1*f,X*0+.3)); return U(scr(o,ln[...,None]*np.array((255,246,214),np.float32)))
 # 4 灯塔 → 温室（313–324 帧）：光柱扫过去，扫过的地方就是温室
+GLASS=None
 def beam(night,green,f):
     h,w=night.shape[:2]; X,Y=grid(h,w); k=(f-312.5)/11.; x0=1.30-1.72*float(ss(-.12,1.10,k)); d=X+.20*(Y-.5)-x0; wd=.055+.035*(1-Y); m=ss(-.03,.05,d)[...,None]; pk=float(np.sin(np.pi*np.clip(k,.02,.98))**.5)
-    core=np.exp(-(d/wd)**2); halo=np.exp(-np.where(d<0,(d/.17)**2,(d/.30)**2)); dust=.86+.28*samp(noise(8,base=6),X*.8-.06*f,Y*1.5); L=(core*1.0+halo*.50)*dust*pk; o=F(night)*(1-m)+F(green)*(1+.55*np.exp(-np.clip(d,0,9)/.28)[...,None]*pk)*m; return U(scr(o,L[...,None]*np.array((196,232,255),np.float32)))
+    core=np.exp(-(d/wd)**2); halo=np.exp(-np.where(d<0,(d/.17)**2,(d/.30)**2)); dust=.86+.28*samp(noise(8,base=6),X*.8-.06*f,Y*1.5); L=(core*1.0+halo*.50)*dust*pk; gn=F(green)
+    if GLASS is not None: # 光柱扫过的地方先映出玻璃顶和枝叶，再落到泥土上
+        z=1.10-.05*k; gl=cv2.warpAffine(F(GLASS),np.float32([[z,0,w*(1-z)/2],[0,z,h*(1-z)*.3]]),(w,h),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); gl=cv2.GaussianBlur(gl,(0,0),1+w/520*float(ss(.35,1.35,k))); q=(1-ss(.10,.62,d))*float(1-ss(.72,1.55,k))*.92; q=(q*(1-ss(.62,.98,Y)))[...,None]; gn=gn*(1-q)+gl*q
+    o=F(night)*(1-m)+gn*(1+.55*np.exp(-np.clip(d,0,9)/.28)[...,None]*pk)*m; return U(scr(o,L[...,None]*np.array((196,232,255),np.float32)))
 # 5 花 → 樱花（376–385 帧）：穿过一圈圈花瓣，花瓣从镜头两边掠过
 def petal_sprites(N=6,S=384):
     """几片花瓣贴图（预乘 BGR＋不透明度）：尖朝上，有弧面明暗、细脉、卷边"""
@@ -53,7 +63,7 @@ def petals(green,cherry,f):
     gr=lambda t:.022*np.exp(np.clip(t,-9,20)*.56)
     ti=f-376.-(NR-1)*.42; Ri=gr(ti) if ti>0 else 0. # 最里一圈的口子
     if Ri>0: hole=1-ss(Ri*1.9,Ri*2.6,r) # 口子里先铺樱花林，花瓣再压在上面
-    kb=float(ss(376.5,380,f)); u0=cv2.GaussianBlur(np.dstack([1-ss(gr(f-376.)*2.2,gr(f-376.)*3.6,r)]*3),(0,0),3)*kb; rose=np.array((74,52,142),np.float32)*(.8+.5*samp(noise(9,base=4),X*.7,Y*.7+f*.02))[...,None]; dkm=(1-ss(14,95,cv2.GaussianBlur(o,(0,0),3).max(-1)))[...,None]*kb; u0=1-(1-u0)*(1-dkm); o=o*(1-u0)+rose*u0 # 花瓣后面、花蕊后面的黑都换成花心的暗玫红
+    g_=cv2.resize(F(green),(ww,hh),interpolation=cv2.INTER_AREA); stm=cv2.GaussianBlur(ss(18,60,g_[...,1]-g_[...,0])*float(1-ss(378.4,380.6,f)),(0,0),1.5); kb=float(ss(376.5,380,f)); u0=cv2.GaussianBlur(np.dstack([(1-ss(gr(f-376.)*2.2,gr(f-376.)*3.6,r))*(1-stm)]*3),(0,0),3)*kb; rose=np.array((74,52,142),np.float32)*(.8+.5*samp(noise(9,base=4),X*.7,Y*.7+f*.02))[...,None]; dkm=(1-ss(14,95,cv2.GaussianBlur(o,(0,0),3).max(-1)))[...,None]*kb; u0=1-(1-u0)*(1-dkm); o=o*(1-u0)+rose*u0 # 花瓣后面、花蕊后面的黑都换成花心的暗玫红
     lay=bg*hole[...,None]; cov=hole.copy()
     for j in range(NR-1,-1,-1): # 从最里（最远）画到最外（最近）
         t0=f-376.-j*.42; q=np.random.default_rng(70+j); n=7+j%2; c1=np.array((136,116,212),np.float32)*(1-j/(NR-1))+np.array((206,194,244),np.float32)*(j/(NR-1)); c0=np.array((70,46,140),np.float32)*(1-j/(NR-1))+np.array((142,112,208),np.float32)*(j/(NR-1))
@@ -67,17 +77,23 @@ def petals(green,cherry,f):
                 M=np.float32([[ay[0]*W/S,ax[0]*L/S,tip[0]-ay[0]*W/2],[ay[1]*W/S,ax[1]*L/S,tip[1]-ay[1]*W/2]]); z=cv2.warpAffine(src,M,(ww,hh),flags=cv2.INTER_AREA if W<S else cv2.INTER_LINEAR); li=z[...,0]; al_=z[...,1]; yy_=z[...,2]; aa+=al_/SUB; mix=np.clip(li*br,0,1.2)[...,None]; cc+=(c0*(al_[...,None]-np.minimum(mix,al_[...,None]))+c1*mix+np.array((34,34,30),np.float32)*(np.clip(yy_-.80*al_,0,1)*4*al_)[...,None]*(.25+.35*j/(NR-1)))/SUB; R1=R
             bl=max(.6,(R1*hh)*(.012+.006*(NR-1-j))); aa=cv2.GaussianBlur(aa,(0,0),bl); cc=cv2.GaussianBlur(cc,(0,0),bl)
             sd=cv2.GaussianBlur(aa,(0,0),max(1,R1*hh*.10)) if R1*hh<400 else aa; m_=(1-.34*np.clip(sd,0,1)*(cov>.02))[...,None]; lay=lay*m_*(1-aa[...,None])+cc; cov=cov+aa*(1-cov)
+    dim=.55+.45*float(ss(376,380.5,f)); lay=lay*((1-stm)*dim)[...,None]; cov=cov*(1-stm) # 花蕊还在前面，花瓣从缝里先露出来
     up=lambda q:cv2.resize(q,(w,h),interpolation=cv2.INTER_CUBIC); cov=np.clip(up(cov),0,1)[...,None]; o=up(o)*(1-cov)+up(lay)
     if Ri>0: hm=up(hole*0+(1-ss(Ri*.62,Ri*.9,r)))[...,None]; o=o*(1-hm)+F(cherry)*hm if Ri>.5 else o
     return U(o)
 # 6 花瓣 → 雪（427–437 帧）：镜头从仰望往下摇，雪林从下面升上来；飞着的花瓣接着当雪花
+def below(im,vp=(.49,.06),z=2.25,hh=1.35):
+    """把画面往下接长：接的那截是同一张图以灭点为中心放大，花瓣的飞行方向不变，只是更近更大"""
+    h,w=im.shape[:2]; H=int(h*(1+hh)); Y,X=np.mgrid[0:H,0:w].astype(np.float32); big=cv2.remap(im,(vp[0]*w+(X-vp[0]*w)/z).astype(np.float32),(vp[1]*h+(Y-vp[1]*h)/z).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); m=ss(h*.80,h*.985,Y)[...,None]; o=F(big); o[:h]=F(im)*(1-m[:h])+o[:h]*m[:h]; return o
 def tilt(cherry,snow,f):
     h,w=cherry.shape[:2]; k=(f-426.5)/10.5; s=float(ss(0,1,k)); s1=float(ss(0,1,(f+.45-426.5)/10.5)); D=1.02
     def sh(im,o0,o1,n=9,bd=cv2.BORDER_REPLICATE):
         a=np.zeros(im.shape,np.float32)
         for i in range(n): o=o0+(o1-o0)*i/(n-1); a+=cv2.warpAffine(im,np.float32([[1,0,0],[0,1,o*h]]),(w,h),flags=cv2.INTER_LINEAR,borderMode=bd)
         return a/n
-    a=sh(cherry,-s*D,-s1*D,bd=cv2.BORDER_REFLECT); b=sh(snow,(1-s)*D,(1-s1)*D); X,Y=grid(h,w); y0=(1-s)*D; m=ss(-.04,.30,Y-y0)[...,None]; o=a*(1-m)+b*m; return U(flakes(o,cherry,.9*(1-.3*s),-s*D*.25))
+    ex=below(cherry); a=np.zeros(cherry.shape,np.float32)
+    for i in range(9): a+=cv2.warpAffine(ex,np.float32([[1,0,0],[0,1,(-s*D+(s-s1)*D*i/8)*h]]),(w,h),flags=cv2.INTER_LINEAR)/9
+    b=sh(snow,(1-s)*D,(1-s1)*D); X,Y=grid(h,w); y0=(1-s)*D; m=ss(-.04,.30,Y-y0)[...,None]; o=a*(1-m)+b*m; return U(flakes(o,cherry,.9*(1-.3*s),-s*D*.25))
 def flakes(o,cherry,k,dy=0.):
     """把花瓣（已经白了）里的小亮片单独挑出来，叠在雪林上"""
-    h,w=cherry.shape[:2]; g=F(cherry).min(-1); hp=np.clip(g-cv2.GaussianBlur(g,(0,0),w/110)-26,0,255)*1.7; hp=cv2.warpAffine(hp,np.float32([[1,0,0],[0,1,dy*h]]),(w,h),borderMode=cv2.BORDER_REFLECT); return scr(F(o),hp[...,None]*np.array((1.,.98,.95),np.float32)*k)
+    h,w=cherry.shape[:2]; e=below(cherry)[:int(h*(1.02-dy))]; g=e.min(-1); hp=np.clip(g-cv2.GaussianBlur(g,(0,0),w/110)-26,0,255)*1.7; hp=cv2.warpAffine(hp,np.float32([[1,0,0],[0,1,dy*h]]),(w,h),borderMode=cv2.BORDER_CONSTANT); return scr(F(o),hp[...,None]*np.array((1.,.98,.95),np.float32)*k)
