@@ -44,9 +44,9 @@ def rockB(v=.015):
   """主石 B「竖裂」：两大片竖石中间裂开，左高右低，顶都是斜的平面；右前脚下掉一小块"""
   r=Rock(101); r.fl=(.040,1.0,.55); r.clump=.5
   _ch(r,(-.52,.50,-.06),(.72,1.08,1.10),yaw=D(9),roll=D(4),lean=(D(5),D(5),D(3),D(5)),top=(.36,-.16),facet=3,tilt=.12,wear=.020,tone=.04,under=1.2,split=3,amp=.16,flat=.45,dip=(.34,.10),cuts=[((-.60,.70,.80),(-.62,.42,.62)),((.50,.92,.80),(.40,.66,.60))])
-  _ch(r,(.72,.18,.04),(.50,.86,.98),yaw=D(-5),roll=D(-6),lean=(D(6),D(5),D(6),D(2)),top=(-.34,.22),facet=3,tilt=.12,wear=.020,tone=-.04,under=.9,split=3,amp=.12,flat=.7,dip=(-.2,.05),cuts=[((.42,.55,.70),(.66,.48,.56))])
+  _ch(r,(.72,.18,.04),(.50,.86,.98),yaw=D(-5),roll=D(-3),lean=(D(6),D(5),D(6),D(2)),top=(.10,.13),facet=3,tilt=.12,wear=.020,tone=-.04,under=.9,split=3,amp=.12,flat=.7,dip=(-.2,.05),cuts=[((.42,.55,.70),(.66,.48,.56))])
   _ch(r,(.50,-.02,1.08),(.40,.36,.30),yaw=D(28),roll=D(-14),pitch=D(10),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=.05,under=.6)
-  r.bites(3,(.22,.38),3,keep=lambda p:p[:,1]>.35); return _big(r,v,21.,moss=1.55)
+  r.bites(3,(.20,.32),3,keep=lambda p:(p[:,1]>.35)&((p[:,0]<-.45)|(p[:,0]>.75))); return _big(r,v,21.,moss=1.55)   # 缺口不砸在中缝两边：那里一道横口像张嘴，整块石头像人脸
 def rockC(v=.015):
   """主石 C「层叠」：三块厚板错开摞着，每层都露出一截平台"""
   r=Rock(112); r.fl=(.040,1.0,.60); r.clump=.3
@@ -59,12 +59,13 @@ def rockD(v=.015):
   r=Rock(123); r.fl=(.040,.95,.55); r.clump=.4
   for x,hh,w,z,d,tn,yw in((-.42,1.16,.66,-.12,1.08,.05,6),(.52,.70,.36,.20,.92,-.04,-14),(.98,.30,.30,-.42,.55,.03,24)):
     r.block((x,.18,z),(w,hh,d),yaw=D(yw),roll=D(-24 if x<0 else -33 if x<.8 else -12),lean=(D(4),D(5),D(1),D(2)),top=(.42,.08),facet=3,tilt=.11,wear=.019,tone=tn,under=1.1,split=1,cuts=[((0,hh*.72,d*.84),(.10,.50,.80)),((-w*.5,hh*.3,-d*.80),(-.55,.12,-.75)),((w*.6,0,d*.80),(.62,.05,.60))])
+  _ch(r,(-1.02,-.02,.62),(.46,.40,.42),yaw=D(22),roll=D(12),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=.02,under=.6); _ch(r,(.12,.00,-.92),(.58,.50,.40),yaw=D(9),roll=D(-10),lean=(D(8),.1,D(8),D(8)),top=(.1,-.1),facet=3,tilt=.10,wear=.016,tone=.0,under=.7); _ch(r,(.02,-.10,1.02),(.42,.32,.34),yaw=D(-18),roll=D(-9),lean=(D(8),.1,D(8),D(8)),facet=3,tilt=.10,wear=.016,tone=-.02,under=.6)   # 斜石底下垫两块，不留黑洞
   r.bites(3,(.20,.36),2,keep=lambda p:p[:,1]>.35); return _big(r,v,45.,moss=1.5)
 def rockE(v=.015):
   """主石 E「平顶」：一张又宽又矮的石台，后面坐着半高的一块，前沿缺一大口，掉下来的靠在脚边"""
   r=Rock(134); r.fl=(.045,1.0,.55); r.clump=.4
   _ch(r,(-.05,.10,-.02),(1.50,.74,1.28),yaw=D(-6),roll=D(6),pitch=D(4),lean=(D(6),D(6),D(4),D(6)),top=(.12,.10),facet=3,tilt=.11,wear=.022,tone=.0,under=.8,split=4,amp=.17,flat=.35,cuts=[((1.05,.30,1.05),(.62,.34,.70)),((-1.30,.35,.80),(-.72,.40,.56))])
-  _ch(r,(-.52,.86,-.42),(.76,.34,.66),yaw=D(31),roll=D(-9),lean=(D(8),D(6),D(9),D(5)),top=(.30,.16),facet=3,tilt=.12,wear=.020,tone=.05,under=.5,split=2,amp=.08,flat=.2)
+  _ch(r,(-.52,.86,-.42),(.76,.34,.66),yaw=D(31),roll=D(-7),lean=(D(4),D(3),D(5),D(3)),top=(.24,.18),facet=3,tilt=.07,wear=.011,tone=.05,under=.5,split=3,amp=.14,flat=.8,dip=(.14,.06),cuts=[((.60,.20,.50),(.70,.30,.62)),((-.62,.24,.40),(-.60,.42,.62))])
   _ch(r,(1.10,.20,1.02),(.56,.50,.46),yaw=D(-30),roll=D(16),pitch=D(12),lean=(D(6),.1,D(7),D(6)),facet=3,tilt=.09,wear=.016,tone=.06,under=.7,cuts=[((-.3,.28,.2),(-.5,.8,.5))])
   r.bites(4,(.22,.40),6,keep=lambda p:p[:,1]>.30); return _big(r,v,57.,moss=1.5,up=.90)
 def rockF(v=.015):
@@ -99,13 +100,15 @@ def wallA(v=.040):
   """岩壁 A「柱」：偏左一根通到崖顶的大岩柱，棱角朝外；右边一簇三根细柱，一根比一根矮；左边一根中等的，断在半腰；脚下是裂开的基座"""
   r=Rock(23); r.clump=.62; r.fl=(.050,1.9,.55); dp=(.13,.05)
   r.block((0,-6.6,-.80),(5.1,7.0,1.5),lean=(D(3),0,0,0),facet=3,tilt=.075,wear=.05,tone=-.07,split=11,amp=.62,dip=(-0.16,0.05),flat=.6,side=0.,clump=.30)                                                       # 后墙
-  r.block((-1.35,-5.75,.95),(2.05,6.35,2.05),yaw=D(27),roll=D(-3.5),lean=(D(4),0,D(4),D(6)),top=(.18,.10),facet=4,tilt=.085,wear=.065,tone=.05,split=6,amp=.46,dip=(.26,.06),flat=.50,
-    cuts=[((1.75,4.7,1.8),(.72,.50,.62)),((-1.9,2.4,1.9),(-.78,.16,.66)),((.9,-3.3,2.0),(.45,-.10,.90))])                                                                                     # 主柱：最大的一块
+  r.block((-1.45,-9.1,1.05),(2.20,3.35,2.15),under=4.2,yaw=D(24),roll=D(-3),lean=(D(4),0,D(4),D(5)),top=(.24,.12),facet=4,tilt=.085,wear=.065,tone=.02,split=4,amp=.44,dip=(.26,.06),flat=.62,cuts=[((1.9,1.6,1.9),(.62,.30,.72))])   # 主柱下半截，宽一圈，露出一道窄台
+  r.block((-1.20,-3.20,.80),(1.92,3.75,1.85),under=4.4,yaw=D(31),roll=D(-4),lean=(D(5),0,D(4),D(6)),top=(.18,.10),facet=4,tilt=.085,wear=.065,tone=.06,split=4,amp=.40,dip=(.26,.06),flat=.55,
+    cuts=[((1.65,2.2,1.7),(.72,.50,.62)),((-1.8,-.2,1.7),(-.78,.16,.66))])                                                                                     # 主柱上半截：往后错开、转一点
   r.block((-4.45,-7.6,.35),(1.05,4.55,1.55),yaw=D(-14),roll=D(3),lean=(D(5),0,D(2),D(4)),top=(.25,.12),facet=3,tilt=.07,wear=.055,tone=-.02,split=4,amp=.30,dip=(0.30,0.04),flat=.8,cuts=[((-.6,3.7,1.2),(-.6,.6,.6))])   # 左边断在半腰的
   r.block((1.62,-7.15,.55),(.82,5.05,1.45),yaw=D(-24),roll=D(-2),lean=(D(4),0,D(3),D(2)),top=(-.20,.16),facet=3,tilt=.07,wear=.050,tone=.02,split=5,amp=.26,dip=(-0.24,0.06),flat=.9)                  # 细柱一
   r.block((3.02,-8.15,.80),(.66,4.05,1.30),yaw=D(10),roll=D(-4),lean=(D(5),0,D(4),D(1)),top=(.24,.10),facet=3,tilt=.07,wear=.045,tone=-.04,split=4,amp=.22,dip=(0.20,0.05),flat=.9)                   # 细柱二
   r.block((4.28,-8.05,.25),(.80,5.10,1.40),yaw=D(-9),roll=D(2),lean=(D(4),0,D(4),D(3)),top=(.14,.18),facet=3,tilt=.07,wear=.050,tone=.04,split=4,amp=.24,dip=(-0.12,0.03),flat=.85,cuts=[((.5,4.2,1.1),(.7,.55,.45))])   # 细柱三，退在后面
   r.block((2.35,-11.05,1.75),(1.95,1.65,1.35),yaw=D(14),roll=D(-5),lean=(D(9),0,D(9),D(5)),top=(.08,.16),facet=3,tilt=.09,wear=.060,tone=.03,split=5,amp=.30,dip=(-.08,.1),flat=.4,cuts=[((1.6,1.2,1.1),(.7,.55,.6))])   # 基座右
+  r.block((-.85,-11.35,2.75),(1.55,1.25,1.15),yaw=D(19),roll=D(-6),lean=(D(10),0,D(10),D(9)),top=(.10,.14),facet=3,tilt=.09,wear=.055,tone=.0,split=3,amp=.24,flat=.4,cuts=[((1.2,.8,.9),(.6,.62,.55))])   # 主柱脚下的墩子：柱子坐在它上面
   r.block((-3.35,-11.45,1.95),(1.35,1.35,1.25),yaw=D(-32),roll=D(9),lean=(D(10),0,D(8),D(10)),top=(-.10,.14),facet=3,tilt=.09,wear=.055,tone=-.02,split=3,amp=.26,flat=.4,cuts=[((1.1,.9,1.),(.55,.7,.6))])            # 基座左
   r.bites(8,(.95,1.6),7,keep=lambda p:(p[:,2]>.2)&(p[:,1]>-12.),gap=1.5)
   return _wall(r,v,6.,(-.16,.05))
@@ -113,11 +116,11 @@ def wallB(v=.040):
   """岩壁 B「层台」：中间凹进去。左上一大块托在下面的石头上，三级台子一级宽、两级窄，左右错开；右边斜倚一大片石板"""
   r=Rock(37); r.clump=.62; r.fl=(.050,1.9,.50); dp=(-.10,.04)
   r.block((0,-6.6,-.95),(5.3,7.0,1.5),lean=(D(4),0,0,0),facet=3,tilt=.075,wear=.05,tone=-.08,split=11,amp=.62,dip=(0.18,0.04),flat=.7,side=0.,clump=.30)
-  r.block((-3.35,-2.55,.30),(1.95,3.05,1.70),yaw=D(22),lean=(D(3),0,D(3),D(3)),top=(.12,.12),facet=3,tilt=.07,wear=.065,tone=.05,split=3,amp=.30,dip=(-0.22,0.05),flat=.8,cuts=[((1.7,2.0,1.5),(.75,.42,.55))])     # 左上大块
+  r.block((-3.35,-2.55,.30),(1.95,3.05,1.70),yaw=D(22),lean=(D(3),0,D(3),D(3)),top=(.12,.12),facet=3,tilt=.07,wear=.065,tone=.05,split=6,amp=.40,dip=(-0.22,0.05),flat=.68,cuts=[((1.7,2.0,1.5),(.75,.42,.55)),((-1.6,-.4,1.6),(-.62,.30,.72))])     # 左上大块
   r.block((-3.75,-7.9,.35),(1.65,2.75,1.45),under=5.,yaw=D(6),lean=(D(-5),0,D(2),D(3)),top=(.05,.05),facet=3,tilt=.08,wear=.060,tone=-.05,split=3,amp=.30,dip=(0.12,0.04),flat=.55)                                             # 托着它的石头，往里收
   r.block((-.35,-8.0,1.05),(2.55,3.05,1.75),under=4.8,yaw=D(-8),lean=(D(5),0,D(3),D(4)),top=(.06,.08),facet=3,tilt=.07,wear=.065,tone=.04,split=7,amp=.38,dip=(-0.15,0.05),flat=.7,cuts=[((2.2,2.2,1.5),(.62,.5,.65)),((-.7,-.6,1.75),(-.32,.02,.95))])   # 第一级台：最宽
   r.block((2.55,-9.55,1.45),(1.10,2.75,1.45),yaw=D(24),lean=(D(6),0,D(4),D(3)),top=(-.05,.12),facet=3,tilt=.08,wear=.055,tone=-.03,split=4,amp=.28,dip=(0.28,0.02),flat=.8,cuts=[((-.9,2.1,1.2),(-.6,.6,.6))])        # 第二级：窄
-  r.block((4.05,-5.1,.45),(1.25,5.0,1.05),under=8.4,yaw=D(-20),roll=D(14),pitch=D(-5),lean=(D(3),0,D(2),D(3)),top=(-.30,.10),facet=4,tilt=.07,wear=.055,tone=.07,split=5,amp=.24,dip=(.02,.02),flat=.9)              # 斜倚的大石板
+  r.block((4.05,-5.1,.45),(1.25,5.0,1.05),under=8.4,yaw=D(-20),roll=D(14),pitch=D(-5),lean=(D(3),0,D(2),D(3)),top=(-.30,.10),facet=4,tilt=.07,wear=.055,tone=.07,split=8,amp=.38,dip=(.10,.04),flat=.78,cuts=[((-.9,2.2,1.0),(-.55,.42,.72))])              # 斜倚的大石板
   r.block((-2.55,-11.55,1.95),(1.25,1.45,1.35),yaw=D(-26),roll=D(6),lean=(D(8),0,D(6),D(8)),top=(.12,.14),facet=3,tilt=.09,wear=.055,tone=.02,split=3,amp=.24,flat=.5,cuts=[((1.,1.,1.1),(.6,.62,.6))])     # 第三级
   r.block((.55,-11.85,2.45),(1.55,1.10,1.15),yaw=D(12),roll=D(-7),lean=(D(9),0,D(9),D(8)),top=(.06,.12),facet=3,tilt=.09,wear=.055,tone=.05,split=4,amp=.24,flat=.4,cuts=[((1.3,.7,.9),(.6,.65,.55))])
   r.crack((-.1,-7.3,2.8),(.88,.10,.30),up=(.10,1,0),w=.10,depth=.8,length=2.0,wob=.40)
@@ -127,10 +130,11 @@ def wallC(v=.040):
   """岩壁 C「坍口」：左边一大块往外倾，右边整片塌下来，几大块歪着堆成斜坡，打破一排直柱"""
   r=Rock(52); r.clump=.62; r.fl=(.050,1.9,.55); dp=(.20,.04)
   r.block((0,-6.7,-1.0),(5.3,7.0,1.5),lean=(D(5),0,0,0),facet=3,tilt=.075,wear=.05,tone=-.08,split=11,amp=.62,dip=(-0.17,0.05),flat=.75,side=0.,clump=.30)
-  r.block((-2.95,-5.4,.65),(2.15,6.0,1.85),under=7.8,yaw=D(-19),roll=D(-7),lean=(D(3),0,D(2),D(6)),top=(.20,.10),facet=4,tilt=.085,wear=.065,tone=.05,split=5,amp=.44,dip=(.30,.04),flat=.55,
-    cuts=[((1.9,4.4,1.6),(.70,.52,.55)),((-1.9,3.2,1.7),(-.70,.35,.65)),((1.9,-2.6,1.8),(.75,-.12,.65))])                                                                    # 左边一大块，往外倾
+  r.block((-2.95,-5.4,.65),(2.15,6.0,1.85),under=7.8,yaw=D(-19),roll=D(-7),lean=(D(3),0,D(2),D(6)),top=(.20,.10),facet=4,tilt=.085,wear=.065,tone=.05,split=8,amp=.50,dip=(.30,.04),flat=.66,
+    cuts=[((1.9,4.4,1.6),(.70,.52,.55)),((-1.9,3.2,1.7),(-.70,.35,.65)),((1.9,-.8,1.8),(.70,.12,.70))])                                                                    # 左边一大块，往外倾
   r.block((.75,-4.1,-.05),(1.30,3.3,1.25),under=6.6,yaw=D(18),roll=D(5),lean=(D(4),0,D(3),D(3)),top=(-.18,.14),facet=3,tilt=.08,wear=.055,tone=-.02,split=4,amp=.28,dip=(0.24,0.03),flat=.8,cuts=[((1.,2.6,1.),(.6,.6,.5))])
-  r.block((3.55,-2.9,-.25),(1.75,2.9,1.20),under=7.2,yaw=D(-10),roll=D(-3),lean=(D(6),0,D(3),D(3)),top=(.16,.16),facet=3,tilt=.08,wear=.060,tone=.02,split=5,amp=.32,dip=(-0.28,0.04),flat=.7,cuts=[((-1.4,-2.2,1.1),(-.4,-.6,.7))])
+  r.block((3.75,-7.1,.75),(1.60,2.35,1.35),under=4.2,yaw=D(-15),roll=D(2),lean=(D(5),0,D(3),D(3)),top=(-.20,.14),facet=3,tilt=.08,wear=.060,tone=-.03,split=3,amp=.30,dip=(-.22,.04),flat=.7)
+  r.block((3.45,-2.5,-.30),(1.60,2.5,1.15),under=2.9,yaw=D(-6),roll=D(-4),lean=(D(6),0,D(3),D(3)),top=(.16,.16),facet=3,tilt=.08,wear=.060,tone=.03,split=4,amp=.34,dip=(-0.28,0.04),flat=.7)
   r.block((1.85,-8.1,1.25),(1.75,2.35,1.35),yaw=D(33),roll=D(-24),pitch=D(8),lean=(D(4),0,D(4),D(4)),top=(.05,.05),facet=3,tilt=.08,wear=.065,tone=.06,split=4,amp=.26,dip=(.05,0),flat=.7)       # 塌下来的一大块，歪着
   r.block((4.30,-8.7,.95),(1.15,2.2,1.25),yaw=D(-28),roll=D(19),lean=(D(5),0,D(5),D(4)),top=(.05,.08),facet=3,tilt=.09,wear=.055,tone=-.03,split=3,amp=.24,flat=.7)
   r.block((-.05,-10.9,2.05),(1.45,1.35,1.20),yaw=D(-21),roll=D(13),lean=(D(8),0,D(7),D(7)),top=(.1,.1),facet=3,tilt=.09,wear=.055,tone=.03,split=3,amp=.22,flat=.5,cuts=[((1.1,.9,.9),(.6,.6,.55))])
@@ -142,9 +146,9 @@ def wallD(v=.040):
   """岩壁 D「凹龛」：两边两根粗墩子，中间整片凹进去，上面探出一块檐，脚下一个宽台"""
   r=Rock(67); r.clump=.62; r.fl=(.050,1.9,.55)
   r.block((0,-6.6,-1.15),(5.3,7.0,1.5),lean=(D(2),0,0,0),facet=3,tilt=.075,wear=.05,tone=-.08,split=11,amp=.62,dip=(.14,.04),flat=.55,side=0.,clump=.30)                                                     # 后墙，比别的更靠里
-  r.block((-4.10,-6.4,.75),(1.35,6.6,1.95),under=6.8,yaw=D(16),roll=D(-3),lean=(D(4),0,D(4),D(3)),top=(.16,.12),facet=3,tilt=.08,wear=.065,tone=.04,split=5,amp=.42,dip=(.22,.05),flat=.55,cuts=[((1.2,3.6,1.8),(.70,.30,.62))])   # 左墩，通到底
-  r.block((4.05,-7.7,.70),(1.45,5.2,1.85),under=5.6,yaw=D(-19),roll=D(4),lean=(D(4),0,D(3),D(4)),top=(-.22,.14),facet=3,tilt=.08,wear=.065,tone=.02,split=5,amp=.42,dip=(-.24,.05),flat=.60,cuts=[((-1.1,4.3,1.6),(-.62,.55,.55))])   # 右墩，矮一截
-  r.block((-1.45,-2.50,.20),(1.95,2.05,1.45),yaw=D(6),roll=D(-9),lean=(D(3),0,D(4),D(2)),top=(.16,.10),facet=3,tilt=.08,wear=.065,tone=.05,split=3,amp=.36,dip=(.20,.05),flat=.80)   # 檐：左边一块往下探得多，右边一块短，底边都是斜的——不是一根横梁
+  r.block((-4.10,-6.4,.75),(1.35,6.6,1.95),under=6.8,yaw=D(16),roll=D(-3),lean=(D(4),0,D(4),D(3)),top=(.16,.12),facet=3,tilt=.08,wear=.065,tone=.04,split=8,amp=.48,dip=(.22,.05),flat=.68,cuts=[((1.2,3.6,1.8),(.70,.30,.62))])   # 左墩，通到底
+  r.block((4.05,-7.7,.70),(1.45,5.2,1.85),under=5.6,yaw=D(-19),roll=D(4),lean=(D(4),0,D(3),D(4)),top=(-.22,.14),facet=3,tilt=.08,wear=.065,tone=.02,split=7,amp=.48,dip=(-.24,.05),flat=.70,cuts=[((-1.1,4.3,1.6),(-.62,.55,.55))])   # 右墩，矮一截
+  r.block((-1.45,-2.50,.20),(1.95,2.05,1.45),yaw=D(6),roll=D(-9),lean=(D(3),0,D(4),D(2)),top=(.16,.10),facet=3,tilt=.08,wear=.065,tone=.05,split=5,amp=.42,dip=(.20,.05),flat=.72)   # 檐：左边一块往下探得多，右边一块短，底边都是斜的——不是一根横梁
   r.block((1.80,-1.75,-.15),(1.55,1.35,1.30),yaw=D(-9),roll=D(7),lean=(D(3),0,D(2),D(4)),top=(-.08,.10),facet=3,tilt=.08,wear=.060,tone=.02,split=2,amp=.26,dip=(.14,.05),flat=.80)
   r.block((-.25,-10.6,1.35),(2.65,1.75,1.75),under=2.6,yaw=D(-6),lean=(D(7),0,D(5),D(5)),top=(.06,.09),facet=3,tilt=.08,wear=.060,tone=.02,split=5,amp=.34,dip=(.12,.05),flat=.45,cuts=[((-2.2,1.3,1.4),(-.58,.60,.55))])       # 宽台
   r.block((1.75,-8.35,.35),(.95,1.25,1.05),yaw=D(24),roll=D(-10),lean=(D(6),0,D(5),D(5)),top=(.1,.1),facet=3,tilt=.09,wear=.050,tone=-.03,split=2,amp=.20,flat=.8)
@@ -154,7 +158,7 @@ def wallE(v=.040):
   r=Rock(83); r.clump=.55; r.fl=(.050,1.9,.55); dp=(.52,.04)
   r.block((0,-6.7,-1.05),(5.3,7.0,1.5),lean=(D(4),0,0,0),facet=3,tilt=.075,wear=.05,tone=-.07,split=11,amp=.62,dip=dp,flat=.95,side=0.,clump=.30)
   for x,y,z,w,h,d,tn,am in((-4.35,-6.9,.30,1.30,5.6,1.55,.03,.34),(-1.95,-5.9,.85,1.35,6.3,1.70,.05,.40),(.70,-7.2,.55,1.30,5.3,1.60,-.02,.36),(3.05,-5.6,.25,1.25,6.0,1.45,.04,.34)):
-    r.block((x,y,z),(w,h,d),under=h+1.2,yaw=D(r.r.uniform(-14,14)),roll=D(-11+r.r.uniform(-3,3)),lean=(D(4),0,D(2),D(3)),top=(.50,.10),facet=3,tilt=.07,wear=.060,tone=tn,split=6,amp=am,dip=(dp[0]+r.r.uniform(-.08,.08),.05),flat=.92,cuts=[((w*.8,h*.8,d*.9),(.62,.52,.58))])
+    r.block((x,y,z),(w,h,d),under=h+1.2,yaw=D(r.r.uniform(-14,14)),roll=D(-11+r.r.uniform(-3,3)),lean=(D(4),0,D(2),D(3)),top=(.50,.10),facet=3,tilt=.07,wear=.060,tone=tn,split=8,amp=am*1.12,dip=(dp[0]+r.r.uniform(-.08,.08),.05),flat=.92,cuts=[((w*.8,h*.8,d*.9),(.62,.52,.58))])
   r.block((2.15,-10.9,1.55),(1.95,1.35,1.45),yaw=D(12),roll=D(-24),lean=(D(8),0,D(7),D(6)),top=(.05,.08),facet=3,tilt=.09,wear=.055,tone=.05,split=3,amp=.22,dip=(.1,.05),flat=.8)      # 滑下来的一大片，还斜着
   r.block((-2.9,-11.3,1.95),(1.45,1.15,1.20),yaw=D(-22),roll=D(9),lean=(D(8),0,D(8),D(8)),facet=3,tilt=.09,wear=.050,tone=.00,split=2,amp=.18,flat=.6)
   r.bites(8,(.95,1.6),10,keep=lambda p:(p[:,2]>.0)&(p[:,1]>-12.),gap=1.5); return _wall(r,v,21.,dp)
@@ -192,7 +196,7 @@ def rootA():
   def crawl(p,d,length,r0,r1,head=(),wig=.5,fork=()):
     p=on(np.asarray(p,float),30); d=nz(d); st=.06; n=int(length/st); P=list(head); w=r.uniform(0,6.28); f=r.uniform(.9,1.4)
     for i in range(n+1):
-      t=i/n; m=N(p); a=r0*(1-t)**.60+r1; P.append((p+m*a*(.26-2.2*max(0.,t-.88)/.12),a,m)); s_=1-max(0.,m[1]); w=np.sin(t*length*f*1.9+f*9)*wig*.24+r.normal(0,.05); d=nz(d+np.array([0,-1.,0])*.62*s_+np.cross(m,d)*w*.62); d=nz(d-m*(d@m)); p=on(p+d*st)
+      t=i/n; m=N(p); a=r0*(1-t)**.85+r1*.8; P.append((p+m*a*(.52-2.6*max(0.,t-.86)/.14),a,m)); s_=1-max(0.,m[1]); w=np.sin(t*length*f*1.9+f*9)*wig*.24+r.normal(0,.05); d=nz(d+np.array([0,-1.,0])*.62*s_+np.cross(m,d)*w*.62); d=nz(d-m*(d@m)); p=on(p+d*st)
       for t_,k_,l_ in fork:
         if i==int(n*t_): crawl(p,nz(d+np.cross(m,d)*k_*.42),l_,a*.52,r1*.8,[(p+m*a*.30-d*.22,a*.60,m),(p+m*a*.40-d*.08,a*.64,m)],wig*1.2)
       if p[1]<-.34: break
@@ -237,7 +241,7 @@ def rootA():
     l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; V=[];NN=[];U=[];C=[];F=[]
     for a,i in enumerate(k):
       d=nz(q[min(i+1,len(q)-1)]-q[max(i-1,0)]); u=nz(m[i]-d*(d@m[i])); v=np.cross(d,u)
-      for b in range(sides+1): w=2*np.pi*b/sides; n=u*np.cos(w)+v*np.sin(w); V.append(q[i]+n*R[i]*(1+.10*np.sin(3*w+l[i]*4))); NN.append(n); U.append((min(l[i]/4.6,1.),b/sides,strip)); C.append(.98-.55*max(0.,-np.cos(w))**.7-.10*(np.cos(w)<.2))
+      for b in range(sides+1): w=2*np.pi*b/sides; n=u*np.cos(w)+v*np.sin(w); V.append(q[i]+n*R[i]*(1+.10*np.sin(3*w+l[i]*4))); NN.append(n); U.append((min(l[i]/4.6,1.),b/sides,strip)); C.append(1.-.62*np.clip(.35-np.cos(w),0.,1.)**.8)
       if a:
         for b in range(sides): x=(a-1)*(sides+1)+b; y=a*(sides+1)+b; F+=[(x,y+1,y),(x,x+1,y+1)]
     return V,NN,U,C,F
@@ -251,7 +255,7 @@ def rootA():
     for i in range(3,len(P)):
       b=b+1 if h[i]<.030 else 0
       if b>3: P=P[:max(i-b+3,2)]; break
-    n_=min(len(P)-1,13); return [(p,a,m) if j<len(P)-n_ else (lambda t:(p-m*a*1.25*t**1.6,a*(1-.68*t),m))((j-len(P)+n_+1)/n_) for j,(p,a,m) in enumerate(P)]   # 末梢收细，扎进石头里
+    n_=min(len(P)-1,13); return [(p,a,m) if j<len(P)-n_ else (lambda t:(p-m*a*1.9*t**1.5,a*(1-.86*t),m))((j-len(P)+n_+1)/n_) for j,(p,a,m) in enumerate(P)]   # 末梢收细，扎进石头里
   def build(paths,sides,tol,seg):
     paths=[P for P in map(trim,paths) if len(P)>9]
     O=[[],[],[],[],[]]
@@ -261,5 +265,5 @@ def rootA():
     V=np.array(O[0]); F=np.array(O[4]); s_=sample(g.d,g.lo,g.v,V.astype(np.float32)); K=(s_[F]>.030).any(1)   # 只露一丝丝的也不要：远看会断成一串黑点
     for T in [collar(A,.46,TA,1,seg,(-14,58,104,150)),collar(E,.40,TE,2,seg,(-38,-8,-150,175))]: b=len(V); V=np.concatenate([V,np.array(T[0])]); [O[a].extend(T[a]) for a in(1,2,3)]; F=np.concatenate([F,np.array(T[4])+b]); K=np.r_[K,np.ones(len(T[4]),bool)]
     K=np.repeat(K.reshape(-1,2).any(1),2); F=F[K]; return V,np.array(O[1]),np.array(O[2]),np.array(O[3]),F   # 整片埋在石头里的面不要
-  L.sort(key=lambda P:-len(P)*P[len(P)//4][1]); return build(L,lambda a:7 if a>.075 else 5,.018,20),build(L[:9],lambda a:4,.09,9)
+  L.sort(key=lambda P:-len(P)*P[len(P)//4][1]); return build(L,lambda a:9 if a>.075 else 6,.014,20),build(L[:9],lambda a:4,.09,9)
 rootA.tube=True; rootA.sd=4.

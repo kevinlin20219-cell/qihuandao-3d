@@ -35,7 +35,7 @@ def vnorm(V,F): f=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.zeros_
 def sculpt(nm,T):
   kd=nm[4]; vox=VOX[kd]; r=np.random.default_rng(T['seed']+900); td.REC=[]; td.tree(T); rec=td.REC; td.REC=None; r0=T['r']; tr=next(x for x in rec if x['trunk']); br=[x for x in rec if not x['trunk'] and not x['twig']]
   # 树干：轴线带一点弯扭，顶上收尖，融进中间那根主枝
-  P=tr['P'].copy(); R=tr['R'].copy(); y=P[:,1]; g=np.clip(y/T['h'],0,1); P[:,0]+=r0*.20*np.sin(y*1.7/r0**.4+r.uniform(0,6))*g; P[:,2]+=r0*.20*np.sin(y*1.4/r0**.4+r.uniform(0,6))*g; R=R*np.interp(y,[-.45,0,.35,1.],[.58,.66,.84,1.]); d=nz(P[-1]-P[-2]); P=np.vstack([P,P[-1]+d*r0*.9,P[-1]+d*r0*1.6]); R=np.r_[R,R[-1]*.60,.04]
+  P=tr['P'].copy(); R=tr['R'].copy(); y=P[:,1]; g=np.clip(y/T['h'],0,1); P[:,0]+=r0*.20*np.sin(y*1.7/r0**.4+r.uniform(0,6))*g; P[:,2]+=r0*.20*np.sin(y*1.4/r0**.4+r.uniform(0,6))*g; R=R*np.interp(y,[-.45,0,.35,1.],[.58,.66,.84,1.]); d=nz(P[-1]-P[-2]); P=np.vstack([P,P[-1]+d*r0*1.3,P[-1]+d*r0*2.6,P[-1]+d*r0*3.6]); R=np.r_[R,R[-1]*.66,R[-1]*.34,.04]   # 主干一路收尖到冠里，不留锯断的桩
   K=T['roots']; ph=[6.2832*k/K+r.normal(0,.20) for k in range(K)]; wt=r.uniform(.65,1.25,K); tw=r.choice([-1,1])*r.uniform(.25,.5)
   def lobes(a,s):   # 板根的棱顺着树干往上扭，越高越淡
     yy=s.P[:,1][:,None]; f=np.interp(yy,[-.3,.3,1.2*r0**.3+.2,3.6*r0**.5],[1.,.90,.52,.12]); o=np.zeros((len(s.P),a.shape[1]))
@@ -69,7 +69,7 @@ def sculpt(nm,T):
       h=tree.ray_cast(Vector(q),Vector(d),r0*4); w+=k; c+=k*(1. if h[0] is None and d[1]>-.15 else .35 if h[0] is None else min(1.,h[3]/(r0*4))*.6)
     ao[i]=c/w
   # 展开：每个面归一根管子，角度 → 横着铺，长度 → 竖着铺
-  ct=LV[LF].mean(1); fo=(owner(ct)*np.array([1.65 if t.kind=='root' else 1. for t in tubes])).argmin(1)   # 板根那几根让一让：树皮从树干一直铺到根背上，接缝落在根梢、草里
+  ct=LV[LF].mean(1); dd=owner(ct)*np.array([1.65 if t.kind=='root' else 1. for t in tubes]); dd[:,0]=np.where(dd[:,0]>1.12,1.12+(dd[:,0]-1.12)*3.2,dd[:,0]); fo=dd.argmin(1)   # 鼓出树干的地方尽早归主枝，分叉处树皮才不打旋；板根那几根让一让：树皮从树干一直铺到根背上，接缝落在根梢、草里
   fo=np.asarray(fo); P_=[];key={};I=[];loc=[t.local(LV) for t in tubes]
   for f,t in zip(LF,fo):
     _,th,sl,_=loc[t]; rep=max(1,round(2*np.pi*(r0*1.05 if t==0 else tubes[t].R[:max(3,len(tubes[t].R)//2)].mean())/1.)); a=th[f].copy(); a=a[0]+((a-a[0]+np.pi)%(2*np.pi)-np.pi); a+=2*np.pi*(np.ceil(-a.min()/(2*np.pi)+.0) if a.min()<0 else 0)

@@ -81,9 +81,9 @@ index e66c133..3ea7d30 100644
        { const done = new Set<THREE.Material>(); for (const n of ['env_ch1_winch_v001_0', 'env_ch1_counterweight_v001_0', 'env_ch1_ropeclip_v001_0', 'env_ropeclip_post_0']) scene.getObjectByName(n)?.traverse((o) => { for (const m of ([] as THREE.Material[]).concat((o as THREE.Mesh).material ?? [])) { const c = (m as THREE.MeshStandardMaterial).color; if (!c || done.has(m)) continue; done.add(m); if (/bronze|flange|ring|eye|binding/.test(o.name)) c.setHex(0xffb443); else if (/rope/.test(o.name)) c.multiplyScalar(1.7); else if (/stone/.test(o.name)) c.multiplyScalar(.86); else c.multiply(new THREE.Color(1.35, 1.18, .95)); } }); } // 三处机关提亮、铜件更亮，和黄土分开
        dress(w, scene, level, new Set([...Object.values(Q.game.actors).map((a: any) => a.root), zoo.group].filter(Boolean)), SUN); level.gate.padVis.forEach((o) => { o.traverse((m) => { m.visible = false; }); });
        level.vine.footprints.forEach((p) => { p.position.y = .07; });
-diff --git a/src/level/hero_rock.ts b/src/level/hero_rock.ts
+diff --git a/a/src/level/hero_rock.ts b/src/level/hero_rock.ts
 new file mode 100644
-index 0000000..68b024f
+index 0000000..3eef76e
 --- /dev/null
 +++ b/src/level/hero_rock.ts
 @@ -0,0 +1,35 @@
@@ -104,7 +104,7 @@ index 0000000..68b024f
 +  if (wood) { vec3 nV = inverseTransformDirection(normalize(vNormal), viewMatrix), px = dFdx(vWP), py = dFdy(vWP), r1 = cross(py, nV), r2 = cross(nV, px); float dt = dot(px, r1); nW = normalize(abs(dt) * nV - sign(dt) * (dFdx(hc.g) * r1 + dFdy(hc.g) * r2) * .05); hc.a = smoothstep(.40, .95, nW.y) * smoothstep(.46, .60, texture2D(tD1, vWP.xz / 2.1).g) * .85; } // 树根：法线用模型自己的，朝上的地方长一点青苔
 +  // 细节贴图：从三个方向贴上去，按朝向混合。走近了看得见小凿面、细裂纹，远了自己平均掉
 +  vec3 w3 = pow(abs(nW), vec3(5.)); w3 /= w3.x + w3.y + w3.z; float ds = vC.b > .75 ? 1. / 2.7 : 1. / 1.7; vec4 dx = texture2D(tHD, vec2(vWP.z, -vWP.y) * ds + .37), dy = texture2D(tHD, vWP.xz * ds + .71), dz = texture2D(tHD, vec2(vWP.x, -vWP.y) * ds), hd = dx * w3.x + dy * w3.y + dz * w3.z;
-+  if (vC.b > .75 && vd < 26.) { float q = smoothstep(26., 11., vd); vec4 fx = texture2D(tHD, vec2(vWP.z, -vWP.y) * 1.05 + .13), fz = texture2D(tHD, vec2(vWP.x, -vWP.y) * 1.05 + .57); dx = mix(dx, vec4(dx.rg + fx.rg - .5, dx.b + (fx.b - .5) * .9, dx.a), q); dz = mix(dz, vec4(dz.rg + fz.rg - .5, dz.b + (fz.b - .5) * .9, dz.a), q); hd = dx * w3.x + dy * w3.y + dz * w3.z; } // 岩壁离镜头近：再叠一层细的，不发糊
++  if (vC.b > .75 && vd < 26.) { float q = smoothstep(26., 11., vd); vec4 fx = texture2D(tHD, vec2(vWP.z, -vWP.y) * 1.05 + .13), fz = texture2D(tHD, vec2(vWP.x, -vWP.y) * 1.05 + .57); dx = mix(dx, vec4(dx.rg + fx.rg - .5, dx.b + (fx.b - .5) * 1.25, dx.a), q); dz = mix(dz, vec4(dz.rg + fz.rg - .5, dz.b + (fz.b - .5) * 1.25, dz.a), q); hd = dx * w3.x + dy * w3.y + dz * w3.z; } // 岩壁离镜头近：再叠一层细的，不发糊
 +  vec2 e1 = (dx.rg * 2. - 1.) * w3.x, e2 = (dy.rg * 2. - 1.) * w3.y, e3 = (dz.rg * 2. - 1.) * w3.z; vec3 dn = vec3(e3.x + e2.x, e1.y + e3.y, e1.x - e2.y);
 +  // 青苔：图集里只记多少，边缘按小叶的高低打碎；苔边压一圈暗，看得出厚度
 +  float mr = hc.a + (hd.a - .5) * .80, mw = clamp(fwidth(mr) * .9, .035, .30), gk = smoothstep(.50 - mw, .50 + mw, mr); if (vC.b > .75) gk = max(gk, smoothstep(.58, .74, nW.y) * smoothstep(11., 7., vd)); // 桥头的崖顶离镜头近：整片长满，不露斑驳的石面
@@ -120,5 +120,5 @@ index 0000000..68b024f
 +  { float wr = dot(nW, uSun) * .5 + .5; reflectedLight.indirectDiffuse *= mix(mix(vec3(1.36, 1.34, 1.31), vec3(1.04, .99, .92), gk), vec3(1.72, 1.55, 1.30), wr * wr); // 背光的一面也分得出朝哪边
 +    vec3 dd = reflectedLight.directDiffuse; reflectedLight.directDiffuse = mix(dd, vec3(dot(dd, vec3(.33, .5, .17))), .26 * (1. - gk)) * mix(vC.b > .75 ? vec3(.285, .280, .275) : vec3(.42, .395, .365), vec3(.80), gk);
 +    float nl = dot(nW, uSun), pl = smoothstep(-.35, .30, nl) * .5 + smoothstep(.36, .70, nl) * .5; if (!wood) { reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vec3(1.06, 1.05, 1.05), vec3(1.08, 1.04, .97), pl), 1. - gk); reflectedLight.directDiffuse *= mix(1., mix(.60, 1., smoothstep(.40, .62, nl)), 1. - gk); } // 顶面、迎光面、背光面分成三档，边界清楚
-+    float sd = dot(nW, normalize(vec3(uSun.z, 0., -uSun.x))) * .5 + .5; if (!wood) reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vC.b > .75 ? vec3(.86, .89, .95) : vec3(.95, .955, .97), vC.b > .75 ? vec3(1.34, 1.24, 1.06) : vec3(1.22, 1.16, 1.05), smoothstep(.12, .88, sd)), 1. - gk); } // 背光处，朝左和朝右的面一冷一暖 // 受光面不染成一片肤色`);
++    float sd = dot(nW, normalize(vec3(uSun.z, 0., -uSun.x))) * .5 + .5; if (!wood) reflectedLight.indirectDiffuse *= mix(vec3(1.), mix(vC.b > .75 ? vec3(.78, .86, .99) : vec3(.90, .94, 1.0), vC.b > .75 ? vec3(1.36, 1.24, 1.04) : vec3(1.22, 1.16, 1.05), smoothstep(.12, .88, sd)), 1. - gk); } // 背光处，朝左和朝右的面一冷一暖 // 受光面不染成一片肤色`);
 +}

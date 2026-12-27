@@ -18,8 +18,8 @@ def unroot(f):
   import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; M=heropack.read(f); m=M['arch']; p=m['p']+np.array([-ROCK[0],0,-15.296875-ROCK[2]]); i=m['i'].astype(int); _,w=np.unique(p.round(3),axis=0,return_inverse=True); q=w.ravel()[i]; e=np.r_[q[:,[0,1]],q[:,[1,2]]]; lb=cc(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(w.max()+1,)*2),False)[1][q[:,0]]; k=np.ones(len(i),bool); n=[0,0]
   R=heropack.read(HERE+'/../../../site/models/hero_v1/hero.wasm')['rockA']; from scipy.spatial import Delaunay; H=Delaunay(R['p'][R['p'][:,1]>.2])
   for c in np.unique(lb):
-    t=lb==c; v=p[np.unique(i[t])]; wood=m['c'][i[t][0,0],3]==0; near=(np.abs(v[:,0]).max()<3.2)&(np.abs(v[:,2]).max()<3.)
-    if wood and near and t.sum()==60: k[t]=False; n[0]+=1
+    t=lb==c; v=p[np.unique(i[t])]; wood=m['c'][i[t][0,0],3]==0; near=(np.abs(v[:,0]).max()<3.2)&(np.abs(v[:,2]).max()<3.); east=v[:,0].min()+ROCK[0]>3.   # 右脚那边也有 7 根：大半埋在新石头里，只露出一小截像钩子，一起拿掉，换成一圈草
+    if wood and (near or east) and t.sum()==60: k[t]=False; n[0]+=1
     elif not wood and near and v[:,1].min()<2.9 and np.ptp(v[:,1])>1.2 and (H.find_simplex(v*[1,1,1]+[-.10,0,0])>=0).any(): k[t]=False; n[1]+=1
   M['arch']=dict(m,i=m['i'][k]); heropack.write(f,M); print('拱树：拿掉旧根',n[0],'根，插进石头的柳条',n[1],'条')
 def main(old):
@@ -52,6 +52,13 @@ def main(old):
   # 藤门和坡道边上叠靠的大石头太多，像同一块：一半换成竖裂、平顶
   v=P['rockF']; q=xyz(v); o=np.argsort(q[:,2]+q[:,0]*.37); g=np.zeros(len(v),int); g[o]=np.arange(len(v))%4; P['rockF']=v[(g==0)|(g==2)]
   for i,k in((1,'rockB'),(3,'rockE')): P[k]=np.concatenate([P[k],v[g==i]])
+  # 拱树右脚：树干脚边一圈草、蕨和小石头，不是直接插在石头上
+  import try_wall as tw; r=np.random.default_rng(15); B=[(k,*q_,v_['y']/255*2*np.pi,v_['p'][3]/3000.) for k in('rockB','rockC','rockD','rockE','rockF') for q_,v_ in zip(xyz(P[k]),P[k]) if np.hypot(q_[0]-4.9,q_[2]+14.7)<3.5]; T=tw.Tops(tw.tris(B)); n=0
+  for k,m_,a,b,rr in(('fern',7,.45,.70,(.55,1.0)),('grassT',14,.45,.8,(.5,1.2)),('grass',26,.5,.95,(.45,1.3)),('clov',8,.6,.9,(.5,1.2)),('pebB',4,.10,.16,(.6,1.0))):
+    for w in r.uniform(0,6.28,m_):
+      d_=r.uniform(*rr); x,z=4.95+np.sin(w)*d_,-14.75+np.cos(w)*d_; t=T.at(x,z)
+      if t and t[0][1]>.70: add(k,x,t[0][0]-.05,z,r.uniform(0,6.28),r.uniform(a,b),r.random()); n+=1
+  print('拱树右脚补草',n,'石头',len(B))
   # 人走得到的地方：每块大石头背着路的一侧配一块矮的靠石，大中小成组，不是孤零零一块
   import try_wall as tw; r=np.random.default_rng(77); N=[]
   for k in('rockB','rockC','rockD','rockE','rockF'):
