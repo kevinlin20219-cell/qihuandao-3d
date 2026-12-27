@@ -42,13 +42,13 @@ def build(G):
   m=wood_mesh(S,.17,.105,[13000,3600],k=.34,extra=X,groove=.045,seed=3,pad=1.2,cut=-.75,rb=1.75); f=lambda i:fx[i]
   wood('bigT',[m[0],tubes(S,.17,0.,lambda r_:10 if r_>.10 else 7 if r_>.05 else 5 if r_>.022 else 3,f,tol=.03)],1.); wood('bigTF',[m[1],tubes(S,.17,.030,lambda r_:6 if r_>.08 else 4,f,keep=1,minlen=.8,tol=.10)],1.)
   # ---- 花 ----
-  thin=~hg; rm=.040; Sx=S; old=S.r.copy(); S.r=np.where(hg,9.,old); C,Z,Xb,K=bunches(S,r,rm,.30,(.32,.46),.13); Cs,Zs,Xs,Ks=sprays(S,r,rm,.36,.86); S.r=np.where(hg,old,9.); Ch,Zh,Xh,Kh=bunches(S,r,.05,.13,(.19,.29),.04); Cv,Zv,Xv,Kv=sprays(S,r,.05,.44,.62,.06); S.r=old; Zv=Zv*np.clip(.56+.50*np.clip(S.tip[Kv]/2.0,0,1),.5,1.06)
+  thin=~hg; rm=.040; Sx=S; old=S.r.copy(); S.r=np.where(hg,9.,old); C,Z,Xb,K=bunches(S,r,rm,.30,(.32,.46),.13); Cs,Zs,Xs,Ks=sprays(S,r,rm,.36,.86); S.r=np.where(hg,old,9.); Ch,Zh,Xh,Kh=bunches(S,r,.05,.13,(.19,.29),.04); Cv,Zv,Xv,Kv=sprays(S,r,.05,.44,.62,.06); S.r=old; Zv=Zv*np.clip(.56+.50*np.clip(S.tip[Kv]/2.0,0,1),.5,1.06); Zv=Zv*(.62+.72*np.modf(np.abs(np.sin(np.round(Cv[:,0]*2.2)*12.9+np.round(Cv[:,2]*2.2)*78.2)*43.7))[0])   # 有粗有细，不像一根根绳子
   tq=S.tip[Kh]; Zh=Zh*np.clip(.48+.60*np.clip(tq/2.0,0,1),.45,1.08); m=r.random(len(Kh))<np.clip(.10+.40*np.clip(tq/1.8,0,1),0,1); Ch,Zh,Xh,Kh=Ch[m],Zh[m],Xh[m],Kh[m]; D=Dens(np.vstack([C,Cs,Ch,Cv]),np.concatenate([Z,Zs*.7,Zh,Zv*.6]),h=.30,sig=.95); cen=np.array([0,9.6,0.]); kw=dict(lo=.08,hi=.70)
   mk=r.random(len(C))<.50; C,Z,Xb,K=C[mk],Z[mk],Xb[mk],K[mk]; mk=r.random(len(Cs))<.55; Cs,Zs,Xs,Ks=Cs[mk],Zs[mk],Xs[mk],Ks[mk]; Tq=cKDTree(S.P); C5,Z5k,X5=skin(S,r,.64,(1.04,1.34)); K5=Tq.query(C5)[1]; C6,Z6,X6=skin(S,r,1.02,(1.75,2.15)); K6=Tq.query(C6)[1]   # 花团表面铺一层整团的花
   # 大枝伸进花团的那一段：顺着枝条长一簇簇花，越往上越密，把枝条包住——不然枝条像齐齐断在花团下面
-  ng=np.array([i for i in range(len(S.P)) if not hg[i] and .045<S.r[i]<.60 and 7.3<S.P[i][1]<11.2 and S.par[i]>=0]); C7=[];Z7=[];X7=[];K7=[]
+  ng=np.array([i for i in range(len(S.P)) if not hg[i] and .045<S.r[i]<.60 and 7.0<S.P[i][1]<11.2 and S.par[i]>=0]); C7=[];Z7=[];X7=[];K7=[]
   for i in ng:
-    p=np.array(S.P[i]); q=np.array(S.P[S.par[i]]); t_=nz(p-q); u0=nz(np.cross(t_,[.3,.1,1.])); v0=np.cross(t_,u0); w_=ss(7.2,8.9,p[1]); m_=int(round((3+8*w_)*(.6+1.6*min(S.r[i],.30)/.30)*.8))
+    p=np.array(S.P[i]); q=np.array(S.P[S.par[i]]); t_=nz(p-q); u0=nz(np.cross(t_,[.3,.1,1.])); v0=np.cross(t_,u0); w_=ss(6.9,8.3,p[1]); m_=int(round((3+10*w_)*(.6+1.6*min(S.r[i],.30)/.30)*.8))
     for j in range(m_):
       if r.random()>.05+1.1*w_: continue
       a=r.uniform(0,6.283); d=u0*np.cos(a)+v0*np.sin(a); C7.append(p+(q-p)*r.random()+d*(S.r[i]*.92+r.uniform(.02,.16+.22*w_))); Z7.append(r.uniform(.42,.62)+.30*w_*r.random()); X7.append(nz(d*.8+t_*.7+[0,-.25,0])); K7.append(i)

@@ -13,10 +13,11 @@ def up(k):
   """最后加的那一块强制朝上（车出来的浅盘子会被当成朝下，背面不画就看不见）"""
   if k.n[-1][:,1].mean()<0: k.n[-1]*=-1
   i=k.i[-1]; p=k.p[-1]; b=i.min(); q=i-b; fn=np.cross(p[q[:,1]]-p[q[:,0]],p[q[:,2]]-p[q[:,0]]); f=fn[:,1]<0; i[f]=i[f][:,::-1]
-def bowl(k,c,P,cols,mat=PLAIN,seg=30,R=None,wob=.03,sy=1.,a=None):
+def bowl(k,c,P,cols,mat=PLAIN,seg=30,R=None,wob=.03,sy=1.,hn=0.):
   """碗形的面（坑、洞）：P=[(半径,高度)…] 从中心往外；没有接缝，边上有一点不圆；法线朝碗口"""
-  R=np.eye(3) if R is None else R; t=np.arange(seg)*6.2831853/seg; f=1+wob*np.sin(t*3+k.r.random()*6)+wob*.7*np.sin(t*5+k.r.random()*6); V=[np.array([[0,P[0][1],0]])]; C=[hx(cols[0])[None]]
+  ss_=lambda a,b,x:np.clip((x-a)/(b-a),0,1); n0=len(P)-1; R=np.eye(3) if R is None else R; t=np.arange(seg)*6.2831853/seg; f=1+wob*np.sin(t*3+k.r.random()*6)+wob*.7*np.sin(t*5+k.r.random()*6); V=[np.array([[0,P[0][1],0]])]; C=[hx(cols[0])[None]]
   for (r,y),q in zip(P[1:],cols[1:]): V.append(np.stack([np.cos(t)*r*f,np.full(seg,y),np.sin(t)*r*f*sy],1)); C.append(np.tile(hx(q),(seg,1)))
+  if hn: pf=max(p[0] for p in P); ph=k.r.random(3)*6; V=[V[0]]+[v+np.stack([0*t,hn*ss_(.55,.8,p[0]/pf)*(np.sin(t*4+ph[0])*.5+np.sin(t*7+ph[1])*.35+k.r.uniform(-.4,.4,seg))*(1 if q<n0-1 else 0),0*t],1) for q,(v,p) in enumerate(zip(V[1:],P[1:]))]
   V=np.concatenate(V); C=np.concatenate(C)*k.r.uniform(.95,1.05,(len(V),1)); n=len(P)-1; I=[[0,1+(j+1)%seg,1+j] for j in range(seg)]
   for q in range(n-1): o=1+q*seg; I+=sum([[[o+j,o+(j+1)%seg,o+seg+j],[o+(j+1)%seg,o+seg+(j+1)%seg,o+seg+j]] for j in range(seg)],[])
   I=np.array(I); fn=np.cross(V[I[:,1]]-V[I[:,0]],V[I[:,2]]-V[I[:,0]]); N=np.zeros_like(V); [np.add.at(N,I[:,j],fn) for j in range(3)]; N=nz(N); k.raw(V@R.T+np.asarray(c,float),N@R.T,V[:,[0,2]],I,[1,1,1],mat); k.c[-1][:,:3]=np.clip(C,0,1); return k
@@ -30,9 +31,9 @@ for i,r in enumerate(RR):
 # ---- 七个小坑：湿土，边上一圈小石子 ----
 k=K(320)
 for i,r in enumerate(RR):
-  a=pi*(1-i/6); c=np.array([np.cos(a)*3.05,0,-1+np.sin(a)*3.05]); bowl(k,c+[0,.078,0],[(0,.004),(r*.45,.006),(r*.80,.014),(r*.97,.040),(r*1.08,.056),(r*1.20,.044),(r*1.36,.012),(r*1.46,-.012)],['#6f6253','#75685a','#857767','#9c8f80','#b9b0a4','#bdb5aa','#bcb5ab','#bbb5ac'])      # 真的凹下去：坑底湿、坑沿堆着刨出来的砂
-  n=int(r*22)
-  for j in range(n): b=j/n*6.283+R0.uniform(-.1,.1); q=R0.uniform(.030,.055); rock(k,c+[np.cos(b)*r*1.36,.090,np.sin(b)*r*1.36],(q,q*.62,q*R0.uniform(.8,1.2)),['#a29c90','#8f8b84','#b3aa9a'][j%3],7,int(R0.integers(999)))
+  a=pi*(1-i/6); c=np.array([np.cos(a)*3.05,0,-1+np.sin(a)*3.05]); bowl(k,c+[0,.078,0],[(0,.004),(r*.45,.006),(r*.80,.014),(r*.94,.024),(r*1.00,.032),(r*1.06,.020),(r*1.12,-.002),(r*1.16,-.02)],['#6f6253','#75685a','#84786a','#94897b','#a2988b','#aaa195','#b0a89d','#b0a89d'],wob=.05,hn=.014)      # 真的凹下去：坑底湿、坑沿堆着刨出来的砂
+  n=int(r*13)
+  for j in range(n): b=j/n*6.283+R0.uniform(-.1,.1); q=R0.uniform(.030,.055); rock(k,c+[np.cos(b)*r*(1.08+.24*((j*7)%5)/5),.084,np.sin(b)*r*(1.08+.24*((j*7)%5)/5)],(q,q*.62,q*R0.uniform(.8,1.2)),['#a29c90','#8f8b84','#b3aa9a'][j%3],7,int(R0.integers(999)))
 ML['pits']=fin(k,None)
 # ---- 开头的老树根：两条粗根拱起来，中间一道黑黑的缝 ----
 k=K(330); BK='#6d5546'
@@ -41,7 +42,9 @@ def groot(P,r0,r1,n=16,s=9):
 groot([[-.95,-.12,-.55],[-.60,.42,-.30],[-.10,.92,-.16],[.12,1.02,-.20],[.62,.60,-.10],[.98,.02,.24],[1.35,-.12,.42]],.17,.09); groot([[-1.10,-.10,.10],[-.66,.26,.05],[-.38,.62,-.10],[.06,.80,-.32],[.5,.86,-.42],[.95,.40,-.55],[1.15,-.1,-.7]],.13,.08); groot([[-.55,.45,-.26],[-.62,.30,.10],[-.80,.06,.44],[-1.05,-.10,.70]],.09,.04); groot([[.55,.66,-.12],[.60,.34,.16],[.52,.08,.42],[.62,-.08,.72]],.08,.035); groot([[.1,1.0,-.2],[.05,.7,-.42],[-.1,.3,-.62],[-.2,-.1,-.9]],.15,.12)
 bowl(k,(0,.36,.16),[(0,-.74),(.16,-.71),(.29,-.58),(.37,-.38),(.42,-.18),(.45,-.02),(.52,.05)],['#4b382c','#4f3b2e','#5e4636','#745843','#8a6a4e','#84664a','#6d7a3c'],MOSS,24,rot(0,pi/2-.10),.07)      # 根底下的小洞：真有内壁，越往里越暗
 for q in range(16): x=R0.uniform(-.30,.30); petal(k,(x,.045+.10*x*x,R0.uniform(-.30,.30)),.05,(R0.uniform(-.25,.25),1,R0.uniform(-.25,.25)),pink[q%4],q*1.9)
-k.ball((0,.16,-1.06),(.86,.66,.52),MOSS,'#6b7f3a',18); k.ball((.86,.08,-.60),(.44,.42,.50),BARK,'#6a5242',12); k.ball((-.86,.06,-.55),(.42,.42,.52),MOSS,'#647a38',12)
+k.ball((0,.16,-1.06),(.86,.66,.52),MOSS,'#6b7f3a',18); k.ball((.86,.08,-.60),(.44,.42,.50),BARK,'#6a5242',12); [rock(k,(x,y,z),(q,q*.8,q),'#7d7c70',9,j+90) for j,(x,y,z,q) in enumerate(((-.95,.03,-.30,.20),(-1.12,.02,-.62,.26),(-.80,.10,-.72,.30)))]; [k.ball((x,y,z),(q,q*.62,q*.9),MOSS,'#647a38',10) for x,y,z,q in ((-.78,.20,-.62,.26),(-.98,.13,-.40,.17),(-.70,.34,-.50,.20))]
+t_=np.linspace(-.55,pi+.55,30); L_=np.stack([np.cos(t_)*(.49+.035*np.sin(t_*5)+.02*np.sin(t_*11)),.36+np.sin(t_)*(.45+.03*np.sin(t_*4+1)),.20+.05*np.sin(t_*3)],1); k.tube(L_,.075+.028*np.sin(t_*6+1)+.014*np.sin(t_*15),BARK,BK,8)      # 洞口一圈厚厚的老皮，不是薄薄一片
+for j,(a,l) in enumerate(((.5,.30),(1.1,.22),(2.3,.26),(2.8,.34))): p=np.array([np.cos(a)*.47,.36+np.sin(a)*.43,.22]); k.tube([p,p+[np.cos(a)*-.05,-l*.5,.05],p+[np.cos(a)*-.09,-l,.02]],[.022,.014,.005],BARK,BK,5)      # 垂下来的小须根
 for q in range(7): a=R0.uniform(-1,1); rock(k,(a*.95,.02,.32+R0.uniform(-.1,.25)),(R0.uniform(.06,.13),.05,R0.uniform(.06,.11)),seed=q+60)
 for q in range(9): x=R0.uniform(-.7,.6); k.ball((x,.44+.50*(1-(x/.8)**2)+.05,-.2+R0.uniform(-.05,.05)),(R0.uniform(.07,.13),.035,R0.uniform(.06,.10)),MOSS,'#6f8a3a',9)
 for q in range(26): petal(k,(R0.uniform(-1,1),.028,R0.uniform(-.1,.75)),.05,(R0.uniform(-.2,.2),1,R0.uniform(-.2,.2)),pink[q%4],q*2.1)
@@ -50,14 +53,14 @@ place('sroot',k,(-5.05,44.6),R=rot(pi/2))
 k=K(340); k.ball((0,-.05,0),(.46,.12,.40),PLAIN,'#6e573a',18)
 for q in range(270):
   a=q*2.4; r=.60*np.sqrt(q/270)*R0.uniform(.9,1.1); h=.02+.125*max(0,1-(r/.60)**2)**.8*R0.uniform(.60,1.15); leaf(k,(np.cos(a)*r,h,np.sin(a)*r*.86),R0.uniform(.095,.15),R0.uniform(0,6.28),R0.uniform(-.34,.34),['#8a6238','#7c7440','#99703f','#6d7a3f','#8c7446','#6b5236','#a5814c'][q%7],R0.uniform(.1,.6))
-for q in range(34): a=q*2.4+.4; r=R0.uniform(.58,.86); leaf(k,(np.cos(a)*r,.018,np.sin(a)*r*.9),R0.uniform(.085,.125),a*2,R0.uniform(-.06,.06),['#a5814c','#8a8f4c','#8a6238'][q%3],.15)
+for q in range(80): a=q*2.4+.4; r=.56+.62*R0.random()**1.8; leaf(k,(np.cos(a)*r,.018,np.sin(a)*r*.9),R0.uniform(.085,.125),a*2,R0.uniform(-.06,.06),['#a5814c','#8a8f4c','#8a6238'][q%3],.15)
 leaf(k,(.05,.21,.08),.24,.6,-.25,'#b6e36a',.35)
 place('sleaf',k,(-18.6,-5.6))
 # ---- 鼓肚兽宝宝的窝：细枝和干草绕成一圈，底下铺花瓣，背后三根弯枝开着花，像一顶小棚 ----
 k=K(350)
 for q in range(84):
   a0=R0.uniform(0,6.283); w=R0.uniform(.5,1.35); t=np.linspace(0,1,8); ph=R0.uniform(0,6.28); rr=.96+.15*np.cos(ph+t*R0.uniform(-3,3)); yy=.17+.15*np.sin(ph+t*R0.uniform(-3,3)); a=a0+t*w; th=q%3; k.tube(np.stack([np.cos(a)*rr,np.maximum(yy,.02),np.sin(a)*rr],1),R0.uniform(.013,.028) if th else R0.uniform(.022,.036),THATCH if th==1 else WOOD,['#7b5b41','#b7985f','#927050'][th],5 if th else 6)
-k.lathe([(1.10,-.03),(1.09,.04),(1.04,.10),(.95,.15)],THATCH,['#2f241b','#3b2d21','#4a392a','#5a4634'],28); k.lathe([(0,.075),(.5,.08),(.82,.13),(.95,.20)],THATCH,['#a88a56','#a88a56','#96794c','#8a6e46'],24); up(k)
+k.lathe([(1.10,-.03),(1.09,.04),(1.04,.10),(.95,.15)],THATCH,['#2f241b','#3b2d21','#4a392a','#5a4634'],28); k.lathe([(0,.075),(.5,.08),(.82,.13),(.95,.20),(1.04,.17),(1.13,.06)],THATCH,['#a88a56','#a88a56','#96794c','#8a6e46','#6a543a','#4a392a'],24); up(k)
 for q in range(170): r=.82*np.sqrt(R0.random()); a=R0.uniform(0,6.28); petal(k,(np.cos(a)*r,.105+.045*(r/.82)**2+R0.uniform(0,.03),np.sin(a)*r),R0.uniform(.055,.085),(R0.uniform(-.45,.45),1,R0.uniform(-.45,.45)),pink[q%4],q*1.7)
 for q in range(11): a=q*.571+.2; leaf(k,(np.cos(a)*1.25,.045,np.sin(a)*1.25),.20,-a+R0.uniform(-.5,.5),.06,['#7fa048','#8fb052','#6b8f3e'][q%3],.3)
 for q in range(7): a=q*.9+.1; k.ball((np.cos(a)*1.12,.05,np.sin(a)*1.12),(.13,.05,.11),MOSS,'#71893c',9)
