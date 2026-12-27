@@ -121,10 +121,11 @@ class Skel:
       if len(c)>1: out.append((c,p>=0))
     return out
 # ---------------------------------------------------------------- 粗的部分：距离场
+base_big=lambda rb:rb>1
 def sdf_wood(S,rmin,h,k=.10,extra=None,groove=0.,seed=0,pad=.35,cut=-.42,rb=0.,fz=1.15):
   """r > rmin 的枝揉成一整块。返回 顶点、面、法线、遮蔽、沿枝长度、枝的走向"""
   from skimage import measure
-  P,par,r=S.P,S.par,S.r; ids=[i for i in range(len(P)) if par[i]>=0 and r[i]>=rmin*.82 and r[par[i]]>=rmin*.82]; seg=[(par[i],i) for i in ids]; pts=P[np.unique(np.array(seg))]; lo=pts.min(0)-pad-.25; hi=pts.max(0)+pad+.25
+  P,par,r=S.P,S.par,S.r; ids=[i for i in range(len(P)) if par[i]>=0 and r[i]>=rmin*.82 and r[par[i]]>=rmin*.82]; seg=[(par[i],i) for i in ids]; pts=P[np.unique(np.array(seg))]; X_=np.array([q for e in extra or [] for q in e[:2]]+[pts[0]],float); lo=np.minimum(pts.min(0)-pad-.25,X_.min(0)-.7 if len(X_)>30 and base_big(rb) else 1e9); hi=np.maximum(pts.max(0)+pad+.25,X_.max(0)+.7 if len(X_)>30 and base_big(rb) else -1e9)     # 回声大树：范围一定要包住树根
   ax=[np.arange(lo[j],hi[j]+h,h,dtype=np.float32) for j in range(3)]; F=np.full([len(a) for a in ax],9.,np.float32)
   def cap(a,b,ra,rb,k):
     m=max(ra,rb)+k*1.6+h*2; i=[slice(max(0,int((min(a[j],b[j])-m-lo[j])/h)),max(0,int((max(a[j],b[j])+m-lo[j])/h)+2)) for j in range(3)]
