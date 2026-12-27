@@ -1,6 +1,6 @@
 """03b 玻璃温室（13.3–15.9 秒）：嫩芽破土 → 花朵依次盛开 → 钻进一朵粉色大花"""
 from run import *
-F0,F1=317,384; clear(); s,cam=setup(spp=8,bounces=5,ao_dist=5); s.cycles.transparent_max_bounces=16; rg=np.random.default_rng(8); SUN=np.array((-.62,.40,.68)); SUN/=np.linalg.norm(SUN)
+F0,F1=311,384; clear(); s,cam=setup(spp=8,bounces=5,ao_dist=5); s.cycles.transparent_max_bounces=16; rg=np.random.default_rng(8); SUN=np.array((-.62,.40,.68)); SUN/=np.linalg.norm(SUN)
 envimg(FW+'/hill_sky.hdr',1.15,-math.pi/2); sunlamp(SUN,13.,.01,(1,.88,.70)); sunlamp((.4,-.7,.6),1.6,.6,(.85,.95,1.))
 # 房子：铸铁骨架 + 玻璃
 ir,it=mat('铸铁'); it.set(it.b,'Base Color',(.62,.68,.62)); it.set(it.b,'Roughness',.45); it.set(it.b,'Metallic',.15); W2,H1,H2,Y0,Y1=4.6,3.4,6.2,-7.,26.; mb=MB(); T=lambda a,b,r=.035,k=6: tube(mb,np.array([a,(np.array(a)+np.array(b))/2,b]),np.full(3,r),k)
@@ -63,14 +63,16 @@ SP.location=(0,0,float(hb(np.array([0.]),np.array([-1.62]))[0])-.004)
 cr=[rock(k+70,soil,3,.6,.7) for k in range(3)]; n=46; a=rg.random(n)*6.28; d=.008+.03*rg.random(n)**1.4; CP=np.stack([np.cos(a)*d,-1.62+np.sin(a)*d,np.full(n,SP.location[2]+.003)],1); CO=[]
 for q,a_,d_ in zip(CP,a,d): o=bpy.data.objects.new('土块',cr[rg.integers(3)].data); s.collection.objects.link(o); CO.append((o,q,a_,rg.uniform(.0016,.0052),rg.random()))
 dust('花粉',np.stack([rg.uniform(-2.6,2.6,1500),rg.uniform(-2,16,1500),rg.uniform(.1,3.4,1500)],1),rg.uniform(.0006,.0019,1500),7,(1,.86,.55)); dust('近粉',np.stack([rg.normal(0,.35,160),-1.62+rg.normal(0,.35,160),rg.uniform(.02,.5,160)],1),rg.uniform(.0002,.0006,160),9,(1,.86,.55))
+LV=light_leaf(2.2,.038); SPz=float(SP.location[2]); PLt=bpy.data.lights.new('叶光','POINT'); PLt.color=(1.,.62,.22); PLt.shadow_soft_size=.01; PLo=bpy.data.objects.new('叶光',PLt); s.collection.objects.link(PLo); MD=rock(91,soil,4,.35,.5,link=True); MD.location=(.002,-1.618,SPz-.007) # 被顶起来的一小堆土，遮住芽根
 def tick(t,f):
-    g_=float(ss(13.42,14.42,t))**.9
+    a_=min(1.,max(0.,(t-12.9)/.86)); fd=1-float(ss(13.70,13.92,t)); key(LV,f,location=(.010+.075*(1-a_)*math.cos(a_*7.5+.6),-1.625+.060*(1-a_)*math.sin(a_*7.5),SPz+.016+.150*(1-a_)**1.15),rotation_euler=(.5+1.0*(1-a_)*math.sin(t*5),.8*(1-a_)*math.sin(t*4.1),a_*5.),scale=(max(.001,fd),)*3); key(PLo,f,location=(.010+.075*(1-a_)*math.cos(a_*7.5+.6),-1.655+.060*(1-a_)*math.sin(a_*7.5),SPz+.034+.150*(1-a_)**1.15)); key(PLt,f,energy=.035*fd+.05*math.exp(-((t-13.80)/.10)**2))
+    g_=float(ss(13.62,14.46,t))**.9; key(SP,f,location=(.002,0,SPz-.013-.075*(1-float(ss(.0,.16,g_))))); mk=float(ss(13.58,13.86,t)); key(MD,f,scale=(.019+.004*mk,.017+.003*mk,.003+.011*mk))
     for q,kb in zip(ST[1:],SK): kb.value=max(0.,1-abs(g_-q)*8); kb.keyframe_insert('value',frame=f)
-    for o,q,a_,sz,rr in CO: k=float(ss(13.45,13.8,t-.05*rr)); key(o,f,location=(q[0]+math.cos(a_)*.013*k,q[1]+math.sin(a_)*.013*k,q[2]+.010*math.sin(k*3.14)*rr),scale=(sz,sz,sz*.8),rotation_euler=(k*2*rr,k*rr*3,a_))
+    for o,q,a_,sz,rr in CO: k=float(ss(13.62,13.95,t-.05*rr)); key(o,f,location=(q[0]+math.cos(a_)*.013*k,q[1]+math.sin(a_)*.013*k,q[2]+.010*math.sin(k*3.14)*rr),scale=(sz,sz,sz*.8),rotation_euler=(k*2*rr,k*rr*3,a_))
     cy=camy(t)
     for o,y,v in FL+[(BF,None,1)]:
         q=float(ss(0,1,(cy-(y-2.5))/1.7*v)) if y is not None else float(ss(14.75,15.62,t)); K_=o.data.shape_keys.key_blocks; K_['h'].value=max(0,1-abs(q-.5)*2); K_['o'].value=max(0,q*2-1); [K_[n_].keyframe_insert('value',frame=f) for n_ in('h','o')]
-    p=np.array(path([(13.2,(.115,-1.86,.150)),(13.9,(.075,-1.88,.185)),(14.25,(.05,-1.97,.27)),(14.6,(.03,-.6,.62)),(15.0,(.02,2.6,.98)),(15.35,(0,5.9,1.18)),(15.62,(0,8.35,1.30)),(15.85,(0,9.72,1.27)),(16.0,(0,9.98,1.23))],t)); l=np.array(path([(13.2,(0,-1.62,.095)),(13.9,(0,-1.62,.15)),(14.25,(0,-1.45,.20)),(14.6,(.0,1.3,.50)),(15.0,(0,5.2,.86)),(15.35,(0,8.6,1.16)),(15.62,(0,10.,1.24)),(16.,(0,10.4,1.18))],t)); near=t<14.3; return dict(p=p,l=l,fov=float(36+20*ss(14.2,14.8,t)),focus=float(np.linalg.norm(p-l)) if near else float(1.7+1.2*ss(14.4,15.2,t)) if t<15.5 else max(.25,10.-p[1]),f=11. if near else 2.2 if t<15.5 else 5.)
+    p=np.array(path([(13.2,(.115,-1.86,.150)),(13.9,(.075,-1.88,.185)),(14.25,(.05,-1.97,.27)),(14.6,(.03,-.6,.62)),(15.0,(.02,2.6,.98)),(15.35,(0,5.9,1.18)),(15.62,(0,8.35,1.30)),(15.85,(0,9.72,1.27)),(16.0,(0,9.98,1.23))],t)); l=np.array(path([(12.9,(0,-1.62,.105)),(13.35,(0,-1.62,.066)),(13.72,(0,-1.62,.055)),(13.90,(0,-1.62,.098)),(14.08,(0,-1.62,.128)),(14.28,(0,-1.46,.195)),(14.6,(.0,1.3,.50)),(15.0,(0,5.2,.86)),(15.35,(0,8.6,1.16)),(15.62,(0,10.,1.24)),(16.,(0,10.4,1.18))],t)); near=t<14.3; return dict(p=p,l=l,fov=float(36+20*ss(14.2,14.8,t)),focus=float(np.linalg.norm(p-l)) if near else float(1.7+1.2*ss(14.4,15.2,t)) if t<15.5 else max(.25,10.-p[1]),f=11. if near else 2.2 if t<15.5 else 5.)
 def fx(im,f):
-    t=f/24.; w=1-float(ss(13.33,13.62,t)); im=im*(1+1.5*w)+np.array((6.,5.4,4.4),np.float32)*w**2; k=float(ss(15.70,15.92,t)); return (im*(1-k)+np.array((1.05,.46,.58),np.float32)*k).astype(np.float32)
-go('green',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.38,bl=.12,vig=.2,sat=1.12),blur=.4)
+    t=f/24.; return im.astype(np.float32)
+go('green',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.38+.42*(1-float(ss(338,350,f))),bl=.12,vig=.2,sat=1.12),blur=.4)

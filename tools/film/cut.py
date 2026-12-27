@@ -1,8 +1,8 @@
 """剪辑：各场景的帧 → 交叉过渡 → 放大到 1080p → 片尾字 → H.264 + 配乐。python3 cut.py [输出.mp4] [crf]"""
-import cv2, numpy as np, os, subprocess, sys; import title
+import cv2, numpy as np, os, subprocess, sys; import title, trans
 FW=os.environ.get('FW','/home/claude/fw'); D=FW+'/frames'; OUT=sys.argv[1] if len(sys.argv)>1 else FW+'/opening.mp4'; CRF=sys.argv[2] if len(sys.argv)>2 else '21'
 # (场景, 起帧, 止帧)；重叠的帧数就是交叉淡化的长度
-SEQ=[('leaf',0,96),('river',92,255),('night',254,321),('green',317,383),('cherry',379,435),('snow',430,475),('sky',468,566),('hill',558,767)]
+SEQ=[('leaf',0,77),('river',96,245),('uw',252,262),('night',271,312),('green',325,375),('cherry',386,426),('snow',443,475),('sky',468,566),('hill',558,767)]
 W,H=1920,1080
 CUT={'hill':(585,618,637,668),'night':(263,)}; DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); _r={}
 def raw(n,f):
@@ -30,7 +30,11 @@ def tear(a,b,k):
     a=a.astype(np.float32); a=a+(np.array((240,243,247),np.float32)-a)*.30*m*(1-m)*4   # 散开的边上透亮
     return np.clip(a*(1-m)+b*m,0,255).astype(np.uint8)
 _t={}
+TR=[(78,95,'leaf','river',trans.drop),(246,251,'river','uw',trans.dive),(263,270,'uw','night',trans.rise),(313,324,'night','green',trans.beam),(376,385,'green','cherry',trans.petals),(427,437,'cherry','snow',trans.tilt)]
 def frame(f):
+    for a,b,n0,n1,fn in TR:
+        if a<=f<=b: s0=min(86,int(round(trans.drop_src(f)[1]))) if n0=='leaf' else min({'green':384}.get(n0,9999),f); return fn(rd(n0,s0),rd(n1,max({'river':80,'uw':247}.get(n1,0),f)),f)[...,::-1]
+    if 438<=f<=442: return trans.U(trans.flakes(rd('snow',f),rd('cherry',min(440,f)),.63*(443-f)/6,-.25))[...,::-1]
     L=[(n,a,b) for n,a,b in SEQ if a<=f<=b]
     if len(L)==1: im=rd(L[0][0],f)
     else: (n0,_,b0),(n1,a1,_)=L; k=(f-a1+1)/(b0-a1+2); im=cv2.addWeighted(rd(n0,f),1-k,rd(n1,f),k,0) if n1!='hill' else tear(rd(n0,f),rd(n1,f),k)

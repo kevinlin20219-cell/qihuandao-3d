@@ -1,6 +1,6 @@
 """02 追逐一束光（4.0–10.6 秒）：贴水飞 → 森林 → 吊桥 → 峡谷急流 → 瀑布"""
 from run import *
-F0,F1=92,256; clear(); s,cam=setup(spp=6,bounces=4,ao_dist=8); rg=np.random.default_rng(11)
+F0,F1=80,256; clear(); s,cam=setup(spp=6,bounces=4,ao_dist=8); rg=np.random.default_rng(11)
 SUN=np.array((-.62,.42,.62)); SUN/=np.linalg.norm(SUN); sky(.62,math.atan2(SUN[0],SUN[1]),.17,sun=.0,dust=1.6); sunlamp(SUN,9.5,.012,(1,.87,.68))
 LIP=140.; rc=lambda y:3.2*np.sin(y*.045)*ss(-10,30,y)*(1-ss(105,135,y)); hw=lambda y:34*(1-ss(-28,10,y))+4.2+1.0*np.sin(y*.13)-.6*ss(100,130,y); cy=lambda y:ss(94,116,y)
 def H(x,y):
@@ -19,7 +19,7 @@ def fallmat():
 fm=fallmat()
 for dy,wd,ns in((0,1.,0),(.55,.9,7)):
     u=np.linspace(0,1,49); q=np.linspace(0,1,70); U,Q=np.meshgrid(u,q); w0=hw(LIP)+1.6; fy=LIP-.12+dy*Q*3+3.4*Q**.5+.35*(fbm(U*9+ns,Q*2,3)-.5); fz=-.655-30.*Q**1.25-dy*.15; fx=rc(LIP)+(U-.5)*2*w0*wd*(1+.35*Q)+.5*(fbm(U*5+ns,Q*4,2)-.5); i=np.arange(U.size).reshape(U.shape); mesh('瀑布',np.stack([fx,fy,fz],-1).reshape(-1,3),np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4),fm,uv=np.stack([U,Q],-1).reshape(-1,2))
-X,Y=np.meshgrid(np.concatenate([np.linspace(-900,-40,12),np.linspace(-34,34,140),np.linspace(40,900,12)]),np.concatenate([np.linspace(LIP+1,LIP+60,120),np.linspace(LIP+70,LIP+3000,14)])); r=np.hypot(X,(Y-LIP-5)*1.0); i=np.arange(X.size).reshape(X.shape); pm=water('潭',(.012,.075,.075),.05,.5,.10,.4,flow=(0,.03),foam='foam',frames=(F0-1,F1+1)); mesh('潭',np.stack([X,Y,-30.6+.25*np.exp(-r/6)*np.sin(r*1.7)],-1).reshape(-1,3),np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4),pm,attrs={'foam':np.clip(1.25-r/15,0,1).ravel()})
+X,Y=np.meshgrid(np.concatenate([np.linspace(-900,-40,12),np.linspace(-34,34,140),np.linspace(40,900,12)]),np.concatenate([np.linspace(LIP+1,LIP+60,120),np.linspace(LIP+70,LIP+3000,14)])); r=np.hypot(X,(Y-LIP-5)*1.0); i=np.arange(X.size).reshape(X.shape); pm=water('潭',(.012,.075,.075),.05,.5,.10,.4,flow=(0,.03),foam='foam',frames=(F0-1,F1+1)); mesh('潭',np.stack([X,Y,-30.6+.25*np.exp(-r/6)*np.sin(r*1.7)],-1).reshape(-1,3),np.stack([i[:-1,:-1],i[:-1,1:],i[1:,1:],i[1:,:-1]],-1).reshape(-1,4),pm,attrs={'foam':np.clip((1.30-r/17)*(.45+1.25*ridged(X*.16+2,Y*.16,5))+.55*np.clip(1-r/6,0,1)+.62*np.clip(1-r/46,0,1)*np.clip(ridged(X*.085+7+.04*r,Y*.085,5)*1.9-.95,0,1),0,1).ravel()})
 # 植物模子
 bark2=pbr('皮2','bark',.5,1.,.06,.9,moss=.9,mossup=.45)
 lf=leafmat('叶',(.035,.095,.012),(.11,.19,.028),.42); lf2=leafmat('叶2',(.06,.12,.012),(.20,.25,.035),.45); gr=leafmat('草',(.04,.095,.014),(.13,.18,.035),.35,.5,.3); fe=leafmat('蕨',(.03,.085,.012),(.09,.16,.022),.4)
@@ -61,14 +61,28 @@ mb.obj('吊桥',[wd])
 def puff(name,P,S,k,col=(1,.93,.82)):
     m,t=mat(name); r=t.n('ShaderNodeVectorMath',operation='LENGTH'); t.set(r,0,t.n('ShaderNodeVectorMath',{0:t.n('ShaderNodeTexCoord').outputs['UV'],1:(.5,.5,0)},operation='SUBTRACT').outputs[0]); f=t.rng(r.outputs['Value'],.05,.5,1,0); nz=t.n('ShaderNodeTexNoise',{0:t.n('ShaderNodeTexCoord').outputs['Object'],2:1.6,3:5.}).outputs[0]; a=t.math('MULTIPLY',t.math('POWER',f,1.6),t.math('MULTIPLY',t.rng(nz,.3,.75),k)); mx=t.n('ShaderNodeMixShader',{0:a,1:t.n('ShaderNodeBsdfTransparent'),2:t.n('ShaderNodeEmission',{0:col,1:1.})}); t.set(t.out,0,mx)
     for p,sz in zip(P,S): o=mesh(name,[(-1,0,-1),(1,0,-1),(1,0,1),(-1,0,1)],[(0,1,2,3)],m); u=o.data.uv_layers.new(name='UVMap'); u.data.foreach_set('uv',[0,0,1,0,1,1,0,1]); o.location=p; o.scale=(sz[0],1,sz[1]); o.visible_shadow=False; o.visible_glossy=False; o.visible_diffuse=False
-puff('水雾',[(rc(yy_)+rg.normal(0,3),yy_,2.7) for yy_ in(30,52,74,100)],[(14,2.6)]*4,.22,(1.,.86,.62)); puff('峡雾',[(0,yy_,3.2) for yy_ in(112,126,138)],[(9,3.1)]*3,.30,(.95,.95,.95)); puff('潭雾',[(rg.normal(0,4),LIP+rg.uniform(5,13),-26+rg.random()*9) for _ in range(12)],[(11,8)]*12,.42,(.85,.93,1.))
+puff('水雾',[(rc(yy_)+rg.normal(0,3),yy_,2.7) for yy_ in(30,52,74,100)],[(14,2.6)]*4,.22,(1.,.86,.62)); puff('峡雾',[(0,yy_,3.2) for yy_ in(112,126,138)],[(9,3.1)]*3,.30,(.95,.95,.95)); puff('潭雾',[(rg.normal(0,4),LIP+rg.uniform(5,13),-26+rg.random()*9) for _ in range(12)],[(11,8)]*12,.20,(.85,.93,1.))
+# 水花：高低不齐的水柱、往外抛的水滴、一团细雾（12-28 重做，原来像白毛球）
+def ballist(name,ob,P,V,S,T0,g=9.8):
+    """每颗按抛物线飞：T0 起跳时刻，落回水面就缩没"""
+    me=bpy.data.meshes.new(name); n=len(P); me.vertices.add(n); me.vertices.foreach_set('co',P.astype(np.float32).ravel())
+    a=me.attributes.new('vel','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',V.astype(np.float32).ravel())
+    for nm,v in(('s',S),('t0',T0)): a=me.attributes.new(nm,'FLOAT','POINT'); a.data.foreach_set('value',v.astype(np.float32))
+    o=bpy.data.objects.new(name,me); s.collection.objects.link(o); ng=bpy.data.node_groups.new(name,'GeometryNodeTree')
+    for io in('INPUT','OUTPUT'): ng.interface.new_socket('Geometry',in_out=io,socket_type='NodeSocketGeometry')
+    t=NT(ng); gi=t.n('NodeGroupInput'); at=lambda q,k:t.n('GeometryNodeInputNamedAttribute',{'Name':q},data_type=k).outputs[0]; dt=t.math('SUBTRACT',t.n('GeometryNodeInputSceneTime').outputs['Seconds'],at('t0','FLOAT')); life=1.15; tm=t.math('MULTIPLY',t.math('FRACT',t.math('DIVIDE',dt,life)),life); vm=lambda op,**k:t.n('ShaderNodeVectorMath',k.get('i'),operation=op).outputs[0]
+    mv=vm('ADD',i={0:vm('SCALE',i={0:at('vel','FLOAT_VECTOR'),3:tm}),1:t.n('ShaderNodeCombineXYZ',{2:t.math('MULTIPLY',t.math('MULTIPLY',tm,tm),-g/2)}).outputs[0]}); sp=t.n('GeometryNodeSetPosition',{0:gi.outputs[0],'Offset':mv}); mp=t.n('GeometryNodeMeshToPoints',{0:sp.outputs[0]}); oi=t.n('GeometryNodeObjectInfo',{'Object':ob,'As Instance':True}); sc=t.math('MULTIPLY',at('s','FLOAT'),t.rng(tm,0,.10,.2,1.)); ip=t.n('GeometryNodeInstanceOnPoints',{'Points':mp.outputs[0],'Instance':oi.outputs['Geometry'],'Scale':t.n('ShaderNodeCombineXYZ',{0:sc,1:sc,2:sc}).outputs[0]}); t.n('NodeGroupOutput',{0:ip.outputs[0]}); o.modifiers.new('i','NODES').node_group=ng; return o
+import bmesh; b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=2,radius=1); me=bpy.data.meshes.new('滴'); b.to_mesh(me); b.free(); me.shade_smooth(); dm,dt_=mat('水滴'); dt_.set(dt_.b,'Base Color',(.90,.96,1.)); dt_.set(dt_.b,'Roughness',.12); dt_.set(dt_.b,'Subsurface Weight',.0); dt_.set(dt_.b,'Emission Color',(.75,.92,1.)); dt_.set(dt_.b,'Emission Strength',.22); me.materials.append(dm); drp=bpy.data.objects.new('滴',me)
+nj=34; ja=rg.random(nj)*6.28; jr=2.0+7.5*rg.random(nj)**.8; jh=rg.uniform(4.5,15.5,nj)*(1.12-jr/14); q=rg.integers(0,nj,15000); PJ=np.stack([np.cos(ja[q])*jr[q],LIP+6+np.sin(ja[q])*jr[q]*.75,np.full(len(q),-30.5)],1)+rg.normal(0,.28,(len(q),3)); u_=rg.random(len(q))**.55; VJ=np.stack([np.cos(ja[q])*(1.2+2.2*rg.random(len(q))),np.sin(ja[q])*(1.2+2.2*rg.random(len(q))),jh[q]*u_],1)+rg.normal(0,.55,(len(q),3)); ballist('水柱',drp,PJ,VJ,.018+.075*rg.random(len(q))**3,8.+rg.random(len(q))*1.15)
+nf=5200; ballist('坠线',drp,np.stack([rg.normal(0,5.5,nf),LIP+3.5+rg.gamma(2.2,2.6,nf),rg.uniform(-26,4,nf)],1),np.stack([rg.normal(0,.3,nf),rg.uniform(.5,2.2,nf),-rg.uniform(8,15,nf)],1),.010+.040*rg.random(nf)**3,8.+rg.random(nf)*1.15)
+puff('水花雾',[(rg.normal(0,5.),LIP+6+rg.normal(0,3.5),-29.2+3.4*rg.random()) for _ in range(16)],[(rg.uniform(3.5,8),rg.uniform(2.,4.5)) for _ in range(16)],.30,(.90,.97,1.))
 # 镜头：秒 → 位置
-cx=lambda y:float(rc(np.float64(y))); CK=[(3.8,(0,-58,1.6)),(4.5,(.5,-44,.55)),(5.1,(-.4,-24,.42)),(5.7,(0,-4,.62)),(6.3,(cx(16)+.3,16,1.0)),(6.9,(cx(36)+.8,36,1.25)),(7.5,(cx(55)-.8,55,1.15)),(8.1,(cx(74),74,1.7)),(8.6,(cx(91),91,1.3)),(9.1,(cx(108)+.5,108,1.05)),(9.55,(cx(124)-.4,124,1.25)),(9.95,(0,137.5,1.9)),(10.25,(0,145.5,-4.5)),(10.55,(0,150.5,-17)),(10.75,(0,153,-27)),(11.,(0,154,-31))]
+cx=lambda y:float(rc(np.float64(y))); CK=[(3.2,(-.6,-68,2.6)),(3.8,(0,-58,1.6)),(4.5,(.5,-44,.55)),(5.1,(-.4,-24,.42)),(5.7,(0,-4,.62)),(6.3,(cx(16)+.3,16,1.0)),(6.9,(cx(36)+.8,36,1.25)),(7.5,(cx(55)-.8,55,1.15)),(8.1,(cx(74),74,1.7)),(8.6,(cx(91),91,1.3)),(9.1,(cx(108)+.5,108,1.05)),(9.55,(cx(124)-.4,124,1.25)),(9.90,(0,137.0,1.9)),(10.12,(0,144.5,-3.2)),(10.32,(0,149.8,-14.5)),(10.46,(0,152.4,-27.0)),(10.60,(0,153.6,-34)),(11.,(0,154,-44))]
 LK=lambda t:path(CK,t+.42)
 L=light_leaf(9.,.34); Lp=lambda t:np.array(path(CK,t+.10+.02*math.sin(t*2)))+np.array((.55*math.sin(t*3.1)+.35,1.1,.18+.22*math.sin(t*4.3+1)))
 for f in fr: t=f/FPS; key(L,f,location=Lp(t),rotation_euler=(.5+.5*math.sin(t*5),.9*math.sin(t*4.1),t*3.2))
 D=[];SZ=[]
-for t in np.arange(3.9,10.4,.0022): D.append(Lp(t)+rg.normal(0,.16,3)*(1,2,1)-np.array((0,0,.02))); SZ.append(.0009+.0030*rg.random()**4)
+for t in np.arange(3.25,10.5,.0022): D.append(Lp(t)+rg.normal(0,.16,3)*(1,2,1)-np.array((0,0,.02))); SZ.append(.0009+.0030*rg.random()**4)
 dust('光尘',np.array(D),np.array(SZ),60)
 # 蝴蝶：从路边飞起
 bm=leafmat('蝶',(.05,.22,.62),(.10,.45,.85),.35,.35,.5,(1,1.2,1.4),.12); bm2=leafmat('蝶2',(.85,.42,.05),(.95,.65,.12),.4,.35,.4,(1.2,1,.7))
@@ -83,4 +97,4 @@ for S_ in st:
     for L_ in S_: L_.cycles.use_motion_blur=False
 def tick(t,f):
     p=np.array(path(CK,t)); l=np.array(LK(t)); q=ss(9.75,10.15,t); l=l*(1-q)+(p+np.array((0,3.2-2.4*ss(10.2,10.6,t),-3.)))*q; l[2]+=.25*(1-q); d=(path(CK,t+.3)[0]-path(CK,t-.1)[0]); return dict(p=p,l=l,fov=62+8*ss(8.6,9.6,t),roll=-.10*d*(1-q))
-go('river',F0,F1,tick,cam,lambda f:dict(fx=lambda im:(im+np.array((.9,1.,1.05),np.float32)*float(ss(250,256,f))**2*1.2).astype(np.float32),ev=.62+.22*float(ss(190,206,f))))
+go('river',F0,F1,tick,cam,lambda f:dict(ev=.62+.22*float(ss(190,206,f))))

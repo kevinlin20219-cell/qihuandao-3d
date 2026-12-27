@@ -35,21 +35,29 @@ mt=dust('萤',np.stack([rg.uniform(-16,16,150),rg.uniform(4,46,150),rg.random(15
 # 水下气泡
 gm2,g2=mat('泡'); g2.set(g2.b,'Transmission Weight',1.); g2.set(g2.b,'IOR',.76); g2.set(g2.b,'Roughness',0.); import bmesh; b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=3,radius=1); me=bpy.data.meshes.new('泡'); b.to_mesh(me); b.free(); me.shade_smooth(); me.materials.append(gm2); bo=bpy.data.objects.new('泡',me); n=520; bp=scatter('泡',[bo],np.stack([rg.normal(0,.9,n),rg.uniform(-3.4,-.2,n),rg.uniform(-3.4,-.06,n)],1),S=.006+.045*rg.random(n)**3)[0]
 UW=264 # 出水的那一帧
+UNDER=os.environ.get('UNDER')=='1' # 只渲水下（10.33–11.4 秒），镜头不冒头
+if UNDER: F0,F1=247,274; UW=9999
 LV=light_leaf(5.,.16)
 def tick(t,f):
     for o,x,y,sz,z0,v,t0,ph in J:
         d=t-10.9; pu=math.sin(t*3.6+ph); key(o,f,location=(x+.12*math.sin(t+ph),y,z0+v*d+.10*sz*math.sin(t*3.6+ph-.9)),scale=(sz*(1-.13*pu),sz*(1-.13*pu),sz*(1+.12*pu)),rotation_euler=(.14*math.sin(t*.9+ph),.14*math.cos(t*.8+ph),t*.15+ph))
     key(bp,f,location=(0,0,1.5*(t-10.6))); hide=f>=UW; bp.hide_render=hide; bp.keyframe_insert('hide_render',frame=f); wp.hide_render=not hide; wp.keyframe_insert('hide_render',frame=f)
-    BGN.inputs[1].default_value=1.15 if f>=UW else .15; BGN.inputs[1].keyframe_insert('default_value',frame=f)
+    BGN.inputs[1].default_value=1.15 if f>=UW else .0; BGN.inputs[1].keyframe_insert('default_value',frame=f)
     ang=float(-2.55+2.98*((t-11.)/2.42)**1.15 if t>11 else -2.55); az=math.atan2(-LX,-LY)+ang-.43; dr=(math.sin(az),math.cos(az),-.055); key(BM,f,rotation_euler=(math.asin(-.055)*1.,0,-az)); Lo.rotation_mode='XYZ'; key(Lo,f,rotation_euler=(math.pi/2-.055,0,-az))
-    key(LV,f,location=(.2+.5*math.sin(t*2.2),-1.+2.9*(t-11.)+3.2,.75+.75*float(ss(11.,11.8,t))+.12*math.sin(t*4)) if f>=UW else (0,-50,0),rotation_euler=(.6+.5*math.sin(t*3),.7*math.sin(t*2.7),t*2.))
+    key(LV,f,location=(.2+.5*math.sin(t*2.2),-1.+2.9*(t-11.)+3.2,.75+.75*float(ss(11.,11.8,t))+.12*math.sin(t*4)) if f>=UW else (.10+.42*math.sin(t*5.2+.6),-3.9+.55*(t-10.3)+2.0+.25*math.sin(t*4),-1.9+2.1*(t-10.3)+.85+.10*math.sin(t*7)) if UNDER else (0,-50,0),rotation_euler=(.6+.5*math.sin(t*3),.7*math.sin(t*2.7),t*2.))
+    if UNDER: q=(t-10.3); return dict(p=(.05*math.sin(t*5),-3.9+.55*q,-1.95+.35*q+1.05*q*q),l=(.12*math.sin(t*3),-1.6+.5*q,-.55+1.6*q),fov=62.,roll=.07*math.sin(t*3.))
     p=path([(10.5,(0,-3.6,-1.9)),(10.8,(0,-3.0,-1.1)),(11.02,(0,-2.3,.28)),(11.4,(0,-.9,.95)),(12.2,(.1,1.7,1.05)),(13.5,(.3,5.6,1.35))],t); l=path([(10.5,(0,-1,.6)),(10.9,(0,2,3.2)),(11.2,(0,12,5.5)),(11.8,(.4,30,6.4)),(13.5,(3.2,40,6.0))],t); return dict(p=p,l=l,fov=62.,roll=.05*math.sin(t*2.2))
 def fx(im,f):
     t=f/24.; h,w=im.shape[:2]
     if f<UW: # 水下：蓝绿的光、从水面漏下来的光柱
-        Y,X=np.mgrid[0:h,0:w].astype(np.float32); X=X/w-.5; Y=Y/h; r=np.arctan2(X,Y+.55); ry=(fbm(r*22+t*1.6,np.full_like(r,t*.8),3)**2.6*2.6)*np.exp(-Y*1.7); k=np.exp(-Y*1.5); base=np.stack([.004+.02*k,.05+.24*k,.09+.30*k],-1)*.8; lum=im.mean(-1,keepdims=True); return (base+ry[...,None]*np.array((.14,.55,.60))*.62+lum*np.array((.8,1.6,1.8))*2.4).astype(np.float32)
+        Y,X=np.mgrid[0:h,0:w].astype(np.float32); X=X/w-.5; Y=Y/h; r=np.arctan2(X,Y+.55); ry=(fbm(r*22+t*1.6,np.full_like(r,t*.8),3)**2.6*2.6)*np.exp(-Y*1.7); k=np.exp(-Y*1.5); base=np.stack([.004+.02*k,.05+.24*k,.09+.30*k],-1)*.8; lum=im.mean(-1,keepdims=True); gd=np.clip(im[...,:1]-im[...,2:3]*1.05,0,6); lum=np.clip(lum-gd*.6,0,None); up=float(ss(10.72,11.10,t)); sh=(fbm(X*7+t*1.3+.6*fbm(X*4,Y*6+t,2),Y*13-t*2.0,4)**3.*3.4)*np.exp(-Y*(4.2-2.6*up)); base=base*(1+.9*up)+sh[...,None]*np.array((.20,.55,.58))*(.35+.75*up)+gd*np.array((1.25,.78,.30))+cv2.GaussianBlur(gd.astype(np.float32),(0,0),w/60)[...,None]*np.array((1.,.62,.20))*1.4; return (base+ry[...,None]*np.array((.14,.55,.60))*.62+lum*np.array((.8,1.6,1.8))*2.4).astype(np.float32)
+    if t>12.98: Y,X=np.mgrid[0:h,0:w].astype(np.float32); d=np.hypot((X/w-.72)*1.78,Y/h-.38); im=im+(np.exp(-d*d*26)*float(ss(13.0,13.35,t))*2.0)[...,None]*np.array((1.,.86,.62),np.float32) # 灯正对镜头，只在灯周围亮
+    return im.astype(np.float32)
     fl=float(ss(13.02,13.40,t))**2.2; Y,X=np.mgrid[0:h,0:w].astype(np.float32); d=np.hypot((X/w-.62)*1.78,Y/h-.40); im=im+(np.exp(-d*d*(9*(1-fl)+.12))*fl*7)[...,None]*np.array((1.,.88,.66),np.float32)
     if f<UW+4: im=im+np.array((.7,.9,1.),np.float32)*max(0,1-(f-UW)/4.)*.13
     if t<11.3: q=math.exp(-(t-11.)*7); im=im*(1+.4*q)+np.array((.05,.10,.12),np.float32)*q # 镜头上的水
     return im
-go('night',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.75 if f>=UW else 0.,bl=.20,vig=.3,sat=1.2,th=.7),blur=.4,cuts=(UW-1,))
+if UNDER: # 水下只留金叶和气泡
+    for o_ in list(s.collection.all_objects):
+        if o_.type in('MESH','LIGHT') and o_ not in(LV,bp) and o_.name!=LV.name: o_.hide_render=True
+go('uw' if UNDER else 'night',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.75 if f>=UW else 0.,bl=.20,vig=.3,sat=1.2,th=.7),blur=.4,cuts=(UW-1,))
