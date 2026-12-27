@@ -22,4 +22,6 @@ else:
         for q in (('old', 'new') if w == 'both' else (w,)): R.setdefault(k[:-2], {})[q] = (a, b); T[q].append((a, b))
     m = lambda L: sum(map(sum, L)) / 2 / len(L)
     for n, r in R.items(): print(n, *(f"{w} 甲{r[w][0]} 乙{r[w][1]} 平均{sum(r[w]) / 2:.2f}" + ('  ← 两位差 0.5 以上' if abs(r[w][0] - r[w][1]) >= .5 else '') for w in ('old', 'new') if w in r), sep=' | ')
-    print('总分 新 %.2f' % m(T['new']), ('旧 %.2f 进步 %+.2f（甲 %+.2f 乙 %+.2f）' % (m(T['old']), m(T['new']) - m(T['old']), *(sum(x[i] for x in T['new']) / len(T['new']) - sum(x[i] for x in T['old']) / len(T['old']) for i in (0, 1)))) if T['old'] else '')
+    P = [r for r in R.values() if len(r) == 2]; av = lambda w, i: sum(r[w][i] for r in P) / len(P)
+    print('全章 新版 %.2f' % m(T['new']), ('｜新旧都有的 %d 个机位：旧 %.2f 新 %.2f 进步 %+.2f（甲 %+.2f 乙 %+.2f）' % (len(P), m([r['old'] for r in P]), m([r['new'] for r in P]), m([r['new'] for r in P]) - m([r['old'] for r in P]), av('new', 0) - av('old', 0), av('new', 1) - av('old', 1))) if P else '')
+    print('退步的：', [n for n, r in R.items() if len(r) == 2 and sum(r['new']) < sum(r['old']) - .19] or '没有')
