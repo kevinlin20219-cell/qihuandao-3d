@@ -35,7 +35,7 @@ const CFG: EnvCfg = {
     ...Object.fromEntries((['stepA', 'stepB', 'stepC', 'stepD', 'stepE', 'stepF'] as const).map((k) => [k, { near: [k], max: 52, r: .7, kind: 'hstep' as const }])), // 换掉踏脚石
     fall: { near: ['fall'], max: 26, r: .5, kind: 'leaf' }, maple: { near: ['treeG', 'treeG_b'], far: ['treeGF', 'treeG_bF'], lod: 46, max: 400, r: 6.5, kind: 'hgold' }, mapleF: { near: ['treeGF', 'treeG_bF'], max: 400, r: 7, kind: 'hgold' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
     berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 60, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
-    lupin: { near: ['lupinN'], far: ['lupin'], lod: 12, max: 48, r: .8, kind: 'leaf' }, foxg: { near: ['foxg'], max: 48, r: .9, kind: 'leaf' }, goldr: { near: ['goldr'], max: 48, r: .8, kind: 'leaf' }, pamp: { near: ['pamp'], max: 58, r: 1.6, kind: 'leaf' },
+    lupin: { near: ['lupinN'], far: ['lupin'], lod: 7.5, max: 48, r: .8, kind: 'leaf' }, foxg: { near: ['foxg'], max: 48, r: .9, kind: 'leaf' }, goldr: { near: ['goldr'], max: 48, r: .8, kind: 'leaf' }, pamp: { near: ['pamp'], max: 58, r: 1.6, kind: 'leaf' },
     flO: { near: ['flO'], max: 40, r: .5, kind: 'leaf' }, flC: { near: ['flC'], max: 40, r: .5, kind: 'leaf' }, clov: { near: ['clov'], max: 24, r: .5, kind: 'leaf' },
     caps: { near: ['caps'], max: 24, r: .4, kind: 'leaf' }, fung: { near: ['fung'], max: 34, r: .6, kind: 'leaf' }, vfl: { near: ['vfl'], max: 60, r: 1.8, kind: 'leaf' },
   },

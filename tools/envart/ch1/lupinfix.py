@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""羽扇豆近看的模型 lupinN：一圈圈小花瓣，真有厚度；位置和高矮照旧模型 lupin 的每一根花穗。12 米以外还用旧的（ch1_world.ts 的 lod）。
+"""羽扇豆近看的模型 lupinN：一圈圈小花瓣，真有厚度；位置和高矮照旧模型 lupin 的每一根花穗。7.5 米以外还用旧的（ch1_world.ts 的 lod）。
 由 hero1.py 接着跑；重复跑结果一样。"""
 import os,sys,numpy as np; H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H+'/../hero'); import heropack
 F=H+'/../../../site/models/ch1_env/models.wasm'; M=heropack.read(F); o=M['lupin']; r=np.random.default_rng(41)
