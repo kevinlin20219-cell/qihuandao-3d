@@ -22,9 +22,21 @@ rg=np.random.default_rng(12)
 for x,z,r,k,n in[(7.7,-28.9,.62,'flW',12),(6.5,-29.7,.45,'flY',8),(8.7,-30.4,.55,'flP',9),(8.9,-28.3,.35,'fern',2),(6.0,-31.3,.4,'flB',7),(-15.0,-31.6,.6,'flW',12),(-18.9,-32.6,.55,'flY',9),(-14.9,-29.6,.5,'flB',8),(-16.2,-33.6,.5,'flW',8),(-19.4,-30.4,.35,'fern',2),(-15.4,-33.2,.3,'fern',2),(-7.9,-37.2,.45,'flW',8),(-6.2,-37.0,.4,'flB',7),(-8.4,-36.2,.45,'flY',7),(-6.9,-36.0,.4,'flP',6),(-6.2,-38.8,.3,'fern',2),(-7.9,-38.7,.3,'fern',2),(7.9,-37.3,.45,'flW',8),(6.2,-37.1,.4,'flY',6),(36.5,70.0,.35,'flP',7),(36.6,71.7,.45,'flW',8),(37.9,69.3,.3,'flB',5)]:
     A=P[k]; V=A[rg.integers(0,len(A),n)].copy(); ph=rg.uniform(0,6.283,n); d=r*np.sqrt(rg.uniform(0,1,n)); V['p'][:,0]=np.round((x+np.cos(ph)*d)*128)+32768; V['p'][:,1]=32768; V['p'][:,2]=np.round((z+np.sin(ph)*d)*128)+32768; V['y']=rg.integers(0,256,n); P[k]=np.concatenate([A,V])
 v=P.pop('reef'); put('reef',v,1.,.22) # 河里的礁石：换主石后抬高一点，水线以上才有个头
+# ---- 林边：正挡着两只小鹿的那丛大灌木换成一丛矮蕨（用户 12-27 21:22）----
+v=P['bushA']; q=xyz(v); m=np.hypot(q[:,0]-24.41,q[:,2]+5.31)<.1; assert m.sum()==1; w=v[m].copy(); w['p'][:,3]=round(1.0*3000); P['bushA']=v[~m]; P['fern']=np.concatenate([P['fern'],w])
 P.update({k:np.concatenate(v) for k,v in new.items()}); try_ch1.wr(D+'place.wasm',P)
 # ---- 模型：拷进本章的包，去掉不再用的旧模型 ----
 N=[]
 for f,n in(('hero',['rockB','rockC','rockD','rockE','rockF','pebA','pebB','pebC','stepD']),('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('pines',['firA','firA_b','firD','pinA']),('shrub',['shrA','shrA_b','shrC']),('low',['shrB','shrBf','fernA','fernA_b','vineA','vineB','vineC'])): N+=heropack.take(V1+f+'.wasm',D+'models.wasm',n)
-M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('oak','oak_b','oak_c','oak_d','oakF','oakF_b','oakF_c','pine','pine_b','pineF','pineF_b','fern','vine','vine_b','cherry_b')]; heropack.write(D+'models.wasm',M)
+M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('oak','oak_b','oak_c','oak_d','oakF','oakF_b','oakF_c','pine','pine_b','pineF','pineF_b','fern','vine','vine_b','cherry_b')]; # ---- 近看的草 grassN：把原来每片草叶收细，再插进一批更细、朝向不同的；8 米以外还是原来的草 ----
+def finegrass(g):
+    r=np.random.default_rng(5); p,n,u,c,t=[],[],[],[],[]; nb=len(g['p'])//5; tri=g['i'][:3].astype(int)-g['i'][:3].min()
+    for k in range(nb*2):
+        j=k%nb; q=g['p'][j*5:j*5+5].astype(float).copy(); e=k>=nb; f=.40 if e else .52
+        for a_,b_ in((0,1),(2,3)): m_=(q[a_]+q[b_])/2; q[a_]=m_+(q[a_]-m_)*f; q[b_]=m_+(q[b_]-m_)*f
+        if e:
+            z=r.uniform(0,6.283); C,S=np.cos(z),np.sin(z); q[:,[0,2]]=q[:,[0,2]]@np.array([[C,S],[-S,C]])*r.uniform(.75,1.1); q[2:,1]*=r.uniform(.70,1.08)
+        cc=g['c'][j*5:j*5+5].copy(); cc[:,2]=r.integers(20,236); b=len(p)*5; p.append(q); n.append(g['n'][j*5:j*5+5]); u.append(g['u'][j*5:j*5+5]); c.append(cc); t.append(tri+b)
+    return dict(p=np.concatenate(p).astype('<f4'),n=np.concatenate(n),u=np.concatenate(u),c=np.concatenate(c),i=np.concatenate(t).astype('<u2'))
+M['grassN'],M['grassN_b']=finegrass(M['grass']),finegrass(M['grass_b']); heropack.write(D+'models.wasm',M)
 print('大石头',int(big.sum()),'小石头',int((~big).sum()),'拷进模型',len(N),'包',os.path.getsize(D+'models.wasm')//1024,'KB')

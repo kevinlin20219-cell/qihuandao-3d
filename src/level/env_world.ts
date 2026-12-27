@@ -271,14 +271,14 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
     gm.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.U, T); patchV(s, 46); softEdge(s);
       // 颜色在顶点算好（按草的位置取一次地面色），片元不再采样
-      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vGC; varying float vGA; uniform sampler2D tTint, tNao; ${this.GRASS}`).replace('#include <project_vertex>', `#include <project_vertex>
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vGC; varying float vGA, vNr; uniform sampler2D tTint, tNao; ${this.GRASS}`).replace('#include <project_vertex>', `#include <project_vertex>
   { vec2 lp = instanceMatrix[3].xz, uv = ${this.UV}; vec3 tin = textureLod(tTint, uv, 0.).rgb * 2.; float mac = textureLod(tD1, lp / 47., 2.).g, mac2 = textureLod(tD1, (mat2(.8, .6, -.6, .8) * lp) / 17., 2.).g; vGA = textureLod(tNao, uv, 0.).b;
-    float t = vC.a; vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.46, 1.08 + vG * .30, smoothstep(.05, 1., t)) * (.92 + .16 * vH) * mix(vec3(.46, .56, .42), vec3(1.), smoothstep(.22, .86, vGA)); }`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying vec3 vGC; varying float vGA, vCS; ${GL_AMB} uniform vec3 uSun, uSunC;`)
+    float t = vC.a; vGC = grassCol(tin, mac, mac2, .43 + t * (.20 + .12 * vC.b)) * mix(.46, 1.08 + vG * .30, smoothstep(.05, 1., t)) * (.92 + .16 * vH) * mix(vec3(.46, .56, .42), vec3(1.), smoothstep(.22, .86, vGA)); float nr = smoothstep(11., 2.5, length(mvPosition.xyz)); vGC *= mix(vec3(1.), mix(vec3(.92, .96, .90), vec3(.60, .76, .52), t) * mix(.84, 1.16, vC.b), nr); vNr = nr; }`); // 近处：叶尖不发白、不发黄，片和片深浅不同
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying vec3 vGC; varying float vGA, vNr, vCS; ${GL_AMB} uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', 'diffuseColor.rgb = clamp(vGC, 0., .9); // 侧对镜头的草叶只有一丝宽，颜色会被外推到几百倍，泛光后变成一个大光球')
         .replace('#include <normal_fragment_begin>', flatN)
         .replace('#include <lights_fragment_end>', ambient('vGA * mix(.86, 1.1, vC.a)') + `
-  { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 1.15, .55) * uSunC * (.04 + .5 * bk) * vC.a; }`);
+  { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 1.15, .55) * uSunC * (.04 + .5 * bk) * vC.a * (1. - .55 * vNr); }`);
     };
     const rm = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); this.rockMat = rm; rm.customProgramCacheKey = () => this.pre + 'rock';
     rm.onBeforeCompile = (s) => {
