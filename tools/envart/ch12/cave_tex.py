@@ -8,9 +8,16 @@ def save(H,k,n):
     H=(H-np.percentile(H,.5))/(np.percentile(H,99.5)-np.percentile(H,.5)); a=nor(H,k); a[...,2]=np.clip(H,0,1); Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(O+'/'+n,quality=88,method=6); print(n,os.path.getsize(O+'/'+n)//1024,'KB')
 if what in('rock','all'):
     n=1024; wx=(noise(n,n,4,4,4,201)-.5)*1.5; wy=(noise(n,n,4,4,4,202)-.5)*1.1; d,v=cells(n,n,7,4,.95,203,wx,wy); d2,v2=cells(n,n,19,11,.95,204,wx*2.7,wy*2.7); Y=np.arange(n)[:,None]/n; lay=.5+.5*np.sin((Y*11+(noise(n,n,3,3,4,205)-.5)*2.6)*2*np.pi)
-    # 斜削过的面：每块一个倾斜方向；大缝深、小缝浅；细的砂粒和小坑
-    tilt=noise(n,n,5,6,2,206); H=gaussian_filter(v,9,mode='wrap')*.26+tilt*.40+S(0,.16,d)*.22+S(0,.14,d2)*.07*S(.45,.7,noise(n,n,5,5,3,207))+lay*.12+noise(n,n,22,16,4,208,.55)*.24+noise(n,n,120,100,2,209)*.035; H-=S(.84,.95,noise(n,n,52,46,2,210))*.05; H=gaussian_filter(H,1.1,mode='wrap')
-    save(H,17,'cave_rock.webp')
+    # 凿出来的石面：每一小块是一个斜着的平面，平面和平面相交处是利落的棱；上面有细裂口、砂粒和小坑
+    def facet(ny,nx,seed,slope,wx=0,wy=0):
+        r=np.random.default_rng(seed); gy,gx=np.meshgrid(np.arange(ny),np.arange(nx),indexing='ij'); P=np.stack([(gy+.5+(r.random(gy.shape)-.5)*.9).ravel(),(gx+.5+(r.random(gy.shape)-.5)*.9).ravel()],1); G=(r.random((len(P),2))-.5)*2*slope; hh=r.random(len(P)); Q=[];M=[]
+        for a in(-1,0,1):
+            for b in(-1,0,1): Q.append(P+[a*ny,b*nx]); M.append(np.arange(len(P)))
+        Q=np.concatenate(Q); M=np.concatenate(M); Y,X=np.meshgrid((np.arange(n)+.5)/n*ny,(np.arange(n)+.5)/n*nx,indexing='ij'); p=np.stack([(Y+wy).ravel(),(X+wx).ravel()],1); d,i=cKDTree(Q).query(p,k=7,workers=2); o=np.full(len(p),-9.)
+        for k in range(7): e=p-Q[i[:,k]]; m=M[i[:,k]]; o=np.maximum(o,hh[m]*.55+(e*G[m]).sum(1)-.62*np.sqrt((e**2).sum(1)+.02))
+        return o.reshape(n,n)
+    w1=(noise(n,n,9,9,3,231)-.5); w2=(noise(n,n,9,9,3,232)-.5); H=facet(7,5,211,.55,w1*.5,w2*.5)*.46+facet(19,14,212,.6,w1*1.1,w2*1.1)*.17+facet(46,36,213,.6)*.055; d,v=cells(n,n,8,5,.95,214,w1*2.4,w2*2.0); ck=S(.045,.0,d)*S(.45,.62,noise(n,n,5,5,3,215)); H-=ck*.16; H+=(noise(n,n,200,180,2,209)-.5)*.045-S(.86,.94,noise(n,n,90,80,2,210))*.05
+    save(H,20,'cave_rock.webp')
     # 地面：踩实的湿泥，嵌着大大小小磨平的石头
     wx=(noise(n,n,9,9,3,221)-.5)*.9; wy=(noise(n,n,9,9,3,222)-.5)*.9; d,v=cells(n,n,9,9,1.,223,wx,wy); d2,v2=cells(n,n,27,27,1.,224,wx*2,wy*2); d3,v3=cells(n,n,64,64,1.,225); mud=noise(n,n,8,8,5,226,.55)*.30+noise(n,n,120,120,2,227)*.05
     big=S(.10,.55,d)*(v>.74)*(.20+.16*v); mid_=S(.08,.5,d2)*(v2>.66)*(.08+.11*v2)*(1-(big>0.02)); sm=S(.05,.5,d3)*(v3>.45)*.07*(1-(big>.02))*(1-(mid_>.02)); H=mud+big+mid_+sm+(noise(n,n,70,70,3,228)-.5)*.05; save(gaussian_filter(H,.7,mode='wrap'),14,'cave_floor.webp')

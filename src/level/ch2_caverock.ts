@@ -27,11 +27,16 @@ export class CaveRock {
   }
   private put(g: THREE.BufferGeometry, m: THREE.Material, name: string, order = 0) { const o = new THREE.Mesh(g, m); o.name = name; o.renderOrder = order; this.o.add(o); this.owned.push(g); if (m !== propMat()) this.owned.push(m); return o; }
   dispose() { this.gone = true; for (const q of this.owned) q.dispose(); this.owned = []; }
-  private gone = false;
+  private gone = false; private pool: THREE.Mesh | null = null;
+  /** 水潭每一点离底多深：从洞的模型上量 */
+  private depths(P: Float32Array) {
+    const g = this.pool!.geometry, p = g.attributes.position as THREE.BufferAttribute, d = g.attributes.dep as THREE.BufferAttribute, H = new Map<number, number[]>(), S = .16, K = (x: number, z: number) => Math.floor(x / S) * 1000 + Math.floor(z / S); for (let i = 0; i < P.length; i += 3) if (P[i + 1] < .5) { const k = K(P[i], P[i + 2]), l = H.get(k); if (l) l.push(i); else H.set(k, [i]); }
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); let w = 0, y = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of H.get(K(x + a * S, z + b * S)) ?? []) { const q = (P[j] - x) ** 2 + (P[j + 2] - z) ** 2, e = 1 / (q * q + 1e-5); w += e; y += e * P[j + 1]; } let r = 9; FLOWS.forEach(([a, b], k) => { const R = [1.02, 1.22, 1.82][k]; r = Math.min(r, Math.hypot((x - a - Math.sign(a) * .25) / R, (z - b) * 1.1 / R)); }); const e = Math.max(0, Math.min(1, (r - .78) / .22)); d.setX(i, (w > 0 ? -.055 - y / w : .10) - .10 * e * e * (3 - 2 * e)); } d.needsUpdate = true;
+  }
   private async load() {
     const r = await fetch(binUrl); if (!r.ok) throw new Error('cave.bin ' + r.status); const b = await r.arrayBuffer(); if (this.gone) return; const [nv, ni] = new Uint32Array(b, 0, 2), Q = new Int16Array(b, 8, nv * 4), P = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { P[i * 3] = Q[i * 4] / 3600; P[i * 3 + 1] = Q[i * 4 + 1] / 3600; P[i * 3 + 2] = Q[i * 4 + 2] / 3600; }
     let o = 8 + nv * 8; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, o, nv * 4), 4, true)); o += nv * 4; g.setAttribute('li', new THREE.BufferAttribute(new Uint8Array(b, o, nv * 4), 4, true)); o += nv * 4; g.setAttribute('mt', new THREE.BufferAttribute(new Uint8Array(b, o, nv * 4), 4, true)); o += nv * 4; g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o, ni), 1)); g.computeBoundingSphere();
-    this.put(g, this.rock(), 'ch2x_shell'); this.ready = true;
+    this.put(g, this.rock(), 'ch2x_shell'); this.depths(P); this.ready = true;
   }
   /** 石头、地面、墙上的画。li = 四份烘好的光；mt = 湿、苔藓、凹凸、每块石头自己的深浅 */
   private rock() {
@@ -40,7 +45,7 @@ export class CaveRock {
 ${LIT}
 void main(){ vec3 g = normalize(vN), w = pow(abs(g), vec3(6.)); w /= w.x + w.y + w.z; vec3 P = vP + vec3(.31, .17, .53) * vM.w * 2.;
  float fl = smoothstep(.62, .86, g.y) * smoothstep(.34, .10, vP.y);
- vec3 rx = texture2D(tRock, P.zy * .40).rgb, ry = texture2D(tRock, P.xz * .40).rgb, rz = texture2D(tRock, P.xy * .40).rgb, f1 = texture2D(tFloor, vP.xz * .47).rgb, f2 = texture2D(tFloor, vP.zx * .173 + .37).rgb;
+ vec3 rx = texture2D(tRock, P.zy * .55).rgb, ry = texture2D(tRock, P.xz * .55).rgb, rz = texture2D(tRock, P.xy * .55).rgb, f1 = texture2D(tFloor, vP.xz * .47).rgb, f2 = texture2D(tFloor, vP.zx * .173 + .37).rgb;
  ry = mix(ry, vec3(mix(f1.rg, f2.rg, .32), f1.b * .72 + f2.b * .28), fl); float h = rx.b * w.x + ry.b * w.y + rz.b * w.z;
  vec3 sl = vec3(0., rx.g * 2. - 1., rx.r * 2. - 1.) * w.x + vec3(ry.r * 2. - 1., 0., ry.g * 2. - 1.) * w.y + vec3(rz.r * 2. - 1., rz.g * 2. - 1., 0.) * w.z;
  float big = texture2D(tRock, P.xy * .055 + P.zz * vec2(.043, .021)).b, mid = texture2D(tFloor, P.zy * .11 + P.xx * vec2(.07, .03)).b, wet = vM.x, cav = vM.z;
@@ -51,7 +56,7 @@ void main(){ vec3 g = normalize(vN), w = pow(abs(g), vec3(6.)); w /= w.x + w.y +
  vec3 a = mix(vec3(.265, .215, .170), mix(vec3(.385, .318, .245), vec3(.53, .455, .355), smoothstep(.45, .95, h)), smoothstep(.02, .50, h)); a = mix(a, vec3(.545, .468, .358) * (.84 + .26 * h), pl * .62); a *= mix(vec3(.80, .90, 1.02), vec3(1.10, .99, .86), smoothstep(.30, .72, big)) * (.80 + .40 * vM.w) * mix(.86, 1.12, mid);
  float bd = sin((vP.y + vP.x * .10 + vP.z * .06) * 9. + big * 7.); a = mix(a, a * vec3(1.16, .86, .68), smoothstep(.55, .95, bd) * .45 * (1. - fl));
  a = mix(a, mix(vec3(.200, .158, .118), mix(vec3(.295, .238, .178), vec3(.43, .375, .30), smoothstep(.45, .92, h)), smoothstep(.02, .45, h)) * (.78 + .44 * mid) * mix(vec3(.86, .95, 1.05), vec3(1.06, 1., .9), big), fl);
- a *= mix(.36, 1.12, smoothstep(.12, .66, cav)); float ms = smoothstep(.34, .62, vM.y * (.50 + .85 * mid) + (h - .5) * .30); a = mix(a, mix(vec3(.035, .060, .014), vec3(.20, .28, .070), h) * (.75 + .5 * big), ms);
+ a *= mix(.30, 1.06, smoothstep(.10, .60, cav)) * (1. + .55 * smoothstep(.62, .92, cav) * (1. - fl)); a *= 1. - .22 * smoothstep(.06, -.05, vP.y) * smoothstep(.10, .5, wet); float ms = smoothstep(.34, .62, vM.y * (.50 + .85 * mid) + (h - .5) * .30); a = mix(a, mix(vec3(.035, .060, .014), vec3(.20, .28, .070), h) * (.75 + .5 * big), ms);
  float ww = clamp(wet * 1.25 - (h - .5) * .35 * step(.02, wet), 0., 1.); a *= 1. - .50 * ww; a = mix(a, pow(pg.rgb, vec3(1.22)) * (.74 + .30 * h), pg.a * .97);
  // 光：烘好的四份乘上各自的亮度，再按凹凸微调
  float kr = (uK[0] + uK[1] + uK[2] * .5) / 2.5, kl = (uK[4] + uK[3] + uK[2] * .5) / 2.5, kk = (kr + kl) * .5; vec3 D = normalize(vec3(0., .28, 1.)), ld = lampDir(vP), V = normalize(vE); float lm = length(ld); vec3 ln = ld / lm;
@@ -72,18 +77,18 @@ void main(){ vec3 g = normalize(vN), w = pow(abs(g), vec3(6.)); w /= w.x + w.y +
   }
   /** 三个水潭：深浅不一的绿水，落水的地方一圈圈往外荡，映着灯光 */
   private pools() {
-    const l: THREE.BufferGeometry[] = []; FLOWS.forEach(([a, b], k) => { const R = [1.02, 1.22, 1.82][k], g = new THREE.CircleGeometry(1, 40); g.rotateX(-Math.PI / 2); g.scale(R, 1, R / 1.1); g.translate(a + Math.sign(a) * .25, -.055, b); const n = g.attributes.position.count, q = new Float32Array(n * 3), fx = a + [-.10, -.12, .16][k]; for (let i = 0; i < n; i++) q.set([fx, b, [.35, .60, 1][k]], i * 3); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); l.push(g); });
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.U, vertexShader: 'varying vec3 vP, vE, vF; varying float vR; void main(){ vP = position; vF = normal; vR = 1. - step(uv.x * uv.x + uv.y * uv.y, -1.); vR = length(uv - .5) * 2.; vE = cameraPosition - (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vP, vE, vF; varying float vR; uniform sampler2D tRock, tFloor;
+    const l: THREE.BufferGeometry[] = []; FLOWS.forEach(([a, b], k) => { const R = [1.02, 1.22, 1.82][k], g = new THREE.PlaneGeometry(2, 2, 44, 44); g.rotateX(-Math.PI / 2); g.scale(R, 1, R / 1.1); g.translate(a + Math.sign(a) * .25, -.055, b); const n = g.attributes.position.count, q = new Float32Array(n * 3), fx = a + [-.10, -.12, .16][k]; for (let i = 0; i < n; i++) q.set([fx, b, [.35, .60, 1][k]], i * 3); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); l.push(g); });
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.U, vertexShader: 'attribute float dep; varying vec3 vP, vE, vF; varying float vR; void main(){ vP = position; vF = normal; vR = dep; vE = cameraPosition - (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vP, vE, vF; varying float vR; uniform sampler2D tRock, tFloor;
 ${LIT}
 void main(){ vec2 d = vP.xz - vF.xy; float r = length(d) + .001, k = vF.z; vec3 a1 = texture2D(tRock, vP.xz * .55 + vec2(uT * .021, uT * .033)).rgb, a2 = texture2D(tRock, vP.zx * .83 - vec2(uT * .027, uT * .018)).rgb; vec2 rp = d / r * sin(r * 24. - uT * 7.5) * .34 * exp(-r * 1.1) * k + (a1.rg + a2.rg - 1.) * .42; vec3 n = normalize(vec3(rp.x, 1., rp.y)), V = normalize(vE), R = reflect(-V, n);
- float kk = (uK[0] + uK[1] + uK[2] + uK[3] + uK[4]) * .2, fr = .06 + .94 * pow(1. - max(0., dot(n, V)), 4.), dp = smoothstep(.98, .50, vR + (texture2D(tFloor, vP.xz * .3).b - .5) * .30); vec3 c = mix(vec3(.17, .30, .235), vec3(.010, .082, .104), dp) * (vec3(.30, .38, .44) + vec3(.95, .86, .72) * kk * .80);
+ float kk = (uK[0] + uK[1] + uK[2] + uK[3] + uK[4]) * .2, fr = .06 + .94 * pow(1. - max(0., dot(n, V)), 4.), sh = vR + .034 + (texture2D(tFloor, vP.xz * .5).b - .5) * .022, dp = smoothstep(.0, .13, sh); vec3 c = mix(vec3(.17, .30, .235), vec3(.010, .082, .104), dp) * (vec3(.30, .38, .44) + vec3(.95, .86, .72) * kk * .80);
  // 倒影：上面是暗的洞顶，朝镜头这边亮（洞口），灯是一颗颗暖光
  vec3 S = mix(vec3(.030, .042, .055) + vec3(.12, .085, .055) * kk, vec3(.20, .33, .44), smoothstep(-.1, .9, R.z) * .55); for (int i = 0; i < 5; i++) { vec3 q = normalize(uL[i] - vP); float s = max(0., dot(R, q)); S += vec3(1., .66, .32) * uK[i] * (pow(s, 110.) * 5. + pow(s, 14.) * .16); } c = mix(c, S, clamp(fr * 1.2, 0., .60));
- float an = atan(d.y, d.x) * .15915, fo = textureLod(tFloor, vec2(an * 2., r * .42 - uT * .11), 1.5).b * .6 + textureLod(tFloor, vec2(an * 5. + .3, r * .95 - uT * .19), 1.5).b * .4, f = smoothstep(.95 * k + .10, .06, r + (fo - .5) * .55) * smoothstep(.36, .60, fo + .25 * k * exp(-r * 3.)) + smoothstep(.10, .0, abs(fract(r * 2.1 - uT * .55) - .5) - .02 + r * .06) * .16 * k * exp(-r * .9); c = mix(c, vec3(.62, .74, .78) * (.34 + .62 * kk + .12), clamp(f, 0., 1.) * .88);
- gl_FragColor = vec4(c, smoothstep(1., .90, vR + (a1.b - .5) * .10) * mix(.34, .95, dp));
+ float an = atan(d.y, d.x) * .15915, fo = textureLod(tFloor, vec2(an * 2., r * .42 - uT * .11), 1.5).b * .6 + textureLod(tFloor, vec2(an * 5. + .3, r * .95 - uT * .19), 1.5).b * .4, f = smoothstep(.95 * k + .10, .06, r + (fo - .5) * .55) * smoothstep(.36, .60, fo + .25 * k * exp(-r * 3.)) + smoothstep(.10, .0, abs(fract(r * 2.1 - uT * .55) - .5) - .02 + r * .06) * .16 * k * exp(-r * .9); f = max(f, smoothstep(.030, .012, abs(sh - .022 - .012 * sin(uT * 1.1 + an * 18.))) * .28); c = mix(c, vec3(.62, .74, .78) * (.34 + .62 * kk + .12), clamp(f, 0., 1.) * .88);
+ gl_FragColor = vec4(c, smoothstep(.0, .035, sh) * mix(.30, .95, dp));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
-}` }); this.put(((): THREE.BufferGeometry => { const o = joinRaw(l); l.forEach((g) => g.dispose()); return o; })(), m, 'ch2x_pools', 2);
+}` }); const pm = this.put(((): THREE.BufferGeometry => { const o = joinRaw(l); l.forEach((g) => g.dispose()); return o; })(), m, 'ch2x_pools', 2); pm.geometry.setAttribute('dep', new THREE.BufferAttribute(new Float32Array(pm.geometry.attributes.position.count), 1)); this.pool = pm;
   }
   /** 天窗的光柱和里面飘着的灰尘 */
   private beam() {

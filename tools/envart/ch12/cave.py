@@ -43,11 +43,11 @@ def field(P):
     # 洞的大形：侧墙往上收成拱顶，后墙，两边斜角
     side=((ax/5.75)**3.0+(yy/5.7)**2.5+1e-9)**(1/2.75)*5.7-5.7; back=-4.42-z-.10*np.maximum(0,y-2.6)**1.5; diag=(ax-4.42)*.68-(z+3.30)*.73-.18
     R=smax(smax(side,back,.8),diag,.35); amp=(1-K)*S(0,.5,y+.15)
-    wob=((lo-.5)*1.5+(lo2-.5)*.70)*(.35+.65*S(2.2,3.6,y))
+    wob=((lo-.5)*1.5+(lo2-.5)*.42)*(.35+.65*S(2.2,3.6,y))
     # 岩层：斜着一层一层，有的凸出来有的缩进去
     s=(y+.10*x+.06*z+(lo2-.5)*.45)/.62; fl=np.floor(s); fr=s-fl; h=lambda n:(np.sin(n*127.1+3.3)*43758.5)%1; edge=S(0,.16,fr)*S(1,.80,fr); lay=(h(fl)-.5)*.42*edge+(edge-1)*.13
-    d,q,r=vor(P,(1.25,.72,1.05),5); blk=(r[:,0]-.5)*.34+(q[:,0]*(r[:,1]-.5)+q[:,1]*(r[:,2]-.62)*1.3+q[:,2]*(r[:,3]-.5))*.42-(1-S(0,.13,d))*.17
-    d2,q2,r2=vor(P+(lo2[:,None]-.5)*.3,(.44,.30,.40),6); b2=(r2[:,0]-.5)*.075+(q2[:,1]*(r2[:,2]-.6)+q2[:,0]*(r2[:,1]-.5))*.10-(1-S(0,.16,d2))*.045
+    d,q,r=vor(P,(1.25,.72,1.05),5); blk=(r[:,0]-.5)*.40+(q[:,0]*(r[:,1]-.5)+q[:,1]*(r[:,2]-.62)*1.3+q[:,2]*(r[:,3]-.5))*.66-(1-S(0,.10,d))*.17
+    d2,q2,r2=vor(P+(lo2[:,None]-.5)*.3,(.44,.30,.40),6); b2=(r2[:,0]-.5)*.085+(q2[:,1]*(r2[:,2]-.6)+q2[:,0]*(r2[:,1]-.5)+q2[:,2]*(r2[:,3]-.5))*.17-(1-S(0,.16,d2))*.045
     R=R-0+wob*amp+(lay*.85+blk)*amp*S(-.1,.6,y)+b2*(1-K*.80)+K*(lo2-.5)*.10
     tone=r[:,4]*.6+r2[:,4]*.4; fd=lambda D:D+(blk*.45+b2)   # 单独的石头也带一点块面
     # 出水的石檐；大水柱后面的墙凹进去
@@ -92,7 +92,7 @@ if sys.argv[1]=='mesh':
     np.savez(W+'/hi.npz',v=v+LO,f=f); np.savez(W+'/vol.npz',V=V,cur=cur,cur2=cur2,tone=C[0],K=C[1],pl=C[2])
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True); m=bpy.data.meshes.new('c'); vb=v+LO; m.vertices.add(len(vb)); m.vertices.foreach_set('co',np.stack([vb[:,0],-vb[:,2],vb[:,1]],1).astype(np.float32).ravel()); m.loops.add(f.size); m.loops.foreach_set('vertex_index',f.ravel().astype(np.int32)); m.polygons.add(len(f)); m.polygons.foreach_set('loop_start',np.arange(0,f.size,3,dtype=np.int32)); m.update(calc_edges=True); m.validate(); o=bpy.data.objects.new('c',m); bpy.context.collection.objects.link(o); bpy.context.view_layer.objects.active=o
-    d=o.modifiers.new('d','DECIMATE'); d.ratio=float(os.environ.get('TRIS','120000'))/len(f); d.use_collapse_triangulate=True; bpy.ops.object.modifier_apply(modifier='d'); m=o.data; co=np.empty(len(m.vertices)*3,np.float32); m.vertices.foreach_get('co',co); co=co.reshape(-1,3); vi=np.empty(len(m.loops),np.int32); m.loops.foreach_get('vertex_index',vi); P=np.stack([co[:,0],co[:,2],-co[:,1]],1); F=vi.reshape(-1,3); print('减面后',len(P),len(F)); np.savez(W+'/lo.npz',v=P,f=F)
+    d=o.modifiers.new('d','DECIMATE'); d.ratio=float(os.environ.get('TRIS','150000'))/len(f); d.use_collapse_triangulate=True; bpy.ops.object.modifier_apply(modifier='d'); m=o.data; co=np.empty(len(m.vertices)*3,np.float32); m.vertices.foreach_get('co',co); co=co.reshape(-1,3); vi=np.empty(len(m.loops),np.int32); m.loops.foreach_get('vertex_index',vi); P=np.stack([co[:,0],co[:,2],-co[:,1]],1); F=vi.reshape(-1,3); print('减面后',len(P),len(F)); np.savez(W+'/lo.npz',v=P,f=F)
 if sys.argv[1]=='bake':
     import bpy,math
     from mathutils import Vector
@@ -120,7 +120,7 @@ if sys.argv[1]=='pack':
     import bpy
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
-    d=np.load(W+'/lo.npz'); v,f=d['v'],d['f']; A=np.load(W+'/light.npy'); vol=np.load(W+'/vol.npz'); q=((v-LO)/DX).T; at=lambda a:map_coordinates(a,q,order=1,mode='nearest'); V=vol['V']; g=np.stack([map_coordinates(V,q+np.eye(3)[k][:,None]*.9,order=1,mode='nearest')-map_coordinates(V,q-np.eye(3)[k][:,None]*.9,order=1,mode='nearest') for k in range(3)],1); N=-g/np.maximum(1e-6,np.linalg.norm(g,axis=1))[:,None]
+    d=np.load(W+'/lo.npz'); v,f=d['v'],d['f']; A=np.load(W+'/light.npy'); vol=np.load(W+'/vol.npz'); q=((v-LO)/DX).T; at=lambda a:map_coordinates(a,q,order=1,mode='nearest'); V=vol['V']; g=np.stack([map_coordinates(V,q+np.eye(3)[k][:,None]*.6,order=1,mode='nearest')-map_coordinates(V,q-np.eye(3)[k][:,None]*.6,order=1,mode='nearest') for k in range(3)],1); N=-g/np.maximum(1e-6,np.linalg.norm(g,axis=1))[:,None]
     Kn=S(.3,.9,at(vol['K']))[:,None]; g2=np.stack([map_coordinates(V,q+np.eye(3)[k][:,None]*4,order=1,mode='nearest')-map_coordinates(V,q-np.eye(3)[k][:,None]*4,order=1,mode='nearest') for k in range(3)],1); N=N*(1-Kn)-g2/np.maximum(1e-6,np.linalg.norm(g2,axis=1))[:,None]*Kn; N/=np.linalg.norm(N,axis=1)[:,None]   # 挂画的墙面，法线抹平一点
     fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); flip=np.mean((fn*N[f].mean(1)).sum(1)>0)<.5; f=f[:,::-1] if flip else f; fn=-fn if flip else fn; fn/=np.maximum(1e-9,np.linalg.norm(fn,axis=1))[:,None]
     cams=[(x,3.25,7.3) for x in(-1.7,-.8,0,.8,1.7)]+[(1.2,2.2,2.6),(.9,2.3,3.0),(.7,2.2,3.2),(0,1.95,1.9),(0,1.5,.5)]; T=BVHTree.FromPolygons(v.tolist(),f.tolist()); seen=np.zeros(len(f),bool); c=v[f].mean(1); pts=[c+fn*.012]+[v[f[:,k]]*.7+c*.3+fn*.012 for k in range(3)]
