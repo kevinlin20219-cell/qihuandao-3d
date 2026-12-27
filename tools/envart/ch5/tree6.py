@@ -121,7 +121,7 @@ class Skel:
       if len(c)>1: out.append((c,p>=0))
     return out
 # ---------------------------------------------------------------- 粗的部分：距离场
-def sdf_wood(S,rmin,h,k=.10,extra=None,groove=0.,seed=0,pad=.35,cut=-.42,rb=0.,fz=1.15):
+def sdf_wood(S,rmin,h,k=.10,extra=None,groove=0.,seed=0,pad=.35,cut=-.42,rb=0.):
   """r > rmin 的枝揉成一整块。返回 顶点、面、法线、遮蔽、沿枝长度、枝的走向"""
   from skimage import measure
   P,par,r=S.P,S.par,S.r; ids=[i for i in range(len(P)) if par[i]>=0 and r[i]>=rmin*.82 and r[par[i]]>=rmin*.82]; seg=[(par[i],i) for i in ids]; pts=P[np.unique(np.array(seg))]; lo=pts.min(0)-pad-.25; hi=pts.max(0)+pad+.25
@@ -132,7 +132,7 @@ def sdf_wood(S,rmin,h,k=.10,extra=None,groove=0.,seed=0,pad=.35,cut=-.42,rb=0.,f
   for a,b in seg: cap(P[a],P[b],r[a],r[b],min(k,.9*max(r[a],r[b])))
   for a,b,ra,rb,kk,*_ in extra or []: cap(np.asarray(a,float),np.asarray(b,float),ra,rb,kk)
   if rb and .2<rb<1:                                        # 树杈一带抹平：几根大枝并在一起时不鼓成花瓶，也没有接缝（回声大树不用）
-    c=[i for i in range(len(P)) if len(S.ch[i])>1 and S.main[i]]; fk=P[min(c,key=lambda i:S.dep[i])] if c else P[0]; g=[(a-fk[j])**2 for j,a in enumerate(ax)]; ds=np.sqrt(g[0][:,None,None]+g[1][None,:,None]+g[2][None,None,:]); w=ss(fz,fz*.4,ds); Fc=np.clip(F,-.30,.30); F=np.where(ds<fz,Fc*(1-w)+gaussian_filter(Fc,.062/h)*w,F).astype(np.float32)
+    c=[i for i in range(len(P)) if len(S.ch[i])>1 and S.main[i]]; fk=P[min(c,key=lambda i:S.dep[i])] if c else P[0]; g=[(a-fk[j])**2 for j,a in enumerate(ax)]; ds=np.sqrt(g[0][:,None,None]+g[1][None,:,None]+g[2][None,None,:]); w=ss(1.15,.45,ds); Fc=np.clip(F,-.30,.30); F=np.where(ds<1.15,Fc*(1-w)+gaussian_filter(Fc,.062/h)*w,F).astype(np.float32)
   if groove:                                             # 顺着枝条走的浅沟：离枝心的方位角调制，粗的地方深
     T=cKDTree(P[[b for _,b in seg]]); near=np.abs(F)<.12; ix=np.stack(np.where(near),1); X=np.stack([ax[j][ix[:,j]] for j in range(3)],1); _,q=T.query(X); b=np.array([e[1] for e in seg])[q]; a=par[b]; d=nz(P[b]-P[a]); u=nz(np.cross(d,[.3,.1,1.])); w=np.cross(d,u); v=X-P[a]; an=np.arctan2((v*w).sum(1),(v*u).sum(1)); l=S.dep[a]+(v*d).sum(1); amp=groove*np.clip((r[b]-.05)/.22,0,1); F[ix[:,0],ix[:,1],ix[:,2]]+=(amp*(np.sin(an*7+l*1.7+1.6*np.sin(l*1.3+seed))+.55*np.sin(an*13-l*2.3+seed))).astype(np.float32)
   v,f,_,_=measure.marching_cubes(F,0.,spacing=(h,h,h)); v=v+lo; f=f[:,::-1]; return v.astype(np.float64),f,F,ax
