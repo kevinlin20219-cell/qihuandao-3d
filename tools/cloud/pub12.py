@@ -4,7 +4,7 @@ VITE_TRIAL=1 tools/cloud/mk.sh /tmp/bx && python3 tools/cloud/pub12.py /tmp/bx /
 import sys,os,re,shutil,json
 S,O=sys.argv[1:3]; TWO='ch2' in sys.argv[3:]; shutil.rmtree(O,ignore_errors=True); os.makedirs(O); R=os.path.dirname(os.path.abspath(__file__))+'/../envart/ch1/pub1_files.txt'
 drop=r'ch[34]' if TWO else r'ch[234]'; who=['tangtuan','hanhan','paipai']+(['youyou','beibei'] if TWO else [])
-KEEP=['assets','audio/intro','audio/ch1','basis']+(['audio/ch2','models/ch2_art_c12'] if TWO else [])+['voice/'+d for d in os.listdir(S+'/voice') if not re.search(drop,d)]+['models/'+x for x in 'life_v1 grip_v001 ch1_env env_common'.split()]+open(R).read().split(); F=set()
+KEEP=['assets','audio/intro','audio/ch1','basis']+(['audio/ch2','models/ch2_art_c12'] if TWO else [])+['voice/'+d for d in os.listdir(S+'/voice') if not re.search(drop,d)]+['models/'+x for x in 'life_v1 grip_v001 ch1_env env_common hero_v1'.split()]+open(R).read().split(); F=set()
 KEEP+=[f'models/v2/{f}' for f in os.listdir(S+'/models/v2') if f.split('.')[0].split('_')[0] in who]
 for k in KEEP:
     if os.path.isdir(f'{S}/{k}'): F|={os.path.relpath(os.path.join(r,f),S) for r,_,fs in os.walk(f'{S}/{k}',followlinks=True) for f in fs}
