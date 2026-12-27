@@ -18,8 +18,8 @@ export const NOTES: { at: XZ; r: number }[] = [{ at: [7.6, -10.2], r: 0.44 }, { 
 /** 沙圈前面半圈小坑 */
 export const ARC: XZ[] = NOTES.map((_, i) => { const a = Math.PI * (1 - i / 6); return [HARP[0] + Math.cos(a) * 3.05, HARP[1] + Math.sin(a) * 3.05]; });
 /** 还没找到的东西在哪（按 H 时说）：只用孩子见过的地标 */
-const NOTE_AT = ['沙圈往湖边走，路的右边', '大鼓后面，那棵樱花树旁边', '樱花小路的开头，茶亭旁边', '大鼓肚兽睡觉的小岛', '木门外面，竹林边上', '大树旁边，红伞那里', '盖子很高的那棵樱花树后面'];
-const SHARD_AT = ['樱花小路的开头，老树根底下', '有镜子的小岛，镜子背面', '大树后面，一个小小的窝里'];
+const NOTE_AT = ['沙圈去湖边的路上', '大鼓后面的樱花树旁', '茶亭旁边', '大鼓肚兽睡觉的小岛', '木门外面，竹林边上', '大树旁边，红伞那里', '盖子很高的那棵樱花树后面'];
+const SHARD_AT = ['老树根底下', '小岛上的镜子后面', '大树后面，一个小小的窝里'];
 const BABY: XZ[] = [[-0.42, 0.1], [0.36, 0.22], [0.02, -0.34]];
 /** 找到音符石时谁说什么 */
 const GOT: [CharId, string][] = [['oudi', '咚——好低呀！它是最大的一块。'], ['hanhan', '这一块躲在草里唱歌呢。'], ['beibei', '它的声音，圆圆的。'], ['paipai', '敲一下，它就亮一下！'], ['oudi', '雾散了，它才露出来。'], ['hanhan', '大树边上也有一块！'], ['paipai', '叮！最小的，声音最高。']];
@@ -178,12 +178,12 @@ export class Side5 {
   /** 大树唱完歌、没在做哪一件支线时：任务卡写还剩几样；按 H 说离得最近的那一样在哪 */
   private guide(): Task | null {
     const s = this.s; if (!this.late || this.P.part().step() !== 'exit' || s.shards.length === 4 && s.notes.length === 7 && s.sang) return null;
-    const tip = s.notes.length === 7 && !s.sang ? (s.laid ? '回木门里的沙圈，从大到小踩一遍' : '回木门里的沙圈，摆好音符石') : s.sang && !s.shards.includes(3) ? '沙圈中间，有东西冒出来了' : '按 [H]，问问下一个在哪';
-    return { title: '樱花林的秘密', tip, list: [{ done: s.shards.length === 4, text: `岛之碎片 ${s.shards.length}/4` }, { done: s.notes.length === 7, text: `音符石 ${s.notes.length}/7` }, { done: false, text: '想去云上，就走树枝桥' }] };
+    const tip = s.notes.length === 7 && !s.sang ? (s.laid ? '回沙圈，把音符石从大到小踩一遍' : '回木门里的沙圈，摆好音符石') : s.sang && !s.shards.includes(3) ? '沙圈中间，有东西冒出来了' : '按 [H]，问问下一个在哪';
+    return { title: '樱花林的秘密', tip, list: [{ done: s.shards.length === 4, text: `岛之碎片 ${s.shards.length}/4` }, { done: s.notes.length === 7, text: `音符石 ${s.notes.length}/7` }, { done: false, text: '走树枝桥，去云上玩' }] };
   }
   private find(): { at: XZ; say: string } | null {
-    const P = this.P, s = this.s, L: { at: XZ; say: string }[] = []; if (s.notes.length === 7 && !s.sang) return { at: HARP, say: s.laid ? '（木门里的沙圈，从最大的石头开始踩。）' : '（木门里的沙圈，有七个小坑。）' }; if (s.sang && !s.shards.includes(3)) return { at: HARP, say: '（沙圈中间，有一块碎片。）' };
-    ([ROOT_GAP, MIRROR_BACK, NEST] as XZ[]).forEach((at, k) => { if (this.shardOn(k)) L.push({ at, say: `（${SHARD_AT[k]}，有一块碎片。）` }); }); NOTES.forEach((n, i) => { if (this.noteOn(i)) L.push({ at: n.at, say: `（${NOTE_AT[i]}，有一块音符石。）` }); });
+    const P = this.P, s = this.s, L: { at: XZ; say: string }[] = []; if (s.notes.length === 7 && !s.sang) return { at: HARP, say: s.laid ? '（回沙圈，先踩最大的那块音符石。）' : '（去沙圈，把音符石放进小坑。）' }; if (s.sang && !s.shards.includes(3)) return { at: HARP, say: '（沙圈中间，有一块岛之碎片。）' };
+    ([ROOT_GAP, MIRROR_BACK, NEST] as XZ[]).forEach((at, k) => { if (this.shardOn(k)) L.push({ at, say: `（${SHARD_AT[k]}，有一块岛之碎片。）` }); }); NOTES.forEach((n, i) => { if (this.noteOn(i)) L.push({ at: n.at, say: `（${NOTE_AT[i]}，有一块音符石。）` }); });
     return L.sort((a, b) => P.dist(a.at) - P.dist(b.at))[0] ?? null;
   }
   /** 支线做到一半按 H：说支线的 */

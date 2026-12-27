@@ -76,7 +76,7 @@ const BK = ['A', 'B', 'C', 'D', 'E', 'F'].map((c) => 'block' + c); const SK = ['
 for (let k = 0; k < 5; k++) LOD['rock' + k] = { near: ['rock' + k], far: [`rock${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' };
 
 /** 草地颜色：地面和草叶共用同一个公式，草根和地面才接得上。lum 0..1 */
-const glGrass = (G: [V3, V3, V3]) => `vec3 grassCol(vec3 tin, float mac, float mac2, float lum) { float g = clamp(lum + (mac - .5) * .30, 0., 1.); vec3 c = (g < .5 ? mix(${v3(G[0])}, ${v3(G[1])}, g * 2.) : mix(${v3(G[1])}, ${v3(G[2])}, g * 2. - 1.)) * tin; c *= mix(.80, 1.10, smoothstep(.34, .66, mac * .6 + mac2 * .4)); c = mix(c, c * vec3(1.26, 1.06, .62), smoothstep(.52, .80, mac2) * .55); c = mix(c, c * vec3(.74, .94, 1.10), smoothstep(.46, .24, mac2) * .50); return c; }\n`;
+const glGrass = (G: [V3, V3, V3]) => `vec3 grassCol(vec3 tin, float mac, float mac2, float lum) { float g = clamp(lum + (mac - .5) * .30, 0., 1.); vec3 c = (g < .5 ? mix(${v3(G[0])}, ${v3(G[1])}, g * 2.) : mix(${v3(G[1])}, ${v3(G[2])}, g * 2. - 1.)) * tin; c *= mix(.80, 1.10, smoothstep(.34, .66, mac * .6 + mac2 * .4)); c = mix(c, c * vec3(1.26, 1.06, .62), smoothstep(.50, .74, mac2) * .72); c = mix(c, c * vec3(.68, .92, 1.08), smoothstep(.48, .27, mac2) * .66); return c; }\n`;
 /** 云影：一大片一大片慢慢飘过的明暗，地面、草、树、石头用同一份，草坪不再一片平光 */
 const GL_CLOUD0 = (F: [number, number, number][]) => `float cloudS(sampler2D t, vec2 p, float T) { float c = mix(.70, 1.06, smoothstep(.32, .44, textureLod(t, p / 44. + vec2(T * .020, T * .012), 2.5).g));${F.length ? ` float k = 0.; vec2 d;${F.map(([x, z, r]) => ` d = (p - vec2(${f1(x)}, ${f1(z)})) / ${f1(r)}; k = max(k, exp(-dot(d, d)));`).join('')} c = mix(c * .93, max(c, .98) * 1.04, k);` : ''} return c; }\n`;
 const GL_AMB = 'uniform vec3 uAmbS, uAmbG;\n';
@@ -262,13 +262,14 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
     const mkLeaf = () => this.mk(new THREE.MeshLambertMaterial({ map: leaf, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide })); const lm = mkLeaf(), wm = mkLeaf(); lm.shadowSide = THREE.DoubleSide; wm.shadowSide = THREE.BackSide; /* 木道具只用背面投影：不再自己给自己投出网格影 */ this.leafMat = lm; this.woodMat = wm;
     const leafP = (s: THREE.WebGLProgramParametersWithUniforms) => {
       Object.assign(s.uniforms, this.U, { tD1: T.tD1 }); patchV(s, 0); softEdge(s);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC;\n#define vC clamp(vC, 0., 1.)\n varying float vH, vCS; varying vec3 vWP; ${GL_AMB} uniform vec3 uSun, uSunC;`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC;\n#define vC clamp(vC, 0., 1.)\n varying float vH, vCS; varying vec3 vWP; ${GL_AMB} uniform sampler2D tD1; uniform vec3 uSun, uSunC;`)
         .replace('#include <map_fragment>', `#include <map_fragment>
   bool isFl = vC.a > .9 && vMapUv.x < .25 && vMapUv.y > .75; // 花头：不透光、压一点，白花不再糊成光团
   if (vC.a > .955 && vC.a < .985) diffuseColor.rgb = mix(textureLod(map, vMapUv, 5.).rgb, diffuseColor.rgb, mix(1., .52, smoothstep(6., 22., length(vViewPosition)))); // 灌木远看是一丛叶子的明暗，不是一颗颗菜花
   { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= 1. + mip * (vMapUv.x > .75 && vMapUv.y > .75 ? .75 : .28); /* 松针那一格细，远了多补一些，不露黑孔 */ float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5 && abs(vC.a - .949) > .012) diffuseColor.a *= smoothstep(9., 4., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
     if (vC.a > .5) { if (vC.a > .9) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .5, .17))) * vec3(1.05, 1.02, .90), diffuseColor.rgb, .72); diffuseColor.rgb *= vC.a > .9 ? mix(vec3(.70, .90, .76), vec3(1.02, 1.0, .74), vH) * (.90 + .20 * vC.b) : vec3(1.04, .94, 1.0) * (.94 + .12 * vC.b);
       float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.70, .68, .64) : mix(vec3(.86, 1.02, .92), vec3(1.44, 1.27, .92), smoothstep(-.35, .85, cy)) : mix(vec3(.80, .62, .82), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); } } 
+  if (vC.a > .9 && !isFl) { float hu = texture2D(tD1, vWP.xz / 19.).g * .6 + texture2D(tD1, vWP.zx / 7.3 + .4).r * .4; diffuseColor.rgb *= mix(vec3(.72, .92, .98), vec3(1.22, 1.08, .74), smoothstep(.32, .66, hu)); } /* 一丛偏蓝绿、一丛偏黄绿，灌木和竹子不再一个颜色 */
   if (vC.a > .9) { float lu = dot(diffuseColor.rgb, vec3(.3, .6, .1)); diffuseColor.rgb = mix(diffuseColor.rgb, lu * vec3(.96, 1.06, .92), .26 * smoothstep(16., 55., length(vViewPosition))); } // 一团一团的：顶上黄绿发亮、底下深绿`)
         .replace('#include <normal_fragment_begin>', flatN)
         .replace('#include <lights_fragment_end>', ambient('(vC.a > .9 ? .36 + vC.r * vC.r * .86 : vC.a > .5 ? .42 + vC.r * .62 : vC.r * vC.r * 1.15)') + `
