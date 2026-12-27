@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""第二章换上通用精修的石头、阔叶树、针叶树、灌木、蕨、藤（用户 12-27 18:19 要的）。樱花在 ch2_world.ts 里接（hero_sakura.ts）。
+从固定的旧布点 BASE 开始，重复跑结果一样。重新布点（bake.py + pack2.py）以后：把新文件提交一次，BASE 换成那个提交号，再跑本文件。
+只换模型和石头的种类、大小，位置不动；没有新模型的（柳树、白桦、芦苇、睡莲、花草、栅栏、道具）留着。"""
+import os,sys,subprocess,io,numpy as np; H=os.path.dirname(os.path.abspath(__file__)); G=os.path.abspath(H+'/../../..'); sys.path[:0]=[G+'/tools/envart/hero',H]; import heropack,try_ch1
+BASE='4fd5a0e'; W='site/models/ch2_art_c12/w2/'; D=G+'/'+W; V1=G+'/site/models/hero_v1/'; git=lambda f:subprocess.check_output(['git','-C',G,'show',f'{BASE}:{W}{f}'])
+for f in('place.wasm','models.wasm'): open(D+f,'wb').write(git(f))
+P=try_ch1.rd(open(D+'place.wasm','rb').read()); xyz=try_ch1.xyz
+new={}
+def put(k,v,f=1.,dy=0.):
+    if not len(v): return
+    v=v.copy(); v['p'][:,3]=np.clip(np.round(v['p'][:,3]*f),1,65535); v['p'][:,1]+=np.uint16(round(dy*128)); new.setdefault(k,[]).append(v)
+# ---- 石头：大的换主石 B–F，小的换小石头；同一片里种类打散 ----
+R=np.concatenate([P.pop(f'rock{k}') for k in range(5)]); s=R['p'][:,3]/3000; q=xyz(R); h=(np.sin(q[:,0]*12.9898+q[:,2]*78.233)*43758.5453)%1; big=s>=.62
+for i,k in enumerate(('rockB','rockC','rockD','rockE','rockF')): put(k,R[big&((h*5).astype(int)==i)],{'rockB':1.02,'rockC':1.05,'rockD':.98,'rockE':.92,'rockF':.96}[k])
+for i,k in enumerate(('pebA','pebB','pebC')): put(k,R[~big&((h*3).astype(int)==i)],.82)
+P.update({k:np.concatenate(v) for k,v in new.items()}); try_ch1.wr(D+'place.wasm',P)
+# ---- 模型：拷进本章的包，去掉不再用的旧模型 ----
+N=[]
+for f,n in(('hero',['rockB','rockC','rockD','rockE','rockF','pebA','pebB','pebC']),('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('pines',['firA','firA_b','firD','pinA']),('shrub',['shrA','shrA_b','shrC']),('low',['shrB','shrBf','fernA','fernA_b','vineA','vineB','vineC'])): N+=heropack.take(V1+f+'.wasm',D+'models.wasm',n)
+M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('oak','oak_b','oak_c','oak_d','oakF','oakF_b','oakF_c','pine','pine_b','pineF','pineF_b','fern','vine','vine_b','cherry_b')]; heropack.write(D+'models.wasm',M)
+print('大石头',int(big.sum()),'小石头',int((~big).sum()),'拷进模型',len(N),'包',os.path.getsize(D+'models.wasm')//1024,'KB')

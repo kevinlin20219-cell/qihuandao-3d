@@ -1,4 +1,6 @@
 // 第二章「河谷」的环境配置。引擎在 env_world.ts（三章共用），地形和布点由 tools/envart/ch2/ 生成。
+import { LEAF_AIRY, LEAF_PINE, LEAF_SHRUB } from './hero_leaf';
+import { addSakura } from './hero_sakura';
 import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world';
 
 const CFG: EnvCfg = {
@@ -9,13 +11,21 @@ const CFG: EnvCfg = {
   ducks: { x: 1.3, z: -1.2, rx: 2.1, rz: 3.0 }, smoke: [-12.5, 0, 26.5],
   earth: '(1. - smoothstep(20., 23., lp.y) * smoothstep(52., 49., lp.y) * smoothstep(60., 52., lp.x)) * smoothstep(-43., -40., lp.y)',
   turf: '(smoothstep(31., 35., lp.x) * smoothstep(54., 48., lp.x) * smoothstep(20., 23., lp.y) * smoothstep(36., 33., lp.y))',
-  lod: {   // tools/envart/ch2/veg2.py 做的树、藤、动物
-    oak: { near: ['oak', 'oak_b', 'oak_c', 'oak_d'], far: ['oakF', 'oakF_b', 'oakF_c'], lod: 32, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, oakF: { near: ['oakF', 'oakF_b', 'oakF_c'], max: 400, r: 7, kind: 'leaf' },
-    pine: { near: ['pine', 'pine_b'], far: ['pineF', 'pineF_b'], lod: 25, max: 400, shadow: true, r: 6, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b'], max: 400, r: 7, kind: 'leaf' },
-    cherry: { near: ['cherry', 'cherry_b'], max: 220, shadow: true, r: 6.5, kind: 'leaf' }, fpost: { near: ['fpost'], max: 60, shadow: false, r: .8, kind: 'wood' }, vine: { near: ['vine', 'vine_b'], max: 90, r: 1.6, kind: 'leaf' },
+  hero: { // 第二章的天光又亮又蓝：叶子的颜色压深、往黄绿走，不然整片发白、偏薄荷色
+    leaf: { ...LEAF_AIRY, dark: [.028, .084, .016], mid: [.060, .146, .020], light: [.128, .216, .032], vary: [.24, .06, -.05], lift: 1.12 },
+    pine: { ...LEAF_PINE, dark: [.022, .058, .016], mid: [.046, .100, .020], light: [.104, .164, .032], lift: .98 },
+    shrub: { ...LEAF_SHRUB, dark: [.026, .076, .012], mid: [.056, .126, .015], light: [.110, .188, .028], lift: .92 },
+  },
+  lod: {   // 树、石头、灌木、蕨、藤是通用精修的（tools/envart/ch2/hero2.py 换上）；柳树、白桦、动物还是本章自己的
+    oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 40, max: 400, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeA_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
+    pine: { near: ['firA', 'firA_b', 'firA'], far: ['firAF', 'firA_bF', 'firAF'], lod: 30, max: 400, shadow: true, r: 6, kind: 'hpine' }, pineF: { near: ['firAF', 'firA_bF'], max: 400, r: 7, kind: 'hpine' },
+    ...Object.fromEntries((['rockB', 'rockC', 'rockD', 'rockE', 'rockF', 'pebA', 'pebB', 'pebC'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: 13, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])),
+    bushA: { near: ['shrA', 'shrA_b', 'shrC'], far: ['shrAF', 'shrA_bF', 'shrCF'], lod: 20, max: 95, shadow: true, r: 1.4, kind: 'hshr' }, bushB: { near: ['shrBf', 'shrB'], far: ['shrBfF', 'shrBF'], lod: 18, max: 95, shadow: true, r: 1.2, kind: 'hlow' },
+    fern: { near: ['fernA', 'fernA_b'], far: ['fernAF', 'fernA_bF'], lod: 13, max: 48, r: 1, kind: 'hlow' }, vine: { near: ['vineA', 'vineB', 'vineA', 'vineC'], far: ['vineAF', 'vineBF', 'vineAF', 'vineCF'], lod: 24, max: 90, r: 2.2, kind: 'hlow' },
+    cherry: { near: ['cherry'], max: 220, shadow: true, r: 6.5, kind: 'leaf' }, fpost: { near: ['fpost'], max: 60, shadow: false, r: .8, kind: 'wood' },
   },
   focus: [[-9.5, 4, 9], [0, -24, 9], [-12.5, 25, 7], [39, 57, 12], [40, 76, 8], [2.5, -53, 11], [12, 37, 8], [14, -4, 8]],
   look: { soil: [[.110, .070, .040], [.345, .236, .142], [.560, .425, .275]] },
   birds: { x: 4, y: 0, z: -14 }, hills: { x: 12, z: 8, dense: .8 },
 };
-export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } }
+export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'] }); return ok; } } // 樱花：通用精修
