@@ -207,6 +207,7 @@ function rockWalls(w: Ch1World, ph: Physics) {
   const V: number[] = [], I: number[] = [], v = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   for (const [k, x, y, z, yaw, s] of ROCKS) { const g = (w.group.getObjectByName('ch1w_' + k + '_f') as THREE.Mesh | undefined)?.geometry; if (!g) { console.warn('石头碰撞缺模型', k); continue; } m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(s, s, s)); const p = g.attributes.position, b = V.length / 3; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); V.push(v.x, v.y, v.z); } for (let i = 0; i < g.index!.count; i++) I.push(b + g.index!.getX(i)); }
   if (I.length) ph.trimesh(new Float32Array(V), new Uint32Array(I));
+  ph.box({ x: -9.9, y: 3.5, z: -84.9 }, { x: 1.2, y: 4, z: 7.2 }); // 鹿林左边那堆石头背后的夹缝：从石头顶上掉进去就出不来，填实（从路上看不到）
 }
 export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, level: Level, ph: Physics) {
   const W = window as any, wait = (ok: () => unknown) => new Promise<void>((done) => { const t = () => (ok() ? done() : setTimeout(t, 150)); t(); });

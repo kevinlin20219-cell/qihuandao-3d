@@ -7,7 +7,7 @@ import sys,os,json,struct,subprocess,ctypes,numpy as np,cv2
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
 H=os.path.dirname(os.path.abspath(__file__)); G=os.path.abspath(H+'/../../..'); sys.path.insert(0,H+'/../hero'); import try_ch1,heropack
 E=G+'/site/models/ch1_env/'; X0,Z0,S,NX,NZ=-30.,-98.,.1,600,1380
-FLAT=[(-12.6,-10.2,-79.,-71.9),(10.8,12.4,-80.2,-72.),(-15.3,-14.2,-42.,-37.4)]   # x0,x1,z0,z1
+FLAT=[(-12.6,-10.2,-79.,-71.9),(10.8,12.4,-80.2,-72.),(-15.3,-14.2,-42.,-37.4),(11.4,16.2,-51.6,-47.5)]   # x0,x1,z0,z1
 so='/tmp/colrock.so'; subprocess.run(['gcc','-O3','-shared','-fPIC',H+'/colrock.c','-o',so,'-lm'],check=True); L=ctypes.CDLL(so); P=ctypes.c_void_p
 new=lambda:(np.full((NZ,NX),-99,'<f4'),np.full((NZ,NX),99,'<f4'))
 def ras(V,I,t,b): V=np.ascontiguousarray(V,'<f4'); I=np.ascontiguousarray(I,'<u4'); L.ras(V.ctypes.data_as(P),I.ctypes.data_as(P),I.size//3,*map(ctypes.c_float,(X0,Z0,S)),NX,NZ,ctypes.c_float(1e9),t.ctypes.data_as(P),b.ctypes.data_as(P))
@@ -70,14 +70,20 @@ def main(base,write=True):
         t,b=new(); ras(V8[F[sp[c]]].reshape(-1,3),np.arange(len(sp[c])*3),t,b); m=(t>g+.12)&(g>-90)
         if m.sum()<3: continue
         h=float((t-g)[m].max()); hc=((hero>g+.1)&m).sum()/m.sum(); tc=((trunk>g+.05)&m).sum()/m.sum(); inv=(t-vis>.25)[m].mean(); cz=(lo[c,2]+hi[c,2])/2; edge=(-52.5<cz<-49.9) or (-72.6<cz<-70)
-        if h>.3 and tc<.15 and (inv>.55 and hc>.2 if edge else hc>.2 and inv>.12 or inv>.5): gone[c]=True; rep.append((round(h,2),round(float((lo[c,0]+hi[c,0])/2),1),round(cz,1),round(float(hc),2),round(float(inv),2)))
+        if h>.3 and tc<(.35 if hc>.4 and wide[c]>4 else .15) and (inv>.55 and hc>.2 if edge else hc>.2 and inv>.12 or inv>.5): gone[c]=True; rep.append((round(h,2),round(float((lo[c,0]+hi[c,0])/2),1),round(cz,1),round(float(hc),2),round(float(inv),2)))
+    # 上面按格子数挑，太碎的渣会漏掉：落在已经去掉的大石头范围里的小碎块，一起去掉
+    G_=np.flatnonzero(gone&(wide>1.2)); mid=(lo+hi)/2; crumb=0
+    for c in np.flatnonzero(~gone&(wide<1.2)):
+        x,y,z=mid[c]; i,j=int((x-X0)/S),int((z-Z0)/S)
+        if 0<=i<NX and 0<=j<NZ and y>g[j,i]+.08 and trunk[j,i]<g[j,i]+.5 and ((lo[G_,0]-.2<x)&(hi[G_,0]+.2>x)&(lo[G_,2]-.2<z)&(hi[G_,2]+.2>z)&(hi[G_,1]+.2>y)).any(): gone[c]=True; crumb+=1
+    print('碎渣',crumb)
     # 换了地形以后，几条旧的土埂还留在碰撞里，看着是平的草地：压到看得见的地面上
-    u=np.unique(F[big[lt]]); x,y,z=V8[u].T; low=np.zeros(len(u),bool)
+    u=np.unique(F[~gone[lt]]); x,y,z=V8[u].T; low=np.zeros(len(u),bool)
     for a,b_,c,d in FLAT: low|=(x>a)&(x<b_)&(z>c)&(z<d)
-    from scipy.ndimage import map_coordinates; gy=map_coordinates(g,[(z-Z0)/S-.5,(x-X0)/S-.5],order=1,mode='nearest'); low&=(y>gy+.12)&(gy>-3); V=V.copy(); V[u[low],1]=np.round(gy[low]*8192).astype(V.dtype); print('压平土埂的点',int(low.sum()))
+    from scipy.ndimage import map_coordinates; gy=map_coordinates(g,[(z-Z0)/S-.5,(x-X0)/S-.5],order=1,mode='nearest'); gy=np.maximum(gy,1.1); low&=(y>gy+.12); V=V.copy(); V[u[low],1]=np.round(gy[low]*8192).astype(V.dtype); print('压平土埂的点',int(low.sum()))
     kc=[]; dc=[]
     for a in cyl:
-        i,j=int((a[0]-X0)/S),int((a[2]-Z0)/S); bad=a[3]>.3 and 0<=i<NX and 0<=j<NZ and hero[j,i]>g[j,i]+.2 and trunk[j,i]<g[j,i]+.5 and not(-52.5<a[2]<-49.9 or -72.6<a[2]<-70); (dc if bad else kc).append(a)
+        i,j=int((a[0]-X0)/S),int((a[2]-Z0)/S); bad=a[3]>.3 and 0<=i<NX and 0<=j<NZ and hero[j,i]>g[j,i]+.2 and trunk[j,i]<g[j,i]+.5 and not(-52.5<a[2]<-49.9 or -72.6<a[2]<-70); bad|=a[3]>.6 and any(q[0]<a[0]<q[1] and q[2]<a[2]<q[3] for q in FLAT) and trunk[j,i]<g[j,i]+.5; (dc if bad else kc).append(a)
     K=~gone[lt]; print('旧石头碰撞去掉',int(gone.sum()),'块、',int((~K).sum()),'个三角；圆柱去掉',len(dc),[(round(a[0],1),round(a[2],1),round(a[3],2)) for a in dc])
     if write: print('col.wasm',wrcol(E+'col.wasm',V,F[K],kc)//1024,'KB')
 if __name__=='__main__': main(sys.argv[1] if len(sys.argv)>1 else 'c097719')
