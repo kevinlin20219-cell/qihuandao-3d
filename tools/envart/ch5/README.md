@@ -13,6 +13,8 @@
 ## 平时改东西
 `terrain → plants5 → sakura → fit_trees → bake → props5 → far5 → pack5`，改哪个就从哪个往后跑：`bash dev/regen.sh sakura fit_trees bake props5 pack5`（跑完自动构建，在 8812 开服务）。
 
+**只改樱花树形时不用 Blender**：树的形状只看格子的名字，不看图。`$OUT/bl6/` 里放同名的占位图就能跑 `terrain → sakura → dev/hang.py → props5`，再把 `sak5.bin`、`props5.bin` 拷成 `site/models/ch5_env/` 里的 `.wasm`；`sak5.webp` 不要拷（占位图是假的）。12-27 用原版脚本这样跑过，两个文件和仓库逐字节一样。`dev/hang.py` 代替 `bake.py` 算横枝高度，树的位置和朝向都不会变。
+
 | 想改什么 | 改哪里 |
 |---|---|
 | 樱花树形 | `sak_trees.py`（A–H 八种）；长法和粗细在 `tree6.py` |
@@ -25,9 +27,15 @@
 
 ## 看效果
 - 评审图：`python3 review.py "http://localhost:8812/?intro=0&quality=high&warm=0&env_manifest=" 输出目录 [04,08,…]`，全套约 8 分钟。
+- `dev/crown.py A`（换字母，`big` 是回声大树）看花冠，一两秒一张，不用进游戏。
 - `dev/skel.py` 只画树的骨架，几秒一张，查断枝最快；`dev/crop.py` 拼放大图；`dev/vars.py 机位 '["js"]'` 临时藏掉某样东西再拍；`dev/c6.py` 看花叶格子；`dev/solo_check.py` 本地打开打包好的试玩页。
 
+## 花团（12-27 起，八种樱花和回声大树都用）
+- 每棵树先定十来个花团（`S.lobes`：中心、横半径、竖半径），大枝伸到团底下，细枝只在团里长；`skin` 在团表面铺一层花，`shade` 按团上浅下深、团缝里更深。想改树冠胖瘦，改花团就行。
+- 没开花的树：六成多的卡画成收小的暗粉花簇，其余是带花苞的细枝（`ch5_sakura.ts` 的 `vBd`）。全画细枝会叠成一团乱线。
+
 ## 踩过的坑
+- 揉树干的范围是按枝条算的，枝条少了会把树根裁断；回声大树已经改成一定包住树根（`tree6.py`）。
 - 着色器一行中间不能写 `//`，会把后面的代码吃掉。
 - 减面会把细枝减没，`tree6.py` 的 `cut_` 会检查并多留面，不要绕过。
 - 「抹平树杈」只能用在粗树干上；细干树会被抹断。
