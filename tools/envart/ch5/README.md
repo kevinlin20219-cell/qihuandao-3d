@@ -3,8 +3,8 @@
 中间文件都放在 `OUT`（默认 `/home/claude/e5`），成品打包到 `site/models/ch5_env/`。`export OUT=/home/claude/e5` 以后，在 `tools/envart/ch5/` 里跑。需要 `pip install bpy opencv-python scipy scikit-image fast-simplification --break-system-packages`。
 
 ## 新机器第一次要先跑（公用脚本，只跑一次）
-1. `python3 ../tiles.py`、`python3 ../rocks_hi.py`、`python3 ../ch2/veg2.py`：草地石头底图、石头、叶子底图（`det0/det0b/det1`、`rocks_hi`、`leaf2`）。
-2. `python3 bl_plants.py azal azalP cloud`：杜鹃和云（Blender）。
+1. `python3 ../tiles.py`、`python3 ../veg.py`、`python3 ../rocks_hi.py`、`python3 ../ch2/veg2.py`：草地石头底图、石头、叶子底图（`det0/det0b/det1`、`rocks`、`rocks_hi`、`leaf2`）。
+2. `python3 bl_plants.py azal azalP`：杜鹃（Blender）。
 3. `python3 bl_sakura.py`、`python3 bl_leaf6.py`：樱花、绿叶、灌木、竹枝的格子（Blender，出到 `$OUT/bl6`）。
 4. `python3 sak_tex.py`：树皮、木纹、落花。
 
