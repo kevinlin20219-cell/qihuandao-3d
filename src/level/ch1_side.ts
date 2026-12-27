@@ -25,7 +25,7 @@ export class Ch1Side {
   constructor(public x: Ch1Extra) {
     const R = x.root; this.shards = ([[FLOWER[0], .95, FLOWER[1]], [SCOPE[0] + .62, .95, SCOPE[1] + .62], [NEST[0], NEST[1] + .30, NEST[2]], [HOLE_AT[0] + .30, GY + .85, HOLE_AT[1] - .18]] as V3[]).map((p) => { const o = shard(); R.add(o); return { o, at: V(p), pop: 1 }; });
     this.lens.g.position.set(SCOPE[0], .05, SCOPE[1]); this.lens.g.rotation.y = Math.PI / 2 - .35; R.add(this.lens.g); x.g.ph.cylinder({ x: SCOPE[0], y: .7, z: SCOPE[1] }, .42, 1.4);
-    this.bowl.position.set(...NEST); this.bird.position.set(CHICK[0], .06, CHICK[1]); this.hole.position.set(...HOLE); this.hole.rotation.y = Math.atan2(HOLE_AT[0] - HOLE[0], HOLE_AT[1] - HOLE[2]); this.sun.position.set(-6.85, GY + .035, -37.75); this.sun.rotation.y = .6; R.add(this.bowl, this.bird, this.hole, this.sun);
+    this.bowl.position.set(...NEST); this.bird.position.set(CHICK[0], .06, CHICK[1]); this.hole.position.set(...HOLE); this.hole.rotation.y = Math.atan2(HOLE_AT[0] - HOLE[0], HOLE_AT[1] - HOLE[2]); this.sun.position.set(-6.95, GY + .010, -37.55); this.sun.rotation.y = .6; R.add(this.bowl, this.bird, this.hole, this.sun);
   }
   private get g() { return this.x.g; }
   private get s() { return this.x.s; }
