@@ -4,7 +4,7 @@
 import sys,os,re,json,shutil
 # hero_v1 只带已经接进游戏的几件；哪一章接了针叶树、灌木、樱花，就把对应的文件加进来
 S,O=sys.argv[1:3]; shutil.rmtree(O,ignore_errors=True); os.makedirs(O); R=os.path.dirname(os.path.abspath(__file__))+'/../envart/ch1/pub1_files.txt'
-KEEP=['assets','audio','basis','voice']+['models/'+x for x in 'life_v1 grip_v001 ch1_env ch2_art_c12 ch3_env ch4_env ch5_env env_common env_common1 v2'.split()]+['models/hero_v1/'+x for x in 'hero.wasm trees.wasm hero_rock_c.webp hero_rock_n.webp hero_rock_d.webp hero_leaf.webp hero_bark.webp'.split()]+open(R).read().split()
+KEEP=['assets','audio','basis','voice']+['models/'+x for x in 'life_v1 grip_v001 ch1_env ch2_art_c12 ch3_env ch4_env ch5_env env_common env_common1 v2'.split()]+['models/hero_v1/'+x for x in 'hero.wasm trees.wasm hero_rock_c.webp hero_rock_n.webp hero_rock_d.webp hero_leaf.webp hero_bark.webp hero_pine.webp hero_low.webp hero_sakura.webp sakura.wasm'.split()]+open(R).read().split()
 F=set()
 for k in KEEP:
     if os.path.isdir(f'{S}/{k}'): F|={os.path.relpath(os.path.join(r,f),S) for r,_,fs in os.walk(f'{S}/{k}',followlinks=True) for f in fs}

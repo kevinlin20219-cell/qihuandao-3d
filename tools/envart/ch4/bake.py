@@ -229,6 +229,18 @@ gr_=np.clip(low_*ss(.50,.24,wp),0,1)*(din>.25); scatter('grass',5200,gr_,.36,.60
 drop('hang',lambda x,y,z:14<x<24.4 and -4.2<z<8.3 and 3.<y<4.4)           # 种子库里挂在半空、看不出吊在哪的几小束
 own('bushB',-11.50,-3.25,0,1.2,.74,.5); own('bushA',-11.62,-4.10,0,2.6,.62,.5)   # 从栈桥上看，挡住叶缝里露出的那块砖脚
 drop('bushA',lambda x,y,z:np.hypot(x-10.34,z+22.6)<.5)                     # 出口左边戳穿玻璃的那一丛
+# 石板边上再补草（12-27，裁判说石板像摆在土上）：每块挑一两段边长成一溜，草根压着石板边；用自己的随机数，别的布点一棵不动
+_r9=np.random.default_rng(909)
+for x,z,rd in SL:
+  yard=z>36.6; inn=-11<x<14 and -9<z<24
+  if rd<.17 or not(yard or inn) or (inn and np.hypot(x-3,z+1)<2.6): continue
+  for _ in range(int(_r9.random()<.45) if yard else int(_r9.integers(1,3))):
+    a0=_r9.random()*6.283; w9=_r9.uniform(.35,.8)
+    for _ in range(int(3+rd*(9 if yard else 14))):
+      a=a0+_r9.normal(0,w9); k=rd*_r9.uniform(1.03,1.13)+.015; X_,Z_=x+np.cos(a)*k,z+np.sin(a)*k
+      if np.any(np.hypot(SL[:,0]-X_,SL[:,1]-Z_)<SL[:,2]*.95) or any(np.hypot(X_-q0,Z_-q1)<1.16*s_ for q0,q1,s_ in FLOWERS4): continue
+      if yard and abs(X_)<.9 and _r9.random()<.6: continue
+      add('grass',X_,Z_,_r9.uniform(.30,.58)*(.72 if yard else .85))
 print('空的',[k for k in P if not P[k]]); [P.pop(k) for k in list(P) if not P[k]]
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----
