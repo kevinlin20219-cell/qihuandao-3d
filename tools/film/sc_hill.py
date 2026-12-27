@@ -86,7 +86,8 @@ e3=bpy.data.objects.new('佑佑右手',None); s.collection.objects.link(e3); c3=
 WAVE=dict(paipai=(25.30,28.,'call_signal_raise'),tangtuan=(25.45,28.,'call_signal_raise'),oudi=(25.38,28.,'call_signal_raise'),jiaxun=(25.45,28.,'call_signal_raise'))
 def kids_tick(t,f):
     for i,k in enumerate(IDS):
-        A=K[k]['a']; x,y,a,sp=body(k,t); x1,y1,_,_=body(k,t-1/24); z=float(G(np.float64(x),np.float64(y))); v=math.hypot(x-x1,y-y1)*24; ph=K[k].setdefault('ph',i*.17); K[k]['ph']=ph=ph+v/RUN[k]/24*1.0
+        A=K[k]['a']; x,y,a,sp=body(k,t); x+=1.6 if k=='tangtuan' and 619<=f<=637 else 0.; # 反打时别站在镜头跟前
+        x1,y1,_,_=body(k,t-1/24); z=float(G(np.float64(x),np.float64(y))); v=math.hypot(x-x1,y-y1)*24; ph=K[k].setdefault('ph',i*.17); K[k]['ph']=ph=ph+v/RUN[k]/24*1.0
         R=pose(k,'run_natural' if k in('hanhan','paipai','beibei') else 'run',ph) if sp>0 else None; I=pose(k,'idle',t+i*1.7) if sp<1 else None; Q=R if I is None else I if R is None else mixp(I,R,sp)
         if t>30.5 and k in('tangtuan','hanhan','jiaxun','oudi'): c_={'tangtuan':30.55,'hanhan':30.75,'jiaxun':30.95,'oudi':31.05}[k]; Q=mixp(Q,pose(k,'cheer' if k in('tangtuan','hanhan') else 'call_signal_raise',t-c_+.3),float(ss(c_,c_+.3,t)))
         if t<TE-.01 and k in WAVE: c0,c1,w_=WAVE[k]; g_=float(ss(c0,c0+.30,t)*(1-ss(c1,c1+.3,t))); Q=mixp(Q,pose(k,w_,.25+(t-c0)*1.0),g_) if g_>0 else Q
