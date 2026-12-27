@@ -1,0 +1,79 @@
+diff --git a/src/level/ch2_world.ts b/src/level/ch2_world.ts
+index e7a205c..b590094 100644
+--- a/src/level/ch2_world.ts
++++ b/src/level/ch2_world.ts
+@@ -1,6 +1,8 @@
+ // 第二章「河谷」的环境配置。引擎在 env_world.ts（三章共用），地形和布点由 tools/envart/ch2/ 生成。
+ import { LEAF_AIRY, LEAF_PINE, LEAF_SHRUB } from './hero_leaf';
+ import { addSakura } from './hero_sakura';
++import { addGrass } from './hero_grass';
++import { addWillow } from './hero_willow';
+ import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world';
+ 
+ const CFG: EnvCfg = {
+@@ -17,6 +19,8 @@ const CFG: EnvCfg = {
+     shrub: { ...LEAF_SHRUB, dark: [.026, .076, .012], mid: [.056, .126, .015], light: [.110, .188, .028], lift: .92 },
+   },
+   lod: {   // 树、石头、灌木、蕨、藤是通用精修的（tools/envart/ch2/hero2.py 换上）；柳树、白桦、动物还是本章自己的
++    grass: { near: ['grass', 'grass_b'], far: ['grassF', 'grass_bF'], lod: 9, max: 44, r: .4, kind: 'grass' }, grassT: { near: ['grassT'], far: ['grassTF'], lod: 11, max: 52, r: .8, kind: 'grass' },
++    willow: { near: ['willowA', 'willowB'], far: ['willowAF', 'willowBF'], lod: 30, max: 170, shadow: true, r: 5.5, kind: 'hshr' }, lily: { near: ['lilyA', 'lilyB'], max: 70, r: 1, kind: 'hlow' },
+     oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 40, max: 400, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeA_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
+     pine: { near: ['firA', 'firA_b', 'firA'], far: ['firAF', 'firA_bF', 'firAF'], lod: 30, max: 400, shadow: true, r: 6, kind: 'hpine' }, pineF: { near: ['firAF', 'firA_bF'], max: 400, r: 7, kind: 'hpine' },
+     ...Object.fromEntries((['rockB', 'rockC', 'rockD', 'rockE', 'rockF', 'pebA', 'pebB', 'pebC'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: 13, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])),
+@@ -29,4 +33,4 @@ const CFG: EnvCfg = {
+   look: { soil: [[.110, .070, .040], [.345, .236, .142], [.560, .425, .275]] },
+   birds: { x: 4, y: 0, z: -14 }, hills: { x: 12, z: 8, dense: .8 },
+ };
+-export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'] }); return ok; } } // 樱花：通用精修
++export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); } if (ok) await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'] }); return ok; } } // 樱花：通用精修
+diff --git a/src/level/hero_grass.ts b/src/level/hero_grass.ts
+new file mode 100644
+index 0000000..888697b
+--- /dev/null
++++ b/src/level/hero_grass.ts
+@@ -0,0 +1,25 @@
++// 通用精修的草（tools/envart/hero/green_def.py 的 grass、grassT、grassS）：在各章自己的草材质上再加一层，不改引擎。
++// 用法：世界类 load() 成功以后 `addGrass(this)`。颜色仍是本章的草地色，这里只管叶片上的明暗：根暗、尖亮、中间一条折痕、每片深浅冷暖不一样，亮处不冲成白纸条。
++import * as THREE from 'three';
++export interface GrassOpts { /** 根上多暗，0–1，越小越暗 */ root?: number; /** 最亮能到多少（线性亮度），夜里小一点 */ top?: number; /** 每片叶子颜色差多少 */ vary?: number }
++export function addGrass(world: unknown, o: GrassOpts = {}): boolean {
++  const w = world as { group: THREE.Group }, R = (o.root ?? .62).toFixed(3), T = (o.top ?? .30).toFixed(3), V = (o.vary ?? 1).toFixed(3), S = new Set<THREE.Material>();
++  w.group.traverse((x) => { const m = x as THREE.InstancedMesh; if (m.isInstancedMesh && /w_grass/.test(m.name)) S.add(m.material as THREE.Material); });
++  for (const m of S) {
++    const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey.bind(m); m.customProgramCacheKey = () => k0() + 'hg' + R + T + V;
++    m.onBeforeCompile = (s, r) => {
++      f0.call(m, s, r);
++      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGu = uv.x;');
++      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGu;')
++        .replace('#include <alphatest_fragment>', `{ float t = clamp(vC.a, 0., 1.), nr = smoothstep(16., 5., length(vViewPosition)), rb = vC.b - .5; vec3 g = diffuseColor.rgb;
++  g *= mix(1., mix(${R}, 1.12, smoothstep(.0, .75, t)), nr * .85 + .15); g *= 1. + ${V} * rb * vec3(.34, .20, -.10); g = mix(g, g * vec3(1.16, 1.05, .62), smoothstep(.62, 1., t) * nr * .55); /* 尖上暖一点 */
++  if (fract(vC.b * 13.7) > .93) g = mix(g, vec3(dot(g, vec3(.4, .5, .1))) * vec3(1.35, 1.05, .52), .55 * ${V}); /* 十来片里一片干黄 */
++  g *= mix(1., mix(.86, 1.06, smoothstep(.42, .60, vGu)), nr * smoothstep(1., .75, t)); /* 当中一道折痕：一半亮一半暗 */
++  float l = dot(g, vec3(.3, .6, .1)); g *= min(1., (${T} + max(0., l - ${T}) * .25) / max(l, 1e-4)); diffuseColor.rgb = g; }
++#include <alphatest_fragment>`)
++        .replace('#include <opaque_fragment>', `{ float l = dot(outgoingLight, vec3(.3, .6, .1)), c = ${(((o.top ?? .30) * 2.1)).toFixed(3)}; if (l > c) outgoingLight *= (c + (l - c) * .30) / l; } // 逆光、正晒都不发白\n#include <opaque_fragment>`);
++    };
++    m.needsUpdate = true;
++  }
++  return S.size > 0;
++}
+diff --git a/src/level/hero_willow.ts b/src/level/hero_willow.ts
+new file mode 100644
+index 0000000..0e5e571
+--- /dev/null
++++ b/src/level/hero_willow.ts
+@@ -0,0 +1,14 @@
++// 通用精修的柳树：树冠贴图单独一张 hero_willow.webp（左边一格枝叶团，右边两格细帘子，存法同 hero_leaf）。
++// 用法：lod 里 willow 登记成 kind 'hshr'，世界类 load() 成功以后 `await addWillow(this)`。光、雾、风、树皮都用本章灌木那份材质，这里只换贴图和颜色，不改引擎。
++import * as THREE from 'three';
++export interface WillowOpts { /** 叶子颜色乘多少（线性），夜里压暗、偏蓝 */ tint?: [number, number, number]; /** 往下暗多少，0–1 */ fade?: number }
++type World = { group: THREE.Group; base?: string; mats?: THREE.Material[]; tex?: THREE.Texture[]; dead?: boolean };
++export async function addWillow(world: unknown, o: WillowOpts = {}): Promise<boolean> {
++  const w = world as World, hit: THREE.InstancedMesh[] = []; w.group.traverse((x) => { const m = x as THREE.InstancedMesh; if (m.isInstancedMesh && /w_willow[AB]/.test(m.name)) hit.push(m); }); if (!hit.length) return false;
++  let map: THREE.Texture; try { map = await new THREE.TextureLoader().loadAsync((w.base ?? 'models/').replace(/models\/.*$/, 'models/hero_v1/') + 'hero_willow.webp'); } catch (e) { console.warn('柳树贴图没读到', e); return false; }
++  if (w.dead) { map.dispose(); return false; }
++  const old = hit[0].material as THREE.MeshLambertMaterial, m = new THREE.MeshLambertMaterial({ map, alphaTest: .40, side: THREE.DoubleSide }), t = o.tint ?? [1.44, 1.32, 1.86], f = o.fade ?? 1; map.flipY = old.map?.flipY ?? false; map.colorSpace = old.map?.colorSpace ?? THREE.NoColorSpace; map.anisotropy = old.map?.anisotropy ?? 4; map.needsUpdate = true; w.tex?.push(map); w.mats?.push(m);
++  m.shadowSide = THREE.DoubleSide; m.customProgramCacheKey = () => old.customProgramCacheKey() + 'hwil' + t + f;
++  m.onBeforeCompile = (s, r) => { old.onBeforeCompile.call(old, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `if (lf) diffuseColor.rgb *= vec3(${t.map((x) => x.toFixed(3)).join(', ')}) * mix(vec3(${(1 - .30 * f).toFixed(3)}, ${(1 - .16 * f).toFixed(3)}, 1.), vec3(1.42, 1.21, .95), smoothstep(.30, .92, vC.r)); // 顶上偏黄亮，垂到底下偏青暗\n#include <alphatest_fragment>`); };
++  for (const x of hit) x.material = m; return true;
++}
