@@ -63,11 +63,11 @@ export class Relay {
     if (k >= 8) { this.v = 0; return; }
     if (D) { const b = D.t; D.t += dt; if (b < 1.3 && D.t >= 1.3) { this.miss++; X.say('hanhan', Math.abs(D.turn) < .01 ? '走直了。让箭头对着架子。' : D.turn < 0 ? '反啦，往另一边斜。' : '还差一点，再斜一格。', 2); } if (D.t >= 3.1) { this.detour = null; this.redo = this.logs.find((l) => l.j === TURN) ?? null; X.err(); } return; }
     const goal = STOPS[k + 1], ready = this.placed(k) && !this.aim, who = ready ? this.blocker() : null, go = ready && this.pushing && !who;
-    if (who && this.pushing && this.v < .05) { this.blockT += dt; if (this.blockT > .9) { X.once('block', () => X.say('tangtuan', '前面有人，我不推。', 2)); } } else this.blockT = 0;
+    if (who && this.pushing && this.v < .05) { this.blockT += dt; if (this.blockT > .9) { X.once('block', () => X.say('tangtuan', '前面有人，先让一让！', 2)); } } else this.blockT = 0;
     if (go && k === TURN && this.v < .01) { const l = this.logs.find((q) => q.j === TURN)!; if (Math.abs(l.ang + STEP * 2) > .05 && l.st === 'front') { this.detour = { t: 0, turn: -2 * l.ang }; return; } }
     const top = k < 4 ? .46 : .35; this.v = go ? Math.min(top, this.v + dt * 1.1) : Math.max(0, this.v - dt * 2.4); if (this.v <= 0) return;
     const s0 = this.s, s = Math.min(goal, s0 + this.v * dt), ds = s - s0; this.s = s;
-    for (const l of this.logs) { if (l.st === 'front' && l.g - s < HALF) l.st = 'under'; if (l.st !== 'under') continue; l.g += ds / 2; l.roll += ds / 2 / LOG_R; if (l.g - s < -OUT) { l.st = 'out'; l.g -= .12; l.k = 0; l.fy = 0; X.progress(); X.sfx('roll'); this.idle = 0; if (k === 0) X.once('out1', () => { X.say('paipai', '后面滚出来一根！', 1.8); X.then('hanhan', '抱到前面放下，石头就能接着滚。', 2.6); }); } }
+    for (const l of this.logs) { if (l.st === 'front' && l.g - s < HALF) l.st = 'under'; if (l.st !== 'under') continue; l.g += ds / 2; l.roll += ds / 2 / LOG_R; if (l.g - s < -OUT) { l.st = 'out'; l.g -= .12; l.k = 0; l.fy = 0; X.progress(); X.sfx('roll'); this.idle = 0; if (k === 0) X.once('out1', () => { X.say('paipai', '后面滚出来一根！', 1.8); X.then('hanhan', '抱到前面放下，石头就能接着走。', 2.6); }); } }
     if (s < goal - 1e-4) return;
     X.s.seg = k + 1; X.progress(); X.save(); if (k + 1 >= 8) { X.relayDone(); return; }
     if (!this.placed(k + 1)) { this.v = 0; if (k + 1 >= 5) this.stops++; } else if (k + 1 === 5) X.once('flow', () => X.say('hanhan', '接上了！石头没有停！', 2));

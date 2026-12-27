@@ -17,7 +17,7 @@ export class Ch2Side {
   private shards: { o: THREE.Group; at: V3; pop: number }[]; private btn = [{ k: 0 }, { k: 0 }]; private knobs: Knobs; private small = new THREE.Group(); private marks: Mark[];
   /** 佑佑、北北在对面的石钮旁 */ over: 'west' | 'east' | null = null; private call: { t: number; beat: number } | null = null; private miss = 0; private sink = 0;
   /** 瀑布拉开了多少、石头升起来多少 */ private open = 0; private rise = 0; private want = 0; private solid = false;
-  private steps: THREE.InstancedMesh | null = null; private slabM: THREE.Object3D | null = null; private slabK = 0; private curtain: { p: THREE.BufferAttribute; p0: Float32Array; k: number; cx: number }[] = []; private slit: (() => void) | null = null; private mouth: THREE.Mesh | null = null; private m4 = new THREE.Matrix4();
+  private steps: THREE.InstancedMesh | null = null; private slabM: THREE.Object3D | null = null; private slabK = 0; private curtain: { p: THREE.BufferAttribute; p0: Float32Array; k: number; cx: number }[] = []; private slit: (() => void) | null = null; private mouth: THREE.Mesh | null = null; private rim: THREE.InstancedMesh | null = null; private m4 = new THREE.Matrix4();
   constructor(private x: Ch2Extra) {
     const R = x.root; this.knobs = new Knobs([BTN_W, BTN_E], (...l) => x.own(...l)); this.small.add(this.knobs.o); R.add(this.small); for (const q of [BTN_W, BTN_E]) x.box([q[0], .22, q[1]], [.95, .55, .95], 0);
     this.shards = ([[CHERRY[0], .95, CHERRY[1]], [RING[0], .85, RING[1]], [RED[0], .92, RED[1]], [CAVE[0], 1.15, CAVE[1] - 2.2]] as V3[]).map((at) => { const o = shard(); o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) x.own(m.geometry, m.material as THREE.Material); }); R.add(o); return { o, at, pop: 1 }; });
@@ -33,7 +33,7 @@ export class Ch2Side {
 
   // ---------- 搭场景（世界的模型到了以后） ----------
   dress(w: Ch2World) {
-    const x = this.x, R = x.root, put = (n: string, k: 'leaf' | 'rock' | 'wood', p: V3, ry = 0, s: number | V3 = 1) => { const o = w.prop(n, k); if (!o) return null; o.position.set(...p); o.rotation.y = ry; if (typeof s === 'number') o.scale.setScalar(s); else o.scale.set(...s); o.frustumCulled = true; o.computeBoundingSphere(); (p[2] < 0 ? this.small : R).add(o); o.updateMatrixWorld(true); return o; };
+    const x = this.x, R = x.root, put = (n: string, k: 'leaf' | 'rock' | 'wood', p: V3, ry = 0, s: number | V3 = 1) => { const o = w.prop(n, k); if (!o) return null; o.position.set(...p); o.rotation.y = ry; if (typeof s === 'number') o.scale.setScalar(s); else o.scale.set(...s); o.frustumCulled = true; o.computeBoundingSphere(); (p[2] < 0 ? this.small : R).add(o); o.updateWorldMatrix(true, true); return o; };
     const st = w.prop('step', 'rock'); if (st) { const im = this.steps = new THREE.InstancedMesh(st.geometry, st.material, PATH.length); im.name = 'ch2x_path'; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; R.add(im); }
     // 蘑菇圈：八朵蘑菇围一圈，中间一块扁石板
     const mu = w.prop('mush', 'leaf'); if (mu) { const im = new THREE.InstancedMesh(mu.geometry, mu.material, 8), m = new THREE.Matrix4(); im.name = 'ch2x_ring'; im.receiveShadow = true; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .2, r = 1.12 + .08 * Math.sin(i * 5), k = 1.7 + .5 * Math.sin(i * 3.7); im.setMatrixAt(i, m.makeRotationY(i * 2.1).scale(new THREE.Vector3(k, k, k)).setPosition(RING[0] + Math.sin(a) * r, 0, RING[1] + Math.cos(a) * r)); } im.computeBoundingSphere(); this.small.add(im); x.own(im); } this.slabM = put('blockF', 'rock', [RING[0], .03, RING[1]], .4, [.56, .15, .60]);
@@ -44,7 +44,9 @@ export class Ch2Side {
     for (const name of ['ch2w_falls', 'ch2w_spray']) { const f = w.group.getObjectByName(name) as THREE.Mesh | undefined, a = f?.geometry.attributes[name === 'ch2w_falls' ? 'position' : 'aC'] as THREE.BufferAttribute | undefined; if (a) this.curtain.push({ p: a, p0: (a.array as Float32Array).slice(), k: -1, cx: FX });
       // 跨在正中的三角形：拉开以后会被扯成一片，挡住洞口，拉开时去掉
       if (a && f && name === 'ch2w_falls') { const I = f.geometry.index!, A = a.array as Float32Array, keep: number[] = []; for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)], d = t.map((q) => A[q * 3] - FX), y = Math.min(...t.map((q) => A[q * 3 + 1])); if (y < 5.6 && Math.min(...d) < 0 && Math.max(...d) >= 0) continue; keep.push(...t); } this.slit = () => { f.geometry.setIndex(keep); this.slit = null; }; } }
-    { const h = new THREE.Shape(); h.moveTo(-.95, -.6); h.lineTo(-.95, 1.15); h.bezierCurveTo(-.95, 2.25, -.40, 2.62, .05, 2.62); h.bezierCurveTo(.62, 2.62, .98, 2.1, .98, 1.1); h.lineTo(.98, -.6); const g = new THREE.ShapeGeometry(h, 10), m = new THREE.MeshBasicMaterial({ color: 0x07090b, fog: false }); x.own(g, m); this.mouth = new THREE.Mesh(g, m); this.mouth.name = 'ch2x_mouth'; this.mouth.position.set(FX, 0, -55.95); R.add(this.mouth); }
+    { const h = new THREE.Shape(); h.moveTo(-.95, -.6); h.lineTo(-.95, 1.15); h.bezierCurveTo(-.95, 2.25, -.40, 2.62, .05, 2.62); h.bezierCurveTo(.62, 2.62, .98, 2.1, .98, 1.1); h.lineTo(.98, -.6); const g = new THREE.ShapeGeometry(h, 10), m = new THREE.MeshBasicMaterial({ color: 0x07090b, fog: false }); x.own(g, m); this.mouth = new THREE.Mesh(g, m); this.mouth.name = 'ch2x_mouth'; this.mouth.position.set(FX, 0, -55.95); R.add(this.mouth);
+      // 洞口一圈真石头：把整齐的边挡住，看着像崖壁自己裂开的
+      const rk = w.prop('blockF', 'rock'); if (rk) { const L: [number, number, number, number, number][] = [[-1.46, .10, .62, .9, .2], [-1.52, .95, .52, .95, 1.4], [-1.40, 1.80, .50, .80, 2.5], [-.90, 2.58, .58, .55, .7], [.06, 3.06, .74, .50, 3.3], [.98, 2.56, .56, .62, 4.4], [1.44, 1.76, .50, .85, 5.2], [1.54, .88, .54, .95, .4], [1.50, .05, .62, .85, 2.0]], im = this.rim = new THREE.InstancedMesh(rk.geometry, rk.material, L.length), o = new THREE.Object3D(); rk.geometry.computeBoundingSphere(); const br = rk.geometry.boundingSphere!.radius, bc = rk.geometry.boundingSphere!.center; L.forEach(([a, b, s1, s2, ry], i) => { o.rotation.set(.25 * Math.sin(i * 2.1), ry, .30 * Math.cos(i * 1.7)); o.scale.set(s1 * 1.42 / br, s2 * 1.18 / br, s1 * 1.25 / br); o.updateMatrix(); const c = bc.clone().applyMatrix4(new THREE.Matrix4().extractRotation(o.matrix).scale(o.scale)); o.position.set(FX + a, b, -55.88).sub(c); o.updateMatrix(); im.setMatrixAt(i, o.matrix); o.position.set(0, 0, 0); }); im.name = 'ch2x_rim'; im.receiveShadow = true; im.computeBoundingSphere(); R.add(im); x.own(im); } }
     this.place(0, true);
   }
   /** 读档：开过的瀑布直接是开的 */
@@ -89,12 +91,12 @@ export class Ch2Side {
 
   // ---------- 蘑菇圈、笔记石 ----------
   private slabE(): boolean {
-    const x = this.x, s = this.s, id = x.id; if (s.slab || this.P.s.stage === 'tracks' || !x.near(RING, 1.9)) return false; if (!s.felt) { x.say(id, '蘑菇中间有块石板，好平整。', 2.2); if (this.free) x.then('hanhan', '北北，你来摸一摸。', 2); return true; }
+    const x = this.x, s = this.s, id = x.id; if (s.slab || this.P.s.stage === 'tracks' || !x.near(RING, 1.9)) return false; if (!s.felt) { x.say(id, '蘑菇中间有块石板，平平的。', 2.2); if (this.free) x.then('hanhan', '北北，你来摸一摸。', 2); return true; }
     if (id !== 'tangtuan') { x.say(id, '石板好重。汤团，看你的！', 2); return true; } s.slab = true; this.g.leader.playOnce('skill_push_wave'); x.progress(); x.save(); x.sfx('stone'); x.say('tangtuan', this.has(1) ? '搬开了。下面空空的。' : '搬开了！下面有东西在发光。', 2.4); return true;
   }
   private atNote() { return this.P.s.stage === 'turtle' && this.P.s.turtle && !this.s.note && this.x.near(NOTE2, 2.3); }
   private noteE(): boolean {
-    if (!this.atNote()) return false; const x = this.x, id = x.id; if (id !== 'tangtuan') { x.say(id, '是岛上的老字，我不认得。', 2); x.then('hanhan', '汤团认得，让他来读。', 2); return true; }
+    if (!this.atNote()) return false; const x = this.x, id = x.id; if (id !== 'tangtuan') { x.say(id, '这块石头，也刻着叶子！', 2); x.then('hanhan', '上次也是汤团读的，让他来。', 2); return true; }
     this.s.note = true; x.save(); x.progress(); const g = this.g; g.leader.faceTo(x.W(NOTE2[0], NOTE2[1])); g.leader.playOnce('inspect_mechanism'); x.say('tangtuan', '「她总是跑在最前面。」', 2.6); x.then('tangtuan', '「那天我们第一次等她回头。」', 3); x.then('youyou', '下次，我也回头等等你们。', 2.6); x.then('hanhan', '好呀。走吧，一起出去！', 2.2); const y = g.actors.youyou; if (y && y !== g.leader) y.faceTo(g.leader.pos); x.busy = 5.2; return true;
   }
   /** 走到出口了，笔记石还没读：先别结算 */
@@ -137,7 +139,7 @@ export class Ch2Side {
   private place(dt: number, force: boolean) {
     this.sink += ((this.s.falls ? 1 : 0) - this.sink) * Math.min(1, dt * 5 + (force ? 1 : 0)); for (const b of this.btn) { b.k = Math.max(0, b.k - dt * 1.8); const d = Math.max(this.sink, Math.sin(Math.min(1, b.k) * Math.PI)) * .11; this.knobs.press(this.btn.indexOf(b), d); }
     this.slabK = Math.max(0, Math.min(1, this.slabK + (this.s.slab ? dt * .9 : -9))); if (this.slabM) { const k = ease(this.slabK); this.slabM.position.set(RING[0] - .95 * k, .03 + .20 * Math.sin(k * Math.PI), RING[1] + .75 * k); this.slabM.rotation.z = .10 * k; }
-    this.open += Math.max(0, Math.min(this.want - this.open, dt / 1.9)); if (this.want && this.open > .55 && this.rise < 1) this.rise = Math.min(1, this.rise + dt / 3.4); if (this.mouth) this.mouth.visible = this.open > .02;
+    this.open += Math.max(0, Math.min(this.want - this.open, dt / 1.9)); if (this.want && this.open > .55 && this.rise < 1) this.rise = Math.min(1, this.rise + dt / 3.4); if (this.mouth) this.mouth.visible = this.open > .02; if (this.rim) this.rim.visible = this.open > .02;
     if (this.steps) { this.steps.visible = this.rise > 0; PATH.forEach(([a, b], i) => { const k = ease(Math.max(0, Math.min(1, this.rise * 2.2 - i * .11))); this.m4.makeRotationY(i * 1.7).scale(new THREE.Vector3(1.18 + .10 * Math.sin(i * 3), 1, 1.18 + .10 * Math.cos(i * 5))).setPosition(a, -.05 - (1 - k) * .9, b); this.steps!.setMatrixAt(i, this.m4); }); if (this.rise < 1 || force) this.steps.instanceMatrix.needsUpdate = true; }
     if (this.open > .01) this.slit?.(); const o = ease(this.open); for (const c of this.curtain) { if (Math.abs(c.k - o) < 1e-4) continue; c.k = o; const A = c.p.array as Float32Array, B = c.p0; for (let i = 0; i < A.length; i += 3) { const d = B[i] - c.cx, y = B[i + 1], w = 1.45 * o * ss(5.6, 2.6, y), e = 1.9; /* 离正中越近推得越多，外面的几乎不动 */ A[i] = B[i] + (Math.abs(d) < e ? Math.sign(d || 1) * w * (1 - Math.abs(d) / (e * 1.35)) : 0); } c.p.needsUpdate = true; }
   }
@@ -147,7 +149,10 @@ export class Ch2Side {
 }
 /** 古碑上的画：四根木头叠着，箭头从最上面那根往外指 */
 function stack(g: CanvasRenderingContext2D, W: number, H: number) {
-  g.strokeStyle = 'rgba(46,52,48,.86)'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = W * .05; const bar = (x0: number, y0: number, x1: number, y1: number) => { g.beginPath(); g.moveTo(x0 * W, y0 * H); g.lineTo(x1 * W, y1 * H); g.stroke(); };
-  for (const [a, b, c, d] of [[.16, .56, .84, .44], [.18, .66, .82, .74], [.14, .90, .86, .88]]) { g.lineWidth = W * .085; g.strokeStyle = 'rgba(46,52,48,.86)'; bar(a, b, c, d); g.lineWidth = W * .035; g.strokeStyle = 'rgba(150,158,150,.9)'; bar(a, b, c, d); }
-  g.strokeStyle = 'rgba(46,52,48,.86)'; g.lineWidth = W * .045; bar(.50, .38, .50, .10); bar(.50, .10, .38, .22); bar(.50, .10, .62, .22);
+  g.lineCap = g.lineJoin = 'round'; const bar = (p: number[], w: number, c: string, o = 0) => { g.lineWidth = W * w; g.strokeStyle = c; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i] * W + o, p[i + 1] * H + o); g.stroke(); };
+  // 刻痕：暗的一道槽，右下边一条受光的亮边，槽里还留着一点旧颜料
+  const cut = (p: number[], w: number, c: string) => { bar(p, w + .022, 'rgba(236,230,210,.55)', W * .010); bar(p, w + .012, 'rgba(24,26,24,.90)'); bar(p, w - .020, c); };
+  for (const p of [[.14, .90, .86, .88], [.18, .74, .82, .66], [.16, .50, .84, .58]]) { cut(p, .088, p[1] === .50 ? 'rgba(226,170,70,.95)' : 'rgba(206,200,178,.92)'); }
+  for (const p of [[.50, .40, .50, .11], [.38, .23, .50, .11, .62, .23]]) cut(p, .060, 'rgba(226,170,70,.95)');
+  const f = g.createRadialGradient(W * .5, H * .5, W * .2, W * .5, H * .5, W * .62); f.addColorStop(0, 'rgba(230,224,204,.16)'); f.addColorStop(1, 'rgba(230,224,204,0)'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = f; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
 }

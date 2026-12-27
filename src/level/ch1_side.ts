@@ -77,7 +77,7 @@ export class Ch1Side {
   private put() {
     const x = this.x, g = this.g, n = V(NEST), T = this.act('tangtuan'); this.nestSt = 'put'; this.from.copy(this.bird.position); this.fk = 0; x.progress(); T.yaw = Math.atan2(n.x - T.pos.x, n.z - T.pos.z); const d = new THREE.Vector3(Math.sin(T.yaw), 0, Math.cos(T.yaw)), r = new THREE.Vector3(d.z, 0, -d.x), p = n.clone().addScaledVector(d, -1.5).addScaledVector(r, 1.35).setY(2.75); x.say('paipai', '回家啦，别再掉下来哦。', 2.4);
     g.cinematic = { t: 0, dur: 3.6, from: p.clone().addScaledVector(d, -.5), to: p.clone(), look: n.clone().setY(2.05), onDone: () => {
-      this.nestSt = 'home'; this.s.nest = 1; x.save(); x.blink(() => { const P = this.act('paipai'), t = T.pos; P.teleport(new THREE.Vector3(t.x - d.x * 1.0 + r.x * .8, t.y + .05, t.z - d.z * 1.0 + r.z * .8), T.yaw); this.up = 0; g.crumbs = []; this.hatch(); if (!this.has(2)) { x.say('paipai', '窝里有东西，在闪闪发光！', 2.2); this.got(2); } x.then('hanhan', '有只小鸟哥哥，跟着我们呢！', 2.4); });
+      this.nestSt = 'home'; this.s.nest = 1; x.save(); x.blink(() => { const P = this.act('paipai'), t = T.pos; P.teleport(new THREE.Vector3(t.x - d.x * 1.0 + r.x * .8, t.y + .05, t.z - d.z * 1.0 + r.z * .8), T.yaw); this.up = 0; g.crumbs = []; this.hatch(); if (!this.has(2)) { x.say('paipai', '窝里有东西，在闪闪发光！', 2.2); this.got(2); } x.then('hanhan', '小鸟的哥哥也来啦，跟着我们！', 2.4); });
     } };
   }
   /** 会飞的小鸟哥哥，从窝边飞出来 */
@@ -135,7 +135,7 @@ export class Ch1Side {
     this.shards.forEach((h, k) => { const on = this.shown(k) && k !== 2; h.o.visible = on; if (!on) { h.pop = 0; return; } h.pop += dt; h.o.scale.setScalar(Math.min(1, h.pop / .35)); h.o.position.set(h.at.x, h.at.y + Math.sin(t * 1.7 + k) * .07, h.at.z); h.o.rotation.y = t * 1.1 + k; if (h.pop > 1.3 && H2(p, h.at) < 1.2 && Math.abs(p.y - h.at.y + .95) < 1.4 && !this.open && !g.cinematic) this.got(k); /* 先亮一会儿，看清了再收 */ });
     this.lidK = Math.max(0, Math.min(1, this.lidK + (s.base ? dt * 1.6 : -9))); this.lens.lid.position.set(.52 * ease(this.lidK), -.06 * ease(this.lidK), 0);
     this.bowl.visible = this.bird.visible = this.out; this.chickPose(dt, t); if (this.nestSt === 'home' && s.nest === 1) { if (!this.pal) this.hatch(); if (!this.has(2) && !x.blinking && x.near(NEST_AT, 2.4, .05)) this.got(2); }
-    if (this.nestSt === 'hand' && Math.hypot(p.x - NEST[0], p.z - NEST[2]) > 12) { this.nestSt = 'ground'; x.say('paipai', '先把它放回草地上吧。', 2); }
+    if (this.nestSt === 'hand' && Math.hypot(p.x - NEST[0], p.z - NEST[2]) > 12) { this.nestSt = 'ground'; x.say('paipai', '走太远了，先放它回草地。', 2); }
     if (this.pal) { const P = this.act('paipai'), W = g.wind, bridge = g.stage === 5, hide = bridge && (W.phase !== 'calm' || (W.t < 1.0 && this.onBridge())), b = new THREE.Vector3(P.root.position.x - Math.sin(P.yaw) * .30, P.root.position.y + .92, P.root.position.z - Math.cos(P.yaw) * .30), v = Math.hypot(g.leader.vel.x, g.leader.vel.z); this.pal.follow(dt, p, g.leader.yaw, v, g.leader.def.height, hide ? { at: b } : null); if (hide && this.palHid === 0) { this.palHid = 1; x.once('palhide', () => ui.say('hanhan', '小鸟躲起来了！', 1.4, undefined, true)); } if (!hide) this.palHid = 0; }
     // 路过时伙伴提一句
     if (g.stage < 7 && this.out && !ui.busy() && !g.cinematic && !this.open && !x.lock) {

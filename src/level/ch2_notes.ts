@@ -23,20 +23,20 @@ addPic({
 
 type Tier = [CharId, string][];
 export const X2_HINTS: Record<string, Tier> = {
-  jam_see: [['hanhan', '哪一根上面，没有压着东西？'], ['paipai', '这边的河岸上，我能看清两处。'], ['paipai', '按 3 换我，走到河边，按 Q。']],
-  jam_feel: [['beibei', '哪一根上面，没有压着东西？'], ['beibei', '这边的木头，我伸手摸得到。'], ['beibei', '按 2 换我，走到河边，按 Q。']],
-  jam_read: [['youyou', '古碑上，说不定写着办法。'], ['youyou', '草地里那块古碑，我会读。'], ['youyou', '按 1 换我，走到古碑旁，按 E。']],
-  jam_pull0: [['hanhan', '哪一根上面，没有压着东西？'], ['paipai', '青苔木压着红皮木，它在最上面。'], ['youyou', '先拉青苔木，绳子在对岸。']],
-  jam_pull1: [['hanhan', '青苔木拿走了，下一根是谁？'], ['paipai', '红皮木上面，现在空了。'], ['tangtuan', '拉红皮木，绳子在我们这边。']],
-  jam_pull2: [['beibei', '浪来的时候，木头会怎样？'], ['youyou', '白桦木的绳子，在佑佑这边。'], ['beibei', '木头抬高了，再按 F。']],
-  jam_pull3: [['hanhan', '最后一根最重，要几个人拉？'], ['hanhan', '这边汤团抓，对岸北北抓。'], ['hanhan', '都抓好了，按 F，数到 1 按 E。']],
-  knob: [['youyou', '两个石钮隔着河，要几个人？'], ['hanhan', '一边派两个人，就够了。'], ['hanhan', '按 2 换我，站到石钮旁，按 F。']],
-  count: [['hanhan', '两边要同时按下去。'], ['hanhan', '我来喊口令，一起数。'], ['hanhan', '按 F 开始数，数到 1 按 E。']],
+  jam_see: [['hanhan', '这几根木头，谁压着谁？'], ['paipai', '这边的河岸上，我能看清两处。'], ['paipai', '按 3 换我，去上游河边按 Q。']],
+  jam_feel: [['beibei', '看不清的地方，能摸出来吗？'], ['beibei', '这边的木头，我伸手摸得到。'], ['beibei', '走到上游河边，换我按 Q。']],
+  jam_read: [['youyou', '那块古碑上，会不会写着办法？'], ['youyou', '草地里那块古碑，我会读。'], ['youyou', '走到古碑旁边，换我按 E。']],
+  jam_pull0: [['hanhan', '最上面的，是哪一根？'], ['paipai', '青苔木压着红皮木，它在最上面。'], ['hanhan', '去佑佑那边，拉青苔木，按 E。']],
+  jam_pull1: [['hanhan', '青苔木拉走了，下一根是谁？'], ['paipai', '红皮木上面，现在空了。'], ['hanhan', '去汤团那边，拉红皮木，按 E。']],
+  jam_pull2: [['beibei', '浪来的时候，木头会怎样？'], ['youyou', '白桦木的绳子，在我这边。'], ['beibei', '按 E 拉白桦木，浪来了按 F。']],
+  jam_pull3: [['hanhan', '最后一根最重，要几个人拉？'], ['hanhan', '汤团抓一头，北北抓另一头。'], ['hanhan', '都抓好了，按 F，数到 1 按 E。']],
+  knob: [['youyou', '两个石钮隔着河，要几个人？'], ['hanhan', '派佑佑和北北去对岸吧。'], ['hanhan', '按 2 换我，站到石钮旁，按 F。']],
+  count: [['hanhan', '两边怎么才能一起按下去？'], ['hanhan', '我来喊口令，一起数。'], ['hanhan', '按 F 开始数，数到 1 按 E。']],
   path: [['paipai', '瀑布后面，黑黑的是什么？'], ['hanhan', '踩着石头，往瀑布那边走。'], ['hanhan', '走到瀑布前面，按 E 进去。']],
-  mill0: [['paipai', '地上有个小水车，是干什么的？'], ['hanhan', '把它抱起来，放到水下面试试。'], ['hanhan', '走到小水车旁，按 E 抱起来。']],
+  mill0: [['paipai', '地上有个小水车，是干什么的？'], ['hanhan', '把它抱起来，放到水流下面试试。'], ['hanhan', '走到小水车旁，按 E 抱起来。']],
   mill1: [['hanhan', '哪一股水，力气最大？'], ['paipai', '右边那股水，哗啦啦的。'], ['hanhan', '放到右边的大水柱下面，按 E。']],
-  slab: [['paipai', '蘑菇围成一圈，中间有块石板。'], ['beibei', '让我摸摸石板。'], ['hanhan', '换北北按 Q，再换汤团按 E。']],
-  note2: [['paipai', '门旁边那块石头，好像有字。'], ['hanhan', '石头上刻着一片叶子。'], ['hanhan', '按 1 换汤团，走过去按 E。']],
+  slab: [['paipai', '蘑菇围成一圈，中间有什么？'], ['beibei', '让我摸摸石板。'], ['hanhan', '换北北按 Q，再换汤团按 E。']],
+  note2: [['paipai', '出口旁边那块石头，写着什么？'], ['hanhan', '石头上刻着一片叶子。'], ['hanhan', '按 1 换汤团，走过去按 E。']],
 };
 
 /** 笔记第 3 页「上游的秘密」：四格碎片拼叶子，挑漂木的先后，小水车 */
@@ -44,6 +44,6 @@ export function secretHtml(x: Ch2Extra) {
   const n = x.keep.shards, s = x.s, tip = n.length === 4 ? '四块拼成了一片叶子！' : !n.includes(0) ? '对岸的樱花树下，有东西在闪。' : !n.includes(1) ? '上游有一圈蘑菇，中间有石板。' : !n.includes(2) ? '红皮木的树洞里，看一看。' : '瀑布后面，好像有个洞。';
   const row = (p: string, name: string, k: number, all: number, t: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${k}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span><div>${phrases(t)}</div></div></div>`;
   return row('gem', '岛之碎片', n.length, 4, tip) + `<div style="text-align:center;margin:2px 0 8px">${leafSvg(n)}</div>`
-    + row(LOGS[Math.min(3, s.got)].pic, '挑漂木', s.got, 4, s.got >= 4 ? '先拿上面的，再拿下面的。' : s.got ? `拿走了${LOGS.slice(0, s.got).map((q) => q.name).join('、')}。` : s.seen ? '先拿最上面的那根。' : '水闸那边，还没去看。')
+    + row(LOGS[Math.min(3, s.got)].pic, '拉开木头', s.got, 4, s.got >= 4 ? '先拉上面的，再拉下面的。' : s.got ? `拉走了${LOGS.slice(0, s.got).map((q) => q.name).join('、')}。` : s.seen ? '先拉最上面的那根。' : '水闸那边，还没去看。')
     + row('mill', '小水车', s.lit ? 1 : 0, 1, s.lit ? '水越多、越急，推得越有力。' : s.falls ? '山洞里黑黑的，哪股水推得动它？' : '两岸各有一个石钮，要一起按。');
 }

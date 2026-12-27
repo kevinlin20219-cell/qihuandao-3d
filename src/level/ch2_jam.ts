@@ -9,7 +9,7 @@ import { gripBar, squat } from './ch3_pose';
 import { BRACE, LEVER } from './chapter2_rescue_kit';
 import type { Ch2Extra } from './ch2_extra';
 import { barkTex, logGeo, logLen, Ropes, stakes } from './ch2_props';
-import { FEEL, LOGS, OVER, SEE, STAKES, STELE, type V3, type XZ } from './ch2_spots';
+import { BTN_E, BTN_W, FEEL, LOGS, OVER, SEE, STAKES, STELE, type V3, type XZ } from './ch2_spots';
 
 /** 一道浪：横跨河面的一条水脊，尖上翻白沫 */
 function wave() {
@@ -28,7 +28,7 @@ export class Jam {
   constructor(private x: Ch2Extra) {
     this.mat = new THREE.MeshStandardMaterial({ map: this.tex, vertexColors: true, roughness: .96 }); x.own(this.tex, this.mat, this.ropes);
     this.logs = LOGS.map((d, i) => { const m = new THREE.Mesh(logGeo(i, logLen(i), d.r), this.mat); m.name = 'ch2x_log' + i; m.castShadow = m.receiveShadow = true; x.own(m.geometry); x.root.add(m); return { m, k: 0, to: 0, speed: 1, wob: 0 }; });
-    this.stakeM = stakes(); x.own(this.stakeM.geometry); x.root.add(this.stakeM, this.ropes.im);
+    this.stakeM = stakes([BTN_W, BTN_E]); x.own(this.stakeM.geometry); x.root.add(this.stakeM, this.ropes.im);
     this.marks = STAKES.map(() => new Mark(x.root)); this.see = [0, 1, 2].map(() => new Mark(x.root));
     this.crest = wave(); this.crest.visible = false; x.own(this.crest.geometry, this.crest.material as THREE.Material); x.root.add(this.crest);
   }
@@ -71,8 +71,8 @@ export class Jam {
   /** E */
   interact(): boolean {
     const x = this.x, id = x.id, s = this.s; if (!this.on) return false; if (this.lock) return true;
-    if (x.near([BRACE.x, BRACE.z], 1.6)) { if (id !== 'tangtuan') return false; if (s.seen) { x.say('tangtuan', '还是顶不动。先把木头弄走。', 2.2); return true; } this.discover(); return true; }
-    if (x.near([LEVER.x, LEVER.z], 1.6)) { if (id !== 'youyou') return false; x.say('youyou', '拉杆扳不动，水闸卡住了。', 2.2); if (!s.seen) x.then('youyou', '让汤团顶一顶闸门试试。', 2.2); else x.then('youyou', '先去上游，把木头弄走。', 2.2); return true; }
+    if (x.near([BRACE.x, BRACE.z], 1.6)) { if (id !== 'tangtuan') return false; if (s.seen) { x.say('tangtuan', '还是顶不动。先把木头拉走。', 2.2); return true; } this.discover(); return true; }
+    if (x.near([LEVER.x, LEVER.z], 1.6)) { if (id !== 'youyou') return false; x.say('youyou', '拉杆扳不动，水闸卡住了。', 2.2); if (!s.seen) x.then('youyou', '让汤团顶一顶水闸试试。', 2.2); else x.then('youyou', '先去上游，把木头拉走。', 2.2); return true; }
     if (this.atStele) {
       if (id !== 'youyou') { x.say(id, '碑上有字。让佑佑来读。', 2); return true; } s.seen = true; const first = !s.clue[2]; s.clue[2] = 1; x.g.leader.playOnce('inspect_mechanism'); x.say('youyou', '「先拿上面的，再拿下面的。」', 3); if (first) x.then('beibei', '最上面的，是哪一根呀？', 2.2); this.know(first); return true;
     }
@@ -83,19 +83,19 @@ export class Jam {
     const x = this.x, id = x.id; if (!this.on || id !== 'beibei') return false; if (this.lock) return true;
     if (!x.near(FEEL, 3.6)) { x.say('beibei', this.s.seen ? '这里摸不到木头。去上游的河边。' : '这里没什么特别的。', 2); if (this.s.seen) x.err(); return true; }
     this.s.seen = true; const first = !this.s.clue[1]; this.s.clue[1] = 1; x.g.leader.interactOnce('crouch_grab_rope'); const [cx, cz] = OVER[1][2];
-    x.film([{ p: [6.3, 2.5, -31.4], q: [5.7, 2.1, -30.6], l: [cx, .35, cz], d: 2.8, f: () => x.say('beibei', '红皮木，压着白桦木。', 2.6) }], () => { if (first) { x.then('youyou', '剩下的，要那边才看得清。', 2.2); this.know(true); } }); return true;
+    x.film([{ p: [6.3, 2.5, -31.4], q: [5.7, 2.1, -30.6], l: [cx, .35, cz], d: 2.8, f: () => x.say('beibei', '红皮木，压着白桦木。', 2.6) }], () => { if (first) { if (!this.s.clue[0]) x.then('youyou', '剩下的，要请对岸的派派看。', 2.2); this.know(true); } }); return true;
   }
   /** F：喊口令拉最后一根 */
   callF(): boolean {
     const x = this.x, P = this.P, id = x.id; if (!this.on) return false; if (this.lock) return true; const cap: CharId = P.team === 'west' ? 'hanhan' : 'youyou';
-    if (id !== cap) return false; if (!this.s.seen) { x.say(cap, '先让汤团顶一顶闸门。', 2); return true; } if (this.s.got < 3) { x.say(cap, '先把木头弄走，水闸才动得了。', 2.4); return true; }
-    if (!this.post.west || !this.post.east) { x.say(cap, !this.post.west ? '汤团还没抓好那边的绳子。' : '北北还没抓好对岸的绳子。', 2.4); x.err(); return true; } this.call = { t: 0, beat: 0 }; return true;
+    if (id !== cap) return false; if (!this.s.seen) { x.say(cap, '先让汤团顶一顶水闸。', 2); return true; } if (this.s.got < 3) { x.say(cap, '先把木头拉走，水闸才动得了。', 2.4); return true; }
+    if (!this.post.west || !this.post.east) { x.say(cap, !this.post.west ? '汤团还没抓好绳子。' : '北北还没抓好绳子。', 2.4); x.err(); return true; } this.call = { t: 0, beat: 0 }; return true;
   }
   /** 三条线索都齐了，或者又多了一条 */
   private know(first: boolean) { const x = this.x, s = this.s; if (!first) return; x.progress(); x.save(); if (s.clue.every((v) => v) && s.got === 0) x.then('hanhan', '线索都有了，排一排先后！', 2.4); }
   /** 汤团顶闸门：顶不动，镜头转到上游 */
   private discover() {
-    const x = this.x; this.s.seen = true; x.g.leader.playOnce('skill_push_wave'); x.say('tangtuan', '嘿——闸门顶不动！', 1.8); this.wait = 1.6; x.later(1.5, () => { x.film([{ p: [-3.4, 5.4, -17.5], q: [-2.2, 4.8, -20.2], l: [0, .2, -28.5], d: 3.0, f: () => x.say('hanhan', '上游有木头，把水闸卡住了！', 2.8) }, { p: [4.6, 5.0, -36.2], q: [3.6, 4.4, -35.2], l: [-.5, 0, -28.0], d: 2.8, f: () => x.say('youyou', '好几根，横七竖八叠在一起！', 2.6) }], () => { x.say('hanhan', '得一根一根拿走。先拿哪根呢？', 2.6); x.then('hanhan', '两边都去看一看，分头找线索。', 2.4); }); }); x.progress(); x.save();
+    const x = this.x; this.s.seen = true; x.g.leader.playOnce('skill_push_wave'); x.say('tangtuan', '嘿——水闸顶不动！', 1.8); this.wait = 1.6; x.later(1.5, () => { x.film([{ p: [-3.4, 5.4, -17.5], q: [-2.2, 4.8, -20.2], l: [0, .2, -28.5], d: 3.0, f: () => x.say('hanhan', '上游有木头，把水闸卡住了！', 2.8) }, { p: [4.6, 5.0, -36.2], q: [3.6, 4.4, -35.2], l: [-.5, 0, -28.0], d: 2.8, f: () => x.say('youyou', '好几根，横七竖八叠在一起！', 2.6) }], () => { x.say('hanhan', '得一根一根拉走。先拉哪根呢？', 2.6); x.then('hanhan', '两边都去看一看，分头找线索。', 2.4); }); }); x.progress(); x.save();
   }
 
   // ---------- 四种拉法 ----------
@@ -149,7 +149,7 @@ export class Jam {
     if (i === 2) { x.then('youyou', '浪也来帮忙了！', 1.8); x.then('hanhan', '只剩一根，两边一起拉！', 2.2); }
     if (i === 3) {
       this.post.west = this.post.east = false; for (const id of ['tangtuan', 'beibei'] as CharId[]) { const a = x.g.actors[id]; if (a) { a.goal = null; a.holding = false; } }
-      x.film([{ p: [.3, 4.5, -36.8], q: [2.0, 3.8, -36.0], l: [-1.4, 0, -27.8], d: 3.0, f: () => x.say('hanhan', '大枯木让开了！', 2) }, { p: [.4, 1.9, -27.2], q: [-.4, 1.6, -28.2], l: [-4.4, .1, -30.4], d: 3.0, f: () => x.say('beibei', '小鸭子坐上去了！', 2.4) }], () => { x.say('youyou', '水闸不卡了！', 1.8); x.then('tangtuan', '我再去顶一次闸门！', 2.2); });
+      x.film([{ p: [.3, 4.5, -36.8], q: [2.0, 3.8, -36.0], l: [-1.4, 0, -27.8], d: 3.0, f: () => x.say('hanhan', '大枯木让开了！', 2) }, { p: [.4, 1.9, -27.2], q: [-.4, 1.6, -28.2], l: [-4.4, .1, -30.4], d: 3.0, f: () => x.say('beibei', '小鸭子坐上去了！', 2.4) }], () => { x.say('youyou', '水闸不卡了！', 1.8); x.then('tangtuan', '我再去顶一次水闸！', 2.2); });
     }
   }
 
@@ -167,9 +167,9 @@ export class Jam {
   }
   update(dt: number, t: number) {
     const x = this.x, s = this.s, g = x.g, on = this.on; this.wait = Math.max(0, this.wait - dt); this.place(dt, t);
-    if (on && !s.seen && !g.cinematic && (x.near(SEE, 7) || x.near(FEEL, 6))) { s.seen = true; x.save(); x.say(x.P.team === 'west' ? 'hanhan' : 'youyou', '木头叠在一起，把水闸卡住了！', 2.6); x.then('hanhan', '要一根一根拿走。先拿哪根？', 2.4); }
+    if (on && !s.seen && !g.cinematic && (x.near(SEE, 7) || x.near(FEEL, 6))) { s.seen = true; x.save(); x.say(x.P.team === 'west' ? 'hanhan' : 'youyou', '木头叠在一起，把水闸卡住了！', 2.6); x.then('hanhan', '要一根一根拉走。先拉哪根？', 2.4); }
     if (on && x.id === 'paipai' && g.observing && !this.lock && !g.cinematic && x.near(SEE, 5.2) && !this.looked) { this.looked = true; const first = !s.clue[0]; s.clue[0] = 1; s.seen = true; const [a, b] = [OVER[0][2], OVER[2][2]]; g.ui.clearLines();
-      x.film([{ p: [-6.4, 2.5, -31.8], q: [-5.7, 2.1, -31.0], l: [a[0], .45, a[1]], d: 2.8, f: () => x.say('paipai', '青苔木，压着红皮木。', 2.6) }, { p: [.9, 3.2, -30.2], q: [.2, 2.6, -29.2], l: [b[0], .15, b[1]], d: 2.8, f: () => x.say('paipai', '白桦木，压着大枯木。', 2.6) }], () => { g.observing = false; g.ui.observe(false); if (first) { x.then('hanhan', '还有一处看不清，要对岸才行。', 2.4); this.know(true); } }); }
+      x.film([{ p: [-6.4, 2.5, -31.8], q: [-5.7, 2.1, -31.0], l: [a[0], .45, a[1]], d: 2.8, f: () => x.say('paipai', '青苔木，压着红皮木。', 2.6) }, { p: [.9, 3.2, -30.2], q: [.2, 2.6, -29.2], l: [b[0], .15, b[1]], d: 2.8, f: () => x.say('paipai', '白桦木，压着大枯木。', 2.6) }], () => { g.observing = false; g.ui.observe(false); if (first) { if (!s.clue[1]) x.then('hanhan', '还有一处，要请北北摸一摸。', 2.4); this.know(true); } }); }
     if (!g.observing) this.looked = false;
     if (this.act) this.pulling(dt); if (this.call) this.calling(dt);
     // 浪：只在等浪那根的时候有
@@ -203,11 +203,11 @@ export class Jam {
   }
   fDo(): string { return this.on && this.s.got === 3 && this.post.west && this.post.east && !this.lock && this.x.id === (this.P.team === 'west' ? 'hanhan' : 'youyou') ? '喊口令' : ''; }
   task(next: NextFn): Task | null {
-    const s = this.s, x = this.x, P = this.P; if (!this.on || !s.seen) return null; const n: [number, number, string] = [s.got, 4, '拿走的木头'], A = this.act, L = (done: boolean, text: string, who: CharId) => ({ done, text, who });
+    const s = this.s, x = this.x, P = this.P; if (!this.on || !s.seen) return null; const n: [number, number, string] = [s.got, 4, '拉走的木头'], A = this.act, L = (done: boolean, text: string, who: CharId) => ({ done, text, who });
     if (A) return A.log === 0 ? { title: '拉青苔木', tip: '横条变红，就按 [F]', n: [A.hits, 3, '拉动了'] } : A.log === 2 ? { title: '拉白桦木', tip: '浪抬起木头，就按 [F]', n: [A.hits, 2, '拉动了'] } : { title: '拉红皮木', tip: '按住 [S]，往后退着拉' };
-    if (s.got === 3) { const cap: CharId = P.team === 'west' ? 'hanhan' : 'youyou'; return { title: '两边一起拉大枯木', n, list: [L(this.post.west, '汤团抓住这边的绳子', 'tangtuan'), L(this.post.east, '北北抓住对岸的绳子', 'beibei')], tip: this.call ? '数到 1，就按 [E]' : this.post.west && this.post.east ? next(cap, '按 [F] 喊口令') : (P.team === 'east' ? !this.post.east : this.post.west) ? next('beibei', '走到绳桩旁，按 [E]') : next('tangtuan', '走到绳桩旁，按 [E]') }; }
-    const all = s.clue.every((v) => v), k = this.stake(); if (!all && s.got === 0) return { title: '木头卡住了水闸', n, list: [L(!!s.clue[0], '派派看这边的木头', 'paipai'), L(!!s.clue[1], '北北摸对岸的木头', 'beibei'), L(!!s.clue[2], '佑佑读对岸的古碑', 'youyou')], tip: this.clueTip(next) };
-    return { title: '先拿哪一根？', n, tip: k >= 0 ? `按 [E] 拉${LOGS[STAKES[k].log].name}` : '找最上面的那根，去拉它的绳子' };
+    if (s.got === 3) { const cap: CharId = P.team === 'west' ? 'hanhan' : 'youyou'; return { title: '两边一起拉大枯木', n, list: [L(this.post.west, '汤团抓住绳子', 'tangtuan'), L(this.post.east, '北北抓住绳子', 'beibei')], tip: this.call ? '数到 1，就按 [E]' : this.post.west && this.post.east ? next(cap, '按 [F] 喊口令') : (P.team === 'east' ? !this.post.east : this.post.west) ? next('beibei', '走到绳桩旁，按 [E]') : next('tangtuan', '走到绳桩旁，按 [E]') }; }
+    const all = s.clue.every((v) => v), k = this.stake(); if (!all && s.got === 0) return { title: '木头卡住了水闸', n, list: [L(!!s.clue[0], '派派看木头', 'paipai'), L(!!s.clue[1], '北北摸木头', 'beibei'), L(!!s.clue[2], '佑佑读古碑', 'youyou')], tip: this.clueTip(next) };
+    return { title: '先拉哪一根？', n, tip: k >= 0 ? `按 [E] 拉${LOGS[STAKES[k].log].name}` : '找最上面的那根，去拉它的绳子' };
   }
   /** 还差哪条线索：先说现在这一队能做的 */
   private clueTip(next: NextFn) { const s = this.s, x = this.x, east = x.P.team === 'east', order = east ? [1, 2, 0] : [0, 1, 2], k = order.find((i) => !s.clue[i]) ?? 0; return k === 0 ? next('paipai', x.near(SEE, 5.2) ? '按 [Q] 看看木头' : '去上游的河边，看木头') : k === 1 ? next('beibei', x.near(FEEL, 3.6) ? '按 [Q] 摸一摸木头' : '去上游的河边，摸木头') : next('youyou', this.atStele ? '按 [E] 读碑上的字' : '去上游，读那块古碑'); }

@@ -3,7 +3,7 @@
 import { quiz, type QuizHost, type QuizNote } from '../ui2/chapter_ui';
 
 export const PULL_TRY = ['什么都不垫', '垫方木', '垫圆木'], PULL_CONCL = ['垫高一点，就省力', '圆木会滚，石头跟着走，最省力', '垫了木头，石头就变轻'];
-const LEN = [9, 7, 2], SEE = ['橡皮筋拉得老长，石头才动一点点。', '还是很费劲。方木垫着，自己不会动。', '圆木滚起来了！轻轻一拉就走。'];
+const LEN = [9, 7, 2], SEE = ['橡皮筋拉得老长，石头才动一点点。', '还是很费劲。方木不会滚。', '圆木滚起来了！轻轻一拉就走。'];
 const U = 15, Y = 92; // 一格多宽、地面在哪
 const stone = (x: number, y: number) => `<path d="M${x + 3} ${y - 42}h46l5 5v32l-4 5H${x + 4}l-4-5v-31z" fill="#e6cf94" stroke="#6d5a30" stroke-width="2.200" stroke-linejoin="round"/><path class="nf" d="M${x + 4} ${y - 40}h44l4 5H${x + 1}z" fill="#fbeec4"/><path class="nf" d="M${x + 11} ${y - 20}h12M${x + 29} ${y - 12}h11M${x + 34} ${y - 26}h9" stroke="#b99f60" stroke-width="2" stroke-linecap="round"/><circle cx="${x + 54}" cy="${y - 20}" r="4.500" fill="none" stroke="#6d5a30" stroke-width="2.600"/>`;
 const roll = (x: number, r = 7) => `<circle cx="${x}" cy="${Y - r}" r="${r}" fill="#e0aa66" stroke="#7a4d26" stroke-width="2.200"/><circle class="nf" cx="${x}" cy="${Y - r}" r="${r * .45}" fill="none" stroke="#a86c38" stroke-width="1.600"/>`;

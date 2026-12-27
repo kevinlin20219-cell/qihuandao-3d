@@ -5,28 +5,57 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { at, part, plank, woodTex, type C3 } from './ch1_bench';
 
 let M: THREE.MeshLambertMaterial | null = null;
+/** 贴图：上半张是木盒那张木纹（ch1_bench），下半张左边树皮、右边上石头、右边下年轮和干苔 */
+function atlas() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d')!, wood = woodTex(); g.drawImage(wood.image as HTMLCanvasElement, 0, 0); wood.dispose(); let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  g.save(); g.beginPath(); g.rect(0, 256, 256, 256); g.clip(); g.fillStyle = '#8a6a4c'; g.fillRect(0, 256, 256, 256);
+  for (let i = 0; i < 26; i++) { g.fillStyle = r() < .5 ? 'rgba(150,120,88,.30)' : 'rgba(92,66,44,.30)'; g.beginPath(); g.ellipse(r() * 256, 256 + r() * 256, 20 + r() * 34, 8 + r() * 14, 0, 0, 7); g.fill(); }
+  for (let i = 0; i < 95; i++) { const x = r() * 290 - 30, y = 256 + r() * 256, l = 30 + r() * 90, w = 2 + r() * 5, b = (r() - .5) * 14; for (const [dy, col] of [[2.4, 'rgba(204,170,128,.50)'], [0, 'rgba(48,30,18,.72)']] as [number, string][]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + dy); g.quadraticCurveTo(x + l / 2, y + dy + b, x + l, y + dy + b * .4); g.stroke(); } }
+  for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(${108 + r() * 30},${132 + r() * 24},52,.34)`; g.beginPath(); g.ellipse(r() * 256, 256 + r() * 256, 8 + r() * 20, 4 + r() * 8, 0, 0, 7); g.fill(); } g.restore();
+  g.save(); g.beginPath(); g.rect(256, 256, 256, 128); g.clip(); g.fillStyle = '#c9c4b8'; g.fillRect(256, 256, 256, 128); for (let i = 0; i < 70; i++) { const d = r() < .5; g.fillStyle = d ? 'rgba(128,122,112,.20)' : 'rgba(244,238,222,.24)'; g.beginPath(); g.ellipse(256 + r() * 256, 256 + r() * 128, 5 + r() * 24, 3 + r() * 13, r() * 3, 0, 7); g.fill(); }
+  for (let i = 0; i < 260; i++) { g.fillStyle = r() < .6 ? 'rgba(84,78,70,.42)' : 'rgba(255,250,236,.5)'; g.fillRect(256 + r() * 256, 256 + r() * 128, 1 + r() * 2.4, 1 + r() * 2); } for (let i = 0; i < 5; i++) { let x = 256 + r() * 240, y = 256 + r() * 120; g.strokeStyle = 'rgba(82,74,64,.55)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) g.lineTo(x += 6 + r() * 12, y += (r() - .5) * 18); g.stroke(); } g.restore();
+  g.save(); g.beginPath(); g.rect(256, 384, 128, 128); g.clip(); g.fillStyle = '#6b4a30'; g.fillRect(256, 384, 128, 128); const ring = (R: number, col: string) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k <= 40; k++) { const a = k / 40 * Math.PI * 2, q = R * (1 + .035 * Math.sin(a * 3 + 1) + .02 * Math.sin(a * 5)); g.lineTo(320 + Math.cos(a) * q, 448 + Math.sin(a) * q); } g.fill(); };
+  ring(58, '#4e3420'); ring(53, '#e6bb80'); for (let k = 0; k < 9; k++) { ring(49 - k * 5.2, k % 2 ? '#e9c088' : '#d49f60'); ring(46.5 - k * 5.2, '#e8be86'); } ring(5, '#a8713c'); g.strokeStyle = 'rgba(110,68,32,.75)'; for (const [a, q] of [[.5, 34], [1.9, 40], [3.3, 30], [4.4, 38], [5.5, 41]]) { g.lineWidth = 1.8; g.beginPath(); g.moveTo(320 + Math.cos(a) * q, 448 + Math.sin(a) * q); g.lineTo(320 + Math.cos(a + .04) * 51, 448 + Math.sin(a + .04) * 51); g.stroke(); } g.restore();
+  g.save(); g.beginPath(); g.rect(384, 384, 128, 128); g.clip(); g.fillStyle = '#6f8a34'; g.fillRect(384, 384, 128, 128); for (let i = 0; i < 700; i++) { g.strokeStyle = ['rgba(160,186,84,.6)', 'rgba(70,96,32,.6)', 'rgba(122,150,58,.7)'][i % 3]; g.lineWidth = 1.4; const x = 384 + r() * 128, y = 384 + r() * 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5) * 7, y - 3 - r() * 6); g.stroke(); } g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
 /** 整套道具共用的材质 */
 export function propMat() {
-  if (M) return M; M = new THREE.MeshLambertMaterial({ map: woodTex(), vertexColors: true, side: THREE.DoubleSide });
+  if (M) return M; M = new THREE.MeshLambertMaterial({ map: atlas(), vertexColors: true, side: THREE.DoubleSide });
   M.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse += diffuseColor.rgb * .20;'); }; return M;
 }
 type G = THREE.BufferGeometry;
-const join = (l: G[]) => { const g = mergeGeometries(l)!; l.forEach((q) => q.dispose()); return g; };
+/** ch1_bench 的木板、绳子、铁件 uv 是按旧图算的，合并时搬到上半张；下半张的件带 low 记号 */
+const fix = (g: G) => { if (!g.userData.low) { const u = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < u.count; i++) u.setY(i, .5 + Math.max(0, Math.min(1, u.getY(i))) * .5); g.userData.low = true; } return g; };
+export const join = (l: G[]) => { const g = mergeGeometries(l.map(fix))!; l.forEach((q) => q.dispose()); g.userData = { low: true }; return g; };
 const mesh = (g: G, name: string, shadow = true) => { const m = new THREE.Mesh(g, propMat()); m.name = 'ch1x_' + name; m.castShadow = m.receiveShadow = shadow; return m; };
-/** 圆柱、管子贴木纹：纹路顺着长的方向 */
-function bark(g0: G, col: C3, seed: number, along: 'x' | 'y' = 'y') {
-  const g = g0.index ? g0.toNonIndexed() : g0, uv = g.attributes.uv as THREE.BufferAttribute, c = new Float32Array(uv.count * 3);
-  for (let i = 0; i < uv.count; i++) { const a = along === 'y' ? uv.getY(i) : uv.getX(i), b = along === 'y' ? uv.getX(i) : uv.getY(i); uv.setXY(i, .02 + ((seed * .37) % .2) + a * .48, ((seed * .61) % .3) + b * .66); c.set(col, i * 3); }
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+/** 贴下半张：u、v（0–1）放进 [x0,x1,y0,y1] 这一格；ru、rv 重复几次（来回折，不出接缝）；k = 每个点的明暗 */
+const CELL = { bark: [.004, .496, .004, .496], stone: [.504, .996, .254, .496], ring: [.504, .746, .004, .246], moss: [.756, .996, .004, .246] };
+export function low(g0: G, cell: keyof typeof CELL, col: C3, o: { u0?: number; v0?: number; ru?: number; rv?: number; swap?: boolean; k?: (x: number, y: number, z: number) => number } = {}) {
+  const g = g0.index ? g0.toNonIndexed() : g0, uv = g.attributes.uv as THREE.BufferAttribute, p = g.attributes.position, c = new Float32Array(uv.count * 3), [a, b, d, e] = CELL[cell], fold = (t: number) => { const q = ((t % 2) + 2) % 2; return q > 1 ? 2 - q : q; };
+  for (let i = 0; i < uv.count; i++) { const U = o.swap ? uv.getY(i) : uv.getX(i), V = o.swap ? uv.getX(i) : uv.getY(i), k = o.k ? o.k(p.getX(i), p.getY(i), p.getZ(i)) : 1; uv.setXY(i, a + (b - a) * fold((o.u0 ?? 0) + U * (o.ru ?? 1)), d + (e - d) * fold((o.v0 ?? 0) + V * (o.rv ?? 1))); c.set([col[0] * k, col[1] * k, col[2] * k], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.userData.low = true; return g;
 }
+/** 圆柱、管子贴树皮：纹路顺着长的方向 */
+export const bark = (g: G, col: C3, seed: number, along: 'x' | 'y' = 'y') => low(g, 'bark', col, { swap: along === 'y', u0: seed * .37, v0: seed * .61, ru: 1.1, rv: 2 });
+/** 不规则的石头圆台：上下半径、高、几条棱；边磨掉一点，顶上略鼓 */
+export function rock(r0: number, r1: number, h: number, n: number, seed: number, col: C3): G {
+  const P: [number, number][] = [[r0 * .98, 0], [r0 * 1.03, h * .3], [r0 * .98, h * .62], [r1 * 1.02, h * .86], [r1 * .93, h], [r1 * .45, h * 1.03], [0, h * 1.03]], g = new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), n), p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), q = 1 + .05 * Math.sin(a * 3 + seed) + .035 * Math.sin(a * 7 + seed * 2.3 + y * 9) + .02 * Math.sin(a * 11 - y * 17); p.setXYZ(i, x * q, y + (y > h * .8 ? .008 * Math.sin(x * 21 + seed) * Math.cos(z * 19) : 0), z * q); }
+  g.computeVertexNormals(); return low(g, 'stone', col, { ru: 3, rv: 1.6, u0: seed * .3, k: (x, y, z) => (.62 + .38 * Math.min(1, y / h * 1.5)) * (y > h * .85 && Math.hypot(x, z) > r1 * .85 ? 1.18 : 1) });
+}
+/** 一小团苔藓：扁扁的鼓包 */
+export const moss = (x: number, y: number, z: number, r: number, h = .35, ry = 0) => { const g = new THREE.SphereGeometry(r, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2), p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), q = 1 + .22 * Math.sin(a * 3 + x * 9) + .1 * Math.sin(a * 5 + z * 7); p.setXYZ(i, p.getX(i) * q, p.getY(i) * h, p.getZ(i) * q); } g.computeVertexNormals(); return at(low(g, 'moss', [.60, .62, .50], { ru: 2, k: (_x, b) => .6 + .55 * Math.min(1, b / (r * h)) }), x, y, z, 0, ry); };
 const flat = (g: G, col: C3) => part(g, 'white', col);
-const BARK: C3 = [.60, .50, .42], CUT: C3 = [.95, .74, .46], DARK: C3 = [.66, .59, .51];
+const BARK: C3 = [.98, .96, .92], DARK: C3 = [.66, .59, .51];
 
 /** 圆木：横着躺（长边沿 x），两头看得见年轮 */
 export const LOG_R = .12, LOG_L = 1.16;
 export function logGeo(seed = 1, r = LOG_R, len = LOG_L): G {
-  const l: G[] = [at(bark(new THREE.CylinderGeometry(r, r * .97, len, 12, 1, true), BARK, seed), 0, 0, 0, 0, 0, Math.PI / 2)];
-  for (const s of [-1, 1]) for (const [k, col, o] of [[.985, CUT, 0], [.66, [.80, .58, .33], .002], [.52, [.93, .72, .44], .004], [.24, [.70, .47, .25], .006]] as [number, C3, number][]) l.push(at(flat(new THREE.CircleGeometry(r * k, 12), col), s * (len / 2 + o), 0, 0, 0, s * Math.PI / 2, 0));
+  const body = new THREE.CylinderGeometry(r, r, len, 14, 7, true), p = body.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(z, x), q = 1 + .030 * Math.sin(a * 2 + y * 5 + seed) + .022 * Math.sin(a * 5 - y * 9 + seed * 3) - (Math.abs(y) > len / 2 - .001 ? .06 : 0); p.setXYZ(i, x * q, y, z * q); } body.computeVertexNormals();
+  const l: G[] = [at(bark(body, BARK, seed), 0, 0, 0, 0, 0, Math.PI / 2)];
+  for (const e of [-1, 1]) { const f = new THREE.CircleGeometry(r * .965, 14); l.push(at(low(f, 'ring', [1.06, 1.02, .94]), e * (len / 2), 0, 0, 0, e * Math.PI / 2, 0)); }
+  if (r > .06) for (const [x, a] of [[-.22, .9], [.31, 3.6]]) { const k = new THREE.CylinderGeometry(r * .20, r * .30, r * .34, 7, 1, true); l.push(at(at(bark(k, BARK, seed + 3), 0, r * 1.02, 0), x * len, 0, 0, a + seed)); l.push(at(at(low(new THREE.CircleGeometry(r * .20, 7), 'ring', [1, .95, .86]), 0, r * 1.19, 0, -Math.PI / 2), x * len, 0, 0, a + seed)); }
   return join(l);
 }
 const beamGeo = (seed: number, a = .21, len = LOG_L) => plank(len, a, a, [1.02, .92, .76], seed, .016);
@@ -41,9 +70,12 @@ export class Sticks {
 /** 一堆木料：下三、中二、上一，两边有挡桩，前面插一块小牌（圆 / 方） */
 function pile(round: boolean, x: number, z: number, y: number, yaw: number) {
   const l: G[] = [], d = round ? LOG_R * 2 + .01 : .22; [[-1, 0], [0, 0], [1, 0], [-.5, 1], [.5, 1], [0, 2]].forEach(([a, b], i) => l.push(at(round ? logGeo(i + 1) : beamGeo(i + 1), (i % 3 - 1) * .03, d / 2 + b * d * (round ? .87 : 1), a * d)));
-  for (const s of [-1, 1]) for (const e of [-1, 1]) l.push(at(plank(.07, .62, .07, DARK, 11 + s + e, .01), s * .36, .31, e * (d * 1.5 + .05)));
-  l.push(at(plank(.06, .74, .06, DARK, 3, .008), .86, .37, d * 1.5), at(plank(.34, .28, .04, [1.05, .98, .86], 5, .01), .86, .80, d * 1.5));
-  l.push(at(flat(round ? new THREE.CircleGeometry(.085, 20) : new THREE.PlaneGeometry(.15, .15), [.42, .24, .10]), .86, .80, d * 1.5 + .024));
+  for (const s of [-1, 1]) for (const e of [-1, 1]) { const q = new THREE.CylinderGeometry(.036, .046, .60 + (s + e) * .02, 8, 1); l.push(at(bark(q, [.95, .86, .76], 11 + s + e * 2), s * .36, .29, e * (d * 1.5 + .06), e * .07, 0, 0)); }
+  for (const s of [-1, 1]) l.push(at(at(bark(new THREE.CylinderGeometry(.034, .034, d * 3.6, 7, 1), [.8, .7, .6], 5 + s), 0, 0, 0, Math.PI / 2), s * .36, .015, 0)); l.push(moss(-.30, d * 2.7, .02, .09, .4), moss(.12, d * 1.86, d * .55, .07, .4), moss(.5, .0, d * 1.9, .13, .3), moss(-.62, .0, -d * 1.2, .12, .3));
+  const sz = d * 1.5 + .10, sx = .80; l.push(at(bark(new THREE.CylinderGeometry(.030, .040, .80, 8, 1), [.92, .84, .74], 4), sx, .40, sz, 0, 0, .03), at(plank(.40, .32, .045, [1.12, 1.02, .88], 5, .014), sx, .86, sz + .035, 0, 0, -.03), at(part(new THREE.TorusGeometry(.043, .012, 5, 12), 'rope', [1, 1, 1], 4), sx, .76, sz + .012, 1.45), at(part(new THREE.TorusGeometry(.043, .012, 5, 12), 'rope', [1, 1, 1], 4), sx, .94, sz + .012, 1.6));
+  if (round) for (const [q, c, o] of [[.118, [.30, .17, .08], 0], [.098, [.92, .68, .38], .0012], [.070, [.55, .33, .15], .0024], [.054, [.92, .68, .38], .0036], [.026, [.55, .33, .15], .0048]] as [number, C3, number][]) l.push(at(flat(new THREE.CircleGeometry(q, 22), c), sx, .86, sz + .0605 + o, 0, 0, -.03)); else l.push(at(flat(new THREE.PlaneGeometry(.205, .205), [.42, .25, .12]), sx, .86, sz + .0605, 0, 0, -.03)); if (!round) l.push(at(flat(new THREE.PlaneGeometry(.150, .150), [.92, .68, .38]), sx, .86, sz + .0625, 0, 0, -.03), at(flat(new THREE.PlaneGeometry(.085, .085), [.74, .49, .24]), sx, .86, sz + .0640, 0, 0, -.03));
+  // 整堆往中间挪，让脚下的影子连成一片：底下一层压暗
+  { const g = join(l), p = g.attributes.position, c = g.attributes.color as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const k = .56 + .44 * Math.min(1, Math.max(0, p.getY(i)) / .30); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } l.length = 0; l.push(g); }
   return at(join(l), x, y, z, 0, yaw, 0);
 }
 /** 实验的小木桌：一块小方石、一根橡皮筋、三根小圆木、三根小方木 */
@@ -51,43 +83,59 @@ function table(x: number, z: number, y: number, yaw: number) {
   const l: G[] = [], T = .60; for (let k = 0; k < 4; k++) l.push(at(plank(1.24, .05, .158, k % 2 ? [.90, .87, .82] : [1.03, 1, .95], k + 2), 0, T, -.243 + k * .162));
   for (const a of [-1, 1]) for (const b of [-1, 1]) l.push(at(plank(.075, T, .075, DARK, a + b * 2 + 5, .01), a * .53, T / 2, b * .25, b * .05, 0, -a * .05));
   l.push(at(plank(1.06, .05, .05, DARK, 7, .008), 0, .24, .23), at(plank(1.06, .05, .05, DARK, 8, .008), 0, .24, -.23));
-  const top = T + .025; l.push(at(flat(new THREE.BoxGeometry(.20, .155, .20), [.40, .38, .34]), -.06, top + .078, -.04, 0, .1, 0), at(flat(new THREE.TorusGeometry(.10, .008, 5, 18), [.86, .34, .16]), .15, top + .01, -.02, Math.PI / 2, 0, .2));
-  for (let k = 0; k < 3; k++) l.push(at(logGeo(k + 3, .022, .19), -.42, top + .022 + (k === 2 ? .038 : 0), .06 + (k === 2 ? 0 : (k - .5) * .046), 0, .15, 0), at(beamGeo(k + 6, .042, .19), .42, top + .021 + (k === 2 ? .042 : 0), .04 + (k === 2 ? 0 : (k - .5) * .046), 0, -.2, 0));
+  // 桌上：和配重石一个样子的小石块（捆着绳）、一根橡皮筋、一把画了格子的木尺、一浅盘圆木和方木
+  const top = T + .025, st = new THREE.BoxGeometry(.21, .16, .19, 5, 4, 5); { const p = st.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { const a = [p.getX(i) / .105, p.getY(i) / .08, p.getZ(i) / .095], m = Math.max(1, Math.hypot(...a) / 1.42); p.setXYZ(i, p.getX(i) / m, p.getY(i) / m, p.getZ(i) / m); } st.computeVertexNormals(); }
+  const sx = -.05, sy = top + .081; l.push(at(low(st, 'stone', [.98, .90, .70], { ru: .7, rv: .9, k: (_a, b) => .72 + .3 * (b + .08) / .16 }), sx, sy, -.05, 0, .1)); for (const q of [-.05, .05]) l.push(at(part(new THREE.BoxGeometry(.016, .172, .202), 'rope', [.95, .84, .66], 3), sx + q, sy, -.05, 0, .1));
+  l.push(at(flat(new THREE.TorusGeometry(.016, .005, 5, 12), [.20, .19, .18]), sx + .118, sy, -.062, 0, .1), at(flat(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[.13, .0, 0], [.20, -.04, .018], [.29, -.070, .026], [.36, -.070, 0], [.29, -.070, -.026], [.20, -.04, -.018]].map((q) => new THREE.Vector3(...(q as [number, number, number]))), true), 30, .0062, 5, true), [.90, .30, .12]), sx, sy, -.062, 0, .1));
+  l.push(at(plank(.74, .012, .062, [1.30, 1.18, .82], 9, .003), .02, top + .007, -.235)); for (let k = 0; k <= 12; k++) l.push(at(flat(new THREE.PlaneGeometry(.006, k % 4 ? .026 : .046), [.28, .16, .08]), -.31 + k * .055, top + .0142, -.235 + (k % 4 ? -.016 : -.006), -Math.PI / 2));
+  l.push(at(plank(.46, .014, .24, [.80, .70, .56], 13, .004), -.32, top + .008, .13, 0, .06)); for (const e of [-1, 1]) l.push(at(plank(.46, .034, .014, [.92, .80, .64], 14, .003), -.32 + e * .007, top + .020, .13 + e * .115, 0, .06));
+  for (let k = 0; k < 3; k++) l.push(at(logGeo(k + 3, .024, .18), -.43, top + .040 + (k === 2 ? .041 : 0), .135 + (k === 2 ? 0 : (k - .5) * .05), 0, .1, 0), at(beamGeo(k + 6, .044, .18), -.21, top + .038 + (k === 2 ? .044 : 0), .115 + (k === 2 ? 0 : (k - .5) * .048), 0, .02, 0));
+  for (const [a, b] of [[.53, .25], [-.53, .25], [.53, -.25], [-.53, -.25]]) l.push(moss(a * 1.08, 0, b * 1.12, .07 + (a + b) * .01, .3));
   return at(join(l), x, y, z, 0, yaw, 0);
 }
 /** 桥头不动的几样合成一件：两堆木料、实验桌 */
-export function yard(o: { round: [number, number]; square: [number, number]; table: [number, number]; y: number }) { return mesh(join([pile(true, ...o.round, o.y, .35), pile(false, ...o.square, o.y, .15), table(...o.table, o.y, Math.PI + .12)]), 'yard'); }
+export function yard(o: { round: [number, number]; square: [number, number]; table: [number, number]; y: number }) { return mesh(join([pile(true, ...o.round, o.y, 1.02), pile(false, ...o.square, o.y, .86), table(...o.table, o.y, Math.PI + .12)]), 'yard'); }
 
 /** 望远镜：石座、三条木腿、铜镜筒（朝 -z）；lid = 能推开的石盖 */
 export function scope() {
-  const l: G[] = [], gold: C3 = [1.42, 1.02, .46], H = 1.02; l.push(at(flat(new THREE.CylinderGeometry(.40, .46, .16, 14), [.25, .24, .21]), 0, .08, 0));
-  for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + .5, b = new THREE.Vector3(Math.sin(a) * .34, .14, Math.cos(a) * .34), t = new THREE.Vector3(Math.sin(a) * .05, H, Math.cos(a) * .05), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), t.clone().sub(b).normalize()); l.push(plank(.055, t.distanceTo(b), .055, [.80, .62, .44], k + 1, .01).applyMatrix4(new THREE.Matrix4().compose(b.add(t).multiplyScalar(.5), q, new THREE.Vector3(1, 1, 1)))); }
+  const l: G[] = [], gold: C3 = [1.42, 1.02, .46], H = 1.02; l.push(rock(.47, .41, .16, 26, 1.7, [.44, .43, .42]), moss(.36, .10, .22, .13, .5), moss(-.40, .02, -.16, .15, .55), moss(.10, .13, -.36, .10, .5), moss(-.24, .13, .30, .08, .5));
+  for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + .5, b = new THREE.Vector3(Math.sin(a) * .34, .14, Math.cos(a) * .34), t = new THREE.Vector3(Math.sin(a) * .05, H, Math.cos(a) * .05), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), t.clone().sub(b).normalize()); const L = t.distanceTo(b), mm = new THREE.Matrix4().compose(b.clone().add(t).multiplyScalar(.5), q, new THREE.Vector3(1, 1, 1)); l.push(plank(.058, L, .046, [.86, .68, .50], k + 1, .01).applyMatrix4(mm), at(part(new THREE.CylinderGeometry(.036, .024, .10, 8), 'iron', gold), 0, -L / 2 + .035, 0).applyMatrix4(mm), at(part(new THREE.CylinderGeometry(.043, .043, .035, 8), 'iron', gold), 0, L * .08, 0).applyMatrix4(mm), at(plank(.026, .026, .20, [.72, .58, .44], k + 5, .004), Math.sin(a) * .10, H * .60, Math.cos(a) * .10, 0, a)); }
   l.push(at(part(new THREE.CylinderGeometry(.085, .085, .10, 14), 'iron', gold), 0, H + .02, 0));
   const tube: G[] = [part(new THREE.CylinderGeometry(.095, .080, .58, 16, 1, true), 'iron', [1.10, .60, .34]), at(part(new THREE.CylinderGeometry(.062, .062, .34, 14, 1, true), 'iron', gold), 0, -.42, 0)];
-  for (const [y, r] of [[.28, .105], [-.27, .092], [-.57, .070], [0, .094]] as const) tube.push(at(part(new THREE.TorusGeometry(r, .014, 6, 18), 'iron', gold), 0, y, 0, Math.PI / 2)); tube.push(at(flat(new THREE.CircleGeometry(.092, 16), [.42, .66, .78]), 0, .275, 0, -Math.PI / 2), at(flat(new THREE.CircleGeometry(.058, 14), [.05, .06, .07]), 0, -.588, 0, Math.PI / 2));
+  tube.push(at(part(new THREE.CylinderGeometry(.0975, .0935, .15, 16, 1, true), 'rope', [.62, .40, .26], 10), 0, .13, 0)); for (const [y, r] of [[.28, .105], [.21, .098], [.05, .095], [-.27, .092], [-.57, .070]] as const) tube.push(at(part(new THREE.TorusGeometry(r, .014, 6, 18), 'iron', gold), 0, y, 0, Math.PI / 2)); tube.push(at(flat(new THREE.CircleGeometry(.092, 16), [.42, .66, .78]), 0, .275, 0, -Math.PI / 2), at(flat(new THREE.CircleGeometry(.058, 14), [.05, .06, .07]), 0, -.588, 0, Math.PI / 2));
   l.push(at(join(tube), 0, H + .15, -.02, -Math.PI / 2 + .10, 0, 0));
-  const g = new THREE.Group(); g.name = 'ch1x_scope'; const lid = mesh(at(flat(new THREE.CylinderGeometry(.30, .30, .07, 14), [.33, .315, .28]), 0, .195, 0), 'scope_lid'); g.add(mesh(join(l), 'scope_body'), lid); return { g, lid };
+  const g = new THREE.Group(); g.name = 'ch1x_scope'; const lid = mesh(join([at(rock(.33, .30, .075, 22, 4.1, [.52, .51, .49]), 0, .158, 0), moss(.20, .22, -.14, .07, .4), moss(-.22, .215, .10, .06, .4)]), 'scope_lid'); g.add(mesh(join(l), 'scope_body'), lid); return { g, lid };
 }
 
 /** 鸟窝：一圈圈细枝编的碗，架在从树干伸过来的枝杈上。原点在窝口中心 */
 export function nest(trunk: THREE.Vector3) {
-  const l: G[] = [], br: C3 = [.60, .42, .26]; [[.115, -.115], [.150, -.085], [.172, -.05], [.182, -.012]].forEach(([r, y], k) => { l.push(at(part(new THREE.TorusGeometry(r, .030, 6, 18), 'rope', k % 2 ? br : [.74, .54, .34], 7), 0, y, 0, Math.PI / 2)); });
-  l.push(at(flat(new THREE.CircleGeometry(.16, 16), [.34, .23, .14]), 0, -.105, 0, -Math.PI / 2)); for (let k = 0; k < 11; k++) { const a = k * 2.4, r = .185; l.push(at(plank(.20 + (k % 3) * .05, .010, .010, [.70, .52, .36], k, .002), Math.cos(a) * r, -.03 - (k % 4) * .022, Math.sin(a) * r, 0, -a + Math.PI / 2 + .3, (k % 5 - 2) * .14)); }
-  const tube = (P: [number, number, number][], r: number, s: number) => bark(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(...p))), 12, r, 7), [.50, .40, .33], s, 'x');
+  const l: G[] = []; let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, TW: C3[] = [[.98, .84, .66], [.78, .62, .46], [1.16, 1.02, .78], [.62, .48, .36]];
+  { const bowl = new THREE.SphereGeometry(.172, 16, 7, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5); bowl.scale(1, .66, 1); l.push(low(bowl, 'bark', [.42, .32, .22], { ru: 3, k: (_x, y) => .5 + .5 * Math.min(1, (y + .11) / .10) })); }
+  // 四圈弯枝，每圈十来根，一头翘出来一点
+  for (let j = 0; j < 4; j++) { const n = 9, y0 = [-.088, -.056, -.022, .008][j], R = [.142, .170, .186, .184][j]; for (let i = 0; i < n; i++) { const a = (i + j * .37 + rnd() * .4) / n * Math.PI * 2, w = 1.15 + rnd() * .55, up = (rnd() - .4) * .035, P = [0, .5, 1].map((t) => { const b = a + (t - .5) * w, q = R + (t === .5 ? .004 : .002 + rnd() * .022); return new THREE.Vector3(Math.cos(b) * q, y0 + up * (t - .5) * 2 + rnd() * .012, Math.sin(b) * q); }); l.push(bark(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 5, .0085 + rnd() * .0055, 4), TW[(i + j) % 4], i + j * 9, 'x')); } }
+  for (let k = 0; k < 9; k++) { const a = k * .72 + rnd() * .3, b = new THREE.Vector3(Math.cos(a) * .17, -.02, Math.sin(a) * .17), e = new THREE.Vector3(Math.cos(a + .5) * (.23 + rnd() * .05), .015 + rnd() * .05, Math.sin(a + .5) * (.23 + rnd() * .05)); l.push(bark(new THREE.TubeGeometry(new THREE.LineCurve3(b, e), 1, .006, 4), TW[k % 4], k, 'x')); }
+  l.push(moss(0, -.062, 0, .135, .22), moss(.05, -.05, .04, .06, .5), moss(.17, -.04, -.08, .04, .6), moss(-.13, -.05, .13, .045, .6)); for (const [a, c] of [[.6, [.62, .86, .98]], [2.9, [1.1, 1.06, .96]]] as [number, C3][]) { const f = new THREE.CircleGeometry(.055, 8); f.scale(.34, 1, 1); l.push(at(flat(f, c), Math.cos(a) * .165, .035, Math.sin(a) * .165, -.7, a, .5)); }
+  const tube = (P: [number, number, number][], r: number, s: number) => bark(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(...p))), 14, r, 8), [.80, .66, .54], s, 'x');
   const t = trunk; l.push(tube([[t.x, t.y - .55, t.z], [t.x * .62, t.y * .5 - .34, t.z * .62], [t.x * .2, -.20, t.z * .2], [-t.x * .28, -.15, -t.z * .28], [-t.x * .62, -.02, -t.z * .62]], .042, 2), tube([[t.x * .16, -.19, t.z * .16], [-t.z * .35, -.13, t.x * .35], [-t.z * .62, .02, t.x * .62]], .026, 4));
   return mesh(join(l), 'nest');
 }
 /** 大松果：一层层鳞片。中心在原点，竖着，高约 0.24 */
 export function cone() {
-  const l: G[] = [], core = new THREE.SphereGeometry(.062, 10, 8); core.scale(1, 1.62, 1); l.push(flat(core, [.36, .20, .10]));
-  for (let j = 0; j < 7; j++) { const v = j / 6, y = -.085 + v * .165, r = .066 * Math.sqrt(Math.max(.06, 1 - ((v - .36) / .72) ** 2)), n = 9 - Math.round(v * 3); for (let i = 0; i < n; i++) { const a = (i + (j % 2) * .5) / n * Math.PI * 2, g = new THREE.ConeGeometry(.026 - v * .007, .050, 4); g.scale(1, 1, .5); l.push(flat(g, j % 2 ? [.66, .40, .20] : [.76, .48, .25]).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(1.02 - v * .55, a, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)))); } }
+  const l: G[] = [], core = new THREE.SphereGeometry(.062, 10, 8); core.scale(1, 1.62, 1); l.push(flat(core, [.12, .06, .03]));
+  for (let j = 0; j < 7; j++) { const v = j / 6, y = -.085 + v * .165, r = .066 * Math.sqrt(Math.max(.06, 1 - ((v - .36) / .72) ** 2)), n = 9 - Math.round(v * 3); for (let i = 0; i < n; i++) { const a = (i + (j % 2) * .5) / n * Math.PI * 2, g = new THREE.ConeGeometry(.026 - v * .007, .050, 4); g.scale(1, 1, .5); l.push(flat(g, j % 2 ? [.27, .13, .055] : [.36, .185, .08]).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r), new THREE.Quaternion().setFromEuler(new THREE.Euler(1.02 - v * .55, a, 0, 'YXZ')), new THREE.Vector3(1, 1, 1)))); } }
   return mesh(join(l), 'cone', false);
 }
 /** 大树根下的洞：黑黑的洞口 + 三条拱起来的树根。洞口朝 +z */
 export function hole() {
-  const l: G[] = [], c = new THREE.CircleGeometry(.36, 18, 0, Math.PI); c.scale(1, 1.12, 1); l.push(flat(c, [.035, .028, .022]));
-  const root = (P: [number, number, number][], r: number, s: number) => l.push(bark(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(...p))), 12, r, 7), [.56, .44, .36], s, 'x'));
-  root([[-.62, -.06, .22], [-.46, .20, .08], [-.22, .43, .02], [.10, .49, -.02], [.24, .62, -.14]], .070, 1); root([[.58, -.06, .26], [.45, .16, .10], [.30, .36, .02], [.02, .50, -.06]], .060, 3); root([[-.30, .40, .0], [-.42, .22, .16], [-.40, -.05, .34]], .040, 5); return mesh(join(l), 'hole');
+  const l: G[] = [], N = 22, HX = .34, HY = .40, P: number[] = [], C: number[] = [], U: number[] = [], I: number[] = [], tone: C3 = [.56, .48, .42];
+  // 洞口往里收的一圈边：外圈贴着树干，里圈退进去、越往里越黑，看得出有深度
+  for (let k = 0; k <= N; k++) { const a = Math.PI * k / N, c = Math.cos(a), q = Math.sin(a), w = 1 + .07 * Math.sin(a * 5 + 1) + .05 * Math.sin(a * 9); [[1.34, -.045, .9], [1.10, .055, 1], [.92, .02, .45], [.78, -.16, .06]].forEach(([m, z, t]) => { P.push(c * HX * m * w, q * HY * m * w - .04, z); C.push(tone[0] * t, tone[1] * t, tone[2] * t); U.push(k / N * 3, m); }); if (k < N) for (let j = 0; j < 3; j++) { const b = k * 4 + j; I.push(b, b + 4, b + 1, b + 1, b + 4, b + 5); } }
+  { const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g0.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g0.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g0.setIndex(I); g0.computeVertexNormals(); const g = g0.toNonIndexed(), keep = g.attributes.color.clone(); low(g, 'bark', [1, 1, 1], { ru: 1 }); g.setAttribute('color', keep); l.push(g); }
+  const c = new THREE.CircleGeometry(.36, 18, 0, Math.PI); c.scale(1, 1.12, 1); l.push(at(flat(c, [.016, .012, .010]), 0, 0, -.10));
+  // 三条树根：从树干里鼓出来，越往下越粗，最后钻进土里
+  const root = (Q: [number, number, number][], r0: number, r1: number, sd: number) => { const T = 14, R = 8, cv = new THREE.CatmullRomCurve3(Q.map((q) => new THREE.Vector3(...q))), g = new THREE.TubeGeometry(cv, T, 1, R), p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i <= T; i++) { const o = cv.getPointAt(i / T), t = i / T, rr = (r0 + (r1 - r0) * t) * (1 + .12 * Math.sin(t * 11 + sd)); for (let k = 0; k <= R; k++) { const n = i * (R + 1) + k; p.setXYZ(n, o.x + (p.getX(n) - o.x) * rr, o.y + (p.getY(n) - o.y) * rr, o.z + (p.getZ(n) - o.z) * rr); } } g.computeVertexNormals(); l.push(low(g, 'bark', tone, { ru: 1.4, rv: 2, u0: sd * .3, k: (_x, y) => .55 + .45 * Math.min(1, Math.max(0, y) / .3) })); };
+  root([[.10, .86, -.16], [-.06, .58, -.03], [-.30, .42, .03], [-.46, .16, .12], [-.62, -.02, .30], [-.80, -.16, .46]], .030, .082, 1); root([[.02, .70, -.14], [.20, .50, -.02], [.37, .28, .05], [.50, .06, .18], [.70, -.16, .40]], .028, .074, 3); root([[-.40, .34, .04], [-.40, .14, .16], [-.36, -.02, .32], [-.34, -.15, .50]], .030, .044, 5);
+  l.push(moss(-.60, .04, .30, .09, .5), moss(.52, .07, .20, .07, .5), moss(-.16, .455, .06, .07, .5)); return mesh(join(l), 'hole');
 }
 
 /** 岛之碎片：和第三、四章同一块水晶。这里是大白天，颜色深一点、个头大一点，不然混在草里看不见 */

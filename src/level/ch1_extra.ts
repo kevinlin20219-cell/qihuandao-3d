@@ -77,24 +77,24 @@ export class Ch1Extra {
   // ---------- 绞盘 ----------
   private winchE(): boolean {
     const s = this.s, id = this.g.active; if (this.st !== 4 || s.winch === 2 || !this.near(WINCH, 1.9)) return false;
-    if (s.winch === 0) { if (id === 'tangtuan') { this.g.leader.playOnce('inspect_mechanism'); this.say(id, '咔哒、咔哒……转不动。', 2); } else this.say(id, '里面黑黑的，看不清。', 1.8); this.then('hanhan', '派派，用放大镜看看！', 2); return true; }
+    if (s.winch === 0) { if (id === 'tangtuan') { this.g.leader.playOnce('inspect_mechanism'); this.say(id, '嘿——卡住了，转不动！', 2); } else this.say(id, '里面黑黑的，看不清。', 1.8); this.then('hanhan', '派派，用放大镜看看！', 2); return true; }
     s.winch = 2; s.cone = true; this.cone.visible = false; const g = this.g; if (g.bag.length < 6) g.bag.push('pinecone'); g.ui.bag(g.bag.map((i) => g.hud1.item(i))); g.leader.interactOnce('crouch_grab_rope'); this.sfx('pick'); g.ui.toast('绞盘转得动了！', 2.5); this.progress(); this.save();
-    this.say('tangtuan', '咔、咔、咔……顺了！', 2); if (this.side.squirrelComes()) this.then('paipai', '草丛里有只松鼠，在看松果。', 2.6); return true;
+    this.say('tangtuan', '咦，转得动了！好顺！', 2); if (this.side.squirrelComes()) this.then('paipai', '草丛里有只松鼠，在看松果。', 2.6); return true;
   }
   // ---------- 配重石 ----------
   private weightE(): boolean {
     const s = this.s, g = this.g, id = g.active; if (this.st !== 4 || s.weight >= 3) return false;
     if (this.near(TABLE, 1.75)) {
       if (s.weight === 0) { this.say(id, '一块小方石，还有木头和橡皮筋。', 2.4); return true; }
-      if (s.weight === 1) { pullTest(this.host, s.test, () => { s.weight = 2; this.keep.test = s.test; this.saveKeep(); this.save(); this.progress(); g.ui.toast('记进实验笔记了！', 2.5); this.say('tangtuan', '原来大圆石好推，是因为它会滚！', 2.8); this.then('hanhan', '去木料堆，拿圆木来垫。', 2.4); }); return true; }
-      if (!this.wood) { this.say(id, '圆木会滚，最省力。去木料堆拿吧。', 2.4); return true; }
+      if (s.weight === 1) { pullTest(this.host, s.test, () => { s.weight = 2; this.keep.test = s.test; this.saveKeep(); this.save(); this.progress(); g.ui.toast('记进实验笔记了！', 2.5); this.say('tangtuan', '原来巨石好推，是因为它会滚！', 2.8); this.then('hanhan', '去木料堆，拿会滚的来垫！', 2.4); }); return true; }
+      if (!this.wood) { this.say(id, '去木料堆，拿会滚的那种。', 2.4); return true; }
     }
     if (s.weight === 2 && (this.near(ROUND, 1.95) || this.near(SQUARE, 1.95))) {
       const w = H(g.leader.pos, ROUND) < H(g.leader.pos, SQUARE) ? 2 : 1; if (this.wood === w) { this.say(id, '抱好了，去垫石头吧。', 1.8); return true; } this.wood = w; this.dips(); this.progress(); this.sfx('pick'); this.say(id, w === 2 ? '一人抱一根圆木，走！' : '一人抱一根方木，走！', 2); return true;
     }
     if (this.near(STONE0, 2.0)) {
       if (s.weight === 0) { if (id !== 'tangtuan') { this.say(id, id === 'paipai' ? '推、推不动……' : '太重了，推不动。汤团，你来试试？', 2.4); return true; }
-        this.pushT = 1.5; this.relay.tremble(); this.say('tangtuan', '嘿——推不动！', 1.6); this.then('tangtuan', '大圆石都推动了，它怎么不动？', 2.8); this.then('hanhan', '大圆石会滚。它是方的。', 2.4); this.then('paipai', '那边有张小木桌，去试一试！', 2.4); s.weight = 1; this.progress(); this.save(); return true; }
+        this.pushT = 1.5; this.relay.tremble(); this.say('tangtuan', '嘿——推不动！', 1.6); this.then('tangtuan', '巨石都推动了，它怎么不动？', 2.8); this.then('hanhan', '巨石是圆的，会滚。它是方的。', 2.4); this.then('paipai', '那边有张小木桌，去试一试！', 2.4); s.weight = 1; this.progress(); this.save(); return true; }
       if (s.weight === 1) { this.say(id, '硬推不行。先去小木桌试一试。', 2.4); return true; }
       if (!this.wood) { this.say(id, '得先拿木头来垫。', 2); return true; }
       const w = this.wood, T = g.actors.tangtuan;
@@ -111,7 +111,7 @@ export class Ch1Extra {
   relayDone() {
     const g = this.g, S = this.relay.stone, s = this.s, V = g.level.mechVis, from = S.position.clone(), to = new THREE.Vector3(...SEAT); for (const a of Object.values(g.actors)) { a.lockYaw = false; a.interWant = null; } this.relay.uncollide(); this.busyT = 9;
     g.cinematic = { t: 0, dur: 2.8, from: new THREE.Vector3(1.4, 4.3, -42.6), to: new THREE.Vector3(2.2, 3.6, -43.6), look: new THREE.Vector3(5, 2.4, -46.9), onTick: (u) => { const k = Math.min(1, u / .45), e = k * k * (3 - 2 * k); S.position.lerpVectors(from, to, e); S.position.y = from.y + (to.y - from.y) * e + Math.sin(k * Math.PI) * .10; if (u > .5 && V.weightRope) V.weightRope.visible = true; }, onDone: () => {
-      s.weight = 4; s.seg = 8; this.busyT = 0; this.relay.stack(); this.progress(); this.save(); g.ui.toast('配重石装好了！', 2.8); g.actors.tangtuan.playOnce('cheer'); if (this.relay.stops === 0) this.say('hanhan', '一次都没停！我们好合拍！', 2.6); else this.say('hanhan', '一个推，两个搬，装好了！', 2.6); if (this.allOk) this.then('hanhan', '三处都修好了，守住它们！', 2.6); g.crumbs = [];
+      s.weight = 4; s.seg = 8; this.busyT = 0; this.relay.stack(); this.progress(); this.save(); g.ui.toast('配重石装好了！', 2.8); g.actors.tangtuan.playOnce('cheer'); if (this.relay.stops === 0) this.say('hanhan', '一次都没停！我们好合拍！', 2.6); else this.say('hanhan', '一个推，两个搬，装好了！', 2.6); if (this.allOk) this.then('hanhan', '三处都修好了，我来派人守！', 2.6); g.crumbs = [];
     } };
     S.visible = true;
   }
@@ -127,7 +127,7 @@ export class Ch1Extra {
   private noteE(): boolean {
     const s = this.s, id = this.g.active; if (this.st !== 6 || !s.deer || s.note || !(this.near(NOTE_AT, 1.7) || this.near(NOTE, 1.9))) return false;
     if (id !== 'tangtuan') { this.say(id, '是岛上的老字，我不认得。', 2); this.then('hanhan', '汤团认得，让他来读。', 2); return true; }
-    s.note = true; this.save(); this.g.leader.faceTo(new THREE.Vector3(NOTE[0], GY, NOTE[1])); this.g.leader.playOnce('inspect_mechanism'); this.say('tangtuan', '「今天我们吵架了。门打不开。」', 3); this.then('tangtuan', '「后来我们一起数到三。」', 2.6); this.then('paipai', '原来他们也吵过架。', 2.2); this.then('hanhan', '后来，又一起数到三。', 2.4); this.busyT = 10.4; this.end = true; return true;
+    s.note = true; this.save(); this.g.leader.faceTo(new THREE.Vector3(NOTE[0], GY, NOTE[1])); this.g.leader.playOnce('inspect_mechanism'); this.say('tangtuan', '「今天我们吵架了。门打不开。」', 3); this.then('tangtuan', '「后来我们一起喊：三、二、一。」', 2.6); this.then('paipai', '原来他们也吵过架。', 2.2); this.then('hanhan', '和我们一样，也喊三、二、一！', 2.4); this.busyT = 10.4; this.end = true; return true;
   }
   private end = false;
 
@@ -157,7 +157,7 @@ export class Ch1Extra {
     if (R.on && R.near) {
       if (R.aim) return { title: '石头要拐弯了', tip: '[A] [D] 转圆木，[E] 放好', n }; const h = R.heldBy(id), e = R.eDo(), t = (title: string, tip: string): Task => ({ title, tip, n });
       if (R.detour) return t('走歪了', '没关系，退回来再摆'); if (R.redo) return t('石头要拐弯了', e ? '按 [E] 再摆一次' : '回到圆木那里，再摆一次'); if (id === 'tangtuan') return t('滚木接力', e ? (R.canGo ? '按住 [E] 往前推' : '等他们放好圆木') : '站到石头后面');
-      if (h) return t(h.j === 2 ? '石头要拐弯了' : '滚木接力', e ? `按 [E] ${e}` : '抱到石头前面的黄圈'); if (e) return t(e === '再摆一次' ? '石头要拐弯了' : '滚木接力', `按 [E] ${e}`); if (R.inWay(id)) return t('滚木接力', '让到旁边，汤团才推'); return t('滚木接力', R.enough ? '圆木够了，看汤团的！' : R.mine ? '去抱滚出来的圆木' : R.canGo ? '汤团在推，准备好' : '这根归同伴搬');
+      if (h) return t(h.j === 2 ? '石头要拐弯了' : '滚木接力', e ? `按 [E] ${e}` : '抱到石头前面黄色的地方'); if (e) return t(e === '再摆一次' ? '石头要拐弯了' : '滚木接力', `按 [E] ${e}`); if (R.inWay(id)) return t('滚木接力', '让到旁边，汤团才推'); return t('滚木接力', R.enough ? '圆木够了，看汤团的！' : R.mine ? '去抱滚出来的圆木' : R.canGo ? '汤团在推，准备好' : '这根归同伴搬');
     }
     const f = this.focus(), k = (['rope', 'winch', 'weight'] as Fix[]).filter((q) => this.ok(q)).length, m: [number, number, string] = [k, 3, '修好的机关'];
     if (f === 'winch') { const c = this.near(WINCH, 1.9); return { title: '绞盘转不动', n: m, tip: s.winch ? (c ? '按 [E] 取出松果' : '去绞盘旁，取出松果') : this.near(WINCH, 3.2) ? next('paipai', '按 [Q] 举起放大镜') : '走到绞盘旁边看看' }; }
@@ -197,7 +197,7 @@ export class Ch1Extra {
     const seat = s.weight === 4 || S < 0; if (V.weight) V.weight.visible = seat; else if (V.counterweight[0]) V.counterweight[0].visible = seat; if (V.weightRope && !(this.busyT > 0 && s.weight === 3)) V.weightRope.visible = seat;
     this.cone.visible = s.winch < 2; this.relay.update(dt); this.side.update(dt, t);
     if (S === 4 && !g.cinematic && !this.dark && !g.hud1.panelOpen) {
-      if (s.winch === 0) { if (this.near(WINCH, 1.2) && g.active === 'tangtuan') g.ui.say('tangtuan', '咔哒、咔哒……转不动。', 2, 'x1_winch'); if (g.observing && g.active === 'paipai' && this.near(WINCH, 3.2)) { s.winch = 1; this.progress(); this.save(); this.say('paipai', '看见了！齿轮里卡着一颗大松果。', 2.6); g.cinematic = { t: 0, dur: 2.3, from: new THREE.Vector3(-3.35, 3.25, -44.3), to: new THREE.Vector3(-3.6, 2.95, -44.9), look: new THREE.Vector3(CONE[0], CONE[1] - .05, CONE[2]) }; } }
+      if (s.winch === 0) { if (this.near(WINCH, 1.2) && g.active === 'tangtuan') g.ui.say('tangtuan', '嘿——卡住了，转不动！', 2, 'x1_winch'); if (g.observing && g.active === 'paipai' && this.near(WINCH, 3.2)) { s.winch = 1; this.progress(); this.save(); this.say('paipai', '看见了！齿轮里卡着一颗大松果。', 2.6); g.cinematic = { t: 0, dur: 2.3, from: new THREE.Vector3(-3.35, 3.25, -44.3), to: new THREE.Vector3(-3.6, 2.95, -44.9), look: new THREE.Vector3(CONE[0], CONE[1] - .05, CONE[2]) }; } }
       if (s.weight === 0 && this.near(RACK, 2.4)) g.ui.say('hanhan', '架子是空的，石头掉到哪了？', 2.2, 'x1_rack'); if (s.weight === 0 && this.near(STONE0, 3.2)) g.ui.say('paipai', '草地里那块，是不是它？', 2.2, 'x1_stone');
     }
     if (this.end && this.busyT <= 0) { this.end = false; g.finish(); }

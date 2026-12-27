@@ -13,13 +13,13 @@ export function notesHtml(x: Ch1Extra, page: number) {
 type Tier = [CharId, string][];
 export const X1_HINTS: Record<string, Tier> = {
   winch0: [['tangtuan', '齿轮里是不是卡了东西？'], ['hanhan', '派派眼睛最尖，让她看看绞盘。'], ['paipai', '按 3 换我，站到绞盘旁，按 Q。']],
-  winch1: [['paipai', '松果还卡在里面呢。'], ['hanhan', '站到绞盘旁边，把它取出来。'], ['hanhan', '站到绞盘旁边，按 E。']],
+  winch1: [['paipai', '松果还卡着，怎么办呀？'], ['hanhan', '站到绞盘旁边，把它取出来。'], ['hanhan', '站到绞盘旁边，按 E。']],
   stone: [['hanhan', '架子空了，石头掉到哪了？'], ['paipai', '草地里有一块方方的石头。'], ['tangtuan', '按 1 换我，站到石头旁，按 E。']],
   test: [['paipai', '什么东西垫着，会自己滚？'], ['hanhan', '去小木桌，先做个实验。'], ['hanhan', '三种都拉一次，再比橡皮筋。']],
   logs: [['tangtuan', '刚才哪一种会滚？'], ['hanhan', '木料堆有两堆，拿会滚的。'], ['hanhan', '拿圆的那一堆，按 E。']],
   under: [['tangtuan', '木头要垫在哪里？'], ['hanhan', '抱到配重石旁边去。'], ['hanhan', '站到配重石旁边，按 E。']],
-  roll: [['hanhan', '后面滚出来的圆木，该放到哪？'], ['paipai', '抱起来，跑到石头前面。'], ['hanhan', '放进黄圈里，再让到旁边。']],
-  aim: [['hanhan', '圆木往哪边斜，石头就往哪边转。'], ['paipai', '地上的箭头，要对着架子。'], ['hanhan', '按两下 D，箭头变绿，再按 E。']],
+  roll: [['hanhan', '后面滚出来的圆木，该放到哪？'], ['paipai', '抱起来，跑到石头前面。'], ['hanhan', '放到黄色的地方，再让开。']],
+  aim: [['hanhan', '石头要拐弯，圆木该怎么放？'], ['paipai', '圆木往哪边斜，石头往哪边转。'], ['hanhan', '按 D，转到箭头变绿，再按 E。']],
   push: [['tangtuan', '圆木放好了，就轮到我了。'], ['hanhan', '汤团要贴在石头后面。'], ['hanhan', '站到石头后面，按住 E。']],
-  note: [['paipai', '苔鹿身后，好像有字。'], ['hanhan', '那块石头上刻着一片叶子。'], ['hanhan', '按 1 换汤团，走过去按 E。']],
+  note: [['paipai', '苔鹿身后的石头，写着什么？'], ['hanhan', '那块石头上刻着一片叶子。'], ['hanhan', '按 1 换汤团，走过去按 E。']],
 };
