@@ -27,7 +27,7 @@ export class Jam {
   /** 正在拉哪根：t 计时，hits 对上几次，miss 没对上几次，v 倒着走拖了多少 */ act: { log: number; t: number; hits: number; miss: number; v: number; told: boolean } | null = null;
   /** 第四根：两边的绳子有没有人抓好 */ post = { west: false, east: false }; private call: { t: number; beat: number } | null = null; private wait = 0; private duck: THREE.Object3D | null = null; private duckT = 0; private solid = [false, false, false, false];
   constructor(private x: Ch2Extra) {
-    this.mat = new THREE.MeshStandardMaterial({ map: this.tex, vertexColors: true, roughness: .96 }); x.own(this.tex, this.mat, this.ropes);
+    this.mat = new THREE.MeshStandardMaterial({ ...this.tex, vertexColors: true, roughness: .94 }); this.mat.normalScale.set(1.25, 1.25); x.own(this.tex.map, this.tex.normalMap, this.mat, this.ropes);
     { // 四根木头合成一次画（各自还能动）
       const gs = LOGS.map((d, i) => logGeo(i, logLen(i), d.r)), b = this.bm = new THREE.BatchedMesh(4, gs.reduce((n, g) => n + g.attributes.position.count, 0), 0, this.mat); b.name = 'ch2x_logs'; b.castShadow = b.receiveShadow = true; b.frustumCulled = false; b.sortObjects = false; for (const g of gs) { b.addInstance(b.addGeometry(g)); g.dispose(); } x.own(b); x.root.add(b); }
     this.logs = LOGS.map(() => ({ m: new THREE.Object3D(), k: 0, to: 0, speed: 1, wob: 0 }));

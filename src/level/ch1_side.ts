@@ -7,7 +7,7 @@ import { phrases } from '../ui2/chapter_ui';
 import { pic, type Task } from '../ui2/ui2';
 import type { BabyBird, GuideSquirrel, PalBird } from './ch1_animals';
 import type { Ch1Extra } from './ch1_extra';
-import { hole, nest, scope, shard } from './ch1_props';
+import { hole, holeRoots, nest, scope, shard } from './ch1_props';
 import { Scope, SEEN } from './ch1_scope';
 import { CHICK, FLOWER, GY, NEST, NEST_AT, SCOPE, SCOPE_AT, type XZ } from './ch1_spots';
 import { reach, sit } from './ch3_pose';
@@ -129,7 +129,13 @@ export class Ch1Side {
   lead(a: Actor, dt: number) { if (this.nestSt !== 'ride' && this.nestSt !== 'put') return; const c = (window as any).__qhd?.cam; if (c && c.dist < 4.3) c.dist = Math.min(4.3, c.dist + dt * 2); this.up = Math.min(1, this.up + dt / 1.1); if (a.def.id === 'tangtuan') a.pose = 'idle'; }
   private seat(T: Actor) { const p = T.pos, k = ease(this.up); return new THREE.Vector3(p.x - Math.sin(T.yaw) * .25, p.y + .16 + .58 * k, p.z - Math.cos(T.yaw) * .25); }
   drive(a: Actor, dt: number): boolean { if (this.nestSt !== 'ride' && this.nestSt !== 'put') return false; if (a.def.id === 'paipai') { const T = this.act('tangtuan'); a.teleport(this.seat(T), T.yaw); a.pose = 'idle'; a.interWant = null; a.goal = null; return true; } if (this.nestSt === 'put') { a.move(dt, new THREE.Vector3(), false); a.pose = 'idle'; return true; } return false; }
-  update(dt: number, t: number) {
+  /** 树洞周围的树根用古树自己的材质：等第一章的环境装好了再长出来；环境换过一份就重做 */
+  private roots: THREE.InstancedMesh | null = null; private rootT = 0;
+  private growRoots(dt: number) {
+    if ((this.rootT -= dt) > 0) return; this.rootT = 1.5; const Q = (window as any).__qhd, w = Q?.ch1env?.group ?? Q?.scene, e = w?.getObjectByName('ch1w_elder_b') as THREE.InstancedMesh | undefined; if (!e || this.roots?.material === e.material) return;
+    if (this.roots) { this.roots.removeFromParent(); this.roots.geometry.dispose(); this.roots.dispose(); } this.hole.updateMatrix(); this.roots = holeRoots(e, this.hole.matrix); this.x.root.add(this.roots);
+  }
+  update(dt: number, t: number) { this.growRoots(dt);
     const x = this.x, g = this.g, s = this.s, ui = g.ui, p = g.leader.pos; if (this.open) this.look(dt); this.squirrel(dt);
     // 碎片：走近就捡
     this.shards.forEach((h, k) => { const on = this.shown(k) && k !== 2; h.o.visible = on; if (!on) { h.pop = 0; return; } h.pop += dt; h.o.scale.setScalar(Math.min(1, h.pop / .35)); h.o.position.set(h.at.x, h.at.y + Math.sin(t * 1.7 + k) * .07, h.at.z); h.o.rotation.y = t * 1.1 + k; if (h.pop > 1.3 && H2(p, h.at) < 1.2 && Math.abs(p.y - h.at.y + .95) < 1.4 && !this.open && !g.cinematic) this.got(k); /* 先亮一会儿，看清了再收 */ });
