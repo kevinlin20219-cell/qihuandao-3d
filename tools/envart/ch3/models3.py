@@ -90,11 +90,21 @@ def meadow3(seed,n,L,w,rad,lean=(.25,.8),lite=False):
   r=np.random.default_rng(seed); b=B()
   for k in range(n):
     a=r.random()*6.283; q=rad*np.sqrt(r.random()); d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-d[2],0,d[0]]); o=np.array([np.cos(a*1.7+k)*q,-.05,np.sin(a*1.7+k)*q]); l=L*r.uniform(.55,1.18); ww=w*r.uniform(.8,1.25); le=r.uniform(*lean); rnd=r.random(); P=[];C_=[]
-    for t,wk in(((0,.70),(.40,1.),(1.,0.)) if lite else ((0,.66),(.30,1.),(.68,.66),(1.,0.))):
-      c=o+d*l*le*t*t+[0,l*(t-.30*le*t*t),0]; col=[.3+.7*t,t*t,rnd,t]
-      if wk: P+=[c-s*ww*wk/2,c+s*ww*wk/2]; C_+=[col,col]
-      else: P+=[c]; C_+=[col]
+    for t,wk in(((0,.30),(.42,1.),(1.,0.)) if lite else ((0,.30),(.32,1.),(.70,.62),(1.,0.))):
+      c=o+d*l*le*t*t+[0,l*(t-.30*le*t*t),0]; col=lambda side: [side,t*t,rnd,t]
+      if wk: P+=[c-s*ww*wk/2,c+s*ww*wk/2]; C_+=[col(0.),col(1.)]
+      else: P+=[c]; C_+=[col(.5)]
     b.add(P,nz(np.array([d[0]*.35,1,d[2]*.35])),[(0,0)]*len(P),C_,[[0,1,3],[0,3,2],[2,3,4]] if lite else [[0,1,3],[0,3,2],[2,3,5],[2,5,4],[4,5,6]])
+  return b.out()
+def reedF(seed,n=10,heads=2):
+  """远处的香蒲：十来片宽一点的叶子、一两根棒头。原来的细秆在二十多米外只剩一根根闪的黑线"""
+  r=np.random.default_rng(seed); b=B()
+  for k in range(n):
+    a=r.random()*6.283; d=np.array([np.cos(a),0,np.sin(a)]); s=np.array([-d[2],0,d[0]]); q=.40*np.sqrt(r.random()); o=np.array([np.cos(a*1.7+k)*q,-.45,np.sin(a*1.7+k)*q]); h=r.uniform(1.25,2.05); le=r.uniform(.05,.34); w=r.uniform(.075,.115); rnd=r.random(); u=sw(3 if k%3 else 5)
+    b.add([o-s*w/2,o+s*w/2,o+d*h*le+[0,h*(1-.2*le),0]],nz(d*.35+[0,1,0]),[u]*3,[[.40,0,rnd,.0],[.40,0,rnd,.0],[1.,.7,rnd,1.]],[[0,1,2]])
+  for k in range(heads):
+    a=r.random()*6.283; o=np.array([np.cos(a)*.22,r.uniform(1.15,1.42),np.sin(a)*.22])
+    for q in(0,1.5708): s=np.array([np.cos(q),0,np.sin(q)])*.030; b.add([o-s-[0,.085,0],o+s-[0,.085,0],o+s*.8+[0,.085,0],o-s*.8+[0,.085,0]],[0,1,0],[sw(14)]*4,[[1.,.6,.5,.1]]*4,[[0,1,2],[0,2,3]])
   return b.out()
 def disc(b,c,R,sw_,n=(0,1,0),m=16,ao=1.,glow=.5,dome=0.,r_in=0.):
   """圆片（中心可以鼓起来）；glow=1 时自己发暖光"""
@@ -113,7 +123,7 @@ def deck(b,x0,x1,z0,z1,r,skip=None,y=.0,ax='x'):
   for k in range(n):
     z=z0+(k+.5)*d
     if skip and skip[0]<z<skip[1]: continue
-    beam(b,[x0+r.normal(0,.035),y+.012+r.normal(0,.006),z],[x1+r.normal(0,.035),y+.012+r.normal(0,.006),z+r.normal(0,.008)],d*.93,.075,k=int(r.integers(4)),ao=r.uniform(.80,1.05))
+    beam(b,[x0+r.normal(0,.035),y+.012+r.normal(0,.006),z],[x1+r.normal(0,.035),y+.012+r.normal(0,.006),z+r.normal(0,.008)],d*.95,.075,k=int(r.integers(4)),ao=.56+(r.uniform(.80,1.05)-.80)*2.05)
 def pile(b,x,z,h,r,rp=True):
   log(b,[x+r.normal(0,.02),-2.4,z],[x+r.normal(0,.03),h+r.normal(0,.04),z+r.normal(0,.03)],.125,.108,9,seg=3)
   if rp:
@@ -125,10 +135,14 @@ def pierR():
   for z,h in((-3.35,.78),(-1.78,.62),(-.42,.62),(1.4,.66)):
     for x in(-1.42,1.42): pile(b,x,z,h,r)
   for x in(-1.42,1.42): rope(b,[x,.45,-.42],[x,.48,1.4],.14); rope(b,[x,.58,-3.35],[x,.44,-1.78],.12)
-  rope(b,[-1.42,.44,-1.78],[-1.42,.44,-.42],.30,.018); log(b,[1.42,.7,1.4],[1.42,1.85,1.4],.05,.045,6); log(b,[1.44,1.76,1.4],[1.06,1.8,1.32],.03,.026,5); lantern(b,[1.08,1.58,1.32],1.0); return b.out()
+  rope(b,[-1.42,.44,-1.78],[-1.42,.44,-.42],.30,.018); sill(b,3.5,None); log(b,[1.42,.7,1.4],[1.42,1.85,1.4],.05,.045,6); log(b,[1.44,1.76,1.4],[1.06,1.8,1.32],.03,.026,5); lantern(b,[1.08,1.58,1.32],1.0); return b.out()
+def sill(b,z,r):
+  """码头靠岸那头的枕木和踏脚石"""
+  log(b,[-1.62,-.115,z+.03],[1.62,-.105,z+.06],.125,.115,8,ao=.80)
+  for x,w_,d_,a in((-.95,.62,.40,.10),(-.12,.78,.46,-.06),(.82,.66,.42,.14)): box(b,[x,-.055,z+.36+.05*np.sin(x*7)],[w_,.11,d_],11,a,ao=.72)
 def pierB():
   """小船码头 3×6（z -3..3），头上（z=-3）系船"""
-  r=rr_(4); b=B(); deck(b,-1.5,1.5,-3,3,r)
+  r=rr_(4); b=B(); deck(b,-1.5,1.5,-3,3,r); sill(b,3.0,None)
   for x in(-1.1,1.1): log(b,[x,-.13,-3.05],[x,-.13,3.2],.095,.09,7,ao=.7)
   for z,h in((-2.85,.80),(-.6,.62),(1.7,.64)):
     for x in(-1.42,1.42): pile(b,x,z,h,r)
@@ -158,8 +172,8 @@ def pumpB():
   P=curve([0,.70,.18],[0,.80,.62],[0,.50,.74],7); u,v=sw(5); tube(b,P,np.linspace(.080,.062,7),9,(u,v,u,v)); ring(b,[0,.50,.74],.072,.018,sw_=10); ring(b,[0,.70,.20],.09,.018,sw_=10)
   c=np.array([0,.0,1.02]); 
   for k in range(12):                                                        # 接水的小木桶
-    a=k*.5236; p=c+[np.cos(a)*.24,0,np.sin(a)*.24]; beam(b,p+[0,.0,0],p+[np.cos(a)*.03,.34,np.sin(a)*.03],.125,.03,k=k%4,ao=.9)
-  for h in(.08,.26): ring(b,c+[0,h,0],.262,.014,m=14,sw_=9)
+    a=k*.5236; p=c+[np.cos(a)*.24,0,np.sin(a)*.24]; q_=np.cross([0,1,0],[0,0,1.]); beam(b,p+[0,.0,0],p+[np.cos(a)*.03,.34+.012*(k%3),np.sin(a)*.03],.142,.032,k=k%4,ao=.70+.09*(k%4),roll=np.pi/2+a)
+  for h in(.08,.26): ring(b,c+[0,h,0],.268+.03*h,.015,m=16,sw_=9)
   disc(b,c+[0,.12,0],.245,9,m=14,ao=.5)
   for s_ in(-1,1): beam(b,[s_*.30,.28,-.02],[s_*.30,1.27,-.02],.07,.12,k=1)
   log(b,[-.38,1.12,-.02],[.38,1.12,-.02],.032,.032,7,cap=9)
@@ -267,7 +281,7 @@ def stone3():
   g=rock(41,3,sc=(.92,1.12,.42),cuts=13,hard=.97); g=dict(g); g['p']=np.array(g['p'],float); g['p'][:,[0,2]]*=1+np.clip(.62-g['p'][:,1:2],0,.75)*np.array([[.85,1.5]]); g['p'][:,1]-=np.clip(.30-g['p'][:,1],0,1)*.55; b=B(); b.add(g['p']*[.80,.80,.80]+[0,.02,0],g['n'],np.tile(sw(11),(len(g['p']),1)),np.stack([g['c'][:,0],g['c'][:,0]*0,g['c'][:,0]*0+.5,g['c'][:,0]*0],1),g['i'])
   yy=b.p[-1][:,1]; C_=np.array(b.c[-1]); C_[:,0]=C_[:,0]*np.clip(.45+.75*yy,.45,1.06); b.c[-1]=C_
   zf=lambda y,w=.12: float(np.max((g['p']*[.80,.80,.80]+[0,.02,0])[(abs(g['p'][:,0]*.8)<w)&(abs(g['p'][:,1]*.8+.02-y)<.12)][:,2]))+.012
-  for k in range(7): a=k*.898; r_=.17; y=.78+np.sin(a)*r_; disc(b,[np.cos(a)*r_,y,zf(y)],.024,8,(0,0,1),8,glow=1.)
+  for k in range(7): a=k*.898; r_=.17; y=.78+np.sin(a)*r_; disc(b,[np.cos(a)*r_,y,zf(y)],.026,8,(0,0,1),10,glow=1.); b.c[-1]=np.array(b.c[-1],float); b.c[-1][1:,0]=.40          # 边上暗：像刻进去的槽里透出来的光
   q_=rr_(52)
   for k in range(0):                                                       # 一道道凿痕、底下几颗小石头
     x=q_.uniform(-.42,.42); y=q_.uniform(.18,1.45); 
@@ -275,14 +289,14 @@ def stone3():
     try: z=zf(y,.5) if abs(x)<.2 else float(np.max((g['p']*.80+[0,.02,0])[(abs(g['p'][:,0]*.8-x)<.13)&(abs(g['p'][:,1]*.8+.02-y)<.13)][:,2]))
     except ValueError: continue
     box(b,[x,y,z-.006],[q_.uniform(.010,.016),q_.uniform(.05,.12),.012],2,ao=.55)
-  disc(b,[0,.78,zf(.78)],.08,8,(0,0,1),12,glow=1.); box(b,[0,.48,zf(.48)],[.03,.20,.02],8); b.c[-1]=np.tile([1,0,1.,0],(len(b.c[-1]),1)); return b.out()
+  disc(b,[0,.78,zf(.78)],.086,8,(0,0,1),14,glow=1.); b.c[-1]=np.array(b.c[-1],float); b.c[-1][1:,0]=.40; box(b,[0,.48,zf(.48)],[.03,.20,.02],8); b.c[-1]=np.tile([1,0,1.,0],(len(b.c[-1]),1)); return b.out()
 def glass():
   """对岸的旧温室：玻璃穹顶、铁骨架，里面一点绿光（第四章）"""
-  b=B(); stones(b,5.2,-.5,.8,2,30,seed=22); R=5.0; 
+  b=B(); stones(b,5.2,-.5,.8,2,30,seed=22); lathe(b,[(5.30,-2.6),(5.16,-.42)],30,11,ao=.55); R=5.0; 
   for k in range(12):
     a=k*.5236; t=np.linspace(0,1.5,7); P=np.stack([np.cos(a)*R*np.cos(t),.8+R*.92*np.sin(t),np.sin(a)*R*np.cos(t)],1); u,v=sw(11); tube(b,P,np.full(7,.075),4,(u,v,u,v))
   for t in(0.,.42,.84,1.2): ring(b,[0,.8+R*.92*np.sin(t),0],R*np.cos(t),.06,m=24,sw_=11)
-  lathe(b,[(.5,5.35),(.6,5.5),(.25,6.0),(.06,6.5),(0,7.0)],10,3)
+  lathe(b,[(.5,5.35),(.62,5.48),(.40,5.62),(.16,5.78),(.20,5.90),(.13,6.02),(.04,6.12),(.025,6.55),(0,6.6)],12,10)
   for k in range(12):                                                        # 几块还在的玻璃，透着光
     a0,a1=k*.5236+.03,(k+1)*.5236-.03
     for j,(t0,t1) in enumerate(((.03,.40),(.45,.82),(.87,1.18))):
@@ -326,7 +340,7 @@ def tower3():
   for s_ in(-1,1):
     for j,(w_,d_) in enumerate(((.34,.44),(.30,.34),(.26,.24))): box(b,[s_*.62,.50-j*.17,z0-.02+d_/2-.06],[w_,.165,d_],11,ao=.95-.08*j)                    # 窗台下两叠石头牛腿，一级级收进墙里
     beam(b,[s_*.86,2.02,z0-.05],[s_*.86,2.10,z0+.34],.08,.10,k=2)
-  t=np.linspace(0,np.pi,9); c=np.array([-1.6,.0,2.52])*1.052+[0,.10,0]; n=nz(np.array([-1.6,0,2.52])); s=np.array([n[2],0,-n[0]]); A=[c+n*.06+s*np.cos(q)*.42+np.array([0,1,0])*np.sin(q)*.56 for q in t]; b.add([c+n*.06+[0,.22,0]]+A,n,np.tile(sw(9),(10,1)),[[.02,0,.5,0]]+[[.13,0,.5,0]]*9,[[0,1+j,2+j] for j in range(8)]+[[0,9,1]])
+  t=np.linspace(0,np.pi,9); c=np.array([-1.6,.0,2.52])*1.052+[0,.10,0]; n=nz(np.array([-1.6,0,2.52])); s=np.array([n[2],0,-n[0]]); A=[c+n*.06+s*np.cos(q)*.42+np.array([0,1,0])*np.sin(q)*.56 for q in t]; A2=[c+n*.062+s*np.cos(q)*.29+np.array([0,1,0])*(np.sin(q)*.40+.015) for q in t]; b.add(A+A2,n,np.tile(sw(11),(18,1)),[[.36,0,.5,0]]*9+[[.05,0,.5,0]]*9,[x for j in range(8) for x in([j,j+1,j+9],[j+1,j+10,j+9])]); b.add([c+n*.063+[0,.10,0]]+A2,n,np.tile(sw(9),(10,1)),[[.30,0,.5,0]]+[[.05,0,.5,0]]*9,[[0,1+j,2+j] for j in range(8)]+[[0,9,1]]); disc(b,c+n*.075+[0,.150,0],.060,8,n,14,ao=.34,glow=1.); b.c[-1]=np.array(b.c[-1],float); b.c[-1][1:,0]=.02
   for q0,q1 in zip(t[:-1],t[1:]): m_=(q0+q1)/2; p=c+n*.06+s*np.cos(m_)*.54+np.array([0,1,0])*np.sin(m_)*.68; vouss(b,c+n*.02,n,s,q0,q1,.24 if abs(m_-np.pi/2)<.2 else .19,.23 if abs(m_-np.pi/2)<.2 else .17)
   for k in(-1,1): box(b,c+n*.02+s*k*.55+[0,-.05,0],[.24,.20,.34],15,np.arctan2(-s[2],s[0]),ao=.48)                                    # 拱脚两块垫石
   box(b,c+n*.10+[0,-.13,0],[1.30,.10,.40],15,np.arctan2(-s[2],s[0]),ao=.46)                                                       # 门槛石
@@ -450,7 +464,7 @@ def lampN(): b=B(); log(b,[0,-.4,0],[0,2.15,0],.075,.055,8); log(b,[-.06,1.98,0]
 def gateD(): return ropeGate(24,8)
 def gateL(): return ropeGate(2.7,1)
 ML={'pine_n':spruce(3,10.2,2.7,20,7,tuft=True),'pine':spruce(3,10.2,2.7,18,6),'pine_b':spruce(7,12.6,2.25,20,6,lop=.25),'pine_c':spruce(12,8.4,2.9,16,7,lop=.8,bare=.12,top=.84),'pineF':spruce(3,10.2,3.0,9,4,True),'pineF_b':spruce(7,12.8,2.6,11,4,True,lop=.25),'pineF_c':spruce(12,8.4,3.2,8,5,True,lop=.8,bare=.08,top=.86),'pineH':spruce(9,10.,2.7,4,4,True),
- 'grass':meadow3(1,9,.33,.041,.27,(.12,.46),lite=True),'grass_b':meadow3(2,8,.44,.036,.30,(.18,.55),lite=True),'grassT':meadow3(3,11,.86,.040,.18,(.2,.7)),'weed':weed3(4),'weed_b':weed3(9,5,.13,.031),'litter':litter3(5),'litter_b':litter3(8),'scree':scree(3),'scree_b':scree(12),'willow':willow3(),'sign':sign3(),'fern3':None}; ML={k:v for k,v in ML.items() if v is not None}
+ 'grass':meadow3(1,9,.33,.047,.27,(.12,.50),lite=True),'grass_b':meadow3(2,8,.44,.041,.30,(.18,.60),lite=True),'grassT':meadow3(3,11,.86,.040,.18,(.2,.7)),'weed':weed3(4),'weed_b':weed3(9,5,.13,.031),'reedF':reedF(3,11,1),'litter':litter3(5),'litter_b':litter3(8),'scree':scree(3),'scree_b':scree(12),'willow':willow3(),'sign':sign3(),'fern3':None}; ML={k:v for k,v in ML.items() if v is not None}
 ML|={f.__name__:f() for f in(lampN,fern3,lan3,gateD,gateL,pierR,pierB,plat,fireW,pumpB,pumpA,pumpL,hook,hookA,plankL,boat3,oar3,table3,bench3,board3,lamp3,stone3,glass,tower3,kit3,slamp,flag3,wreck3,lanH,towerL,clasp)}
 ML.update(padA=pad(1),padB=pad(2),padC=pad(5)); hd={};bl=[];off=0
 for k,m in ML.items():

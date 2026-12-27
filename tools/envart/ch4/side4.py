@@ -31,10 +31,10 @@ def scoc():
   for x,y in((-.055,.035),(.055,.035),(0,-.045)): blob(b,(x,y,.180),(.024,.026,.018),DARK,1,10,6)
   return b
 def sbur():
-  """苍耳：绿褐色的小刺球，每根刺尖上有个弯钩"""
-  b=B(); blob(b,(0,0,0),(.115,.155,.115),MOSS,1,18,12,ao0=.7)
+  """苍耳：熟透的褐色小刺球，刺短一点，每根刺尖上有个弯钩"""
+  b=B(); blob(b,(0,0,0),(.118,.160,.118),BRASSD,1,18,12,ao0=.7)
   for k in range(64):
-    y=1-2*(k+.5)/64; a=k*2.399; q=np.sqrt(1-y*y); d=V(np.cos(a)*q,y,np.sin(a)*q); p=d*V(.112,.150,.112); L=.085; rod(b,p,p+d*L,.0085,LEAFL if k%3 else YEL,4,r1=.004,caps=False); e=p+d*L; h=nz(V(0,1,0)-d*d[1]+V(.01,0,0)); rod(b,e,e+h*.026-d*.012,.005,BRASSD,3,r1=.002,caps=False)
+    y=1-2*(k+.5)/64; a=k*2.399; q=np.sqrt(1-y*y); d=V(np.cos(a)*q,y,np.sin(a)*q); p=d*V(.112,.150,.112); L=.058; rod(b,p,p+d*L,.0090,CLOTH if k%3 else CLOTHL,4,r1=.004,caps=False); e=p+d*L; h=nz(V(0,1,0)-d*d[1]+V(.01,0,0)); rod(b,e,e+h*.026-d*.012,.005,BRASSD,3,r1=.002,caps=False)
   return b
 def sche():
   """樱桃：两颗红果子，两根细柄连在一片叶子下面"""

@@ -3,7 +3,7 @@
 import numpy as np, os, sys, hashlib
 HERE=os.path.dirname(os.path.abspath(__file__)); FN=HERE+'/out/ao.npz'
 ARCH=['dome4','hall4','walls4','floor4','bridge4','deck4']
-SOLO='bot4 tab1 tab2 cage4 nurs4 drawer4 rack4 bench4 lib4 can4 barrow4 sacks4 doorL doorR gateS gateX stone4 bpost4 potA potB potC shade4 dial4 gauge4 lant4 wheel4 step4 pipe4 vstU vstD arm4 bed4 wcan4 crate tray4 tray4a lev4 nook4 idoor4 jarl boil4 tank4b pist4a pist4b bulk4 bellyA bellyB spout4 lid4 citrus basket cactA'.split()
+SOLO='cage4 nurs4 drawer4 rack4 bench4 lib4 can4 barrow4 sacks4 doorL doorR gateS gateX stone4 bpost4 potA potB potC shade4 dial4 gauge4 lant4 wheel4 step4 pipe4 vstU vstD bed4 wcan4 crate tray4 tray4a lev4 nook4 idoor4 jarl boil4 tank4b pist4a pist4b bulk4 bellyA bellyB spout4 citrus basket cactA'.split()
 key=lambda m:hashlib.md5(np.round(np.asarray(m['p'],np.float32),3).tobytes()).hexdigest()
 def bake(ML,names):
   import bpy
@@ -44,5 +44,6 @@ def apply(ML,k=.80):
     if n in('dome4','hall4') or n not in ML or n+'|'+key(ML[n]) not in C: continue
     a=C[n+'|'+key(ML[n])].astype(np.float32)/255; a=np.where(a<.07,.38,a); a=np.clip(a*1.75,0,1)**1.1; c=np.array(ML[n]['c'],float); m=np.asarray(ML[n]['c'])[:,3]<.5
     if n in('deck4','bridge4'): m=m&(np.asarray(ML[n]['n'])[:,1]<.7)    # 木板面本身不压暗，只压侧面、梁、柱
+    if n=='floor4': m=m&~((np.asarray(ML[n]['p'])[:,0]>14.1)&(np.asarray(ML[n]['n'])[:,1]>.7))   # 种子库的木板面也一样：板子挨着板子，板边会被算成挡死
     if n=='walls4': u=np.asarray(ML[n]['u']); m=(u[:,0]>.875)&(u[:,1]>.5)&(u[:,1]<.75)   # 围墙只管砖和石头，细铁条不管
     c[m,0]=c[m,0]*(1-k+k*a[m]); ML[n]['c']=c
