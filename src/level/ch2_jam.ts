@@ -18,16 +18,19 @@ function wave() {
   const o = new THREE.Mesh(g, m); o.name = 'ch2x_wave'; o.renderOrder = 2; o.frustumCulled = false; return o;
 }
 const ease = (k: number) => k * k * (3 - 2 * k), X = new THREE.Vector3(1, 0, 0), BEAT = 1.5, WAVE = 3.0;
-interface Log { m: THREE.Mesh; /** 0 = 卡在水里，1 = 已经拿走躺好 */ k: number; to: number; speed: number; wob: number }
+interface Log { m: THREE.Object3D; /** 0 = 卡在水里，1 = 已经拿走躺好 */ k: number; to: number; speed: number; wob: number }
 type NextFn = (id: CharId, go: string) => string;
 
 export class Jam {
+  private bm: THREE.BatchedMesh;
   logs: Log[]; private ropes = new Ropes(48); private tex = barkTex(); private mat: THREE.MeshStandardMaterial; private marks: Mark[]; private see: Mark[]; private crest: THREE.Mesh; private stakeM: THREE.Mesh;
   /** 正在拉哪根：t 计时，hits 对上几次，miss 没对上几次，v 倒着走拖了多少 */ act: { log: number; t: number; hits: number; miss: number; v: number; told: boolean } | null = null;
   /** 第四根：两边的绳子有没有人抓好 */ post = { west: false, east: false }; private call: { t: number; beat: number } | null = null; private wait = 0; private duck: THREE.Object3D | null = null; private duckT = 0; private solid = [false, false, false, false];
   constructor(private x: Ch2Extra) {
     this.mat = new THREE.MeshStandardMaterial({ map: this.tex, vertexColors: true, roughness: .96 }); x.own(this.tex, this.mat, this.ropes);
-    this.logs = LOGS.map((d, i) => { const m = new THREE.Mesh(logGeo(i, logLen(i), d.r), this.mat); m.name = 'ch2x_log' + i; m.castShadow = m.receiveShadow = true; x.own(m.geometry); x.root.add(m); return { m, k: 0, to: 0, speed: 1, wob: 0 }; });
+    { // 四根木头合成一次画（各自还能动）
+      const gs = LOGS.map((d, i) => logGeo(i, logLen(i), d.r)), b = this.bm = new THREE.BatchedMesh(4, gs.reduce((n, g) => n + g.attributes.position.count, 0), 0, this.mat); b.name = 'ch2x_logs'; b.castShadow = b.receiveShadow = true; b.frustumCulled = false; b.sortObjects = false; for (const g of gs) { b.addInstance(b.addGeometry(g)); g.dispose(); } x.own(b); x.root.add(b); }
+    this.logs = LOGS.map(() => ({ m: new THREE.Object3D(), k: 0, to: 0, speed: 1, wob: 0 }));
     this.stakeM = stakes([BTN_W, BTN_E]); x.own(this.stakeM.geometry); x.root.add(this.stakeM, this.ropes.im);
     this.marks = STAKES.map(() => new Mark(x.root)); this.see = [0, 1, 2].map(() => new Mark(x.root));
     this.crest = wave(); this.crest.visible = false; x.own(this.crest.geometry, this.crest.material as THREE.Material); x.root.add(this.crest);
@@ -51,7 +54,7 @@ export class Jam {
     return { c, d: new THREE.Vector3(Math.sin(y + w) * Math.cos(q), Math.sin(q), Math.cos(y + w) * Math.cos(q)) };
   }
   private place(dt: number, t: number) {
-    this.logs.forEach((l, i) => { l.wob = Math.max(0, l.wob - dt * 1.3); const d = l.to - l.k; if (Math.abs(d) > 1e-4) { l.k += Math.sign(d) * Math.min(Math.abs(d), dt * l.speed); if (l.k >= 1 && !this.solid[i]) this.collide(i); } const { c, d: v } = this.at(i, t); l.m.position.copy(c); l.m.quaternion.setFromUnitVectors(X, v); });
+    this.logs.forEach((l, i) => { l.wob = Math.max(0, l.wob - dt * 1.3); const d = l.to - l.k; if (Math.abs(d) > 1e-4) { l.k += Math.sign(d) * Math.min(Math.abs(d), dt * l.speed); if (l.k >= 1 && !this.solid[i]) this.collide(i); } const { c, d: v } = this.at(i, t); l.m.position.copy(c); l.m.quaternion.setFromUnitVectors(X, v); l.m.updateMatrix(); this.bm.setMatrixAt(i, l.m.matrix); });
     if (this.duck) { const L = this.logs[3], show = L.k > .72; this.duck.visible = show; if (show) { this.duckT = Math.min(1, this.duckT + dt / .9); const { c, d: v } = this.at(3, t), u = this.duckT, h = Math.sin(u * Math.PI) * .55, side = (1 - ease(u)) * 1.6; this.duck.position.set(c.x + v.x * 1.2 + side, c.y + LOGS[3].r * .80 + h, c.z + v.z * 1.2); this.duck.rotation.y = 1.1 + .35 * Math.sin(t * .5); } }
   }
   /** 上了岸的木头挡得住人（漂在水边的那根不用） */

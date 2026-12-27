@@ -1,5 +1,6 @@
 // 第二章新内容的总管（12-26「加内容」）：挑漂木（ch2_jam.ts，主线）、石钮和瀑布、蘑菇圈、碎片、笔记石（ch2_side.ts）、瀑布后的山洞（ch2_cave.ts）。
 // chapter2_play.ts 只在各处调用这里，原来的机关、台词、存档阶段都不动。新进度放在存档的 x 里。
+import { sfx12 } from './ch12_sfx';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Actor } from '../actor';
@@ -48,7 +49,7 @@ export class Ch2Extra {
   err() { this.P.stepErr++; }
   has(k: number) { return this.keep.shards.includes(k); }
   /** 音效以后在声音那一步接 */
-  sfx(_n: string) { /* 灰盒阶段没有新音效 */ }
+  sfx(n: string) { sfx12(n); }
   /** 黑一下屏，中间换场景 */
   blink(f: () => void) { if (this.dark) { const o = this.dark.f; this.dark.f = () => { o?.(); f(); }; return; } this.dark = { t: 0, f }; this.g.ui.fade(true); }
   get blinking() { return !!this.dark; }

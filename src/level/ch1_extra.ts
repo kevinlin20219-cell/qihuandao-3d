@@ -1,6 +1,7 @@
 // 第一章新内容的总管（12-26「加内容」）：三处机关里的绞盘、配重石，小实验，滚木接力，笔记石，再加四处探索（ch1_side.ts）。
 // 主线插在「看懂石板」（阶段 4）之后：绳扣、绞盘、配重石各有一个小问题，先修哪处都行，都好了照旧派人、喊口令、升桥。
 // 第一章常驻不卸载，所以这里的东西也一直留着；进了别的章，离得远，自然不画。
+import { sfx12 } from './ch12_sfx';
 import * as THREE from 'three';
 import type { Actor } from '../actor';
 import type { CharId } from '../data/characters';
@@ -43,7 +44,7 @@ export class Ch1Extra {
   progress() { this.idle = 0; this.errs = 0; this.tier = 0; }
   err() { this.errs++; }
   /** 音效以后在声音那一步接 */
-  sfx(_n: string) { /* 灰盒阶段没有新音效 */ }
+  sfx(n: string) { sfx12(n); }
   near(q: XZ, r: number, y = GY) { const p = this.g.leader.pos; return H(p, q) < r && Math.abs(p.y - y) < 1.3; }
   /** 黑一下屏，中间换场景 */
   blink(f: () => void) { this.dark = { t: 0, f }; this.g.ui.fade(true); }
