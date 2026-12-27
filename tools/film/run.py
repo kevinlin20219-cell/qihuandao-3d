@@ -37,17 +37,18 @@ def go(name,f0,f1,tick,cam,grade=None,blur=.42,comp=None,cuts=()):
     for f in fr:
         out=f'{D_}/{f:04d}.png' if a[0]!='still' else f'{FW}/still_{f:04d}.jpg'
         if a[0]!='still' and os.path.exists(out): continue
-        s.frame_set(f); s.cycles.seed=f; ex=f'{FW}/tmp_{name}.exr'; dt=render(ex); im,z_=post.read(ex,comp is not None); g=dict(grade(f)); im=comp(im,z_,f,cam) if comp else im; im=g.pop('fx',lambda x:x)(im); d=post.dev(im,seed=f,**g); d=g.get('post',lambda x:x)(d)
+        s.frame_set(f); s.cycles.seed=f; s.render.motion_blur_position='END' if f in cuts else 'START'; # 剪辑点前一帧往回取模糊，免得突然变清楚
+        ex=f'{FW}/tmp_{name}.exr'; dt=render(ex); im,z_=post.read(ex,comp is not None); g=dict(grade(f)); im=comp(im,z_,f,cam) if comp else im; im=g.pop('fx',lambda x:x)(im); d=post.dev(im,seed=f,**g); d=g.get('post',lambda x:x)(d)
         import cv2; cv2.imwrite(out+('.tmp.png' if out.endswith('png') else ''),d[...,::-1],[cv2.IMWRITE_JPEG_QUALITY,93]) if not out.endswith('png') else (cv2.imwrite(out[:-4]+'_t.png',d[...,::-1]),os.replace(out[:-4]+'_t.png',out)); print(name,f,'%.1fs'%dt,flush=True)
 def cam_basis(cam):
     m=np.array(cam.matrix_world); return m[:3,3].copy(),np.stack([m[:3,0],m[:3,1],-m[:3,2]],1),math.degrees(cam.data.angle)
 def rays(R,fov,w,h):
     X,Y=np.meshgrid((np.arange(w)+.5)/w*2-1,1-(np.arange(h)+.5)/h*2); tn=math.tan(math.radians(fov)/2); D=R[:,2]+R[:,0]*(X*tn)[...,None]+R[:,1]*(Y*tn*h/w)[...,None]; n=np.linalg.norm(D,axis=-1); return (D/n[...,None]).astype(np.float32),n.astype(np.float32)
-def skybg(D,sun,hor=(.80,.62,.50),zen=(.07,.20,.62),glow=(1.6,1.,.5),k=.55,disc=(30,24,16)):
-    e=np.clip(D[...,2],0,1)[...,None]; s=np.array(sun,float); s/=np.linalg.norm(s); c=np.clip(D@s.astype(np.float32),0,1)[...,None]; return (np.array(hor)*(1-e)**7+np.array(zen)*(1-(1-e)**7)*(1-.45*e)+np.array(glow)*c**9*k+np.array(glow)*c**160*k*2+np.array(disc)*(c>.99985)).astype(np.float32)
-def with_clouds(im,z,pos,R,fov,bg,haze=None,hk=0.,**k):
+def skybg(D,sun,hor=(.80,.62,.50),zen=(.07,.20,.62),glow=(1.6,1.,.5),k=.55,disc=(30,24,16),soft=False):
+    e=np.clip(D[...,2],0,1)[...,None]; s=np.array(sun,float); s/=np.linalg.norm(s); c=np.clip(D@s.astype(np.float32),0,1)[...,None]; return (np.array(hor)*(1-e)**7+np.array(zen)*(1-(1-e)**7)*(1-.45*e)+np.array(glow)*(c**9 if not soft else ((1+np.clip(D@s.astype(np.float32),-1,1)[...,None])/2)**7*.62)*k+np.array(glow)*c**160*k*2+np.array(disc)*(c>.99985)).astype(np.float32)
+def with_clouds(im,z,pos,R,fov,bg,haze=None,hk=0.,sub=None,**k):
     """im: 预乘 RGBA；z: 平面深度。云按景深插在物体前后"""
-    from cloud import clouds; h,w=z.shape; D,n=rays(R,fov,w,h); a=im[...,3:]; d=np.where(a[...,0]>.02,z*n,1e9).astype(np.float32); c1=clouds(w,h,pos,R,fov,d,**k); c2=clouds(w,h,pos,R,fov,None,**k); rgb=im[...,:3]
+    from cloud import clouds; h,w=z.shape; D,n=rays(R,fov,w,h); a=im[...,3:]; d=np.where(a[...,0]>.02,z*n,1e9).astype(np.float32); sub=sub or [pos]; c1=sum(clouds(w,h,q,R,fov,d,**k) for q in sub)/len(sub); c2=sum(clouds(w,h,q,R,fov,None,**k) for q in sub)/len(sub); rgb=im[...,:3]
     if haze is not None: q=np.exp(-np.minimum(d,1e6)*hk)[...,None]; rgb=rgb*q+a*np.array(haze,np.float32)*(1-q)
     return (rgb*c1[...,3:]+a*c1[...,:3]+(1-a)*(bg*c2[...,3:]+c2[...,:3])).astype(np.float32)
 def skyenv(path,sun,hor,zen,glow,k,w=6144,pos=(0,0,2),**cl):

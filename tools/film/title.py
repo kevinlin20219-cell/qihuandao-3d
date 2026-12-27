@@ -30,7 +30,7 @@ SRC=[(.44,30.0),(.50,29.98),(.555,30.05),(.61,30.02),(.665,30.0),(.73,29.95),(.8
 def over(rgb,t):
     if t<29.2: return rgb
     h,w=rgb.shape[:2]; G,e,e2,k,X0=glyphs(h); im=rgb.astype(np.float32); Y,X=np.mgrid[0:h,0:w].astype(np.float32); X/=w; Y/=h
-    q=ss(29.5,30.7,t); d=np.clip(1-Y/.80,0,1)**.8*(.62+.38*np.clip(1.25-X*1.15,0,1)); d=(d*q)[...,None]; tint=np.array((14,30,58),np.float32); lum=(im@np.array((.3,.59,.11),np.float32))[...,None]; im=im*(1-d*.86)+im*np.array((.20,.34,.66),np.float32)*d*.86+np.array((6,14,34),np.float32)*d   # 天空压成深蓝，字才读得清
+    q=ss(29.5,30.7,t); d=np.clip(1-Y/.80,0,1)**.8*(.62+.38*np.clip(1.25-X*1.15,0,1)); d=(d*q)[...,None]; tint=np.array((14,30,58),np.float32); lum=(im@np.array((.3,.59,.11),np.float32))[...,None]; im=im*(1-d*.72)+im*np.array((.24,.38,.68),np.float32)*d*.72+np.array((6,13,30),np.float32)*d   # 天空压成深蓝，字才读得清
     main=[g for g in G if g[0]=='main']; cen=[(g[3]+g[2].shape[1]/2,g[4]+g[2].shape[0]/2) for g in main]
     # 八颗光点
     s,cr=layer(w,h); T_=[(cen[i%3][0]+(-34,30,6)[i//3]*k,cen[i%3][1]+(-30,26,40)[i//3]*k) for i in range(8)]
@@ -42,7 +42,7 @@ def over(rgb,t):
             v2=v*v*(3-2*v); x0,y0=sx*w,h*.99; x1,y1=T_[i]; cx,cy=x0*.62+x1*.38+(60-16*i)*k,h*(.10+.02*i); x=(1-v2)**2*x0+2*v2*(1-v2)*cx+v2*v2*x1; y=(1-v2)**2*y0+2*v2*(1-v2)*cy+v2*v2*y1; a=(1-j/26)**1.8*(1-ss(.9,1,u)*.6); cr.arc(x,y,(5.4 if j==0 else 3.4*(1-j/26)+.4)*k,0,6.2832); cr.set_source_rgba(1.,.86 if j else .97,.52 if j else .86,a); cr.fill()
     if t>30.35: # 小星星
         for i,(x,y,r) in enumerate(((.075,.12,7),(.415,.095,13),(.452,.16,8),(.055,.44,10),(.40,.545,8),(.545,.08,6),(.62,.20,9),(.70,.07,5),(.82,.16,8),(.915,.09,6),(.30,.055,5),(.50,.33,6))): a=ss(30.4+i*.05,30.8+i*.05,t)*(.55+.45*math.sin(t*3.1+i*1.7)**2); star(cr,x*w,y*h,r*k*(1+.12*math.sin(t*4+i)),a)
-    a=ss(30.75,31.15,t) # 金线 + 小星
+    a=ss(30.55,30.95,t) # 金线 + 小星
     if a>0:
         y=330*k; xm=X0+168*k; xl,xr=X0+7*k,X0+440*k
         for x0,x1,r in((xm-14*k,xl+(xm-xl)*(1-a),1),(xm+14*k,xm+(xr-xm)*a,-1)):
@@ -53,8 +53,8 @@ def over(rgb,t):
     N_=[g for g in G if g[0]!='main']; sh=np.zeros((h,w),np.float32); T=[]
     for i,g in enumerate(main): T.append((g,ss(30.22+i*.13,30.72+i*.13,t),1-ss(30.3+i*.13,31.1+i*.13,t)))
     sub=[g for g in G if g[0]=='sub']; en=[g for g in G if g[0]=='en']
-    for i,g in enumerate(sub): T.append((g,ss(30.80+i*.035,31.05+i*.035,t),0))
-    for i,g in enumerate(en): T.append((g,ss(31.02+i*.014,31.30+i*.014,t)*.92,0))
+    for i,g in enumerate(sub): T.append((g,ss(30.52+i*.030,30.77+i*.030,t),0))
+    for i,g in enumerate(en): T.append((g,ss(30.66+i*.012,30.92+i*.012,t)*.92,0))
     tm=np.zeros_like(im); buf=np.zeros((h,w,3),np.float32)
     for g,a,gl in T: put(buf,g[2],g[3],g[4],(1,1,1),a)
     m=cv2.GaussianBlur(buf[...,0],(0,0),7*k); im=im*(1-.55*np.clip(cv2.warpAffine(m,np.float32([[1,0,0],[0,1,3*k]]),(w,h))*1.6,0,1))[...,None]

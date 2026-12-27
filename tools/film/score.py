@@ -85,6 +85,7 @@ for x,b,d in(('C5',0,1),('G5',1,1),('A5',2,1),('B5',3,1),('C6',4,1),('E6',5,1),(
 for k in range(26): t=19.3+k*1.04/26; A(timp(nt('G2'),.5,.18+.030*k),t,0,.5)
 S(noise(2.40,250,3600,[(0,1.),(.7,1.),(1.0,2.4),(1.6,2.6),(2.1,4.4),(2.35,5.),(2.40,0)]),18.0,0,.2)
 # —— 23.3–28 温暖：脚步、草、钢琴（一直缺最后一个音）——
+S(noise(1.10,500,5200,[(0,0),(.35,1.0),(.8,1.9),(1.04,2.4),(1.10,0)]),19.28,0,.3); [S(whoosh(.42,.55,500,4600),19.42+k*.17,(-1)**k*.85,.5) for k in range(5)] # 穿云：云絮从两边掠过
 S(heart(.95),22.06,0,.8); S(fade(noise(3.2,900,2600,[(0,0),(.8,.13),(2.4,.16),(3.2,.05)]),.2,.4),20.5,0,.4)
 for i,(x0,dt) in enumerate(((23.32,.21),(23.38,.20),(23.45,.215),(23.36,.205),(23.5,.22),(23.42,.21),(23.55,.225))):
     e=25.0+.1*i
@@ -116,14 +117,14 @@ def fin(m,wetdry=None):
 a,b=fin(M),fin(X); t=np.arange(a.shape[1])/SR
 k=float(sys.argv[2]) if len(sys.argv)>2 else 1.; y=a*1.0+b*1.05
 # 冲破云层：20.72 起所有声音一起断掉（混响也断），留一口空气
-cut=np.interp(t,[0,20.34,20.40,21.0],[1,1,.0,.0]); aft=(t>20.44); y=y*np.where(t<20.44,cut,1.)
+cut=np.interp(t,[0,20.34,20.40,20.52,20.80,21.2],[1,1,.26,.12,.0,.0]); aft=(t>20.44); yt=y*cut; y=y*np.where(t<20.44,cut,1.) # 只留 10 帧左右的混响尾巴
 if True:
     M2=Mix(L,.34,3.0)
 # 混响尾巴里 20.72 之前的部分要去掉：重算一遍只含 20.8 秒以后的声音
 def tail(m): 
     d=m.d.copy(); w=m.w.copy(); i=int(20.44*SR); d[:,:i]=0; w[:,:i]=0; h=ir(m.room); h/=np.sqrt((h**2).sum(1,keepdims=True)); return (d+m.wet*np.stack([fftconvolve(w[c],h[c])[:m.n] for c in(0,1)]))[:,:int(L*SR)]
-z=tail(M)+tail(X)*1.05; y=np.where(t<20.44,y,z); y=hp(y,30)
+z=tail(M)+tail(X)*1.05; y=np.where(t<20.44,y,z+yt*(t<21.2)); y=hp(y,30)
 # 水下那半秒闷住
 i0,i1=int(10.60*SR),int(11.0*SR); lo=lp(y,420); g=np.interp(t,[0,10.56,10.62,10.97,11.0,L],[0,0,1,1,0,0]); y=y*(1-g)+lo*g
-gn=np.interp(t,[0,3.9,4.0,10.5,11,18,20.34,20.44,23.2,26.9,27.4,L],[1.35,1.35,1.05,1.05,1.05,1.0,1.05,1.3,.95,1.0,1.15,1.15]); y=y*gn; y*=.50/np.percentile(np.abs(y),99.7); y=np.tanh(y*1.25)/np.tanh(1.25)*.93; y=y*np.interp(t,[0,.03,31.95,32.5,L],[0,1,1,0,0]); sf.write(sys.argv[1],y[:,:int(32.5*SR)].T,SR,subtype='PCM_16')
+gn=np.interp(t,[0,3.9,4.0,10.5,11,18,20.34,20.44,23.2,26.9,27.4,L],[1.35,1.35,1.05,1.05,1.05,1.0,1.05,1.3,.95,1.0,1.15,1.15]); y=y*gn; y*=.50/np.percentile(np.abs(y),99.7); y=np.tanh(y*1.25)/np.tanh(1.25)*.93; y=y*np.interp(t,[0,.03,31.95,32.5,L],[0,1,1,0,0]); from scipy.ndimage import minimum_filter1d,uniform_filter1d; pk=np.abs(y).max(0); lg=np.minimum(1,.93/np.maximum(pk,1e-6)); lg=uniform_filter1d(minimum_filter1d(lg,int(.012*SR)),int(.006*SR)); y=y*lg; sf.write(sys.argv[1],y[:,:int(32.5*SR)].T,SR,subtype='PCM_16')
 for p,q_ in((0,4),(4,10.6),(11,13.4),(13.4,16),(16,18),(18,20.7),(20.8,22),(23.3,26.9),(27.4,32)): s_=y[:,int(p*SR):int(q_*SR)]; print(p,q_,'%.1f dB 峰 %.2f'%(20*np.log10(np.sqrt((s_**2).mean())+1e-9),np.abs(s_).max()))

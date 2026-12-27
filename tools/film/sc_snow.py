@@ -28,7 +28,11 @@ CY=lambda t:float(path([(17.9,2.),(18.3,15.),(18.65,33.),(18.95,58.),(19.25,96.)
 LV=light_leaf(7.,.26)
 def tick(t,f):
     key(SF,f,location=(-.8*(t-18),0,-1.1*(t-18))); y=CY(t); yl=CY(t)+13+14*float(ss(18.8,19.2,t)); X=lambda q:float(cx(np.float64(q)))+.6*math.sin(q*.09)*(1-float(ss(YR-20,YR+10,q))); sd=float(ss(19.0,19.35,t)); hz=lambda q:max(float(crest(np.float64(q+d_))) if q+d_>YR+20 else float(H(np.float64(X(q+d_)),np.float64(q+d_))) for d_ in(-6,-3,0,3,6,9)); 
-    z=np.mean([hz(y+d) for d in(-8,-4,0,4,8)])+2.3+1.7*sd+18*float(ss(19.55,19.95,t)); zl=np.mean([hz(yl+d) for d in(-10,0,10)])+2.6-6.*sd*(1-float(ss(19.5,19.9,t)))+26*float(ss(19.5,19.95,t)); p=(X(y)+3.4*sd,y,z); l=(X(yl)-2.0*sd,yl,zl); d=X(y+8)-X(y-4); q_=y+7.5; key(LV,f,location=(X(q_)+.7*math.sin(t*4.2),q_,z+(zl-z)*.5+.35*math.sin(t*5)),rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*3.)); return dict(p=p,l=l,fov=float(64+6*sd),roll=float(-.05*d-.10*sd*(1-float(ss(19.5,19.8,t)))))
+    z=np.mean([hz(y+d) for d in(-8,-4,0,4,8)])+2.3+1.7*sd+16*float(ss(19.25,19.9,t)); zl=np.mean([hz(yl+d) for d in(-10,0,10)])+2.6-6.*sd*(1-float(ss(19.5,19.9,t)))+24*float(ss(19.25,19.9,t)); p=(X(y)+3.4*sd,y,z); l=(X(yl)-2.0*sd,yl,zl); d=X(y+8)-X(y-4); q_=y+7.5; key(LV,f,location=(X(q_)+.7*math.sin(t*4.2),q_,z+(zl-z)*.5+.35*math.sin(t*5)),rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*3.)); return dict(p=p,l=l,fov=float(64+6*sd),roll=float(-.05*d-.10*sd*(1-float(ss(19.5,19.8,t)))))
+import flight; from cloud import clouds
 def fx(im,f):
-    t=f/24.; k=1-float(ss(17.95,18.28,t)); w=float(ss(19.52,19.86,t)); return (im*(1-k)*(1-w)+np.array((.92,.97,1.06),np.float32)*k+np.array((.86,.76,.68),np.float32)*w*(1-k)).astype(np.float32)
-go('snow',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.05,bl=.12,vig=.22,sat=1.2),blur=.28)
+    t=f/24.; k=1-float(ss(17.95,18.28,t)); im=im*(1-k)+np.array((.92,.97,1.06),np.float32)*k; q=float(ss(19.10,19.58,t))
+    if q>0: # 真的体积云扑上来：先是几缕，再把山脊吞掉
+        p,R,fov=cam_basis(cam); h,w=im.shape[:2]; c=sum(clouds(w,h,o,R,fov,None,sun=(-.60,.62,.27),t=20.8,seed=f,far=60.+900*q,**flight.SUNC,**{**flight.par(t),'cover':.52+.18*q,'dens':.012*(.05+.95*q**2.2)}) for o in flight.subs(t))/len(flight.subs(t)); T=c[...,3:]; im=flight.wisps(im*T+c[...,:3],t)
+    return im.astype(np.float32)
+go('snow',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.05+flight.EV(f/24.),bl=.12,vig=.22,sat=1.2),blur=.28)
