@@ -38,9 +38,9 @@ def blender():
   def shot(nm,build,res=1024):
     if ONLY and nm not in ONLY: return
     bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; S.render.engine='CYCLES'; S.cycles.device='CPU'; S.cycles.samples=40; S.cycles.use_denoising=True; S.render.film_transparent=True; S.render.resolution_x=S.render.resolution_y=res; S.view_settings.view_transform='Raw'; S.display_settings.display_device='sRGB'; S.render.image_settings.color_mode='RGBA'; S.render.image_settings.color_depth='8'
-    w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[1].default_value=.62; w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1)
+    w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[1].default_value=.70; w.node_tree.nodes['Background'].inputs[0].default_value=(1,1,1,1)
     c=bpy.data.cameras.new('c'); c.type='ORTHO'; c.ortho_scale=2.; co=bpy.data.objects.new('c',c); S.collection.objects.link(co); co.location=(0,0,6); S.camera=co
-    l=bpy.data.lights.new('s','SUN'); l.energy=1.5; l.angle=.5; lo=bpy.data.objects.new('s',l); S.collection.objects.link(lo); lo.rotation_euler=Vector((-.25,-.80,-1.)).to_track_quat('-Z','Y').to_euler()
+    l=bpy.data.lights.new('s','SUN'); l.energy=1.1; l.angle=1.2; lo=bpy.data.objects.new('s',l); S.collection.objects.link(lo); lo.rotation_euler=Vector((-.06,-.22,-1.)).to_track_quat('-Z','Y').to_euler()
     A,B=mats(); build(S,A); S.render.filepath=OUT+nm+'_a.png'; bpy.ops.render.render(write_still=True)
     S.cycles.samples=24; S.cycles.use_denoising=False; w.node_tree.nodes['Background'].inputs[1].default_value=0; lo.hide_render=True
     for m in bpy.data.meshes:
@@ -97,7 +97,10 @@ def bark(h=512,w=256,seed=4):
   return np.dstack([np.clip(R,0,1),G,B,np.ones_like(R)])
 def cell(nm,s):
   a=cv2.imread(OUT+nm+'_a.png',-1).astype(np.float32)/255; b=cv2.imread(OUT+nm+'_b.png',-1).astype(np.float32)/255; A=a[...,3]; un=lambda c:np.where(A>.02,c/np.maximum(A,.02),0)
-  L=np.power(np.clip(un(a[...,1]),0,1),1/1.6); m=A>.6; lo,hi=np.percentile(L[m],[3,97]); L=np.clip((L-lo)/(hi-lo),0,1)*.84+.08; o=np.dstack([L,un(b[...,1]),un(b[...,0]),A]).astype(np.float32); o[A<.35,:3]=0
+  L=np.power(np.clip(un(a[...,1]),0,1),1/1.6); m=A>.6
+  # 整簇上下左右不许有大明暗：叶簇在树上朝向是乱的，半边亮半边黑会拼成迷彩。只留每片叶子自己的深浅
+  q=(A>.5).astype(np.float32); sg=A.shape[0]*.11; Lf=cv2.GaussianBlur(L*q,(0,0),sg)/np.maximum(cv2.GaussianBlur(q,(0,0),sg),1e-3); L=L-(Lf-L[m].mean())*.85
+  lo,hi=np.percentile(L[m],[3,97]); L=np.clip((L-lo)/(hi-lo),0,1)*.84+.08; o=np.dstack([L,un(b[...,1]),un(b[...,0]),A]).astype(np.float32); o[A<.35,:3]=0
   # 往透明处铺开边缘的颜色，缩小以后不发黑
   c=o[...,:3]*(A[...,None]>.35); w=(A>.35).astype(np.float32); C,W=c.copy(),w.copy()
   for k in(3,9,27,81): C2=cv2.GaussianBlur(c,(0,0),k); W2=cv2.GaussianBlur(w,(0,0),k); t=(W<.05)&(W2>1e-4); C[t]=C2[t]/W2[t][:,None]; W[t]=1

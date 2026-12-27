@@ -15,14 +15,16 @@ class M:
   def out(s):
     p,n,u,c,i=(np.concatenate(x) for x in(s.p,s.n,s.u,s.c,s.i)); return dict(p=p.astype('f4'),n=np.c_[np.round(nz(n)*127),np.zeros(len(n))].astype('i1'),u=np.round(np.clip(u,0,1)*65535).astype('u2'),c=np.round(np.clip(c,0,1)*255).astype('u1'),i=i.astype('u2'))
 def bez(a,b,c,n): t=np.linspace(0,1,n)[:,None]; return(1-t)**2*a+2*t*(1-t)*b+t*t*c
+REC=None   # 雕树干时（trunk_bl.py）只要骨架：把每根管子记下来，不出面
 def tube(m,P,R,sides,rep,ao,wind=None,moss=None,shape=None,v0=0.):
   """沿一串点做管子。shape(角度,环号)→半径倍数，用来做板根和棱。树皮竖着贴，长了就来回翻着接，看不出接缝"""
+  if REC is not None: REC.append(dict(P=np.asarray(P,float),R=np.asarray(R,float),wind=wind,trunk=shape is not None,twig=sides==4 and shape is None)); return
   P=np.asarray(P,float); R=np.asarray(R,float); n=len(P); T=nz(np.gradient(P,axis=0)); ref=np.array([1.,0,0]) if abs(T[0][0])<.8 else np.array([0,0,1.]); X=nz(np.cross(np.cross(T[0],ref),T[0])); th=np.linspace(0,2*np.pi,sides+1); V=np.zeros((n,sides+1,3)); 
   for k in range(n):
     X=nz(X-T[k]*(X@T[k])); Y=np.cross(T[k],X); f=np.array([shape(a,k) for a in th]) if shape else np.ones(sides+1); V[k]=P[k]+((np.cos(th)*f)[:,None]*X+(np.sin(th)*f)[:,None]*Y)*R[k]
   dA=np.roll(V[:,:-1],-1,1)-np.roll(V[:,:-1],1,1); dA=np.concatenate([dA,dA[:,:1]],1); N=nz(np.cross(dA,np.gradient(V,axis=0))); O=V-P[:,None]; N*=np.where((N*O).sum(-1,keepdims=True)<0,-1,1)
-  L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]/2.3+v0; fr=np.abs((L%2)-1); u=(np.linspace(0,rep,sides+1)%1.0001)
-  uv=np.zeros((n,sides+1,2)); uv[...,0]=BARK[0]+(BARK[2]-BARK[0])*np.abs((np.linspace(0,rep,sides+1)%2)-1)[None]; uv[...,1]=BARK[1]+(BARK[3]-BARK[1])*fr[:,None]
+  L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]/2.+v0
+  uv=np.zeros((n,sides+1,2)); uv[...,0]=np.linspace(0,rep,sides+1)[None]/16; uv[...,1]=L[:,None]/16   # 木头的贴图坐标 = 第几张树皮（1 张 = 1 米宽 2 米高）÷16，着色器里乘回来接着铺
   A=np.broadcast_to(np.asarray(ao,float).reshape(-1,1) if np.ndim(ao)<2 else ao,(n,sides+1)); W=np.zeros(n) if wind is None else wind; Mo=np.zeros((n,sides+1)) if moss is None else moss(V,N)
   C=np.stack([A,np.broadcast_to(np.asarray(W)[:,None],A.shape),Mo,np.zeros_like(A)],-1); a=np.arange(n-1)[:,None]*(sides+1)+np.arange(sides)[None]; F=np.stack([np.stack([a,a+sides+1,a+1],-1),np.stack([a+1,a+sides+1,a+sides+2],-1)],2).reshape(-1,3); q=V.reshape(-1,3); fn=np.cross(q[F[:,1]]-q[F[:,0]],q[F[:,2]]-q[F[:,0]]); bad=(fn*N.reshape(-1,3)[F[:,0]]).sum(1)<0; F[bad]=F[bad][:,[0,2,1]]
   m.add(q,N.reshape(-1,3),uv.reshape(-1,2),C.reshape(-1,4),F)
@@ -43,7 +45,10 @@ def sky(p,ALL,skip=.25):
     for e in ALL: a=(q-e[:3])/(e[3:]*.94); b=d/(e[3:]*.94); A=b@b; B=a@b; C=(a*a).sum(1)-1; D=B*B-A*C; t=(-B+np.sqrt(np.maximum(D,0)))/A; hit=np.maximum(hit,((D>0)&(t>0))*np.clip(t*np.sqrt(A)*.9,0,1))
     o+=wi*(1-hit*.92)
   return o
-def tree(T,far=False):
+def carved(m,nm,T):
+  """把 trunk_bl.py 雕好的树干拼进来。遮蔽 = 雕的时候打射线算的 × 越往叶团里钻越暗；青苔：根背上、朝上的地方"""
+  z=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'trunks',nm+'.npz')); p,n,l,b=z['p'].astype(float),z['n'].astype(float),z['l'],z['b']; r0=T['r']; ao=z['ao']*np.where(b,np.interp(l,[0,.45,.80,1],[.86,.72,.20,.05]),np.interp(p[:,1],[-.4,.1,.9,T['h']*.7,T['h']*1.2],[.55,.80,1.,.86,.40])); mo=np.clip(1.05-p[:,1]/(1.5*r0+.35),0,1)*np.clip(n[:,1]*1.3+.42,0,1); m.add(p,n,z['uv']/16.,np.stack([np.clip(ao,0,1),np.where(b,l*.16,0),mo,np.zeros(len(p))],-1),z['i'])
+def tree(T,far=False,nm=None):
   """T：dict(seed, h 树干高, lean, r 树干粗, roots, pads=[(方位角°,离中轴,高,半径,厚,[小鼓包…])…], card 叶簇大小, per 每团几张)"""
   r=np.random.default_rng(T['seed']); m=M(); lean=np.array([T['lean'][0],0,T['lean'][1]]); top=np.array([0,T['h'],0])+lean
   G=[]
@@ -57,15 +62,19 @@ def tree(T,far=False):
   def shape(a,k):
     f=np.interp(y[k],[-.45,.15,.8,2.2],[1,.85,.32,.08]); d=[abs((a-b+np.pi)%(2*np.pi)-np.pi) for b,_ in ro]; g=max(np.exp(-(q/.30)**2)*w for q,(_,w) in zip(d,ro)); return 1+f*(.95*g-.22)*T.get('flare',1.)
   gm=lambda V,N: np.clip(1.15-V[...,1]*.85,0,1)*np.clip(N[...,1]*1.6+.35,0,1)
-  tube(m,P,R,7 if far else T.get('sides',15),T.get('rep',2),np.interp(y,[-.45,0,.5,2.,T['h']],[.30,.42,.74,.86,.52]),shape=shape,moss=gm)
+  if nm: carved(m,nm,T)
+  else: tube(m,P,R,7 if far else T.get('sides',15),T.get('rep',2),np.interp(y,[-.45,0,.5,2.,T['h']],[.30,.42,.74,.86,.52]),shape=shape,moss=gm)
   # ---- 主枝：从树干不同高度分出去，先往外再往上，一直伸到叶团当中
   for j,(E,(az,rad,h,s,th,_)) in enumerate(zip(G,T['pads'])):
-    if rad<.45: a=P[-2]; c=E[0][:3]; Q=bez(a,top+(top-a)*.6,c+[0,.1,0],3 if far else 5); tube(m,Q,np.linspace(R[-2]*.86,.06,len(Q)),4 if far else 7,1,.5); continue   # 从树干里头接上去，接口藏在里面
+    if rad<.45: a=P[-2]; c=E[0][:3]; Q=bez(a,top+(top-a)*.6,c+[0,.1,0],3 if far else 5); nm or tube(m,Q,np.linspace(R[-2]*.86,.06,len(Q)),4 if far else 7,1,.5); continue   # 从树干里头接上去，接口藏在里面
     if far and s<1.2: continue
     c=E[0][:3]-[0,E[0][4]*.10,0]; hb=np.clip(h-1.5-.42*rad,T.get('fork',2.15)+(j*.618%1)*T.get('gap',1.15),T['h']-.25); b=np.array([np.interp(hb,y,P[:,q]) for q in range(3)]); d=c-b; mid=b+d*[.62,T.get('rise',.40),.62]+r.normal(0,.20,3); Q=bez(b,mid,c,4 if far else 7); r0=T['r']*np.interp(s,[.8,2.0],[.20,.34]); Rr=r0*(1-np.linspace(0,1,len(Q)))**.75+.035; Rr[0]*=1.45
-    tube(m,Q,Rr,4 if far else T.get('bs',7),1,np.interp(np.linspace(0,1,len(Q)),[0,.45,.80,1],[.66,.56,.10,.0]),wind=np.linspace(0,.16,len(Q)))
+    nm or tube(m,Q,Rr,4 if far else T.get('bs',7),1,np.interp(np.linspace(0,1,len(Q)),[0,.45,.80,1],[.66,.56,.10,.0]),wind=np.linspace(0,.16,len(Q)))
     if not far:
-      for e in E[1:3]: q0=Q[-3]; q2=e[:3]; q=bez(q0,(q0+q2)/2+r.normal(0,.16,3)-[0,.16,0],q2,3); tube(m,q,np.linspace(Rr[-3]*.7,.02,3),4,1,np.array([.12,.04,.0]),wind=np.linspace(.08,.2,3))
+      for e in E[1:3]: q0=Q[-3]; q2=e[:3]; q=bez(q0,(q0+q2)/2+r.normal(0,.16,3)-[0,.16,0],q2,3); tube(m,q,np.linspace(Rr[-3]*.7,.02,3),4,1,np.array([.42,.30,.16]),wind=np.linspace(.08,.2,3))
+      # 枝梢上长小叶子：主枝快钻进叶团的那一截不再是光棍
+      for w in(.58,.70,.80,.88):
+        k=w*(len(Q)-1); a=int(k); p=Q[a]+(Q[min(a+1,len(Q)-1)]-Q[a])*(k-a); ax=nz(Q[min(a+1,len(Q)-1)]-Q[a]); sd=nz(np.cross(ax,r.normal(size=3))); up=nz(sd*.9+ax*.5+[0,.25,0]); fc=nz(np.cross(ax,sd)*.7+[0,.7,0]); fc=nz(fc-up*(fc@up)); X=np.cross(up,fc); sz=T['card']*r.uniform(.50,.72); o=p+up*sz*.44; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[o+X*q*sz*.5+up*t*sz*.5-fc*sz*.10*(t>0) for q,t in c4],[o+fc*sz*.05]]; un=(SPRAY[0]+SPRAY[2])/2; vn=(SPRAY[1]+SPRAY[3])/2; hu=(SPRAY[2]-SPRAY[0])/2; hv=(SPRAY[3]-SPRAY[1])/2; U=np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]]; m.add(V,np.tile(nz(fc*.6+[0,.6,0]),(5,1)),U,np.c_[np.full(5,.42),np.full(5,.5),np.full(5,r.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
   # ---- 叶团
   cen=np.array([0,np.mean([p[2] for p in T['pads']])-.6,0])+lean
   for j,E in enumerate(G):
@@ -124,7 +133,7 @@ A3=dict(A,seed=97,h=5.3,lean=(1.15,.35),pads=[(a+75,ra*(.80 if k%3 else .52),h+(
 JOB={'treeA':A,'treeA_b':B,'treeA_c':A3,'treeC':C,'treeC_b':C2,'treeD':D,'treeD_b':D2}
 def build():
   R={}
-  for k,T in JOB.items(): R[k]=tree(T); print(k,len(R[k]['p']),'顶点',len(R[k]['i']),'面')
+  for k,T in JOB.items(): R[k]=tree(T,nm=k); print(k,len(R[k]['p']),'顶点',len(R[k]['i']),'面')
   for k in JOB: R[k+'F']=tree(JOB[k],True); print(k+'F',len(R[k+'F']['i']),'面')
   return R
 if __name__=='__main__':
