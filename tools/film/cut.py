@@ -4,7 +4,7 @@ FW=os.environ.get('FW','/home/claude/fw'); D=FW+'/frames'; OUT=sys.argv[1] if le
 # (场景, 起帧, 止帧)；重叠的帧数就是交叉淡化的长度
 SEQ=[('leaf',0,96),('river',92,255),('night',254,321),('green',317,383),('cherry',379,435),('snow',430,475),('sky',468,566),('hill',558,767)]
 W,H=1920,1080
-CUT={'hill':(585,618,637,658),'night':(263,)}; DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); _r={}
+CUT={'hill':(585,618,637,668),'night':(263,)}; DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); _r={}
 def raw(n,f):
     if (n,f) not in _r:
         if len(_r)>14: _r.pop(next(iter(_r)))

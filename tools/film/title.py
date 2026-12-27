@@ -26,20 +26,20 @@ def star(cr,x,y,r,a,col=GD): # 四角星
     cr.close_path(); cr.set_source_rgba(*[v/255 for v in col],a); cr.fill(); cr.restore()
 def layer(w,h): s=cairo.ImageSurface(cairo.FORMAT_ARGB32,w,h); return s,cairo.Context(s)
 def arr(s,w,h): return np.frombuffer(s.get_data(),np.uint8).reshape(h,w,4).astype(np.float32) # BGRA 预乘
-SRC=[(.44,30.0),(.50,29.98),(.555,30.05),(.61,30.02),(.665,30.0),(.73,29.95),(.80,30.0),(.93,30.03)]
+SRC=[(.4119,.7535),(.4835,.7922),(.5558,.7371),(.6190,.8529),(.6875,.8238),(.7158,.6892),(.8067,.7256),(.8594,.6854)] # 八个孩子在起飞那一刻的位置（sc_hill.py proj 算的）
 def over(rgb,t):
     if t<29.2: return rgb
     h,w=rgb.shape[:2]; G,e,e2,k,X0=glyphs(h); im=rgb.astype(np.float32); Y,X=np.mgrid[0:h,0:w].astype(np.float32); X/=w; Y/=h
-    q=ss(29.5,30.7,t); d=np.clip(1-Y/.80,0,1)**.8*(.62+.38*np.clip(1.25-X*1.15,0,1)); d=(d*q)[...,None]; tint=np.array((14,30,58),np.float32); lum=(im@np.array((.3,.59,.11),np.float32))[...,None]; im=im*(1-d*.72)+im*np.array((.24,.38,.68),np.float32)*d*.72+np.array((6,13,30),np.float32)*d   # 天空压成深蓝，字才读得清
+    q=ss(29.5,30.6,t); d=np.exp(-((X-.215)/.27)**2-((Y-.30)/.27)**2); d=(np.clip(d*1.15,0,1)*q)[...,None]; im=im*(1-d*.80)+im*np.array((.50,.46,.52),np.float32)*d*.80+np.array((16,14,24),np.float32)*d*.8-d*18   # 只压暗片名背后那一块，别处保持阳光
     main=[g for g in G if g[0]=='main']; cen=[(g[3]+g[2].shape[1]/2,g[4]+g[2].shape[0]/2) for g in main]
     # 八颗光点
     s,cr=layer(w,h); T_=[(cen[i%3][0]+(-34,30,6)[i//3]*k,cen[i%3][1]+(-30,26,40)[i//3]*k) for i in range(8)]
-    for i,(sx,_) in enumerate(SRC):
+    for i,(sx,sy) in enumerate(SRC):
         t0=29.42+i*.10; dur=.92; u=(t-t0)/dur
         for j in range(26):
             v=u-j*.018
             if v<=0 or v>=1: continue
-            v2=v*v*(3-2*v); x0,y0=sx*w,h*.99; x1,y1=T_[i]; cx,cy=x0*.62+x1*.38+(60-16*i)*k,h*(.10+.02*i); x=(1-v2)**2*x0+2*v2*(1-v2)*cx+v2*v2*x1; y=(1-v2)**2*y0+2*v2*(1-v2)*cy+v2*v2*y1; a=(1-j/26)**1.8*(1-ss(.9,1,u)*.6); cr.arc(x,y,(5.4 if j==0 else 3.4*(1-j/26)+.4)*k,0,6.2832); cr.set_source_rgba(1.,.86 if j else .97,.52 if j else .86,a); cr.fill()
+            v2=v*v*(3-2*v); x0,y0=sx*w,sy*h; x1,y1=T_[i]; cx,cy=x0*.62+x1*.38+(60-16*i)*k,h*(.10+.02*i); x=(1-v2)**2*x0+2*v2*(1-v2)*cx+v2*v2*x1; y=(1-v2)**2*y0+2*v2*(1-v2)*cy+v2*v2*y1; a=(1-j/26)**1.8*(1-ss(.9,1,u)*.6); cr.arc(x,y,(5.4 if j==0 else 3.4*(1-j/26)+.4)*k,0,6.2832); cr.set_source_rgba(1.,.86 if j else .97,.52 if j else .86,a); cr.fill()
     if t>30.35: # 小星星
         for i,(x,y,r) in enumerate(((.075,.12,7),(.415,.095,13),(.452,.16,8),(.055,.44,10),(.40,.545,8),(.545,.08,6),(.62,.20,9),(.70,.07,5),(.82,.16,8),(.915,.09,6),(.30,.055,5),(.50,.33,6))): a=ss(30.4+i*.05,30.8+i*.05,t)*(.55+.45*math.sin(t*3.1+i*1.7)**2); star(cr,x*w,y*h,r*k*(1+.12*math.sin(t*4+i)),a)
     a=ss(30.55,30.95,t) # 金线 + 小星
