@@ -10,7 +10,7 @@ def group(p):
     if p.startswith('audio/intro'): return 'intro'
     m=re.match(r'(?:audio|voice)/(?:voice_)?(ch\d)?',p)
     if p.startswith(('audio/','voice/')): return 's_'+(m.group(1) or 'all')
-    if re.match(r'models/(ch1_|env_common/|life_v1)',p): return 'm_ch1'
+    if re.match(r'models/(ch1_|env_common/|hero_v1/|life_v1)',p): return 'm_ch1'
     m=re.match(r'models/(ch\d)_',p)
     if m: return 'm_'+m.group(1)
     if p.startswith('models/env_common1'): return 'm_night'

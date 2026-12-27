@@ -17,11 +17,12 @@ export interface Pad {
   occupant: CharId | null;
 }
 
-export type ItemId = 'iron_hook' | 'vine_rope' | 'hook_rope';
+export type ItemId = 'iron_hook' | 'vine_rope' | 'hook_rope' | 'pinecone';
 export const ITEMS: Record<ItemId, { name: string; icon: string; img?: string }> = {
   iron_hook: { name: '铁钩', icon: '🪝' },
   vine_rope: { name: '结实的藤条', icon: '🌿' },
   hook_rope: { name: '钩绳', icon: '🪢' },
+  pinecone: { name: '松果', icon: '' },
 };
 /** 地上可以捡的材料：微微发光，visible = 现在能不能看见（比如藤条要等藤蔓拨开） */
 export interface Pickup { id: ItemId; pos: THREE.Vector3; group: THREE.Group; taken: boolean; visible: boolean; item: THREE.Object3D; gray: THREE.Object3D[]; spin: boolean }

@@ -4,9 +4,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-type C3 = [number, number, number];
+export type C3 = [number, number, number];
 /** 木纹图：左 3/4 是一条条木板的纹理，右 1/4 从上到下是绳子、铁、纯白 */
-function woodTex() {
+export function woodTex() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d')!; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
   g.fillStyle = '#b9854f'; g.fillRect(0, 0, 384, 256);
   for (let i = 0; i < 230; i++) { const y = r() * 256, x = r() * 384 - 60, l = 60 + r() * 260, d = r() < .55; g.strokeStyle = d ? `rgba(96,56,24,${.10 + r() * .22})` : `rgba(238,194,132,${.10 + r() * .24})`; g.lineWidth = .8 + r() * 2.6; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + l * .3, y + (r() - .5) * 7, x + l * .7, y + (r() - .5) * 7, x + l, y + (r() - .5) * 4); g.stroke(); }
@@ -16,7 +16,7 @@ function woodTex() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 /** 倒了角的木块：长边沿 x；木纹顺着最长的方向走，每块取不同的一段 */
-function plank(w: number, h: number, d: number, col: C3, seed: number, bev = .012) {
+export function plank(w: number, h: number, d: number, col: C3, seed: number, bev = .012) {
   const g = new THREE.BoxGeometry(w, h, d, 1, 1, 1).toNonIndexed(), p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute, S = [w, h, d], L = S.indexOf(Math.max(...S));
   const u0 = (seed * .37) % .35, v0 = (seed * .61) % .7, c = new Float32Array(p.count * 3), k = 1 + (((seed * 7.3) % 1) - .5) * .16;
   for (let i = 0; i < p.count; i++) { const P = [p.getX(i), p.getY(i), p.getZ(i)], N = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))], a = N.indexOf(Math.max(...N)), O = [0, 1, 2].filter((q) => q !== a), along = O.includes(L) ? L : O[0], ac = O.find((q) => q !== along)!; uv.setXY(i, u0 + (P[along] / 2.6 + .5) * .38, v0 + (P[ac] / 1.1 + .5) * .28); c.set([col[0] * k, col[1] * k, col[2] * k], i * 3); }
@@ -27,12 +27,12 @@ function plank(w: number, h: number, d: number, col: C3, seed: number, bev = .01
   const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute([...(p.array as Float32Array), ...E], 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute([...(n.array as Float32Array), ...EN], 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute([...(uv.array as Float32Array), ...EU], 2)); o.setAttribute('color', new THREE.Float32BufferAttribute([...c, ...EC], 3)); return o;
 }
 /** 绳子、铁件：uv 放到贴图右边那几格 */
-function part(g: THREE.BufferGeometry, cell: 'rope' | 'iron' | 'white', col: C3, ru = 1) {
+export function part(g: THREE.BufferGeometry, cell: 'rope' | 'iron' | 'white', col: C3, ru = 1) {
   const q = g.index ? g.toNonIndexed() : g, uv = q.attributes.uv as THREE.BufferAttribute, [v0, v1] = cell === 'rope' ? [.635, .99] : cell === 'iron' ? [.33, .60] : [.05, .28], c = new Float32Array(uv.count * 3);
   for (let i = 0; i < uv.count; i++) { const u = (uv.getX(i) * ru) % 1; uv.setXY(i, .77 + .21 * (u === 0 && uv.getX(i) > .5 ? 1 : u), v0 + (v1 - v0) * uv.getY(i)); c.set(col, i * 3); }
   q.setAttribute('color', new THREE.BufferAttribute(c, 3)); return q;
 }
-const at = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
+export const at = (g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1)));
 const coil = (x: number, y: number, z: number, R: number, rx: number, ry = 0) => [0, 1, 2].map((k) => at(part(new THREE.TorusGeometry(R - k * .012, .024, 6, 18), 'rope', [1, 1, 1], 9), x, y + (rx ? k * .042 : 0), z + (rx ? 0 : k * .042), rx, 0, ry));
 const hookPath = (s: number) => new THREE.CatmullRomCurve3([[0, .20, 0], [0, .05, 0], [.015, -.06, 0], [.085, -.115, 0], [.15, -.05, 0], [.145, .03, 0]].map(([a, b, c]) => new THREE.Vector3(a * s, b * s, c * s)));
 
@@ -65,6 +65,11 @@ export class Mark {
   private s: THREE.Sprite; private tx = markTex(); private icon = ''; private a = 0; private base: ImageData; at = new THREE.Vector3(); show = false; private T = 0;
   constructor(parent: THREE.Object3D) { this.base = this.tx.g.getImageData(0, 0, 192, 224); this.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tx.t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); this.s.center.set(.5, 0); this.s.name = 'ch1w_mark'; this.s.renderOrder = 20; this.s.visible = false; parent.add(this.s); }
   set(icon: 'hook' | 'vine' | 'hookrope', x: number, y: number, z: number) { this.at.set(x, y, z); if (icon !== this.icon) { this.icon = icon; this.tx.g.putImageData(this.base, 0, 0); drawIcon(this.tx.g, icon, 94, icon === 'hookrope' ? 100 : 98, icon === 'hookrope' ? 1.12 : 1.2); this.tx.t.needsUpdate = true; } }
+  /** 换成界面里的小图（ui2 的 pic，48×40）：图片载入以后再画上去 */
+  setPic(name: string, svg: string, x: number, y: number, z: number) {
+    this.at.set(x, y, z); if (name === this.icon) return; this.icon = name; this.tx.g.putImageData(this.base, 0, 0); this.tx.t.needsUpdate = true;
+    const im = new Image(); im.onload = () => { if (this.icon !== name) return; this.tx.g.drawImage(im, 40, 49, 108, 90); this.tx.t.needsUpdate = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="432" height="360" '));
+  }
   tick(dt: number, cam: THREE.Vector3) {
     this.T += dt; this.a += ((this.show ? 1 : 0) - this.a) * Math.min(1, dt * 6); this.s.visible = this.a > .02; if (!this.s.visible) return;
     const d = cam.distanceTo(this.at), k = Math.min(2.1, Math.max(.80, d * .092)) * this.a; // 远一点也看得清，近了不挡脸
