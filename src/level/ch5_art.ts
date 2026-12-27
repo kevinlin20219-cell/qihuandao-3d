@@ -7,6 +7,7 @@ import type { KitMat } from './ch5_kit';
 import type { Beast } from './ch5_beast';
 import { floorY } from './ch5_layout';
 import { petalGeo } from './ch5_petals';
+import { Kick } from './ch5_kick';
 import { Mirror } from './ch5_mirror';
 import { Hold } from './ch5_hold';
 import { dressSide } from './ch5_side_art';
@@ -20,6 +21,7 @@ const beamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: 
 void main() { float f = abs(dot(normalize(vN), normalize(vV))), core = pow(f, 5.), halo = f * f; float z = vP.z, a = atan(vP.y, vP.x); // 中间亮、两边柔柔地化开；里面一颗颗小光点顺着光往前跑
   vec2 q = vec2(z * 46. - uT * 1.1, a * 2.2), i = floor(q), r = fract(q) - .5; float n = h5(i), dt = smoothstep(.16, .0, length((r - (vec2(h5(i + 7.), h5(i + 3.)) - .5) * .5) * vec2(1., .45))) * step(.62, n) * (.5 + .5 * sin(uT * 3. + n * 40.));
   float k = (.07 * halo + .20 * core) * (.70 + .30 * sin(z * 30. - uT * 2.4)) + dt * 1.25 * halo; /* 主要靠一颗颗跑动的光点，不再是一条硬线 */ k *= smoothstep(0., .012, z) * smoothstep(1., .985, z); gl_FragColor = vec4(mix(vec3(1.0, .56, .12), vec3(1.0, .80, .36), core) * k, k); }` });
+const SOLE: Record<string, number> = { hanhan: .012, jiashuo: .012, jiaxun: .020 };
 export class Ch5Art {
   static start(P: Ch5Play): Ch5Art | null {
     const q = new URLSearchParams(location.search), base = q.get('ch5art') ?? (window as any).__DEFAULT_MODELS?.ch5art; if (!base || base === '0' || q.has('gray')) return null;
@@ -110,7 +112,7 @@ export class Ch5Art {
       const m = K.fur('bbody', F)!, e = K.fur('bear', E, 9, true)!, h = K.fur('bpaw', H2, 9, true)!; body.add(m, h); B.earG.add(e); b.ears = [new THREE.Object3D(), new THREE.Object3D()]; /* 两只耳朵一次画完：这两个只记位置 */ this.furs.push({ b, body: m, ear: e, hand: h, F, E, H: H2, paws: B.paws, eye: B.eyes[0] }); }
     R.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.geometry.name === 'tiny5' || (m.geometry.type === 'CircleGeometry' && (m.geometry as THREE.CircleGeometry).parameters.segments === 5))) this.tiny.push({ o: m }); });
     for (const l of this.lampAt) this.base5.push([l.x, l.z, 1.15]); { const d = P.isle.drum.position; this.base5.push([d.x, d.z, 1.5], [d.x, d.z, 1.1]); }
-    this.halo(); this.blobs();
+    this.halo(); this.blobs(); { const k = this.kick = new Kick(this.P, this.world!.sak); this.own({ dispose: () => k.dispose() }); } this.own({ dispose: () => { for (const [id, a] of Object.entries(this.P.g.actors)) { const md = a.root.getObjectByName('model_' + id); if (md && md.position.y < 0 && md.position.y > -.04) md.position.y = 0; } } });
   }
   private halos: { s: THREE.Sprite; f: () => number }[] = [];
   /** 雾里的灯：一圈暖光晕开，雾越浓越明显，晴了就没有 */
@@ -139,7 +141,7 @@ export class Ch5Art {
     // 腿太细，影子一柔化就没了，看着像影子和脚断开：从鞋底往影子的方向补一条，接上身体的影子
     const g = this.legs; if (g) { let n = 0; const L = Math.hypot(SUN.x, SUN.z), dx = -SUN.x / L, dz = -SUN.z / L, k = L / SUN.y, yw = Math.atan2(-dz, dx); for (const a of Object.values(P.g.actors)) if (a.root.visible && n < 10) { const h = a.def.height, len = h * .62 * k, x = a.pos.x - O.x + dx * len * .40, z = a.pos.z - O.z + dz * len * .40, y0 = floorY(a.pos.x - O.x, a.pos.z - O.z); if (a.pos.y - y0 > .5 || a.pos.y - y0 < -.12) continue; M.compose(this.v5.set(x, Math.max(y0, floorY(x, z)) + .035, z), this.q4.setFromAxisAngle(UP5, yw), this.s5.set(len, 1, h * .30)); g.setMatrixAt(n++, M); } g.count = n; g.instanceMatrix.needsUpdate = true; }
   }
-  private hold: Hold | null = null; private hdt = 0;
+  private hold: Hold | null = null; private hdt = 0; /** 踢花瓣 */ kick: Kick | null = null;
   private tint = new Map<THREE.MeshStandardMaterial, { c: THREE.Color; id: string }>(); private shade: Record<string, number> = {};
   /** 孩子走进树荫，身上也暗一点、带一点草地的绿；出来再亮回去。只改颜色的倍数，离开这一章全部还原 */
   private shadeKids(dt: number) {
@@ -155,6 +157,10 @@ export class Ch5Art {
   }
   private shadeV: Record<string, number> = {};
   private lidDone = new WeakSet<object>();
+  /** 鞋底贴地：量过，涵涵、甲溯比别的孩子高 1.2 厘米，甲寻高 2 厘米；站在草上再陷进去一点。离开这一章还原 */
+  private sole(dt: number) {
+    const O = this.P.O; for (const [id, a] of Object.entries(this.P.g.actors)) { const md = a.root.getObjectByName('model_' + id); if (!md) continue; const x = a.pos.x - O.x, z = a.pos.z - O.z, to = a.pos.y - floorY(x, z) < .12 ? -(SOLE[id] ?? 0) - (this.world!.sak.petAt(x, z) > .05 ? .012 : .006) : 0; if (Math.abs(md.position.y - to) < .2) md.position.y += (to - md.position.y) * Math.min(1, dt * 8); }
+  }
   /** 眼皮不用投影子（八个人省八次绘制） */
   private lids() { for (const a of Object.values(this.P.g.actors)) { const m = a.model as THREE.Object3D | null; if (!m || this.lidDone.has(m)) continue; this.lidDone.add(m); m.traverse((o) => { if (o.name === 'lids') o.castShadow = false; }); } }
   /** 佑佑双手抱着旅行幼苗 */
@@ -177,7 +183,7 @@ export class Ch5Art {
       x.E.glow.w = x.b.mode === 'sleep' ? Math.min(1, x.b.ear) : 0; x.F.glow.w = x.eye.scale.y < .5 ? 1 : 0;
       x.paws.forEach((p, i) => { M.compose(p.position, Q.setFromEuler(E.set(-.25, i ? .45 : -.45, 0)), ONE); for (let k = 0; k < n; k++) x.hand.setMatrixAt(k * 2 + i, M); }); x.hand.instanceMatrix.needsUpdate = true; x.b.ears?.forEach((e, i) => { M.compose(e.position, e.quaternion, ONE); for (let k = 0; k < n; k++) x.ear.setMatrixAt(k * 2 + i, M); }); x.ear.instanceMatrix.needsUpdate = true;
     }
-    this.lampAt.forEach((l, i) => w.setLamp(i, l.x, l.z, l.f())); this.tickBlobs(); if (this.ready) this.shadeKids(dt); for (const h of this.halos) { const o = Math.min(1, L.mist * 1.3) * h.f(); h.s.visible = o > .02; (h.s.material as THREE.SpriteMaterial).opacity = o; }
+    this.lampAt.forEach((l, i) => w.setLamp(i, l.x, l.z, l.f())); this.tickBlobs(); if (this.ready) this.shadeKids(dt); this.kick?.update(dt, this.shadeV, w.lite); this.sole(dt); for (const h of this.halos) { const o = Math.min(1, L.mist * 1.3) * h.f(); h.s.visible = o > .02; (h.s.material as THREE.SpriteMaterial).opacity = o; }
   }
   dispose() { this.dead = true; for (const [w, t] of this.tint) w.color.copy(t.c); this.tint.clear(); for (const a of Object.values(this.P.g.actors)) if (a.model) delete (a.model as THREE.Object3D).userData.ch5tint; for (const a of Object.values(this.P.g.actors)) if (a.model) a.model.visible = true; if (this.veil) { clearTimeout(this.veilT); this.veil.remove(); this.veil = null; } for (const f of this.un.reverse()) f(); this.un = []; this.mir?.dispose(); this.mir = null; if (this.world?.ready) this.world.dispose(); this.world = null; for (const r of this.res) r.dispose(); this.res = []; }
 }
