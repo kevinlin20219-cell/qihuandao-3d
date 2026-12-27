@@ -69,7 +69,7 @@ def foxhole(m):
     for k in range(6): z=z0+(k+.5)*(z1-z0)/6; log(m,(x,y-.1,z),(x,y+LOW,z),.145,r,RAW,.1,False,9)
     pillow(m,.85,z1-z0+.05,.70,c=(x+s*.58,y-.10,(z0+z1)/2-.05),seed=7+s,nu=10,nv=12,lip=.02,pw=2.4)
   for k in range(8): z=z0+(k+.5)*(z1-z0)/8; log(m,(x0-.32,y+LOW+.13,z),(x1+.32,y+LOW+.13,z),.125,r,DARK,.2,True,9)
-  pillow(m,x1-x0+.74,z1-z0+.16,.42,c=(cx,y+LOW+.30,(z0+z1)/2),seed=17,nu=26,nv=22,lip=.10,droop=.20,pw=3.0,lump=.34); pillow(m,1.05,1.0,.30,c=(cx-.75,y+LOW+.62,(z0+z1)/2+.1),seed=23,nu=14,nv=14,lip=.05,pw=2.2,lump=.3); log(m,(x0-.32,y+LOW+.06,z1+.02),(x1+.32,y+LOW+.06,z1+.02),.12,r,DARK,.15,True,9); icicles(m,(x0+.2,y+LOW+.04,z1+.08),(x1-.2,y+LOW+.04,z1+.08),7,r,.05,.13,.02)
+  pillow(m,x1-x0+.74,z1-z0+.16,.42,c=(cx,y+LOW+.30,(z0+z1)/2),seed=17,nu=26,nv=22,lip=.10,droop=.20,pw=3.0,lump=.34); pillow(m,1.05,1.0,.16,c=(cx-.75,y+LOW+.52,(z0+z1)/2-.1),seed=23,nu=14,nv=14,lip=.05,pw=2.2,lump=.3); log(m,(x0-.32,y+LOW+.06,z1+.02),(x1+.32,y+LOW+.06,z1+.02),.12,r,DARK,.15,True,9); icicles(m,(x0+.2,y+LOW+.04,z1+.08),(x1-.2,y+LOW+.04,z1+.08),7,r,.05,.13,.02)
   box(m,(cx,y+LOW+.30,z1+.34),(.62,.42,.06),hexc(0x3f73a0),PAINT,bev=.02,snow=.5); [box(m,(cx+a_*.24,y+LOW+.45,z1+.20),(.04,.04,.30),hexc(DARK),WOOD,bev=.008) for a_ in(-1,1)]; H=head('fox'); put(m,H,(cx,y+LOW+.31,z1+.42),0,.42)
 def _drift():
   """和 ch6_sled.ts 里的雪堆同一批位置"""

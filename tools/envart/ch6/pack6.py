@@ -162,6 +162,7 @@ def pillars(num=230):
     a=math.atan2(-gx_[i,j],-gz_[i,j]); got.append((x,z,w)); n+=1; al.append((k,x+math.sin(a)*.24*s*min(1.6,sl[i,j]),_H[i,j]-s*r.uniform(.42,.66),z+math.cos(a)*.24*s*min(1.6,sl[i,j]),a+r.normal()*.25,s,r.uniform(.92,1.08)))
   q=np.array([(l[1],l[3]) for l in al]); nb=np.array([(np.hypot(*(q-v).T)<3.4).sum()-1 for v in q]); kp=nb>=3; kp=np.array([k and (np.hypot(*(q[kp]-v).T)<3.4).sum()>=3 for k,v in zip(kp,q)]); [SC.setdefault(f'col{l[0]}',[]).append(l[1:]) for l,k in zip(al,kp) if k]; print('嵌石柱',n,'成组留下',int(kp.sum()))      # 孤零零一根立在雪坡上不像山岩，只留三根以上挤在一起的
 pillars()
+sys.path.insert(0,'../hero'); import heropack; HV=heropack.read('../../../site/models/hero_v1/hero.wasm')
 def herowall():
   """云桥峡谷：沿谷壁一块接一块排通用精修的岩壁（site/models/hero_v1，五种加左右反过来的）；原点在崖顶边线，+z 朝谷里"""
   p,nn,top,base=S['cliff'].wall; l=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]); r=np.random.default_rng(616); from scipy.spatial import cKDTree; RT=cKDTree(ROAD[0][:,[0,2]]); K=['A','B','C','D','E']; last=[]; n=0; at=lambda v,s:np.array([np.interp(s,l,v[:,k]) for k in range(v.shape[1])]) if v.ndim>1 else float(np.interp(s,l,v))
@@ -171,13 +172,18 @@ def herowall():
     y=min(at(top,np.clip(s+d,0,l[-1])) for d in(-4.6,-2.3,0,2.3,4.6))-.42; dn,i=RT.query((x,z)); y=min(y,ROAD[0][i,1]-.75) if dn<7 else y
     if x<49:
       if abs(x)<8: y=min(y,Y2-1.1)
-      c_=[k for k in K if k not in last[-3:]]; k=str(r.choice(c_)); last.append(k); SC.setdefault('hw'+k+('x' if r.random()<.5 else ''),[]).append((x,y,z,math.atan2(q[0],q[1])+r.normal()*.04,k_,r.uniform(.94,1.06))); n+=1
+      c_=[k for k in K if k not in last[-3:]]; k=str(r.choice(c_)); mx='x' if r.random()<.5 else ''; ry=math.atan2(q[0],q[1])
+      if abs(x-8.2)<13 and z>-34:                             # 倒挂的小木屋旁边：石脚不许伸进屋里，换一种或者往后退
+        def hit(kk,back,ks): p_=HV['wall'+kk]['p']*ks; X_=x-q[0]*back+p_[:,0]*math.cos(ry)+p_[:,2]*math.sin(ry); Z_=z-q[1]*back-p_[:,0]*math.sin(ry)+p_[:,2]*math.cos(ry); return int(((np.abs(X_-8.2)<2.62)&(Z_<-31.0)&(Z_>-36.4)&(p_[:,1]+y<-.6)).sum())
+        o=min(((hit(a+b,bk,ks),bk+(1.05-ks)*2.6,j,bk,ks) for ks in(1.02,.88,.76) for bk in(0,.3,.6,.9,1.2,1.8) for j,(a,b) in enumerate((a,b) for a in c_ for b in('','x'))),key=lambda t:(t[0]>0,t[0] if t[0] else 0,t[1])); k,mx=[(a,b) for a in c_ for b in('','x')][o[2]]; k_=o[4]; x-=q[0]*o[3]; z-=q[1]*o[3]; print('小屋旁的岩壁',k+mx,'后退',o[3],'大小',k_,'还碰着',o[0])
+      last.append(k); SC.setdefault('hw'+k+mx,[]).append((x,y,z,ry,k_,r.uniform(.94,1.06))); n+=1
     s+=7.7*k_
   print('通用岩壁',n,'块')
 herowall()
 from scene6 import HEROB,gy as _gy
+for i in range(5): SC[f'rock{i}']=[q for j,q in enumerate(SC[f'rock{i}']) if q[4]>.34 or j%3==0]      # 小碎石少一些：远看像撒的白渣
 for i,x,z,q in HEROB: SC['crag%d'%(i%2) if q>.55 else 'rock%d'%(i%5)].append((x,_gy(x,z)-.02,z,i*1.3,q*(1.25 if q>.55 else 1.05),1.))
-for k in[k for k in SC if k.startswith('col')]: SC[k]=[(x,y-.80*s,z,a,s*1.12,c) for x,y,z,a,s,c in SC[k]]      # 换成通用大石：原点在石脚，不在正中
+for k in[k for k in SC if k.startswith('col')]: SC[k]=[(x,y-.80*s,z,a,s*1.5,c) for x,y,z,a,s,c in SC[k][::2]]      # 换成通用大石：原点在石脚，不在正中
 for k,L in SC.items():
   if not L: continue
   if k.startswith(('rock','crag')): L=[(x,y-(.16 if k.startswith('rock') else .10)*s,z,ry,s,c) for x,y,z,ry,s,c in L]      # 石头埋深一点

@@ -35,6 +35,8 @@ def hut():
   """正着建：x 宽 4.2，z 深 3.6，墙高 2.4，山墙朝 +z（门开在这一面）。放进场景时整个翻过来"""
   m=Mesh(); r=rg(31); W,D,H,rise=4.2,3.6,2.4,1.55; S_=np.eye(3); Nn=rotm(0,math.pi,0); E=rotm(0,math.pi/2,0); Wt=rotm(0,-math.pi/2,0); gab=lambda a:H+.02+max(0,rise*(1-abs(a)/(W/2)))
   planks(m,V(0,.05,D/2-.05),W-.05,0,r,S_,.20,.06,RED,cut=lambda a:0 if abs(a)<.52 else gab(a)); planks(m,V(0,2.02,D/2-.05),1.05,0,r,S_,.20,.06,RED,cut=lambda a:gab(a)-1.97); planks(m,V(0,.05,-D/2+.05),W-.05,0,r,Nn,.20,.06,RED,cut=gab); planks(m,V(W/2-.05,.05,0),D-.05,H,r,E,.20,.06,RED); planks(m,V(-W/2+.05,.05,0),D-.05,H,r,Wt,.20,.06,RED)
+  for zz in(-1,1):                                          # 山墙板后面垫一层实的：板缝里不透
+    for i in range(14): a=-W/2+(i+.5)*W/14; hh=gab(abs(a)+W/28)-.12; box(m,(a,hh/2,zz*(D/2-.12)),(W/14+.01,hh,.05),hexc(0x3a201a),PAINT,bev=.003)
   box(m,(0,H/2,-.05),(W-.24,H,D-.36),hexc(0x3a201a),PAINT,bev=.01)
   for a in(-1,1):
     for b in(-1,1): box(m,(a*(W/2-.02),H/2,b*(D/2-.02)),(.17,H,.17),wh,PAINT,bev=.018,snow=.1)
@@ -46,7 +48,7 @@ def hut():
   L=math.hypot(W/2+.45,rise*(W/2+.45)/(W/2)); sl=math.atan2(rise,W/2); zl=D+.9
   for s in(-1,1):
     R=rotm(0,0,-s*sl); mid=V(s*(W/2+.45)/2,H+rise-rise*(W/2+.45)/W+.10,0); T=lambda a,b,c:mid+R@V(a,b,c)
-    for i in range(9): box(m,T(0,0,-zl/2+(i+.5)*zl/9),(L,.06,zl/9-.012),plankv(RAW,r),WOOD,R,bev=.01,grain=0)
+    for i in range(9): box(m,T(0,0,-zl/2+(i+.5)*zl/9),(L,.06,zl/9-.012),plankv(0x6a3f22,r)*.75,WOOD,R,bev=.01,grain=0)
     f=noise2(40+s); A,B=np.meshgrid(np.linspace(-1,1,16),np.linspace(-1,1,20),indexing='ij'); e=np.clip(1-np.abs(A)**10,0,1)**.4*np.clip(1-np.abs(B)**10,0,1)**.4; Q=np.stack([A*(L/2+.03),.04+.15*e*(1+.3*f(A*3,B*3)),B*(zl/2+.03)],-1)@R.T+mid; gc=hexc(TURF)*(1+.25*f(A*5+2,B*6))[...,None]; grid(m,Q,gc*1.45,LEAF,np.stack([A*L/2,B*zl/2],-1).reshape(-1,2)/SCALE[LEAF],.06,flip=True)
     for b in(-1,1): box(m,T(0,.02,b*(zl/2+.05)),(L+.06,.22,.05),wh,PAINT,R,bev=.014,grain=0)
     # 草根往下垂（翻过来以后是屋檐朝下的草）
@@ -58,7 +60,7 @@ def hut():
   R=rotm(0,-1.9,0); o=V(-.52,0,D/2+.05)
   for i in range(5): box(m,o+R@V(.10+i*.19,1.02,0),(.18,1.88,.045),plankv(0x3f7a70,r,.05),PAINT,R,bev=.012)
   for y in(.4,1.6): box(m,o+R@V(.48,y,.035),(.86,.11,.03),hexc(0x2f5c57),PAINT,R,bev=.01)
-  n=len(props_a.LAMPS); window(m,V(0,2.98,D/2-.02),S_,.50,.46,r,1.); window(m,V(1.38,1.35,D/2-.02),S_,.62,.72,r,1.); window(m,V(-1.38,1.35,D/2-.02),S_,.62,.72,r,1.); window(m,V(W/2-.02,1.35,0),E,1.0,.85,r,1.); window(m,V(-W/2+.02,1.35,0),Wt,1.0,.85,r,1.); window(m,V(-1.30,1.35,-D/2+.02),Nn,.72,.85,r,1.); window(m,V(1.30,1.35,-D/2+.02),Nn,.72,.85,r,1.); frontdoor(m,D,r); window(m,V(0,2.98,-D/2+.02),Nn,.50,.46,r,1.); stonewall(m,V(.9,H+.7,-.6),.6,1.75,.6,r,None,(.30,.17),0x9a9184,.14,.03); box(m,(.9,H+2.5,-.6),(.74,.12,.74),hexc(0x8d8b86),STONE,bev=.03); del props_a.LAMPS[n:]
+  n=len(props_a.LAMPS); window(m,V(0,2.98,D/2-.02),S_,.50,.46,r,1.); window(m,V(1.38,1.35,D/2-.02),S_,.62,.72,r,1.); window(m,V(-1.38,1.35,D/2-.02),S_,.62,.72,r,1.); window(m,V(W/2-.02,1.35,0),E,1.0,.85,r,1.); window(m,V(-W/2+.02,1.35,0),Wt,1.0,.85,r,1.); window(m,V(-1.30,1.35,-D/2-.035),Nn,.72,.85,r,1.); window(m,V(1.30,1.35,-D/2-.035),Nn,.72,.85,r,1.); frontdoor(m,D,r); window(m,V(0,2.98,-D/2-.035),Nn,.50,.46,r,1.); stonewall(m,V(.9,H+.7,-.6),.6,1.75,.6,r,None,(.30,.17),0x9a9184,.14,.03); box(m,(.9,H+2.5,-.6),(.74,.12,.74),hexc(0x8d8b86),STONE,bev=.03); del props_a.LAMPS[n:]
   return m
 def frontdoor(m,D,r):
   """朝峡谷那面的正门：绿门、花环、门灯、三级石阶带扶手（翻过来以后台阶朝天，一眼看得出房子倒了）"""
@@ -184,7 +186,7 @@ def cup(m,p,k,c,r):
 def room():
   m=Mesh(); r=rg(37); hx,hz,hy=3.6,3.0,3.4; J=lambda o,p,R=None:m.join(o,R if R is not None else np.eye(3),p)
   # 脚下：以前的天花板。头顶：以前的地板
-  for i in range(24): x=-hx+(i+.5)*2*hx/24; c=plankv(0xb99c74,r,.13); edge=np.array([.50,.92,1.,1.,.92,.50])[None,:,None]*np.ones((27,1,1)); quad(m,(x+.15,0,hz),(x+.15,0,-hz),(x-.15,0,-hz),(x-.15,0,hz),c*edge,WOOD,26,5); quad(m,(x-.146,hy,-hz),(x+.146,hy,-hz),(x+.146,hy,hz),(x-.146,hy,hz),plankv(0x6f4c33,r,.09),WOOD,1,12)
+  for i in range(24): x=-hx+(i+.5)*2*hx/24; c=plankv(0xb99c74,r,.13); edge=np.array([.74,.96,1.,1.,.96,.74])[None,:,None]*np.ones((27,1,1)); quad(m,(x+.15,0,hz),(x+.15,0,-hz),(x-.15,0,-hz),(x-.15,0,hz),c*edge,WOOD,26,5); quad(m,(x-.146,hy,-hz),(x+.146,hy,-hz),(x+.146,hy,hz),(x-.146,hy,hz),plankv(0x6f4c33,r,.09),WOOD,1,12)
   for z in(-1.9,0.,1.9): box(m,(0,.02,z),(2*hx,.10,.16),hexc(0x6b4c35),WOOD,bev=.02,grain=0)
   logwall(m,(-hx,-hz),(hx,-hz),hy,r); logwall(m,(hx,hz),(-hx,hz),hy,r); logwall(m,(-hx,hz),(-hx,-hz),hy,r); logwall(m,(hx,-hz),(hx,hz),hy,r)
   for a in(-1,1):
