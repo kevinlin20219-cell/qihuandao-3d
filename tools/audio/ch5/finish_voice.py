@@ -3,7 +3,7 @@
 import json,sys,os,subprocess,random
 import numpy as np, soundfile as sf
 from concurrent.futures import ThreadPoolExecutor
-LJ,MJ,W,V,O=sys.argv[1:6]; os.makedirs(O,exist_ok=True); L=json.load(open(LJ)); J=json.load(open(MJ))
+BATCH=os.environ.get('BATCH','voice_ch5_v001'); LJ,MJ,W,V,O=sys.argv[1:6]; os.makedirs(O,exist_ok=True); L=json.load(open(LJ)); J=json.load(open(MJ))
 def act(a,sr):
     w=int(.02*sr); n=len(a)//w; e=np.sqrt((a[:n*w].reshape(n,w)**2).mean(1)); k=e>e.max()*.12; return float(np.sqrt((e[k]**2).mean()))
 idx=json.load(open(V+'/voice_index.json')); random.seed(3); ref=[]
@@ -17,4 +17,4 @@ def one(l):
     return dict(id=l['id'],character=l['character'],text=l['text'],file=l['id']+'.mp3',duration_seconds=round(len(a)/sr,2),spoken=l['say'])
 miss=[l for l in L if l['character']+'|'+l['say'] not in J]; print('还没合成',len(miss)); L=[l for l in L if l not in miss]
 with ThreadPoolExecutor(2) as ex: items=list(ex.map(one,L))
-json.dump(dict(batch='voice_ch5_v001',items=items),open(O+'/voice_manifest.json','w'),ensure_ascii=False,indent=0); print(len(items),'句',round(sum(i['duration_seconds'] for i in items)/60,1),'分钟')
+json.dump(dict(batch=BATCH,items=items),open(O+'/voice_manifest.json','w'),ensure_ascii=False,indent=0); print(len(items),'句',round(sum(i['duration_seconds'] for i in items)/60,1),'分钟')
