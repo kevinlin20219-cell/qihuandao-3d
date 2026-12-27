@@ -45,7 +45,7 @@ def comp(im,z,f,cam):
     if t>20.2: # 绕着树身的云带：只留 1250 米以外的，近处的会挡镜头
         T=np.ones((h,w,1),np.float32); C=np.zeros((h,w,3),np.float32)
         for z0,z1,sc,cv,dn in((452.,486.,1050.,.50,.0041),(604.,626.,820.,.45,.0036)): # 两层薄云，平着看过去就是一条条长云带；树身要露得出来
-            q=dict(sun=tuple(SUN),t=t,seed=11,suncol=(1.9,1.25,.75),top=(.22,.28,.42),bot=(.13,.15,.22),steps=190,wind=5.,z0=z0,z1=z1,scale=sc,cover=cv,dens=dn,ds=60.,da=.34,far=4200.); cn=clouds(w,h,p,R,fov,np.minimum(d,1150.),**q); cf=clouds(w,h,p,R,fov,d,**q); T1=np.clip(cf[...,3:]/np.maximum(cn[...,3:],.02),0,1); C1=np.maximum(cf[...,:3]-cn[...,:3],0)/np.maximum(cn[...,3:],.05); C=C*T1+C1; T=T*T1
+            q=dict(sun=tuple(SUN),t=t,seed=11,suncol=(1.9,1.25,.75),top=(.22,.28,.42),bot=(.13,.15,.22),steps=190,wind=5.,z0=z0,z1=z1,scale=sc,cover=cv,dens=dn,ds=60.,da=.34,far=4200.); cn=clouds(w,h,p,R,fov,np.minimum(d,float(np.hypot(*(TP-p)[:2]))+45.),**q); cf=clouds(w,h,p,R,fov,d,**q); T1=np.clip(cf[...,3:]/np.maximum(cn[...,3:],.02),0,1); C1=np.maximum(cf[...,:3]-cn[...,:3],0)/np.maximum(cn[...,3:],.05); C=C*T1+C1; T=T*T1
         k=float(ss(20.25,20.6,t)); o=o*(1-k+k*T)+k*C
     o=dive(o,t)
     return wisps(curtain(shafts(o,al,p,R,fov,.75*float(ss(20.3,20.9,t))),t),t)
