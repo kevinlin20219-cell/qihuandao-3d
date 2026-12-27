@@ -47,10 +47,10 @@ def plankw(h,w,seed):
     Y,X=np.meshgrid(np.arange(h)/h,np.arange(w)/w,indexing='ij'); warp=(noise(h,w,3,2,3,seed)-.5)*.16; dy=np.zeros((h,w)); kn=np.zeros((h,w)); r=np.random.default_rng(seed)
     for _ in range(6):
         cx,cy,s=r.random(),r.random(),.016+.018*r.random(); ax=(X-cx+.5)%1-.5; ay=(Y-cy+.5)%1-.5; q=np.sqrt((ax/2.4)**2+ay**2); dy+=np.sign(ay)*s*1.5*np.exp(-(q/(s*2.2))**2); kn=np.maximum(kn,S(s*1.15,s*.55,q))
-    t=(Y+warp+dy)*17; ring=.5+.5*np.sin(t*2*np.pi); ring=ring**2.2; fine=noise(h,w,150,4,3,seed+2,.7); mid=noise(h,w,34,2,3,seed+3)
-    H=1-(ring*.15+(1-fine)*.26+(1-mid)*.12)-kn*.10; crack=S(.80,.90,noise(h,w,44,2,2,seed+4))*S(.55,.75,noise(h,w,5,3,3,seed+5)); H-=crack*.26; H=(H-H.min())/(H.max()-H.min())
-    c=ramp(H,(0,'#74573d'),(.30,'#8f7151'),(.65,'#a88a67'),(1,'#bb9d78')); c=c*(1+(noise(h,w,4,2,3,seed+6)-.5)[...,None]*.34); c=mix(c,np.broadcast_to(hexc('#6e4d30'),c.shape),kn*.45); c=mix(c,np.broadcast_to(hexc('#a59a88'),c.shape)*(.7+.5*fine[...,None]),S(.55,.85,noise(h,w,6,3,4,seed+7))*.35); c=c*cav(H,4)[...,None]; m=gaussian_filter(c,(26,26,0),mode='wrap')
-    return np.clip(m+(c-m)*.52,0,1),H   # 明暗收一收，远看不花
+    t=(Y+warp+dy)*17; ring=.5+.5*np.sin(t*2*np.pi); ring=ring**2.2; fine=noise(h,w,90,9,3,seed+2,.6); mid=noise(h,w,34,2,3,seed+3)
+    H=1-(ring*.20+(1-fine)*.18+(1-mid)*.12)-kn*.16; crack=S(.80,.90,noise(h,w,44,2,2,seed+4))*S(.55,.75,noise(h,w,5,3,3,seed+5)); H-=crack*.26; H=(H-H.min())/(H.max()-H.min())
+    c=ramp(H,(0,'#74573d'),(.30,'#8f7151'),(.65,'#a88a67'),(1,'#bb9d78')); c=c*(1+(noise(h,w,4,2,3,seed+6)-.5)[...,None]*.34); c=mix(c,np.broadcast_to(hexc('#6e4d30'),c.shape),kn*.62); c=mix(c,np.broadcast_to(hexc('#a59a88'),c.shape)*(.7+.5*fine[...,None]),S(.55,.85,noise(h,w,6,3,4,seed+7))*.35); c=c*cav(H,4)[...,None]; m=gaussian_filter(c,(26,26,0),mode='wrap')
+    return np.clip(m+(c-m)*.66,0,1),H   # 12-27：年轮纹拉开、细条纹收掉，近看不再是一片拉长的糊条
 def ring(n,seed):
     """锯开的断面：一圈圈年轮、放射的裂口、锯痕，最外面一圈树皮"""
     y,x=np.mgrid[0:n,0:n]/(n-1)*2-1; a=np.arctan2(y,x); r=np.hypot(x,y); q=np.random.default_rng(seed); wob=sum(q.random()*.030/k*np.sin(a*k+q.random()*6) for k in range(2,8)); r=r*(1+wob); t=(r**.86)*13+.25*noise(n,n,5,5,3,seed)
