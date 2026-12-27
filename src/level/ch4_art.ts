@@ -90,7 +90,7 @@ export class Ch4Art {
     // 水阀一段
     const I = this.iron!, iron = (n: string, x: number, y: number, z: number, d: number) => { const g = new THREE.Group(); g.position.set(x, y, z); P.root.add(g); I.put(n, g, d); };
     iron('vstU', VALVE_U[0], UP_Y, VALVE_U[1], 11); I.put('wheel4', P.valves.wu, 12); iron('vstD', VALVE_D[0], 0, VALVE_D[1], 11); I.put('wheel4', P.valves.wd, 13); iron('dial4', DIAL[0], 0, DIAL[1], 11); I.put('need4', P.valves.needle, 11); iron('gauge4', GAUGE[0] - .1, UP_Y + 1.15, GAUGE[1], 12); iron('cage4', NURSERY[0], 0, NURSERY[1], 11);
-    P.valves.tubes.forEach((m, i) => { const h = (m.geometry as THREE.BoxGeometry).parameters.height, w = [.14, .3, .56][i]; m.material = this.own(gaugeWater(fx.T, h, w)); m.scale.z = (w + .046) / w; m.castShadow = false; }); // 水柱填满水槽；高低没动
+    P.valves.tubes.forEach((m, i) => { const h = (m.geometry as THREE.BoxGeometry).parameters.height, w = [.14, .3, .56][i]; m.material = this.own(gaugeWater(fx.T, h, w)); m.scale.z = (w + .046) / w; m.castShadow = false; }); // 水柱和水槽一样宽；高低没动
     P.root.traverse((o) => { const m = o as THREE.Mesh, q = m.material as THREE.MeshStandardMaterial | undefined; if (m.isMesh && P.isKept(m) && q?.color?.getHex() === 0x3aa04a) { m.scale.set(1.3, .55, .99); m.material = this.own(new THREE.MeshLambertMaterial({ color: 0x2c8a48, emissive: 0x0c2a12 })); } }); // 温室水面那条绿线：做细一点
     // 种子库、苗床
     put('drawer4', P.root, [18.95, 0, -3.75]); TRAYS.forEach(([x, z], i) => put(i === 2 ? 'tray4a' : 'tray4', P.root, [x, 0, z])); put('seed4', P.seeds.seed);
