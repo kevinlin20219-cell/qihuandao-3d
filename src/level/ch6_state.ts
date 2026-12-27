@@ -28,7 +28,9 @@ export const FRESH6 = (): Ch6Save => ({ v: 1, time: 0, stage: 'arrive', met: fal
   ball: false, wiped: false, line: [], upper: false, dug: false, lfails: 0, open: false, closed: false, thanked: false, stone: false });
 
 export type Step = 'walk' | 'book' | 'go' | 'cross' | 'order' | 'spot' | 'why' | 'freeze' | 'frost' | 'mould' | 'build' | 'saw' | 'pour' | 'enter' | 'court' | 'court2' | 'handle' | 'pages' | 'plan' | 'call' | 'valve' | 'hide' | 'cross3' | 'save' | 'leave'
-  | 'ask' | 'ride' | 'fork1' | 'fork2' | 'top' | 'slide' | 'near' | 'clues' | 'guess' | 'ball' | 'wipe' | 'line' | 'dig' | 'count' | 'case' | 'thank' | 'stone' | 'view' | 'watch' | 'done';
+  | 'ask' | 'ride' | 'fork1' | 'fork2' | 'top' | 'slide' | 'near' | 'clues' | 'guess' | 'ball' | 'wipe' | 'line' | 'dig' | 'count' | 'case' | 'thank' | 'stone' | 'view' | 'watch' | 'done'
+  // 支线（ch6_side.ts、ch6_store.ts、ch6_lamps.ts）
+  | 'sMill' | 'sWind' | 'sVent' | 'sTry' | 'sPlan' | 'sPull' | 'sDown' | 'sRoom' | 'sDraw' | 'sCups' | 'sOut' | 'sLamp';
 
 /** 一段玩法。e/q/f 返回 true 表示「这个键我处理了」 */
 export interface Part {

@@ -14,6 +14,7 @@ export const TONES: Record<Sky, Tone> = {
   storm: { sun: c3(0xdfe9f6, 0.30), hi: c3(0xb0c4dc, 0.62), lo: c3(0xa6b6c9, 0.44), zen: c3(0xb1c0d1, 0.86), hor: c3(0xb4c3d3, 0.86), glow: c3(0xdfe8f2, 0.05), cloud: c3(0xc3cfdc, 0.86), cshade: c3(0x93a5ba, 0.8), fog: [8, 76, 0.93], lamp: 2.9, lit: 1.75, wisp: 0.2, star: 0, aur: 0, spark: 0.1, mist: 1 },
   dusk: { sun: c3(0xffb27a, 1.12), hi: c3(0x86a4ea, 0.60), lo: c3(0xb2aed6, 0.42), zen: c3(0x4f7ac6, 0.86), hor: c3(0xfbd0b8, 0.98), glow: c3(0xffa066, 0.85), cloud: c3(0xfdd9c8, 0.95), cshade: c3(0x8488c4, 0.80), fog: [60, 380, 0.55], lamp: 1.9, lit: 1.35, wisp: 0.7, star: 0.12, aur: 0, spark: 0.7, mist: 1 },
   night: { sun: c3(0x9dc0ff, 0.40), hi: c3(0x4a78c0, 0.34), lo: c3(0x3f5f94, 0.20), zen: c3(0x0b1c40, 0.85), hor: c3(0x2f5688, 0.80), glow: c3(0x9fc4ff, 0.10), cloud: c3(0x7f9fcb, 0.55), cshade: c3(0x33507f, 0.55), fog: [40, 310, 0.70], lamp: 3.0, lit: 1.5, wisp: 0.25, star: 1, aur: 1, spark: 0.8, mist: 1 },
+  room: { sun: c3(0xffd9a8, 0.0), hi: c3(0xf0dcc4, 0.70), lo: c3(0xd9b894, 0.62), zen: c3(0x1c130e, 1), hor: c3(0x1c130e, 1), glow: c3(0x1c130e, 0), cloud: c3(0x1c130e, 1), cshade: c3(0x1c130e, 1), fog: [60, 200, 0.2], lamp: 1.5, lit: 1.1, wisp: 0, star: 0, aur: 0, spark: 0, mist: 0 },
 };
 const u = <T>(value: T) => ({ value });
 export type Uni = ReturnType<typeof uniforms6>;

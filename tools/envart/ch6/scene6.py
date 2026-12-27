@@ -49,7 +49,7 @@ def statics():
   for (x,z) in((-12.9,-7.2),(2.3,-13.),(12.6,-7.4)): lectern(m,x,z,Y1,r)
   foxhole(m)
   for x,z in((-6.3,-3.1),(6.3,-3.1),(-9.4,-14.6),(10.6,-15.2),(-3.3,-18.8),(3.3,-18.8),(-18.6,-4.2),(18.6,-3.6)): lantern(m,(x,gy(x,z),z),r,1.75,k=1.15)
-  for i,(x,z,q) in enumerate(((-18.8,-17.9,.9),(-17.6,-18.7,.5),(18.8,-17.6,.85),(17.5,-18.8,.5),(-18.9,-1.5,.6),(18.7,-1.3,.6),(-7.6,-18.6,.55),(8.4,-18.4,.6),(9.4,-18.9,.35))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
+  for i,(x,z,q) in enumerate(((-18.8,-17.9,.9),(-17.6,-18.7,.5),(18.8,-17.6,.85),(17.5,-18.8,.5),(-18.9,-1.5,.6),(18.7,-1.3,.6),(-7.6,-18.6,.55))): g=ROCKS[i%5]; t=(x,gy(x,z)+q*.18,z); add_org(m,g,hexc(0x7e8790),ROCK,.55,rotm(0,i,0),t,q); snowcap(m,g,.12,.45,rotm(0,i,0),t,q,seed=i); collar(m,(g[0]*np.asarray(q))@rotm(0,i,0).T+V(*t),i,.10,.60,gy,(x,z))
   for i,(x,z) in enumerate(((-19,-12.4),(19,-13),(-11.6,-18.8),(12.8,-1.2),(-12.4,-1.4),(7.4,-1.4))): put(m,bush(40+i),(x,gy(x,z),z),i)
   m=S['bridge']=Mesh(); bridge(m)
   m=S['cliff']=Mesh(); cliffs(m)
@@ -83,7 +83,7 @@ def movers():
   M={}; m=M['gate_yard']=Mesh(); railfence(m,-11,11,0,0,rg(3)); M['gate_w1']=gate_pal(-2.5,2.5,1.75,1); M['gate_w2']=gate_pal(-2.5,2.5,1.75,2,BLUE,0x4f86b3); M['gate_court']=gate_pal(-.9,.9,1.5,3,RED,0xb8432f); M['gate_bridge']=gate_pal(-2.5,2.5,1.35,4)
   for k in('gate_w1','gate_w2'): H=Mesh(); lathe3(H,(0,0,0),[(.40,-.03),(.40,.04),(.33,.055),(.0,.055)],[hexc(RED),hexc(RED),wh,wh],20); [box(H,(0,0,.07),(.52,.06,.03),hexc(RED),PAINT,rotm(0,0,a*np.pi/3),bev=.01) for a in range(3)]; M[k].join(H,None,(0,1.0,.20))
   M['reins']=reins(); M['door']=door(); M['mill']=millwheel(); [M.__setitem__(f'valve{i}',valve(q,c)) for i,(q,c) in enumerate(((.36,0xc8402c),(.52,0xc8402c),(.27,0xc8402c)))]; M['pole']=flagpole()
-  from giant6 import giant as giant_new; B,H,A=giant_new(); M['gsap']=gsap(); M['giantB'],M['giantH'],M['giantA']=B,H,A; M['sled']=sled(); from deer6 import deer as deer_new; M['deer']=deer_new(); from seed6 import seed,bud; M['seed']=seed(); M['bud']=bud(); M['tile']=tile()
+  from giant6 import giant as giant_new; B,H,A=giant_new(); M['gsap']=gsap(); M['giantB'],M['giantH'],M['giantA']=B,H,A; M['sled']=sled(); from deer6 import deer as deer_new; M['deer']=deer_new(); from seed6 import seed,bud; M['seed']=seed(); M['bud']=bud(); from side6 import side_movers; M.update(side_movers()); M['tile']=tile()
   m=M['book']=Mesh(); box(m,(0,0,0),(.085,.40,.31),hexc(0x2c5f8c),WOOL,bev=.014); box(m,(-.004,0,.006),(.062,.375,.305),hexc(0xf3ead2),FINE,bev=.006); box(m,(.046,.04,0),(.012,.20,.17),hexc(0xf3ead2),PAINT,bev=.004); box(m,(.05,-.12,0),(.012,.03,.20),hexc(GOLD),IRON,bev=.003); box(m,(0,0,-.10),(.092,.41,.022),hexc(0xb7352a),WOOL,bev=.004)
   m=M['lever']=Mesh(); box(m,(0,.0,0),(.055,.72,.055),hexc(0x59646c),IRON,bev=.012); lathe(m,[(.01,.29),(.065,.32),(.075,.37),(.05,.43),(.008,.45)],(1,1,1),PAINT,12)      # 圆头的颜色在游戏里给
   m=M['flag']=Mesh(); tube(m,[(0,-.03,0),(0,.92,0)],.022,hexc(RAW),WOOD,7); lathe(m,[(.003,-.03),(.032,0),(.003,.03)],hexc(GOLD),IRON,7,(0,.94,0)); 

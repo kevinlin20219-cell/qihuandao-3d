@@ -1,7 +1,7 @@
 // 第六章的天空、光和雾：晴天 → 金色的下午 → 暴风雪 → 粉紫色的黄昏 → 有极光的夜晚。收起第一章的背景，离开时全部还原。
 import * as THREE from 'three';
 
-export type Sky = 'day' | 'gold' | 'storm' | 'dusk' | 'night';
+export type Sky = 'day' | 'gold' | 'storm' | 'dusk' | 'night' | 'room';
 interface Tone { sky: number; fog: [number, number]; sun: number; sunK: number; hi: number; lo: number; hemi: number; ex: number; aurora: number }
 const T: Record<Sky, Tone> = {
   day: { sky: 0xaed3ee, fog: [60, 240], sun: 0xfff3e2, sunK: 2.5, hi: 0xe8f2ff, lo: 0xb7c6d8, hemi: 1.15, ex: 0.92, aurora: 0 },
@@ -9,6 +9,8 @@ const T: Record<Sky, Tone> = {
   storm: { sky: 0x9fb0c2, fog: [9, 62], sun: 0xdfe8f4, sunK: 1.0, hi: 0xdbe6f2, lo: 0x9dadc0, hemi: 1.2, ex: 0.92, aurora: 0 },
   dusk: { sky: 0xd9b7c9, fog: [50, 210], sun: 0xffc3a6, sunK: 2.0, hi: 0xe9dcf0, lo: 0xa9a7c8, hemi: 1.1, ex: 0.98, aurora: 0 },
   night: { sky: 0x1d3358, fog: [45, 230], sun: 0xbcd4ff, sunK: 1.15, hi: 0x8fb0dc, lo: 0x54709a, hemi: 1.15, ex: 1.12, aurora: 1 },
+  // 倒挂的小屋里面：只有灯光
+  room: { sky: 0x1c130e, fog: [40, 120], sun: 0xffd9a8, sunK: 0.35, hi: 0xffe6c4, lo: 0xb98a5e, hemi: 1.75, ex: 1.0, aurora: 0 },
 };
 export class SnowLook {
   private un: (() => void)[] = []; private f: THREE.Fog | null = null; private bg = new THREE.Color(T.day.sky); private sun: THREE.DirectionalLight | null = null; private hemi: THREE.HemisphereLight | null = null; private r?: THREE.WebGLRenderer;

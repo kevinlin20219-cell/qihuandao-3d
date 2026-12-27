@@ -31,6 +31,7 @@ import { Giant } from './ch6_giant';
 import { Locks } from './ch6_locks';
 import { Water } from './ch6_water';
 import { Ch6Art } from './ch6_art';
+import { FRESH_SIDE6, Side, writeSide } from './ch6_side';
 import { HINTS } from './ch6_hints';
 import { notesPage } from './ch6_notes';
 import { addPics, jumpList } from './ch6_hud';
@@ -75,9 +76,9 @@ export class Ch6Play {
     { const m = bake(this.root, this.stills, 'ch6_stills'); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } this.stills = []; } this.merge(this.ball.mesh);
     this.parts = [this.arrive, this.tracks, this.crack, this.windows, this.mend, this.court, this.towers, this.bridge, this.sled, this.giant, this.locks, this.water];
     g.ui.theme(true); this.hud = buildTools('ch6hud', { notes: () => this.openNotes(), hint: () => this.hint(), jump: () => this.openJump() }); this.tags = new Tags(() => Object.values(g.actors));
-    this.restore(); this.art = Ch6Art.start(this);
+    this.side = new Side(this); this.restore(); this.art = Ch6Art.start(this);
   }
-  art: Ch6Art | null = null; carry = new Carry(this);
+  art: Ch6Art | null = null; carry = new Carry(this); /** 支线 */ side!: Side;
 
   // ======================= 给各段用的小工具 =======================
   track<T extends THREE.BufferGeometry | THREE.Material | THREE.Texture>(x: T): T { if ((x as THREE.Material).isMaterial) this.mats.add(x as THREE.Material); else if ((x as THREE.Texture).isTexture) this.texs.add(x as THREE.Texture); else this.geos.add(x as THREE.BufferGeometry); return x; }
@@ -126,13 +127,15 @@ export class Ch6Play {
   shot(from: [number, number, number], to: [number, number, number], look: [number, number, number], dur: number) { this.g.cinematic = { t: 0, dur, from: this.sh.world(...from), to: this.sh.world(...to), look: this.sh.world(...look) }; }
   /** 被风吹走：裹成一个小雪球滚过去；roll = false 时只是滑过去 */
   float(id: CharId, to: XZ, dur: number, h = 0.5, done?: () => void, roll = true) { const a = this.g.actors[id]; if (this.posts.has(id)) this.unpost(id); this.flights.set(id, { from: a.pos.clone(), to: this.W(...to), t: 0, dur, h, roll, done }); }
+  /** 不裹成雪球、飞到任意高的地方（上检修台） */
+  fly(id: CharId, to: THREE.Vector3, dur: number, h: number, done?: () => void, roll = false) { if (this.posts.has(id)) this.unpost(id); this.flights.set(id, { from: this.g.actors[id].pos.clone(), to: to.clone(), t: 0, dur, h, roll, done }); }
   call(who: CharId, words: string[], win: number, ok: () => void, miss: (early: boolean) => void) { this.g.ui.clearLines(); this.shout = { t: -0.6, beat: 0, words, win, who, ok, miss }; }
   /** 风口广场的风停了，大家都能进 */
   calm() { return this.court.done; }
   /** 背包：从存档算出来，全队共用 */
   bag() {
     const s = this.s, L: { icon: string; name: string; pic: string; n?: number }[] = [], add = (pic: string, name: string, n?: number) => L.push({ icon: '', name, pic, n });
-    if (s.book) add('c6book', '推理本'); if (s.frost.length === 3 && !this.past('windows')) add('c6view', '画本'); if (s.pages.length && !this.past('towers')) add('c6page', '日记', s.pages.length); if (this.past('arrive')) add('c6map', '旧水路图'); this.g.ui.bag(L);
+    if (s.book) add('c6book', '推理本'); if (s.frost.length === 3 && !this.past('windows')) add('c6view', '画本'); if (s.pages.length && !this.past('towers')) add('c6page', '日记', s.pages.length); if (this.past('arrive')) add('c6map', '旧水路图'); if (this.side?.s.toy) add('c6toy', '小风车'); this.g.ui.bag(L);
   }
   waits(id: CharId) { return id === 'tangtuan' && this.court.stays(); }
 
@@ -147,7 +150,7 @@ export class Ch6Play {
     this.row(D[st], st === 'sled' ? 'jiaxun' : lead); this.setSquad(st === 'sled' ? ['youyou'] : FOUR, lead);
     HOME.forEach((id, i) => this.place(id, this.past('sled') ? HOME_G[i] : st === 'arrive' && !s.met ? [(i % 2 ? 1 : -1) * (1.7 + (i > 1 ? 0.8 : 0)), 47.4 - Math.floor(i / 2) * 1.3] : HOME_AT[i], this.past('sled') ? Math.PI : Math.PI * 0.8));
     this.sh.gate('yard', s.book, true); this.sh.gate('wheel1', s.mended, true); this.sh.gate('court', this.past('court'), true); this.sh.gate('wheel2', this.past('towers'), true); this.sh.gate('bridge', this.past('towers'), true); this.sh.gate('door', s.open, true);
-    this.look6.set(SKY[st], true); this.look6.update(0, true); this.art?.snap(); for (const p of this.parts) p.restore();
+    this.look6.set(SKY[st], true); this.look6.update(0, true); this.art?.snap(); for (const p of this.parts) p.restore(); this.side.restore();
     this.g.ui.leaves(['tangtuan', 'hanhan', 'paipai', 'youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo']); this.bag(); if (this.cam) this.cam.dist = 4.2;
   }
 
@@ -166,28 +169,32 @@ export class Ch6Play {
   // ======================= 主循环 =======================
   update(dt: number, t: number, camYaw: number) {
     if (this.yaw0 !== null && this.cam) { this.cam.yaw = this.yaw0; this.yaw0 = null; }
-    const g = this.g, inp = g.input, part = this.part(), panel = !!this.panelEl, locked = panel || this.busy || !!part.locked?.(); this.s.time += dt;
+    const g = this.g, inp = g.input, part = this.part(), panel = !!this.panelEl, locked = panel || this.busy || !!part.locked?.() || this.side.locked(); this.s.time += dt;
     if (!panel) {
-      const own = !this.busy && !this.shout && !!part.key?.();
+      const own = !this.busy && !this.shout && (this.side.key() || !!part.key?.());
       if (!own && !this.busy && !this.shout) for (let i = 0; i < g.squad.length; i++) if (inp.pressed('Digit' + (i + 1))) this.sw(g.squad[i]);
       if (inp.pressed('Enter')) g.ui.skipLine();
       if (inp.pressed('KeyH')) this.hint(); if (inp.pressed('KeyN')) this.openNotes();
       if (this.shout) { if (inp.pressed('KeyF')) this.judge(); }
       else if (!this.panelEl && !this.busy && !own) {
-        if (inp.pressed('KeyQ') && !part.q?.()) this.plainQ();
-        if (inp.pressed('KeyE') && !part.e?.()) this.arrive.free();
-        if (inp.pressed('KeyF')) part.f?.();
+        if (inp.pressed('KeyQ') && !part.q?.() && !this.side.q()) this.plainQ();
+        if (inp.pressed('KeyE') && !this.side.e() && !part.e?.()) this.arrive.free();
+        if (inp.pressed('KeyF') && !this.side.f()) part.f?.();
       }
     } else if (inp.pressed('Escape')) this.closePanel();
     this.tickShout(dt); this.tickScript(dt); this.low.clear(); this.gone.clear();
     this.jumped = !locked && !this.shout && inp.pressed('Space'); this.walk(dt, camYaw, locked || !!this.shout); this.tickFlights(dt); this.checkFalls();
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
-    if (this.part() === part) part.update(dt, t);
-    for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1); this.carry.update(dt);
-    this.ball.update(dt); this.ball.mesh.visible = !this.sled.riding; if (!this.bridge.windy) { this.fx.wind.set(Math.sin(t * 0.3) * 0.5, 0, 0.3); this.fx.amount = this.look6.sky === 'storm' ? 0.8 : 0.13; this.snd.blow(this.look6.sky === 'storm' ? 0.35 : 0.06, 0); const R = this.sled.rush(); this.fx.len = R ? 0.42 : 1; if (R) { /* 雪橇跑起来：雪花迎面扑过来，风呼呼的 */ this.fx.wind.set(R.x * 1.15, 0, R.z * 1.15); this.fx.amount = 0.16 + 0.42 * R.k; this.snd.blow(0.10 + 0.55 * R.k, 0); } } this.fx.update(dt); this.prints.update(); this.scarf.update(dt); this.snd.update(dt); this.look6.update(dt); this.art?.update(dt, t);
+    if (this.part() === part) part.update(dt, t); this.side.update(dt, t); this.weather();
+    for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); this.side.anim(dt, t); this.side.late(dt); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1); this.carry.update(dt);
+    this.ball.update(dt); this.ball.mesh.visible = !this.sled.riding; if (!this.bridge.windy) { this.fx.wind.set(Math.sin(t * 0.3) * 0.5, 0, 0.3); this.fx.amount = this.look6.sky === 'storm' ? 0.8 : 0.13; this.snd.blow(this.look6.sky === 'storm' ? 0.35 : 0.06, 0); const R = this.sled.rush(); this.fx.len = R ? 0.42 : 1; if (R) { /* 雪橇跑起来：雪花迎面扑过来，风呼呼的 */ this.fx.wind.set(R.x * 1.15, 0, R.z * 1.15); this.fx.amount = 0.16 + 0.42 * R.k; this.snd.blow(0.10 + 0.55 * R.k, 0); } } this.fx.update(dt); this.fx.hide(this.side.store.inside); if (this.side.store.inside) this.snd.blow(0.02, 0); this.prints.update(); this.scarf.update(dt); this.snd.update(dt); this.look6.update(dt); this.art?.update(dt, t);
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.42, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
   }
+  /** 暴风雪要走上坡道、快到桥头才来；三座塔开好以后，还能在台地上玩一会儿 */
+  private weather() { const s = this.s; if (this.side.store.inside) { if (this.look6.sky !== 'room') this.look6.set('room', true); } else if (s.stage === 'bridge' && !s.rescued) this.look6.set(s.wall > 0 || this.local().z < -20.6 ? 'storm' : 'gold'); }
+  /** 任务卡、提示、按键条现在听谁的：正在做支线就听支线 */
+  private who_() { return this.side.cur() ?? this.part(); }
   /** 演出的时候，谁贴着镜头、挡在镜头和要看的东西中间，就先藏一下 */
   private shy() {
     const c = this.g.cinematic; if (!c) return; const u = Math.min(1, c.t / c.dur), e = u * u * (3 - 2 * u), cam = new THREE.Vector3().lerpVectors(c.from, c.to, e), d = c.look.clone().sub(cam), L = d.length(); d.normalize();
@@ -225,17 +232,17 @@ export class Ch6Play {
     const lp = this.posts.get(g.active), run = inp.down('ShiftLeft') || inp.down('ShiftRight') || !!(window as any).__qhdTestRun, speed = run ? lead.def.run : lead.def.walk; this.running = run && moving;
     lead.pose = lp && !moving ? lp.pose : 'idle'; lead.interWant = null; lead.lockYaw = false; lead.pushMoving = false;
     wish.multiplyScalar(locked ? 0 : speed); if (lp && !moving) { const p = this.W(...lp.at), dx = p.x - lead.pos.x, dz = p.z - lead.pos.z, d = Math.hypot(dx, dz); if (d > 0.1) wish.set(dx / d, 0, dz / d).multiplyScalar(Math.min(lead.def.walk, d * 5)); else if (lp.look) lead.faceTo(this.W(...lp.look)); }
-    const riding = this.sled.riding; if (!this.flights.has(g.active) && !riding) lead.move(dt, wish, this.jumped);
+    const riding = this.sled.riding; if (!this.flights.has(g.active) && !riding && !(this.side.away(g.active) && !this.side.store.inside)) lead.move(dt, wish, this.jumped);
     if (moving && lp && this.dist(lp.at) > 1.3) { this.unpost(g.active); this.now(g.active, '我先离开一下。', 1.4); }
     if (!riding) this.follow.update(dt);
     for (const [id, a] of Object.entries(g.actors) as [CharId, Actor][]) {
-      if (a === lead) continue; a.interWant = null; const p = this.posts.get(id); if (riding && HOME.includes(id)) continue;
+      if (a === lead) continue; a.interWant = null; const p = this.posts.get(id); if (this.sled.rides(id) || (this.side.away(id) && !this.side.store.inside)) continue;
       if (!g.squad.includes(id) && !this.flights.has(id)) { let d: THREE.Vector3 | null = null; if (a.goal) { const lg = new THREE.Vector3(a.goal.x - this.O.x, 0, a.goal.z - this.O.z), q = this.local(a); if (Math.hypot(lg.x - q.x, lg.z - q.z) > 0.3) { const v = this.follow.via(q, lg); d = (v ? v.p : lg).clone().sub(q); d.y = 0; } } if (d && d.lengthSq() > 1e-4) a.move(dt, this.follow.detour(a, d.normalize(), dt).multiplyScalar(a.def.run * 0.8), false); else { if (a.goal) a.holding = true; a.move(dt, new THREE.Vector3(), false); } a.pose = 'idle'; }
       if (p) { a.pose = a.holding ? p.pose : 'idle'; if (p.look && a.holding) a.faceTo(this.W(...p.look)); }
     }
   }
   /** 真的穿出地图（正常不会）就放回这一段的起点 */
-  private checkFalls() { for (const [id, a] of Object.entries(this.g.actors) as [CharId, Actor][]) if (!this.flights.has(id) && !(this.sled.riding && HOME.includes(id))) { const p = this.local(a); if (p.y < floorY(p.x, p.z) - 1.5 || !roomsAt(p.x, p.z, 0.8).length) this.place(id, HOME.includes(id) ? (this.past('sled') ? HOME_G[HOME.indexOf(id)] : HOME_AT[HOME.indexOf(id)]) : this.safe()); } }
+  private checkFalls() { for (const [id, a] of Object.entries(this.g.actors) as [CharId, Actor][]) if (!this.flights.has(id) && !this.sled.rides(id) && !this.side.away(id)) { const p = this.local(a); if (p.y < floorY(p.x, p.z) - 1.5 || !roomsAt(p.x, p.z, 0.8).length) this.place(id, HOME.includes(id) ? (this.past('sled') ? HOME_G[HOME.indexOf(id)] : HOME_AT[HOME.indexOf(id)]) : this.safe()); } }
   safe(): XZ { const s = this.s, T: Record<Ch6Stage, XZ> = { arrive: [0, 46], tracks: [0, 34], crack: [2.6, 28.4], windows: [8.4, 26.6], mend: [-4.6, 25], court: [0, 12.6], towers: [0, -3], bridge: s.wall ? [WIND[s.wall - 1] * 1.2, WALLS[s.wall - 1]] : [0, -23.4], sled: [0, -60], giant: [0, -63], locks: [0.6, -68], water: [0, -69], done: [0, -69] }; return T[s.stage]; }
   private plainQ() {
     const T: Partial<Record<CharId, string>> = { tangtuan: '线索还不够，我再看看。', paipai: '我看看……这里没有特别的。', jiaxun: '路在前面，我记着呢。', jiashuo: '低的地方我都看过啦。', youyou: '路线我记住了。' };
@@ -244,53 +251,53 @@ export class Ch6Play {
 
   // ======================= 提示：同一处试错 2 次或 40 秒没进展，自动给下一级；H 或「？」随时要 =======================
   hint() {
-    const part = this.part(), st = part.step(), h = HINTS[st], [who, text] = h[Math.min(this.tier, 2)];
+    const part = this.who_(), st = part.step(), h = HINTS[st], [who, text] = h[Math.min(this.tier, 2)]; this.side.store.tier(this.tier, st);
     if (who === 'hanhan' || who === 'youyou' || who === 'beibei' || who === 'oudi') if (!this.past('sled') && this.s.stage !== 'sled' && this.s.stage !== 'arrive') this.snd.horn(); this.now(who, text, 4.2);
     if (this.tier >= 1) { const p = part.target(st); if (p) { this.beacon.position.set(p[0], floorY(p[0], p[1]) + 3, p[1]); this.beaconT = 9; } }
     if (this.tier >= 2) part.help?.(st);
     this.lastHint = { step: st, tier: this.tier + 1 }; this.tier = Math.min(this.tier + 1, 2); this.idle = 0; this.errs = 0;
   }
   private tickHints(dt: number) {
-    const st = this.part().step(); if (st !== this.stepNow) { this.stepNow = st; this.progress(); }
+    if (this.side.cur() === null && this.busy) return; const st = this.who_().step(); if (st !== this.stepNow) { this.stepNow = st; this.progress(); }
     if (this.panelEl || this.shout || this.busy || st === 'done' || st === 'watch' || st === 'slide') return;
     if (this.g.ui.busy()) return; this.idle += dt; if (this.errs >= 2 || this.idle >= 40) this.hint(); // 等「为什么没成」那句说完再给提示
   }
   private showKeys() {
-    const k: [string, string][] = [], g = this.g, part = this.part();
+    const k: [string, string][] = [], g = this.g, main = this.part(), side = this.side.cur(), part = side ?? main;
     if (this.shout) k.push(['F', this.shout.words[this.shout.words.length - 1]]);
     else if (this.busy) { if (part.step() === 'save') part.keys?.(k); }
-    else { if (!part.locked?.()) k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1 && !this.over) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); part.keys?.(k); }
+    else { if (!part.locked?.() && !main.locked?.()) k.push(['W A S D', '走'], ['Shift', '跑'], ['空格', '跳']); if (g.squad.length > 1 && !this.over) k.push([g.squad.map((_, i) => i + 1).join(' '), '换人']); part.keys?.(k); if (side && !side.locked?.()) main.keys?.(k); else if (!side && this.side.s.toy && g.active === 'jiaxun' && !this.busy) k.push(['Q', this.side.wind.out ? '收起风车' : '拿出风车']); }
     g.ui.keys(hotKeys(k, this.tip, (key) => key !== 'F' || (this.shout ? this.shout.beat >= this.shout.words.length : part.fNow?.() ?? true)));
     // 伙伴栏里的小字：这一章汤团是「动脑筋」，甲寻是「喊口令」（公用界面里写的是别章的本领，已写进「要主对话改什么」）
     const DO: Partial<Record<CharId, string>> = { tangtuan: '动脑筋', jiaxun: '喊口令' }, w = DO[g.active]; if (w) { const e = document.querySelector('#party .pm.on small'); if (e && e.textContent !== w) e.textContent = w; }
   }
-  private showTask() { const part = this.part(), T: Task = { ...part.task(part.step()) }; if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`; this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); } }
+  private showTask() { const part = this.who_(), T: Task = { ...part.task(part.step()) }; if (this.shout) T.tip = `数到「${this.shout.words[this.shout.words.length - 1]}」，就按 [F]`; this.tip = T.tip ?? ''; const k = JSON.stringify(T); if (k !== this.lastObj) { this.lastObj = k; this.g.ui.task(T); } }
 
   // ======================= 面板 =======================
   panel(title: string, html: string, acts: Record<string, () => void>, kind: 'leaf' | 'water' | 'fine' = 'leaf') { if (!this.panelEl) { (window as any).__qhdPanel = true; this.g.input.releaseLock?.(); } this.panelEl = openPanel('ch6panel', title, html, acts, kind) as HTMLDivElement; }
   closePanel() { closePanel(); this.panelEl = null; (window as any).__qhdPanel = false; }
   get panelOpen() { return !!this.panelEl; }
   sfx(n: string) { if (n === 'try') return; this.snd.good(); }
-  openNotes(page = 0, back: () => void = () => this.closePanel()) { this.panel('实验笔记', notesPage(this.s, page) + '<div class="row end"><button data-a="close">合上笔记</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), p2: () => this.openNotes(2, back), close: back }); }
+  openNotes(page = 0, back: () => void = () => this.closePanel()) { this.panel('实验笔记', notesPage(this.s, page, this.side.html()) + '<div class="row end"><button data-a="close">合上笔记</button></div>', { p0: () => this.openNotes(0, back), p1: () => this.openNotes(1, back), p2: () => this.openNotes(2, back), p3: () => this.openNotes(3, back), close: back }); }
   /** 试玩用：写一份那一段的存档，刷新后从开始画面进第六章就落在那里（会覆盖第六章进度） */
   jumps() { return jumpList(); }
   openJump() {
     const L = this.jumps(), acts: Record<string, () => void> = { close: () => this.closePanel() };
-    L.forEach(([, sv], i) => { acts['j' + i] = () => { writeChapter('ch6', sv as unknown as Record<string, unknown>); this.g.noSave = true; try { history.replaceState(null, '', '#chapter-6'); } catch { /* */ } location.reload(); }; });
+    L.forEach(([, sv, sd], i) => { acts['j' + i] = () => { writeChapter('ch6', sv as unknown as Record<string, unknown>); writeSide({ ...FRESH_SIDE6(), ...sd }); this.g.noSave = true; try { history.replaceState(null, '', '#chapter-6'); } catch { /* */ } location.reload(); }; });
     this.panel('跳到某一段（试玩用）', jumpHtml('第六章', L.map(([n]) => n)).replace('再点「第六章」', document.documentElement.dataset.ch6solo ? '再点「继续冒险」' : '再点「第六章」'), acts);
   }
   finish() { if (this.s.stage === 'done' && this.panelEl) return; this.goto('done'); this.g.ui.clearLines(); this.result(); }
   private result() {
     const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch6solo;
-    this.panel('第六章完成！', finale('大树要的「水」，流回来了！', ['tangtuan', 'paipai', 'jiaxun', 'jiashuo', 'youyou', 'hanhan', 'beibei', 'oudi'], [], [['c6book', '案子破了'], ['c6pipe', '水管修好'], ['c6lock', '双锁打开']], `水顺着云上的水渠，流向岛中央的大树……<br>用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
-      + `<div class="row" style="justify-content:center"><button data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
-      notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
+    this.panel('第六章完成！', finale('大树要的「水」，流回来了！', ['tangtuan', 'paipai', 'jiaxun', 'jiashuo', 'youyou', 'hanhan', 'beibei', 'oudi'], [], [['c6book', '案子破了'], ['c6pipe', '水管修好'], ['c6lock', '双锁打开']], `水顺着云上的水渠，流向岛中央的大树……<br>用时 ${m ? `${m} 分 ` : ''}${sec} 秒${this.side.s.shards.length ? `<br>岛之碎片 ${this.side.s.shards.length} 块，一共 4 块` : ''}`)
+      + `<div class="row" style="justify-content:center"><button data-a="walk">到处走走</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
+      walk: () => { this.closePanel(); if (this.side.s.lamps.length < 8 && this.side.once('hint')) this.talk([['youyou', '驯鹿在大石门外面等着。', 2.2], ['youyou', '想不想再滑一次雪橇？', 2.2]]); }, notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始，案子也要重新破。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch6', FRESH6() as unknown as Record<string, unknown>); g.enterChapter('ch6'); } }) }, 'fine');
   }
 
   // ======================= 释放 =======================
   dispose() {
-    this.closePanel(); this.view(); this.tags.off(); dropTools(this.hud); this.carry.dispose(); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.prints.dispose(); this.balls.dispose(); this.scarf.dispose(); this.snd.dispose(); this.art?.dispose(); this.look6.dispose();
+    this.closePanel(); this.view(); this.tags.off(); dropTools(this.hud); this.carry.dispose(); this.side.dispose(); for (const p of this.parts) p.dispose?.(); this.fx.dispose(); this.prints.dispose(); this.balls.dispose(); this.scarf.dispose(); this.snd.dispose(); this.art?.dispose(); this.look6.dispose();
     const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉

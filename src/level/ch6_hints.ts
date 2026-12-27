@@ -46,5 +46,18 @@ export const HINTS: Record<Step, [CharId, string][]> = {
   thank: [['hanhan', '日记是谁写的？'], ['hanhan', '手指印那么大，只有它了。'], ['hanhan', '换派派，走到石巨人旁按 E。']],
   stone: one('hanhan', '平台边有一块写字的石头。'),
   view: [['beibei', '门里面有水声。'], ['beibei', '大石门开着呢。'], ['beibei', '走进大石门，一直往前。']],
+  // 支线
+  sMill: [['tangtuan', '小冰窗上的霜，是怎么擦掉的？'], ['tangtuan', '冰也怕热气。'], ['tangtuan', '换派派，按住 E 哈一口气。']],
+  sWind: [['paipai', '小风车在哪里转得最快？'], ['paipai', '拿着它，绕着几个小雪堆走一圈。'], ['paipai', '亮起来的雪堆，走过去按 E。']],
+  sVent: [['tangtuan', '谁最轻？风什么时候最大？'], ['tangtuan', '甲溯最轻，让他站上去。'], ['tangtuan', '换甲溯站上去，横条变红按 F。']],
+  sTry: [['tangtuan', '每个人能拉起几格？'], ['tangtuan', '木架子上，可以试试力气。'], ['tangtuan', '四个人轮流去木架子旁按 E。']],
+  sPlan: [['jiaxun', '哪两个人的力气，加起来和汤团一样？'], ['jiaxun', '我三格，弟弟一格，加起来四格。'], ['jiaxun', '派派坐，汤团一边，我和弟弟一边。']],
+  sPull: [['tangtuan', '听着口令，大家一起放。'], ['tangtuan', '数到「一」的时候按。'], ['tangtuan', '按 F 开始数，数到「一」再按 F。']],
+  sDown: one('jiaxun', '走到篮子旁边按 E。'),
+  sRoom: [['paipai', '星星画在哪个抽屉上？'], ['paipai', '墙上有两个柜子，先看小的。'], ['paipai', '走到柜子前面按 E。']],
+  sDraw: [['paipai', '要是把屋子转回来呢？'], ['paipai', '按 R，把画转半圈看看。'], ['paipai', '亮起来的抽屉，就是有星星的。']],
+  sCups: [['jiaxun', '（上面）屋子里住过几个人？'], ['paipai', '墙边的木架上，放着杯子。'], ['paipai', '走到木架旁边按 E。']],
+  sOut: one('jiaxun', '（上面）走到门口按 E，拉你上来！'),
+  sLamp: [['hanhan', '灯在路的哪一边？'], ['hanhan', '没亮的灯，会一闪一闪。'], ['hanhan', '提前按 A 或 D，靠到灯那一边。']],
   watch: one('jiashuo', '天上也有河！'), done: one('hanhan', '第六章完成！'),
 };

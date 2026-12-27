@@ -76,6 +76,7 @@ for grp in(S,M,N):
     if k in('boot','hare'): continue
     P,Nn,U,C,L,Sn,F=m.arrays(); assert np.isfinite(P).all() and np.isfinite(Nn).all(),k+' 有空的坐标或法线（画面会全黑）'; Nn=np.where((np.abs(Nn).sum(1)<.05)[:,None],V(0,1,0),Nn); m.ao is None and rebake(k,P); [BK[t].pop(k) for t in('sky','lamp','sun') if m.ao is not None and k in BK[t] and len(BK[t][k])!=len(P)]; P=sink(P,F) if k=='way' else P; P,Nn=dig(P,Nn,F) if k=='cliff' else (P,Nn); n=len(P); z=np.zeros(n,np.float32)
     if m.ao is not None: BK['sky'][k]=m.ao
+    if getattr(m,'lampv',None) is not None: BK['lamp'][k]=m.lampv; BK['sun'][k]=m.sunv      # 支线的零件：自己算好的遮挡和灯光
     if k=='pool': BK['sky'][k]=np.where(L==ROCK,np.maximum(BK['sky'][k],.42),BK['sky'][k])
     if k.startswith('giant'): BK['sky'][k]=.40+.60*smooth(BK['sky'][k],F,n,5)            # 石巨人会动：贴身的暗部只留淡淡一层，不留死黑
     if grp is S:

@@ -13,6 +13,7 @@ export class Flakes {
     // 大风里的雪线：一眼看得出往哪边吹
     this.lines = new THREE.InstancedMesh(P.track(new THREE.BoxGeometry(1, 0.012, 0.012)), P.track(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false })), SN); this.lines.name = 'ch6_streaks'; this.lines.frustumCulled = false; this.lines.visible = false; P.root.add(this.lines); }
   dispose() { this.lines.dispose(); }
+  /** 进屋里就不下雪 */ hide(on: boolean) { this.pts.visible = !on; if (on) this.lines.visible = false; }
   update(dt: number) {
     this.w.lerp(this.wind, Math.min(1, dt * 2.5)); this.a += (this.amount - this.a) * Math.min(1, dt); const c = (window as any).__qhd?.camera?.position as THREE.Vector3 | undefined, O = this.P.O, cx = (c?.x ?? O.x) - O.x - BOX[0] / 2, cy = (c?.y ?? 0) - 6, cz = (c?.z ?? 0) - O.z - BOX[2] / 2, n = Math.max(40, Math.round(FN * this.a)), p = this.p, wrap = (v: number, o: number, s: number) => o + ((((v - o) % s) + s) % s);
     for (let i = 0; i < n; i++) { const j = i * 3, s = 0.7 + (i % 7) * 0.09; p[j] = wrap(p[j] + (this.w.x * s + Math.sin(i + p[j + 1]) * 0.25) * dt, cx, BOX[0]); p[j + 1] = wrap(p[j + 1] - (0.9 + (i % 5) * 0.16) * dt, cy, BOX[1]); p[j + 2] = wrap(p[j + 2] + this.w.z * s * dt, cz, BOX[2]); }

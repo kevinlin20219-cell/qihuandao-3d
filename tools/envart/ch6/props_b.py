@@ -118,7 +118,7 @@ def lectern(m,x,z,y,r,ry=0.):
   for i in range(3): box(m,T(0,1.02,-.18+i*.18),(.72,.055,.172),hexc(RAW)*(1+r.normal()*.07),WOOD,R,bev=.012)
   box(m,T(0,1.06,.285),(.72,.05,.035),hexc(DARK)*1.1,WOOD,R,bev=.01)
   for s in(-1,1): box(m,T(s*.36,1.35,-.24),(.05,.70,.05),hexc(DARK),WOOD,R,bev=.012)
-  rr=R@rotm(.0,0,0); [box(m,T(s*.23,1.76,-.10),(.54,.04,.62),hexc(RED)*(1+r.normal()*.05),PAINT,R@rotm(0,0,-s*.5),bev=.012,grain=2) for s in(-1,1)]; [pillow(m,.52,.60,.10,R@rotm(0,0,-s*.5),T(s*.23,1.785,-.10),seed=int(x)+s,nu=7,nv=8,lip=.03,droop=.03) for s in(-1,1)]; mound(m,(x,y-.01,z),.42,.12,int(abs(x*2+z)))
+  rr=R@rotm(.0,0,0); [box(m,T(s*.23,1.76,-.10),(.54,.04,.62),hexc(RED)*(1+r.normal()*.05),PAINT,R@rotm(0,0,-s*.5),bev=.012,grain=2) for s in(-1,1)]; [pillow(m,.54,.62,.13,R@rotm(0,0,-s*.5),T(s*.23,1.795,-.10),seed=int(x)+s,nu=7,nv=8,lip=.05,droop=.02,pw=7.) for s in(-1,1)]; mound(m,(x,y-.01,z),.42,.12,int(abs(x*2+z)))
 def dais(m):
   """喊口令的石台：平铺的扇形石板围一圈"""
   x,z=CALL; r=rg(33); y=Y1; P=lambda q,a,h:V(x+q*math.sin(a),y+h,z+q*math.cos(a))
