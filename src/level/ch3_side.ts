@@ -12,7 +12,7 @@ import { BOAT_E, FERRY_E, FLAG, SHARD_TREE, SHARD_1, SLAMPS, STARS, WRECK, WATER
 export interface SideSave { lamps: number[]; shards: number[]; tree: 0 | 1 | 2; seen: string[]; wreck: boolean; best: number | null; races: number }
 export const FRESH_SIDE = (): SideSave => ({ lamps: [], shards: [], tree: 0, seen: [], wreck: false, best: null, races: 0 });
 /** 第五章的《森林之歌》：北北回来吹给沉船边的小鱼听 */
-const SONG = [659, 523, 494, 440, 494, 523, 440, 349, 330, 440, 494, 523, 659, 494, 523, 440], BEAT = 0.42, OVER = 3.0, UP = 5.0, END = 7.4;
+const SONG = [659, 523, 494, 440, 494, 523, 440, 349, 330, 440, 494, 523, 659, 494, 523, 440], BEAT = 0.42, OVER = 3.0, UP = 5.6, END = 8.2, LEAD = 3.6;
 const LIMIT = 36, EASY = 48, DOTS = 220;
 interface Race { phase: 'look' | 'count' | 'run'; t: number; beat: number; got: boolean[]; squad: CharId[]; active: CharId; route: number }
 interface Shard { o: THREE.Group; at: THREE.Vector3; show: boolean; fall: number }
@@ -52,23 +52,23 @@ export class Side {
   private atBoat() { const P = this.P; return !P.boat.riding && !P.maze.inside && !P.posts.size && !P.tower.relay && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2; }
   private get canSing() { return this.songOk && this.atBoat() && (!this.ashore || this.here('beibei')); }
   /** 画面暗一下，北北站到船边再开始吹（北北平时在旁边看着，不在能换的队伍里） */
-  private pre = 0;
+  private pre = 0; private lead = 0;
   private sing() { const P = this.P; this.tune = 0; this.pre = 0.6; P.g.ui.clearLines(); P.g.ui.fade(true); }
-  private stage() { const P = this.P, a = P.g.actors.beibei, c = this.ashore ? BOAT_E : FERRY_E, q: XZ = [c[0] - 0.6, c[1] + (this.ashore ? 1.2 : -1.2)]; if (P.g.active !== 'beibei') { P.place('beibei', q); a.goal = null; const o = P.local(); if (Math.hypot(o.x - q[0], o.z - q[1]) < 1.1) P.place(P.g.active, [q[0] + 1.5, q[1]]); } a.faceTo(P.W(WRECK[0], WRECK[1])); this.s.wreck = true; P.g.ui.fade(false); P.g.ui.toast('北北吹起了《森林之歌》', 2.4); }
+  private stage() { const P = this.P, a = P.g.actors.beibei, c = this.ashore ? BOAT_E : FERRY_E, q: XZ = [c[0] - 0.6, c[1] + (this.ashore ? 1.2 : -1.2)]; if (P.g.active !== 'beibei') { P.place('beibei', q); a.goal = null; const o = P.local(); if (Math.hypot(o.x - q[0], o.z - q[1]) < 1.1) P.place(P.g.active, [q[0] + 1.5, q[1]]); } a.faceTo(P.W(WRECK[0], WRECK[1])); this.s.wreck = true; P.g.ui.fade(false); this.lead = LEAD; P.now('beibei', '我学会了一首新歌……吹给小鱼听听。', 3.3); }
   private fish: { value: number } | null = null;
   private singing(dt: number) {
-    const P = this.P; this.fdt += dt; this.puff = Math.max(0, this.puff - dt / BEAT); if (this.tune < 0) return; if (this.pre > 0) { if ((this.pre -= dt) <= 0) this.stage(); return; } const b = this.tune, t = this.tune += dt, i = Math.floor(b / BEAT), j = Math.floor(t / BEAT);
-    if ((j > i || b === 0) && j < SONG.length) { P.sfx('flute', { rate: SONG[j] / 440, vol: 0.8 }); this.puff = 1; }
+    const P = this.P; this.fdt += dt; this.puff = Math.max(0, this.puff - dt / BEAT); if (this.tune < 0) return; if (this.pre > 0) { if ((this.pre -= dt) <= 0) this.stage(); return; } if (this.lead > 0 && (this.lead -= dt) <= 0) P.g.ui.toast('北北吹起了《森林之歌》', 2.4); const b = this.tune, t = this.lead > 0 ? 0 : this.tune += dt, i = Math.floor(b / BEAT), j = Math.floor(t / BEAT);
+    if (this.lead <= 0 && (j > i || b === 0) && j < SONG.length) { P.sfx('flute', { rate: SONG[j] / 440, vol: t > OVER ? 0.4 : 0.8 }); this.puff = 1; }
     const o = P.local(P.g.actors.beibei), dx = WRECK[0] - o.x, dz = WRECK[1] - o.z, d = Math.hypot(dx, dz), fx = dx / d, fz = dz / d, y = o.y;
     if (t < OVER) P.direct([o.x + fx * 2.5 - fz * 0.9, y + 1.35, o.z + fz * 2.5 + fx * 0.9], [o.x, y + 1.0, o.z], false);
     else if (t < END - 0.3) P.direct([WRECK[0] + 5.2, 3.3, WRECK[1] + 7.0], [WRECK[0] + 0.4, 0.9, WRECK[1] + 0.6], false);
     if (!this.fish) { const m = P.root.getObjectByName('ch3_fx_smallfish') as THREE.Mesh | undefined; this.fish = (m?.material as THREE.ShaderMaterial | undefined)?.uniforms.uW as { value: number } ?? null; }
-    if (b < OVER && t >= OVER) P.g.ui.toast('小鱼让开了，沉船里亮亮的！', 2.4);
+    if (b < OVER && t >= OVER) { P.now('paipai', '小鱼让开了！沉船里亮亮的！', 2.7); P.then('jiaxun', '它们在给我们带路呢。', 2); }
     if (t >= UP) { const k = Math.min(1, (t - UP) / 1.6), e = k * k * (3 - 2 * k); const h = this.shards[3]; h.at.set(WRECK[0] + 1.3, WATER_Y - 0.5 + e * 2.3, WRECK[1] + 2.0); h.o.scale.setScalar(1 + e * 0.9); if (b < UP) P.sfx('splash', { vol: 0.5 }); }
     if (t >= END) { this.tune = -1; this.got(3); P.g.actors.beibei.playOnce('cheer'); }
   }
   /** 画每一帧之前：两只手把叶子捏到嘴边（人物动作更新以后才能改） */
-  pose() { const a = this.P.g.actors.beibei; if (!a?.model || this.tune < 0 && !this.flute) return; this.flute ??= new Flute(this.blade); if (!this.flute.play(a, Math.min(.1, this.fdt), this.tune >= 0 && this.pre <= 0 && this.tune < SONG.length * BEAT, this.puff) && this.tune < 0) this.flute = null; this.fdt = 0; }
+  pose() { const a = this.P.g.actors.beibei; if (!a?.model || this.tune < 0 && !this.flute) return; this.flute ??= new Flute(this.blade); if (!this.flute.play(a, Math.min(.1, this.fdt), this.tune >= 0 && this.pre <= 0 && this.lead <= 0 && this.tune < SONG.length * BEAT, this.puff) && this.tune < 0) this.flute = null; this.fdt = 0; }
   // ---------- 小路灯 ----------
   private lampNear() { const P = this.P; for (let i = 0; i < SLAMPS.length; i++) if (!this.s.lamps.includes(i) && P.dist(SLAMPS[i]) < 1.6) return i; return -1; }
   private light(i: number) {

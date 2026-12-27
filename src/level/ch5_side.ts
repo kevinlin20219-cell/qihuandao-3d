@@ -17,9 +17,10 @@ export const NEST: XZ = [-10.6, -83.2], LOOKOUT: XZ = [-6.9, -81.0], NEST_BACK: 
 export const NOTES: { at: XZ; r: number }[] = [{ at: [7.6, -10.2], r: 0.44 }, { at: [-22.4, 5.6], r: 0.41 }, { at: [4.8, 47.6], r: 0.38 }, { at: [-11.5, -47.2], r: 0.35 }, { at: [-15.6, 17.4], r: 0.32 }, { at: [12.7, -69.6], r: 0.29 }, { at: [22.5, -5.6], r: 0.26 }];
 /** 沙圈前面半圈小坑 */
 export const ARC: XZ[] = NOTES.map((_, i) => { const a = Math.PI * (1 - i / 6); return [HARP[0] + Math.cos(a) * 3.05, HARP[1] + Math.sin(a) * 3.05]; });
-/** 还没找到的东西在哪（按 H 时说）：只用孩子见过的地标 */
-const NOTE_AT = ['沙圈去湖边的路上', '大鼓后面的樱花树旁', '茶亭旁边', '大鼓肚兽睡觉的小岛', '木门外面，竹林边上', '大树旁边，红伞那里', '盖子很高的那棵樱花树后面'];
-const SHARD_AT = ['老树根底下', '小岛上的镜子后面', '大树后面，一个小小的窝里'];
+/** 还没找到的东西在哪（按 H 时谁说什么，有配音：voice_ch5g_v001）：只用孩子见过的地标 */
+const NOTE_SAY: [CharId, string][] = [['beibei', '沙圈去湖边的路上，有一块音符石。'], ['hanhan', '大鼓后面的樱花树旁，有一块音符石。'], ['paipai', '茶亭旁边，有一块音符石。'], ['hanhan', '大鼓肚兽睡觉的小岛上，有一块音符石。'], ['oudi', '木门外面，竹林边上，有一块音符石。'], ['beibei', '大树旁边，红伞那里，有一块音符石。'], ['paipai', '盖子很高的那棵樱花树后面，有一块音符石。']];
+const SHARD_SAY: [CharId, string][] = [['paipai', '老树根底下，有一块岛之碎片。'], ['oudi', '小岛上的镜子后面，有一块岛之碎片。'], ['paipai', '大树后面，一个小小的窝里，有一块岛之碎片。']];
+const RING_SAY: [CharId, string][] = [['beibei', '沙圈中间，有一块岛之碎片。'], ['beibei', '去沙圈，把音符石放进小坑。'], ['beibei', '回沙圈，先踩最大的那块音符石。']];
 const BABY: XZ[] = [[-0.42, 0.1], [0.36, 0.22], [0.02, -0.34]];
 /** 找到音符石时谁说什么 */
 const GOT: [CharId, string][] = [['oudi', '咚——好低呀！它是最大的一块。'], ['hanhan', '这一块躲在草里唱歌呢。'], ['beibei', '它的声音，圆圆的。'], ['paipai', '敲一下，它就亮一下！'], ['oudi', '雾散了，它才露出来。'], ['hanhan', '大树边上也有一块！'], ['paipai', '叮！最小的，声音最高。']];
@@ -181,13 +182,13 @@ export class Side5 {
     const tip = s.notes.length === 7 && !s.sang ? (s.laid ? '回沙圈，把音符石从大到小踩一遍' : '回木门里的沙圈，摆好音符石') : s.sang && !s.shards.includes(3) ? '沙圈中间，有东西冒出来了' : '按 [H]，问问下一个在哪';
     return { title: '樱花林的秘密', tip, list: [{ done: s.shards.length === 4, text: `岛之碎片 ${s.shards.length}/4` }, { done: s.notes.length === 7, text: `音符石 ${s.notes.length}/7` }, { done: false, text: '走树枝桥，去云上玩' }] };
   }
-  private find(): { at: XZ; say: string } | null {
-    const P = this.P, s = this.s, L: { at: XZ; say: string }[] = []; if (s.notes.length === 7 && !s.sang) return { at: HARP, say: s.laid ? '（回沙圈，先踩最大的那块音符石。）' : '（去沙圈，把音符石放进小坑。）' }; if (s.sang && !s.shards.includes(3)) return { at: HARP, say: '（沙圈中间，有一块岛之碎片。）' };
-    ([ROOT_GAP, MIRROR_BACK, NEST] as XZ[]).forEach((at, k) => { if (this.shardOn(k)) L.push({ at, say: `（${SHARD_AT[k]}，有一块岛之碎片。）` }); }); NOTES.forEach((n, i) => { if (this.noteOn(i)) L.push({ at: n.at, say: `（${NOTE_AT[i]}，有一块音符石。）` }); });
+  private find(): { at: XZ; say: [CharId, string] } | null {
+    const P = this.P, s = this.s, L: { at: XZ; say: [CharId, string] }[] = []; if (s.notes.length === 7 && !s.sang) return { at: HARP, say: RING_SAY[s.laid ? 2 : 1] }; if (s.sang && !s.shards.includes(3)) return { at: HARP, say: RING_SAY[0] };
+    ([ROOT_GAP, MIRROR_BACK, NEST] as XZ[]).forEach((at, k) => { if (this.shardOn(k)) L.push({ at, say: SHARD_SAY[k] }); }); NOTES.forEach((n, i) => { if (this.noteOn(i)) L.push({ at: n.at, say: NOTE_SAY[i] }); });
     return L.sort((a, b) => P.dist(a.at) - P.dist(b.at))[0] ?? null;
   }
   /** 支线做到一半按 H：说支线的 */
-  hint(): boolean { const T = this.task(); if (!T) return false; const P = this.P; if (T.title === '樱花林的秘密') { const f = this.find(); if (!f) return false; P.now(null, f.say, 4.6); P.mark(f.at); P.fx.from(...f.at, 0xffd98a); P.progress(); return true; } const L: [CharId, string][] = T.title === '宝宝抱着碎片' ? (!this.on ? [['beibei', '它们的妈妈最爱听什么？'], ['paipai', '换涵涵，走到大树前的鼓旁按 E。']] : !this.watch ? [['hanhan', '谁的眼睛最尖？'], ['hanhan', '换派派，走到圆木片上按 E。']] : [['paipai', '听我的：喊停就停，喊走再走。'], ['hanhan', '换北北，悄悄走到窝边。']]) : this.s.laid ? [['paipai', '大石头声音低，小石头声音高。'], ['beibei', '踩那块一闪一闪的石头。']] : [['hanhan', '走到空地中间的沙圈，按 E。']]; P.now(...L[this.hintN++ % L.length], 3); P.progress(); return true; }
+  hint(): boolean { const T = this.task(); if (!T) return false; const P = this.P; if (T.title === '樱花林的秘密') { const f = this.find(); if (!f) return false; P.now(...f.say, 4.6); P.mark(f.at); P.fx.from(...f.at, 0xffd98a); P.progress(); return true; } const L: [CharId, string][] = T.title === '宝宝抱着碎片' ? (!this.on ? [['beibei', '它们的妈妈最爱听什么？'], ['paipai', '换涵涵，走到大树前的鼓旁按 E。']] : !this.watch ? [['hanhan', '谁的眼睛最尖？'], ['hanhan', '换派派，走到圆木片上按 E。']] : [['paipai', '听我的：喊停就停，喊走再走。'], ['hanhan', '换北北，悄悄走到窝边。']]) : this.s.laid ? [['paipai', '大石头声音低，小石头声音高。'], ['beibei', '踩那块一闪一闪的石头。']] : [['hanhan', '走到空地中间的沙圈，按 E。']]; P.now(...L[this.hintN++ % L.length], 3); P.progress(); return true; }
 
   // ======================= 每帧 =======================
   update(dt: number, t: number) {
