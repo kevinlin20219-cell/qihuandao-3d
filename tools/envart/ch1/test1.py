@@ -14,6 +14,16 @@ def wrap(C):
   async def np(self,**k): p=await o(self,**k); await p.add_init_script(INIT); p.set_default_timeout(300000); PG.append(p); return p
   C.new_page=np
 wrap(Browser); wrap(BrowserContext)
+# VOICE=1：顺便查配音。结束时打印：哪些句子没有配音、哪些句子没念完就被下一句切断（游戏自己的时间）
+VW="""(()=>{ const V=window.__vw={cut:[],n:0}; let last=null; const t=setInterval(()=>{ const L=window.__qhdLines; if(!L) return; clearInterval(t); const f=L.speak.bind(L), U=__qhd.game.ui, u0=U.update.bind(U); let T=0; U.update=(dt)=>{ T+=dt; u0(dt); }; L.speak=(w,x)=>{ const now=T, d=f(w,x); if(last&&now<last.end-.12) V.cut.push([last.k,+(last.end-now).toFixed(1),w+':'+x]); last=d?{k:w+':'+x,end:now+d}:null; V.n++; return d; }; },50); })();"""
+if os.environ.get('VOICE'):
+  INIT+=VW; _bc=Browser.close
+  async def bc(self,*a,**k):
+    try:
+      r=await PG[-1].evaluate("()=>({说了:__vw.n,没配音:[...new Set(__qhdLines.missing)],切断:__vw.cut})"); print('配音',r['说了'],'句；没配音：',r['没配音']); [print('切断',c) for c in r['切断']]
+    except Exception as e: print('配音没查成',str(e)[:200])
+    return await _bc(self,*a,**k)
+  Browser.close=bc
 async def SLP(t):
   n=max(1,round(t*30)); ok=False
   if PG and not getattr(PG[-1],'_go',0):   # 点「开始」以后，标题淡出按真实时间走：等到游戏时间真的在走
