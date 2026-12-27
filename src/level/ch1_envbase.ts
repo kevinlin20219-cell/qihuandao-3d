@@ -3,8 +3,10 @@
 // 贴图和模型：第一章自己的都在 models/ch1_env/（common.wasm 里是从共用模型拷来的那些），共用目录只用 det1、watn 两张没变过的图。
 import * as THREE from 'three';
 import { HERO_TEX, heroRockFrag } from './hero_rock';
-import { HERO_BARK, HERO_LEAF, HERO_LOW, HERO_PINE, LEAF_GOLD, LEAF_GREEN, LEAF_LOW, LEAF_PINE, LEAF_SHRUB, heroLeafFrag } from './hero_leaf';
+import { HERO_BARK, HERO_LEAF, HERO_LOW, HERO_PINE, LEAF_GOLD, LEAF_GREEN, LEAF_LOW, LEAF_PINE, LEAF_SHRUB, heroLeafFrag, type LeafLook } from './hero_leaf';
 
+/** 本章斜阳金黄，通用灌木直接用会又黄又亮：压一档；小白花也压暗，不然会冒光晕 */
+const CH1_LOW: LeafLook = { ...LEAF_LOW, mid: [.060, .124, .019], light: [.104, .174, .032], bloom: [.44, .35, .39] }, CH1_SHRUB: LeafLook = { ...LEAF_SHRUB, mid: [.050, .112, .019], light: [.086, .154, .032] };
 type U = Record<string, { value: unknown }>;
 type V3 = [number, number, number];
 export interface WorldOpts { origin: THREE.Vector3; water?: THREE.Mesh; foam?: THREE.Vector3[]; path?: THREE.Vector2[] }
@@ -280,7 +282,7 @@ vec3 gN; float gAO, gCS, crk = 0., topE = 0., blk = .5;`)
     const hm = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); hm.customProgramCacheKey = () => this.pre + 'hero';
     hm.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, T); patchV(s, 0); softEdge(s); heroRockFrag(s, { amb: GL_AMB, foot: GL_FOOT, ambient, level: this.cfg.level, WL: this.WL }); s.fragmentShader = this.edgeFog(s.fragmentShader, 'vWP'); };
     const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf, hero: hm, hleaf: null as unknown as THREE.MeshLambertMaterial, hgold: null as unknown as THREE.MeshLambertMaterial, hpine: null as unknown as THREE.MeshLambertMaterial, hlow: null as unknown as THREE.MeshLambertMaterial, hshr: null as unknown as THREE.MeshLambertMaterial };
-    for (const [k, look] of [['hleaf', LEAF_GREEN], ['hgold', LEAF_GOLD], ['hpine', LEAF_PINE], ['hlow', LEAF_LOW], ['hshr', LEAF_SHRUB]] as const) { const x = this.mk(new THREE.MeshLambertMaterial({ map: k === 'hpine' ? T.tHP.value as THREE.Texture : k === 'hlow' ? T.tHW.value as THREE.Texture : T.tHL.value as THREE.Texture, alphaTest: .42, side: THREE.DoubleSide })); x.shadowSide = THREE.DoubleSide; x.customProgramCacheKey = () => this.pre + k; // 通用精修的树
+    for (const [k, look] of [['hleaf', LEAF_GREEN], ['hgold', LEAF_GOLD], ['hpine', LEAF_PINE], ['hlow', CH1_LOW], ['hshr', CH1_SHRUB]] as const) { const x = this.mk(new THREE.MeshLambertMaterial({ map: k === 'hpine' ? T.tHP.value as THREE.Texture : k === 'hlow' ? T.tHW.value as THREE.Texture : T.tHL.value as THREE.Texture, alphaTest: .42, side: THREE.DoubleSide })); x.shadowSide = THREE.DoubleSide; x.customProgramCacheKey = () => this.pre + k; // 通用精修的树
       x.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, { tD1: T.tD1, tBk: T.tBk }); patchV(s, 0); softEdge(s); heroLeafFrag(s, { amb: GL_AMB, foot: GL_FOOT, ambient, look }); s.fragmentShader = this.edgeFog(s.fragmentShader, 'vWP'); }; M[k] = x; }
     // 布点表 → 每种来源一份矩阵（按 12 米格子排好），再开出每种模型的实例池
     const pl = new Uint32Array(pb, 0, 1)[0], PJ = JSON.parse(new TextDecoder().decode(new Uint8Array(pb, 4, pl))) as Record<string, number>; const dv = new DataView(pb, 4 + pl), N0 = dv.byteLength / 10, F = new Float32Array(N0 * 6); for (let i = 0, b = 0, a = 0; i < N0; i++, b += 10, a += 6) { F[a] = dv.getUint16(b, true) / 128 - 256; F[a + 1] = dv.getUint16(b + 2, true) / 128 - 256; F[a + 2] = dv.getUint16(b + 4, true) / 128 - 256; F[a + 4] = dv.getUint16(b + 6, true) / 3000; F[a + 3] = dv.getUint8(b + 8) / 255 * 6.2831853; F[a + 5] = dv.getUint8(b + 9) / 256; } let o = 0, total = 0;
