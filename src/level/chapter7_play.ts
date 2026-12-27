@@ -2,6 +2,7 @@
 // 依据：项目文档《第七章设计与任务单 v0.1》（用户 2026-12-26 13:49 确认，全按推荐）。
 // 已定：八个人四组分在四座岛，互相送东西；派派第一个走进雾里；佑佑等八个人到齐才种；涵涵先问再喊；答错不惩罚；没有坏人。
 import { Hold } from './ch5_hold';
+import { Lamps } from './ch7_lamps';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Game } from '../game';
@@ -48,7 +49,7 @@ interface Shout { t: number; beat: number; words: string[]; win: number; who: Ch
 const SKY: Record<Ch7Stage, Sky> = { lead: 'haze', pit: 'night', pairs: 'night', isles: 'night', fog: 'night', walk: 'white', plant: 'dawn', ring: 'dawn', pull: 'dawn', done: 'gold' };
 
 export class Ch7Play {
-  root: THREE.Group; sh: Ch7Shell; s: Ch7Save; O: THREE.Vector3; look7: SkyLook; snd: Ch7Sound; ball: Ball; mist: Mist; sprout: Sprout; teams: Teams;
+  root: THREE.Group; sh: Ch7Shell; s: Ch7Save; O: THREE.Vector3; look7: SkyLook; snd: Ch7Sound; ball: Ball; mist: Mist; sprout: Sprout; lamps: Lamps; teams: Teams;
   lead: Lead; pit: Pit; pairs: Pairs; isle: { glass: Glass; wheel: Wheel; cherry: Cherry; gear: Gear }; fogPart: FogPart; mistWalk: MistWalk; plant: Plant; ring: Ring; pull: Pull; dawn: Dawn; parts: Part[];
   /** 守岗位的人：换成别人操作时留在原地接着做；自己走开 1.3 米就算离岗 */
   posts = new Map<CharId, Post>();
@@ -67,7 +68,7 @@ export class Ch7Play {
   constructor(public g: Game) {
     this.sh = g.ch7!; this.root = this.sh.root; this.O = this.sh.world(0, 0, 0);
     const raw = readChapter('ch7') as unknown as Ch7Save | null; this.s = settle(Object.assign(FRESH7(), raw && raw.v === 1 && ORDER.includes(raw.stage) ? raw : {}), (rot) => flow(rot).ok);
-    addPics(); this.look7 = new SkyLook(this.root); this.snd = new Ch7Sound(this); this.ball = new Ball(this); this.mist = new Mist(this); this.sprout = new Sprout(this); this.teams = new Teams(this);
+    addPics(); this.look7 = new SkyLook(this.root); this.snd = new Ch7Sound(this); this.ball = new Ball(this); this.mist = new Mist(this); this.sprout = new Sprout(this); this.lamps = new Lamps(this); this.teams = new Teams(this);
     this.beacon = new THREE.Mesh(this.track(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true)), this.track(new THREE.MeshBasicMaterial({ color: 0xff9020, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }))); this.root.add(this.beacon);
     for (const id of NEW) { const a = new Actor(CHARS[id], g.ph, g.scene, this.W(0, 80)); g.actors[id] = a; this.extras.push(a); (g as unknown as { loadCharModel?: (id: string) => void }).loadCharModel?.(id); }
     this.pit = new Pit(this); this.lead = new Lead(this); this.pairs = new Pairs(this); this.isle = { glass: new Glass(this), wheel: new Wheel(this), cherry: new Cherry(this), gear: new Gear(this) }; this.fogPart = new FogPart(this); this.mistWalk = new MistWalk(this); this.plant = new Plant(this); this.ring = new Ring(this); this.pull = new Pull(this); this.dawn = new Dawn(this);
@@ -202,7 +203,7 @@ export class Ch7Play {
     this.unpose(); for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
     this.mist.update(dt); for (const p of this.parts) p.anim(dt, t); for (const p of this.parts) p.late?.(); for (const id of this.low) { const a = g.actors[id]; if (a && !this.flights.has(id)) this.keepPose(id), squat(a, a.def.height * 0.2, 0.5); } this.shy(); for (const a of Object.values(g.actors)) a.root.scale.setScalar(this.gone.has(a.def.id) ? 1e-4 : 1);
-    this.ball.update(dt); this.ball.mesh.visible = !this.gone.has('oudi'); this.holdSprout(dt, t); this.snd.update(dt); this.clearView(); this.look7.ground = this.under(); this.look7.update(dt); this.art?.update(dt, t); if (!this.viewSet) this.unview();
+    this.ball.update(dt); this.ball.mesh.visible = !this.gone.has('oudi'); this.holdSprout(dt, t); this.lamps.update(dt, t); this.snd.update(dt); this.clearView(); this.look7.ground = this.under(); this.look7.update(dt); this.art?.update(dt, t); if (!this.viewSet) this.unview();
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.max(0, Math.min(0.42, this.beaconT * 0.2)) * (0.7 + Math.sin(t * 5) * 0.3); }
     this.lKey = false; this.tickHints(dt); this.showTask(); this.showKeys(); this.tags.tick(g.ui.current?.who, !this.panelOpen && !this.over);
   }
@@ -324,7 +325,7 @@ export class Ch7Play {
   // ======================= 释放 =======================
   dispose() {
     for (const a of Object.values(this.g.actors)) if (a.model) a.model.visible = true;
-    removeEventListener('keydown', this.onL, true); this.unpose(); this.closePanel(); this.unview(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.mist.dispose(); this.snd.dispose(); this.art?.dispose(); this.look7.dispose();
+    removeEventListener('keydown', this.onL, true); this.unpose(); this.closePanel(); this.unview(); this.tags.off(); dropTools(this.hud); for (const p of this.parts) p.dispose?.(); this.mist.dispose(); this.lamps.dispose(); this.snd.dispose(); this.art?.dispose(); this.look7.dispose();
     const g = this.g; g.ui.gauge(null, null); g.ui.countEnd(); g.ui.bag([]); isleMap(null); g.ui.fade(false); g.ui.theme(false); g.cinematic = null; if (this.cam && this.cam.dist > 5) this.cam.dist = 4.2;
     for (const c of this.cols) g.ph.remove(c); this.cols.clear();
     for (const a of this.extras) { // actor.dispose 只放主贴图：法线、粗糙度等贴图和骨骼贴图在这里一起放掉

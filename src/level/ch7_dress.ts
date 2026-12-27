@@ -33,8 +33,6 @@ export function dress(A: Ch7Art, P: Ch7Play) {
   if (A.has('hangroot')) { const g = A.geo('hangroot'); for (const o of sh.roots.children) { (o as THREE.Mesh).geometry = g; (o as THREE.Mesh).material = A.M.solid; } A.hide(sh.clod); A.clod = A.mesh('clod', 'solid', sh.tree); if (A.has('clod_leaf')) A.clod.add(A.mesh('clod_leaf', 'leaf')); }
   { const l = any(P.lead); if (A.has('land.solid_path')) { A.hide(...l.halo); for (const o of [l.mine, ...l.pools]) o.layers.disableAll(); l.pools.forEach((o: THREE.Object3D) => (o.visible = false)); }
     const wm = (a: XZ, b: XZ, y: number, hw: number) => A.land.add(new THREE.Mesh(P.track(stream([a, b], hw, y, { step: 0.5 })), A.M.water)); wm([-6, 79.4], [-6, 87.4], 0.325, 0.71); wm([9.1, 129.6], [9.1, 131.6], 0.285, 0.18); const d = any(P.dawn), g = P.track(leafGeo()); g.scale(0.55, 0.55, 0.55); g.translate(-0.3, 0, 0); d.leaves.geometry = g; d.leaves.material.side = THREE.DoubleSide; }
-  // 每人手里的萤火灯：小一点、亮一点
-  { const q = any(P.pit).lamps as THREE.InstancedMesh; q.geometry = P.track(new THREE.SphereGeometry(0.05, 10, 8)); (q.material as THREE.MeshBasicMaterial).color.setRGB(3.4, 2.1, 0.75); }
   // 苗床、滑下去的树根、小水壶
   if (A.has('slide')) { A.skin(any(P.ring).slide, [['slide', 'solid']]); const pl = any(P.plant); A.skin(pl.mound, [['mound', 'solid']]); A.skin(pl.pot, [['waterpot', 'solid']]); }
   // 雾
