@@ -1,7 +1,7 @@
 // 瀑布后山洞的样子：洞壁和地面是一整件雕好的模型（tools/envart/ch12/cave.py 出，光已经烘在顶点上：洞口天光、天窗弹开的光、左右两组灯各一份），
 // 石头纹路、墙上的画（cave_tex.py 出）都在同一份着色里，一次画完。另有水潭、天窗的光柱、灰尘、发光的小蘑菇、从天窗垂下来的藤。
 import * as THREE from 'three';
-import binUrl from './tex12/cave.bin?url';
+import binUrl from './tex12/cave.wasm?url';
 import floorUrl from './tex12/cave_floor.webp?url';
 import rockUrl from './tex12/cave_rock.webp?url';
 import muralUrl from './tex12/mural.webp?url';
@@ -34,7 +34,7 @@ export class CaveRock {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); let w = 0, y = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of H.get(K(x + a * S, z + b * S)) ?? []) { const q = (P[j] - x) ** 2 + (P[j + 2] - z) ** 2, e = 1 / (q * q + 1e-5); w += e; y += e * P[j + 1]; } let r = 9; FLOWS.forEach(([a, b], k) => { const R = [1.02, 1.22, 1.82][k]; r = Math.min(r, Math.hypot((x - a - Math.sign(a) * .25) / R, (z - b) * 1.1 / R)); }); const e = Math.max(0, Math.min(1, (r - .78) / .22)); d.setX(i, (w > 0 ? -.055 - y / w : .10) - .10 * e * e * (3 - 2 * e)); } d.needsUpdate = true;
   }
   private async load() {
-    const r = await fetch(binUrl); if (!r.ok) throw new Error('cave.bin ' + r.status); const b = await r.arrayBuffer(); if (this.gone) return; const [nv, ni] = new Uint32Array(b, 0, 2), Q = new Int16Array(b, 8, nv * 4), P = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { P[i * 3] = Q[i * 4] / 3600; P[i * 3 + 1] = Q[i * 4 + 1] / 3600; P[i * 3 + 2] = Q[i * 4 + 2] / 3600; }
+    const r = await fetch(binUrl); if (!r.ok) throw new Error('cave.wasm ' + r.status); const b = await r.arrayBuffer(); if (this.gone) return; const [nv, ni] = new Uint32Array(b, 0, 2), Q = new Int16Array(b, 8, nv * 4), P = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { P[i * 3] = Q[i * 4] / 3600; P[i * 3 + 1] = Q[i * 4 + 1] / 3600; P[i * 3 + 2] = Q[i * 4 + 2] / 3600; }
     let o = 8 + nv * 8; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, o, nv * 4), 4, true)); o += nv * 4; g.setAttribute('li', new THREE.BufferAttribute(new Uint8Array(b, o, nv * 4), 4, true)); o += nv * 4; g.setAttribute('mt', new THREE.BufferAttribute(new Uint8Array(b, o, nv * 4), 4, true)); o += nv * 4; g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o, ni), 1)); g.computeBoundingSphere();
     this.put(g, this.rock(), 'ch2x_shell'); this.depths(P); this.ready = true;
   }

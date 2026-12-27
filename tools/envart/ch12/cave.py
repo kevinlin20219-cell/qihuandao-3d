@@ -1,7 +1,7 @@
 """第二章瀑布后的山洞：用一个「离石头多远」的体积场雕出整个洞（岩层、碎块、石檐、钟乳石、水潭），减面后用 Blender 的 Cycles 把光烘到顶点上。全部是算出来的，没有外来素材。
 用法：python3 cave.py mesh 临时目录   → 雕、减面
       python3 cave.py bake 临时目录   → 烘四种光（洞口天光、天窗光柱、右边的灯、左边的灯）
-      python3 cave.py pack 临时目录   → 去掉看不见的面，写成 src/level/tex12/cave.bin
+      python3 cave.py pack 临时目录   → 去掉看不见的面，写成 src/level/tex12/cave.wasm
 坐标和游戏一样：x 向右，y 向上，z 朝镜头；单位米；原点在洞地面中心。"""
 import sys,os,numpy as np
 from scipy.ndimage import map_coordinates,gaussian_filter
@@ -137,4 +137,4 @@ if sys.argv[1]=='pack':
     cav=np.clip(.56-at(vol['cur'])*6.5-at(vol['cur2'])*2.4,0,1); tone=at(vol['tone']); KK=S(.3,.9,at(vol['K'])); cav=cav+(np.maximum(cav,.62)-cav)*KK
     o=np.lexsort((x//.8,y//.8,z//.8)); r=np.empty(len(o),int); r[o]=np.arange(len(o)); f=r[f]; f=f[np.argsort(f.min(1))]; v,N,A,wet,moss,cav,tone=v[o],N[o],A[o],wet[o],moss[o],cav[o],tone[o]; assert len(v)<65536
     SC=np.array([1.0,.9,2.6,2.6]); Lq=(np.clip(A/SC,0,1)**.5*255+.5).astype(np.uint8); M=(np.clip(np.stack([wet,moss,cav,tone],1),0,1)*255+.5).astype(np.uint8); P=np.zeros((len(v),4),np.int16); P[:,:3]=np.round(v*3600); Nq=np.zeros((len(v),4),np.int8); Nq[:,:3]=np.round(N*127)
-    fp=os.path.join(HERE,'../../../src/level/tex12/cave.bin'); open(fp,'wb').write(np.array([len(v),f.size],np.uint32).tobytes()+P.tobytes()+Nq.tobytes()+Lq.tobytes()+M.tobytes()+f.astype(np.uint16).tobytes()); print('点',len(v),'面',len(f),os.path.getsize(fp)//1024,'KB')
+    fp=os.path.join(HERE,'../../../src/level/tex12/cave.wasm'); open(fp,'wb').write(np.array([len(v),f.size],np.uint32).tobytes()+P.tobytes()+Nq.tobytes()+Lq.tobytes()+M.tobytes()+f.astype(np.uint16).tobytes()); print('点',len(v),'面',len(f),os.path.getsize(fp)//1024,'KB')
