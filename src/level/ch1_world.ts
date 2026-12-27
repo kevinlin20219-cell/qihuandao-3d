@@ -2,6 +2,11 @@
 // 只管外观：玩法、坐标、存档一律不动；可走区的地面高度就是从碰撞里量出来的。默认就用它；?ch1env=old 只留给调试对比。
 // 新版不再下载旧美术（106 MB）：只下载玩法道具（props.json，11 MB）、碰撞（col.wasm，和旧版同一份三角网）和这一套新环境。
 import { ROCKS } from './ch1_rocks';
+import { addGrass } from './hero_grass';
+import { addWillow } from './hero_willow';
+import { addSakura } from './hero_sakura';
+import { addGround } from './hero_ground';
+import { addFall, addFoam } from './hero_water';
 import * as THREE from 'three';
 import { EnvWorld, HAZE, type EnvCfg, type WorldOpts } from './ch1_envbase';
 import type { Level } from './chapter1';
@@ -15,26 +20,27 @@ const LV = -11; // 峡谷里的河面
 const CFG: EnvCfg = {
   id: 'ch1', map: { x0: -112, z0: -142, span: 224 }, level: LV, models: true, water: { boil: { z: -40, at: [-21 * .75, -65.2] }, probes: [[3, -9.4, -61], [-32, -9.4, -61.5]] }, // 白沫在瀑布脚下
   lod: {
+    /* 草、柳树：通用精修的 */ willowN: { near: ['willowA', 'willowB'], far: ['willowAF', 'willowBF'], lod: 30, max: 170, shadow: true, r: 5.5, kind: 'hshr' }, willowK: { near: ['willowAk'], far: ['willowAkF'], lod: 30, max: 170, shadow: false, r: 5.5, kind: 'hshr' }, // 挂鸟窝那棵 = 旧树干 willow + 新树冠 willowK（树冠不投影子：太密，鸟窝和树干会黑成一片）
     elder: { near: ['treeC', 'treeC_b'], far: ['treeCF', 'treeC_bF'], lod: 52, max: 400, shadow: true, r: 9, kind: 'hleaf' },
     young: { near: ['treeD', 'treeD_b'], far: ['treeDF', 'treeD_bF'], lod: 34, max: 150, shadow: true, r: 5.5, kind: 'hleaf' }, broad: { near: ['treeA_b'], far: ['treeA_bF'], lod: 46, max: 260, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeA_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
     // 外围林子不投影：斜阳要能照进来；影子只由近处的古树和小树投（也省绘制）
-    oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 46, max: 400, r: 6.5, kind: 'hleaf' }, birch: { near: ['birch', 'birch_b'], max: 150, r: 5.5, kind: 'leaf' }, pine: { near: ['pine'], far: ['pineF'], lod: 62, max: 400, r: 6, kind: 'leaf' },
-    ivy: { near: ['ivy'], max: 60, r: 1.8, kind: 'leaf' }, ivyW: { near: ['ivyW'], max: 90, r: 1.3, kind: 'leaf' }, ivyE: { near: ['ivyE'], max: 90, r: 1.4, kind: 'leaf' },
+    oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 46, max: 400, r: 6.5, kind: 'hleaf' }, birch: { near: ['birch', 'birch_b'], max: 150, r: 5.5, kind: 'leaf' }, pine: { near: ['firA', 'firA_b', 'pinA'], far: ['firAF', 'firA_bF', 'pinAF'], lod: 46, max: 400, r: 6, kind: 'hpine' }, pineF: { near: ['firAF', 'firA_bF', 'pinAF'], max: 400, r: 7, kind: 'hpine' },
+    ivy: { near: ['vineA', 'vineB', 'vineA', 'vineC'], far: ['vineAF', 'vineBF', 'vineAF', 'vineCF'], lod: 24, max: 60, r: 2.2, kind: 'hlow' }, ivyW: { near: ['ivyW'], max: 90, r: 1.3, kind: 'leaf' }, ivyE: { near: ['ivyE'], max: 90, r: 1.4, kind: 'leaf' },
     arch: { near: ['arch'], max: 120, shadow: true, r: 6.5, kind: 'leaf' }, bramble: { near: ['bramble'], max: 90, shadow: true, r: 3, kind: 'leaf' },
     paver0: { near: ['paver0'], max: 60, r: .6, kind: 'rock' }, paver1: { near: ['paver1'], max: 60, r: .6, kind: 'rock' }, paver2: { near: ['paver2'], max: 60, r: .6, kind: 'rock' },
     tstone: { near: ['tstone0', 'tstone1', 'tstone2'], max: 45, r: .6, kind: 'rock' },
-    grass: { near: ['grass'], max: 40.8, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
-    fern: { near: ['fern'], max: 38, r: .9, kind: 'leaf' }, bushA: { near: ['bushA'], max: 74, shadow: true, r: 1.2, kind: 'leaf' },
-    grassT: { near: ['grassT'], max: 38, r: .8, kind: 'grass' }, // 高草画到 38 米（共用设置是 52），远处看不出来，省面
+    grass: { near: ['grass', 'grass_b'], far: ['grassF', 'grass_bF'], lod: 9, max: 40.8, r: .4, kind: 'grass' }, reed: { near: ['reed_b'], max: 75, r: 1.6, kind: 'leaf' }, // 变体合并，少几次绘制
+    fern: { near: ['fernA', 'fernA_b'], far: ['fernAF', 'fernA_bF'], lod: 13, max: 38, r: 1, kind: 'hlow' }, bushA: { near: ['shrA', 'shrA_b', 'shrC'], far: ['shrAF', 'shrA_bF', 'shrCF'], lod: 20, max: 74, shadow: true, r: 1.4, kind: 'hshr' }, bushB: { near: ['shrB', 'shrBf', 'shrB'], far: ['shrBF', 'shrBfF', 'shrBF'], lod: 18, max: 74, shadow: true, r: 1.2, kind: 'hlow' },
+    grassT: { near: ['grassT'], far: ['grassTF'], lod: 11, max: 38, r: .8, kind: 'grass' }, // 高草画到 38 米（共用设置是 52），远处看不出来，省面
     // 12-25 新增：金枫、树蕨、红果灌木、绣球、玉簪、羽扇豆、毛地黄、一枝黄花、芒草、橙罂粟、波斯菊、三叶草、伞菌、层菌、藤花
     slab: { near: ['slabA', 'slabB', 'slabC'], far: ['slabA_f', 'slabB_f', 'slabC_f'], lod: 36.6, max: 260, shadow: true, r: 3, kind: 'rock' }, // 排得比原来密，近模少画几米
     ...Object.fromEntries([0, 1, 2, 3, 4].map((k) => ['big' + k, { near: ['big' + k], far: [`big${k}_f`], lod: 24, max: 260, shadow: true, r: 1.5, kind: 'rock' as const }])), // 大石头：Blender 里劈出来的，见 tools/envart/ch1/blender/rocks.py
     ...Object.fromEntries((['rockA', 'rootA', 'talusA', 'talusAx', 'wallA', 'wallAx', 'wallB', 'wallBx', 'wallC', 'wallCx', 'wallD', 'wallDx', 'wallE', 'wallEx'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: k.startsWith('wall') ? 22 : 16, max: k === 'rootA' ? 70 : 300, shadow: true, r: k.startsWith('wall') ? 9 : 4, kind: 'hero' as const }])), // 通用精修石头（tools/envart/hero）
     ...Object.fromEntries((['rockB', 'rockC', 'rockD', 'rockE', 'rockF', 'pebA', 'pebB', 'pebC'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: 13, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])), // 一对一换掉 big0–4、rock0/1/3
-    ...Object.fromEntries((['stepA', 'stepB', 'stepC', 'stepD', 'stepE', 'stepF'] as const).map((k) => [k, { near: [k], max: 52, r: .7, kind: 'hero' as const }])), // 换掉踏脚石
+    ...Object.fromEntries((['stepA', 'stepB', 'stepC', 'stepD', 'stepE', 'stepF'] as const).map((k) => [k, { near: [k], max: 52, r: .7, kind: 'hstep' as const }])), // 换掉踏脚石
     fall: { near: ['fall'], max: 26, r: .5, kind: 'leaf' }, maple: { near: ['treeG', 'treeG_b'], far: ['treeGF', 'treeG_bF'], lod: 46, max: 400, r: 6.5, kind: 'hgold' }, mapleF: { near: ['treeGF', 'treeG_bF'], max: 400, r: 7, kind: 'hgold' }, tfern: { near: ['tfern'], max: 80, shadow: true, r: 2.6, kind: 'leaf' },
     berry: { near: ['berry'], max: 72, r: 1.2, kind: 'leaf' }, hydr: { near: ['hydr'], max: 60, r: 1.2, kind: 'leaf' }, hosta: { near: ['hosta'], max: 36, r: .7, kind: 'leaf' },
-    lupin: { near: ['lupin'], max: 48, r: .8, kind: 'leaf' }, foxg: { near: ['foxg'], max: 48, r: .9, kind: 'leaf' }, goldr: { near: ['goldr'], max: 48, r: .8, kind: 'leaf' }, pamp: { near: ['pamp'], max: 58, r: 1.6, kind: 'leaf' },
+    lupin: { near: ['lupinN'], far: ['lupin'], lod: 7.5, max: 48, r: .8, kind: 'leaf' }, foxg: { near: ['foxg'], max: 48, r: .9, kind: 'leaf' }, goldr: { near: ['goldr'], max: 48, r: .8, kind: 'leaf' }, pamp: { near: ['pamp'], max: 58, r: 1.6, kind: 'leaf' },
     flO: { near: ['flO'], max: 40, r: .5, kind: 'leaf' }, flC: { near: ['flC'], max: 40, r: .5, kind: 'leaf' }, clov: { near: ['clov'], max: 24, r: .5, kind: 'leaf' },
     caps: { near: ['caps'], max: 24, r: .4, kind: 'leaf' }, fung: { near: ['fung'], max: 34, r: .6, kind: 'leaf' }, vfl: { near: ['vfl'], max: 60, r: 1.8, kind: 'leaf' },
   },
@@ -52,7 +58,7 @@ const CFG: EnvCfg = {
 export class Ch1World extends EnvWorld {
   constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
   async load() {
-    const ok = await super.load();
+    const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); await addSakura(this, { kinds: ['F', 'A'] }); await addGround(this); await addFoam(this); } // 樱花、手绘地面、白沫：通用精修
     if (ok) this.paint(); return ok;
   }
   private named<T extends THREE.Material>(n: string) { return (this.group.getObjectByName('ch1w_' + n) as THREE.Mesh | undefined)?.material as T | undefined; }
@@ -220,6 +226,11 @@ export async function mountCh1World(scene: THREE.Scene, gray: THREE.Object3D, le
     if (!(await w.load())) return; bar(60);
     const C = await col; ph.trimesh(C.V, C.I); for (const [x, y, z, r, h] of C.cyl) ph.cylinder({ x, y, z }, r, h * 2); rockWalls(w, ph); level.roam?.open(ph, true); bar(20);
     const fall = waterfall(await wat), pen = pennants(); dapple(w); w.shafts = lightShafts(); w.group.add(w.shafts, fall.group, pen.o); w.group.name = 'ch1_world';
+    await addFall(w, { level: LV, foot: [-21, -64.6, 5.2, 4.2], hide: /^ch1w_fall$/, tint: [1, .97, .90], streams: [ // 瀑布口：通用精修。一宽两窄，中间撞石台
+      [[-21, .99, -76.4, 1.9], [-21, .95, -71.2, 2.5], [-20.9, -4.25, -68.9, 2.3], [-20.9, -4.5, -68.2, 2.7], [-20.8, -11, -65.7, 3.3]],
+      [[-19.6, .97, -71.9, .7], [-19.45, .95, -71.05, .9], [-19.0, -4.6, -68.5, 1.0], [-18.9, -11, -66.3, 1.9]], [[-22.4, .97, -71.9, .5], [-22.5, .95, -71.05, .6], [-22.7, -4.4, -68.7, .9], [-22.8, -11, -66.1, 1.5]]],
+      rocks: [['rockE', -19.75, .72, -71.2, .50, .6], ['pebA', -22.25, .75, -71.25, .42, 2.1], ['rockB', -23.9, -11.4, -65.2, .85, 1.2], ['rockE', -18.0, -11.4, -65.0, .75, 3.3], ['pebB', -20.0, -4.6, -68.0, .5, .4]] });
+    { const m = (w.group.getObjectByName('hero_fall_water') as THREE.Mesh | undefined)?.material as THREE.ShaderMaterial | undefined; if (m) { m.fragmentShader = m.fragmentShader.replace('vec3(.040, .135, .175), vec3(.115, .265, .325)', 'vec3(.215, .335, .375), vec3(.265, .400, .440)').replace('vec3(.29, .435, .475)', 'vec3(.38, .505, .535)'); m.needsUpdate = true; } } // 本章的瀑布都是远看：水丝间的深蓝提亮，不然像蓝白条纹布
     const bench = buildBench(), wb = level.workbench; wb.gray.forEach((o) => { o.visible = false; }); wb.group.add(bench); const mk = new Mark(w.group), mk2 = new Mark(w.group);
     const spot = new THREE.Mesh(new THREE.RingGeometry(.55, .75, 32), new THREE.MeshBasicMaterial({ color: 0xe2b45a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); spot.rotation.x = -Math.PI / 2; spot.position.copy(wb.pos).add(new THREE.Vector3(0, .05, 0)); spot.name = 'ch1_bench_ring'; gray.add(spot);
     const live = await zooOk; if (live) w.group.add(zoo.group); const SH = await loadShade().catch(() => null);

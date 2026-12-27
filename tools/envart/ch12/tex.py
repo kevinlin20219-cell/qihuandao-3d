@@ -47,10 +47,10 @@ def plankw(h,w,seed):
     Y,X=np.meshgrid(np.arange(h)/h,np.arange(w)/w,indexing='ij'); warp=(noise(h,w,3,2,3,seed)-.5)*.16; dy=np.zeros((h,w)); kn=np.zeros((h,w)); r=np.random.default_rng(seed)
     for _ in range(6):
         cx,cy,s=r.random(),r.random(),.016+.018*r.random(); ax=(X-cx+.5)%1-.5; ay=(Y-cy+.5)%1-.5; q=np.sqrt((ax/2.4)**2+ay**2); dy+=np.sign(ay)*s*1.5*np.exp(-(q/(s*2.2))**2); kn=np.maximum(kn,S(s*1.15,s*.55,q))
-    t=(Y+warp+dy)*17; ring=.5+.5*np.sin(t*2*np.pi); ring=ring**2.2; fine=noise(h,w,150,4,3,seed+2,.7); mid=noise(h,w,34,2,3,seed+3)
-    H=1-(ring*.15+(1-fine)*.26+(1-mid)*.12)-kn*.10; crack=S(.80,.90,noise(h,w,44,2,2,seed+4))*S(.55,.75,noise(h,w,5,3,3,seed+5)); H-=crack*.26; H=(H-H.min())/(H.max()-H.min())
-    c=ramp(H,(0,'#74573d'),(.30,'#8f7151'),(.65,'#a88a67'),(1,'#bb9d78')); c=c*(1+(noise(h,w,4,2,3,seed+6)-.5)[...,None]*.34); c=mix(c,np.broadcast_to(hexc('#6e4d30'),c.shape),kn*.45); c=mix(c,np.broadcast_to(hexc('#a59a88'),c.shape)*(.7+.5*fine[...,None]),S(.55,.85,noise(h,w,6,3,4,seed+7))*.35); c=c*cav(H,4)[...,None]; m=gaussian_filter(c,(26,26,0),mode='wrap')
-    return np.clip(m+(c-m)*.52,0,1),H   # 明暗收一收，远看不花
+    t=(Y+warp+dy)*17; ring=.5+.5*np.sin(t*2*np.pi); ring=ring**2.2; fine=noise(h,w,90,9,3,seed+2,.6); mid=noise(h,w,34,2,3,seed+3)
+    H=1-(ring*.20+(1-fine)*.18+(1-mid)*.12)-kn*.16; crack=S(.80,.90,noise(h,w,44,2,2,seed+4))*S(.55,.75,noise(h,w,5,3,3,seed+5)); H-=crack*.26; H=(H-H.min())/(H.max()-H.min())
+    c=ramp(H,(0,'#74573d'),(.30,'#8f7151'),(.65,'#a88a67'),(1,'#bb9d78')); c=c*(1+(noise(h,w,4,2,3,seed+6)-.5)[...,None]*.34); c=mix(c,np.broadcast_to(hexc('#6e4d30'),c.shape),kn*.62); c=mix(c,np.broadcast_to(hexc('#a59a88'),c.shape)*(.7+.5*fine[...,None]),S(.55,.85,noise(h,w,6,3,4,seed+7))*.35); c=c*cav(H,4)[...,None]; m=gaussian_filter(c,(26,26,0),mode='wrap')
+    return np.clip(m+(c-m)*.66,0,1),H   # 12-27：年轮纹拉开、细条纹收掉，近看不再是一片拉长的糊条
 def ring(n,seed):
     """锯开的断面：一圈圈年轮、放射的裂口、锯痕，最外面一圈树皮"""
     y,x=np.mgrid[0:n,0:n]/(n-1)*2-1; a=np.arctan2(y,x); r=np.hypot(x,y); q=np.random.default_rng(seed); wob=sum(q.random()*.030/k*np.sin(a*k+q.random()*6) for k in range(2,8)); r=r*(1+wob); t=(r**.86)*13+.25*noise(n,n,5,5,3,seed)
@@ -85,8 +85,8 @@ up=np.abs((np.arange(W0)+.5)/W0*2-1)[None,:]*np.ones((H0,1))       # 1 = 正朝�
 # 青苔木：深色树皮 + 一整片青苔，边缘参差，垂下几处
 c,H=T(*bark(W0,H0,71,9,7,(('0','#1d150c'),('.35','#463624'),('.7','#6b5539'),('1','#8b7452')),1.,0)); edge=up+(noise(H0,W0,16,8,5,81,.6)-.5)*.62; m=S(.42,.52,edge); d,v=cells(H0,W0,40,20,1.,82,(noise(H0,W0,90,45,3,85)-.5)*2.4,(noise(H0,W0,90,45,3,86)-.5)*2.4); mh=S(0,.9,d)*.32+noise(H0,W0,190,95,3,83,.75)*.62+noise(H0,W0,14,7,3,84)*.36; mh=gaussian_filter(mh,.8,mode='wrap')
 mc=ramp(mh/1.3,(0,'#1f2d0c'),(.4,'#456120'),(.75,'#6f8f33'),(1,'#9ab552'))*(1+(v-.5)[...,None]*.25); c=mix(c*(1-.45*S(.30,.45,edge)*(1-m))[...,None],mc,m); H=H*.55*(1-m)+m*(.45+mh*.55); lay(0,c,H,17)
-# 红皮木：红褐色的长块树皮，块与块之间有旧的浅色边
-c,H=T(*bark(W0,H0,91,11,4,(('0','#472619'),('.28','#643624'),('.62','#824c37'),('1','#a57c64')),.78,.16)); lay(1,c,H,12)
+# 红皮木（12-27 晚改）：红褐色的裂块，顺着树干拉长、长短错开（12-27 夜：块太圆，像长颈鹿花纹）
+c,H=T(*bark(W0,H0,91,10,5,(('0','#38231a'),('.28','#553327'),('.62','#77503d'),('1','#a08069')),1.0,.22)); lay(1,c,H,10)
 # 白桦：白里带灰粉的薄皮，横着的黑皮孔长短不一，几处卷起来的皮、几个黑眼睛
 b=noise(H0,W0,10,5,5,101,.55); pe=noise(H0,W0,40,3,3,102); c=ramp(b*.6+pe*.4,(0,'#a89c88'),(.4,'#d3cab7'),(.8,'#e8e1d1'),(1,'#f3eee2')); H=b*.35+pe*.25+.4; r=np.random.default_rng(103); Y,X=np.mgrid[0:H0,0:W0].astype(float); dk=np.zeros((H0,W0))
 for i in range(150):
@@ -102,7 +102,7 @@ def dead():
         cx,cy,s=r.random()*w,r.random()*h,13+r.random()*15; ax=(xx-cx+w/2)%w-w/2; ay=(yy-cy+h/2)%h-h/2; q=np.hypot(ax,ay/2.2); kx+=np.sign(ax)*s*.8*np.exp(-(q/(s*1.6))**2); kn=np.maximum(kn,S(s*1.1,s*.6,q)); rg=np.maximum(rg,S(s*1.7,s*.9,q)*(.5+.5*np.cos(q/s*14)))
     X2=((xx+kx)/w+tw*.25)%1; f=noise(h,w,3,120,4,113,.6); f=map_coordinates(f,[yy,(X2*w)%w],order=1,mode='grid-wrap'); ck=map_coordinates(S(.66,.80,noise(h,w,3,26,3,114)),[yy,(X2*w)%w],order=1,mode='grid-wrap')*S(.35,.6,noise(h,w,6,4,3,115)); H=.75*f+.25-ck*.7-kn*.35-rg*.12; H=(H-H.min())/(H.max()-H.min())
     c=ramp(H,(0,'#2e261f'),(.35,'#75695b'),(.7,'#a39787'),(1,'#c4bAA9')); c=mix(c,np.broadcast_to(hexc('#5c4a39'),c.shape),kn*.6); return np.clip(c*cav(H,5)[...,None],0,1),H
-c,H=dead(); lay(3,c,H,13)
+c,H=dead(); c=gaussian_filter(c,(3,.45,0),mode='wrap')*.82+gaussian_filter(c,(26,8,0),mode='wrap')*.18; lay(3,c,H,8)
 im=lambda a:Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).resize((1536,768),Image.LANCZOS)
 im(L).save(O+'/logs.webp',quality=84,method=6); im(LN).save(O+'/logs_n.webp',quality=86,method=6)
 for f in sorted(os.listdir(O)): print(f,os.path.getsize(O+'/'+f))
