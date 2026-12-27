@@ -1,0 +1,129 @@
+"""开场动画的配乐和音效（32 秒，全部算式合成，没有采样）。主题 = 第七章「大树的歌」开头四个音（C G E C）。
+前面一直只响三个音，最后那个 C 在 26.98 秒两只手握住时才落下，接完整主题。python3 score.py 输出.wav"""
+import sys; from synth_base import *; import soundfile as sf
+N={n:i for i,n in enumerate('C C# D D# E F F# G G# A A# B'.split())}; nt=lambda s:N[s[:-1]]+12*(int(s[-1])+1); L=32.6
+CH={'C':'C3 G3 C4 E4','C/E':'E3 G3 C4 E4','Cadd':'C3 G3 D4 E4','Am':'A2 E3 A3 C4','Am7':'A2 E3 G3 C4','F':'F2 C3 A3 C4','Fmaj':'F2 C3 A3 E4','Fadd':'F2 C3 G3 A3','G':'G2 D3 B3 D4','Gsus':'G2 D3 G3 C4','G/B':'B2 G3 B3 D4','Dm7':'D3 A3 C4 F4','Em':'E3 B3 E4 G4','Ab':'G#2 D#3 G#3 C4','Bb':'A#2 F3 A#3 D4'}; ch=lambda n:[nt(x) for x in CH[n].split()]
+def horn(m,d,v=1.): f=hz(m); t=T(d+.5); e=np.minimum(1,t/.12)**1.2*np.where(t>d,np.exp(-(t-d)*6),1); ph=2*np.pi*np.cumsum(f*(1+.0025*np.sin(2*np.pi*4.2*t)-.010*np.exp(-t*9)))/SR; b=e**1.6; x=np.sin(ph)+b*(.6*np.sin(2*ph)+.4*np.sin(3*ph)+.22*np.sin(4*ph)+.12*np.sin(5*ph)+.06*np.sin(6*ph)); return fade(lp(x,2200)*e*v*.17,.01,.1)
+def hum(m,d,v=1.,n=5,at=.5,rl=.9,cut=1900):
+    f=hz(m); t=T(d+rl); e=np.minimum(1,t/at)**1.2*np.where(t>d,np.clip(1-(t-d)/rl,0,1)**1.5,1); y=np.zeros(len(t))
+    for k in range(n): vb=.0045*np.clip((t-.3)/.6,0,1)*np.sin(2*np.pi*(4.7+R.uniform(0,.9))*t+R.uniform(0,6)); p=2*np.pi*np.cumsum(f*2**(R.normal(0,7)/1200)*(1+vb))/SR+R.uniform(0,6); y+=np.sin(p)+.5*np.sin(2*p+.3)+.22*np.sin(3*p)+.10*np.sin(4*p)
+    return fade((lp(y/n,cut)*.24+bp(R.normal(size=len(t)),700,2600)*.007)*e*v,.02,.08)
+def piano(m,d=3.5,v=1.):
+    f=hz(m); t=T(d); x=np.zeros(len(t)); B=.00035
+    for det in(-.7,.6):
+        for k in range(1,int(min(14,9000/f))+1): fk=k*f*np.sqrt(1+B*k*k)*2**(det/1200); x+=np.sin(2*np.pi*fk*t+k*.7)*(1/k**1.25)*np.exp(-t*(.75+.42*k+f/900.))*(1-.55*(k==7))
+    h=bp(R.normal(size=int(.03*SR)),200,2600)*np.exp(-T(.03)*150)*.35; x[:len(h)]+=h; return fade(lp(x,5200)*v*.20,.0015,.12)
+def spic(m,v=1.,d=.16): f=hz(m); t=T(d+.12); y=sum(np.sin(h*2*np.pi*f*2**(R.normal(0,5)/1200)*t+R.uniform(0,6))/h**1.05 for _ in range(4) for h in range(1,int(min(18,8000/f))+1)); e=np.minimum(1,t/.008)*np.exp(-t*13); return fade((lp(y,3600)*.05+bp(R.normal(size=len(t)),1500,5000)*np.exp(-t*60)*.03)*e*v,.002,.03)
+def drum(v=1.,f=58,d=1.1): t=T(d); return fade((np.sin(2*np.pi*(f*t+f*1.1*(1-np.exp(-t*26))/26))*np.exp(-t*5)*.9+lp(R.normal(size=len(t)),900)*np.exp(-t*38)*.45)*v*.62,.0012,.08)
+def heart(v=1.): # 咚……（一声低沉遥远的心跳，后面跟一下轻的）
+    t=T(1.5); a=np.sin(2*np.pi*(41*t+30*(1-np.exp(-t*22))/22))*np.exp(-t*4.2)+lp(R.normal(size=len(t)),140)*np.exp(-t*18)*.6; o=np.zeros(int(2.1*SR)); o[:len(a)]+=a; k=int(.27*SR); o[k:k+len(a)]+=a*.42; return fade(o*v*.8,.004,.3)
+def noise(d,lo,hi,env): n=int(d*SR); x=bp(R.normal(size=n),lo,hi); return x/np.sqrt((x**2).mean())*np.interp(np.arange(n)/SR,*zip(*env))*.12
+def whoosh(d,v=1.,lo=250,hi=2600,pk=.6): # 掠过
+    n=int(d*SR); t=np.arange(n)/n; x=R.normal(size=n); y=np.zeros(n); e=np.where(t<pk,(t/pk)**2.2,((1-t)/(1-pk))**1.6)
+    for a,b,c in((lo,hi*.35,(1-e)*.6),(hi*.3,hi,e)): z=bp(x,a,b); y+=z/np.sqrt((z**2).mean())*c
+    return fade(y*e*v*.13,.01,.05)
+def plip(f0=900,v=1.,d=.22): t=T(d); f=f0*(1+.9*np.exp(-((t-.03)/.05)**2)*0+t*4.5); return fade(np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-t*24)*np.minimum(1,t/.004)*v*.3,.002,.03)
+def step(v=1.): # 草地上的脚步
+    t=T(.20); return fade((bp(R.normal(size=len(t)),900,6500)*np.exp(-((t-.045)/.04)**2)*.16+lp(R.normal(size=len(t)),220)*np.exp(-t*42)*.5)*v,.003,.05)
+def cutadd(m): # 20.72 秒冲破云层：在那之前开始的声音全部掐断
+    def f(x,at,pan=0.,send=1.):
+        if at<20.72: x=x[:max(0,int((20.74-at)*SR))]; x=fade(x,.0005,.02) if len(x)>2000 else x
+        m.add(x,at,pan,send)
+    return f
+M=Mix(L,.34,3.0); A=cutadd(M); X=Mix(L,.18,1.8); S=cutadd(X); J=lambda s=.006:R.normal(0,s); P=lambda i,a=.5:a*np.sin(i*2.39)
+def pad(c,t,d,v=.4,cut=1500,at=.6,up=12,rl=1.0): [A(strings(x+up,d,v,at,rl,cut),t,P(x),1.2) for x in ch(c)[1:]]
+# —— 0–4 神秘 ——
+A(heart(1.15),.10,0,.9); A(heart(.75),1.72,0,.9); pad('Cadd',.5,2.6,.20,900,1.6); A(strings(nt('C2'),3.0,.55,1.2,1.0,500),.6,0,.6)
+for t,m,v in((.75,'C6',.42),(1.25,'G5',.38),(1.85,'E6',.46),(2.62,'D6',.22)): A(celesta(nt(m),3.4,v),t,P(t*7,.4),2.2); A(glock(nt(m)+12,3.,v*.22),t+.02,-P(t*7,.4),2.6)
+for k in range(16): t=.5+k*.19+J(.05); A(glock(nt(['C7','D7','E7','G7','A7'][int(R.integers(5))]),1.5,.05+.03*R.random()),t,R.uniform(-.8,.8),3.)
+S(noise(4.2,300,1400,[(0,0),(1.6,.10),(2.3,.35),(3.2,.22),(4.2,.7)]),0,.1,.5); S(plip(620,.5),2.60,.1,2.5); A(swell(1.1,2.6),2.9,0,1.); S(plip(1250,1.25,.3),3.93,0,3.); S(plip(820,.7,.3),4.03,.2,3.); S(noise(.9,900,7000,[(0,0),(.01,1.6),(.12,.5),(.9,0)]),3.95,0,1.)
+# —— 4–10.6 兴奋：16 拍 ——
+q=6.6/16; T0=4.0
+for b,c in enumerate(['Am','F','C/E','G']):
+    n=ch(c); t=T0+b*4*q; pad(c,t,4*q,.46+.05*b,2600,.10); A(strings(n[0],4*q,.9,.06,.3,900),t,0,.5); A(strings(n[0]-12,4*q,.7,.06,.3,400),t,0,.3)
+    ar=[n[1]+12,n[2]+12,n[3]+12,n[2]+12]
+    for k in range(16): A(spic(ar[k%4]+(12 if k in(6,14) else 0),(.95 if k%4==0 else .62)*(1+.10*b)),t+k*q/4+J(.003),-.35+.1*(k%4),.7); (k%2==0) and A(spic(n[0]+12,.7),t+k*q/4,.3,.5)
+    for k,v in((0,1.),(1.5,.55),(2,.7),(3,.6),(3.5,.75)): A(drum(v*(.72+.10*b),[58,72,58,72,82][int(k*2)%5]),t+k*q,P(k),.7)
+    for k in range(8): A(shaker(.8 if k%2 else .5),t+k*q/2+J(.004),.45,.5)
+for x,b,d,v in(('C5',0,1,.9),('G4',1,1,.85),('E5',2,1.8,1.),('C5',4,1,.9),('A4',5,1,.85),('F5',6,1.8,1.05),('G5',8,1,1.),('E5',9,1,.95),('C6',10,1.8,1.1),('B5',12,1,1.05),('D6',13,2.6,1.15)): A(horn(nt(x)-12,d*q*.95,v*1.05),T0+b*q,-.25,1.1); A(strings(nt(x),d*q*.95,.95*v,.05,.25,4200),T0+b*q,.25,1.)
+A(timp(nt('A2'),2.,1.),T0,0,.8); 
+S(noise(6.9,180,1800,[(0,.2),(.4,1.1),(2,1.),(4.4,1.3),(5.3,1.7),(6.6,2.2),(6.9,0)]),4.,0,.3)
+for t,v,p in((6.42,1.1,-.7),(7.15,1.2,.7),(8.36,1.3,0),(8.9,.9,-.5),(9.35,1.0,.5)): S(whoosh(.62,v,260,3200),t-.37,p,.6)
+for k in range(70): t=6.5+R.random()*1.1; S(fade(bp(R.normal(size=900),2500,8000)*np.hanning(900)*.035,.002,.004),t,R.uniform(-.8,.8),1.) # 蝴蝶扑翅
+S(noise(1.75,120,5200,[(0,0),(.7,1.1),(1.15,3.4),(1.5,5.2),(1.70,4.6),(1.75,0)]),9.0,0,.4); S(drum(1.25,44,1.6),10.55,0,1.)
+# 水下
+u=noise(.75,60,420,[(0,3.),(.2,2.2),(.6,1.4),(.75,0)]); S(u,10.58,0,.4)
+for k in range(22): S(plip(300+500*R.random(),.35,.12),10.6+.5*R.random(),R.uniform(-.7,.7),1.2)
+A(strings(nt('F2'),.8,.6,.1,.4,300),10.6,0,.4)
+# —— 11–13.4 星光湖 ——
+S(noise(.9,700,7000,[(0,0),(.02,2.2),(.2,.8),(.9,0)]),10.99,0,1.2)
+for i in range(9): S(plip(900+900*R.random(),.45,.16),11.1+R.random()*.9,R.uniform(-.8,.8),2.)
+for t,c,d in((11.,'Fmaj',1.25),(12.2,'C/E',1.25)):
+    pad(c,t,d,.42,1700,.35); n=ch(c); [A(hum(x+12,d,.42,5,.35,.7),t,P(x),1.5) for x in n[2:]]; A(bass(n[0],d,.5),t,0,.5); ar=[n[1],n[2],n[3],n[1]+12,n[2]+12,n[3]+12,n[2]+12,n[3]+12]
+    for k in range(8): A(harp(ar[k]+12,2.4,.62),t+k*.15+J(),-.5+.13*k,1.6)
+for t,m,v in((11.15,'C6',.8),(11.6,'G5',.7),(12.05,'E6',.9),(12.75,'D6',.6)): A(celesta(nt(m),3.,v),t,.2,2.); A(glock(nt(m)+12,2.6,v*.4),t+.01,-.3,2.4)
+for k in range(12): A(glock(nt(['E7','G7','A7','C8','D7'][int(R.integers(5))]),1.4,.13),11.1+k*.19+J(.04),R.uniform(-.8,.8),3.)
+S(whoosh(1.2,1.3,300,5200,.80),12.42,.4,.8); A(swell(.9,3.2),12.5,.2,1.)
+# —— 13.4–16 温室 ——
+for t,c,d in((13.38,'C',.95),(14.32,'Dm7',.85),(15.15,'G/B',.80)):
+    pad(c,t,d,.44,2200,.15); n=ch(c); A(bass(n[0],d,.6),t,0,.5); [A(pizz(n[1+k%3]+12,.5,.9),t+k*d/4,P(k,.5),.9) for k in range(4)]
+A(glock(nt('C6'),3.,1.),13.38,0,2.); [A(harp(nt('C5')+[0,2,4,7,9,12,14,16,19,21,24][k],1.6,.42),13.55+k*.058,-.5+.1*k,1.4) for k in range(11)] # 嫩芽破土
+for k,m in enumerate('G5 A5 B5 D6 E6 G6 A6 B6 D7'.split()): A(celesta(nt(m),1.8,.75),14.42+k*.105,(-1)**k*.5,1.6); A(pizz(nt(m)-12,.4,.55),14.42+k*.105,(-1)**k*-.4,1.) # 花依次开
+for x,t,d in(('C5',13.75,.42),('G5',14.15,.42),('E5',14.6,.75),('F5',15.3,.35),('G5',15.6,.55)): A(flute(nt(x),d,.95),t,-.1,1.3)
+S(whoosh(.7,.9,500,4200),15.3,0,1.)
+# —— 16–18 樱花 ——
+for t,c,d in((15.95,'Am7',.72),(16.65,'Fmaj',.70),(17.33,'G',.70)):
+    pad(c,t,d,.60,3000,.12); n=ch(c); A(strings(n[0],d,.9,.08,.3,800),t,0,.5); [A(harp(n[1+k%3]+12*(1+k//3),1.8,.55),t+k*d/9,-.6+.13*k,1.2) for k in range(9)]; [A(shaker(.6),t+k*d/4,.4,.6) for k in range(4)]
+for x,t,d in(('E5',15.95,.45),('G5',16.4,.25),('C6',16.65,.5),('A5',17.1,.23),('D6',17.33,.35),('G6',17.68,.5)): A(strings(nt(x),d,1.1,.05,.3,4800),t,.2,1.1); A(flute(nt(x),d,.75),t,-.25,1.2)
+S(noise(2.3,500,5200,[(0,0),(.1,1.8),(.6,.6),(1.6,1.6),(2.3,0)]),15.85,0,.8); [S(whoosh(.45,.7,600,4000),16.6+k*.30,(-1)**k*.8,.9) for k in range(4)]
+# —— 18–20.72 雪山：越来越强，然后一下子全停 ——
+q=2.72/8; T1=18.0
+for b,c in enumerate(['F','G','Am','G/B']):
+    n=ch(c); t=T1+b*2*q; v=.7+.16*b; pad(c,t,2*q,.55+.12*b,3800,.06,rl=.25); [A(horn(x,2*q*.96,v*.62),t,P(x),.9) for x in n[1:]]; A(strings(n[0]-12,2*q,1.1,.05,.2,500),t,0,.4); A(drum(.9+.15*b,50),t,0,.8); A(drum(.6+.1*b,66),t+q,.3,.8); A(timp(n[0],1.2,.7+.1*b),t,0,.8)
+    for k in range(16): A(spic(n[1+k%3]+12+12*(k%8>4),(.6+.1*b)),t+k*q/8,(-1)**k*.4,.6)
+for x,b,d in(('C5',0,1),('G5',1,1),('A5',2,1),('B5',3,1),('C6',4,1),('E6',5,1),('G6',6,2)): A(horn(nt(x)-12,d*q*.96,1.25),T1+b*q,-.2,1.); A(strings(nt(x),d*q*.96,1.25,.04,.2,5600),T1+b*q,.2,1.); A(strings(nt(x)+12,d*q*.96,.6,.04,.2,6800),T1+b*q,-.3,1.)
+for k in range(26): t=19.6+k*1.1/26; A(timp(nt('G2'),.5,.18+.030*k),t,0,.5)
+S(noise(2.75,250,3600,[(0,1.),(.7,1.),(1.2,2.4),(1.9,2.6),(2.5,4.4),(2.70,5.),(2.75,0)]),18.0,0,.2)
+# —— 23.3–28 温暖：脚步、草、钢琴（一直缺最后一个音）——
+S(heart(.95),22.06,0,.8); S(fade(noise(3.2,900,2600,[(0,0),(.8,.13),(2.4,.16),(3.2,.05)]),.2,.4),20.85,0,.4)
+for i,(x0,dt) in enumerate(((23.32,.21),(23.38,.20),(23.45,.215),(23.36,.205),(23.5,.22),(23.42,.21),(23.55,.225))):
+    e=25.0+.1*i
+    for k in range(10):
+        t=x0+k*dt
+        if t<e: S(step((.55 if t<24.45 else .26)*(1-.02*i)),t,-.6+.2*i,.5)
+for k in range(17):
+    t=25.05+k*.115*1.0+.0
+    if 25.78<t<27.0: S(step(.42),t,.1,.5)
+S(noise(4.2,1200,5200,[(0,0),(.2,.42),(1.2,.22),(4.2,.10)]),23.25,0,.4)
+for t,m,v in((23.72,'C5',.80),(24.12,'G4',.72),(24.52,'E5',.86),(25.42,'C5',.70),(25.82,'G4',.66),(26.22,'E5',.82)): A(piano(nt(m),3.4,v),t,.05,1.4)
+for t,ms,v in((23.72,'A2 E3 A3',.42),(24.52,'F2 C3 A3',.42),(25.42,'D3 A3 C4',.42),(26.22,'G2 D3 F3',.44)): [A(piano(nt(x),3.2,v),t+.012*k,-.25,1.2) for k,x in enumerate(ms.split())]
+pad('Fadd',25.4,.9,.18,1100,.7); pad('Gsus',26.2,.72,.26,1300,.5,rl=.5)
+# 26.98 握手：最后一个音
+[A(piano(nt(x),4.5,v),26.98,p,1.6) for x,v,p in(('C5',1.05,.05),('C6',.42,.1),('C3',.6,-.2),('G3',.45,-.2),('E4',.45,0))]; A(glock(nt('C7'),3.2,.55),26.98,.2,2.6); A(strings(nt('C5'),.9,.55,.25,.6,2400),26.98,.1,1.4); pad('C',26.98,.7,.34,1700,.3,rl=.5); A(swell(.45,3.),27.0,0,1.)
+# —— 27.45–32 希望：完整主题 ——
+q=4.08/12; T2=27.45
+for b,(c1,c2) in enumerate((('C','Am'),('F','C/E'),('Dm7','G'))):
+    for h,c in enumerate((c1,c2)):
+        t=T2+(b*4+h*2)*q; n=ch(c); pad(c,t,2*q,.66,4200,.05,rl=.35); [A(horn(x,2*q*.95,.55),t,P(x),1.) for x in n[1:]]; A(strings(n[0]-12,2*q,1.05,.04,.25,520),t,0,.4); [A(harp(n[1+k%3]+12*(1+k//3),1.8,.5),t+k*q/3,-.5+.18*k,1.1) for k in range(6)]; A(drum(.95 if h==0 else .7,52),t,0,.8); A(drum(.5,70),t+1.5*q,.3,.8); [A(shaker(.7 if k%2 else .4),t+k*q/2,.4,.5) for k in range(4)]
+for x,b,d in(('C5',0,1),('G4',1,1),('E5',2,1.5),('G5',3.5,.5),('A5',4,2),('G5',6,1),('E5',7,1),('F5',8,1),('E5',9,1),('D5',10,1),('B4',11,1)): A(strings(nt(x)+12,d*q*.96,1.15,.04,.25,5600),T2+b*q,.2,1.1); A(strings(nt(x),d*q*.96,1.1,.04,.25,4200),T2+b*q,-.1,1.); A(horn(nt(x),d*q*.96,.9),T2+b*q,-.3,1.1); A(piano(nt(x)+12,2.4,.7),T2+b*q,.05,1.); A(hum(nt(x)+12,d*q,.75,6,.06,.3,3200),T2+b*q,.1,1.5)
+A(timp(nt('C3'),2.4,1.),T2,0,.9); [A(timp(nt('G2'),.5,.2+.05*k),T2+10*q+k*.055,0,.6) for k in range(12)]
+S(noise(3.,300,2600,[(0,.5),(.9,1.5),(2.,.6),(3.,0)]),27.6,0,.4)
+for k,m in enumerate('C6 D6 E6 G6 A6 C7 D7 E7'.split()): A(glock(nt(m),2.,.62),29.42+k*.10,-.7+.2*k,2.) # 八颗光点
+t=T2+12*q; pad('C',t,1.0,.62,3600,.05,rl=1.); [A(horn(x,.9,.6),t,P(x),1.1) for x in ch('C')[1:]]; A(strings(nt('C2'),1.,1.,.04,.8,500),t,0,.4); [A(piano(nt(x),2.6,v),t,0,1.4) for x,v in(('C6',.8),('C5',.7),('E5',.5),('C3',.7))]; A(timp(nt('C3'),2.,1.),t,0,1.); A(drum(1.,50),t,0,.9)
+for k,m in enumerate('G7 C8 E7 G7 D8'.split()): A(glock(nt(m),2.2,.34),31.52+k*.07+J(.01),.5-.1*k,3.) # 风铃
+def fin(m,wetdry=None):
+    h=ir(m.room); h/=np.sqrt((h**2).sum(1,keepdims=True)); w=m.w.copy(); y=m.d+m.wet*np.stack([fftconvolve(w[c],h[c])[:m.n] for c in(0,1)]); return y[:,:int(L*SR)]
+a,b=fin(M),fin(X); t=np.arange(a.shape[1])/SR
+k=float(sys.argv[2]) if len(sys.argv)>2 else 1.; y=a*1.0+b*1.05
+# 冲破云层：20.72 起所有声音一起断掉（混响也断），留一口空气
+cut=np.interp(t,[0,20.70,20.76,21.0],[1,1,.0,.0]); aft=(t>20.80); y=y*np.where(t<20.80,cut,1.)
+if True:
+    M2=Mix(L,.34,3.0)
+# 混响尾巴里 20.72 之前的部分要去掉：重算一遍只含 20.8 秒以后的声音
+def tail(m): 
+    d=m.d.copy(); w=m.w.copy(); i=int(20.8*SR); d[:,:i]=0; w[:,:i]=0; h=ir(m.room); h/=np.sqrt((h**2).sum(1,keepdims=True)); return (d+m.wet*np.stack([fftconvolve(w[c],h[c])[:m.n] for c in(0,1)]))[:,:int(L*SR)]
+z=tail(M)+tail(X)*1.05; y=np.where(t<20.80,y,z); y=hp(y,30)
+# 水下那半秒闷住
+i0,i1=int(10.60*SR),int(11.0*SR); lo=lp(y,420); g=np.interp(t,[0,10.56,10.62,10.97,11.0,L],[0,0,1,1,0,0]); y=y*(1-g)+lo*g
+gn=np.interp(t,[0,3.9,4.0,10.5,11,18,20.7,20.8,23.2,26.9,27.4,L],[1.35,1.35,1.05,1.05,1.05,1.0,1.05,1.3,.95,1.0,1.15,1.15]); y=y*gn; y*=.50/np.percentile(np.abs(y),99.7); y=np.tanh(y*1.25)/np.tanh(1.25)*.93; y=y*np.interp(t,[0,.03,31.95,32.5,L],[0,1,1,0,0]); sf.write(sys.argv[1],y[:,:int(32.5*SR)].T,SR,subtype='PCM_16')
+for p,q_ in((0,4),(4,10.6),(11,13.4),(13.4,16),(16,18),(18,20.7),(20.8,22),(23.3,26.9),(27.4,32)): s_=y[:,int(p*SR):int(q_*SR)]; print(p,q_,'%.1f dB 峰 %.2f'%(20*np.log10(np.sqrt((s_**2).mean())+1e-9),np.abs(s_).max()))

@@ -1,0 +1,12 @@
+# 开场动画《等你，一起出发》（32 秒）
+
+导演稿 V2 由用户 2026-12-27 给。Blender（bpy 5.3，Cycles 光线追踪，只用 CPU）逐帧渲染，场景、贴图、植物、云、配乐全部是代码生成；八个孩子用 `site/models/v2/` 的定稿模型。
+
+- 装：`pip install bpy cairocffi scipy soundfile opencolorio openexr opencv-python-headless`，工作目录 `FW=/home/claude/fw`
+- 一次性准备：`node export_chars.mjs $FW/ch`（人物解包）→ `python3 tex.py $FW/tex`（贴图）→ `gcc -O3 -march=native -ffast-math -fopenmp -shared -fPIC cloud.c -o $FW/cloud.so -lm`（体积云）→ `python3 sc_hill.py pano`（露珠里映的岛）
+- 小样：`python3 sc_hill.py still 612,656 960 8` → `$FW/still_帧号.jpg`
+- 正片：`render_all.sh`（可中断续渲，删掉哪几帧就只重渲哪几帧）→ `python3 score.py $FW/score.wav`（配乐音效）→ `python3 cut.py`（剪辑、片尾字、编码）
+- 24 帧/秒，帧号 = 秒 × 24。场景：`sc_leaf` 0–4 秒、`sc_river` 4–10.6、`sc_night` –13.4、`sc_green` –15.9、`sc_cherry` –18、`sc_snow` –19.9、`sc_sky` –23.4、`sc_hill` –32
+- 贴地跑过的脚步那 28 帧（558–585）用 `FEET=1` 渲
+- 主题是第七章「大树的歌」开头四个音，最后一个音留到 26.98 秒两只手握住才响
+- 接进游戏：`src/film/opening.ts`，在 `src/main.ts` 加一行 `import './film/opening';`（公用文件，由主对话加，补丁在 `tools/film/接入.patch`）
