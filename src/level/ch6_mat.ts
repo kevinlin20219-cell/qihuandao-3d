@@ -223,8 +223,11 @@ void main(){
   float sk=texture(tN,vec2(vU6.x*2.6+p.x*.4,y*.55+p.z*.3)).b; vec3 thr=env6(T)*vec3(.74,.92,1.04)*mix(.50,1.12,smoothstep(.10,.80,nv0))*(.78+.44*sk),milk=vec3(.78,.90,.98)*mix(.70,1.08,smoothstep(.05,.9,nv0))*(uHi*.75+uLo*.55)*gi+uSunC*vec3(.80,.92,1.)*sv*(.22+.62*pow(max(dot(-V,uSun),0.),2.))+uLampC*la*vec3(1.,.8,.5);
   float m=clamp(rt*.50+smoothstep(.56,.84,w2.g+w.b*.25)*.22+smoothstep(.55,.80,sk)*.16,0.,1.),core=pow(nv0,3.),a=mix(.12,.80,m); a=max(a,mix(.62,.08,smoothstep(.0,.50,nv0))*(1.-.55*rt)); vec3 c=mix(thr,milk,mix(.18,.90,m)); c+=thr*.18*(1.-core);
   a=max(a,F); c=mix(c,env6(R)*1.08,F*.85); vec3 H=normalize(uSun+V); float nh=max(dot(N,H),0.); vec3 s=uSunC*sv*(pow(nh,260.)*5.+pow(nh,22.)*.62)+uLampC*la*(.25+pow(1.-nv,2.))*.55;
+#ifdef BLOCK
+  s*=.16; a=max(a,.60+.22*(1.-nv0)); c=mix(c,vec3(.50,.76,.94)*(.72+.30*nv0)*dot(uHi*.75+uLo*.55+uSunC*.12,vec3(.45)),.80); /* 冻着碎片的整块冰：和旁边的冰一个颜色，不像玻璃罩 */
+#endif
   float glint=smoothstep(.70,.86,w2.b)*smoothstep(.62,.97,nh)*nr; s+=uSunC*sv*glint*.9; vec3 o=fog6(c*a+s,vWP,vDep); gl_FragColor=vec4(mix(o,o*a,smoothstep(20.,60.,vDep)),a);` + END;
-export function iceMat(U: Uni) { const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.1, transparent: true, depthWrite: false }), U, 'icicle', ICE6); m.premultipliedAlpha = true; return m; }
+export function iceMat(U: Uni, defs = '') { const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.1, transparent: true, depthWrite: false }), U, 'icicle', ICE6, defs); m.premultipliedAlpha = true; return m; }
 export const propMat = (U: Uni, defs = '') => patch(new THREE.MeshStandardMaterial({ roughness: 0.9, shadowSide: THREE.FrontSide }), U, 'prop', PROP, defs);
 export const groundMat = (U: Uni) => patch(new THREE.MeshStandardMaterial({ roughness: 0.9 }), U, 'ground', GROUND);
 /** 远山：轮廓靠网格；山脊、雪沟、雪石分界、影子、天光都在绕场地一圈的两张贴图里（mount6.py） */

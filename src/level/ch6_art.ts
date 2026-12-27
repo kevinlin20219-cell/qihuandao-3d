@@ -93,7 +93,7 @@ export class Ch6Art {
   }
   /** 冰柱单独一层，透明的；走远了不画 */
   private ices: { o: THREE.Mesh; b: THREE.Box3; far: number }[] = [];
-  private icicles(name: string, g: THREE.Object3D) { if (!this.toc.meshes['ic_' + name]) return; this.iceM ??= this.own(iceMat(this.U)); const o = this.mesh('ic_' + name, this.iceM, false); o.receiveShadow = false; o.renderOrder = 4; g.add(o); if (g === this.group) this.ices.push({ o, b: o.geometry.boundingBox!.clone().applyMatrix4(o.matrix), far: this.toc.meshes['ic_' + name].cut?.[0] ?? Infinity }); } private iceM: THREE.Material | null = null;
+  private icicles(name: string, g: THREE.Object3D) { if (!this.toc.meshes['ic_' + name]) return; this.iceM ??= this.own(iceMat(this.U)); const o = this.mesh('ic_' + name, name === 's_ice' ? this.own(iceMat(this.U, '#define BLOCK')) : this.iceM, false); o.receiveShadow = false; o.renderOrder = 4; g.add(o); if (g === this.group) this.ices.push({ o, b: o.geometry.boundingBox!.clone().applyMatrix4(o.matrix), far: this.toc.meshes['ic_' + name].cut?.[0] ?? Infinity }); } private iceM: THREE.Material | null = null;
   /** 雪橇印、鹿蹄印、靴子印、兔子印：软软的压痕贴在雪面上 */
   private marks() {
     const W = (c: CanvasRenderingContext2D, w: number, h: number) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); }, soft = (c: CanvasRenderingContext2D, col: string, glow: string, b: number, f: () => void) => { c.save(); c.shadowColor = glow; c.shadowBlur = b; c.fillStyle = col; f(); c.restore(); };
