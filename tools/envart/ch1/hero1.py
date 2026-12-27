@@ -6,10 +6,18 @@ import os,sys,subprocess; H=os.path.dirname(os.path.abspath(__file__)); E=os.pat
 BASE='c097719'; co=subprocess.check_output
 subprocess.check_output=lambda a,*k,**w: co([x.replace('origin/dev:',BASE+':') if isinstance(x,str) else x for x in a],*k,**w)   # 样品脚本写死读 origin/dev；合并以后那里就是新布点了，所以钉住旧的
 import try_ch1,heropack; try_ch1.main(False)
+import numpy as np; F=try_ch1.G+'/site/models/ch1_env/place.wasm'; P=try_ch1.rd(open(F,'rb').read())   # 本章自己挑的几块
+def swap(a,x,z,b,yaw,s=None,dy=0.):
+  v=P[a]; q=try_ch1.xyz(v); m=np.hypot(q[:,0]-x,q[:,2]-z)<.2; assert m.any(),(a,x,z); w=v[m].copy(); w['y']=round(yaw/6.2832*255); w['p'][:,1]+=round(dy*128) if dy>=0 else 0
+  if dy<0: w['p'][:,1]-=round(-dy*128)
+  if s: w['p'][:,3]=round(s*3000)
+  P[a]=v[~m]; P[b]=np.concatenate([P[b],w]) if b in P else w
+swap('rockB',6.75,-35.7,'rockC',2.2,1.35)   # 实验桌右前方：原来那块直上直下，像锯平的树桩
+try_ch1.wr(F,P)
 print(len(heropack.take(E+'/../../../site/models/hero_v1/trees.wasm',H+'/../../../site/models/ch1_env/common.wasm',['tree*','treeA=treeG','treeA_b=treeG_b'])),'个树模型')
 for f in('bramblefix.py','placefix.py'): subprocess.run([sys.executable,H+'/'+f],check=True)
 # 人走得到的地方的大石头 → src/level/ch1_rocks.ts：游戏里照新形状补碰撞（旧碰撞是照旧石头做的，还留着）
-import numpy as np; P=try_ch1.rd(open(try_ch1.G+'/site/models/ch1_env/place.wasm','rb').read()); L=[]
+P=try_ch1.rd(open(try_ch1.G+'/site/models/ch1_env/place.wasm','rb').read()); L=[]
 for k in P:
   if k.startswith('rock'):
     for (x,y,z),v in zip(try_ch1.xyz(P[k]),P[k]):

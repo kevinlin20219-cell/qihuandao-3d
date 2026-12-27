@@ -223,7 +223,7 @@ vec3 gN; float gAO, gCS, crk = 0., topE = 0., blk = .5;`)
     // 叶子：不翻背面法线（法线来自树冠球面），加一点逆光透亮
     const mkLeaf = () => this.mk(new THREE.MeshLambertMaterial({ map: leaf, alphaTest: .42, side: THREE.DoubleSide })); const lm = mkLeaf(), wm = mkLeaf(); lm.shadowSide = THREE.DoubleSide; wm.shadowSide = THREE.BackSide; /* 木道具只用背面投影：不再自己给自己投出网格影 */ this.leafMat = lm; this.woodMat = wm;
     const leafP = (s: THREE.WebGLProgramParametersWithUniforms) => {
-      Object.assign(s.uniforms, this.U, { tD1: T.tD1 }); patchV(s, 0); softEdge(s);
+      Object.assign(s.uniforms, this.U, { tD1: T.tD1, tBk: T.tBk }); patchV(s, 0); softEdge(s);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH, vCS; varying vec3 vWP; ${GL_AMB} uniform vec3 uSun, uSunC; ${GL_FOOT}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
   bool isFl = vC.a > .9 && vMapUv.x < .25 && vMapUv.y > .75; // 花头：不透光、压一点，白花不再糊成光团

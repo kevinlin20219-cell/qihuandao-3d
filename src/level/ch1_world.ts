@@ -64,8 +64,11 @@ export class Ch1World extends EnvWorld {
     patch(this.leafMat, [], L); patch(this.woodMat, [], L);
     // 石头：石板、踏脚石（A 在 .01–.1）颜色和路边的石头接上
     patch(this.rockMat, [], [['c * vec3(1.40, 1.22, .98)', 'c * mix(vec3(.50, .47, .42), vec3(.66, .63, .57), vH) * (.72 + .56 * texture2D(tD1, vWP.xz / 1.7 + vH * 3.).r) * mix(vec3(.62, .52, .42), vec3(1.), smoothstep(.45, .95, vC.r))']]);
-    // 树皮近看：同一格树皮再细三倍叠一遍，带一点起伏
-    const B: [string, string][] = [['#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float nb = vC.a < .5 && vMapUv.x > .752 && vMapUv.x < .873 && vMapUv.y > .503 && vMapUv.y < .748 ? smoothstep(7., 2., length(vViewPosition)) : 0.; if (nb > 0.) { vec2 w0 = vec2(.757, .507), wh = vec2(.111, .236), k3 = (vMapUv - w0) / wh * vec2(2.7, 3.1), fk = 1. - abs(mod(k3, 2.) - 1.); vec2 uv3 = w0 + fk * wh; float hb = dot(textureGrad(map, uv3, dFdx(vMapUv) * 2.9, dFdy(vMapUv) * 2.9).rgb, vec3(.333)); vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); vec3 sg = sign(dt) * (dFdx(hb) * r1 + dFdy(hb) * r2); normal = normalize(abs(dt) * normal - .030 * nb * sg); diffuseColor.rgb *= mix(1., clamp(.35 + hb * 5.2, .5, 1.5), nb * .75); } }']];
+    // 柳树、松树、倒木这些没换模型的树：树皮换成通用精修那张（1 米 × 2 米），颜色和新树一样，前后不再是两种画法
+    const B: [string, string][] = [['#include <common>', '#include <common>\nuniform sampler2D tBk, tD1;'], ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec2 bu = (vMapUv - vec2(.754, .504)) / vec2(.117, .242); if (vC.a < .5 && all(greaterThan(bu, vec2(-.005))) && all(lessThan(bu, vec2(1.005)))) { vec2 b2 = bu * vec2(1.05, 2.3) + vH * 3.; vec3 tb = texture2D(tBk, b2).rgb; float h = mix(.56, tb.r, .95), lo = texture2D(tD1, vec2(vWP.x + vWP.z, vWP.y) / 5.).g;
+  vec3 c = mix(vec3(.074, .053, .039), vec3(.242, .170, .114), smoothstep(.12, .95, h)) * (.80 + .42 * lo); float mo = smoothstep(.60, .80, lo + (.5 - h) * .5 + smoothstep(1.6, .0, vWP.y) * .12); c = mix(c, mix(vec3(.034, .056, .016), vec3(.112, .150, .040), h), mo * .6); diffuseColor.rgb = c * mix(1.40, 1.48, smoothstep(.1, .8, vC.r));
+  vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(b2), s1 = dFdy(b2); vec3 a1 = cross(q1, normal), a0 = cross(normal, q0), tg = a1 * s0.x + a0 * s1.x, bt = a1 * s0.y + a0 * s1.y; float iv = 1. / sqrt(max(max(dot(tg, tg), dot(bt, bt)), 1e-20)); vec2 bn = (tb.gb * 2. - 1.) * mix(.35, 1., smoothstep(22., 6., length(vViewPosition))); normal = normalize(normal + (tg * bn.x + bt * bn.y) * iv); } }`]];
     patch(this.leafMat, [], B); patch(this.woodMat, [], B);
     // 地面：路按 tint 图上色（中间亮、两边潮暗、落叶色块）；土、石加一层细浮雕，斜阳下有手感
     patch(this.named('terrain'), [], [
