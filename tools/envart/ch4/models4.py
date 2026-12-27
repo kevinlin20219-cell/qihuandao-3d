@@ -296,20 +296,6 @@ def table4(W=2.,D=1.,n=2):
     m=2 if W<2.5 else 3
     for q in range(m): c=-W/2+W*(q+.5)/m; w_=W/m*.62; bar(b,(c-w_/2,.685,zz+z*.030),(c+w_/2,.685,zz+z*.030),.016,.100,s=2,cell=WOOD,ao=1.12); [bar(b,(c-w_/2,.685+e*.050,zz+z*.036),(c+w_/2,.685+e*.050,zz+z*.036),.018,.012,s=BRASSD) for e in(-1,1)]; [bar(b,(c+e*w_/2,.632,zz+z*.036),(c+e*w_/2,.738,zz+z*.036),.012,.018,s=BRASSD,up=(0,0,1)) for e in(-1,1)]; blob(b,(c,.685,zz+z*.056),(.026,.026,.022),BRASS,1,10,7)
   bar(b,(-W/2+.13,.24,0),(W/2-.13,.24,0),.07,.05,s=4,cell=WOOD); return b
-def tab1():  # 实验一：两个玻璃水罐的铜底座 + 连着的软管 + 量杯
-  b=table4(2.,1.); 
-  for x,r_,h in((-.6,.12,1.72),(.35,.44,1.41)): lathe(b,[(r_+.062,.800),(r_+.066,.812),(r_+.062,.830),(r_+.040,.846),(r_+.008,.852)],40,BRASS,o=(x,0,0)); lathe(b,[(r_-.004,h-.022),(r_+.022,h-.020),(r_+.032,h-.008),(r_+.032,h+.008),(r_+.022,h+.020),(r_-.004,h+.022)],40,BRASS,o=(x,0,0))
-  for p,q in((V(-.6,.880,.10),V(-.6,.880,.235)),(V(.12,.880,.33),V(.035,.880,.495))): d_=nz(q-p); rod(b,p,q,.030,BRASS,14); rod(b,p+d_*.004,p+d_*.030,.062,BRASSD,16); rod(b,q-d_*.050,q-d_*.030,.046,BRASSD,14); rod(b,q-d_*.018,q+d_*.004,.046,BRASSD,14) 
-  pipe(b,smooth([[-.6,.880,.215],[-.59,.862,.30],[-.50,.832,.42],[-.30,.826,.49],[-.10,.840,.53],[.0,.866,.515],[.042,.880,.480]],8),.030,ORG,10)   # 软管两头插在两只水罐底下的铜嘴上，水真的连得通
-  terra(b,.10,.14,(.88,.80,.30)); return b
-def tab2():
-  b=table4(3.,.9); [disc(b,(-1.05+k*.7,.808,0),(0,1,0),.23,[CLOTHL,SOIL,STEELD,TEALL][k],14) for k in range(4)]
-  bar(b,(1.42,.80,-.3),(1.42,1.12,-.3),.03,s=2); return b
-def cup4(k):
-  """四个种子要喝什么：陶杯外面 + 里面不同的土"""
-  b=B(); lathe(b,[(.13,-.18),(.14,-.17),(.175,.13),(.195,.14),(.195,.18),(.165,.18),(.16,.12)],16,[TERRAL,TERRA,BRICK,TEALL][k]); disc(b,(0,.125,0),(0,1,0),.165,[CLOTHL,SOIL,DARK,WATER_][k],16,.95); r=rg(k)
-  if k<3: [blob(b,(r.uniform(-.09,.09),.13,r.uniform(-.09,.09)),(.025,.018,.022),[STONEL,2,STEELD][k],1,6,5) for _ in range(9)]
-  return b
 def drawer4():
   """种子抽屉柜：3 行 ×6 列，铜把手、小标签，顶上摆罐子；原点在柜子正中的地面，面朝 +z，宽 9.2"""
   b=B(); r=rg(12); W=9.2; H=2.02; boxc(b,(0,H/2,-.12),(W,H,.30),WOOD,m=1.3,ao=.7)
@@ -625,5 +611,5 @@ if __name__=='__main__':
   for n in('dome','hall','walls'): ML[n+'4'],ML['g'+n]=globals()[n]()
   ML.update(bridge4=bridge(),deck4=deck(),floor4=floor(),step4=step())
   ML.update(monst=monst(1),monst_b=monst(2,9,1.25,.95),banan=banan(3),banan_b=banan(4,1.9,8,1.9),palm=palm(5),palm_b=palm(6,4.2,15,2.3),tfern=tfern(7),tfern_b=tfern(8,1.1,13,1.5),hang=hang(1),hang_b=hang(2,9,2.4,.8),hang_c=hang(9,13,4.2,1.25),garl=garl(3),monF=monF(3),ivyw=ivyw(3),ivyw_b=ivyw(4,1.4,2.5,22),vcol=vcol(5),hibR=hibis(21,0),hibO=hibis(22,1),hibP=hibis(23,2),pebb=pebb4(),lily=lily_(1),lily_b=lily_(2),crot=crot(31),crot_b=crot(32,7),boug=boug(33),boug_b=boug(34,1.1,1.8,15),pitch=pitch(35),litter=litter(36),litter_b=litter(37),debris=debris(38),dvine=cutbox(dvine(),(12.6,18.6),(6.2,9.4),(-21.2,-15.0)),wvine=wvine(),straw4=straw4())
-  for f in(potA,potB,potC,basket,citrus,bed4,bedT,bedP,rack4,pipe4,bhead,brush4,drain4,mark4,gap4,wheel4,vstU,vstD,dial4,need4,sock4,gauge4,tab1,tab2,drawer4,seed4,nurs4,cage4,cageP,nursP,bellk,pot4,cloth4,wire4,shade4,cactA,cactB,lant4,handle4,latch4,doorL,doorR,gateS,gateX,stone4,bpost4,btn4,botP,spout4,barrow4,can4,bench4,sacks4): ML[f.__name__]=f()
-  import tree4 as T4, tree4a as TA; ML['tread4']=grass4(77,7,.150,.034,.055,1); ML['lamp']=lamp4(); ML.update(cherry=TA.tree(11,'tier',uvs=CH,den=13.5),oak=TA.tree(1,'wide'),oak_b=TA.tree(2,'lean'),oak_c=TA.tree(6,'tall',den=13.),oakF=TA.tree(3,'wide',True),bushA=T4.bush4(41,BU),bushB=T4.bush4(42,FB+BU[:1])); ML.update(flW=flower4(1,0,.30,.125,6),flY=flower4(2,1,.26,.11,6),flP=flower4(3,2,.36,.11,6),flB=flower4(4,3,.24,.095,7),grass=grass4(1,13,.20,.032,.20,1),grassT=grass4(5,14,.52,.036,.075,2),grass_b=grass4(2,13,.235,.030,.23,1),mush=mush(1),pine=TA.pine2(1),pineF=TA.pine2(2,1),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1(),**{f'cup{k}':cup4(k) for k in range(4)}); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); ML={k:(v.out() if hasattr(v,'out') else v) for k,v in ML.items()}; ML={k:(v if k in('oak','oak_b','oak_c','oakF','cherry','pine','pineF','bushA','bushB') else puffize(v)) for k,v in ML.items()}; from bl import ao; ao.apply(ML); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py
+  for f in(potA,potB,potC,basket,citrus,bed4,bedT,bedP,rack4,pipe4,bhead,brush4,drain4,mark4,gap4,wheel4,vstU,vstD,dial4,need4,sock4,gauge4,drawer4,seed4,nurs4,cage4,cageP,nursP,bellk,pot4,cloth4,wire4,shade4,cactA,cactB,lant4,handle4,latch4,doorL,doorR,gateS,gateX,stone4,bpost4,btn4,botP,spout4,barrow4,can4,bench4,sacks4): ML[f.__name__]=f()
+  import tree4 as T4, tree4a as TA; ML['tread4']=grass4(77,7,.150,.034,.055,1); ML['lamp']=lamp4(); ML.update(cherry=TA.tree(11,'tier',uvs=CH,den=13.5),oak=TA.tree(1,'wide'),oak_b=TA.tree(2,'lean'),oak_c=TA.tree(6,'tall',den=13.),oakF=TA.tree(3,'wide',True),bushA=T4.bush4(41,BU),bushB=T4.bush4(42,FB+BU[:1])); ML.update(flW=flower4(1,0,.30,.125,6),flY=flower4(2,1,.26,.11,6),flP=flower4(3,2,.36,.11,6),flB=flower4(4,3,.24,.095,7),grass=grass4(1,13,.20,.032,.20,1),grassT=grass4(5,14,.52,.036,.075,2),grass_b=grass4(2,13,.235,.030,.23,1),mush=mush(1),pine=TA.pine2(1),pineF=TA.pine2(2,1),pineH=pineh4()); ML.update(tray4=tray4(),tray4a=tray4(1),leafp4=leaf1()); import side4,belly4; ML.update(side4.all_()); ML.update(belly4.all_()); ML={k:(v.out() if hasattr(v,'out') else v) for k,v in ML.items()}; ML={k:(v if k in('oak','oak_b','oak_c','oakF','cherry','pine','pineF','bushA','bushB') else puffize(v)) for k,v in ML.items()}; from bl import ao; ao.apply(ML); pack(ML,OUT+'/own_models.bin')   # 支线道具在 side4.py

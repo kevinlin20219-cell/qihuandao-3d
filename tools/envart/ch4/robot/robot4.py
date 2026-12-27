@@ -6,7 +6,7 @@
 颜色也有讲究：提示里说「紫色的是耳朵，黄色的是盖子，亮着的是小窗」，喇叭、舱盖、小窗要一直是这三种颜色。"""
 import os,sys,time; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE+'/..')
 from forge import *; from PIL import Image
-SITE=HERE+'/../../../../site/models/ch4_env'; W=H=2048
+SITE=HERE+'/../../../../site/models/ch4_env'; W=H=2048; NAME='robot4'; NOMOSS=(); LESS=0.   # 别的小件也用这里的 paint（见 ../tables）：换名字、图的大小、哪些材质不长青苔
 ENA,DKT,SAGE,CREAM,BRASS,COPPER,STEEL,RUB,RED,YEL,PUR,PINK,HOSE,WOOD,MOSS,DIAL,GLOW,HOLE,LR,LY,LG,WATER,CANV,PURIN,SOIL=range(25)
 X,Y,Z=V(1,0,0),V(0,1,0),V(0,0,1); ZF=1.86   # 机身正面
 WHEELS=(-2.62,-1.67,-.72,.23,2.74)           # 舱口前面空出来，孩子钻得进去
@@ -224,16 +224,16 @@ def paint(C,R,occ_tri,rs=1):
     c[s]=q
   mix=lambda am,col: c*(1-am[:,None])+am[:,None]*np.asarray(col,np.float32)
   # 掉漆：棱上和几处磕碰露出底漆，再里面是铁；雨水从铆钉往下淌锈印
-  fade=lambda fr: ss(.34,.13,fr/dn); n9=Nz(9.,13)*fade(9.); n24=Nz(24.,14,2)*fade(24.); wd=np.clip(9./dn,.035,.16); chip=(1.02-e/.026)*.50+.95*n9+.50*n24-.30*(mat==YEL)-.12*(mat==PUR); sp=Nz(4.2,15)+.22*n24-.10*np.isin(mat,(YEL,RED))-.40*(mat==PUR)-.05*(mat==SAGE); s1=(a1>.5)*1.; z=np.maximum(ss(.60-wd,.60+wd,chip),ss(.455-wd*.6,.455+wd*.6,sp)*s1*.9)*coat; pr=np.maximum(ss(.44-wd,.44+wd,chip),ss(.405-wd*.6,.405+wd*.6,sp)*s1)*coat*(mat!=PURIN); pc=np.where(np.isin(mat,(ENA,DKT))[:,None],np.array([.36,.44,.33]),np.array([.58,.50,.36])).astype(np.float32); c=mix(pr*.55,pc); v2=.42+.35*n24+.25*n9; c=mix(z*.92,ramp(v2,[(0,(.040,.016,.008)),(.5,(.150,.066,.032)),(1.,(.34,.22,.14))])); g=g*(1-.75*z)*(1-.25*pr); hh-=.0022*z+.0010*pr
+  fade=lambda fr: ss(.34,.13,fr/dn); n9=Nz(9.,13)*fade(9.); n24=Nz(24.,14,2)*fade(24.); wd=np.clip(9./dn,.035,.16); chip=(1.02-e/.026)*.50+.95*n9+.50*n24-.30*(mat==YEL)-.12*(mat==PUR)-LESS*np.isin(mat,(SAGE,CREAM)); sp=Nz(4.2,15)+.22*n24-.10*np.isin(mat,(YEL,RED))-.40*(mat==PUR)-.05*(mat==SAGE)-LESS*.6*np.isin(mat,(SAGE,CREAM)); s1=(a1>.5)*1.; z=np.maximum(ss(.60-wd,.60+wd,chip),ss(.455-wd*.6,.455+wd*.6,sp)*s1*.9)*coat; pr=np.maximum(ss(.44-wd,.44+wd,chip),ss(.405-wd*.6,.405+wd*.6,sp)*s1)*coat*(mat!=PURIN); pc=np.where(np.isin(mat,(ENA,DKT))[:,None],np.array([.36,.44,.33]),np.array([.58,.50,.36])).astype(np.float32); c=mix(pr*.55,pc); v2=.42+.35*n24+.25*n9; c=mix(z*.92,ramp(v2,[(0,(.040,.016,.008)),(.5,(.150,.066,.032)),(1.,(.34,.22,.14))])); g=g*(1-.75*z)*(1-.25*pr); hh-=.0022*z+.0010*pr
   rust=np.clip(drp*(.75+.6*Nz(30.,16,2)),0,1)*(coat|(mat==STEEL)); c=mix(rust*.62,np.array([.210,.080,.026])); g*=1-.5*rust
   # 缝里和脚下的灰土；铜绿；朝上的地方一层薄青苔
   dirt=np.clip((1-ss(.40,.92,a1))*.85+ss(.75,.18,P[:,1]+.25*mid)*.42,0,1)*ss(-.45,.15,mid+.2)*(mat!=HOLE)*(mat!=DIAL)*(mat!=GLOW); c=mix(dirt*.42,np.array([.050,.046,.026])); g*=1-.45*dirt
   pat=np.clip((1-ss(.45,.95,a1))*1.05+.55*ss(.05,.45,Nz(3.2,18))+.65*ss(.10,.5,Nz(9.,19,2,1.4))*ss(2.0,2.6,P[:,1])-.18,0,1)*(mat==COPPER); c=mix(pat*.55,np.array([.115,.300,.245])); g*=1-.55*pat; pb=np.clip((1-ss(.40,.92,a1))*.9+.35*ss(.15,.5,Nz(5.,20))-.10,0,1)*(mat==BRASS); c=mix(pb*.45,np.array([.085,.070,.026])); g*=1-.40*pb
-  up=ss(.55,.92,N[:,1]); ms=ss(.02,.22,up*(.62+.75*Nz(2.3,21)+.35*Nz(11.,22,2))+.55*(1-a1)*up-.42)*(~np.isin(mat,(DIAL,GLOW,HOLE,RUB,WATER,YEL)))*(P[:,1]>.2); c=mix(ms*.88,ramp(.42+.5*Nz(16.,23,2)+.25*n24,RAMP[MOSS])); g*=1-.95*ms; hh+=.004*ms*(1+Nz(28.,24,2))
+  up=ss(.55,.92,N[:,1]); ms=ss(.02,.22,up*(.62+.75*Nz(2.3,21)+.35*Nz(11.,22,2))+.55*(1-a1)*up-.42)*(~np.isin(mat,(DIAL,GLOW,HOLE,RUB,WATER,YEL)+NOMOSS))*(P[:,1]>.2); c=mix(ms*.88,ramp(.42+.5*Nz(16.,23,2)+.25*n24,RAMP[MOSS])); g*=1-.95*ms; hh+=.004*ms*(1+Nz(28.,24,2))
   warm=ss(-.1,.45,big)[:,None]; c*=1+warm*np.array([.07,.015,-.05],np.float32)
   c=np.clip(c,.0025,.96); g=np.clip(g,0,1); print('  上色 %.0fs'%(time.time()-t0))
   O=np.zeros((H,W,4),np.float32);HH=np.zeros((H,W),np.float32); O[M]=np.c_[srgb(c),g]; HH[M]=hh; ix=edt(~M,return_distances=False,return_indices=True); O=O[ix[0],ix[1]]; HH=HH[ix[0],ix[1]]; DD=DN[ix[0],ix[1]]; dx=cv2.Sobel(HH,cv2.CV_32F,1,0,ksize=3)/8*DD; dy=cv2.Sobel(HH,cv2.CV_32F,0,1,ksize=3)/8*DD; Q=np.stack([-dx,-dy,np.ones_like(dx)],-1); Q=cv2.resize(Q,(W//2,H//2),interpolation=cv2.INTER_AREA); Q/=np.linalg.norm(Q,axis=-1,keepdims=True)
-  Image.fromarray((np.clip(O,0,1)*255+.5).astype(np.uint8),'RGBA').save(SITE+'/robot4.webp',quality=88,alpha_quality=70,method=5,exact=True); Image.fromarray(((Q*.5+.5)*255+.5).astype(np.uint8)).save(SITE+'/robot4n.webp',quality=84,method=5); Image.fromarray((np.clip(O[...,:3],0,1)*255+.5).astype(np.uint8)).save('/home/claude/w4n/robot4.png')
+  Image.fromarray((np.clip(O,0,1)*255+.5).astype(np.uint8),'RGBA').save(SITE+'/'+NAME+'.webp',quality=88,alpha_quality=70,method=5,exact=True); Image.fromarray(((Q*.5+.5)*255+.5).astype(np.uint8)).save(SITE+'/'+NAME+'n.webp',quality=84,method=5); Image.fromarray((np.clip(O[...,:3],0,1)*255+.5).astype(np.uint8)).save('/home/claude/w4n/'+NAME+'.png')
 EMI={GLOW:255,LR:110,LY:110,LG:110,WATER:40}; SHARE=('whl','lug','fend','rivet','winx','sfit','flng','shl','hing','spok','tine','tog','clmp','eyeb','visr','chek','earb')
 def mesh(C,R,tri):
   P,N,U,K,F=[],[],[],[],[];o=0
