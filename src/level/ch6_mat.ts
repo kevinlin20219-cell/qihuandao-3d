@@ -89,13 +89,13 @@ function patch(m: THREE.MeshStandardMaterial, U: Uni, key: string, frag: string,
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${defs}\n${VARY}\nattribute vec4 aC; attribute vec4 aB; attribute vec2 aU;\n#ifdef SCAT\nattribute vec3 aI;\n#endif\nuniform float uT,uGust;
 #ifdef HERO
-flat varying vec2 vYw;
+flat varying vec2 vYw; varying float vHy;
 #endif
 #ifdef GALLOP
 uniform vec2 uRun;
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef GALLOP\n  { vec4 G=GALLOP; vec3 o=transformed*G.w+G.xyz; float sx=sign(o.x);\n  if(uRun.y>.001){ float fr=step(0.,o.z),hz=mix(-.46,.40,fr),k=smoothstep(.94,.64,o.y)*step(abs(o.z),.72)*smoothstep(.12,.26,abs(o.z)),ph=uRun.x+(1.-fr)*2.5+sx*.55,a=(sin(ph)*.78+.10)*uRun.y*k,b=max(0.,cos(ph))*1.25*uRun.y*smoothstep(.56,.36,o.y); vec2 d=vec2(o.y-.92,o.z-hz); float ky=-.44; if(d.x<ky){ float r=d.x-ky; d=vec2(ky+r*cos(b),d.y+r*sin(b)); } float s=sin(a),c=cos(a); o.y=.92+d.x*c+d.y*s; o.z=hz+d.y*c-d.x*s; }\n  /* 站着：慢慢转头、点头，偶尔抖一下耳朵、甩一下尾巴；跑起来头跟着步子点 */ float q=smoothstep(1.02,1.46,o.y)*smoothstep(.34,.62,o.z),ear=smoothstep(.14,.36,abs(o.x))*step(1.6,o.y)*step(o.y,1.84)*step(.55,o.z)*step(o.z,.80),tl=smoothstep(-.63,-.74,o.z)*step(.95,o.y);\n  o.y+=ear*sin(uT*31.)*.045*pow(max(0.,sin(uT*.83+sx*1.4)),30.); o.x+=tl*sin(uT*17.)*.045*pow(max(0.,sin(uT*.61+.8)),12.);\n  float ya=q*(.20*sin(uT*.41)*smoothstep(-.2,.5,sin(uT*.23+1.))+.03*sin(uT*1.1))*(1.-uRun.y*.8),pi=q*(.035*sin(uT*.73)+.07*sin(uRun.x+.8)*uRun.y); vec2 e=vec2(o.x,o.z-.55); o.x=e.x*cos(ya)+e.y*sin(ya); o.z=.55+e.y*cos(ya)-e.x*sin(ya); e=vec2(o.y-1.30,o.z-.55); o.y=1.30+e.x*cos(pi)-e.y*sin(pi); o.z=.55+e.y*cos(pi)+e.x*sin(pi);\n  transformed=(o-G.xyz)/G.w; }\n#endif\n#if defined(SCAT) && defined(SWAY)\n  { float k=max(position.y+.6,0.); vec3 o=instanceMatrix[3].xyz; transformed.x+=sin(uT*(1.1+uGust*3.)+o.x*.7+o.z+position.y*2.)*k*k*(.010+.030*uGust); transformed.z+=cos(uT*(.9+uGust*2.)+o.z*.6)*k*k*(.006+.016*uGust); }\n#endif`)
-      .replace('#include <project_vertex>', `#include <project_vertex>\n  { vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n  w=instanceMatrix*w;\n#endif\n  vWP=(modelMatrix*w).xyz; } vWN=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz); vDep=-mvPosition.z; vC6=vec4(aC.rgb*aC.rgb*1.6,aC.a); vB6=vec3(aB.x,aB.y*aB.y*4.,aB.z); vL6=floor(aB.w*255.+.5); vU6=aU/512.; vI6=vec3(1.);\n#ifdef SCAT\n  vI6=aI;\n#endif\n#ifdef HERO\n  vYw=normalize(instanceMatrix[0].xz);\n#endif\n#ifdef USE_INSTANCING_COLOR\n  vC6.rgb*=instanceColor.rgb;\n#endif`);
+      .replace('#include <project_vertex>', `#include <project_vertex>\n  { vec4 w=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n  w=instanceMatrix*w;\n#endif\n  vWP=(modelMatrix*w).xyz; } vWN=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz); vDep=-mvPosition.z; vC6=vec4(aC.rgb*aC.rgb*1.6,aC.a); vB6=vec3(aB.x,aB.y*aB.y*4.,aB.z); vL6=floor(aB.w*255.+.5); vU6=aU/512.; vI6=vec3(1.);\n#ifdef SCAT\n  vI6=aI;\n#endif\n#ifdef HERO\n  vYw=normalize(instanceMatrix[0].xz); vHy=((instanceMatrix*vec4(transformed,1.)).y-instanceMatrix[3].y)/clamp(length(instanceMatrix[1].xyz),.25,1.);\n#endif\n#ifdef USE_INSTANCING_COLOR\n  vC6.rgb*=instanceColor.rgb;\n#endif`);
     s.fragmentShader = defs + '\n' + frag;
   };
   return m;
@@ -111,7 +111,8 @@ void snow6(vec3 p,vec3 Ng,float dep,float gi0,float sv0,out vec3 al,out vec3 N,o
   al=mix(vec3(1.),a0.rgb*2.,.35+.5*wind)*vec3(.80,.845,.915); N=normalize(N+vec3(n.x,0.,n.y)); al*=mix(vec3(1.),vec3(.965,.985,1.01),smoothstep(.35,.7,w0.b)); al*=.93+.12*w1.b; float tk=smoothstep(.12,.70,tr); al*=mix(vec3(1.),vec3(.50,.61,.76),tk*(.72+.28*w1.r)); al*=mix(1.,.86+.28*b0.w,nr*(.35+.4*tr)); 
 }
 `;
-const PROP = FRAG0 + TRI + '#ifdef HERO\nuniform sampler2D tHC,tHN; flat varying vec2 vYw;\n#endif\n' + '#ifndef SCAT\n' + SNOWG + '#endif\n' + /* glsl */`
+const PITS = 'const vec2 PITS[7]=vec2[7](vec2(-13.,34.5),vec2(-10.7,31.5),vec2(-8.3,28.5),vec2(-5.75,26.05),vec2(-4.,23.),vec2(-2.,20.5),vec2(0.,18.));\n';
+const PROP = FRAG0 + TRI + PITS + '#ifdef HERO\nuniform sampler2D tHC,tHN; flat varying vec2 vYw; varying float vHy;\n#endif\n' + '#ifndef SCAT\n' + SNOWG + '#endif\n' + /* glsl */`
 vec3 bump6(vec3 N,vec3 p,vec2 uv,vec2 n,float k){ vec3 a=dFdx(p),b=dFdy(p); vec2 s=dFdx(uv),t=dFdy(uv); vec3 q=cross(b,N),r=cross(N,a),T=q*s.x+r*t.x,B=q*s.y+r*t.y; float d=max(dot(T,T),dot(B,B)); return !(d>1e-16)?N:normalize(N+(T*n.x+B*n.y)*inversesqrt(d)*k); }
 void main(){
 #ifdef CLIPY
@@ -154,13 +155,21 @@ void main(){
  al=mix(al,al*1.75+vec3(.030,.022,.014),k*.75); } else al=mix(al,mix(al*1.5,vec3(.30,.21,.135),.45),k*.62); ro=mix(ro,ro*.82,k); gi=max(gi,.30); }
   if(ic>.5){ al*=vec3(.84,.99,1.09); gi=min(1.,gi*1.35+.16); }
   if(L<.5&&abs(Ng.y)<.80){ vec3 n; vec4 B3,A3; tri6(0.,p,Ng,${S},A3,B3,n); float k=smoothstep(.80,.55,abs(Ng.y)); al=mix(al,col*A3.rgb*2.,k); N=normalize(mix(N,normalize(Ng+n*.45*near),k)); }
+  float sa=vC6.a;
+#if defined(HERO)&&!defined(WALL)
+  /* 石头脚边：雪拥上来盖住底边，高高低低的 */
+  float hf=smoothstep(.04+.46*smoothstep(.30,.72,texture(tN,p.xz*.33).r*.75+texture(tN,p.xz*.8).g*.25),-.02,vHy); sa=max(sa,hf);
+#endif
   if(L<.5){ sn=1.; al=min(al,vec3(1.))*vec3(.80,.85,.925); ro=.62; cav=1.; }
-  else if(vC6.a>.01&&!(L>5.5&&L<6.5&&vC6.a<.4)){                                                                                      // 落在上面的雪：朝上的、凹进去的先积
+  else if(sa>.01&&!(L>5.5&&L<6.5&&vC6.a<.4)){                                                                                      // 落在上面的雪：朝上的、凹进去的先积
     float up=Ng.y*.75+N.y*.25+(B.w-.5)*.34; 
 #ifdef HERO
  up=Ng.y*.30+N.y*.62+(hm-.35)*.42+(vC6.g>.5?.0:.20);
+#ifndef WALL
+ up+=1.5*hf*hf;
 #endif
- if(L>.5&&L<1.5) up+=(texture(tN,p.xz*.21+p.y*.05).r-.5)*.85-.06; float t=mix(1.12,.26,sqrt(max(vC6.a,0.))); sn=smoothstep(t,t+.16,up); if(sn>0.){ vec4 a=texture(tA,vec3(p.xz*(${S}),0.)); al=mix(al,a.rgb*2.*vec3(.80,.85,.925),sn); ro=mix(ro,.62,sn); N=normalize(mix(N,Ng,sn*.7)); cav=mix(cav,1.,sn); ic*=1.-sn;
+#endif
+ if(L>.5&&L<1.5) up+=(texture(tN,p.xz*.21+p.y*.05).r-.5)*.85-.06; float t=mix(1.12,.26,sqrt(max(sa,0.))); sn=smoothstep(t,t+.16,up); if(sn>0.){ vec4 a=texture(tA,vec3(p.xz*(${S}),0.)); al=mix(al,a.rgb*2.*vec3(.80,.85,.925),sn); ro=mix(ro,.62,sn); N=normalize(mix(N,Ng,sn*.7)); cav=mix(cav,1.,sn); ic*=1.-sn;
 #ifdef SCAT
     gi=mix(gi,max(gi,.94*vI6.z),sn);
 #else
@@ -173,6 +182,9 @@ void main(){
 #endif
 #ifndef SCAT
   if(L<.5&&vC6.a>.004){ vec3 a2,N2; float g2,l2,s2; snow6(p,Ng,vDep,gi,sv,a2,N2,g2,l2,s2); float k=vC6.a; al=mix(al,a2,k); N=normalize(mix(N,N2,k)); gi=mix(gi,clamp(.20+g2*.86,0.,1.),k); la=mix(la,l2,k); sv=mix(sv,s2,k); }
+  if((L<.5||ic>.5)&&abs(p.y)<2.&&p.z>16.&&p.z<36.5&&p.x<2.){ /* 冰坑的沿：往里斜下去，向光的一边亮、背光的一边蓝；冰的边上糊着一层薄雪 */ vec2 o=vec2(9.); for(int i=0;i<7;i++){ vec2 q=p.xz-PITS[i]; if(dot(q,q)<dot(o,o)) o=q; } float r=length(o)+(texture(tN,p.xz*.42).r-.5)*.34,k=smoothstep(1.62,1.30,r)*smoothstep(.55,.90,r); vec2 e=o/max(length(o),.01);
+    if(L<.5){ N=normalize(N-vec3(e.x,0.,e.y)*k*.95); gi*=mix(1.,.80,k); float sh=smoothstep(.45,-.65,dot(-e,normalize(uSun.xz))); al*=mix(vec3(1.),vec3(.56,.70,.90),sh*smoothstep(.62,.85,r)*smoothstep(1.72,1.05,r)); al*=mix(vec3(1.),vec3(.80,.90,1.),smoothstep(1.05,.70,r)); }
+    else { float f=smoothstep(.62,.98,r+(texture(tN,p.xz*1.7).g-.5)*.40); al=mix(al,vec3(.74,.82,.92),f*.85); ro=mix(ro,.7,f); ic*=1.-f; N=normalize(N-vec3(e.x,0.,e.y)*f*.5); } }
 #endif
   sv=sun6(sv); if(ic>.5&&Ng.y>.6) sv=mix(.24,1.,sv);
 #ifndef SCAT
@@ -181,6 +193,9 @@ void main(){
 
 #ifdef BAKESUN
   { vec2 lp=vec2(0.,10.5); float s0=1.; for(int i=0;i<8;i++){ vec3 q=uFt[i]; if(abs(q.y-60.)>2.) continue; vec2 a=q.xz-lp; float r=length(a); a/=max(r,.01); vec2 e=p.xz-lp; float t=dot(e,a),w=abs(dot(e,vec2(-a.y,a.x))); if(Ng.y>.6&&p.y<61.){ float k=smoothstep(r-.05,r+.12,t)*(1.-smoothstep(r+.7,r+2.2,t)),hw=.20+.10*(t-r); s0=min(s0,1.-.72*k*(1.-smoothstep(hw*.6,hw*1.25,w))); } } la*=s0; }
+#endif
+#ifdef GALLOP
+ { float nt=clamp(uLampC.r*1.4,0.,1.); gi=min(1.6,gi*(1.+.45*nt)); la=max(la,.055*nt*(.35+.65*clamp(1.-N.y,0.,1.))); }
 #endif
  if(Ng.y>.6){ float ft=feet6(p,vDep); gi*=ft; sv*=mix(1.,ft,.6); } vec3 c=lit6(al,N,V,ro,gi*cav,la,sv*mix(cav,1.,.5),sn,ic); if(sn>.5) c+=uSunC*spark6(p,Ng,V,vDep,sv)*1.6;
 #ifndef SCAT
@@ -290,7 +305,8 @@ void main(){ vec3 p=vW-uO,V=normalize(cameraPosition-vW); vec2 a,b; if(uFlow>.5)
 }
 /** 贴在雪面上的压痕（正片叠底）：远了慢慢淡掉，不压过雾 */
 export function decalMat(U: Uni, map: THREE.Texture) {
-  return plain(U, `varying vec2 vQ; varying float vD,vF; void main(){ vQ=uv; vF=clamp(length(instanceMatrix[1].xyz),0.,1.); vec4 q=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); vD=-q.z; gl_Position=projectionMatrix*q; vec4 e=projectionMatrix*(q+vec4(0.,0.,.06,0.)); gl_Position.z=e.z/e.w*gl_Position.w; }`, `varying vec2 vQ; varying float vD,vF; uniform sampler2D uM; void main(){ float k=vF*(1.-smoothstep(min(uFogP.x*.35,18.),min(uFogP.y*.5,52.),vD)); gl_FragColor=vec4(mix(vec3(1.),texture(uM,vQ).rgb,k),1.); }`, { transparent: true, depthWrite: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: false }, { uM: { value: map } });
+  // 压痕有深浅：迎着太阳的那面坑壁亮一点，背着的暗一点。混合方式是“乘两倍”，0.5 不变
+  return plain(U, `uniform vec3 uSun; varying vec2 vQ,vS; varying float vD,vF; void main(){ vQ=uv; vF=clamp(length(instanceMatrix[1].xyz),0.,1.); vec2 s=normalize(uSun.xz); vec3 a=instanceMatrix[0].xyz,b=instanceMatrix[2].xyz; vS=vec2(dot(a.xz,s)/dot(a,a),-dot(b.xz,s)/dot(b,b))*.022; vec4 q=viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); vD=-q.z; gl_Position=projectionMatrix*q; vec4 e=projectionMatrix*(q+vec4(0.,0.,.06,0.)); gl_Position.z=e.z/e.w*gl_Position.w; }`, `varying vec2 vQ,vS; varying float vD,vF; uniform sampler2D uM; void main(){ float k=vF*(1.-smoothstep(min(uFogP.x*.35,18.),min(uFogP.y*.5,52.),vD)); float d=(texture(uM,vQ-vS).r-texture(uM,vQ+vS).r)*(1.-smoothstep(9.,20.,vD))*clamp(uSunC.r*1.3,.25,1.); vec3 c=mix(vec3(1.),texture(uM,vQ).rgb,k)*(1.+d*k*vec3(.62,.56,.46)); gl_FragColor=vec4(clamp(c,0.,2.)*.5,1.); }`, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.SrcColorFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, fog: false }, { uM: { value: map } });
 }
 /** 可以四方连续的软噪声（R、G、B 三张不一样的），云、极光、水、远山都用它 */
 export function noiseTex() {
