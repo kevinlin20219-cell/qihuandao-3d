@@ -144,15 +144,15 @@ def sprinkle(num=120):
     else: SC['bush'].append((x,y-.03,z,r.uniform(0,6.28),r.uniform(.6,1.15),r.uniform(.9,1.1)))
   print('添的小树苗和枯枝',n)
 sprinkle()
-def pillars(num=110):
+def pillars(num=230):
   """近处的陡崖上嵌石柱：原来只是一张贴图铺在坡上。朝坡下站着，一半埋在坡里"""
-  r=np.random.default_rng(77); gz_,gx_=np.gradient(gaussian_filter(_H,1.5),_ST); sl=np.hypot(gx_,gz_); K=(_T['rockm']>.30)&(sl>1.05)&(_T['d']>1.3)&(_T['d']<17)&(_T['go']<.01); I=np.argwhere(K); r.shuffle(I); c=np.concatenate([q[:,[0,2]] for q in ROAD]); from scipy.spatial import cKDTree; rd=cKDTree(c); got=[]; n=0
+  r=np.random.default_rng(77); gz_,gx_=np.gradient(gaussian_filter(_H,1.5),_ST); sl=np.hypot(gx_,gz_); K=(_T['rockm']>.30)&(sl>1.05)&(_T['d']>1.3)&(_T['d']<17)&(_T['go']<.01); I=np.argwhere(K); r.shuffle(I); c=np.concatenate([q[:,[0,2]] for q in ROAD]); from scipy.spatial import cKDTree; rd=cKDTree(c); got=[]; n=0; al=[]
   for i,j in I:
     if n>=num: break
     x,z=_X0+j*_ST,_Z0+i*_ST; s=r.uniform(1.25,2.5)*(1 if _T['d'][i,j]>3 else .72); k=int(r.integers(4)); w=(.74,.95,.62,1.15)[k]*s
     if _T['d'][i,j]<.5+w or rd.query((x,z))[0]<1.9+w or any(math.hypot(x-a,z-b)<.62*(w+e) for a,b,e in got): continue
-    a=math.atan2(-gx_[i,j],-gz_[i,j]); got.append((x,z,w)); n+=1; SC.setdefault(f'col{k}',[]).append((x+math.sin(a)*.24*s*min(1.6,sl[i,j]),_H[i,j]-s*r.uniform(.25,.50),z+math.cos(a)*.24*s*min(1.6,sl[i,j]),a+r.normal()*.25,s,r.uniform(.92,1.08)))
-  print('嵌石柱',n,'候选',len(I))
+    a=math.atan2(-gx_[i,j],-gz_[i,j]); got.append((x,z,w)); n+=1; al.append((k,x+math.sin(a)*.24*s*min(1.6,sl[i,j]),_H[i,j]-s*r.uniform(.42,.66),z+math.cos(a)*.24*s*min(1.6,sl[i,j]),a+r.normal()*.25,s,r.uniform(.92,1.08)))
+  q=np.array([(l[1],l[3]) for l in al]); nb=np.array([(np.hypot(*(q-v).T)<3.4).sum()-1 for v in q]); kp=nb>=3; kp=np.array([k and (np.hypot(*(q[kp]-v).T)<3.4).sum()>=3 for k,v in zip(kp,q)]); [SC.setdefault(f'col{l[0]}',[]).append(l[1:]) for l,k in zip(al,kp) if k]; print('嵌石柱',n,'成组留下',int(kp.sum()))      # 孤零零一根立在雪坡上不像山岩，只留三根以上挤在一起的
 pillars()
 for k,L in SC.items():
   if not L: continue
