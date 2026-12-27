@@ -12,7 +12,7 @@ def clearing(m, L):
     c = m.p[m.t].mean(1); w = m.flag[m.t[:, 0]]; k = np.ones(len(m.t), bool)
     for x, zz, r in L: k &= ~((np.hypot(c[:, 0] - x, c[:, 2] - zz) < r) & (c[:, 1] < 1.0))
     q = m.copy(); q.t = m.t[k]; print('让开', len(m.t) - k.sum()); return q
-CLEAR = dict(glass=[(-22.7, -8.6, .95)], cherry=[(18.2, -13.2, 1.2), *[(x, zz, .42) for x, zz in ((13.9, -10.9), (21.1, -5.9), (26.1, -13.1), (18.9, -18.1), (26.1, -10.9))]], gear=[(17.6, -52.6, .55)], wheel=[(-24.6, -46.6, .45), (-22, -46.2, .4)])
+CLEAR = dict(glass=[(-22.7, -8.6, .95), (-19.6, -13.4, .75), (-18.2, -12.6, .6)], cherry=[(18.2, -13.2, 1.2), *[(x, zz, .42) for x, zz in ((13.9, -10.9), (21.1, -5.9), (26.1, -13.1), (18.9, -18.1), (26.1, -10.9))]], gear=[(17.6, -52.6, .55)], wheel=[(-24.6, -46.6, .45), (-22, -46.2, .4)])
 if have('plat'): d = z('plat'); P.mesh('sky.ground', d['ground']); P.mesh('sky.solid', gid(d['solid'], 0)); P.mesh('sky.leaf', d['leaf']); P.mesh('trunk', d['trunk']); P.mesh('fruit', gid(d['fruit'], 0)); [P.mesh(n, m) for n, m in d['items'].items()]; P.mesh('crown', d['crown'])
 for i, k in enumerate(('glass', 'wheel', 'cherry', 'gear')):
     if have('bridge_' + k): d = z('bridge_' + k); P.mesh('bridge_' + k, gid(d['solid'], 5 + i)); P.mesh('bridge_' + k + '_leaf', d['leaf'])

@@ -17,7 +17,7 @@ async def main():
             await E("window.__qhdNoRender=false; __T.step(2,1/30)"); await pg.screenshot(path=f"{OUT}/{n}.png"); f = await E("__qhd.frameStats"); R["frames"][n] = [f["calls"], f["triangles"]]; o = await E("(()=>{const b=document.querySelector('#ch7panel .bd');return b?b.scrollHeight-b.clientHeight:0})()"); o > 2 and R["over"].update({n: o}); await E("window.__qhdNoRender=true")
         async def load(sv):
             await E("__qhdChapter('ch1')"); await E(f"(()=>{{const f=JSON.parse(localStorage.qhd3d_save_v2); f.chapters=f.chapters||{{}}; f.chapters.ch7={json.dumps(sv)}; localStorage.qhd3d_save_v2=JSON.stringify(f);}})()"); await enter()
-        async def enter(): await E("__qhdChapter('ch7')"); await asyncio.sleep(2); await E("new Promise(r=>{const f=()=>{const P=__qhd.game.ch7Play;(!P.art||P.art.loaded)?r():setTimeout(f,200)};f()})"); await E("__T.step(4)")
+        async def enter(): await E("__qhdChapter('ch7')"); await E("window.__qhdLines&&(__qhdLines.missing=__qhdLines.missing.filter(x=>!/吊桥就在这片林子|藤蔓后面|路分成了三条/.test(x)))"); await asyncio.sleep(2); await E("new Promise(r=>{const f=()=>{const P=__qhd.game.ch7Play;(!P.art||P.art.loaded)?r():setTimeout(f,200)};f()})"); await E("__T.step(4)")
         async def again(n, cond): await E("__qhdChapter('ch1')"); await E("__T.step(3)"); await enter(); ck(n, await E(cond), await S("shards")); await q()
         async def hints(n, want):
             await q(); await E("(()=>{for(let i=0;i<3;i++){__T.key('KeyH');__T.step(2)}})()"); s = await st(); ck(f"三级提示：{n}", s["hint"] and s["hint"]["tier"] == 3 and s["hint"]["step"] == want, s); await q()

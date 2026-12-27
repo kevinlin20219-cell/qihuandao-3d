@@ -181,7 +181,7 @@ void main() {
   float dep = smoothstep(.02, .62, e + (n1 - .5) * .10);
   vec3 c = mix(vec3(.30, .66, .62), vec3(.075, .40, .55), dep); c = mix(c, vec3(.035, .24, .43), smoothstep(.55, 1., e) * .8); c *= .86 + .34 * n2;
   float shore = smoothstep(.075, .045, e + wob) + .75 * smoothstep(.022, .0, abs(e + wob * 1.5 - .16)) * smoothstep(.35, .6, n1);
-  float streak = smoothstep(.70, .80, n2 * .55 + n3 * .45) * .75 * smoothstep(.10, .3, e);
+  float streak = smoothstep(.73, .82, n2 * .55 + n3 * .45) * .6 * smoothstep(.10, .3, e) * smoothstep(.50, .72, vn(vec2(x * .5 + 9., s * .20)));
   float f = clamp(max(shore, streak), 0., 1.);
   if (ring > .5) { float k = 3. - vU.x; f = smoothstep(.42, .60, k * .9 + (n3 - .5) * .9 + .10 * sin(uT * 1.6 + vU.y)); if (f < .5) discard; }
   vec3 N = normalize(vec3((n2 - .5) * .5, 1., (n3 - .5) * .5)); float fr = pow(1. - max(dot(N, V), 0.), 3.), gl = pow(max(dot(reflect(-V, N), uL), 0.), 60.);
