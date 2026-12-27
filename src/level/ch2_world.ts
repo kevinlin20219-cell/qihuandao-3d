@@ -20,6 +20,7 @@ const CFG: EnvCfg = {
     oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 40, max: 400, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeA_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
     pine: { near: ['firA', 'firA_b', 'firA'], far: ['firAF', 'firA_bF', 'firAF'], lod: 30, max: 400, shadow: true, r: 6, kind: 'hpine' }, pineF: { near: ['firAF', 'firA_bF'], max: 400, r: 7, kind: 'hpine' },
     ...Object.fromEntries((['rockB', 'rockC', 'rockD', 'rockE', 'rockF', 'pebA', 'pebB', 'pebC'] as const).map((k) => [k, { near: [k], far: [k + '_f'], lod: 13, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])),
+    reef: { near: ['rockF', 'rockD'], far: ['rockF_f', 'rockD_f'], lod: 14, max: 160, shadow: true, r: 1.5, kind: 'hreef' },
     bushA: { near: ['shrA', 'shrA_b', 'shrC'], far: ['shrAF', 'shrA_bF', 'shrCF'], lod: 20, max: 95, shadow: true, r: 1.4, kind: 'hshr' }, bushB: { near: ['shrBf', 'shrB'], far: ['shrBfF', 'shrBF'], lod: 18, max: 95, shadow: true, r: 1.2, kind: 'hlow' },
     fern: { near: ['fernA', 'fernA_b'], far: ['fernAF', 'fernA_bF'], lod: 13, max: 48, r: 1, kind: 'hlow' }, vine: { near: ['vineA', 'vineB', 'vineA', 'vineC'], far: ['vineAF', 'vineBF', 'vineAF', 'vineCF'], lod: 24, max: 90, r: 2.2, kind: 'hlow' },
     cherry: { near: ['cherry'], max: 220, shadow: true, r: 6.5, kind: 'leaf' }, fpost: { near: ['fpost'], max: 60, shadow: false, r: .8, kind: 'wood' },

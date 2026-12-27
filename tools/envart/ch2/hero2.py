@@ -14,9 +14,10 @@ def put(k,v,f=1.,dy=0.):
 R=np.concatenate([P.pop(f'rock{k}') for k in range(5)]); s=R['p'][:,3]/3000; q=xyz(R); h=(np.sin(q[:,0]*12.9898+q[:,2]*78.233)*43758.5453)%1; big=s>=.62
 for i,k in enumerate(('rockB','rockC','rockD','rockE','rockF')): put(k,R[big&((h*5).astype(int)==i)],{'rockB':1.02,'rockC':1.05,'rockD':.98,'rockE':.92,'rockF':.96}[k])
 for i,k in enumerate(('pebA','pebB','pebC')): put(k,R[~big&((h*3).astype(int)==i)],.82)
+v=P.pop('reef'); put('reef',v,1.,.22) # 河里的礁石：换主石后抬高一点，水线以上才有个头
 P.update({k:np.concatenate(v) for k,v in new.items()}); try_ch1.wr(D+'place.wasm',P)
 # ---- 模型：拷进本章的包，去掉不再用的旧模型 ----
 N=[]
-for f,n in(('hero',['rockB','rockC','rockD','rockE','rockF','pebA','pebB','pebC']),('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('pines',['firA','firA_b','firD','pinA']),('shrub',['shrA','shrA_b','shrC']),('low',['shrB','shrBf','fernA','fernA_b','vineA','vineB','vineC'])): N+=heropack.take(V1+f+'.wasm',D+'models.wasm',n)
+for f,n in(('hero',['rockB','rockC','rockD','rockE','rockF','pebA','pebB','pebC','stepD']),('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('pines',['firA','firA_b','firD','pinA']),('shrub',['shrA','shrA_b','shrC']),('low',['shrB','shrBf','fernA','fernA_b','vineA','vineB','vineC'])): N+=heropack.take(V1+f+'.wasm',D+'models.wasm',n)
 M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('oak','oak_b','oak_c','oak_d','oakF','oakF_b','oakF_c','pine','pine_b','pineF','pineF_b','fern','vine','vine_b','cherry_b')]; heropack.write(D+'models.wasm',M)
 print('大石头',int(big.sum()),'小石头',int((~big).sum()),'拷进模型',len(N),'包',os.path.getsize(D+'models.wasm')//1024,'KB')

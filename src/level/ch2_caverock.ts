@@ -64,6 +64,7 @@ void main(){ vec3 g = normalize(vN), w = pow(abs(g), vec3(6.)); w /= w.x + w.y +
  vec3 L = vec3(.50, .74, 1.02) * vL.x * 1.25 * fd * mix(1., .75, kk) + vec3(.66, .84, 1.) * vL.y * 1.10 * uB * mix(1., .55, kk) + (vL.z * kr + vL.w * kl) * 2.25 * vec3(1.18, .74, .39) * fm * mix(1., .80, pl) + vec3(.034, .046, .064) * (.75 + .25 * n.y) + vec3(.075, .046, .026) * kk;
  // 天窗直射的一块光，边上有藤叶的影子
  { float t = (8.3 - vP.y) / 8.3; vec3 ax = vec3(${(BF.x - BT.x).toFixed(3)}, -8.3, ${(BF.z - BT.z).toFixed(3)}), c = vec3(${BT.x}, 8.3, ${BT.z}) + ax * t; vec2 q = vP.xz - c.xz; float r = length(q) / (${BR} * (.62 + .38 * t)), lf = texture2D(tFloor, q * .19 + vec2(sin(uT * .5) * .006, .2)).b; L += vec3(1.02, 1.10, 1.02) * uB * 1.5 * smoothstep(1.02, .70, r + (lf - .5) * .55) * mix(.42, 1., smoothstep(.30, .52, lf)) * max(0., dot(n, normalize(-ax))) * step(vP.y, 4.0); }
+ { vec3 d = vec3(${BF.x.toFixed(2)}, 1.4, ${BF.z.toFixed(2)}) - vP; float r = dot(d, d); L += vec3(.40, .58, .70) * uB * (1. - .85 * kk) * (.62 / (1. + r * .11)) * clamp(dot(n, normalize(d)) * .6 + .5, 0., 1.); } // 天窗那块亮地往四周反出来的光：没点灯时石板、洞壁朝里的一面分得出来
  for (int i = 0; i < 5; i++) { vec3 d = uG[i] - vP; float r = dot(d, d); L += vec3(.05, .62, .56) * .30 * (.75 + .25 * sin(uT * 1.1 + float(i) * 2.)) * exp(-r * 3.2); }
  float tq = uTorch.w * smoothstep(1.05, .55, distance(vP.xy, uTorch.xy)) * smoothstep(1.6, .4, abs(vP.z - uTorch.z)); L += vec3(1.5, 1.35, 1.0) * tq;
  for (int i = 0; i < 8; i++) { float d = distance(vP.xz, uAct[i].xy) / uAct[i].z; L *= 1. - uAct[i].w * smoothstep(1., .12, d) * fl; }
