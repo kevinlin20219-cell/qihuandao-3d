@@ -8,7 +8,7 @@ import { Mark } from './ch1_bench';
 import { gripBar, squat } from './ch3_pose';
 import { BRACE, LEVER } from './chapter2_rescue_kit';
 import type { Ch2Extra } from './ch2_extra';
-import { barkTex, logGeo, logLen, Ropes, stakes } from './ch2_props';
+import { barkTex, logGeo, logLen, Ropes, stakes, PROPS_UNDER } from './ch2_props';
 import { BTN_E, BTN_W, FEEL, LOGS, OVER, SEE, STAKES, STELE, type V3, type XZ } from './ch2_spots';
 
 /** 一道浪：横跨河面的一条水脊，尖上翻白沫 */
@@ -45,7 +45,7 @@ export class Jam {
   leave() { this.act = null; this.call = null; this.post.west = this.post.east = false; }
   /** 读档：拿走的木头直接躺好 */
   restore() { this.act = null; this.call = null; this.wait = 0; this.post.west = this.post.east = false; this.logs.forEach((l, i) => { l.k = l.to = i < this.s.got ? 1 : 0; if (l.k) this.collide(i); }); this.place(0, 0); }
-  dress(prop: (n: string, k: 'leaf' | 'rock' | 'wood') => THREE.Object3D | null) { const d = prop('duckS', 'wood'); if (d) { this.duck = d; d.visible = false; d.scale.setScalar(1.5); this.x.root.add(d); } }
+  dress(prop: (n: string, k: 'leaf' | 'rock' | 'wood' | 'hero') => THREE.Object3D | null) { const st = prop('rockF', 'hero') as THREE.InstancedMesh | null; if (st) { const im = new THREE.InstancedMesh(st.geometry, st.material, PROPS_UNDER.length), q = new THREE.Quaternion(); PROPS_UNDER.forEach(([x, y, z, s, k, r], i) => im.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r), new THREE.Vector3(s, k, s)))); im.name = 'ch2x_under'; im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); this.x.root.add(im); this.x.own(im); } const d = prop('duckS', 'wood'); if (d) { this.duck = d; d.visible = false; d.scale.setScalar(1.5); this.x.root.add(d); } }
 
   // ---------- 木头摆在哪 ----------
   private at(i: number, t: number): { c: THREE.Vector3; d: THREE.Vector3 } {

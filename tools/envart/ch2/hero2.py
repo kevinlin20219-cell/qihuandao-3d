@@ -16,6 +16,10 @@ big=s>=.62
 for i,k in enumerate(('rockB','rockC','rockD','rockE','rockF')): put(k,R[big&((h*5).astype(int)==i)],{'rockB':1.02,'rockC':1.05,'rockD':.98,'rockE':.92,'rockF':.96}[k])
 for i,k in enumerate(('pebA','pebB','pebC')): put(k,R[~big&((h*3).astype(int)==i)],.82)
 v=P['vine']; q=xyz(v); P['vine']=v[np.hypot(q[:,0]-16.3,q[:,2]-33.5)>.3] # 峡谷出口左边那丛藤挂在石台前面没有着落，去掉
+# ---- 补种：对岸草地、蘑菇圈两处太空，一小丛一小丛地种花和蕨（x, z, 半径, 种类, 几棵）----
+rg=np.random.default_rng(12)
+for x,z,r,k,n in[(7.7,-28.9,.62,'flW',12),(6.5,-29.7,.45,'flY',8),(8.7,-30.4,.55,'flP',9),(8.9,-28.3,.35,'fern',2),(6.0,-31.3,.4,'flB',7),(-15.0,-31.6,.6,'flW',12),(-18.9,-32.6,.55,'flY',9),(-14.9,-29.6,.5,'flB',8),(-16.2,-33.6,.5,'flW',8),(-19.4,-30.4,.35,'fern',2),(-15.4,-33.2,.3,'fern',2)]:
+    A=P[k]; V=A[rg.integers(0,len(A),n)].copy(); ph=rg.uniform(0,6.283,n); d=r*np.sqrt(rg.uniform(0,1,n)); V['p'][:,0]=np.round((x+np.cos(ph)*d)*128)+32768; V['p'][:,1]=32768; V['p'][:,2]=np.round((z+np.sin(ph)*d)*128)+32768; V['y']=rg.integers(0,256,n); P[k]=np.concatenate([A,V])
 v=P.pop('reef'); put('reef',v,1.,.22) # 河里的礁石：换主石后抬高一点，水线以上才有个头
 P.update({k:np.concatenate(v) for k,v in new.items()}); try_ch1.wr(D+'place.wasm',P)
 # ---- 模型：拷进本章的包，去掉不再用的旧模型 ----
