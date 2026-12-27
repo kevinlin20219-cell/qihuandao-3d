@@ -96,3 +96,10 @@ tools/envart/ch1/dev/regen.sh ts && tools/envart/ch1/dev/go.sh /tmp/new 05_vine,
 - 试摆：石头、阔叶树的补丁都打好、脚本都跑完以后，`git apply tools/envart/hero/try_pine.patch`，再跑 `python3 tools/envart/hero/try_pine.py`（加 `old` 只摆位置、不加小杉，用来拍旧版）。**脚本里的「试看台」只为拍图，在开阔地上硬摆了几棵、挪走了别的树，正式接进章节时不要用。** 材质是新的一类 `hpine`，照补丁里抄。固定机位 `cams_review_pine_ch1.json`、`cams_review_pine_ch4.json`（第一张 zz0 是空拍，等场景加载完，不用）。
 - 坑：大枝几乎是平着长的，平视会侧对镜头，「侧过来就藏」的界限要放宽（`graze: 9`），不然枝全没了只剩光杆；松针团正好相反，放宽了会拉成又长又弯的叶子，所以单独 3.2。松针簇不能画成正面的圆团，会像一个个圆盘，要画成从根往上散开的刷子。枝太密会糊成裹毛的圆锥，芯子要收小、留暗缝。
 - 针叶树最后一轮记下的：枝片做窄、根数加三成，比改贴图管用；松冠的明暗交界要打散，但打散过头就是迷彩（法线抖动 0.1、遮蔽抖动 10% 正好，0.3 就花了）。
+
+## 灌木、蕨、藤怎么接
+
+- 前三个补丁（石头 → 阔叶树 → 针叶树）打好、脚本跑完以后，`git apply tools/envart/hero/try_low.patch`，再跑 `python3 tools/envart/hero/try_low.py`。针叶树那步用 `try_pine.py nostage`，不搭试看台。固定机位 `cams_review_low_ch1.json`、`cams_review_low_ch4.json`（第一张 zz0 是空拍）。
+- 只换模型，位置、大小、朝向用原来的布点：`bushA` → shrA／shrA_b／shrC（第四章树篱 → shrD），`bushB` → shrBf／shrB，`fern` → fernA，`ivy` → vineA／vineB／vineC。石门两边专门贴着拱形长的 `ivyW`、`ivyE`、绣球花、浆果丛没换。
+- `hero_leaf.ts` 又加了两个开关：`near`（离镜头多近开始藏，矮植物要短，不然走到跟前就没了）、`bloom`（小花的颜色）。蕨在着色器里单独压深、偏青一点，不然和草混在一起。
+- 坑：蕨的羽片要画成一整片带圆齿的叶子，拆成一粒粒小叶近看像针织布；爬藤叶画大一点，太小会糊成西兰花；墙上的藤要沿墙顶铺开、底边长短不齐，堆成一坨就像挂了丛灌木；灌木的卡片朝上平躺时，平视会拉成大叶板，侧过来就要藏。
