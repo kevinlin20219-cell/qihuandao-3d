@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const FRAG = `uniform vec3 uSunW; uniform float uGlow; varying vec4 vC; float gG;
 vec3 envR(vec3 r, float ro) { float w = mix(.05, .55, ro); vec3 c = mix(vec3(.150, .092, .048), vec3(.30, .40, .27), smoothstep(-.08 - w, .04 + w, r.y)); c = mix(c, vec3(.66, .84, .96), smoothstep(.16 - w * .5, .50 + w, r.y));
-  float az = atan(r.x, r.z), b = smoothstep(.90 - ro * .5, 1., abs(cos(az * 6.))) * smoothstep(.12, .3, r.y) * (1. - ro); return c * (1. - .45 * b) + vec3(1., .86, .58) * (pow(max(dot(r, uSunW), 0.), mix(420., 14., sqrt(ro))) * mix(2.6, .55, sqrt(ro))); }
+  float az = atan(r.x, r.z), b = smoothstep(.90 - ro * .5, 1., abs(cos(az * 6.))) * smoothstep(.12, .3, r.y) * (1. - ro) * (1. - smoothstep(.02, .09, length(fwidth(r)))); /* 细管子上窗格会挤成木纹一样的线，越细越淡 */ return c * (1. - .45 * b) + vec3(1., .86, .58) * (pow(max(dot(r, uSunW), 0.), mix(420., 14., sqrt(ro))) * mix(2.6, .55, sqrt(ro))); }
 #include <common>`;
 export class BotKit {
   private geo = new Map<string, THREE.BufferGeometry>(); private res: { dispose(): void }[] = []; readonly mat: THREE.MeshLambertMaterial; /** 小窗和指示灯亮不亮：0–1 */ glow = { value: 1 }; private pairs: { a: THREE.Mesh; b: THREE.Mesh; d: number }[] = [];
