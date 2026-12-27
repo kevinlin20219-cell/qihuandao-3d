@@ -8,7 +8,7 @@ export interface SfxOpt { at?: XZ; n?: number; vol?: number; /** 音高：原样
 type Track = 'night' | 'rescue' | 'sorry' | 'boat' | 'maze' | 'tower' | 'finale' | 'race';
 interface Idx { sfx: Record<string, [number, number]>; rate: number; music: Record<string, { file: string; len: number; gain?: number }> }
 /** 第三章的配音包，进章节时接到总配音本后面 */
-const VOICE = 'voice/voice_ch3_v001/voice_index.json';
+const VOICE = ['voice/voice_ch3_v001/voice_index.json', 'voice/voice_ch3s_v001/voice_index.json'];
 const BASE = 'audio/ch3/', WHO: Partial<Record<CharId, string>> = { hanhan: 'hh', jiaxun: 'jx' };
 export class Ch3Audio {
   private ac: AudioContext | null = null; private master!: GainNode; private mus!: GainNode; private amb!: GainNode; private fx!: GainNode; private idx: Idx | null = null; private pcm: Int16Array | null = null;
@@ -55,7 +55,7 @@ export class Ch3Audio {
   private loop(n: string, v: number) { let g = this.loops.get(n); const ac = this.ac!; if (!g) { if (v <= 0.001) return; const b = this.clip(n); if (!b) return; g = ac.createGain(); g.gain.value = 0; const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(g).connect(this.amb); s.start(); this.loops.set(n, g); } g.gain.setTargetAtTime(v, ac.currentTime, 0.35); }
   /** 接上第三章的配音；一进章节就接，总配音本还没下载完就过一会儿再试 */
   private voiced = false;
-  private voice() { const v = this.voiced ? null : (window as any).__qhdLines as { add(u: string): Promise<void> } | undefined; if (v) { this.voiced = true; v.add(VOICE).catch((e: unknown) => console.warn('第三章配音没加载到', e)); } }
+  private voice() { const v = this.voiced ? null : (window as any).__qhdLines as { add(u: string): Promise<void> } | undefined; if (v) { this.voiced = true; for (const u of VOICE) v.add(u).catch((e: unknown) => console.warn('第三章配音没加载到', e)); } }
   update(dt: number, _t: number) {
     this.voice();
     const ac = this.ac, P = this.P; if (!ac || !this.idx || !this.pcm) return;
