@@ -11,9 +11,11 @@ def put(k,v,f=1.,dy=0.):
     if not len(v): return
     v=v.copy(); v['p'][:,3]=np.clip(np.round(v['p'][:,3]*f),1,65535); v['p'][:,1]+=np.uint16(round(dy*128)); new.setdefault(k,[]).append(v)
 # ---- 石头：大的换主石 B–F，小的换小石头；同一片里种类打散 ----
-R=np.concatenate([P.pop(f'rock{k}') for k in range(5)]); s=R['p'][:,3]/3000; q=xyz(R); h=(np.sin(q[:,0]*12.9898+q[:,2]*78.233)*43758.5453)%1; big=s>=.62
+R=np.concatenate([P.pop(f'rock{k}') for k in range(5)]); s=R['p'][:,3]/3000; q=xyz(R); A=(np.hypot(q[:,0]-24.5,q[:,2]+.6)<.4); R['p'][A,1]-=np.uint16(26); h=(np.sin(q[:,0]*12.9898+q[:,2]*78.233)*43758.5453)%1; h[A]=.3; # 东岸栅栏后那块：原来分到的石头远看像一只站着的白色动物
+big=s>=.62
 for i,k in enumerate(('rockB','rockC','rockD','rockE','rockF')): put(k,R[big&((h*5).astype(int)==i)],{'rockB':1.02,'rockC':1.05,'rockD':.98,'rockE':.92,'rockF':.96}[k])
 for i,k in enumerate(('pebA','pebB','pebC')): put(k,R[~big&((h*3).astype(int)==i)],.82)
+v=P['vine']; q=xyz(v); P['vine']=v[np.hypot(q[:,0]-16.3,q[:,2]-33.5)>.3] # 峡谷出口左边那丛藤挂在石台前面没有着落，去掉
 v=P.pop('reef'); put('reef',v,1.,.22) # 河里的礁石：换主石后抬高一点，水线以上才有个头
 P.update({k:np.concatenate(v) for k,v in new.items()}); try_ch1.wr(D+'place.wasm',P)
 # ---- 模型：拷进本章的包，去掉不再用的旧模型 ----
