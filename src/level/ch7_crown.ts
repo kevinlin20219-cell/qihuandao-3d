@@ -32,6 +32,9 @@ function floorSit(a: Actor, floor: number) {
   for (const q of L) { const e = 0.16 * q.s; d.set(sy * 0.84 + cy * e, 0.46, cy * 0.84 - sy * e); aim(q.u, q.l, d); q.l.getWorldPosition(A0); const len = q.f.getWorldPosition(B0).distanceTo(A0), dy = Math.max(-0.92, (floor + h * 0.045 - A0.y) / len), f = Math.sqrt(1 - dy * dy); aim(q.l, q.f, d.set(sy * f, dy, cy * f)); }
 }
 
+/** 还没看完、还没拍照时，按到了后面的东西 */
+const MORE: Partial<Record<CharId, string>> = { tangtuan: '还有望远孔没看呢。', paipai: '先去看别的望远孔吧。', hanhan: '六个都看完，再来拍照。', jiaxun: '六个地方，还没看完。' }, HOLE: Partial<Record<CharId, string>> = { tangtuan: '这个圆孔，是放什么的？', paipai: '圆圆的，像灯的底。', hanhan: '先拍照，再来看圆孔。', jiaxun: '先拍照，再放投影灯。' };
+
 export class Crown {
   up = false; lampOn = false; /** 正在演点灯这一段：手里的灯先不管 */ show_ = false; y = CROWN.y; private g = new THREE.Group(); private arch = new THREE.Group(); private cols: { c: ReturnType<Side7['P']['col']> }[] = []; private eye = -1; private eyeT = 0; private sitK = 0; private pics: THREE.Mesh[] = []; private picK: number[] = []; private far: THREE.Sprite; private farT = -1; private halo: THREE.Mesh; private showT = 0; private hatch: THREE.Group;
   constructor(private S: Side7) {
@@ -67,7 +70,7 @@ export class Crown {
   private get ready() { return this.s.eyes.length === 6; }
   e() {
     const P = this.P, s = this.s; if (this.eye >= 0) { if (this.eyeT > 0.8) this.shut(); return true; } if (this.show_) return true; const i = this.at(); if (i >= 0) { this.peep(i); return true; } if (P.dist(DOWN) < 0.95) { this.down(); return true; }
-    if (P.dist(VIEW) < 0.95) { if (!this.ready) { P.now(P.g.active, '先把六个地方都看一遍吧。', 2); return true; } P.dawn.shoot('crown'); return true; } if (P.dist(C) < 1.2) { if (!s.pic) { P.now(P.g.active, '圆孔里，正好放得下一盏灯。', 2); return true; } this.night(); return true; } if (this.S.light) { this.S.next(); return true; } return true;
+    if (P.dist(VIEW) < 0.95) { if (!this.ready) { P.now(P.g.active, MORE[P.g.active] ?? MORE.hanhan!, 2); return true; } P.dawn.shoot('crown'); return true; } if (P.dist(C) < 1.2) { if (!s.pic) { P.now(P.g.active, HOLE[P.g.active] ?? HOLE.hanhan!, 2); return true; } this.night(); return true; } if (this.S.light) { this.S.next(); return true; } return true;
   }
   /** 凑到望远孔上看 */
   private peep(i: number) { const P = this.P, q = SEE[i]; this.eye = i; this.eyeT = 0; P.g.ui.clearLines(); P.snd.tick(); this.S.round(40); P.now(q.who, q.say, 3); }
@@ -76,7 +79,7 @@ export class Crown {
   private night() {
     const P = this.P, s = this.s; if (this.S.light) this.S.toggle(); this.show_ = true; this.lampOn = true; this.showT = 0; P.g.ui.clearLines(); P.g.ui.fade(true); const sitAt = (i: number): XZ => { const a = Math.PI + (i - 3.5) * 0.52; return [C[0] - Math.sin(a) * 1.75, C[1] - Math.cos(a) * 1.75]; }, R: CharId[] = ['oudi', 'beibei', 'jiaxun', 'jiashuo', 'hanhan', 'tangtuan', 'paipai', 'youyou'];
     const y = CROWN.y; P.play([[0.6, () => { P.clearPosts(); R.forEach((id, i) => { const at = sitAt(i), look: XZ = [C[0], C[1] - 7]; P.post(id, { at, pose: 'idle', look }); P.place(id, at, Math.atan2(look[0] - at[0], look[1] - at[1])); P.g.actors[id].holding = true; }); this.sitK = 1; P.shot([1.2, y + 2.7, C[1] + 6.4], [0.5, y + 2.1, C[1] + 5.4], [0, y + 1.6, C[1] - 3], 9); P.g.ui.fade(false); }], [1.4, () => P.now('jiashuo', '放好了，刚刚好！', 1.8)], [3, () => { P.look7.set('night'); P.snd.glow(); }], [4.6, () => P.now('hanhan', '天黑了，大家坐近一点。', 2)],
-      [6.6, () => { this.showT = 0.01; P.snd.leaf(0); }], [7.4, () => P.now('oudi', '看！云上有我的足球！', 2)], [9.5, () => { P.shot([0.5, y + 2.1, C[1] + 5.4], [0, y + 3.1, C[1] + 6.6], [0, y + 9.5, C[1] - 14], 8.6); P.now('paipai', '八个人的，都在上面。', 2); }], [12, () => P.now('jiashuo', '点灯人以前，也坐在这里吗？', 2.6)],
+      [6.6, () => { this.showT = 0.01; P.snd.leaf(0); }], [7.4, () => P.now('oudi', '看！云上有我的足球！', 2)], [9.5, () => { P.shot([0.5, y + 2.1, C[1] + 5.4], [0, y + 3.1, C[1] + 6.6], [0, y + 9.5, C[1] - 14], 8.6); P.now('paipai', '八个人的图案，都在上面。', 2); }], [12, () => P.now('jiashuo', '点灯人以前，也坐在这里吗？', 2.6)],
       [16.6, () => { P.shot([-1, y + 2.6, C[1] + 3.2], [-2.2, y + 2.5, C[1] + 1], [-112, y + 1, C[1] - 160], 7.4); }], [18.6, () => { this.farT = 0; P.snd.leaf(7); }], [21, () => P.now('oudi', '……你们看见了吗？', 2.2)], [23.6, () => P.g.ui.fade(true)], [24.8, () => { this.sitK = 0; this.show_ = false; this.lampOn = false; this.farT = -1; this.far.visible = false; this.pics.forEach((o, i) => { o.visible = false; this.picK[i] = 0; }); s.lit = true; P.save(); P.progress(); P.clearPosts(); P.look7.set('gold', true); this.stand(); P.setSquad(FOUR, 'tangtuan'); P.resetCam(0, 5); P.g.ui.fade(false); P.g.ui.toast('树冠观景台：灯点亮了！', 3); }]]);
   }
   /** 门口在哪里（提示用） */

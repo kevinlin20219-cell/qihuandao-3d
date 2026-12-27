@@ -9,7 +9,7 @@ import type { Ch7Art } from './ch7_art';
 import type { Ch7Play } from './chapter7_play';
 import { Crown } from './ch7_crown';
 import { PICS } from './ch7_hud';
-import { ALL, BED, PIT, roomsAt, SLIDE, TREE, type XZ } from './ch7_layout';
+import { ALL, BED, HOUSE, PIT, roomsAt, SLIDE, TREE, type XZ } from './ch7_layout';
 import { Pour, Shade, Star, Turn } from './ch7_side_isles';
 import type { Step } from './ch7_state';
 import { carry } from './ch3_pose';
@@ -23,10 +23,13 @@ export interface Quest {
   step(): Step; target(st: Step): XZ | null; task(st: Step): Task; keys(k: [string, string][]): void; help(st: Step): void; locked?(): boolean;
 }
 /** 投影灯的八张图案：谁的、画的是什么、他在光里说什么 */
-const SLIDES: [CharId, string, string][] = [['tangtuan', 'c7hook', '是我的钩绳！'], ['paipai', 'c7glass', '放大镜照得好大呀！'], ['hanhan', 'c7flag', '大家看，小旗在这里！'], ['youyou', 'c7boat', '小船开到天上去了！'], ['beibei', 'c7note', '听，石琴在响。'], ['oudi', 'c7ball', '好大的足球！我来踢！'], ['jiaxun', 'c7game', '我的掌机变成星星啦！'], ['jiashuo', 'c7gear', '检修员，上班啦！']];
+const SLIDES: [CharId, string, string][] = [['tangtuan', 'c7hook', '是我的钩绳！'], ['paipai', 'c7glass', '放大镜照得好大呀！'], ['hanhan', 'c7flag', '大家看，小旗在这里！'], ['youyou', 'c7boat', '小船开到天上去了！'], ['beibei', 'c7note', '听，石琴在响。'], ['oudi', 'c7ball', '好大的足球！我来踢！'], ['jiaxun', 'c7game', '我的掌机变成星星啦！'], ['jiashuo', 'c7gear', '小小修理员，上班啦！']];
+
+/** 做到一半先离开，每个人说法不一样 */
+const LATER: Record<CharId, string> = { hanhan: '我们先去别处看看。', tangtuan: '走，先去别处逛逛。', paipai: '等一会儿，我再来看。', youyou: '先走一走，等下再来。', beibei: '嘘，等一会儿再来。', oudi: '走，先去那边玩！', jiaxun: '记住这里，等下再来。', jiashuo: '我等下还要来！' };
 
 export class Side7 {
-  quests: Quest[]; on: Quest | null = null; crown: Crown; private gem = new THREE.Group(); private tw: THREE.Sprite[] = []; private gemT = -1; private gemA = new THREE.Vector3(); private ready = false; mark: THREE.Mesh; markAt: XZ | null = null;
+  quests: Quest[]; on: Quest | null = null; crown: Crown; private gem = new THREE.Group(); private tw: THREE.Sprite[] = []; /** 天亮以后，每块碎片上面立一道光柱，远远就看得见 */ private beams: THREE.Mesh[] = []; private gemT = -1; private gemA = new THREE.Vector3(); private ready = false; mark: THREE.Mesh; markAt: XZ | null = null;
   /** 投影灯：开着没有、第几张图案 */ light = false; slide = 0; lampG = new THREE.Group(); private hold = 0; private hand = new THREE.Vector3(); private spot: THREE.Mesh; private skyP: THREE.Mesh; private cone: THREE.Mesh; private maps: THREE.CanvasTexture[] = []; private lk = 0; private act: { id: CharId; t: number; at: XZ } | null = null; private dir = 0;
   /** 小云往哪边看：k 0…1，yaw 朝向 */ sense = { k: 0, yaw: 0 };
   constructor(public P: Ch7Play) {
@@ -35,7 +38,8 @@ export class Side7 {
     this.quests = [new Pour(this), new Turn(this), new Star(this), new Shade(this)];
     // 主线里也看得见的一闪一闪
     const st = P.tex((c) => { c.translate(64, 64); const g = c.createRadialGradient(0, 0, 0, 0, 0, 30); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(170,255,238,.75)'); g.addColorStop(1, 'rgba(120,240,220,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 30, 0, 7); c.fill(); c.fillStyle = 'rgba(214,255,247,.95)'; for (let k = 0; k < 2; k++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(-62, 0); c.quadraticCurveTo(0, 0, 0, -9); c.quadraticCurveTo(0, 0, 62, 0); c.quadraticCurveTo(0, 0, 0, 9); c.quadraticCurveTo(0, 0, -62, 0); c.fill(); } }, 128, 128);
-    for (const q of this.quests) { const o = new THREE.Sprite(P.track(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); o.position.set(...q.shard); o.renderOrder = 7; P.group('sky').add(o); this.tw.push(o); }
+    const bm = P.track(new THREE.MeshBasicMaterial({ color: 0x7cf0dc, map: P.tex((c) => { const g = c.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, '#000'); g.addColorStop(0.45, '#8a8a8a'); g.addColorStop(1, '#fff'); c.fillStyle = g; c.fillRect(0, 0, 8, 128); }, 8, 128), transparent: true, opacity: 0.95, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    for (const q of this.quests) { const o = new THREE.Sprite(P.track(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }))); o.position.set(...q.shard); o.renderOrder = 7; P.group('sky').add(o); this.tw.push(o); const b = P.mesh(new THREE.CylinderGeometry(0.62, 0.34, 12, 18, 1, true).translate(0, 6, 0), bm, q.shard[0], q.shard[1] - 0.4, q.shard[2], P.group('sky')); b.renderOrder = 6; b.visible = false; this.beams.push(b); }
     { const g = new THREE.RingGeometry(0.40, 0.50, 36); g.rotateX(-Math.PI / 2); this.mark = P.mesh(g, P.glow(0xffc23a, 0.9), 0, 0, 0, P.root); this.mark.visible = false; this.mark.renderOrder = 4; }
     // 投影灯：手里的灯、地上的图案、云上的图案、一道光
     P.box(0, 0.19, 0, 0.3, 0.26, 0.24, 0xc98f3e, 0, this.lampG); this.lampG.visible = false; P.root.add(this.lampG); const add = (o: number, glow = false) => P.track(new THREE.MeshBasicMaterial({ transparent: true, opacity: o, depthWrite: false, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, fog: false, side: THREE.DoubleSide }));
@@ -72,7 +76,7 @@ export class Side7 {
   round(r: number) { if (!r) { this.veil?.remove(); this.veil = null; return; } if (this.veil) return; const d = (this.veil = document.createElement('div')); d.className = 'ch7round'; d.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(circle at 50% 50%,transparent 0 ${r}vmin,rgba(34,24,16,.6) ${r + 1.4}vmin,#1d140d ${r + 5}vmin)`; document.body.appendChild(d); }
   /** 离开一道题：做到哪里都记着。fin = 做完了 */
   quit(fin = false) {
-    const P = this.P, q = this.on; if (!q) return; this.on = null; P.bar(null); q.leave(); P.clearPosts(); P.progress(); P.save(); const me = P.g.active, L = [me, ...q.team, ...FOUR].filter((id, i, a) => a.indexOf(id) === i).slice(0, 4); this.around(L, me); P.setSquad(L, me); if (!fin) P.now(P.g.active, '先去别处逛逛，等下再来。', 2);
+    const P = this.P, q = this.on; if (!q) return; this.on = null; P.bar(null); q.leave(); P.clearPosts(); P.progress(); P.save(); const me = P.g.active, L = [me, ...q.team, ...FOUR].filter((id, i, a) => a.indexOf(id) === i).slice(0, 4); this.around(L, me); P.setSquad(L, me); if (!fin) P.now(P.g.active, LATER[P.g.active], 2);
   }
   /** 离得远的伙伴站到主角旁边来 */
   around(L: CharId[], me: CharId) { const P = this.P, p = P.local(P.g.actors[me]); let k = 0; for (const id of L) { if (id === me || P.dist([p.x, p.z], P.g.actors[id]) < 9) continue; for (; k < 24; k++) { const a = k * 0.8 + 2.6, r = 1.3 + (k >> 3) * 0.5, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (roomsAt(x, z, -0.4).length) { P.place(id, [x, z], a + Math.PI); k++; break; } } } }
@@ -105,16 +109,17 @@ export class Side7 {
   help(st: Step) { this.on?.help(st); }
   task(st: Step): Task | null {
     if (this.on) return this.on.task(st); if (this.crown.up) return this.crown.task(st); const P = this.P, n = this.s.shards.length, q = this.near(); if (q) return { title: q.name, tip: `${q.go}，按 [E]`, n: [n, 4, '碎片'] };
-    if (st === 'v_find' && P.dawn.near() !== 'slide') return { title: '天上有光在闪', tip: '走到闪光的地方看看', n: [n, 4, '碎片'] }; if (st === 'v_arch' || (!this.tour && n === 4 && this.crown.door())) return { title: '树根下面亮了', tip: this.crown.door() ? '走进树洞，按 [E]' : '走到大树的亮洞前面' }; return null;
+    if (st === 'v_find' && P.dawn.near() !== 'slide') return { title: '岛上有光在闪', tip: '走到光柱下面看看', n: [n, 4, '碎片'] }; if (st === 'v_arch' || (!this.tour && n === 4 && this.crown.door())) return { title: '树根下面亮了', tip: this.crown.door() ? '走进树洞，按 [E]' : '走到大树的亮洞前面' }; if (!this.tour && n < 4) return { title: '天上还有光在闪', tip: P.dawn.near() === 'tree' ? '爬上大树看看，按 [E]' : '走到大树旁边，爬上去', n: [n, 4, '碎片'] }; return null;
   }
-  keys(k: [string, string][]) { if (!this.open) return; if (this.on) { this.on.keys(k); return; } if (this.crown.up) this.crown.keys(k); else { const q = this.near(); if (q) k.push(['E', q.go]); else if (!this.tour && this.crown.door()) k.push(['E', '走进树洞']); } if (this.s.lamp && (!this.crown.up || this.crown.free())) { if (this.light && !k.some(([a]) => a === 'E')) k.push(['E', '换图案']); k.push(['Q', this.light ? '收起灯' : '开投影灯']); } }
+  keys(k: [string, string][]) { if (!this.open) return; const drop = (...w: string[]) => { for (let i = k.length - 1; i >= 0; i--) if (w.includes(k[i][1])) k.splice(i, 1); }; if (this.crown.locked()) drop('换人'); if (this.on?.id === 3) drop('跑', '跳', ...(this.P.g.active === 'jiaxun' ? ['走'] : [])); if (this.on) { this.on.keys(k); return; } if (this.crown.up) this.crown.keys(k); else { const q = this.near(); if (q) k.push(['E', q.go]); else if (!this.tour && this.crown.door()) k.push(['E', '走进树洞']); } if (this.s.lamp && (!this.crown.up || this.crown.free())) { if (this.light && !k.some(([a]) => a === 'E')) k.push(['E', '换图案']); k.push(['Q', this.light ? '收起灯' : '开投影灯']); } }
+  private cosy = false;
   update(dt: number, t: number) {
-    const P = this.P; if (!this.open) return; if (this.on) { if (!P.busy && !P.panelOpen && this.on.away()) this.quit(); else this.on.update(dt, t); } else if (this.crown.up) this.crown.update(dt);
+    const P = this.P; if (!this.open) return; if (this.tour && !this.on && !P.busy && !P.g.ui.busy()) { const p = P.local(), inn = Math.abs(p.x - HOUSE[0]) < 1.3 && Math.abs(p.z - HOUSE[1]) < 1.1; if (inn && !this.cosy) P.now('youyou', '玻璃房里面，好暖和呀！', 2); this.cosy = inn; } if (this.on) { if (!P.busy && !P.panelOpen && this.on.away()) this.quit(); else this.on.update(dt, t); } else if (this.crown.up) this.crown.update(dt);
     if (this.act) { this.act.t += dt; if (this.act.id === P.g.active && this.act.t < 1.6 && !P.running) P.g.actors[this.act.id].pose = 'cheer'; if (this.act.t > 5) { P.unpost(this.act.id); this.act = null; } }
   }
   late() { this.on?.late?.(); this.crown.late(); }
   anim(dt: number, t: number) {
-    const P = this.P, s = this.s, st = P.s.stage, vis = P.sh.place === 'sky' && st !== 'walk'; this.tw.forEach((o, i) => { const on = vis && !s.shards.includes(i) && !(this.on && this.on.id === i); o.visible = on; if (!on) return; const c = (t * 0.45 + i * 0.27) % 1, k = Math.max(0, Math.sin(Math.min(1, c / 0.34) * Math.PI)); o.scale.setScalar(0.12 + 0.62 * k); o.material.opacity = 0.2 + 0.8 * k; o.material.rotation = t * 0.3 + i; });
+    const P = this.P, s = this.s, st = P.s.stage, vis = P.sh.place === 'sky' && st !== 'walk'; this.tw.forEach((o, i) => { const on = vis && !s.shards.includes(i) && !(this.on && this.on.id === i); o.visible = on; const b = this.beams[i]; b.visible = on && this.open && this.tour && !this.on; if (b.visible) b.scale.set(1 + Math.sin(t * 2 + i) * 0.12, 1, 1 + Math.sin(t * 2 + i) * 0.12); if (!on) return; const c = (t * 0.45 + i * 0.27) % 1, k = Math.max(0, Math.sin(Math.min(1, c / 0.34) * Math.PI)); o.scale.setScalar((0.12 + 0.62 * k) * (b.visible ? 1.7 : 1)); o.material.opacity = 0.2 + 0.8 * k; o.material.rotation = t * 0.3 + i; });
     for (const q of this.quests) { q.show(this.open && P.sh.place === 'sky'); if (this.open) q.anim(dt, t); } this.crown.anim(dt, t);
     // 碎片飞出来，绕一圈，飞到主角手边
     if (this.gemT >= 0) { this.gemT += dt; const u = Math.min(1, this.gemT / 2.1), a = P.local().add(new THREE.Vector3(0, P.g.leader.def.height * 0.75, 0)), up = Math.min(1, u * 2.2), go = Math.max(0, (u - 0.55) / 0.45), e = go * go * (3 - 2 * go); this.gem.visible = u < 1; this.gem.position.copy(this.gemA); this.gem.position.y += (1 - (1 - up) ** 2) * 0.8; this.gem.position.lerp(a, e); this.gem.rotation.y = this.gemT * 3; this.gem.scale.setScalar((0.35 + 0.65 * up) * (1 - e * 0.6)); if (u >= 1) this.gemT = -1; }
@@ -138,6 +143,6 @@ export class Side7 {
     const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${phrases(tip)}</div></div></div>`;
     const leaf = `<svg viewBox="0 0 300 92" style="height:calc(92px*var(--u))">${[0, 1, 2, 3].map((i) => { const on = n.includes(i), up = i % 2 ? 1 : -1, x = i < 2 ? 0 : 1; return `<path d="${x ? `M150 46L150 ${46 + up * 38}Q206 ${46 + up * 36} 250 46z` : `M150 46L150 ${46 + up * 38}Q92 ${46 + up * 36} 50 46z`}" fill="${on ? ['#8fdbe6', '#5cc3d6', '#b8ecf0', '#7ed0de'][i] : '#eef0e4'}" stroke="${on ? '#2f9fc0' : '#c9cfb8'}" stroke-width="3" stroke-linejoin="round" ${on ? '' : 'stroke-dasharray="5 6"'}/>`; }).join('')}<path d="M34 46H262" stroke="${n.length === 4 ? '#2f9fc0' : '#c9cfb8'}" stroke-width="4" stroke-linecap="round"/></svg>`;
     return `<div class="fig">${leaf}</div>` + row('gem', '岛之碎片', n.length, 4, !this.open ? '天亮以后，再去天上找。' : n.length === 4 ? '四块拼成一片叶子啦！' : `${this.quests.filter((q) => !n.includes(q.id)).map((q) => ['小温室', '雪地水车', '樱花石琴', '齿轮小门'][q.id]).join('、')}，还有光在闪。`)
-      + row('c7lamp', '八叶投影灯', s.lamp ? 1 : 0, 1, s.lamp ? '没事的时候按 Q，天就变黑。' : '齿轮小门那边有一盏旧灯。') + row('c7tree', '树顶的望远孔', s.eyes.length, 6, s.eyes.length === 6 ? '走过的地方，都看过啦！' : n.length === 4 ? '走进大树的亮洞，就能上去。' : '集齐四块碎片，才能上去。');
+      + row('c7lamp', '八叶投影灯', s.lamp ? 1 : 0, 1, s.lamp ? '没事的时候按 Q，天就变黑。' : '齿轮小门那边有一盏灯。') + row('c7tree', '树顶的望远孔', s.eyes.length, 6, s.eyes.length === 6 ? '走过的地方，都看过啦！' : n.length === 4 ? '走进大树的亮洞，就能上去。' : '集齐四块碎片，才能上去。');
   }
 }

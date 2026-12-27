@@ -115,31 +115,31 @@ def leafgeo(kind, s):
 # ======================= 小温室 =======================
 def glass():
     c = np.array(ISLE['glass']); r = np.random.default_rng(400); loc = lambda p: np.array(p, float) - c; HO, RK, KI, T1, SP, PO = map(loc, ((-23.4, -14.6), (-20.6, -17.4), (-18.6, -14.8), (-16.6, -10.2), (-25.4, -10.4), (-20.4, -7.6))); en = loc(Q0['glass']); g = [float(np.arctan2(-DIR['glass'][0], -DIR['glass'][1]))]
-    paths = [(en, KI + [.2, .8], .75), (KI + [0, .6], RK + [0, 1.3], .7), (KI, HO + [1.9, .4], .6), (T1 + [-.3, 1.2], KI, .6), (PO + [.5, -.6], T1 + [-.8, .6], .6), (SP + [1.2, .4], PO + [-.6, -.9], .55)]; to = top(ISLE_R, 41, paths, tint=(1.02, 1., .86)); dig(to, .010, -.014); bo = body(ISLE_R, 42, 8.2, 20000, (1.02, 1, .96)); So, Le, La = rimdecor(r, ISLE_R, g, 1, seed=4, tint=(1.05, 1.05, .9), bushes=1.25); Gl = []
-    W = (1.0, 1.02, .98); x, z = HO; X, Zz, H = 1.55, 1.35, 2.15; ridge = 3.35; FR = []; wd = lambda a, b, w=.09, s=0: FR.append(beam(np.array(a) + [x, 0, z], np.array(b) + [x, 0, z], w, layer='paint', col=W, seed=s))
-    So.append(rbox(3.42, .34, 3.02, .05, 'block', (1, .98, .95), 3, .01, .45).move((x, .12, z)))
+    paths = [(en, KI + [.2, .8], .75), (KI + [0, .6], RK + [0, 1.3], .7), (KI, HO + [1.9, .4], .6), (T1 + [-.3, 1.2], KI, .6), (PO + [.5, -.6], T1 + [-.8, .6], .6), (SP + [1.2, .4], PO + [-.6, -.9], .55), (HO + [0, 1.4], SP + [1.7, .3], .5)]; to = top(ISLE_R, 41, paths, tint=(1.02, 1., .86)); dig(to, .010, -.014); bo = body(ISLE_R, 42, 8.2, 20000, (1.02, 1, .96)); So, Le, La = rimdecor(r, ISLE_R, g, 1, seed=4, tint=(1.05, 1.05, .9), bushes=1.25); Gl = []
+    W = (1.0, 1.02, .98); x, z = HO; X, Zz, H = 1.55, 1.35, 2.15; ridge = 3.35; DY = -.27; FR = []; wd = lambda a, b, w=.09, s=0: FR.append(beam(np.array(a) + [x, DY, z], np.array(b) + [x, DY, z], w, layer='paint', col=W, seed=s))
+    So.append(rbox(3.42, .34, 3.02, .05, 'block', (1, .98, .95), 3, .01, .45).move((x, .12 + DY, z)))
     for sx in (-1, 1):
         for sz in (-1, 1): wd((sx * X, .28, sz * Zz), (sx * X, H, sz * Zz), .13, 5)
     for sz in (-1, 1): 
         for q in (-.52, .52): wd((q, .28, sz * Zz), (q, H, sz * Zz), .08, 7)
         for y in (.32, 1.05, H): 
-            if not (sz > 0 and y == 1.05): wd((-X, y, sz * Zz), (X, y, sz * Zz), .10 if y != 1.05 else .065, 9)
-            else: [wd((s * X, y, Zz), (s * .52, y, Zz), .065, 9) for s in (-1, 1)]
+            if not (sz > 0 and y < 1.1): wd((-X, y, sz * Zz), (X, y, sz * Zz), .10 if y != 1.05 else .065, 9)
+            else: [wd((s * X, y, Zz), (s * .52, y, Zz), .065 if y > 1 else .10, 9) for s in (-1, 1)]
     for sx in (-1, 1): 
         for q in (-.45, .45): wd((sx * X, .28, q), (sx * X, H, q), .075, 11)
         for y in (.32, 1.05, H): wd((sx * X, y, -Zz), (sx * X, y, Zz), .10 if y != 1.05 else .065, 13)
         for q in (-1.55, -.52, .52, 1.55): wd((sx * 1.72, H - .08, q * .93) if False else (q, H - .02, sx * (Zz + .12)), (q, ridge, 0), .07, 15)
         wd((-X - .1, H * .5 + ridge * .5, sx * Zz * .5), (X + .1, H * .5 + ridge * .5, sx * Zz * .5), .05, 17); wd((sx * X, H, 0), (sx * X, ridge - .05, 0), .07, 18)
-    wd((-X - .16, ridge, 0), (X + .16, ridge, 0), .13, 19); [So.append(lathe([(.001, 0), (.06, 0), (.045, .08), (.085, .16), (.05, .25), (.001, .34)], 'paint', 10, col=W).move((x + s * (X + .1), ridge + .05, z))) for s in (-1, 1)]
+    wd((-X - .16, ridge, 0), (X + .16, ridge, 0), .13, 19); [So.append(lathe([(.001, 0), (.06, 0), (.045, .08), (.085, .16), (.05, .25), (.001, .34)], 'paint', 10, col=W).move((x + s * (X + .1), ridge + .05 + DY, z))) for s in (-1, 1)]
     # 拱门
-    a = np.linspace(0, np.pi, 11); arc = np.stack([np.cos(a) * .52, 1.55 + np.sin(a) * .5, 0 * a + Zz + .03], 1); So.append(tube(arc + [x, 0, z], .05, 'paint', 7, col=W)); [So.append(tube(np.array([[x + s * .52, .28, z + Zz + .03], [x + s * .52, 1.55, z + Zz + .03]]), .05, 'paint', 7, col=W)) for s in (-1, 1)]
-    def pane(q): q = f32(q) + f32([x, 0, z]); n = unit(np.cross(q[1] - q[0], q[2] - q[0])); Gl.append(Mesh(q, [[0, 1, 2], [0, 2, 3]], np.tile(n, (4, 1)), [[0, 0], [1, 0], [1, 1], [0, 1]], 'paint'))
+    a = np.linspace(0, np.pi, 11); arc = np.stack([np.cos(a) * .52, 1.55 + np.sin(a) * .5, 0 * a + Zz + .03], 1); So.append(tube(arc + [x, DY, z], .05, 'paint', 7, col=W)); [So.append(tube(np.array([[x + s * .52, .28 + DY, z + Zz + .03], [x + s * .52, 1.55 + DY, z + Zz + .03]]), .05, 'paint', 7, col=W)) for s in (-1, 1)]
+    def pane(q): q = f32(q) + f32([x, DY, z]); n = unit(np.cross(q[1] - q[0], q[2] - q[0])); Gl.append(Mesh(q, [[0, 1, 2], [0, 2, 3]], np.tile(n, (4, 1)), [[0, 0], [1, 0], [1, 1], [0, 1]], 'paint'))
     for s in (-1, 1): pane([(-X, .3, s * Zz), (X, .3, s * Zz), (X, H, s * Zz), (-X, H, s * Zz)]) if s < 0 else [pane([(q * X, .3, Zz), (q * .52, .3, Zz), (q * .52, H, Zz), (q * X, H, Zz)]) for q in (-1, 1)]; pane([(s * X, .3, -Zz), (s * X, .3, Zz), (s * X, H, Zz), (s * X, H, -Zz)]); pane([(-X - .1, H, s * (Zz + .1)), (X + .1, H, s * (Zz + .1)), (X + .1, ridge, 0), (-X - .1, ridge, 0)])
     # 里面：两层花架、花盆、一盏吊灯
-    for y in (.55, 1.05): So.append(rbox(2.7, .05, .42, .015, 'wood', (.95, .9, .8), 21, .003).move((x, y, z - .95)))
-    for i in range(9): q = (x - 1.15 + (i % 5) * .57 + (.25 if i > 4 else 0), .575 if i < 5 else 1.075, z - .95 + r.normal() * .04); p1, p2 = pot(r, q, .13 + .05 * r.random(), [6, 7, 10, 6, 7][i % 5], [(1.25, .62, .42), (.55, .85, 1.0), (1.2, 1.15, .95)][i % 3]); So.append(p1); Le.append(p2)
-    for s in (-1, 1): Le.append(bush(r, (x + s * 1.05, .28, z + .25), .5, [6, 7][s > 0], (1.05, 1.1, .9))); p1, p2 = pot(r, (x + s * .95, .28, z + .85), .2, 10); So.append(p1); Le.append(p2)
-    b, l = bell(r, x, z, 1.9, .01, 14, 0, 1.6); lm = lathe([(.02, .16), (.12, .12), (.15, .0), (.12, -.12), (.02, -.15)], 'paint', 12, col=(1.8, 1.4, .8), flag=2).move((x, 2.25, z)); lm.fg = 14; So.append(lm); So.append(tube([(x, 2.38, z), (x, 3.3, z)], .015, 'metal', 5)); La.append((x, 2.1, z, 3.6, .16, 14))
+    for y in (.55, 1.05): So.append(rbox(2.7, .05, .42, .015, 'wood', (.95, .9, .8), 21, .003).move((x, y + DY, z - .95)))
+    for i in range(9): q = (x - 1.15 + (i % 5) * .57 + (.25 if i > 4 else 0), .575 + DY if i < 5 else 1.075 + DY, z - .95 + r.normal() * .04); p1, p2 = pot(r, q, .13 + .05 * r.random(), [6, 7, 10, 6, 7][i % 5], [(1.25, .62, .42), (.55, .85, 1.0), (1.2, 1.15, .95)][i % 3]); So.append(p1); Le.append(p2)
+    for s in (-1, 1): Le.append(bush(r, (x + s * 1.18, .28 + DY, z - .30), .40, [6, 7][s > 0], (1.05, 1.1, .9))); p1, p2 = pot(r, (x + s * 1.22, .28 + DY, z + .95), .17, 10); So.append(p1); Le.append(p2)
+    b, l = bell(r, x, z, 1.9 + DY, .01, 14, 0, 1.6); lm = lathe([(.02, .16), (.12, .12), (.15, .0), (.12, -.12), (.02, -.15)], 'paint', 12, col=(1.8, 1.4, .8), flag=2).move((x, 2.25 + DY, z)); lm.fg = 14; So.append(lm); So.append(tube([(x, 2.38 + DY, z), (x, 3.3 + DY, z)], .015, 'metal', 5)); La.append((x, 2.1 + DY, z, 3.6, .16, 14))
     # 藤架
     for i, a in enumerate((-2.55, -.82, .82, 2.55)): So += [beam((RK[0] + a, -.1, RK[1]), (RK[0] + a + r.normal() * .02, 2.72, RK[1]), .15, .14, 'wood', (.92, .84, .74), 30 + i), rock(431 + i, (.24, .16, .22), .8, tris=260, cracks=0).move((RK[0] + a, -.05, RK[1] + .02))]
     for j, (y, w) in enumerate(((2.58, .14), (1.92, .09))): So.append(beam((RK[0] - 2.85, y, RK[1] + .02), (RK[0] + 2.85, y + .02, RK[1] + .02), w, layer='wood', col=(1., .9, .78), seed=40 + j))
