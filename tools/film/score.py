@@ -86,12 +86,12 @@ Z(rec('plunge',.72,1.9,50,9000,-14,[(0,1),(.35,.8),(1.18,0)]),9.70,0,.8); Z(rec(
 Z(rec('splash',2.92,3.75,250,15000,-17),10.48,0,1.1); Z(rec('drops',.0,1.2,300,9000,-22,[(0,1),(1.2,0)]),10.72,.4,1.4); Z(rec('drops',2.1,3.2,300,9000,-24,[(0,1),(1.1,0)]),11.25,-.5,1.4)
 Z(loop('crickets',2.6,a=0,b=4.8,hi=2000,lo=9000,rms=-31,env=[(0,0),(.6,1),(2.0,1),(2.6,0)]),10.75,.3,1.); Z(loop('wave2',2.2,a=1.8,b=4.6,hi=200,lo=2500,rms=-34,env=[(0,0),(.5,1),(1.7,1),(2.2,0)]),10.9,-.2,1.)
 # 温室：先听见鸟叫，光才扫过来
-Z(rec('thrush',3.35,4.25,1500,14000,-19),12.42,.6,1.5); Z(rec('birdsong',1.4,4.9,900,12000,-24,[(0,0),(.4,1),(2.8,1),(3.5,0)]),12.55,-.3,1.3); Z(rec('thrush',2.48,3.3,1700,14000,-21,sp=1.12),14.05,-.6,1.5)
+Z(rec('thrush',3.35,4.25,1500,14000,-16),12.42,.6,1.5); Z(rec('birdsong',1.4,4.9,900,12000,-20,[(0,0),(.4,1),(2.8,1),(3.5,0)]),12.55,-.3,1.3); Z(rec('thrush',2.48,3.3,1700,14000,-17,sp=1.12),14.05,-.6,1.5)
 # 樱花：风吹花叶；雪山：冬天的风
 Z(rec('brightwind',2.6,4.9,500,12000,-22,[(0,0),(.5,1),(1.7,.9),(2.3,0)]),15.2,.3,.8); Z(loop('winterwind',3.6,a=0,b=4.8,hi=120,lo=4000,rms=-17,env=[(0,0),(.7,.75),(1.7,1.),(2.6,1.35),(2.95,.5),(3.6,0)]),16.75,-.2,.5); Z(loop('brightwind',3.1,a=1.8,b=4.8,hi=900,lo=14000,rms=-21,env=[(0,0),(.6,.8),(1.7,1.1),(2.5,1.4),(2.75,.3),(3.1,0)]),17.1,.4,.5)
 Z(loop('winterwind',3.6,a=.5,b=4.6,hi=150,lo=1800,rms=-31,env=[(0,0),(.5,1),(3.,1),(3.6,0)]),20.35,.2,1.) # 天空树：高处很轻的风
 # 草坡：远处鸟叫、一点风，压在钢琴下面
-Z(rec('birdsong',.0,4.8,1000,12000,-30,[(0,0),(.6,1),(4.,1),(4.8,0)]),24.4,.5,1.4); Z(rec('woodbirds',2.6,4.9,1200,12000,-31,[(0,0),(.4,1),(1.8,1),(2.3,0)]),28.2,-.5,1.4); Z(rec('birdsong',.6,4.6,1000,12000,-31,[(0,0),(.6,1),(3.2,1),(4.,0)]),30.2,-.4,1.4)
+Z(rec('birdsong',.0,4.8,1000,12000,-24,[(0,0),(.6,1),(4.,1),(4.8,0)]),24.4,.5,1.4); Z(rec('woodbirds',2.6,4.9,1200,12000,-25,[(0,0),(.4,1),(1.8,1),(2.3,0)]),28.2,-.5,1.4); Z(rec('birdsong',.6,4.6,1000,12000,-26,[(0,0),(.6,1),(3.2,1),(4.,0)]),30.2,-.4,1.4)
 A(heart(1.15),.10,0,.9); A(heart(.75),1.72,0,.9); pad('Cadd',.5,2.6,.20,900,1.6); A(strings(nt('C2'),3.0,.55,1.2,1.0,500),.6,0,.6)
 for t,m,v in((.75,'C6',.42),(1.25,'G5',.38),(1.85,'E6',.46),(2.62,'D6',.22)): A(celesta(nt(m),3.4,v),t,P(t*7,.4),2.2); A(glock(nt(m)+12,3.,v*.22),t+.02,-P(t*7,.4),2.6)
 for k in range(16): t=.5+k*.19+J(.05); A(glock(nt(['C7','D7','E7','G7','A7'][int(R.integers(5))]),1.5,.05+.03*R.random()),t,R.uniform(-.8,.8),3.)
@@ -191,8 +191,11 @@ for k,m in enumerate('G7 C8 E7 G7 D8'.split()): A(glock(nt(m),2.2,.34),31.52+k*.
 def fin(m,wetdry=None):
     h=ir(m.room); h/=np.sqrt((h**2).sum(1,keepdims=True)); w=m.w.copy(); y=m.d+m.wet*np.stack([fftconvolve(w[c],h[c])[:m.n] for c in(0,1)]); return y[:,:int(L*SR)]
 a,b=fin(M),fin(X); t=np.arange(a.shape[1])/SR
-SFXG=float(sys.argv[2]) if len(sys.argv)>2 else 1.35; from scipy.ndimage import uniform_filter1d; c=fin(ZR); ev=np.sqrt(uniform_filter1d((c**2).sum(0),int(.12*SR))+1e-12); dk=-6.5*np.clip((20*np.log10(ev+1e-9)+31)/15,0,1); dk=uniform_filter1d(dk,int(.18*SR)); st_=sum(np.exp(-((t-x_)/w_)**4) for x_,w_ in((23.2,1.4),(26.6,1.0))); dk=np.minimum(dk,-3.0*np.clip(st_,0,1)); DUCK=10**(dk/20) # 实录音效响的时候音乐让位；脚步那两段音乐也轻一点
-mw=np.interp(t,[0,13.2,13.8,19.2,19.5,L],[0,0,1,1,0,0]); y=a-.38*mw*bp(a,190,460) # 14–19 秒：中低频挤，挖掉一点
+def lim(a,th): # 柔和限幅：提前 4 毫秒把尖峰压到 th
+    from scipy.ndimage import minimum_filter1d as mf,uniform_filter1d as uf
+    p=np.abs(a).max(0); g=np.minimum(1,th/np.maximum(p,1e-6)); return a*uf(mf(g,int(.010*SR)),int(.008*SR))
+SFXG=float(sys.argv[2]) if len(sys.argv)>2 else 1.35; from scipy.ndimage import uniform_filter1d; c=fin(ZR); c=lim(c,.34); ev=np.sqrt(uniform_filter1d((c**2).sum(0),int(.12*SR))+1e-12); dk=-6.5*np.clip((20*np.log10(ev+1e-9)+31)/15,0,1); dk=uniform_filter1d(dk,int(.18*SR)); st_=sum(np.exp(-((t-x_)/w_)**4) for x_,w_ in((23.2,1.4),(26.6,1.0))); dk=np.minimum(dk,-3.0*np.clip(st_,0,1)); DUCK=10**(dk/20) # 实录音效响的时候音乐让位；脚步那两段音乐也轻一点
+b=lim(b,.6); mw=np.interp(t,[0,13.2,13.8,19.2,19.5,L],[0,0,1,1,0,0]); y=a-.38*mw*bp(a,190,460) # 14–19 秒：中低频挤，挖掉一点
 y=y*DUCK+b*1.05
 # 冲破云层：20.72 起所有声音一起断掉（混响也断），留一口空气
 BR=19.541; cut=np.interp(t,[0,BR-.10,BR,BR+.15,BR+.50,BR+1.0,BR+1.7],[1,1,.86,.62,.34,.12,.0]); yt=y*cut; y=y*np.where(t<BR,cut,1.) # 只留 10 帧左右的混响尾巴
@@ -201,8 +204,8 @@ if True:
 # 混响尾巴里 20.72 之前的部分要去掉：重算一遍只含 20.8 秒以后的声音
 def tail(m): 
     d=m.d.copy(); w=m.w.copy(); i=int(BR*SR); d[:,:i]=0; w[:,:i]=0; h=ir(m.room); h/=np.sqrt((h**2).sum(1,keepdims=True)); return (d+m.wet*np.stack([fftconvolve(w[c],h[c])[:m.n] for c in(0,1)]))[:,:int(L*SR)]
-z=tail(M)*DUCK+tail(X)*1.05; y=np.where(t<BR,y,z+yt*(t<BR+1.7)); y=y+np.stack([hp(q_,45) for q_ in c])*SFXG; os.environ.get('STEMS') and np.savez(os.environ['STEMS'],mus=(a*DUCK).astype(np.float32),syn=(b*1.05).astype(np.float32),rec=(c*SFXG).astype(np.float32),dk=dk.astype(np.float32)); y=hp(y,30)
+z=tail(M)*DUCK+lim(tail(X),.6)*1.05; y=np.where(t<BR,y,z+yt*(t<BR+1.7)); y=y+np.stack([hp(q_,45) for q_ in c])*SFXG; os.environ.get('STEMS') and np.savez(os.environ['STEMS'],mus=(a*DUCK).astype(np.float32),syn=(b*1.05).astype(np.float32),rec=(c*SFXG).astype(np.float32),dk=dk.astype(np.float32)); y=hp(y,30)
 # 水下那半秒闷住
 i0,i1=int(10.60*SR),int(11.0*SR); lo=lp(y,420); g=np.interp(t,[0,9.60,9.86,10.46,10.60,11.05,L],[0,0,1,1,.70,0,0]); y=y*(1-g)+lo*g
-gn=np.interp(t,[0,3.35,3.45,8.87,9.27,9.74,9.98,10.5,17.05,19.43,19.541,22.93,23.23,27.33,28.97,L],[1.35,1.35,1.05,1.05,.86,.76,1.0,1.05,1.0,1.05,1.12,1.05,.95,1.0,1.15,1.15]); y=y*gn; y*=.50/np.percentile(np.abs(y),99.7); y=np.tanh(y*1.25)/np.tanh(1.25)*.93; y=y*np.interp(t,[0,.03,32.75,33.1,33.4,33.6,L],[0,1,1,.72,.28,0,0]); from scipy.ndimage import minimum_filter1d,uniform_filter1d; pk=np.abs(y).max(0); lg=np.minimum(1,.93/np.maximum(pk,1e-6)); lg=uniform_filter1d(minimum_filter1d(lg,int(.012*SR)),int(.006*SR)); y=y*lg; sf.write(sys.argv[1],y[:,:int(33.9*SR)].T,SR,subtype='PCM_16')
+gn=np.interp(t,[0,3.35,3.45,8.87,9.27,9.74,9.98,10.5,17.05,19.43,19.541,22.93,23.23,27.33,28.97,L],[1.35,1.35,1.05,1.05,.86,.76,1.0,1.05,1.0,1.05,1.12,1.05,.95,1.0,1.15,1.15]); y=y*gn; y*=.50/np.percentile(np.abs(y),99.7); y=np.tanh(y*1.25)/np.tanh(1.25)*.93; y=y*np.interp(t,[0,.03,31.7,32.2,32.7,33.1,33.4,33.6,L],[0,1,1,.88,.62,.34,.12,0,0]); from scipy.ndimage import minimum_filter1d,uniform_filter1d; pk=np.abs(y).max(0); lg=np.minimum(1,.93/np.maximum(pk,1e-6)); lg=uniform_filter1d(minimum_filter1d(lg,int(.012*SR)),int(.006*SR)); y=y*lg; sf.write(sys.argv[1],y[:,:int(33.9*SR)].T,SR,subtype='PCM_16')
 for p,q_ in((0,3.4),(3.4,6.3),(6.3,9.7),(9.8,10.5),(10.5,12.6),(12.6,15.2),(15.2,17.3),(17.3,20.1),(20.2,22),(22,23.7),(23.7,28),(28,29.6),(29.7,34.2)): s_=y[:,int(p*SR):int(q_*SR)]; print(p,q_,'%.1f dB 峰 %.2f'%(20*np.log10(np.sqrt((s_**2).mean())+1e-9),np.abs(s_).max()))

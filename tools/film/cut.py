@@ -51,6 +51,7 @@ def pick(f):
     if 410<=f<=420: return trans.tilt(rd('cherry2',f+17),rd('snow2',f),f+17)
     if 421<=f<=425: return trans.U(trans.flakes(rd('snow2',f),rd('cherry2',min(440,f+17)),.63*(426-f)/6,-.25))
     if 463<=f<=470: return cv2.addWeighted(rd('snow2',f),1-(f-462)/9,rd('sky3',f+10),(f-462)/9,0)
+    if 471<=f<=472: return rd('sky3',473)   # 第七版剪掉了这两帧，只供量色
     if 568<=f<=576: return tear(rd('sky3',f),rd('hill',f-10),(f-567)/10)
     if f>=760: # 片尾慢慢收住：最后两秒多越走越慢，用前后两帧按运动补出中间帧
         u=(f-760)/(822-760); x=717+50*(1.24*u-.24*u**2.2)/1.0; return between('hill',min(767.,x))
