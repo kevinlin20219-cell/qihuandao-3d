@@ -98,7 +98,8 @@ def run(shot,put,twig):
 def pack():
   from PIL import Image
   T=np.zeros((1024,1024,4),np.float32); c=L.cell; f=c('l_frond',1024); T[:,:320]=f[:,352:672]; f=c('l_strand',1024); T[:,320:512]=f[:,416:608]; T[:512,512:]=c('l_round',512); T[512:896,512:896]=c('l_ivy',384); T[512:640,896:]=c('l_bloom',128); T[640:768,896:]=c('l_carp',128); T[640:768,896:,3]=1
-  I=(np.clip(T,0,1)*255+.5).astype(np.uint8); I=np.where(I[...,3:]<8,np.dstack([I[...,:3],np.zeros_like(I[...,3])]),I); f=os.path.join(L.HERE,'../../../site/models/hero_v1/hero_low.webp'); Image.fromarray(I,'RGBA').save(f,quality=84,method=6,exact=True,alpha_quality=90); print('hero_low.webp',os.path.getsize(f)//1024,'KB')
+  I=(np.clip(T,0,1)*255+.5).astype(np.uint8); I=np.where(I[...,3:]<8,np.dstack([I[...,:3],np.zeros_like(I[...,3])]),I); f=os.path.join(L.HERE,'../../../site/models/hero_v1/hero_low.webp'); import green_paint; green_paint.put(I,green_paint.pad(),896,768); assert (I[768:896,896:,3]>99).mean()>.5,'睡莲叶没画上'; Image.fromarray(I,'RGBA').save(f,quality=84,method=6,exact=True,alpha_quality=90);   # 睡莲叶归 green_paint.py 画，借住在 896,768 那一格：这里整张重存，漏了它睡莲就只剩水影
+  print('hero_low.webp',os.path.getsize(f)//1024,'KB')
   cv2.imwrite('/tmp/low.png',np.dstack([I[...,2]//3,I[...,0],I[...,1]//2])*(I[...,3:]>100)+(I[...,3:]<=100)*np.uint8(60))
 if __name__=='__main__':
   if 'pack' not in sys.argv: L.blender(run)
