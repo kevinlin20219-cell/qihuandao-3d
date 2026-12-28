@@ -92,10 +92,10 @@ const softEdge = (s: { fragmentShader: string }, k = 1) => { s.fragmentShader = 
 const ambient = (ao: string, cs = 'vCS') => `#include <lights_fragment_end>
   { vec3 nw = inverseTransformDirection(normal, viewMatrix); float aoV = ${ao}; reflectedLight.indirectDiffuse = diffuseColor.rgb * mix(uAmbG, uAmbS, clamp(nw.y * .5 + .5, 0., 1.)) * aoV; reflectedLight.directDiffuse *= mix(.45, 1., aoV) * (${cs}); }`;
 
-const SHRUB5: [V3, V3, V3] = [[.62, .74, .86], [.90, .95, .96], [1.12, 1.06, .88]]; // 一丛一个深浅：最亮那档压下来，不像荧光绿的毛线球
+const SHRUB5: [V3, V3, V3] = [[.62, .74, .86], [.90, .95, .96], [1.02, .99, .86]]; // 一丛一个深浅：最亮那档压下来，不像荧光绿的毛线球
 const HERO5: Record<'tree' | 'low' | 'shrub', LeafLook> = {
   tree: { ...LEAF_GREEN, dark: [.044, .104, .034], mid: [.072, .150, .034], light: [.106, .190, .046], lift: 1.45 }, 
-  low: { ...LEAF_LOW, mid: [.056, .118, .022], light: [.096, .162, .034], bloom: [.62, .46, .54], tones: SHRUB5 }, shrub: { ...LEAF_SHRUB, mid: [.052, .112, .021], light: [.088, .154, .034], tones: SHRUB5 },
+  low: { ...LEAF_LOW, mid: [.049, .104, .022], light: [.080, .138, .032], bloom: [.62, .46, .54], tones: SHRUB5 }, shrub: { ...LEAF_SHRUB, mid: [.047, .102, .021], light: [.076, .135, .032], tones: SHRUB5 },
 };
 export class EnvWorld {
   group = new THREE.Group(); ready = false; info: Record<string, number> = {};

@@ -60,7 +60,7 @@ place('sleaf',k,(-18.6,-5.6))
 k=K(350)
 for q in range(84):
   a0=R0.uniform(0,6.283); w=R0.uniform(.5,1.35); t=np.linspace(0,1,8); ph=R0.uniform(0,6.28); rr=.96+.15*np.cos(ph+t*R0.uniform(-3,3)); yy=.17+.15*np.sin(ph+t*R0.uniform(-3,3)); a=a0+t*w; th=q%3; k.tube(np.stack([np.cos(a)*rr,np.maximum(yy,.02),np.sin(a)*rr],1),R0.uniform(.013,.028) if th else R0.uniform(.022,.036),THATCH if th==1 else WOOD,['#7b5b41','#b7985f','#927050'][th],5 if th else 6)
-k.lathe([(1.10,-.03),(1.09,.04),(1.04,.10),(.95,.15)],THATCH,['#2f241b','#3b2d21','#4a392a','#5a4634'],28); k.lathe([(0,.075),(.5,.08),(.82,.13),(.95,.20),(1.04,.17),(1.13,.06)],THATCH,['#a88a56','#a88a56','#96794c','#8a6e46','#6a543a','#4a392a'],24); up(k)
+k.lathe([(1.10,-.03),(1.09,.04),(1.04,.10),(.95,.15)],THATCH,['#7d7440','#7b6a42','#7a6040','#7a6040'],28); k.lathe([(0,.075),(.5,.08),(.82,.13),(.95,.20),(1.04,.17),(1.13,.06)],THATCH,['#a88a56','#a88a56','#96794c','#8a6e46','#6a543a','#4a392a'],24); up(k)
 for q in range(170): r=.82*np.sqrt(R0.random()); a=R0.uniform(0,6.28); petal(k,(np.cos(a)*r,.105+.045*(r/.82)**2+R0.uniform(0,.03),np.sin(a)*r),R0.uniform(.055,.085),(R0.uniform(-.45,.45),1,R0.uniform(-.45,.45)),pink[q%4],q*1.7)
 for q in range(11): a=q*.571+.2; leaf(k,(np.cos(a)*1.25,.045,np.sin(a)*1.25),.20,-a+R0.uniform(-.5,.5),.06,['#7fa048','#8fb052','#6b8f3e'][q%3],.3)
 for q in range(7): a=q*.9+.1; k.ball((np.cos(a)*1.12,.05,np.sin(a)*1.12),(.13,.05,.11),MOSS,'#71893c',9)

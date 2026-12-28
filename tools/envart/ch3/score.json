@@ -17,7 +17,7 @@
  },
  "05_boat_pier": {
   "base": 7.6,
-  "now": 8.05
+  "now": 8.1
  },
  "06_lake": {
   "base": 7.8,
@@ -37,7 +37,7 @@
  },
  "10_star_road": {
   "base": 7.65,
-  "now": 8.1
+  "now": 8.05
  },
  "11_far_island": {
   "base": 7.65,
@@ -49,7 +49,7 @@
  },
  "13_ground": {
   "base": 7.2,
-  "now": 7.8
+  "now": 7.85
  },
  "14_shore_stone": {
   "base": 7.2,
