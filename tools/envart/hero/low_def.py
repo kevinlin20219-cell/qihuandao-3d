@@ -103,9 +103,27 @@ LOW={
  'vineB':(vine,dict(seed=12,w=.34,thin=1,cap=[(-.92,-.04,.46),(-.58,-.10,.58),(-.18,-.03,.62),(.22,-.09,.60),(.60,-.03,.54),(.94,-.08,.42),(-.74,-.42,.46),(-.30,-.40,.54),(.36,-.44,.48),(.74,-.36,.38),(-.40,-.74,.42),(.30,-.78,.36),(-.46,-1.04,.32)],strands=[(-.96,.75,.06),(-.78,1.35,.08),(-.52,1.85,.09),(-.30,1.25,.10),(-.04,.95,.08),(.12,1.55,.07),(.32,2.15,.09),(.54,1.05,.08),(.76,1.45,.06),(.95,.65,.05)])),
  'vineC':(vine,dict(seed=20,w=.32,strands=[(-.26,1.7,.06),(.0,2.9,.0),(.20,2.2,.08)]))}
 LOW['shrBf']=(mound,dict(LOW['shrB'][1],seed=23,bloom=22,E=[(.18,.38,.04,.44,.42,.42),(-.36,.26,-.14,.42,.30,.38),(-.10,.18,.40,.46,.22,.32),(.60,.18,.18,.32,.24,.30)]))
+def tuck(m,gap=.15):
+  """悬空的叶团往里靠：离别的叶子超过 gap 米的，往里塞进去 8 厘米（第四轮 shrA_b 顶上有一团离下面 29 厘米，像浮在半空）"""
+  p=np.asarray(m['p']).copy(); par=list(range(len(p)))
+  def fd(a):
+    while par[a]!=a: par[a]=par[par[a]]; a=par[a]
+    return a
+  for a,b,c in np.asarray(m['i']).reshape(-1,3): par[fd(a)]=fd(b); par[fd(b)]=fd(c)
+  g=np.array([fd(i) for i in range(len(p))]); C=[c for c in(np.where(g==q)[0] for q in np.unique(g)) if len(c)>=4]; S=lambda c: np.concatenate([p[c].mean(0)+(p[c]-p[c].mean(0))*s for s in(0,.35,.7)]); n=0
+  for _ in range(3):
+    for c in C:
+      if p[c][:,1].mean()<.35: continue
+      a=S(c); o=np.concatenate([S(d) for d in C if d is not c]); D=a[:,None]-o[None]; d=np.sqrt((D**2).sum(-1)); i,j=np.unravel_index(d.argmin(),d.shape)
+      if d[i,j]>gap: p[c]-=(D[i,j]*(1+.08/d[i,j])).astype(p.dtype); n+=1
+  return dict(m,p=p),n
 def build(J):
   R={}
-  for k,(f,T) in J.items(): R[k]=f(T); R[k+'F']=f(T,True); print(k,len(R[k]['i']),'面 远',len(R[k+'F']['i']),'大小',np.round(R[k]['p'].min(0),1),np.round(R[k]['p'].max(0),1))
+  for k,(f,T) in J.items():
+    R[k]=f(T); R[k+'F']=f(T,True)
+    if f is mound:
+      for q in(k,k+'F'): R[q],n=tuck(R[q],.15 if q==k else .20); print(q,'往里靠',n) if n else 0
+    print(k,len(R[k]['i']),'面 远',len(R[k+'F']['i']),'大小',np.round(R[k]['p'].min(0),1),np.round(R[k]['p'].max(0),1))
   return R
 if __name__=='__main__':
   for n,J in(('shrub',LEAFY),('low',LOW)): R=build(J); f=os.path.join(os.path.dirname(os.path.abspath(__file__)),f'../../../site/models/hero_v1/{n}.wasm'); heropack.write(f,R); print(heropack.check(R) or '检查通过',os.path.getsize(f)//1024,'KB')
