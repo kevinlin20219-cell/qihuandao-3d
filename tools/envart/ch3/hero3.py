@@ -141,6 +141,10 @@ b[12+a_:12+a_+c_]=V.astype('<f4').tobytes(); open(D+'terrain.wasm','wb').write(b
 got_=heropack.take(HV+'green.wasm',D+'models.wasm',['grass','grass_b','grassT','willow*','lily*']); print(len(got_),'个草、柳树、睡莲')   # 通用精修的（12-28）
 MO=heropack.read(D+'models.wasm'); no=[k for k in MO if k in('pine_n','pine','pine_b','pine_c','pineF','pineF_b','pineF_c','fern3')]; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../ch12'); from tuck import tuck; heropack.write(D+'models.wasm',tuck({k:m for k,m in MO.items() if k not in no})); print('用不上的旧模型拿掉',no)
 q=xyz(P['reed']); P['reed']=P['reed'][np.hypot(q[:,0]-35.7,q[:,2]+6.7)>.8]   # 石头小岛右边孤零零一丛，只露出几个黑尖
+# 营地开场镜头（ch3_lantern.ts 的 OPEN）右下角被两丛灌木挡住：往右后挪出画面，大的那丛缩小（用户 12-28 19:58）
+for k_,x_,z_,to,sz in(('bushA',3.35,45.0,(4.6,.25,44.95),.75),('bushB',2.66,46.58,(3.9,1.02,47.2),.90)):
+  q=xyz(P[k_]); m=np.where(np.hypot(q[:,0]-x_,q[:,2]-z_)<.15)[0]; assert len(m)==1,(k_,len(m)); P[k_]['p'][m[0]]=[round(to[0]*128)+32768,round(to[1]*128)+32768,round(to[2]*128)+32768,round(sz*3000)]
+for x_,y_,z_,sz,yw in((3.30,.05,45.0,.36,60),(2.70,.28,45.2,.33,190)): V=P['bushA'][:1].copy(); V['p'][0]=[round(x_*128)+32768,round(y_*128)+32768,round(z_*128)+32768,round(sz*3000)]; V['y']=yw; P['bushA']=np.concatenate([P['bushA'],V])   # 原来那丛底下是光土坡，补两小丛矮的，开场画面里看不到
 P={k:v for k,v in P.items() if len(v)}; h=json.dumps({k:len(v) for k,v in P.items()}).encode(); h+=b' '*(-len(h)%4); open(D+'place.wasm','wb').write(struct.pack('<I',len(h))+h+b''.join(v.tobytes() for v in P.values()))
 if __name__=='__main__' and '-v' in sys.argv: [print(w[0],np.round(w[1:],1).tolist()) for w in W]
 print({f:os.path.getsize(D+f)//1024 for f in('place.wasm','terrain.wasm','models.wasm')})
