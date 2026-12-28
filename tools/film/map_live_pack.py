@@ -14,5 +14,5 @@ for n in range(1,8):
     gl=blur((mi==7).astype(np.float32),1.4*k); oc=np.zeros((h,w),np.float32)
     if n==6: a1=cv2.imread(FW+'/isles/6w1.png',-1)[...,3]>128; oc=blur((dil((a1&(z['oi']!=9)).astype(np.float32),3)>0).astype(np.float32),.8)
     s_=.40; save(f'm{n}',[sw*255,wa*255,gl*255,oc*255],int(w*s_/(1.12 if n==7 else 1.)),int(h*s_/(1.12 if n==7 else 1.)))
-for a,b in(('6w0','6w'),('6w1','wheel')): Image.open(f'{FW}/isles/{a}.png').resize((760,760),Image.LANCZOS).save(f'{O}/{b}.webp',quality=86,method=6,alpha_quality=92)
+for a,b in(('6w0','6w'),('6w1','wheel')): Image.open(f'{FW}/isles/{a}.png').resize((1000,1000),Image.LANCZOS).save(f'{O}/{b}.webp',quality=86,method=6,alpha_quality=92)
 C,X,Z=np.load(FW+'/isles/m6.npz')['wheel']; M=np.linalg.inv(np.stack([X-C,Z-C],1)); v=[*C,M[0,0],M[1,0],M[0,1],M[1,1]]; open(G+'/src/film/isles_wheel.ts','w',encoding='utf8').write('// 水车在第六座岛图里的位置和倾斜（tools/film/map_live_pack.py 写的）\nexport const WHEEL = ['+', '.join('%.4f'%q for q in v)+'];\n'); print(v); os.system(f'ls -la {O}')

@@ -28,6 +28,7 @@ def bake(f0,f1,tick,cam,cuts=()):
                         if a.name.startswith(('cam','cam')) or True:
                             for kp in fc.keyframe_points: kp.interpolation='CONSTANT' if int(round(kp.co[0])) in cuts else 'LINEAR'
 def go(name,f0,f1,tick,cam,grade=None,blur=.42,comp=None,cuts=()):
+    blur*=float(os.environ.get('SHUT','1'))
     s=bpy.context.scene; s.render.fps=FPS; bake(f0,f1,tick,cam,cuts); s.render.use_motion_blur=blur>0; s.render.motion_blur_position='START'; s.render.motion_blur_shutter=blur; s.view_layers[0].use_pass_z=comp is not None; s.render.film_transparent=comp is not None; a=sys.argv[1:] or ['all']; D_=f'{OUT}/{name}'; os.makedirs(D_,exist_ok=True); grade=grade or (lambda f:{})
     W=int(a[2 if a[0]=='still' else 1]) if len(a)>(2 if a[0]=='still' else 1) else (960 if a[0]=='still' else 1280); sp=int(a[3 if a[0]=='still' else 2]) if len(a)>(3 if a[0]=='still' else 2) else s.cycles.samples
     s.render.resolution_x=W; s.render.resolution_y=int(round(W*9/16/2)*2); s.cycles.samples=sp

@@ -12,8 +12,8 @@ const ISLES: Isle[] = [
   { n: 2, name: '激流飞筏', line: '河水冲断了路。扎一只木筏，漂过急流。', go: '走到河边', x: 25.3, y: 38.5, w: 19 },
   { n: 3, name: '星湖点灯', line: '湖上的灯塔，一直没有亮。', go: '去看灯塔', x: 34.5, y: 66, w: 19.5 },
   { n: 4, name: '琉璃花语', line: '老机器人不停地浇水，温室里的水越涨越高。', go: '推开温室的门', x: 65.5, y: 66, w: 19.5 },
-  { n: 5, name: '樱海和鸣', line: '一棵大树忘了自己的歌。听一听，再弹给它听。', go: '走进樱花林', x: 78, y: 37.5, w: 19 },
-  { n: 6, name: '雪境寻源', line: '水被锁在云上了。爬上雪山，打开两道锁。', go: '爬上雪山', x: 89, y: 66, w: 20.5 },
+  { n: 5, name: '樱海和鸣', line: '一棵大树忘了自己的歌。听一听，再弹给它听。', go: '走进樱花林', x: 89, y: 66, w: 20.5 },
+  { n: 6, name: '雪境寻源', line: '水被锁在云上了。爬上雪山，打开两道锁。', go: '爬上雪山', x: 78, y: 37.5, w: 19.5 },
   { n: 7, name: '万叶重光', line: '八个人都到齐了。把光，还给大树。', go: '走到大树下', x: 50, y: 31, w: 36 },
 ];
 const NUM = '一二三四五六七';
@@ -77,8 +77,8 @@ export function openMap(replay: () => void) {
   const saved = ISLES.map((q) => { try { return !!readChapter(('ch' + q.n) as Parameters<typeof readChapter>[0]); } catch { return false; } });
   const box = document.createElement('div'); box.id = 'qmap'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', '奇幻岛地图');
   // 光路：一座岛接一座岛，最后从第六座岛绕上大树
-  const at = (i: number, dy = 2) => [ISLES[i].x, ISLES[i].y + dy]; let d = ''; for (let i = 0; i < 6; i++) { const [x, y] = at(i); if (!i) d = `M${x} ${y}`; else { const [a, b] = at(i - 1), m = (a + x) / 2; d += i === 3 ? `C${a + 7} ${b + 8} ${x - 7} ${y + 8} ${x} ${y}` : `C${m} ${b} ${m} ${y} ${x} ${y}`; } }
-  d += 'C95.5 26 84 12 61 21';
+  const at = (i: number, dy = 2) => [ISLES[i].x, ISLES[i].y + dy]; let d = ''; for (let i = 0; i < 6; i++) { const [x, y] = at(i); if (!i) d = `M${x} ${y}`; else { const [a, b] = at(i - 1), m = (a + x) / 2; d += i === 3 || i === 4 ? `C${a + 7} ${b + 8} ${x - 7} ${y + 8} ${x} ${y}` : `C${m} ${b} ${m} ${y} ${x} ${y}`; } }
+  d += 'C74 22 68 17 60 22';
   box.innerHTML = `<svg class="way" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="${d}"/><path class="d" d="${d}"/></svg>`
     + '<h1>奇幻岛<span class="rule"><span class="star"></span></span><small>先点一座岛，再按金色按钮。<br>第一次玩，从第一章开始。</small></h1>'
     + '<div class="tools"><button type="button" class="how">怎么玩</button><button type="button" class="mus"></button><button type="button" class="film">再看开场动画</button></div><div class="help" hidden><div role="dialog" aria-label="怎么玩"><h2>怎么玩</h2><ul>'
