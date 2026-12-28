@@ -128,9 +128,11 @@ def deck():
   u=np.array([-.52,-.50,-.42,-.22,0,.22,.42,.50,.52]); hh=np.array([-.10,.17,.20,.05,.02,.05,.20,.17,-.10]); P=c[:,None]+s[:,None]*u[None,:,None]+n[:,None]*hh[None,:,None]; grid(m,P,(1,1,1),SNOW,None,0,flip=False if np.dot(np.cross(P[1,4]-P[0,4],P[0,5]-P[0,4]),V(0,1,0))>0 else True)
   c=c.copy(); k_=ss(.80,1.,t)[:,None]; c[:,1]+=(k_*.16)[:,0]; n=nz(n*(1-k_)+V(0,1,0)*k_); s=nz(np.cross(n,d)*np.sign((np.cross(n,d)*s).sum(1))[:,None])
   for sg in(-1,1):                                         # 两边的红护板：外面一面、里面一面、白的上沿
-    b=c+s*(sg*.53)+n*-.14; tp=c+s*(sg*.55)+n*.27; o=s*(sg*.055)
+    b=c+s*(sg*.53)+n*-.03; tp=c+s*(sg*.55)+n*.24; o=s*(sg*.055)
     for A_,B_,fl in((b+o,tp+o,sg<0),(b,tp,sg>0)): P=np.stack([A_,B_],1); f_=np.dot(np.cross(P[1,0]-P[0,0],P[0,1]-P[0,0]),s[0]*sg)>0; grid(m,P,(hexc(RED)*1.12)[None,None]*np.where((np.arange(17)//2)%2,1.10,.86)[:,None,None]*np.ones((1,2,1)),PAINT,None,0,flip=(not f_) if B_ is not tp else f_)
     tube(m,tp+o*.5+n*.02,.048,hexc(0xf1ece0),PAINT,7,.25)
+    tube(m,b+o*.6+n*-.045,.050,hexc(DARK)*1.15,WOOD,6,0)      # 护板薄一点，底下露出一根木梁，隔一段一根立档
+    for j in range(1,16,2): log(m,b[j]+o[j]*1.25+n[j]*-.07,tp[j]+o[j]*1.25+n[j]*-.01,.026,r,DARK,0,False,5)
   ice=c+n*.034; P=np.stack([ice+s*u_ for u_ in(-.24,-.12,0,.12,.24)],1); up=np.cross(P[1,2]-P[0,2],P[0,3]-P[0,2])[1]>0; grid(m,P,hexc(0xa9d3ec),ICE,None,.12,flip=not up)
   i=8; [log(m,c[i]+V(0,-.10,0)+s[i]*a*.46,V(*(c[i]+s[i]*a*.62))*V(1,0,1)+V(0,-4.25,0),.075,r,DARK,.1,False,8) for a in(-1,1)]; log(m,c[i]+V(0,-.16,0)-s[i]*.62,c[i]+V(0,-.16,0)+s[i]*.62,.06,r,RAW,.3,True,8)
   pillow(m,.62,.95,.09,c=(-.48,-.012,-.18),seed=4,nu=9,nv=10,lip=.02); [lathe(m,[(.075,0),(.06,.05),(.01,.09)],(1,1,1),SNOW,9,(a,.77,b_)) for a,b_ in((-.88,-.70),(-.88,.70),(.88,-.70))]; [mound(m,(a,-4.24,b_),.30,.13,int(abs(a*5+b_*3))+1) for a in(-.88,.88) for b_ in(-.70,.70)]; [mound(m,V(*(c[8]+s[8]*a*.62))*V(1,0,1)+V(0,-4.24,0),.30,.13,3) for a in(-1,1)]
@@ -244,11 +246,11 @@ def room():
 def ice():
   """冻住水车下半圈的冰：几大块透明的冰，底下挂着冰柱（原点在碎片的位置）"""
   m=Mesh(); m.ice=Mesh(); r=rg(38)
-  for i,(p,k) in enumerate((((-.06,.02,0),(.24,.27,.27)),((.20,.0,.0),(.24,.40,.42)),((.02,-.34,.66),(.26,.24,.24)),((.08,-.36,.30),(.34,.30,.36)),((.05,-.34,-.36),(.32,.32,.34)),((.16,.10,-.34),(.24,.30,.26)),((.18,.08,.36),(.22,.26,.24)))):
+  for i,(p,k) in enumerate((((-.06,.02,0),(.24,.27,.27)),((.20,.0,.0),(.24,.40,.42)),((-.06,-.40,.44),(.24,.20,.22)),((.02,-.36,.18),(.36,.30,.36)),((-.03,-.34,-.36),(.36,.32,.34)),((.16,.10,-.34),(.24,.30,.26)),((.18,.08,.36),(.22,.26,.24)))):
     P,N,F=rock_mesh(170+i,k,700,.0,15,.05,5)
-    if i==0: m.ice.add(P+V(*p),N,P[:,[0,2]],F,(1,1,1),ICE,.55)      # 包着碎片的这一块是透的，看得见里面
+    if i==0: continue      # 包着碎片的那块透明冰像玻璃片，不要了：碎片直接嵌在冰窝里（哈气化掉的是 ch6_side.ts 里整个冰窝）
     else: c=hexc(0xbfe2f4)*(1.05+.30*ss(-.2,.5,N[:,1]))[:,None]; m.add(P+V(*p),N,P[:,[0,2]]/SCALE[ICE],F,c,ICE,.10+.35*ss(.4,.9,N[:,1]))
-  icicles(m,(-.18,-.32,-.62),(-.18,-.32,.62),12,r,.12,.42); pillow(m,.34,.42,.10,rotm(0,0,.1),(.06,.34,.02),seed=6,nu=8,nv=9,lip=.03); return cook(m)
+  icicles(m,(-.30,-.40,-.60),(-.30,-.44,.50),10,r,.12,.42); pillow(m,.34,.42,.10,rotm(0,0,.1),(.06,.34,.02),seed=6,nu=8,nv=9,lip=.03); return cook(m)
 def side_movers(): return {'s_rig':rig(),'s_basket':basket(),'s_sack':sack(),'s_deck':deck(),'s_vent':vent(),'s_hare':hare(),'s_hat':hat(),'s_cone':cone(),'s_stick':stick(),'s_wheel':wheel(),'s_post':post(),'s_drawer':drawer(),'s_box':crate(),'s_ice':ice(),'s_room':room()}
 if __name__=='__main__':
   import time,pickle,os

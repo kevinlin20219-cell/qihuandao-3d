@@ -196,16 +196,8 @@
 },
 {
 "n": "14_overview",
-"p": [
--14,
-24,
-66
-],
-"l": [
-0,
-1,
-18
-],
+"p": [3.8, 12, 64.4],
+"l": [-0.5, 3.4, 12],
 "pre": "p.s.stage='arrive';p.s.open=false;p.s.fork=0;p.restore();p.look6.set('day',true);p.art.snap();p.look6.update(0,true);",
 "n_steps": 4
 },
