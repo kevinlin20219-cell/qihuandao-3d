@@ -1,4 +1,4 @@
-"""章节地图的六座岛（第七章是底图正中的大树）。每座单独渲成透明底图：python3 sc_isles.py 1-6 [边长] [采样] → $FW/isles/N.png
+"""章节地图的六座岛。每座单独渲成透明底图：python3 sc_isles.py 1-7 [边长] [采样] → $FW/isles/N.png
 每座岛 = 一个大主角 + 一圈配景 + 几个孩子，标志物照游戏里那一章真有的东西做。岛半径约 10 米；孩子放大到约 2.2 倍，缩小以后才看得见"""
 from run import *
 import post, cv2; from scipy.spatial import cKDTree
@@ -90,7 +90,7 @@ def child(k,act,ph,x,y,z,rz=0.,sc=2.45):
     KC.update({q:v for q,v in ac.items() if q not in KC}); A=ac.get(act) or KC[act]; a.animation_data_clear(); r=A.frame_range; a.pose.apply_pose_from_action(A,evaluation_time=r[0]+ph*(r[1]-r[0])); put(R,x,y,z,rz,sc); return R
 sp=lambda x,y,x0,y0,r:np.hypot(x-x0,y-y0)<r
 exec(open(os.path.dirname(os.path.abspath(__file__))+f'/isles/{N}.py',encoding='utf8').read())
-CAM=globals().get('CAM',((0,-34,13.),(0,0,1.6),40)); look(cam,CAM[0],CAM[1],CAM[2]); bpy.context.view_layer.update(); ex=f'{FW}/tmp_isle{N}.exr'; dt=render(ex); im,z=post.read(ex,True); a=np.clip(im[...,3],0,1); rgb=im[...,:3]/np.maximum(a,.02)[...,None]*(a>.004)[...,None]
+HR=globals().get('HR',W); s.render.resolution_y=HR; CAM=globals().get('CAM',((0,-34,13.),(0,0,1.6),40)); look(cam,CAM[0],CAM[1],CAM[2]); bpy.context.view_layer.update(); ex=f'{FW}/tmp_isle{N}.exr'; dt=render(ex); im,z=post.read(ex,True); a=np.clip(im[...,3],0,1); rgb=im[...,:3]/np.maximum(a,.02)[...,None]*(a>.004)[...,None]
 def tone(x,ev,sat=1.12): # 不用 AgX：它会把鲜亮的红绿冲淡。这里只压高光，颜色留住
     x=post.bloom(x*2**ev,.03 if NIGHT else .012,1.); l=(x@np.array((.2126,.7152,.0722),np.float32))[...,None]; x=np.maximum(l+(x-l)*sat,0); y=1-np.exp(-x*1.05-.12*x*x); y=np.where(y<=.0031308,y*12.92,1.055*np.maximum(y,1e-6)**(1/2.4)-.055); return (np.clip(y+.10*(y-.5)*(1-np.abs(2*y-1)),0,1)*255+.5).astype(np.uint8)
-d=tone(rgb,globals().get('EV',.12)); a=a*np.clip((W*.995-np.arange(W))/(W*.20),0,1)[:,None]**1.2; os.makedirs(FW+'/isles',exist_ok=True); cv2.imwrite(f'{FW}/isles/{N}.png',np.dstack([d[...,::-1],(a*255).astype(np.uint8)])); print('岛',N,'%.0fs'%dt)
+d=tone(rgb,globals().get('EV',.12)); a=a*np.clip((HR*.995-np.arange(HR))/(HR*.20),0,1)[:,None]**1.2; os.makedirs(FW+'/isles',exist_ok=True); cv2.imwrite(f'{FW}/isles/{N}.png',np.dstack([d[...,::-1],(a*255).astype(np.uint8)])); print('岛',N,'%.0fs'%dt)

@@ -43,6 +43,8 @@ def strew(n,x0,x1,y0,y1,pw=1.): x=rg.uniform(-1,1,n); x=np.sign(x)*np.abs(x)**pw
 P=np.concatenate([strew(52000,-1,11,-21,32,1.25),strew(26000,-1,34,-44,40,1.)]); FT_=os.environ.get('FEET')=='1'; low=(np.abs(P[:,0]-(2.2 if FT_ else 2.35))<(1.45 if FT_ else .5))&(P[:,1]>-13.6)&(P[:,1]<-8.6); keep=np.ones(len(P),bool) if FT_ else ~low; lowk=low[keep]; P=P[keep]; n=len(P); lane=(np.abs(P[:,0]-.12)<.95)&(P[:,1]>-13.5)&(P[:,1]<-5.6) if SH=='C' else np.zeros(n,bool); near=[scatter('草',gg,P,np.stack([rg.normal(-.05,.13,n),rg.normal(0,.13,n),rg.random(n)*6.28],1),rg.uniform(.65,1.35,n)*np.where(np.arange(n)<51000,1,1.35)*np.where(lowk&FT_,.52,1)*np.where(lane,.40,1),rg.choice(5,n,p=[.235,.235,.235,.235,.06]))]
 if D_SHOT: # 握手镜头朝右看，远处坡上也要有草，不然天边露出一条褐土
     n=42000; x_=rg.uniform(24,95,n); y_=rg.uniform(-34,46,n); P=np.stack([x_,y_,G(x_,y_)],1); near.append(scatter('远草',gg,P,np.stack([rg.normal(-.05,.13,n),rg.normal(0,.13,n),rg.random(n)*6.28],1),rg.uniform(1.3,2.4,n),rg.choice(5,n,p=[.235,.235,.235,.235,.06])))
+if os.environ.get('PLATE')=='1': # 主界面：镜头高，看得见两边，把坡顶铺满
+    x_=rg.uniform(-46,62,120000); y_=-6+44*rg.random(120000); P=np.stack([x_,y_,G(x_,y_)],1); n=len(P); near.append(scatter('坡草',gg,P,np.stack([rg.normal(-.05,.13,n),rg.normal(0,.13,n),rg.random(n)*6.28],1),rg.uniform(.9,1.7,n),rg.choice(5,n,p=[.235,.235,.235,.235,.06]))); x_=rg.uniform(-46,62,5200); y_=-6+44*rg.random(5200); P=np.stack([x_,y_,G(x_,y_)],1); P=P[fbm(P[:,0]*.35,P[:,1]*.35,3)>.42]; n=len(P); near.append(scatter('坡花',fl,P,np.stack([rg.normal(0,.1,n),rg.normal(0,.1,n),rg.random(n)*6.28],1),rg.uniform(1.,1.7,n),rg.choice(6,n,p=[.2,.18,.18,.2,.16,.08]))); bpy.data.objects['温室'].hide_render=True
 P=np.concatenate([strew(4200,-1,12,-21,31,1.1),strew(2600,-1,32,-40,36)]); P=P[(fbm(P[:,0]*.35,P[:,1]*.35,3)>.42)]; n=len(P); near.append(scatter('花',fl,P,np.stack([rg.normal(0,.1,n),rg.normal(0,.1,n),rg.random(n)*6.28],1),rg.uniform(.8,1.3,n),rg.choice(6,n,p=[.2,.18,.18,.2,.16,.08])))
 rk=pbr('石','rock',1.1,1.,.03,.85,moss=.8,mossup=.6); near.append(scatter('石',[rock(k,rk,4) for k in range(3)],strew(60,-1,13,-20,30),rg.random((60,3))*np.array((.3,.3,6.28)),rg.uniform(.05,.3,60)))
 for L_ in near+[fs]:
@@ -153,6 +155,11 @@ def tick(t,f):
         q=float(ss(26.58,27.15,t)); r_=float(ss(27.1,27.9,t)); p=(-2.62+.40*q-.06*r_,-6.45+.52*q,gz(-2,-6)+1.02-.14*q); l=(-.05-.02*q,-5.24-.05*q,gz(0,-5.4)+.86-.09*q); return dict(p=p,l=l,fov=45-2.5*q-(5.5*float(ss(27.0,28.6,t)) if NW_ else 1.5*r_),focus=float(np.linalg.norm(np.array(p)-(-.12,-5.35,gz(0,-5.4)+.75))),f=3.2)
     # E 跟在八个孩子身后升起，孩子一直在画面下方；坡顶后面，整座岛慢慢露出来
     yk=body('paipai',t)[1]-.4; d,h,pt,fv,cx_=path([(27.8,(6.0,1.35,.5,47,.15)),(28.35,(7.4,2.0,-3.5,51,.10)),(29.0,(9.2,3.9,-10.,57,-.05)),(29.6,(10.2,4.6,-11.5,59,-.30)),(30.3,(10.7,4.0,-8.0,58,-.55)),(31.2,(10.6,3.2,-3.4,56,-.62)),(32.1,(10.5,2.95,-2.6,56,-.62))],t); y_=yk-d; p=np.array((cx_,y_,gz(cx_,yk)+h)); l=p+np.array((-.010,1.,math.tan(math.radians(pt))))*60.; return dict(p=tuple(p),l=tuple(l),fov=float(fv),focus=14.,f=9.)
+if os.environ.get('PLATE')=='1': # 主界面的背景：同一片山谷，没有孩子和光之叶，镜头略抬高
+    for k in IDS:
+        for o in K[k]['ms']: o.hide_render=True
+    LV.hide_render=True; tick0=tick; PX_,PY_,PZ_,PP,PYW,PF=[float(v) for v in os.environ.get('PCAM','-30,20,26,-5,3,60').split(',')]
+    def tick(t,f): tick0(t,f); p=np.array((PX_,PY_,PZ_)); a_=math.radians(PYW); return dict(p=tuple(p),l=tuple(p+np.array((math.sin(a_),math.cos(a_),math.tan(math.radians(PP))))*60.),fov=PF)
 def beams(im,f):
     """阳光穿过云缝的光束：从太阳位置往外拉"""
     if f<669: return im
@@ -160,7 +167,7 @@ def beams(im,f):
     if sp[2]<.05: return im
     sx=(sp[0]/sp[2]/tn+1)/2*w_/4; sy=(1-sp[1]/sp[2]/tn*w_/h)/2*h/4; b=cv2.resize(np.clip(im-.9,0,5),(w_//4,h//4),interpolation=cv2.INTER_AREA); o=np.zeros_like(b); n=36
     for i in range(n): k=1+i/n*1.6; o+=cv2.warpAffine(b,np.float32([[k,0,sx*(1-k)],[0,k,sy*(1-k)]]),(w_//4,h//4),borderMode=cv2.BORDER_CONSTANT)*(.94**i)
-    yy=np.linspace(0,1,h,dtype=np.float32)[:,None,None]; low=1-.68*ss(.50,.80,yy).astype(np.float32) if E_SHOT else 1.; return im+cv2.resize(cv2.GaussianBlur(o,(0,0),2),(w_,h))*(.020*q*low*np.array((1,.80,.52),np.float32))
+    yy=np.linspace(0,1,h,dtype=np.float32)[:,None,None]; low=1-.68*ss(.50,.80,yy).astype(np.float32) if E_SHOT else 1.; return im+cv2.resize(cv2.GaussianBlur(o,(0,0),2),(w_,h))*((.009 if os.environ.get('PLATE')=='1' else .020)*q*low*np.array((1,.80,.52),np.float32))
 if len(sys.argv)>1 and sys.argv[1]=='pano':
     for k in IDS:
         for o in K[k]['ms']: o.hide_render=True
