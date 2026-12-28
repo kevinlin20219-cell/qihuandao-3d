@@ -3,15 +3,17 @@
 结构：树干（脚下板根）→ 主枝伸进每个叶团 → 叶团 = 几个扁圆并成的一整块，里面一个实心芯子，外面挂叶簇。
 明暗按「团」算：法线取叶团的大形，顶上亮、侧面中、底下暗；单片叶子只在交界处打碎。
 顶点色：R 天光遮蔽，G 随风摆多少，B 随机（叶）/ 青苔（木），A 255=叶 0=木。贴图排版见 leaf_bl.py。
-用法：python3 trees_def.py   → 写进 site/models/hero_v1/trees.wasm"""
+用法：python3 trees_def.py mid 只做中模；python3 trees_def.py   → 写进 site/models/hero_v1/trees.wasm"""
 import os,sys,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import heropack
 nz=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def cell(x,y,w,h,m=3): return((x+m)/1024,(y+m)/1024,(x+w-m)/1024,(y+h-m)/1024)
 DENSE,LOOSE,SPRAY,BARK,CARP,DROOP=cell(0,0,512,512),cell(512,0,512,512),cell(0,512,512,512),cell(512,512,256,512,2),cell(768,512,256,256),cell(768,768,256,256)
 class M:
-  def __init__(s): s.p=[];s.n=[];s.u=[];s.c=[];s.i=[];s.k=0
-  def add(s,p,n,u,c,i): s.p.append(np.asarray(p,float)); s.n.append(np.asarray(n,float)); s.u.append(np.asarray(u,float)); s.c.append(np.asarray(c,float)); s.i.append(np.asarray(i,int)+s.k); s.k+=len(p)
+  def __init__(s,flat=False): s.p=[];s.n=[];s.u=[];s.c=[];s.i=[];s.k=0;s.flat=flat
+  def add(s,p,n,u,c,i):
+    if s.flat and len(p)==5: p=np.asarray(p,float); p=p[:4]+(p[4]-p[:4].mean(0))*.45; n,u,c=(np.asarray(x)[:4] for x in(n,u,c)); i=[[0,1,2],[0,2,3]]   # 中模：一簇叶子两个面，不拱起来
+    s.p.append(np.asarray(p,float)); s.n.append(np.asarray(n,float)); s.u.append(np.asarray(u,float)); s.c.append(np.asarray(c,float)); s.i.append(np.asarray(i,int)+s.k); s.k+=len(p)
   def out(s):
     p,n,u,c,i=(np.concatenate(x) for x in(s.p,s.n,s.u,s.c,s.i)); return dict(p=p.astype('f4'),n=np.c_[np.round(nz(n)*127),np.zeros(len(n))].astype('i1'),u=np.round(np.clip(u,0,1)*65535).astype('u2'),c=np.round(np.clip(c,0,1)*255).astype('u1'),i=i.astype('u2'))
 def bez(a,b,c,n): t=np.linspace(0,1,n)[:,None]; return(1-t)**2*a+2*t*(1-t)*b+t*t*c
@@ -57,7 +59,7 @@ def thin(m,nm,LQ):
   from scipy.spatial import cKDTree; i=cKDTree(A).query(p[k])[1]; f=np.interp(tt[i],[.35,.60,.80,1.],[1.,.66,.34,.10]); p[k]=A[i]+(p[k]-A[i])*f[:,None]
 def tree(T,far=False,nm=None):
   """T：dict(seed, h 树干高, lean, r 树干粗, roots, pads=[(方位角°,离中轴,高,半径,厚,[小鼓包…])…], card 叶簇大小, per 每团几张)"""
-  r=np.random.default_rng(T['seed']); m=M(); lean=np.array([T['lean'][0],0,T['lean'][1]]); top=np.array([0,T['h'],0])+lean
+  r=np.random.default_rng(T['seed']); m=M(bool(T.get('mid'))); lean=np.array([T['lean'][0],0,T['lean'][1]]); top=np.array([0,T['h'],0])+lean
   G=[]
   for az,rad,h,s,th,lumps in T['pads']:
     a=np.radians(az); c=np.array([np.cos(a)*rad,h,np.sin(a)*rad])+lean*min(1.3,h/T['h']); E=[np.r_[c,s,th,s*.94]]; out=np.array([np.cos(a),0,np.sin(a)]); side=np.array([-np.sin(a),0,np.cos(a)])
@@ -65,7 +67,7 @@ def tree(T,far=False,nm=None):
     G.append(np.array(E))
   ALL=np.concatenate(G)
   # ---- 树干和板根
-  n=5 if far else 10; P=bez(np.array([0,-.45,0]),np.array([-.55*lean[0],T['h']*.5,-.55*lean[2]]),top,n); y=P[:,1]; R=T['r']*(np.interp(y,[-.45,0,.35,1.0,2.4,T['h']],[1.95,1.55,1.18,.90,.72,.46])); K=T['roots']; ph=r.uniform(0,6.28); ro=[(ph+6.2832*k/K+r.normal(0,.16),r.uniform(.75,1.25)) for k in range(K)]
+  n=5 if far else 10; P=bez(np.array([0,-.45,0]),np.array([-.55*lean[0],T['h']*.5,-.55*lean[2]]),top,n); y=P[:,1]; R=T['r']*(np.interp(y,[-.45,0,.35,1.0,2.4,T['h']],[1.95,1.55,1.18,.90,*T.get('taper',(.72,.46))])); K=T['roots']; ph=r.uniform(0,6.28); ro=[(ph+6.2832*k/K+r.normal(0,.16),r.uniform(.75,1.25)) for k in range(K)]
   def shape(a,k):
     f=np.interp(y[k],[-.45,.15,.8,2.2],[1,.85,.32,.08]); d=[abs((a-b+np.pi)%(2*np.pi)-np.pi) for b,_ in ro]; g=max(np.exp(-(q/.30)**2)*w for q,(_,w) in zip(d,ro)); return 1+f*(.95*g-.22)*T.get('flare',1.)
   gm=lambda V,N: np.clip(1.15-V[...,1]*.85,0,1)*np.clip(N[...,1]*1.6+.35,0,1)
@@ -110,7 +112,7 @@ def tree(T,far=False,nm=None):
     def tint(p,n,extra=1.): # 遮蔽：天光 × 团里高低
       hh=np.clip((p[:,1]-(lo-th))/(2.*th),0,1); return np.clip((.22+.80*sky(p,ALL))*(.62+.45*hh)*1.08*extra,T.get('aomin',.22),1)
     # 芯子：比外形小一圈，满铺叶面，不透光
-    d=FIB(14 if far else 34); d=d[d[:,1]>-.75] if far else d; x=E[0][:3]+d*.05
+    d=FIB(14 if far else T.get('core',34)); d=d[d[:,1]>-.75] if far else d; x=E[0][:3]+d*.05
     for _ in range(26): x=x+d*np.maximum(.0,-(sdf(E,x)+(min(.46,s*.34) if not far else min(.44,s*.32))))[:,None]*.7
     from scipy.spatial import ConvexHull
     f=ConvexHull(d).simplices
@@ -124,6 +126,7 @@ def tree(T,far=False,nm=None):
     for _ in range(30): x=x+d*(-(sdf(E,x)+.10))[:,None]*.75
     if T.get('rough'):   # 松：边上的针簇有的多伸出去一点，交界的明暗打散（单独的随机数，不动别的树）
       rj=np.random.default_rng(T['seed']*13+j); x=x+d*(rj.random(len(x))**2*T['rough'])[:,None]; jt=rj.normal(0,.10,len(x))
+    if far and T.get('poke'): rp=np.random.default_rng(T['seed']*17+j); x=x+nz(d+[0,.30,0])*(rp.random(len(x))**2.2*T['poke'])[:,None]
     gn=grad(E,x); big=nz(x-cen)
     for k in range(len(x)):
       nn=gn[k]; dn=nn[1]<-.12; rim=abs(nn[1])<.45; sm=T['card']*(2.0 if far else 1.)*r.uniform(.82,1.18)*(.86 if s<1.1 else 1.)
@@ -167,16 +170,39 @@ D=dict(seed=71,h=6.2,lean=(.22,-.15),r=.235,roots=4,flare=.7,card=1.12,per=30,pa
  (20,1.10,2.95,1.10,.80,[(.5,.5,-.1,.6),(-.1,-.7,.15,.55),(.2,0,.6,.45)]),(150,1.20,3.55,1.15,.82,[(.5,-.5,0,.6),(.1,.7,.1,.5)]),(265,1.05,4.10,1.12,.85,[(.5,.4,-.2,.6),(0,-.7,.1,.5)]),(75,.95,4.75,1.12,.88,[(.5,-.4,.1,.58),(.1,.7,-.1,.5)]),(200,.85,5.45,1.08,.88,[(.5,.5,0,.58),(0,-.7,.1,.5)]),(320,.70,6.10,1.00,.88,[(.5,-.5,-.1,.6)]),(0,.15,7.20,.95,1.10,[(.4,.4,-.45,.65),(-.5,-.2,-.5,.65),(0,0,.6,.5)])])
 D2=dict(D,seed=88,lean=(-.25,.2),h=5.6,pads=[(a*1.0+140,ra*1.12,h*(.93 if k<6 else .92),s_*(1.08 if k%2 else .95),t,[(o,-q,y,z) for o,q,y,z in l]) for k,(a,ra,h,s_,t,l) in enumerate(D['pads'])])
 # 阔叶树 A 的第三个样子「斜干」：树干往一边斜出去，高一点、窄一点，树冠偏到一边
-A3=dict(A,seed=97,h=5.7,lean=(1.95,.45),pads=[(a+75,ra*(.80 if k%3 else .52),h+(1.35 if k%2 else .75),s_*(.84 if k%2 else .94),t*1.08,[(o,-q,y,z) for o,q,y,z in l]) for k,(a,ra,h,s_,t,l) in enumerate(A['pads'])])
+A3=dict(A,seed=97,h=5.7,lean=(1.95,.45),taper=(.64,.20),pads=[(a+75,ra*(.80 if k%3 else .52),h+(1.35 if k%2 else .75),s_*(.84 if k%2 else .94),t*1.08,[(o,-q,y,z) for o,q,y,z in l]) for k,(a,ra,h,s_,t,l) in enumerate(A['pads'])])
+def far_(T):
+  """远模的叶团：比近模收小一点，一高一低错开，最上面那团瘦高，边上的叶簇有的伸出去一截。撑大了隔远看是一团团圆球，把天空填满；要看得见团和团之间的空"""
+  P=T['pads']; H=max(p[2] for p in P); h0=np.mean([p[2] for p in P]); g=min(1.,np.mean([p[3] for p in P])/1.55)   # g：树越瘦，动得越少
+  Q=lambda x,y: x+(y-x)*g
+  def one(k,a,q,h,s_,t,l):
+    if h==H: return(a,q,h,s_*Q(1,.94),t,l)      # 最上面那团留着，跟下面接上：拔高收小了就是「细杆顶小球」
+    if s_<1.2 and g==1.: return(a,q*.97,h,s_,t*.9,l)   # 边上的小团没有枝条接着，不往外挪
+    if h<h0: return(a,q*Q(1,1.03),h0+(h-h0)*Q(1,1.08)-.10*g*(k%2),s_*Q(1,.95),t*Q(1,1.02),l)   # 靠下的几团不削薄：削薄了树杈和树干顶上的断茬就露出来
+    return(a,q*Q(1,1.05),h0+(h-h0)*Q(1,1.10)+(.20,-.16,.0)[k%3]*g,s_*Q(1,(.98,.86,.92)[k%3]),t*Q(1,.84),l)
+  return dict(pads=[one(k,*x) for k,x in enumerate(P)],poke=.26*g**3,fper=8.,taper=(.50,.14))
 def whole(m,T,k=.62):
   """远模：明暗跟着整个树冠走。一团一团各自上亮下暗，隔远了看就是一朵朵西兰花；树冠要一大片受光、一大片背光，团和团之间只留一点深浅"""
   P=np.array([[np.cos(np.radians(a))*q,h,np.sin(np.radians(a))*q,s_,t_] for a,q,h,s_,t_,_ in T['pads']]); lo=(P[:,1]-P[:,4]).min(); hi=(P[:,1]+P[:,4]).max(); c=np.array([T['lean'][0]*1.1,lo+(hi-lo)*.36,T['lean'][1]*1.1]); R=np.array([(np.hypot(P[:,0],P[:,2])+P[:,3]).max()]*3); R[1]=(hi-lo)*.62
   f=m['c'][:,3]>127; q=(m['p'][f]-c)/R; l=np.linalg.norm(q,axis=1); n=m['n'][f,:3]/127.; m['n'][f,:3]=np.round(nz(n*(1-k)+nz(q+[0,.08,0])*k*1.15)*127); ao=np.clip(.30+.42*np.clip((m['p'][f,1]-lo)/(hi-lo),0,1)**.8+.34*np.clip(l,0,1)**1.5,.3,1.); a=m['c'][f,0]/255.; m['c'][f,0]=np.round(np.clip(a*(1-k*.8)+ao*k*.8,.24,1)*255); return m
 JOB={'treeA':A,'treeA_b':B,'treeA_c':A3,'treeC':C,'treeC_b':C2,'treeD':D,'treeD_b':D2}
+def slim(z,n):
+  """中模的树干：雕好的那根减到 n 个面，贴图坐标、遮蔽都跟着"""
+  import bpy; bpy.ops.wm.read_factory_settings(use_empty=True); p,i=z['p'].astype(float),z['i'].astype(int); q,g=np.unique(np.round(p,4),axis=0,return_inverse=True); g=g.ravel(); t=g[i]; ok=(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2]); i=i[ok]; t=t[ok]; me=bpy.data.meshes.new('t'); me.from_pydata(q.tolist(),[],t.tolist()); L=me.uv_layers.new(name='u'); L.data.foreach_set('uv',z['uv'][i.ravel()].astype('f4').ravel())
+  X=np.c_[z['l'],z['b'],z['ao'],z['s']].astype('f4'); A=me.color_attributes.new('a','FLOAT_COLOR','CORNER'); A.data.foreach_set('color',X[i.ravel()].ravel()); o=bpy.data.objects.new('t',me); bpy.context.scene.collection.objects.link(o); d=o.modifiers.new('d','DECIMATE'); d.ratio=min(1.,n/len(i)); e=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); e.calc_loop_triangles(); P=np.array([v.co[:] for v in e.vertices]); N=np.array([v.normal[:] for v in e.vertices]); K=np.array([x.loops[:] for x in e.loop_triangles]).ravel(); W=np.array([x.vertices[:] for x in e.loop_triangles]).ravel(); U=np.array([x.uv[:] for x in e.uv_layers[0].data])[K]; Y=np.array([x.color[:] for x in e.color_attributes[0].data])[K]
+  _,a,b=np.unique(np.c_[W,np.round(U*512)],axis=0,return_index=True,return_inverse=True); Y=Y[a]; return dict(p=P[W[a]],n=N[W[a]],uv=U[a],l=Y[:,0],b=Y[:,1]>.5,ao=Y[:,2],s=Y[:,3],i=b.reshape(-1,3))
+def mid():
+  """阔叶树 A 三个样子的中模（名字后面加 M），给三角面紧张的第七章：叶簇位置和近模一模一样，每簇两个面；树干减半。
+  存在 tools/envart/hero/mid.wasm，只给打包脚本读，不进 site，不占下载"""
+  R={}; D_=os.path.dirname(os.path.abspath(__file__))
+  for k in('treeA','treeA_b','treeA_c'):
+    f=os.path.join(D_,'trunks',k+'_mid.npz'); np.savez_compressed(f,**slim(np.load(os.path.join(D_,'trunks',k+'.npz')),620)); R[k+'M']=tree(dict(JOB[k],mid=True,core=20),nm=k+'_mid'); os.remove(f); print(k+'M',len(R[k+'M']['i']),'面')
+  f=os.path.join(D_,'mid.wasm'); heropack.write(f,R); print(heropack.check(R) or '检查通过',os.path.getsize(f)//1024,'KB')
 def build():
   R={}
   for k,T in JOB.items(): R[k]=tree(T,nm=k); print(k,len(R[k]['p']),'顶点',len(R[k]['i']),'面')
-  for k in JOB: R[k+'F']=whole(tree(dict(JOB[k],pads=[(a,q,h,s_*1.03,t*1.16,l) for a,q,h,s_,t,l in JOB[k]['pads']]),True),JOB[k]); print(k+'F',len(R[k+'F']['i']),'面')
+  for k in JOB: R[k+'F']=whole(tree(dict(JOB[k],**far_(JOB[k])),True),JOB[k],.42); print(k+'F',len(R[k+'F']['i']),'面')
   return R
-if __name__=='__main__':
+if __name__=='__main__' and sys.argv[1:]==['mid']: mid()
+elif __name__=='__main__':
   R=build(); f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../site/models/hero_v1/trees.wasm'); heropack.write(f,R); print(heropack.check(R) or '检查通过',os.path.getsize(f)//1024,'KB')

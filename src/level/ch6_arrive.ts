@@ -34,7 +34,7 @@ export class Arrive implements Part {
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (!s.met || s.book || P.dist(BOOK_ST) > 1.7) return false;
     if (w !== 'tangtuan') { P.now(w, '一本空白的本子……让汤团来看看。', 2.2); P.err(); return true; }
-    s.book = true; this.book.visible = false; P.snd.good(); P.save(); P.bag(); P.sh.gate('yard', true); P.now('tangtuan', '封面写着「推理本」？我只会推东西。', 2.4);
+    P.g.leader.pickUp(this.book, { stay: true }); /* 书靠在柴棚里面的墙上，人别走进柴堆 */ s.book = true; this.book.visible = false; P.snd.good(); P.save(); P.bag(); P.sh.gate('yard', true); P.now('tangtuan', '封面写着「推理本」？我只会推东西。', 2.4);
     P.talk([['hanhan', '你推东西，都先想好往哪边推。', 2.6], ['hanhan', '想事情也一样。这本给你！', 2.2], ['hanhan', '我和佑佑、北北、欧弟守着小苗。', 2.6], ['oudi', '我来守铜喇叭！有事就喊一声！', 2.4], ['jiashuo', '哥哥，先把游戏机收起来！', 2], ['jiaxun', '知道啦，这关快过了。', 1.8], ['hanhan', '甲寻，你最会看路，口令你来喊。', 2.8], ['jiaxun', '……我？', 1.6], ['tangtuan', '走，去看看水去哪儿了！', 2.2]]); return true;
   }
   /** 别的阶段里，走到水车、驯鹿旁边按 E */

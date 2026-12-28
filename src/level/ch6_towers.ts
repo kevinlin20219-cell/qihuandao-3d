@@ -34,7 +34,7 @@ export class Towers implements Part {
   private paint() { const n = this.P.past('towers') ? 3 : this.P.s.valves; this.lights.forEach((l, i) => (l.material as THREE.MeshBasicMaterial).color.setHex(i < n ? 0x53d17a : 0x9aa7b2)); }
   private pageAt() { return TOWERS.findIndex((T, i) => this.sheets[i].visible && this.P.dist(T.page) < 1.7); }
   private read(i: number) {
-    const P = this.P, s = P.s, k = WHERE[i]; s.pages.push(k); this.sheets[i].visible = false; P.snd.good(); P.save(); P.bag(); P.progress(); P.now('paipai', `「${PAGES[k]}」`, 3.4);
+    const P = this.P, s = P.s, k = WHERE[i]; P.g.leader.pickUp(this.sheets[i]); s.pages.push(k); this.sheets[i].visible = false; P.snd.good(); P.save(); P.bag(); P.progress(); P.now('paipai', `「${PAGES[k]}」`, 3.4);
     if (s.pages.length === 1) P.then('paipai', '字写得好大，角上有个大手指印。', 2.6); if (s.pages.length === 3) P.talk([['paipai', '最后还写着：门又响了，我得快回去。', 3], ['jiashuo', '是谁写的？手指头这么大！', 2], ['tangtuan', '先想三座塔。哪座先开呢？', 2.4]]);
   }
   private think() {

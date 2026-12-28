@@ -79,7 +79,7 @@ void main(){ vec3 d = normalize(vD); d.z = min(d.z, -.02); vec2 R = vec2(1.26, 3
 
   // ---------- 碎片 ----------
   private shown(k: number) { if (this.has(k)) return false; const s = this.s, st = this.P.s.stage; if (st === 'tracks') return false; return k === 0 ? st === 'spotted' || st === 'reunited' : k === 1 ? s.slab && this.slabK > .7 : k === 2 ? s.got >= 2 && st !== 'turtle' && st !== 'done' : s.lit && this.x.cave.shardUp; }
-  private got(k: number) { const x = this.x, K = x.keep; if (K.shards.includes(k)) return; K.shards.push(k); x.saveKeep(); x.save(); x.sfx('shard'); const n = K.shards.length; this.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.8); x.then(this.P.team === 'east' && this.P.s.stage === 'spotted' ? 'youyou' : n % 2 ? 'hanhan' : 'tangtuan', ['是岛之碎片！先收好。', '又一块！和刚才那块能拼上。', '第三块！还缺一个角。', '四块都齐了！拼成一片叶子啦！'][n - 1], 2.6); }
+  private got(k: number) { const x = this.x, K = x.keep; if (K.shards.includes(k)) return; this.g.leader.pickUp(this.shards[k].o); K.shards.push(k); x.saveKeep(); x.save(); x.sfx('shard'); const n = K.shards.length; this.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.8); x.then(this.P.team === 'east' && this.P.s.stage === 'spotted' ? 'youyou' : n % 2 ? 'hanhan' : 'tangtuan', ['是岛之碎片！先收好。', '又一块！和刚才那块能拼上。', '第三块！还缺一个角。', '四块都齐了！拼成一片叶子啦！'][n - 1], 2.6); }
 
   // ---------- 石钮 ----------
   private atBtn(): 'west' | 'east' | null { const x = this.x; return x.near(BTN_W, 2.1) ? 'west' : x.near(BTN_E, 2.1) ? 'east' : null; }

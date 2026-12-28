@@ -72,7 +72,7 @@ class Wind implements Bit {
   locked() { return this.up; }
   // ---------- 小风车 ----------
   q() { const P = this.P; if (!this.S.s.toy || P.g.active !== 'jiaxun' || P.posts.has('jiaxun')) return false; this.out = !this.out; P.snd.tick(); if (this.out && this.S.once('toyq')) P.now('jiaxun', '跑起来，它就转！', 1.8); return true; }
-  private take() { const P = this.P, s = this.S.s; s.toy = true; this.S.save(); P.bag(); P.snd.good(); P.now('jiaxun', '冰砖上掉下来的小风车！归我了！', 2.4); P.talk([['jiashuo', '哥哥，也给我玩一玩！', 1.8], ['paipai', '这边没有风，它怎么自己在转？', 2.4], ['tangtuan', '附近一定还藏着一个风口！', 2.4]]); P.g.ui.toast('换甲寻，按 Q 拿出小风车', 3); }
+  private take() { const P = this.P, s = this.S.s; P.g.leader.pickUp(this.toy); s.toy = true; this.S.save(); P.bag(); P.snd.good(); P.now('jiaxun', '冰砖上掉下来的小风车！归我了！', 2.4); P.talk([['jiashuo', '哥哥，也给我玩一玩！', 1.8], ['paipai', '这边没有风，它怎么自己在转？', 2.4], ['tangtuan', '附近一定还藏着一个风口！', 2.4]]); P.g.ui.toast('换甲寻，按 Q 拿出小风车', 3); }
   // ---------- 雪堆 ----------
   private dig(i: number) {
     const P = this.P, s = this.S.s; s.dug.push(i); this.S.save(); P.snd.puff({ at: MOUNDS[i] }); P.g.leader.faceTo(P.W(...MOUNDS[i])); if (i) { P.now(...FINDS[i], 2.2); return; }
@@ -150,7 +150,7 @@ export class Side {
   f() { return this.store.f() || this.wind.f(); }
   key() { return this.lamps.key() || this.store.key(); }
   got(k: number, first: [CharId, string]) {
-    const P = this.P, s = this.s; if (s.shards.includes(k)) return; s.shards.push(k); this.save(); P.progress(); P.snd.good(); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6); P.now(first[0], first[1], 2.2);
+    const P = this.P, s = this.s; if (s.shards.includes(k)) return; { const a = P.g.actors[first[0]]; (a && a.pos.distanceTo(this.shards[k].getWorldPosition(new THREE.Vector3())) < 2.2 ? a : P.g.leader).pickUp(this.shards[k]); } s.shards.push(k); this.save(); P.progress(); P.snd.good(); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6); P.now(first[0], first[1], 2.2);
     P.then(n % 2 ? 'paipai' : 'tangtuan', ['是岛之碎片！先收好。', '又一块！和刚才那块能拼上。', '第三块！还缺一个角。', '四块都齐了！拼成一片叶子啦！'][n - 1], 2.6); if (n === 4 && this.once('all')) { P.then('jiaxun', '再把小风车插在红房子门口吧！', 2.4); P.g.ui.toast('雪山的秘密，全都找到了！', 4); }
   }
   update(dt: number, t: number) {

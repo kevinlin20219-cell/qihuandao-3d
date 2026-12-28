@@ -65,7 +65,7 @@ export class Side {
     if (!this.fish) { const m = P.root.getObjectByName('ch3_fx_smallfish') as THREE.Mesh | undefined; this.fish = (m?.material as THREE.ShaderMaterial | undefined)?.uniforms.uW as { value: number } ?? null; }
     if (b < OVER && t >= OVER) { P.now('paipai', '小鱼让开了！沉船里亮亮的！', 2.7); P.then('jiaxun', '它们在给我们带路呢。', 2); }
     if (t >= UP) { const k = Math.min(1, (t - UP) / 1.6), e = k * k * (3 - 2 * k); const h = this.shards[3]; h.at.set(WRECK[0] + 1.3, WATER_Y - 0.5 + e * 2.3, WRECK[1] + 2.0); h.o.scale.setScalar(1 + e * 0.9); if (b < UP) P.sfx('splash', { vol: 0.5 }); }
-    if (t >= END) { this.tune = -1; this.got(3); P.g.actors.beibei.playOnce('cheer'); }
+    if (t >= END) { this.tune = -1; this.got(3); if (P.g.leader !== P.g.actors.beibei) P.g.actors.beibei.playOnce('cheer'); }
   }
   /** 画每一帧之前：两只手把叶子捏到嘴边（人物动作更新以后才能改） */
   pose() { const a = this.P.g.actors.beibei; if (!a?.model || this.tune < 0 && !this.flute) return; this.flute ??= new Flute(this.blade); if (!this.flute.play(a, Math.min(.1, this.fdt), this.tune >= 0 && this.pre <= 0 && this.lead <= 0 && this.tune < SONG.length * BEAT, this.puff) && this.tune < 0) this.flute = null; this.fdt = 0; }
@@ -79,7 +79,7 @@ export class Side {
   }
   // ---------- 碎片 ----------
   private got(k: number) {
-    const P = this.P, s = this.s; if (s.shards.includes(k)) return; s.shards.push(k); P.save(); P.sfx('shard', { at: [this.shards[k].at.x, this.shards[k].at.z] }); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6);
+    const P = this.P, s = this.s; if (s.shards.includes(k)) return; { const h = this.shards[k]; h.o.position.copy(h.at); P.g.leader.pickUp(h.o); } s.shards.push(k); P.save(); P.sfx('shard', { at: [this.shards[k].at.x, this.shards[k].at.z] }); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6);
     P.then(n === 2 ? 'tangtuan' : 'hanhan', n === 1 ? '是岛之碎片！先收好，以后说不定用得上。' : n === 2 ? '又一块碎片，和刚才那块能拼上！' : n === 3 ? '第三块！拼起来像一片叶子……还缺一个角。' : '四块都齐了！', 3);
   }
   /** 欧弟对着树踢球：够得着就砸下来 */

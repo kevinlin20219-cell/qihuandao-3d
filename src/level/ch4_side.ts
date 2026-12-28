@@ -86,7 +86,7 @@ export class Side4 {
 
   // ---------- 碎片 ----------
   private got(k: number) {
-    const P = this.P, s = this.s; if (s.shards.includes(k)) return; s.shards.push(k); P.save(); P.progress(); P.sfx('shard'); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6);
+    const P = this.P, s = this.s; if (s.shards.includes(k)) return; P.g.leader.pickUp(this.shards[k].o); s.shards.push(k); P.save(); P.progress(); P.sfx('shard'); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6);
     P.then(n % 2 ? 'hanhan' : 'tangtuan', ['是岛之碎片！先收好。', '又一块！和刚才那块能拼上。', '第三块！还缺一个角。', '四块都齐了！拼成一片叶子啦！'][n - 1], 2.6); this.all();
   }
   private all() { const s = this.s; if (s.shards.length === 4 && s.filed.length === 6 && s.fed.length === 6 && s.triple && this.once('all')) { this.P.then('hanhan', '温室的秘密，全都找到啦！', 2.6); this.P.g.ui.toast('温室里的秘密，全都找到了！', 4); } }
@@ -201,7 +201,7 @@ export class Side4 {
     this.triTick(dt); this.look(dt, t); if (this.off) return;
     if (this.late && this.grow < 1) { this.grow = Math.min(1, this.grow + dt * 0.5); if (this.grow >= 1 && this.once('tri')) { P.then('youyou', '机器人浇了浇水……地上长出三朵喷嚏花！', 3); P.then('oudi', '三个人守三朵花，就能一直弹到穹顶！', 3); P.then('hanhan', '想回下面找找，就走到藤条那里滑下去。', 3); } }
     if (this.spray || P.panelOpen || P.busy) return; const p = P.local();
-    SEEDS.forEach((q, i) => { if (!s.found.includes(i) && P.dist(q.at) < 1.4 && Math.abs(p.y + 0.6 - q.y) < 1.4) { s.found.push(i); P.save(); P.progress(); P.sfx('pick'); P.now(q.who, q.get, 2.4); ui.toast(`找到一颗种子，一共 6 颗，找到 ${s.found.length} 颗`, 2.2); if (s.found.length === 1) P.then('hanhan', '种子库里有一排空罐子。都带过去吧！', 2.8); } });
+    SEEDS.forEach((q, i) => { if (!s.found.includes(i) && P.dist(q.at) < 1.4 && Math.abs(p.y + 0.6 - q.y) < 1.4) { P.g.leader.pickUp(this.seeds[i]); s.found.push(i); P.save(); P.progress(); P.sfx('pick'); P.now(q.who, q.get, 2.4); ui.toast(`找到一颗种子，一共 6 颗，找到 ${s.found.length} 颗`, 2.2); if (s.found.length === 1) P.then('hanhan', '种子库里有一排空罐子。都带过去吧！', 2.8); } });
     if (!s.can && P.past('drain') && p.y < 1.5 && P.dist(CAN) < 1.6) { s.can = true; P.save(); P.sfx('pick'); P.now('jiashuo', '一把喷水壶！壶嘴还能转三档。', 2.4); P.then('beibei', '有细雾、花洒和水柱。按 Q 就能换。', 2.8); }
     for (const k of [0, 1, 3]) { const h = this.shards[k]; if (this.shardOn(k) && P.dist([h.at.x, h.at.z]) < (k === 3 ? 1.5 : 1.15) && Math.abs(p.y - h.at.y + 0.6) < 1.4) this.got(k); }
     if ((this.near -= dt) <= 0 && !ui.busy()) { this.near = 0.5;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PickUp, type PickOpts } from './pickup';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Physics, GROUP_CHAR, QUERY_CHAR } from './physics';
 import type { CharDef } from './data/characters';
@@ -35,7 +36,7 @@ export class Actor {
   label: THREE.Sprite;
 
   constructor(def: CharDef, ph: Physics, scene: THREE.Scene, pos: THREE.Vector3) {
-    this.def = def;
+    this.def = def; this.groundAt = (q) => { const d = ph.ray(new THREE.Vector3(q.x, q.y + 0.6, q.z), new THREE.Vector3(0, -1, 0), 1.6); return d === null ? null : q.y + 0.6 - d; };
     const h = def.height;
     this.radius = Math.max(0.18, Math.min(0.26, def.weight / 180));
     this.half = h / 2 - this.radius;
@@ -116,7 +117,7 @@ export class Actor {
   dispose(ph: { world: RAPIER.World }) {
     try { ph.world.removeCharacterController(this.ctrl); } catch { /* */ }
     try { ph.world.removeRigidBody(this.body); } catch { /* */ }
-    this.root.removeFromParent();
+    this.pick?.cancel(); this.root.removeFromParent();
     this.root.traverse((o: any) => { if (o.isMesh || o.isSprite) { o.geometry?.dispose?.(); const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) m?.[k]?.dispose?.(); m?.dispose?.(); } o.skeleton?.dispose?.(); } }); // envMap 是全场共用的，不能动
   }
 
@@ -132,6 +133,7 @@ export class Actor {
 
   /** wish：水平期望速度（m/s）。jump：本帧是否起跳。 */
   move(dt: number, wish: THREE.Vector3, jump: boolean, gravity = 22) {
+    const pw = this.pick?.wish(); if (pw) { wish = pw; jump = false; } // 正在捡东西：自己走到旁边、站住，抓到手以后才能走
     const accel = this.grounded ? 14 : 5;
     this.vel.x += (wish.x - this.vel.x) * Math.min(1, accel * dt);
     this.vel.z += (wish.z - this.vel.z) * Math.min(1, accel * dt);
@@ -260,9 +262,14 @@ export class Actor {
     A.actions.walk.setEffectiveTimeScale(ws);
     A.actions.run.setEffectiveTimeScale(rs);
     if (O) for (const n of ['walk', 'run'] as const) O.masked[n].setEffectiveTimeScale(A.actions[n].getEffectiveTimeScale());
-    A.mixer.update(dt);
+    if (this.rightBusy > 0) this.rightBusy--; this.pick?.undo(); A.mixer.update(dt); this.pick?.tick(dt);
     this.updateBlink(dt);
     if (this.flag) this.applyFlag(dt, Math.min(1, Math.max(f, c, fi, pw, o)));
+  }
+  /** 捡东西（src/pickup.ts）：在藏起原来的东西之前调。返回 false = 没有模型或正在灰盒里，关卡照旧藏掉就行 */
+  pick: PickUp | null = null; /** 大于 0 = 右手正提着东西（提灯），捡东西用左手 */ rightBusy = 0; /** 脚下地面多高（捡东西挑站的地方用） */ groundAt: (q: THREE.Vector3) => number | null;
+  pickUp(o: THREE.Object3D | null | undefined, opts?: PickOpts): boolean {
+    if ((!o && !opts?.at) || !this.anim || !this.root.parent) return false; let sc: THREE.Object3D = this.root; while (sc.parent) sc = sc.parent; this.pick ??= new PickUp(this); this.interWant = null; return this.pick.start(o ?? null, sc, opts);
   }
   private baseW = { idle: 1, walk: 0, run: 0 };
   /** 眨眼：模型带 blink 形态键（models/v2）时，每隔 2.2～5.5 秒眨一次，偶尔连眨两下；没有这个键的模型不受影响 */
@@ -393,7 +400,9 @@ export class Actor {
 
   /** 观察层状态机：站着时完整演出（抬手 → 细看 → 循环），走动时直接淡入循环；收起时站着放下、走着淡出 */
   private updateObserve(dt: number, speed: number) {
-    const O = this.obs!, want = this.pose === 'observe', still = speed < 0.25;
+    const O = this.obs!, want = this.pose === 'observe' || (this.lookT = Math.max(0, this.lookT - dt)) > 0, still = speed < 0.25;
+    if (want && still) { const W = (window as any).__qhd, c = W?.camera as THREE.Camera | undefined; if (c && W.game?.leader === this && !W.game.cinematic) { // 玩家自己举着看：侧过来一点，不让后背挡住手里的放大镜
+      const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x)), cy = Math.atan2(this.root.position.x - c.position.x, this.root.position.z - c.position.z), u = wrap(this.yaw - cy); if (u > -0.95 && u < 2) { this.yaw += Math.max(-0.95 - u, -3) * Math.min(1, 6 * dt); this.root.rotation.y = this.yaw; } } }
     const F = O.state === 'hold' && O.sW === 0 && want && O.o < 0.95 ? 0.25 : 0.15, step = Math.min(1, dt / F); // 直接进循环时 0.25 秒淡入
     if (O.state === 'off' && want) {
       if (still) { O.state = 'raise'; O.skill.reset(); O.skill.play(); O.skill.time = 0; O.skillP?.reset().play(); O.sW = 1; }
@@ -429,7 +438,9 @@ export class Actor {
   }
 
   /** 播放一次性全身动作；同名动作正在播就不重复叠加。没有模型时，欢呼用灰盒的举手姿势代替 */
+  /** 派派举着放大镜看几秒（剧情里用） */ lookT = 0;
   playOnce(name: string): boolean {
+    if (name === 'observe') { if (!this.obs) return false; this.lookT = 3; return true; } // 派派举起放大镜看 3 秒，再放下
     if (!this.anim) { if (name === 'cheer') { this.cheerT = 2.8; return true; } return false; }
     const a = this.shots[name];
     if (!a) return false;
@@ -456,7 +467,7 @@ export class Actor {
   attachProp(prop: THREE.Object3D): boolean {
     const sock = this.model?.getObjectByName('prop_R');
     if (!sock || !this.obs) return false;
-    prop.position.set(0, -0.042, 0); prop.rotation.set(0, 0, 0); prop.scale.set(1, 1, 1);
+    prop.position.set(0, -0.042 * 1.5, 0); prop.rotation.set(0, 0, 0); prop.scale.setScalar(1.5); // 原来的镜片太小，玩家镜头里看不出手上有东西
     prop.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } }); // 镜片不往脸上投影
     prop.visible = false; prop.name = 'prop_magnifier';
     sock.add(prop); this.obs.prop = prop;
@@ -586,7 +597,7 @@ export class Actor {
       if (skillP) { skillP.setLoop(THREE.LoopOnce, 1); skillP.clampWhenFinished = true; }
       if (holdP) holdP.setLoop(THREE.LoopRepeat, Infinity);
       for (const a of [skill, hold, skillP, holdP]) if (a) { a.play(); a.setEffectiveWeight(0); }
-      this.obs = { o: 0, target: 0, state: 'off', skill, hold, skillP, holdP, masked, sW: 0, prop: null };
+      this.obs = { o: 0, target: 0, state: 'off', skill, hold, skillP, holdP, masked, sW: 0, prop: this.model.getObjectByName('prop_magnifier') ?? null }; // 抓绳动作库比放大镜晚到时会重建这里，已经挂好的放大镜要带过来，不然手里是空的
     }
     return true;
   }

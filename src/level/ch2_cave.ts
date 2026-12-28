@@ -67,11 +67,12 @@ export class Cave {
   private d(q: XZ) { const p = this.p(); return Math.hypot(p[0] - q[0], p[1] - q[1]); }
   private flow() { let k = -1, m = 1.9; FLOWS.forEach((q, i) => { const d = this.d(q); if (d < m) { m = d; k = i; } }); return k; }
   private get atExit() { const p = this.p(); return p[1] > EXIT_Z; }
+  private lie = new THREE.Quaternion(); private hug() { const a = this.x.g.leader, r = a.root.position; return new THREE.Vector3(r.x + Math.sin(a.yaw) * .40, r.y + a.def.height * .50, r.z + Math.cos(a.yaw) * .40); }
   private wheelAt(): XZ { return this.s.wheel >= 0 ? FLOWS[this.s.wheel] : LIE; }
   interact(): boolean {
     if (!this.inside) return false; const x = this.x, s = this.s, id = x.id; if (this.busy > 0) return true; const k = this.flow();
     if (this.hand) { if (k >= 0) { this.put(k); return true; } if (this.atExit) { this.exit(); return true; } x.say(id, '放到水流下面，看看转不转。', 1.8); return true; }
-    if (!s.lit && this.d(this.wheelAt()) < 1.55) { this.hand = true; s.wheel = -1; x.progress(); x.sfx('pick'); if (!x.once('mill', () => { x.say(id, '是一个小水车！', 1.6); x.then('hanhan', '有三股水，哪股推得动它？', 2.2); })) x.say(id, '换一股水试试。', 1.4); return true; }
+    if (!s.lit && this.d(this.wheelAt()) < 1.55) { x.g.leader.pickUp(null, { at: this.wheel.getWorldPosition(new THREE.Vector3()), keep: () => this.hug() }); this.lie.copy(this.wheel.quaternion); this.hand = true; s.wheel = -1; x.progress(); x.sfx('pick'); if (!x.once('mill', () => { x.say(id, '是一个小水车！', 1.6); x.then('hanhan', '有三股水，哪股推得动它？', 2.2); })) x.say(id, '换一股水试试。', 1.4); return true; }
     if (this.atExit) { this.exit(); return true; } if (s.lit && this.d([0, -3.2]) < 2.2) { x.say('paipai', '画的是谁呢？看不清脸。', 2); return true; } return true;
   }
   private put(k: number) {
@@ -99,7 +100,7 @@ export class Cave {
     if (!this.inside) return; const s = this.s, x = this.x; this.t += dt; this.U.uT.value = this.t; if (this.busy > 0 && this.busy < 90) this.busy = Math.max(0, this.busy - dt); this.torch(dt); if (s.lit && this.lit < 5 && this.busy > 0) { this.lit = Math.min(5, this.lit + dt * .95); this.paintLamps(); } else if (s.lit && this.lit < 5) { this.lit = 5; this.paintLamps(); } this.shadeAll();
     // 水车：滴水推不动；细流推得晃一晃；大水柱推得一直转
     const on = !this.hand && s.wheel >= 0; if (on && s.wheel === 2) this.vel += (3.4 - this.vel) * Math.min(1, dt * 1.1); else this.vel = 0; this.ang -= this.vel * dt; const rock = on && s.wheel === 1 ? Math.sin(this.t * 2.6) * .10 : on && s.wheel === 0 ? Math.sin(this.t * 9) * .012 * Math.max(0, 1 - (this.t % 1.1) * 3) : 0, W = this.wheel;
-    if (this.hand) { const a = this.g.leader, r = a.root.position, O = x.origin; W.position.set(r.x - O.x - CAVE[0] + Math.sin(a.yaw) * .40, r.y - O.y + a.def.height * .50, r.z - O.z - CAVE[1] + Math.cos(a.yaw) * .40); W.rotation.set(0, a.yaw, 0, 'YXZ'); } else if (on) { const [a, b] = FLOWS[s.wheel]; W.position.set(a + (s.wheel === 2 ? -.52 : .10), .74, b); W.rotation.set(0, s.wheel === 2 ? .15 : -.12, this.ang + rock, 'YXZ'); } else { W.position.set(LIE[0], .17, LIE[1]); W.rotation.set(-Math.PI / 2 + .12, 0, .3, 'XYZ'); }
+    if (this.hand) { const a = this.g.leader, r = a.root.position, O = x.origin; W.position.set(r.x - O.x - CAVE[0] + Math.sin(a.yaw) * .40, r.y - O.y + a.def.height * .50, r.z - O.z - CAVE[1] + Math.cos(a.yaw) * .40); W.rotation.set(0, a.yaw, 0, 'YXZ'); const q = a.pick?.bring; if (q) { W.position.set(q.x - O.x - CAVE[0], q.y - O.y, q.z - O.z - CAVE[1]); W.quaternion.copy(this.lie.clone().slerp(W.quaternion, a.pick!.k)); } } else if (on) { const [a, b] = FLOWS[s.wheel]; W.position.set(a + (s.wheel === 2 ? -.52 : .10), .74, b); W.rotation.set(0, s.wheel === 2 ? .15 : -.12, this.ang + rock, 'YXZ'); } else { W.position.set(LIE[0], .17, LIE[1]); W.rotation.set(-Math.PI / 2 + .12, 0, .3, 'XYZ'); }
     { const m = new THREE.Matrix4(); for (let i = 0; i < 3; i++) { const u = (this.t * .9 + i / 3) % 1, y = 3.1 * (1 - u * u); m.makeTranslation(FLOWS[0][0] - .10, y, FLOWS[0][1] - .02); this.drops.setMatrixAt(i, m); } this.drops.instanceMatrix.needsUpdate = true; }
     // 脚下的影子：五个人、小水车、三个木架
     { let i = 0; const A = this.U.uAct.value; for (const id of this.g.squad) { const a = this.g.actors[id]; if (a && i < 5) { const l = x.loc(a); A[i++].set(l.x - CAVE[0], l.z - CAVE[1], .46, .62); } } for (; i < 5; i++) A[i].w = 0; A[5].set(W.position.x, W.position.z, .62, W.position.y < .3 ? .7 : 0); }
@@ -107,6 +108,6 @@ export class Cave {
     const p = this.p(); x.fixCam([CAVE[0] + p[0] * .32, 3.25, CAVE[1] + 7.3], [CAVE[0] + p[0] * .45, 1.52, CAVE[1] - 1.0]); if (p[1] > 3.35 && !x.blinking) this.exit();
   }
   /** 抱着小水车的手 */
-  bones(keep: (a: Actor) => void) { if (!this.inside || !this.hand) return; const a = this.g.leader, r = a.root.position; if (!a.model) return; keep(a); gripBar(a, new THREE.Vector3(r.x + Math.sin(a.yaw) * .36, r.y + a.def.height * .50, r.z + Math.cos(a.yaw) * .36), .24); }
+  bones(keep: (a: Actor) => void) { if (!this.inside || !this.hand) return; const a = this.g.leader, r = a.root.position; if (!a.model) return; keep(a); gripBar(a, a.pick?.bring ?? new THREE.Vector3(r.x + Math.sin(a.yaw) * .36, r.y + a.def.height * .50, r.z + Math.cos(a.yaw) * .36), .24); }
 }
 

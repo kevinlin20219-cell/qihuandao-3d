@@ -44,7 +44,7 @@ function gripOf(m: THREE.Object3D, side: 'Left' | 'Right' = 'Right'): Grip | nul
 }
 /** 右手提着东西：手抬到身前偏右、手背朝上、手指握住。w = 0..1 过渡；out = 握住的那一点（世界坐标）。返回 false = 没有手指骨头 */
 export function carry(a: Actor, w: number, bob: number, out: THREE.Vector3) {
-  const m = a.model; if (!m) return false; const g = gripOf(m); if (!g) return false; const arm = g.f.parent!;
+  const m = a.model; if (!m) return false; const g = gripOf(m); if (!g) return false; const arm = g.f.parent!; if (w > .3) a.rightBusy = 4; // 右手提着灯：捡东西换左手
   arm.updateWorldMatrix(true, true); const S = arm.getWorldPosition(new THREE.Vector3()), e = g.f.getWorldPosition(new THREE.Vector3()), h0 = g.h.getWorldPosition(new THREE.Vector3()), L = S.distanceTo(e) + e.distanceTo(h0), sy = Math.sin(a.yaw), cy = Math.cos(a.yaw);
   const T = new THREE.Vector3(S.x + (sy * .50 - cy * .34) * L, S.y - (.66 - bob * .03) * L, S.z + (cy * .50 + sy * .34) * L); /* 手臂往外张一点：从背后也看得见手提着灯 */ reach(a, 'Right', h0.lerp(T, w));
   // 手腕：手指顺着小臂略往下，手背朝上；提把横着握（食指在左）

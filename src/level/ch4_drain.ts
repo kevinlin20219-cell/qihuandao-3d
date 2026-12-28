@@ -36,14 +36,14 @@ export class Drain implements Part {
   }
   e() {
     const P = this.P, s = P.s, w = P.g.active, small = w === 'jiashuo', pile = small ? PILES.findIndex((p, i) => !s.piles.includes(i) && P.dist(p) < 1.15) : -1;
-    if (pile >= 0) { s.piles.push(pile); P.save(); P.progress(); const n = PILES.length - s.piles.length; P.now('jiashuo', n ? `扒拉扒拉……还有 ${n} 堆！` : '落叶清完啦！', 1.6); if (!n) P.then('jiashuo', '咦，里面还有个黄黄的东西。', 1.8); return true; }
-    if (small && !s.head && P.dist(HEAD) < 1.1) { s.head = true; P.bag(); P.save(); P.progress(); P.now('jiashuo', '是个刷子头！', 1.8); this.made(); return true; }
+    if (pile >= 0) { P.g.leader.pickUp(this.piles[pile], { hands: 2, toss: true }); s.piles.push(pile); P.save(); P.progress(); const n = PILES.length - s.piles.length; P.now('jiashuo', n ? `扒拉扒拉……还有 ${n} 堆！` : '落叶清完啦！', 1.6); if (!n) P.then('jiashuo', '咦，里面还有个黄黄的东西。', 1.8); return true; }
+    if (small && !s.head && P.dist(HEAD) < 1.1) { P.g.leader.pickUp(this.head); s.head = true; P.bag(); P.save(); P.progress(); P.now('jiashuo', '是个刷子头！', 1.8); this.made(); return true; }
     if (P.dist(DRAIN) < 1.9) return this.jab();
     if (P.dist(BED_IN) < 1.6 && !(this.leavesDone && s.head)) { if (w === 'jiashuo') P.now('jiashuo', '我钻得进去！走进去就行。', 1.8); else { P.now(w, '花台底下好矮，我钻不进去。', 2); P.err(); } return true; }
     if (P.dist(RACK) < 2 && s.pipe === 0) { if (w !== 'tangtuan') { P.now(w, '铁架子好重，我抬不动……', 1.8); P.err(); } else P.then('tangtuan', '按住 E，我把架子抬起来！', 1.6, 'lift'); return true; }
     if (P.dist(GAP) < 1.5 && s.pipe === 1) { s.pipe = 2; P.bag(); P.save(); P.progress(); P.now(w, '铁管放下去了！下面的接一下！', 2.2); P.then('hanhan', '按 G 换到下面，在黄格子那里接住。', 2.6); return true; }
     if (P.dist(GAP) < 1.5 && s.pipe === 0) { P.now(w, '护栏断了一截，刚好能递东西下去。', 2.2); return true; }
-    if (P.dist(CATCH) < 1.6) { if (s.pipe === 2) { s.pipe = 3; P.bag(); P.save(); P.progress(); P.now(w, '接住啦！', 1.6); this.made(); } else P.now(w, '上面有个缺口。要是能递点什么下来……', 2.4); return true; }
+    if (P.dist(CATCH) < 1.6) { if (s.pipe === 2) { P.g.leader.pickUp(this.pipe, { hands: 2, max: 1.6 }); s.pipe = 3; P.bag(); P.save(); P.progress(); P.now(w, '接住啦！', 1.6); this.made(); } else P.now(w, '上面有个缺口。要是能递点什么下来……', 2.4); return true; }
     return false;
   }
   private jab() {

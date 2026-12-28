@@ -41,7 +41,7 @@ export class Ch1Side {
   // ---------- 碎片 ----------
   private shown(k: number): boolean { if (this.has(k) || !this.out) return false; const s = this.s; return k === 0 ? true : k === 1 ? s.base : k === 2 ? s.nest === 1 && this.nestSt === 'home' : s.sq === 5 && this.holeK >= 1; }
   private got(k: number) {
-    const x = this.x, K = x.keep; if (K.shards.includes(k)) return; K.shards.push(k); x.saveKeep(); x.save(); x.sfx('shard'); const n = K.shards.length; this.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.8);
+    const x = this.x, K = x.keep; if (K.shards.includes(k)) return; { const h = this.shards[k]; h.o.position.copy(h.at); h.o.scale.setScalar(1); this.g.leader.pickUp(h.o); } K.shards.push(k); x.saveKeep(); x.save(); x.sfx('shard'); const n = K.shards.length; this.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.8);
     x.then(n % 2 ? 'hanhan' : 'tangtuan', ['是岛之碎片！先收好。', '又一块！和刚才那块能拼上。', '第三块！还缺一个角。', '四块都齐了！拼成一片叶子啦！'][n - 1], 2.6);
   }
 
@@ -67,7 +67,7 @@ export class Ch1Side {
   private nestE(): boolean {
     const x = this.x, g = this.g, id = g.active, st = this.nestSt; if (!this.out || st === 'home' || st === 'put') return false;
     if (st === 'ground') { if (!x.near(CHICK, 1.5, .05)) return false; if (id !== 'paipai') { x.say(id, '它好小，我怕弄疼它。', 2); x.then('hanhan', '派派手最轻，让她来。', 2); return true; }
-      this.nestSt = 'hand'; this.from.copy(this.bird.position); this.fk = 0; x.progress(); x.sfx('pick'); x.say('paipai', '它只有绒毛，还飞不回去。', 2.2); x.then('hanhan', '你们看，窝就在那棵树上！', 2.2); return true; }
+      this.nestSt = 'hand'; this.act('paipai').pickUp(null, { at: this.bird.position.clone(), keep: () => this.palm() }); this.from.copy(this.bird.position); this.fk = 0; x.progress(); x.sfx('pick'); x.say('paipai', '它只有绒毛，还飞不回去。', 2.2); x.then('hanhan', '你们看，窝就在那棵树上！', 2.2); return true; }
     if (st === 'hand') { if (id !== 'paipai') { x.say(id, '小小鸟在派派手里呢。', 1.8); return true; } if (!x.near(NEST_AT, 2.1, .05)) return false;
       x.blink(() => { const T = this.act('tangtuan'), P = this.act('paipai'); const x0 = NEST_AT[0] + 2.0, z0 = NEST_AT[1] - .95, w = Math.atan2(-2, .95); T.teleport(new THREE.Vector3(x0, .22, z0), w); P.teleport(new THREE.Vector3(x0, .5, z0), w); this.act('hanhan').teleport(new THREE.Vector3(x0 + .5, .22, z0 - 1.5), w); this.up = 0; this.nestSt = 'ride'; g.active = 'tangtuan'; g.crumbs = []; g.ui.party(g.squad, 'tangtuan'); const c = (window as any).__qhd?.cam; if (c) { c.yaw = Math.atan2(2, -.95); c.pitch = .16; } });
       x.say('paipai', '窝太高了，我够不着……', 1.8); x.then('tangtuan', '来，坐到我肩上！', 2); x.then('paipai', '慢一点……我有点怕。', 2.2); return true; }
@@ -156,9 +156,11 @@ export class Ch1Side {
     const b = this.bird, st = this.nestSt; if (!this.baby) { this.baby = (window as any).__qhd?.ch1zoo?.baby?.() ?? null; if (this.baby) b.add(this.baby.mesh); } if (this.baby && b.visible) { this.baby.live(dt, st === 'ground' ? 'lost' : st === 'home' ? 'home' : 'held'); this.baby.mesh.castShadow = this.g.leader.pos.distanceTo(b.position) < 9; }
     this.fk = Math.min(1, this.fk + dt / (st === 'put' ? 1.6 : .45)); const hop = Math.abs(Math.sin(t * 5.2)) * (st === 'ground' ? .035 : .012);
     if (st === 'ground') { b.position.set(CHICK[0], .06 + hop, CHICK[1]); b.rotation.set(0, 2.6 + Math.sin(t * 1.4) * .5, Math.sin(t * 9) * .06); }
-    else if (st === 'hand' || st === 'ride') { const P = this.act('paipai'), r = P.root.position, h = P.def.height, up = st === 'ride' ? h * .645 : h * .585, T = new THREE.Vector3(r.x + Math.sin(P.yaw) * .33, r.y + up + hop * .4, r.z + Math.cos(P.yaw) * .33); if (this.fk < 1) b.position.lerpVectors(this.from, T, ease(this.fk)); else b.position.copy(T); b.rotation.set(0, P.yaw + Math.PI, 0); }
+    else if (st === 'hand' || st === 'ride') { const P = this.act('paipai'), r = P.root.position, h = P.def.height, up = st === 'ride' ? h * .645 : h * .585, T = new THREE.Vector3(r.x + Math.sin(P.yaw) * .33, r.y + up + hop * .4, r.z + Math.cos(P.yaw) * .33); const q = st === 'hand' ? P.pick?.bring : null; if (q) { b.position.copy(q); this.fk = 1; } else if (this.fk < 1) b.position.lerpVectors(this.from, T, ease(this.fk)); else b.position.copy(T); b.rotation.set(0, P.yaw + Math.PI, 0); }
     else { const T = V(NEST); T.y -= .085; if (st === 'put' && this.fk < 1) { b.position.lerpVectors(this.from, T, ease(this.fk)); b.position.y += Math.sin(this.fk * Math.PI) * .16; } else b.position.copy(T).setY(T.y + hop); b.rotation.set(0, -2.3 + Math.sin(t * 1.1) * .4, 0); }
   }
+  /** 小鸟捧在手心的位置 */
+  private palm() { const P = this.act('paipai'), r = P.root.position; return new THREE.Vector3(r.x + Math.sin(P.yaw) * .33, r.y + P.def.height * .585, r.z + Math.cos(P.yaw) * .33); }
   /** 动画之后：捧鸟的手、坐在肩上的腿、扶着她的手 */
   bones(_dt: number, _t: number, keep: (a: Actor) => void) {
     const st = this.nestSt; if (st !== 'hand' && st !== 'ride' && st !== 'put') return; const P = this.act('paipai'), T = this.act('tangtuan'), b = this.bird.position; if (st !== 'hand') for (const a of [P, T]) { (a as unknown as { occT: number }).occT = 0; a.root.visible = true; } /* 两个人叠在一起，别被当成挡镜头的藏起来 */ if (P.model) { keep(P); if (st !== 'hand') { P.root.position.copy(this.seat(T)); P.root.rotation.y = P.yaw = T.yaw; sit(P); } const c = Math.cos(P.yaw), s = Math.sin(P.yaw); for (const q of [1, -1]) reach(P, q > 0 ? 'Left' : 'Right', new THREE.Vector3(b.x + c * q * .055 - s * .02, b.y - .005, b.z - s * q * .055 - c * .02)); }

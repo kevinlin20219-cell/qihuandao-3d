@@ -1029,7 +1029,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   // ======================= C5 材料与木盒 =======================
   private take(m: typeof MATS[number]) {
     const g = this.g, s = this.s, c = s.carry;
-    s.taken.push(m.id); this.pickMeshes.get(m.id)!.visible = false; this.g.leader.interactOnce('crouch_grab_rope');
+    s.taken.push(m.id); this.g.leader.pickUp(this.pickMeshes.get(m.id)); this.pickMeshes.get(m.id)!.visible = false;
     if (m.kind === 'dry' || m.kind === 'soaked') {
       c[m.kind]++;
       const firstWood = c.dry + c.soaked === 1;

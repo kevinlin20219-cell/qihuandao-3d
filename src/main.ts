@@ -766,7 +766,8 @@ async function boot() {
       const closest = new THREE.Vector3(); seg.closestPointToPoint(mid, true, closest);
       const nearCam = mid.distanceTo(camera.position);
       const block = (closest.distanceTo(mid) < 0.45 && nearCam < 3.6) || nearCam < 1.4; // v61：只在真挡住视线 / 贴着镜头时才藏（以前 0.8 m / 2.4 m 太宽，跟随时反复进出）
-      a.setFade(block ? 0.22 : 1, dt);
+      const item = lead.pick?.active ? lead.pick.at : null, on = item && new THREE.Line3(camera.position.clone(), item.clone()).closestPointToPoint(mid, true, new THREE.Vector3()).distanceTo(mid) < 0.62 && nearCam < camera.position.distanceTo(item) - 0.2; // 正在捡东西：挡住手和东西的伙伴马上让开
+      a.setFade(block || on ? 0.22 : 1, on ? dt * 4 : dt);
       a.label.visible = !block && nearCam >= 3.2 && !a.noTag;
     }
 
