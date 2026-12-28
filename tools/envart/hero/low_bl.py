@@ -74,18 +74,22 @@ def run(shot,put,twig):
     for k,(n,pit,q) in enumerate(((5,-.10,1.),(4,.42,.80),(3,.85,.55))):
       for j in range(n): put(S,me[r.integers(len(me))],Vector(p)+Vector((0,0,.03*k)),Euler((tilt[0],tilt[1],0)).to_quaternion()@rot(yaw0+j*6.283/n+k*.6+r.normal(0,.1),pit+r.normal(0,.08),r.normal(0,.12)),s*q)
   def round_(S,A):
-    """圆叶灌木的一簇：一个个小莲座挤在一起，叶子圆头、厚"""
+    """圆叶灌木的一簇：一个个莲座挤在一起，叶子圆头、厚。莲座要大、要少：小了几米以外糊成一团线，像毛线球；边上伸出几根带叶的嫩枝，轮廓不圆"""
     r=np.random.default_rng(6); me=mat([blade('o%d'%k,[w*r.uniform(.95,1.08) for w in OB],.30,.30,.18) for k in range(3)],A); P=[]
     for k in range(3000):
-      if len(P)>=34: break
-      a=r.uniform(0,6.283); q=math.sqrt(r.random()); R=.70*(1+.12*math.sin(4*a)); x,y=q*R*math.cos(a),q*R*math.sin(a)
-      if any((x-u)**2+(y-v)**2<.032 for u,v,_ in P): continue
+      if len(P)>=15: break
+      a=r.uniform(0,6.283); q=math.sqrt(r.random()); R=.60*(1+.20*math.sin(3*a+.6)+.12*math.sin(5*a)); x,y=q*R*math.cos(a),q*R*math.sin(a)
+      if any((x-u)**2+(y-v)**2<.070 for u,v,_ in P): continue
       P.append((x,y,q))
-    for x,y,q in sorted(P,key=lambda t:-t[2]): rosette(S,me,r,(x,y,.6*(1-q*q)),r.uniform(.72,.92),r.uniform(0,6.28),(-y*.55,x*.55))
+    for x,y,q in sorted(P,key=lambda t:-t[2]): rosette(S,me,r,(x,y,.6*(1-q*q)),r.uniform(1.15,1.50),r.uniform(0,6.28),(-y*.55,x*.55))
+    for a,l in((.35,.95),(1.25,.98),(2.3,.94),(3.6,.90),(5.3,.92)):   # 嫩枝
+      d=Vector((math.cos(a),math.sin(a),0))
+      for k in range(5):
+        t=.52+.11*k; s=1 if k%2 else -1; put(S,me[r.integers(3)],d*(l*t)+Vector((0,0,.10)),rot(a-math.pi/2+s*(.75-.11*k),.18+r.normal(0,.08),r.normal(0,.15)),1.10-.13*k)
   def carp(S,A):
     r=np.random.default_rng(9); me=mat([blade('o%d'%k,OB,.30,.30,.18) for k in range(2)],A)
-    for x in np.arange(-1.2,1.3,.27):
-      for y in np.arange(-1.2,1.3,.27): rosette(S,me,r,(x+r.normal(0,.05),y+r.normal(0,.05),r.uniform(0,.15)),r.uniform(.9,1.1),r.uniform(0,6.28),(r.normal(0,.2),r.normal(0,.2)))
+    for x in np.arange(-1.2,1.3,.42):
+      for y in np.arange(-1.2,1.3,.42): rosette(S,me,r,(x+r.normal(0,.08),y+r.normal(0,.08),r.uniform(0,.15)),r.uniform(1.4,1.75),r.uniform(0,6.28),(r.normal(0,.2),r.normal(0,.2)))
   def bloom(S,A):
     r=np.random.default_rng(2); pe=mat([blade('b',[.05,.16,.27,.33,.30,.17,.02],.78,-.12,-.10,(.30,.3))],A); ce=mat([fan('c',[(a,.17) for a in range(0,361,30)],0,(.5,.5),.3)],A)
     for j in range(5): put(S,pe[0],Vector((0,0,.02*(j%2))),rot(j*6.283/5+r.normal(0,.05),.06),1.12)

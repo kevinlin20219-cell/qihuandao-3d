@@ -43,18 +43,18 @@ def path():  # 一张盖 4 米：硬土壳、磨亮的走道、半埋的扁石�
   crust=warp(fn(7,5,4,.55),w1*50,w2*50); pl=ss(-.45,.25,crust); h+=.026*pl  # 结成壳的一层，边上翘
   edge=ss(.10,.0,np.abs(crust+.03)); lum=1+.10*big+.10*pl+.022*edge+.085*blur(dabs(6,900,70,26,.8),9)*1.6+.05*blur(dabs(7,2600,30,11,.8),4)*1.4+.045*fn(120,8,2)+.050*fn(330,18,1)-.10*ss(1.15,1.6,fn(150,19,1)*1.6)+.08*ss(1.2,1.7,fn(190,20,1)*1.6)
   warm=.5+.5*np.tanh(warp(fn(4,9,3),w2*40,w1*40)*1.3); col=np.dstack([lum*(1+.055*(warm-.5)),lum*(1-.0*(warm-.5)),lum*(1-.22*(warm-.5))])
-  Hs=h.copy(); Id=np.zeros((S,S,3),np.float32); Mk=np.zeros((S,S),np.float32); cl=fn(3,21,3); bed=blur(h,14)
+  Hs=h.copy(); H0=h.copy(); Id=np.zeros((S,S,3),np.float32); Mk=np.zeros((S,S),np.float32); cl=fn(3,21,3); bed=blur(h,14)
   def many(n,lo,hi,th,z,fl):
     k=0
     while k<n:
       x,y=r.uniform(0,S,2)
       if cl[int(y),int(x)]<th+r.normal(0,.22): 
         if r.random()>.05: continue
-      k+=1; rad=lo*(hi/lo)**(r.random()**2.0); K,hh,m=stone(r,rad,fl,r); v=1.34+r.normal(0,.13); c=r.choice(4,p=[.42,.28,.2,.1]); tint=[(.98,1.02,1.10),(1.08,.98,.84),(.86,.98,1.20),(.72,.76,.86)][c]; put(Hs,Id,Mk,x,y,K,hh,m,z*(rad/hi)**.6,np.float32(tint)*v,bed[int(y),int(x)]-.012)
-  many(620,4.5,9,.15,.030,.9); many(560,9,22,-.05,.075,.75); many(80,24,52,-.1,.105,.62)
-  g=fn(60,12,3); sm=Id*(1+.10*g+.07*dabs(13,3000,22,8,.9))[...,None]*(1+.55*np.clip(Hs-blur(Hs,9),-.1,.1)*4)[...,None]; dust=ss(.75,.2,(Hs-bed)/.10)*.45
+      k+=1; rad=lo*(hi/lo)**(r.random()**2.0); K,hh,m=stone(r,rad,fl,r); v=1.52+r.normal(0,.16); c=r.choice(4,p=[.42,.28,.2,.1]); tint=[(.98,1.02,1.10),(1.08,.98,.84),(.86,.98,1.20),(.72,.76,.86)][c]; put(Hs,Id,Mk,x,y,K,hh,m,z*(rad/hi)**.6,np.float32(tint)*v,bed[int(y),int(x)]-.012)
+  many(420,4.5,9,.0,.030,1.); many(300,9,19,-.18,.070,1.); many(46,19,31,-.30,.100,1.)   # 石子是鼓的（flat=1 圆顶），一窝一窝的，中间留出干净的硬土；再大近看就糊了
+  g=fn(60,12,3); sm=Id*(1+.10*g+.07*dabs(13,3000,22,8,.9))[...,None]*(1+.55*np.clip(Hs-blur(Hs,9),-.1,.1)*4)[...,None]; dust=ss(.75,.2,(Hs-bed)/.10)*.22
   col=col*(1-Mk[...,None])+(sm*(1-dust[...,None])+col*dust[...,None])*Mk[...,None]
-  c1=np.clip(cav(Hs,5)*9,-.35,.75); c2=np.clip(cav(Hs,22)*4.5,-.3,.6); ld=blur(Hs-np.roll(Hs,(7,-5),(0,1)),1.6); sh=(1+np.clip(ld*9,-.38,.30))*(1-.20*np.clip(c1,0,1)+.22*np.clip(-c1,0,1))*(1-.34*np.clip(c2,0,1)+.2*np.clip(-c2,0,1)); ring=blur(Mk,7)*(1-Mk); col=col*sh[...,None]*(1-.03*ring[...,None]*np.float32([.9,1,1.1]))
+  c1=np.clip(cav(H0,5)*9,-.35,.75); c2=np.clip(cav(H0,22)*4.5,-.3,.6); ld=blur(H0-np.roll(H0,(7,-5),(0,1)),1.6); sh=(1+np.clip(ld*9,-.38,.30))*(1-.20*np.clip(c1,0,1)+.22*np.clip(-c1,0,1))*(1-.34*np.clip(c2,0,1)+.2*np.clip(-c2,0,1)); dome=blur(np.where(Mk>.3,Hs-bed,0),2.5); dm=dome/(blur(np.float32(Mk>.3),2.5)*.075+1e-3); sh=sh*(1-Mk)+Mk*np.clip(.74+.42*np.clip(dm,0,1.1),.6,1.22); lo_=np.roll(blur(Mk,3.2),(6,-4),(0,1))*(1-Mk); col=col*sh[...,None]*(1-.26*lo_[...,None])   # 顶上亮、边上往下暗；只有背光那一侧有一小片影子，不描一整圈
   return out('hero_path',np.clip(col,.12,3.4),Hs)
 def turf():  # 一张盖 2.4 米：一丛丛短草，外面往下倒、中间立着；丛和丛之间露暗底，夹几片三叶草
   r=np.random.default_rng(31); h=np.full((S,S),.0,np.float32); big=fn(4,32,3); L=np.full((S,S,3),.30,np.float32)*np.float32([.92,.95,.85]); L*=(1+.18*fn(30,33,3))[...,None]; HH=h; dirn=fn(3,34,2)*1.5+.6

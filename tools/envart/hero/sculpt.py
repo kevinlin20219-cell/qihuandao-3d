@@ -40,15 +40,15 @@ def rot(yaw,pitch=0.,roll=0.):
 SPH=(lambda i:np.stack([np.cos(2.39996*i)*np.sqrt(1-(1-2*(i+.5)/96)**2),1-2*(i+.5)/96,np.sin(2.39996*i)*np.sqrt(1-(1-2*(i+.5)/96)**2)],1))(np.arange(96))
 class Rock:
   """一块石头 = 很多个凸块。block 摆一个大块，再按岩层劈成大小不一的几层几片，每片进出不一样；bites 在棱角上砸缺口；cracks 裂缝"""
-  def __init__(s,seed): s.pl=[];s.off=[0];s.box=[];s.tone=[];s.wear=[];s.neg=[];s.r=np.random.default_rng(seed);s.C=[];s.seed=seed;s.fl=(.0,1.,.6);s.B=[];s.clump=0.
-  def piece(s,G,tone,wear,neg=False):
+  def __init__(s,seed): s.pl=[];s.off=[0];s.box=[];s.tone=[];s.wear=[];s.neg=[];s.r=np.random.default_rng(seed);s.C=[];s.seed=seed;s.fl=(.0,1.,.6);s.B=[];s.clump=0.;s.gap=0.;s.core=[];s.cut=[]   # gap：同一大块劈开的几片之间留多宽的缝（只有 rock_bl.py 用，留了缝就在里面垫一块芯子）
+  def piece(s,G,tone,wear,neg=False,core=False):
     """G：[(法线, 面上一点, 是不是大面)…]（世界坐标）。空的、被切没了的不要"""
     from scipy.optimize import linprog; from scipy.spatial import HalfspaceIntersection
     n=np.array([g[0] for g in G]); h=np.array([g[0]@g[1] for g in G]); q=linprog([0,0,0,-1],A_ub=np.c_[n,np.ones(len(n))],b_ub=h,bounds=[(None,None)]*3+[(0,None)],method='highs')
     if q.status or q.x[3]<.02: return s
     v=HalfspaceIntersection(np.c_[n,-h],q.x[:3]).intersections; v=v[np.isfinite(v).all(1)]
     for (m,_,f),e in zip(G,h): s.pl.append([*m,e,f])
-    s.off.append(len(s.pl)); s.box.append([*v.min(0),*v.max(0)]); s.tone.append(tone); s.wear.append(wear); s.neg.append(neg); return s
+    s.off.append(len(s.pl)); s.box.append([*v.min(0),*v.max(0)]); s.tone.append(tone); s.wear.append(wear); s.neg.append(neg); s.core.append(core); return s
   def block(s,c,h,yaw=0.,pitch=0.,roll=0.,lean=(0.,0.,0.,0.),top=(0.,0.),cuts=(),facet=2,tilt=.10,wear=.05,tone=0.,under=None,split=1,amp=.12,dip=(0.,0.),flat=.62,side=1.,clump=None):
     """c 中心，h 半尺寸(x,y,z)。lean：前(+z)、后、右(+x)、左 四个侧面往里收的角度；top：顶面往 x、z 倾斜；cuts：[(点, 法线)…] 相对中心的手工刀（砍角）。
     split：劈成几片；amp：片和片之间进出差多少（米）；dip：岩层往 x、z 倾斜多少；flat：横着劈的机会（越大越像一层层，越小越像一根根）；side：侧面进出的比例"""
@@ -73,14 +73,16 @@ class Rock:
       q=(a+b)/2; q[ax]=a[ax]+e[ax]*t; b1=b.copy(); b1[ax]=q[ax]; a2=a.copy(); a2[ax]=q[ax]; m=nz(m); cells+=[(a,b1,S+[(m,q)]),(a2,b,S+[(-m,q)])]
     big=int(np.argmax([np.prod(b-a) for a,b,_ in cells]))
     for i,(a,b,S) in enumerate(cells):
-      mid,ext=(a+b)/2,(b-a)/2*.8; G=[]; tt=tilt*(1. if i==big else 1.25)
+      mid,ext=(a+b)/2,(b-a)/2*.8; G=[]; foot=s.gap and (c+R@np.array([mid[0],b[1],mid[2]]))[1]<.95   # 贴地的那一片不往里缩，不然上面那块像架空的
+      tt=tilt*(1. if i==big else 1.25)
       for n,q,k in F:
-        u=0. if i==big or split==1 else amp*k*r.uniform(0.,1.)**1.3; u=min(u,.24*np.sort(b-a)[1]) if clump else u; q=q-n*u; G.append((n,q,1)); x=mid-n*((mid-q)@n); t1=nz(np.cross(n,[.3,.9,.2] if abs(n[1])<.8 else [1,0,.1])); t2=np.cross(n,t1)
+        u=0. if i==big or split==1 or foot else amp*k*r.uniform(0.,1.)**1.3; u=min(u,.24*np.sort(b-a)[1]) if clump else u; q=q-n*u; G.append((n,q,1)); x=mid-n*((mid-q)@n); t1=nz(np.cross(n,[.3,.9,.2] if abs(n[1])<.8 else [1,0,.1])); t2=np.cross(n,t1)
         for j in range(facet if n[1]>-.5 else 0):
           w=r.uniform(0,6.283); d=np.cos(w)*t1+np.sin(w)*t2; G.append((nz(n+d*tt*r.uniform(.5,1.4)),x+d*(np.abs(d)@ext)*r.uniform(.15,.55),0))
       for p,n in cuts: G.append((nz(n),np.asarray(p,float),1)); d=nz(np.cross(nz(n),r.normal(0,1,3))); G.append((nz(nz(n)+d*tt),np.asarray(p,float)+d*.18*h.mean(),0))
-      for m,q in S: G.append((m,q+m*.02,1))
+      for m,q in S: G.append((m if not s.gap else nz(m+r.normal(0,.045,3)),q+m*(.02 if not s.gap or (c+R@q)[1]<.55 else -s.gap*r.uniform(.3,.7)*(.30 if abs(m[1])>.8 else 1.)),1))   # 横缝窄：上面那块是压在下面这块上的
       s.piece([(R@n,c+R@q,f) for n,q,f in G],tone+(0. if i==big else r.uniform(-.055,.055)),wear)
+    if s.gap and split>1: s.piece([(R@n,c+R@(q-n*(.13+amp*.5)*(1. if n[1]>-.5 else 0.)),1) for n,q,_ in F]+[(R@nz(n),c+R@(np.asarray(p,float)-nz(n)*.22),1) for p,n in cuts],tone-.05,wear,core=True)
     return s
   def bites(s,n,size,seed=0,keep=lambda p:np.ones(len(p),bool),gap=1.6):
     """在凸出来的棱角上砸 n 个缺口，大小 size=(小,大)；位置按种子定，不满意就换种子"""

@@ -19,14 +19,13 @@ def quad(m,o,X,Y,w,h,kind,n,ao,wind,rnd,bend=.12,flat=False):
 def mound(T,far=False):
   """一丛灌木：E=[(x,y,z,rx,ry,rz)…] 几个扁圆并成的大形，里头实心芯子，外面插叶簇。n 几簇，card 多大，kinds 用哪几格"""
   r=np.random.default_rng(T['seed']); m=M(); E=np.array(T['E'],float); top=(E[:,1]+E[:,4]).max(); c=np.array([E[:,0].mean(),.12,E[:,2].mean()]); k=T.get('k',.16)
-  def march(d,off): 
-    x=c+d*.02
-    for _ in range(34): x=x+d*(off-sdf(E,x,k))[:,None]*.7
-    return x
+  def march(d,off):   # 从里往外找最外头那层皮：几个扁圆离得开、一高一低也不会跑飞
+    t=np.linspace(.02,1.5,150); D=np.stack([sdf(E,c+d*q,k) for q in t],1)-off; h=np.where(D<0,np.arange(150)[None],-1).max(1); h=np.clip(h,0,148); a,b=D[np.arange(len(d)),h],D[np.arange(len(d)),h+1]; f=np.clip(-a/np.maximum(b-a,1e-6),0,1); return c+d*(t[h]+f*(t[1]-t[0]))[:,None]
   shade=lambda p,n:np.clip((.30+.70*np.clip(p[:,1]/top,0,1)**.8)*(.72+.28*np.clip(n[:,1]+.5,0,1)),.34,1)
   d=FIB(16 if far else 34); d=d[d[:,1]>-.35]; x=march(d,-T['card']*.16); x[:,1]=np.maximum(x[:,1],-.05); f=ConvexHull(d).simplices; v=x[f]; fn=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]); b=(fn*(v.mean(1)-c)).sum(1)<0; f[b]=f[b][:,[0,2,1]]; f=f[d[f][:,:,1].min(1)>-.9]; ck=T['carp']; gn=grad(E,x); ao=shade(x,gn)*.62; ff=f.reshape(-1); tri=np.array([[0,0],[1,0],[.5,1.]]); s=.62; ox,oy=r.uniform(0,1-s,len(f)),r.uniform(0,1-s,len(f)); uv=np.stack([ck[0]+(ck[2]-ck[0])*(ox[:,None]+tri[None,:,0]*s),ck[1]+(ck[3]-ck[1])*(oy[:,None]+tri[None,:,1]*s)],-1).reshape(-1,2)
   m.add(x[ff],gn[ff],uv,np.c_[ao[ff],np.full(len(ff),.12),np.full(len(ff),.4),np.ones(len(ff))],np.arange(len(ff)).reshape(-1,3))
   n=T['n']; n=max(9,int(n*.30)) if far else n; d=FIB(int(n*1.42)); d=nz(d+r.normal(0,.07,d.shape)); d=d[d[:,1]>-.12][:n]; x=march(d,-T['card']*.08); gn=grad(E,x)
+  if T.get('poke'): rp=np.random.default_rng(T['seed']+5); x=x+nz(d+[0,.35,0])*(rp.random(len(x))**2.5*T['poke'])[:,None]   # 几簇伸出去一截：外形不是一个圆球
   for p,nn in zip(x,gn):
     kd=T['kinds'][int(r.random()*len(T['kinds']))]; up=T.get('up',.8); sz=T['card']*r.uniform(.82,1.2)*(1.75 if far else 1.); fc=nz(nn*[1,T.get('ny',1.),1]+r.normal(0,.28,3)+[0,.18*T.get('ny',1.),0])
     if kd is TD.SPRAY: tg=nz(np.cross(nn,r.normal(size=3))); fc=nz(np.cross(tg,nn)+nn*.6+[0,.3,0]); Y=nz(nn*.9+[0,.45,0]+tg*r.uniform(-.5,.5)); o=p+Y*sz*.16
@@ -91,18 +90,19 @@ def vine(T,far=False):
   return m.out()
 D_,L_,S_=TD.DENSE,TD.LOOSE,TD.SPRAY
 LEAFY={
- 'shrA':(mound,dict(seed=3,carp=TD.CARP,kinds=[S_,L_,S_,D_],card=.56,n=86,E=[(0,.46,0,.66,.62,.62),(.48,.30,.20,.46,.42,.44),(-.44,.34,-.20,.46,.46,.46),(-.12,.26,.50,.44,.36,.40),(.16,.28,-.50,.42,.40,.38)])),
- 'shrA_b':(mound,dict(seed=17,carp=TD.CARP,kinds=[S_,L_,S_,D_],card=.56,n=80,E=[(-.22,.56,.05,.54,.68,.54),(.40,.32,-.10,.56,.44,.50),(.05,.24,.48,.48,.34,.42),(-.62,.24,-.22,.36,.34,.36)])),
- 'shrD':(mound,dict(seed=9,carp=TD.CARP,kinds=[S_,L_,S_],card=.40,n=96,k=.12,E=[(0,.36,0,.58,.50,.52),(.44,.26,.20,.40,.36,.38),(-.42,.28,-.14,.42,.38,.40),(-.06,.22,.44,.38,.30,.34)])),
- 'shrD_b':(mound,dict(seed=26,carp=TD.CARP,kinds=[S_,L_,S_],card=.41,n=92,k=.12,E=[(.10,.40,-.05,.52,.54,.50),(-.40,.26,.16,.46,.36,.40),(.48,.24,-.10,.38,.34,.36),(.06,.20,.46,.40,.28,.32)])),
+ 'shrA':(mound,dict(seed=3,carp=TD.CARP,kinds=[S_,L_,S_,D_],card=.56,n=86,poke=.34,k=.09,E=[(-.16,.60,-.04,.46,.62,.44),(.46,.30,.16,.62,.30,.44),(-.66,.26,-.10,.40,.34,.42),(.10,.20,.50,.56,.24,.36),(.30,.52,-.30,.32,.46,.32)])),
+ 'shrA_b':(mound,dict(seed=17,carp=TD.CARP,kinds=[S_,L_,S_,D_],card=.56,n=80,poke=.36,k=.09,E=[(.38,.66,-.06,.40,.60,.42),(-.20,.40,.06,.62,.40,.48),(-.74,.20,.10,.42,.26,.38),(.10,.18,.46,.56,.22,.36)])),
+ 'shrD':(mound,dict(seed=9,carp=TD.CARP,kinds=[S_,L_,S_],card=.40,n=96,k=.09,poke=.24,E=[(0,.36,0,.58,.50,.52),(.44,.26,.20,.40,.36,.38),(-.42,.28,-.14,.42,.38,.40),(-.06,.22,.44,.38,.30,.34)])),
+ 'shrD_b':(mound,dict(seed=26,carp=TD.CARP,kinds=[S_,L_,S_],card=.41,n=92,k=.09,poke=.26,E=[(.10,.40,-.05,.52,.54,.50),(-.40,.26,.16,.46,.36,.40),(.48,.24,-.10,.38,.34,.36),(.06,.20,.46,.40,.28,.32)])),
  'shrC':(twiggy,dict(seed=8,k=12,H=1.25,R=.95,per=4,card=.50))}
 LOW={
- 'shrB':(mound,dict(seed=5,carp=CARP,ny=.62,kinds=[ROUND],card=.50,n=60,k=.10,E=[(0,.34,0,.56,.46,.54),(.42,.22,.24,.36,.32,.36),(-.40,.24,-.16,.38,.34,.38),(-.08,.18,.46,.34,.26,.32)])),
+ 'shrB':(mound,dict(seed=5,carp=CARP,ny=.62,kinds=[ROUND],card=.50,n=60,k=.07,poke=.26,E=[(-.26,.42,-.06,.40,.46,.40),(.34,.22,.06,.52,.26,.40),(-.04,.16,.42,.50,.22,.32),(.74,.14,-.12,.28,.20,.28)])),
+ 'shrB_b':(mound,dict(seed=15,carp=CARP,ny=.62,kinds=[ROUND],card=.50,n=56,k=.07,poke=.30,E=[(.30,.34,.0,.34,.42,.36),(-.22,.20,.10,.56,.24,.42),(-.66,.26,-.08,.28,.34,.28),(.12,.14,-.40,.46,.18,.30)])),
  'fernA':(fern,dict(seed=4,n=12,L=.86)),'fernA_b':(fern,dict(seed=11,n=11,L=.95)),
  'vineA':(vine,dict(seed=6,w=.34,cap=[(-.62,-.08,.78),(-.05,-.02,.86),(.55,-.10,.80),(-.32,-.52,.70),(.30,-.60,.66),(.72,-.55,.50)],strands=[(-.86,1.15,.10),(-.60,1.95,.14),(-.34,1.35,.18),(-.10,2.25,.12),(.14,1.55,.18),(.38,1.05,.12),(.58,2.0,.16),(.82,1.40,.10)])),
  'vineB':(vine,dict(seed=12,w=.34,thin=1,cap=[(-.92,-.04,.46),(-.58,-.10,.58),(-.18,-.03,.62),(.22,-.09,.60),(.60,-.03,.54),(.94,-.08,.42),(-.74,-.42,.46),(-.30,-.40,.54),(.36,-.44,.48),(.74,-.36,.38),(-.40,-.74,.42),(.30,-.78,.36),(-.46,-1.04,.32)],strands=[(-.96,.75,.06),(-.78,1.35,.08),(-.52,1.85,.09),(-.30,1.25,.10),(-.04,.95,.08),(.12,1.55,.07),(.32,2.15,.09),(.54,1.05,.08),(.76,1.45,.06),(.95,.65,.05)])),
  'vineC':(vine,dict(seed=20,w=.32,strands=[(-.26,1.7,.06),(.0,2.9,.0),(.20,2.2,.08)]))}
-LOW['shrBf']=(mound,dict(LOW['shrB'][1],bloom=22))
+LOW['shrBf']=(mound,dict(LOW['shrB'][1],seed=23,bloom=22,E=[(.18,.38,.04,.44,.42,.42),(-.36,.26,-.14,.42,.30,.38),(-.10,.18,.40,.46,.22,.32),(.60,.18,.18,.32,.24,.30)]))
 def build(J):
   R={}
   for k,(f,T) in J.items(): R[k]=f(T); R[k+'F']=f(T,True); print(k,len(R[k]['i']),'面 远',len(R[k+'F']['i']),'大小',np.round(R[k]['p'].min(0),1),np.round(R[k]['p'].max(0),1))
