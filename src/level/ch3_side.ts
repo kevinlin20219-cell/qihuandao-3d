@@ -5,10 +5,14 @@ import { pic, type Task } from '../ui2/ui2';
 import { phrases } from '../ui2/chapter_ui';
 import type { CharId } from '../data/characters';
 import type { Ch3Play } from './chapter3_play';
+import { readChapter } from '../runtime/chapter_save';
+import { Flute } from './ch5_flute';
 import { BOAT_E, FERRY_E, FLAG, SHARD_TREE, SHARD_1, SLAMPS, STARS, WRECK, WATER_Y, type XZ } from './ch3_layout';
 
 export interface SideSave { lamps: number[]; shards: number[]; tree: 0 | 1 | 2; seen: string[]; wreck: boolean; best: number | null; races: number }
 export const FRESH_SIDE = (): SideSave => ({ lamps: [], shards: [], tree: 0, seen: [], wreck: false, best: null, races: 0 });
+/** 第五章的《森林之歌》：北北回来吹给沉船边的小鱼听 */
+const SONG = [659, 523, 494, 440, 494, 523, 440, 349, 330, 440, 494, 523, 659, 494, 523, 440], BEAT = 0.42, OVER = 3.0, UP = 5.6, END = 8.2, LEAD = 3.6;
 const LIMIT = 36, EASY = 48, DOTS = 220;
 interface Race { phase: 'look' | 'count' | 'run'; t: number; beat: number; got: boolean[]; squad: CharId[]; active: CharId; route: number }
 interface Shard { o: THREE.Group; at: THREE.Vector3; show: boolean; fall: number }
@@ -17,7 +21,10 @@ export class Side {
   race: Race | null = null; private shards: Shard[] = []; private stars: THREE.Group[] = []; private glows: THREE.Mesh[] = []; private line: THREE.InstancedMesh; private near = 0; private stand: THREE.Mesh[] = []; ferryT = 0;
   /** 船停在湖岸这边（过湖以后又坐船回来） */
   ashore = false;
+  /** 吹歌给小鱼听：吹了几秒，-1 = 没在吹 */
+  tune = -1; private blade: THREE.Mesh; private flute: Flute | null = null; private fdt = 0; private puff = 0;
   constructor(private P: Ch3Play) {
+    { const s = new THREE.Shape(); s.moveTo(-0.1, 0); s.quadraticCurveTo(0, 0.07, 0.11, 0); s.quadraticCurveTo(0, -0.07, -0.1, 0); this.blade = P.mesh(new THREE.ShapeGeometry(s, 8), P.track(new THREE.MeshStandardMaterial({ color: 0x7fc04a, side: THREE.DoubleSide, roughness: 0.6 })), 0, 0, 0); this.blade.visible = false; this.blade.castShadow = false; }
     const crystal = P.track(new THREE.OctahedronGeometry(0.2, 0)), cm = P.track(new THREE.MeshStandardMaterial({ color: 0x9ff0e0, emissive: 0x35d0c0, emissiveIntensity: 1.1, roughness: 0.25, metalness: 0.1, flatShading: true })), ring = P.track(new THREE.TorusGeometry(0.36, 0.014, 6, 32)), rm = P.glow(0xffe08a, 0.9);
     const mk = (x: number, y: number, z: number): Shard => { const o = new THREE.Group(), a = new THREE.Mesh(crystal, cm), b = new THREE.Mesh(crystal, cm); a.scale.set(0.8, 1.45, 0.42); b.scale.set(0.4, 0.75, 0.24); b.position.set(0.17, -0.10, 0.04); b.rotation.z = -0.5; const r = new THREE.Mesh(ring, rm); r.rotation.x = 1.25; o.add(a, b, r); o.name = 'ch3_shard'; o.visible = false; P.root.add(o); return { o, at: new THREE.Vector3(x, y, z), show: false, fall: 0 }; };
     const L = SLAMPS[5]; this.shards = [mk(SHARD_1[0], 0.95, SHARD_1[1]), mk(SHARD_TREE[0], SHARD_TREE[2], SHARD_TREE[1]), mk(L[0], 1.0, L[1]), mk(WRECK[0], WATER_Y - 0.35, WRECK[1])];
@@ -34,11 +41,34 @@ export class Side {
   }
   private get s() { return this.P.s.side; }
   /** 比赛或坐船时，主线的按键和触发都先停 */
-  get busy() { return !!this.race && this.race.phase !== 'look' || this.ferryT > 0; }
+  get busy() { return !!this.race && this.race.phase !== 'look' || this.ferryT > 0 || this.tune >= 0; }
   private once(k: string) { if (this.s.seen.includes(k)) return false; this.s.seen.push(k); this.P.save(); return true; }
   private late() { return ['maze', 'lamps', 'spirit', 'done'].includes(this.P.s.stage); }
   private here(id: CharId) { return this.P.g.squad.includes(id); }
 
+  // ---------- 沉船里的第 4 块：第五章大树唱完歌以后，北北在小船边吹新歌，小鱼让开 ----------
+  /** 能不能去吹：学会了歌、过了湖、还没拿到 */
+  private get songOk() { return this.s.seen.includes('song') && !this.s.shards.includes(3) && this.late(); }
+  private atBoat() { const P = this.P; return !P.boat.riding && !P.maze.inside && !P.posts.size && !P.tower.relay && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2; }
+  private get canSing() { return this.songOk && this.atBoat() && (!this.ashore || this.here('beibei')); }
+  /** 画面暗一下，北北站到船边再开始吹（北北平时在旁边看着，不在能换的队伍里） */
+  private pre = 0; private lead = 0;
+  private sing() { const P = this.P; this.tune = 0; this.pre = 0.6; P.g.ui.clearLines(); P.g.ui.fade(true); }
+  private stage() { const P = this.P, a = P.g.actors.beibei, c = this.ashore ? BOAT_E : FERRY_E, q: XZ = [c[0] - 0.6, c[1] + (this.ashore ? 1.2 : -1.2)]; if (P.g.active !== 'beibei') { P.place('beibei', q); a.goal = null; const o = P.local(); if (Math.hypot(o.x - q[0], o.z - q[1]) < 1.1) P.place(P.g.active, [q[0] + 1.5, q[1]]); } a.faceTo(P.W(WRECK[0], WRECK[1])); this.s.wreck = true; P.g.ui.fade(false); this.lead = LEAD; P.now('beibei', '我学会了一首新歌……吹给小鱼听听。', 3.3); }
+  private fish: { value: number } | null = null;
+  private singing(dt: number) {
+    const P = this.P; this.fdt += dt; this.puff = Math.max(0, this.puff - dt / BEAT); if (this.tune < 0) return; if (this.pre > 0) { if ((this.pre -= dt) <= 0) this.stage(); return; } if (this.lead > 0 && (this.lead -= dt) <= 0) P.g.ui.toast('北北吹起了《森林之歌》', 2.4); const b = this.tune, t = this.lead > 0 ? 0 : this.tune += dt, i = Math.floor(b / BEAT), j = Math.floor(t / BEAT);
+    if (this.lead <= 0 && (j > i || b === 0) && j < SONG.length) { P.sfx('flute', { rate: SONG[j] / 440, vol: t > OVER ? 0.4 : 0.8 }); this.puff = 1; }
+    const o = P.local(P.g.actors.beibei), dx = WRECK[0] - o.x, dz = WRECK[1] - o.z, d = Math.hypot(dx, dz), fx = dx / d, fz = dz / d, y = o.y;
+    if (t < OVER) P.direct([o.x + fx * 2.5 - fz * 0.9, y + 1.35, o.z + fz * 2.5 + fx * 0.9], [o.x, y + 1.0, o.z], false);
+    else if (t < END - 0.3) P.direct([WRECK[0] + 5.2, 3.3, WRECK[1] + 7.0], [WRECK[0] + 0.4, 0.9, WRECK[1] + 0.6], false);
+    if (!this.fish) { const m = P.root.getObjectByName('ch3_fx_smallfish') as THREE.Mesh | undefined; this.fish = (m?.material as THREE.ShaderMaterial | undefined)?.uniforms.uW as { value: number } ?? null; }
+    if (b < OVER && t >= OVER) { P.now('paipai', '小鱼让开了！沉船里亮亮的！', 2.7); P.then('jiaxun', '它们在给我们带路呢。', 2); }
+    if (t >= UP) { const k = Math.min(1, (t - UP) / 1.6), e = k * k * (3 - 2 * k); const h = this.shards[3]; h.at.set(WRECK[0] + 1.3, WATER_Y - 0.5 + e * 2.3, WRECK[1] + 2.0); h.o.scale.setScalar(1 + e * 0.9); if (b < UP) P.sfx('splash', { vol: 0.5 }); }
+    if (t >= END) { this.tune = -1; this.got(3); if (P.g.leader !== P.g.actors.beibei) P.g.actors.beibei.playOnce('cheer'); }
+  }
+  /** 画每一帧之前：两只手把叶子捏到嘴边（人物动作更新以后才能改） */
+  pose() { const a = this.P.g.actors.beibei; if (!a?.model || this.tune < 0 && !this.flute) return; this.flute ??= new Flute(this.blade); if (!this.flute.play(a, Math.min(.1, this.fdt), this.tune >= 0 && this.pre <= 0 && this.lead <= 0 && this.tune < SONG.length * BEAT, this.puff) && this.tune < 0) this.flute = null; this.fdt = 0; }
   // ---------- 小路灯 ----------
   private lampNear() { const P = this.P; for (let i = 0; i < SLAMPS.length; i++) if (!this.s.lamps.includes(i) && P.dist(SLAMPS[i]) < 1.6) return i; return -1; }
   private light(i: number) {
@@ -49,7 +79,7 @@ export class Side {
   }
   // ---------- 碎片 ----------
   private got(k: number) {
-    const P = this.P, s = this.s; if (s.shards.includes(k)) return; s.shards.push(k); P.save(); P.sfx('shard', { at: [this.shards[k].at.x, this.shards[k].at.z] }); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6);
+    const P = this.P, s = this.s; if (s.shards.includes(k)) return; { const h = this.shards[k]; h.o.position.copy(h.at); P.g.leader.pickUp(h.o); } s.shards.push(k); P.save(); P.sfx('shard', { at: [this.shards[k].at.x, this.shards[k].at.z] }); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6);
     P.then(n === 2 ? 'tangtuan' : 'hanhan', n === 1 ? '是岛之碎片！先收好，以后说不定用得上。' : n === 2 ? '又一块碎片，和刚才那块能拼上！' : n === 3 ? '第三块！拼起来像一片叶子……还缺一个角。' : '四块都齐了！', 3);
   }
   /** 欧弟对着树踢球：够得着就砸下来 */
@@ -102,20 +132,23 @@ export class Side {
 
   /** E：支线的东西离得更近就先处理支线，返回 true 主线就不再管 */
   e(): boolean {
-    const P = this.P; if (this.race?.phase === 'run' || this.race?.phase === 'count' || this.ferryT > 0) return true;
+    const P = this.P; if (this.race?.phase === 'run' || this.race?.phase === 'count' || this.ferryT > 0 || this.tune >= 0) return true;
     const L = this.lampNear(); if (L >= 0) { this.light(L); return true; }
     if (P.dist(FLAG) < 1.9 && P.s.stage !== 'lantern') { this.openRace(); return true; }
+    if (this.canSing) { this.sing(); return true; }
     if (this.late() && !P.boat.riding && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2 && !P.posts.size && !P.tower.relay) { if (P.g.active !== 'hanhan') { P.now(P.g.active, '开船的事，要涵涵来安排。', 2.2); return true; } this.ferry(); return true; }
     return false;
   }
   q(): boolean { const R = this.race; if (R && R.phase !== 'count' && this.P.g.active === 'jiaxun') { this.draw(); this.P.sfx('tick'); const c = this.P.cam; if (R.phase === 'look' && c) { this.view ??= [c.dist, c.pitch]; c.dist = 9.5; c.pitch = 0.62; } return true; } return this.kickTree(); }
   keys(k: [string, string][]) {
     const P = this.P, R = this.race; if (R) { k.push(['Q', '看路线']); if (R.phase === 'look') k.push(['E', '开跑']); return; }
-    if (this.lampNear() >= 0) k.push(['E', '点小路灯']); else if (P.dist(FLAG) < 1.9 && P.s.stage !== 'lantern') k.push(['E', this.canRace() ? '甲寻的挑战' : '看看小旗']); else if (this.late() && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2) k.push(P.g.active === 'hanhan' ? ['E', this.ashore ? '坐船去灯塔岛' : '坐船回湖岸'] : [String(P.g.squad.indexOf('hanhan') + 1), '换涵涵来开船']);
+    if (this.tune >= 0) return;
+    if (this.canSing) k.push(['E', '请北北吹新歌']); else if (this.lampNear() >= 0) k.push(['E', '点小路灯']); else if (P.dist(FLAG) < 1.9 && P.s.stage !== 'lantern') k.push(['E', this.canRace() ? '甲寻的挑战' : '看看小旗']); else if (this.late() && !P.maze.inside && P.dist(this.ashore ? BOAT_E : FERRY_E) < 2.2) k.push(P.g.active === 'hanhan' ? ['E', this.ashore ? '坐船去灯塔岛' : '坐船回湖岸'] : [String(P.g.squad.indexOf('hanhan') + 1), '换涵涵来开船']);
     if (P.g.active === 'oudi' && this.treeOk() && P.dist([SHARD_TREE[0], SHARD_TREE[1]]) < 11) k.push(['Q', '踢树上的碎片']);
   }
   update(dt: number, t: number) {
     const P = this.P, s = this.s, st = P.s.stage, ui = P.g.ui;
+    this.singing(dt); if (this.fish) this.fish.value += ((this.tune >= OVER || s.shards.includes(3) ? 2.3 : 1) - this.fish.value) * Math.min(1, dt * 1.3);
     if (this.ferryT > 0) { const b = this.ferryT; this.ferryT -= dt; if (b > 0.6 && this.ferryT <= 0.6) { this.move?.(); this.move = null; } }
     const R = this.race;
     if (R) {
@@ -134,6 +167,7 @@ export class Side {
         if (!s.lamps.length && SLAMPS.some((q) => P.dist(q) < 4) && this.once('lamp')) { P.then('paipai', '这里有一盏小路灯，没有亮。', 2.2); P.then('hanhan', '提灯里的萤火虫，能分几只给它吗？走过去按 E。', 3); }
         else if (!s.tree && P.dist([SHARD_TREE[0], SHARD_TREE[1]]) < 9 && this.once(this.treeOk() ? 'tree2' : 'tree')) { P.then('paipai', '樱花树上有东西在闪！', 2); if (this.treeOk()) P.then('oudi', '够不着？换我，按 Q 踢球！', 2.2); }
         else if (this.canRace() && P.dist(FLAG) < 6 && s.best === null && this.once('flag')) P.then('jiaxun', '这面小旗子是我插的！要不要来个挑战？', 2.4);
+        else if (this.songOk && !this.ashore && st !== 'lamps' && P.dist(this.ashore ? BOAT_E : FERRY_E) < 6 && this.once('songtip')) ui.toast('北北学会了新歌，到小船边吹给小鱼听吧', 3.6);
         else if (this.late() && !this.ashore && st !== 'lamps' && (s.lamps.length < 6 || s.shards.length < 3) && P.dist(FERRY_E) < 5 && this.once('ferry')) P.then('hanhan', '小船还在这儿。想回湖岸那边转转，换我到船边按 E。', 3); }
     }
     { // 沉船：第一条大鱼过去以后，它就在正前方；快到第四条时再补一句
@@ -149,7 +183,8 @@ export class Side {
     });
     const R = this.race; this.stars.forEach((o, i) => { o.visible = !!R && !R.got[i]; if (o.visible) { (o.children[1] as THREE.Mesh).rotation.y = (this.P.cam?.yaw ?? 0) + Math.sin(t * 2.2 + i) * 0.45; /* 一直正对着孩子 */ (o.children[1] as THREE.Mesh).position.y = Math.sin(t * 2.4 + i) * 0.08; } }); this.line.visible = !!R && R.route > 0;
   }
-  restore() { const s = this.s, m = s.seen.find((x) => x.startsWith('last_')); if (m) { const p = SLAMPS[+m.slice(5)]; this.shards[2].at.set(p[0] + (p[0] > 0 ? -0.9 : 0.9), 1.0, p[1] + (p[1] < -50 ? 0.9 : -0.4)); } if (s.tree === 1) this.shards[1].fall = 1; }
+  restore() { const s = this.s; if (!s.seen.includes('song') && (readChapter('ch5') as { sung?: boolean } | null)?.sung) s.seen.push('song'); /* 记一笔：第五章从头再玩也不会忘 */ this.restoreLamp(); }
+  private restoreLamp() { const s = this.s, m = s.seen.find((x) => x.startsWith('last_')); if (m) { const p = SLAMPS[+m.slice(5)]; this.shards[2].at.set(p[0] + (p[0] > 0 ? -0.9 : 0.9), 1.0, p[1] + (p[1] < -50 ? 0.9 : -0.4)); } if (s.tree === 1) this.shards[1].fall = 1; }
   shardAt(k: number) { return this.shards[k]; }
   starsOn() { return this.race ? this.stars.filter((o) => o.visible) : []; }
   /** 比赛时任务卡换成比赛的 */
@@ -157,7 +192,7 @@ export class Side {
   /** 笔记第 3 页用 */
   html() {
     const s = this.s, n = s.shards, row = (p: string, name: string, got: number, all: number, tip: string) => `<div class="col">${pic(p)}<div><b>${name}</b><span class="pp2" role="img" aria-label="${got}/${all}">${Array.from({ length: all }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</span><div>${phrases(tip)}</div></div></div>`;
-    return row('slamp', '小路灯', s.lamps.length, 6, s.lamps.length === 6 ? '全都亮了！' : '湖岸有 4 盏，灯塔岛有 2 盏。') + row('gem', '岛之碎片', n.length, 4, !n.includes(1) ? '樱花树上有一块，欧弟踢球够得着。' : !n.includes(0) ? '湖岸的灯笼旁边有一块。' : !n.includes(2) ? '六盏小路灯都亮了，会出现一块。' : '最后一块在沉船里。') + row('wreck', '沉船', s.wreck ? 1 : 0, 1, s.wreck ? '小鱼围着它。北北学会新歌，再来看看。' : '过湖的时候，看看湖面。') + row('star', '甲寻的挑战', s.best !== null ? 1 : 0, 1, s.best !== null ? `最快 ${s.best} 秒，得到星星徽章。` : '找到小红旗，一口气拿全 8 颗星星。');
+    return row('slamp', '小路灯', s.lamps.length, 6, s.lamps.length === 6 ? '全都亮了！' : '湖岸有 4 盏，灯塔岛有 2 盏。') + row('gem', '岛之碎片', n.length, 4, !n.includes(1) ? '樱花树上有一块，欧弟踢球够得着。' : !n.includes(0) ? '湖岸的灯笼旁边有一块。' : !n.includes(2) ? '六盏小路灯都亮了，会出现一块。' : n.includes(3) ? '四块都找到了！' : '最后一块在沉船里。') + row('wreck', '沉船', s.wreck ? 1 : 0, 1, n.includes(3) ? '小鱼让开了，碎片拿到了。' : s.wreck && s.seen.includes('song') ? '北北学会新歌了，去小船边吹给小鱼听。' : s.wreck ? '小鱼围着它。北北学会新歌，再来看看。' : '过湖的时候，看看湖面。') + row('star', '甲寻的挑战', s.best !== null ? 1 : 0, 1, s.best !== null ? `最快 ${s.best} 秒，得到星星徽章。` : '找到小红旗，一口气拿全 8 颗星星。');
   }
   dispose() { this.race = null; this.line.dispose(); }
 }

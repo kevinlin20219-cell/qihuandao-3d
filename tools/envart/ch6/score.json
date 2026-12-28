@@ -1,0 +1,110 @@
+{
+ "01_camp": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "02_cabin_door": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "03_tracks": {
+  "base": 8.023,
+  "now": 8.223
+ },
+ "04_waterhouse": {
+  "base": 7.85,
+  "now": 7.85
+ },
+ "05_shed": {
+  "base": 7.75,
+  "now": 7.85
+ },
+ "06_court": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "07_towers": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "08_foxtower": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "09_bridge": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "10_sledway": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "11_gate": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "12_giant": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "13_pool_night": {
+  "base": 8.25,
+  "now": 8.25
+ },
+ "14_overview": {
+  "base": 8.3,
+  "now": 8.3
+ },
+ "15_rock_close": {
+  "base": 7.8,
+  "now": 7.8
+ },
+ "16_far_mountains": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "17_walk_a": {
+  "base": 7.75,
+  "now": 7.75
+ },
+ "17_walk_b": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "17_walk_c": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "24_station": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "25_hut": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "26_deck": {
+  "base": 7.95,
+  "now": 8.05
+ },
+ "27_mill": {
+  "base": 7.85,
+  "now": 8.0
+ },
+ "28_room": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "29_rack": {
+  "base": 8.023,
+  "now": 8.023
+ },
+ "30_tour": {
+  "base": 8.0,
+  "now": 8.5
+ },
+ "31_lamps": {
+  "base": 8.0,
+  "now": 8.1
+ }
+}

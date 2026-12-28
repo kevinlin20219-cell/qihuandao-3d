@@ -1,20 +1,23 @@
 // 第五章「听见旋律的森林」的环境配置（春天上午）。引擎是 ch5_envbase.ts（env_world.ts 的本章一份），樱花在 ch5_sakura.ts，地形和布点由 tools/envart/ch5/ 生成。
+import { addGround } from './hero_ground';
+import { addFoam } from './hero_water';
 import { EnvWorld, type EnvCfg, type WorldOpts } from './ch5_envbase';
 
 type LD = NonNullable<EnvCfg['lod']>;
 const LOD: LD = {
-  bushA: { near: ['bushA'], max: 95, r: 1.2, kind: 'leaf' },
-  bushB: { near: ['bushB'], max: 95, r: 1.2, kind: 'leaf' }, bushC: { near: ['bushC'], max: 60, r: 1, kind: 'leaf' }, grL: { near: ['grL'], max: 30, r: 1, kind: 'grass' },
+  // 通用精修的灌木、蕨、石头、树（12-28 换上，模型和布点见 tools/envart/ch5/hero5.py）；杜鹃、玉簪、竹子、樱花是这一章自己的
+  bushA: { near: ['shrA', 'shrA_b', 'shrD', 'shrD_b'], far: ['shrAF', 'shrA_bF', 'shrDF', 'shrD_bF'], lod: 11, max: 95, r: 1.2, kind: 'hshr' },
+  bushB: { near: ['shrBf', 'shrB', 'shrB_b'], far: ['shrBfF', 'shrBF', 'shrB_bF'], lod: 11, max: 95, r: 1.2, kind: 'hlow' }, bushC: { near: ['shrC'], far: ['shrCF'], lod: 12, max: 60, r: 1, kind: 'hshr' },
+  /* rockD 顶上是一条尖棱，小块像碎瓷片，这一章不用 */ ...Object.fromEntries([['B'], ['C'], ['E', 'C'], ['E'], ['F']].map((c, i) => ['rock' + i, { near: c.map((k) => 'rock' + k), far: c.map((k) => 'rock' + k + '_f'), lod: 9, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])), peb: { near: ['pebA', 'pebB', 'pebC'], far: ['pebA_f', 'pebB_f', 'pebC_f'], lod: 6, max: 120, r: 1.7, kind: 'hero' }, grL: { near: ['grL'], max: 30, r: 1, kind: 'grass' },
   grass: { near: ['gr5', 'gr5_b'], far: ['grass', 'grass_b'], lod: 6, max: 26, r: .4, kind: 'grass' }, grassT: { near: ['grT5'], far: ['grassT'], lod: 11, max: 50, r: .8, kind: 'grass' }, fern: { near: ['host5', 'host5_b'], far: ['host5f'], lod: 7, max: 34, r: .8, kind: 'leaf' },
-  oak: { near: ['oak', 'oak_b', 'oak_c'], far: ['oakF', 'oakF_b'], lod: 26, max: 400, shadow: true, r: 6.5, kind: 'leaf' }, oakF: { near: ['oakF', 'oakF_b'], max: 400, r: 7, kind: 'leaf' },
-  pine: { near: ['pine', 'pine_b'], far: ['pineF', 'pineF_b'], lod: 24, max: 400, shadow: true, r: 6, kind: 'leaf' }, pineF: { near: ['pineF', 'pineF_b'], max: 400, r: 7, kind: 'leaf' },
-  bamboo: { near: ['bamboo'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.6, kind: 'leaf' }, bamboo_b: { near: ['bamboo_b'], far: ['bambF'], lod: 24, max: 200, shadow: true, r: 4.2, kind: 'leaf' }, bambF: { near: ['bambF'], max: 260, r: 4.6, kind: 'leaf' },
+  fernA: { near: ['fernA', 'fernA_b'], far: ['fernAF', 'fernA_bF'], lod: 12, max: 42, r: 1, kind: 'hlow' },
+  oak: { near: ['treeA_b', 'treeA_c', 'treeA', 'treeD', 'treeD_b'], far: ['treeA_bF', 'treeA_cF', 'treeAF', 'treeDF', 'treeD_bF'], lod: 19, max: 400, shadow: true, r: 6.5, kind: 'hleaf' },
+  pine: { near: ['firA', 'firA_b', 'pinA'], far: ['firAF', 'firA_bF', 'pinAF'], lod: 19, max: 400, shadow: true, r: 6, kind: 'hpine' }, pineF: { near: ['firAF', 'firA_bF', 'pinAF'], max: 400, r: 7, kind: 'hpine' },
+  bamboo: { near: ['bam0', 'bam1', 'bam2'], far: ['bamF0', 'bamF1'], lod: 21, max: 200, shadow: true, r: 4.8, kind: 'leaf' }, bamboo_b: { near: ['bam3', 'bam4', 'bam1'], far: ['bamF1', 'bamF0'], lod: 21, max: 200, shadow: true, r: 4.2, kind: 'leaf' }, bambF: { near: ['bamF0', 'bamF1'], max: 260, r: 4.6, kind: 'leaf' },
   azal: { near: ['azal'], max: 110, r: 1.2, kind: 'leaf' }, azal_b: { near: ['azal_b'], max: 110, r: 1.2, kind: 'leaf' },
   bigT: { near: ['bigT'], far: ['bigTF'], lod: 46, max: 400, shadow: true, r: 13, kind: 'bark' }, bigC: { near: ['bigC'], far: ['bigCF'], lod: 46, max: 400, shadow: true, r: 14, kind: 'sak' },
 };
 for (const k of ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']) { LOD['sk' + k] = { near: ['sk' + k], mid: ['sk' + k + 'M'], midAt: 6.8, far: ['sk' + k + 'F'], lod: 36, max: 260, shadow: true, r: 4.8, kind: 'sak' }; LOD['skt' + k] = { near: ['skt' + k], mid: ['skt' + k + 'M'], midAt: 6.8, far: ['skt' + k + 'F'], lod: 36, max: 160, shadow: true, r: 4.8, kind: 'bark' }; }
-// 绿树：叶子近中远三档；树干两档，再远就画在叶子那一档里
-for (const k of ['K', 'M', 'N']) { LOD['g' + k] = { near: ['g' + k], mid: ['g' + k + 'M'], midAt: 13, far: ['g' + k + 'F'], lod: 50, max: 400, shadow: true, r: 5.2, kind: 'sak' }; LOD['gt' + k] = { near: ['gt' + k], far: ['gt' + k + 'M'], lod: 20, max: 50, shadow: true, r: 5.2, kind: 'bark' }; }
 
 const CFG: EnvCfg = {
   id: 'ch5', map: { x0: -112, z0: -128, span: 224 }, level: -.28, models: true, leaf: 'leaf5', far2: true, hills: { x: 0, z: -20, dense: 99 },
@@ -34,4 +37,7 @@ const CFG: EnvCfg = {
     haze: [.84, .82, .87],
   },
 };
-export class Ch5World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } }
+export class Ch5World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
+  /** 手绘地面、水面白沫：通用精修（参数照 tools/envart/hero/README.md） */
+  async load() { const ok = await super.load(); if (ok) { await addFoam(this, { shore: .6, ripple: .3 }); /* 花湖静一点，倒影不打散 */ await addGround(this, { skip: [[0, -1, 4]] }); /* 沙圈里不铺碎石子，一圈圈的砂纹看得清 */ } return ok; }
+}

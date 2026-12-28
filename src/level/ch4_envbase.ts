@@ -5,11 +5,13 @@
 // 每章写一份 EnvCfg（参考 ch2_world.ts），不改这个文件；要加新能力，加可选字段、默认值保持第二章的样子。
 // 资源由 tools/envart 生成：共用的在 models/env_common/，每章自己的在各章目录。
 import * as THREE from 'three';
+import { HERO_TEX, heroRockFrag } from './hero_rock';
+import { HERO_BARK, HERO_LEAF, HERO_LOW, HERO_PINE, LEAF_AIRY, LEAF_LOW, LEAF_PINE, LEAF_SHRUB, heroLeafFrag } from './hero_leaf';
 
 type U = Record<string, { value: unknown }>;
 type V3 = [number, number, number];
 export interface WorldOpts { origin: THREE.Vector3; water?: THREE.Mesh; foam?: THREE.Vector3[]; path?: THREE.Vector2[] }
-type LodDef = { near: string[]; far?: string[]; lod?: number; max: number; shadow?: boolean; r: number; kind: 'leaf' | 'grass' | 'rock' | 'wood' | 'reef'; mid?: string[]; midAt?: number };
+type LodDef = { near: string[]; far?: string[]; lod?: number; max: number; shadow?: boolean; r: number; kind: 'leaf' | 'grass' | 'rock' | 'wood' | 'reef' | 'hleaf' | 'hero' | 'hpine' | 'hlow' | 'hshr'; mid?: string[]; midAt?: number };
 /** 颜色全是线性空间 0..1。不写的项用第二章白天的颜色 */
 export interface EnvLook {
   ambSky: V3; ambGround: V3; sun: V3;                         // 环境光（天 / 地）、太阳
@@ -92,7 +94,7 @@ export class EnvWorld {
   private lastP = new THREE.Vector3(1e9, 0, 0); private lastQ = new THREE.Quaternion(); private tick = 0;
   private sky: THREE.Mesh | null = null; private dead = false; private chunks: THREE.Mesh[] = [];
   /** 世界加入场景时再把灰盒河面换成新水面（加载途中离开 / 失败时不动它） */
-  attachWater: () => void = () => {}; waterMat: THREE.Material | null = null; leafMat: THREE.Material | null = null; woodMat: THREE.Material | null = null; treeMat: THREE.Material | null = null; rockMat: THREE.Material | null = null;
+  attachWater: () => void = () => {}; waterMat: THREE.Material | null = null; leafMat: THREE.Material | null = null; woodMat: THREE.Material | null = null; treeMat: THREE.Material | null = null; rockMat: THREE.Material | null = null; heroRock: THREE.Material | null = null; heroLow: THREE.Material[] = [];
   private look: EnvLook; private GRASS: string; private pre: string; private WL: string; private UV: string; private lods: Record<string, LodDef>;
   constructor(private cfg: EnvCfg, private base: string, private o: WorldOpts) {
     this.look = { ...LOOK, ...cfg.look }; this.GRASS = glGrass(this.look.grass); this.pre = cfg.id + 'w_'; this.WL = f1(-cfg.level); this.UV = `(lp + vec2(${f1(-cfg.map.x0)}, ${f1(-cfg.map.z0)})) / ${f1(cfg.map.span)}`; this.lods = { ...LOD, ...cfg.lod };
@@ -103,10 +105,10 @@ export class EnvWorld {
     const b = this.base, cm = b.replace(/models\/.*$/, 'models/env_common/'), get = (u: string, k = 2): Promise<Response> => fetch(u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; }).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => get(u, k - 1)); }), buf = (n: string, d = b) => get(d + n + '.wasm').then((r) => r.arrayBuffer()); // 网络抖动时自动重试两次
     const L = new THREE.TextureLoader(), lt = (u: string, k = 2): Promise<THREE.Texture> => L.loadAsync(u).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => lt(u, k - 1)); }), tx = (n: string, srgb: boolean, rep: boolean, an = 4, d = b) => lt(d + n + '.webp').then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; this.tex.push(t); return t; });
     const wet = !!this.cfg.water; const [terr, models, own, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud, rockn, rockb, hills, soil4, turf4] = await Promise.all([buf('terrain'), buf('models', cm), this.cfg.models ? buf('models') : null, buf('place'), wet ? buf('flow') : new ArrayBuffer(4), get(b + 'extra.json').then((r) => r.json()) as Promise<{ up?: number[][] }>,
-      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det4', false, true, 6), tx('det1', false, true, 4, cm), tx('leaf', true, false, 2, cm), tx('watn', false, true, 4, cm), tx('cloud4', false, true, 1), tx('rockn', false, true, 4, cm), tx('rockb4', false, false), tx('hills4', true, false, 2), tx('soil4', true, true, 8), tx('turf4', true, true, 8)]);
+      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det4', false, true, 6), tx('det1', false, true, 4, cm), tx('leaf', true, false, 2, cm), tx('watn', false, true, 4, cm), tx('cloud4', false, true, 1), tx('rockn', false, true, 4, cm), tx('rockb4', false, false), tx('hills4', true, false, 2), tx('soil4', true, true, 8), tx('turf4', true, true, 8)]); const hd = b.replace(/models\/.*$/, 'models/hero_v1/'), [heroL, heroB, heroC, heroN, heroD, heroP, heroW] = await Promise.all([tx(HERO_LEAF, false, false, 8, hd), tx(HERO_BARK, false, true, 8, hd), tx(HERO_TEX.c, true, false, 6, hd), tx(HERO_TEX.n, false, false, 4, hd), tx(HERO_TEX.d, false, true, 4, hd), tx(HERO_PINE, false, false, 8, hd), tx(HERO_LOW, false, false, 8, hd)]);
     if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; }
     const flow = new THREE.DataTexture(new Uint8Array(flowB), wet ? 512 : 1, wet ? 512 : 1, THREE.RGBAFormat); flow.magFilter = flow.minFilter = THREE.LinearFilter; flow.needsUpdate = true; this.tex.push(flow);
-    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tHill: { value: hills }, tSo: { value: soil4 }, tTu: { value: turf4 } }; hills.wrapS = THREE.RepeatWrapping;
+    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tHill: { value: hills }, tSo: { value: soil4 }, tTu: { value: turf4 }, tHL: { value: heroL }, tBk: { value: heroB }, tHC: { value: heroC }, tHN: { value: heroN }, tHD: { value: heroD }, tHP: { value: heroP }, tHW: { value: heroW } }; hills.wrapS = THREE.RepeatWrapping;
     this.terrain(terr, T); this.readModels(models); if (own) this.readModels(own); this.vegetation(place, leaf, T); this.critters(leaf, this.cherries); if (wet) this.water(T, ex.up ?? []); this.skyAndHills(T, leaf);
     this.ready = true; return true;
   }
@@ -260,11 +262,19 @@ vec3 gN; float gAO, gCS;`)
     };
     // 天上的浮空岛别被雾吃光
     const FOG = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb, fogC, fogFactor )', 'gl_FragColor.rgb, fogC, fogFactor * mix( 1., .42, smoothstep( 24., 40., vWP.y ) ) )');
-    for (const mm of [lm, wm, tm, rm]) { const f0 = mm.onBeforeCompile; mm.onBeforeCompile = (s, r) => { f0.call(mm, s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', FOG); }; }
+    // 通用精修的树和矮植物：同一个着色器，贴图和颜色不同。灌木、蕨用这一章自己的颜色：灌木比共用的那份偏青一点，和院子里别的绿合得上
+    const WOOD4: [V3, V3] = [[.165, .122, .092], [.300, .215, .148]]; /* 树干背光面提亮：不然露在树冠外头的一截黑得像断枝 */
+    const SHRUB4 = { ...LEAF_SHRUB, dark: [.030, .084, .034] as V3, mid: [.058, .140, .044] as V3, light: [.100, .196, .056] as V3, vary: [.20, .08, -.02] as V3, lift: 1.25 }, LOW4 = { ...LEAF_LOW, dark: [.034, .080, .013] as V3, mid: [.074, .142, .017] as V3, light: [.132, .206, .028] as V3, lift: 1.2 }, PINE4 = { ...LEAF_PINE, dark: [.022, .064, .042] as V3, mid: [.041, .102, .046] as V3, light: [.098, .170, .044] as V3, vary: [.16, .06, -.10] as V3, lift: 1.5, wood: [[.27, .195, .140], [.44, .32, .22]] as [V3, V3] }; /* 针叶树：这一章的林子偏青，默认那份偏暖，会跳出一棵黄绿的 */
+    const hv = (key: string, map: THREE.Texture, look: typeof LEAF_AIRY) => { const m = this.mk(new THREE.MeshLambertMaterial({ map, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide })); m.shadowSide = THREE.DoubleSide; m.customProgramCacheKey = () => this.pre + key;
+      m.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, { tD1: T.tD1, tBk: T.tBk }); patchV(s, 0); softEdge(s); heroLeafFrag(s, { amb: GL_AMB, foot: 'float footAO(vec3 p) { return 1.; }', ambient, look }); }; return m; };
+    const hl = hv('hleaf', T.tHL.value as THREE.Texture, { ...LEAF_AIRY, dark: [.046, .116, .046], mid: [.074, .162, .046], light: [.102, .186, .048], wood: WOOD4 } /* 亮面少一点薄荷白 */), hp = hv('hpine', T.tHP.value as THREE.Texture, PINE4), hw = hv('hlow', T.tHW.value as THREE.Texture, LOW4), hs = hv('hshr', T.tHL.value as THREE.Texture, SHRUB4); this.heroLow = [hl, hw, hs, hp];
+    const hr = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); this.heroRock = hr; hr.customProgramCacheKey = () => this.pre + 'hero'; // 通用精修的石头
+    hr.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, T); patchV(s, 0); softEdge(s); heroRockFrag(s, { amb: GL_AMB, foot: 'float footAO(vec3 p) { return 1.; }', ambient, level: this.cfg.level, WL: this.WL }); };
+    for (const mm of [lm, wm, tm, rm, hl, hr, hp, hw, hs]) { const f0 = mm.onBeforeCompile; mm.onBeforeCompile = (s, r) => { f0.call(mm, s, r); s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', FOG); }; }
     // 礁石单独一份材质：漂流时石头从筏边滑到镜头跟前会挡住筏尾，按整块石头到镜头的距离网点淡出，旁边的小石先消失
     const rf = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); rf.customProgramCacheKey = () => this.pre + 'reef';
     rf.onBeforeCompile = (s, r) => { rm.onBeforeCompile.call(rm, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFd; uniform float uRaftV;').replace('#include <project_vertex>', '#include <project_vertex>\n{ float rs = length(instanceMatrix[1].xyz), rd = distance((modelMatrix * instanceMatrix[3]).xz, cameraPosition.xz); vFd = uRaftV > 0. ? (rs > .7 ? smoothstep(3.9, 4.9, rd) : smoothstep(4.9, 5.9, rd)) : 1.; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFd;').replace('void main() {', 'void main() {\n  if (vFd < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= vFd) discard;'); };
-    const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf };
+    const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf, hleaf: hl, hero: hr, hpine: hp, hlow: hw, hshr: hs };
     // 布点表 → 每种来源一份矩阵（按 12 米格子排好），再开出每种模型的实例池
     const pl = new Uint32Array(pb, 0, 1)[0], PJ = JSON.parse(new TextDecoder().decode(new Uint8Array(pb, 4, pl))) as Record<string, number>; const dv = new DataView(pb, 4 + pl), N0 = dv.byteLength / 10, F = new Float32Array(N0 * 6); for (let i = 0, b = 0, a = 0; i < N0; i++, b += 10, a += 6) { F[a] = dv.getUint16(b, true) / 128 - 256; F[a + 1] = dv.getUint16(b + 2, true) / 128 - 256; F[a + 2] = dv.getUint16(b + 4, true) / 128 - 256; F[a + 4] = dv.getUint16(b + 6, true) / 3000; F[a + 3] = dv.getUint8(b + 8) / 255 * 6.2831853; F[a + 5] = dv.getUint8(b + 9) / 256; } let o = 0, total = 0;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); const cap = new Map<string, number>();
@@ -303,7 +313,7 @@ vec3 gN; float gAO, gCS;`)
         for (let i = c.a; i < c.b; i++) {
           const k = i * 5, x = s.pos[k], y = s.pos[k + 1], z = s.pos[k + 2], sc = s.pos[k + 3], rd = s.pos[k + 4], d = Math.hypot(x - cx, y - cy, z - cz);
           if (d > L.max || (L.kind === 'grass' && ((d > 16 && rd > 1.15 - (d - 16) / 34) || (lite && rd > .5)))) continue; const R = L.r * sc; if (d - R > sh && !vis(x, y + R * .5, z, R)) continue;
-          const set = L.far && d > L.lod! * (L.kind === 'rock' ? .5 + sc : 1) ? L.far : L.mid && d > L.midAt! * (.5 + sc) ? L.mid : L.near, q = this.pools.get(set[(rd * 997 | 0) % set.length])!;
+          const set = L.far && d > L.lod! * (L.kind === 'rock' || L.kind === 'hero' ? .5 + sc : 1) ? L.far : L.mid && d > L.midAt! * (.5 + sc) ? L.mid : L.near, q = this.pools.get(set[(rd * 997 | 0) % set.length])!;
           if (q.n + q.farN >= q.cap) continue; const far = !!q.farA && d > 42; const dst = far ? q.farA! : (q.im.instanceMatrix.array as Float32Array), src = s.mat; let o = (far ? q.farN++ : q.n++) * 16, j = i * 16; for (const e = j + 16; j < e; j++, o++) dst[o] = src[j];
         }
       }

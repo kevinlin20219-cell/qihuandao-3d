@@ -577,6 +577,8 @@ async function boot() {
     if (params.get('chapter') === '3' || location.hash === '#chapter-3') game.enterChapter('ch3');
     if (params.get('chapter') === '4' || location.hash === '#chapter-4') game.enterChapter('ch4');
     if (params.get('chapter') === '5' || location.hash === '#chapter-5') game.enterChapter('ch5');
+    if (params.get('chapter') === '6' || location.hash === '#chapter-6') game.enterChapter('ch6');
+    if (params.get('chapter') === '7' || location.hash === '#chapter-7') game.enterChapter('ch7');
     const lp = game.leader.pos; cam.target.copy(lp).add(new THREE.Vector3(0, 1.3, 0));
     playing = true;
     renderer.domElement.focus();
@@ -595,7 +597,7 @@ async function boot() {
   }
   (window as any).__qhdJump = jumpTo;
   // C1 测试用：__qhdChapter('ch2' | 'ch1') 切章；镜头跟到新位置
-  (window as any).__qhdChapter = (id: 'ch1' | 'ch2' | 'ch3' | 'ch4' | 'ch5') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: (game.ch2 ?? game.ch3 ?? game.ch4 ?? game.ch5)?.stats ?? null }; };
+  (window as any).__qhdChapter = (id: 'ch1' | 'ch2' | 'ch3' | 'ch4' | 'ch5' | 'ch6' | 'ch7') => { game.enterChapter(id); cam.target.copy(game.leader.pos).add(new THREE.Vector3(0, 1.3, 0)); return { chapter: game.chapter, shell: (game.ch2 ?? game.ch3 ?? game.ch4 ?? game.ch5 ?? game.ch6 ?? game.ch7)?.stats ?? null }; };
   // 调试：屏幕坐标（0–1）处是哪个网格、哪个材质
   (window as any).__qhdPick = (u: number, v: number) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(u * 2 - 1, 1 - v * 2), camera); const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent)); const h = rc.intersectObjects(scene.children, true).find((x) => (x.object as THREE.Mesh).isMesh && shown(x.object) && x.object.parent?.name !== 'sun_rays'); if (!h) return null; const m = h.object as THREE.Mesh; const mat = ([] as THREE.Material[]).concat(m.material)[0] as THREE.MeshStandardMaterial; return { mesh: m.name, parent: m.parent?.name, mat: mat.name, color: mat.color?.getHexString(), map: !!mat.map, p: h.point.toArray().map((x) => +x.toFixed(2)) }; };
 
@@ -764,7 +766,8 @@ async function boot() {
       const closest = new THREE.Vector3(); seg.closestPointToPoint(mid, true, closest);
       const nearCam = mid.distanceTo(camera.position);
       const block = (closest.distanceTo(mid) < 0.45 && nearCam < 3.6) || nearCam < 1.4; // v61：只在真挡住视线 / 贴着镜头时才藏（以前 0.8 m / 2.4 m 太宽，跟随时反复进出）
-      a.setFade(block ? 0.22 : 1, dt);
+      const item = lead.pick?.active ? lead.pick.at : null, on = item && new THREE.Line3(camera.position.clone(), item.clone()).closestPointToPoint(mid, true, new THREE.Vector3()).distanceTo(mid) < 0.62 && nearCam < camera.position.distanceTo(item) - 0.2; // 正在捡东西：挡住手和东西的伙伴马上让开
+      a.setFade(block || on ? 0.22 : 1, on ? dt * 4 : dt);
       a.label.visible = !block && nearCam >= 3.2 && !a.noTag;
     }
 

@@ -54,7 +54,7 @@ export class Path implements Part {
   private get near() { return this.P.dist(MIRROR) < 2; }
   e() {
     const P = this.P, s = P.s, w = P.g.active; if (P.harp.resume()) return true; if (s.stage !== 'mirror') return false;
-    const i = SHARDS.findIndex((q, k) => s.spied && !s.shards.includes(k) && P.dist(q) < 1.3); if (i >= 0) { s.shards.push(i); P.save(); P.progress(); P.bag(); P.snd.glint({ at: SHARDS[i] }); P.fx.ring(SHARDS[i][0], SHARDS[i][1], 2, { color: 0xbfeaf2 }); P.now(w, s.shards.length < 3 ? '捡到一块镜子！' : '三块都找到了！', 1.6); return true; }
+    const i = SHARDS.findIndex((q, k) => s.spied && !s.shards.includes(k) && P.dist(q) < 1.3); if (i >= 0) { P.g.leader.pickUp(this.shards[i]); s.shards.push(i); P.save(); P.progress(); P.bag(); P.snd.glint({ at: SHARDS[i] }); P.fx.ring(SHARDS[i][0], SHARDS[i][1], 2, { color: 0xbfeaf2 }); P.now(w, s.shards.length < 3 ? '捡到一块镜子！' : '三块都找到了！', 1.6); return true; }
     if (!this.near) return false;
     if (s.mirror === 0) { if (s.shards.length < 3) { P.now(w, s.spied ? `还差${['', '一', '两', '三'][3 - s.shards.length]}块碎片。` : '木框空了，镜子掉到哪里去了？', 2); P.err(); return true; } s.mirror = 1; P.save(); P.progress(); P.bag(); P.snd.glint({ at: MIRROR }); P.now(w, '拼好了！光照过来啦！', 2); P.then('hanhan', '转一转镜子，让光照到对面的灯笼！', 2.8); return true; }
     if (s.mirror === 1) { this.aim = (this.aim + 1) % AIMS.length; P.snd.mute(); if (this.aim === RIGHT) { s.mirror = 2; P.save(); P.progress(); P.snd.good(); P.now(w, '照到对面的灯笼了！', 1.8); P.then('oudi', '可是灯笼盖着盖子……看我的！', 2.4); } else P.now(w, ['照到水里去了。', '照到远处的大树了。', '', '照回来啦，不是这边。'][this.aim], 1.6); return true; }

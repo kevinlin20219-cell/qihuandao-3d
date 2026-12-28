@@ -2,11 +2,15 @@
 // 为什么单独留：第一章是金色斜阳的森林，颜色、远山、石头都要自己调；通用引擎以后再改，不会影响第一章的画面。
 // 贴图和模型：第一章自己的都在 models/ch1_env/（common.wasm 里是从共用模型拷来的那些），共用目录只用 det1、watn 两张没变过的图。
 import * as THREE from 'three';
+import { HERO_TEX, heroRockFrag } from './hero_rock';
+import { HERO_BARK, HERO_LEAF, HERO_LOW, HERO_PINE, LEAF_GOLD, LEAF_GREEN, LEAF_LOW, LEAF_PINE, LEAF_SHRUB, heroLeafFrag, type LeafLook } from './hero_leaf';
 
+/** 本章斜阳金黄，通用灌木直接用会又黄又亮：压一档；小白花也压暗，不然会冒光晕 */
+const CH1_GREEN: LeafLook = { ...LEAF_GREEN, vary: [.30, .09, .02] }, CH1_LOW: LeafLook = { ...LEAF_LOW, mid: [.060, .124, .019], light: [.104, .174, .032], bloom: [.44, .35, .39] }, CH1_SHRUB: LeafLook = { ...LEAF_SHRUB, mid: [.050, .112, .019], light: [.086, .154, .032] };
 type U = Record<string, { value: unknown }>;
 type V3 = [number, number, number];
 export interface WorldOpts { origin: THREE.Vector3; water?: THREE.Mesh; foam?: THREE.Vector3[]; path?: THREE.Vector2[] }
-type LodDef = { near: string[]; far?: string[]; lod?: number; max: number; shadow?: boolean; r: number; kind: 'leaf' | 'grass' | 'rock' | 'wood' | 'reef'; mid?: string[]; midAt?: number };
+type LodDef = { near: string[]; far?: string[]; lod?: number; max: number; shadow?: boolean; r: number; kind: 'leaf' | 'grass' | 'rock' | 'wood' | 'reef' | 'hero' | 'hstep' | 'hleaf' | 'hgold' | 'hpine' | 'hlow' | 'hshr'; mid?: string[]; midAt?: number };
 /** 颜色全是线性空间 0..1。不写的项用第二章白天的颜色 */
 export interface EnvLook {
   ambSky: V3; ambGround: V3; sun: V3;                         // 环境光（天 / 地）、太阳
@@ -73,6 +77,17 @@ const GL_AMB = 'uniform vec3 uAmbS, uAmbG;\n';
 const FN = 12, GL_FOOT = `uniform vec4 uFoot[${FN}]; float footAO(vec3 p) { float k = 1.; for (int i = 0; i < ${FN}; i++) { vec4 f = uFoot[i]; if (f.w <= 0.) continue; vec3 d = p - f.xyz; float up = exp(-max(abs(d.y) - .06, 0.) * 5.); if (abs(d.x) + abs(d.z) > f.w * 5.) continue; vec2 e = d.xz / f.w, e2 = (d.xz - vec2(.14, .06) * f.w) / f.w; float bd = f.w > .2 && f.w < .3 ? .55 : 1.; k *= f.w < .2 ? 1. - up * (.66 * smoothstep(1.35, .45, length(e)) + .10 * exp(-dot(e2, e2) * .45)) : 1. - up * (bd * .52 * exp(-dot(e, e) * 1.3) + .22 * exp(-dot(e2, e2) * .45)); } return k; }\n`;
 /** 阴影贴图范围的边上慢慢淡掉：原来是一刀切，远处能看见一条直直的阴影边 */
 const TAP = [[0, 0], [1.3, .5], [-1.3, -.5], [.5, -1.3], [-.5, 1.3]];
+/** 通用石头 B–F 在本章的微调（共用的 hero_rock.ts 不改）：斜阳下细碎的折痕太显眼，像揉皱的纸，收轻；裂缝压深一点。「抹匀深浅」用正式参数 even: 0 关掉 */
+const ROCK_KEEP: [string, string][] = [
+  ['3.8 * smoothstep(.42, .24, lb)', '2.6 * smoothstep(.36, .20, lb)'],
+  ['fn, .62 * smoothstep(9., 4., vd)', 'fn, .10 * smoothstep(9., 4., vd)'],
+  ['(lz.b - .5) * w3.z) * 1.20;', '(lz.b - .5) * w3.z) * .55;'],
+  ['w3.x) * .95; hd.b += q *', 'w3.x) * .30; hd.b += q *'],
+  ['(lz.b - .5) * w3.z) * .75; }', '(lz.b - .5) * w3.z) * .22; }'],
+  ['lb, .7 * smoothstep(14., 5., vd))', 'lb, .12 * smoothstep(14., 5., vd))'],
+  ['(hd.b - .5) * .10, lo =', '(hd.b - .5) * .03, lo ='],
+  ['vec3(.078, .068, .059), smoothstep(.240, .130, wb)', 'vec3(.050, .043, .037), smoothstep(.235, .150, wb)']];
+const rockKeep = (s: { fragmentShader: string }) => { for (const [a, b] of ROCK_KEEP) { if (!s.fragmentShader.includes(a)) console.warn('第一章石头微调对不上 hero_rock.ts 了', a); s.fragmentShader = s.fragmentShader.replace(a, b); } };
 const SHADOW_PARS = () => THREE.ShaderChunk.shadowmap_pars_fragment.replace(/vogelDiskSample\( (\d), 5, phi \) \* radius/g, (_, i) => `vec2( ${TAP[+i][0].toFixed(2)}, ${TAP[+i][1].toFixed(2)} ) * texelSize.x`).replace(/return mix\( 1\.0, shadow, shadowIntensity \);/g, 'vec2 sE = min( shadowCoord.xy, 1. - shadowCoord.xy ); return mix( 1.0, shadow, shadowIntensity * smoothstep( 0., .07, min( sE.x, sE.y ) ) );');
 /** 第一章自己的雾：远处收进 HAZE（和远山脚下、地形边缘同一个颜色，看不出地形到哪为止）；峡谷水雾只贴着谷底，不再把下半截崖壁蒙成一片水色 */
 export const HAZE: V3 = [.61, .655, .600];
@@ -109,10 +124,10 @@ export class EnvWorld {
     const b = this.base, cm = b.replace(/models\/.*$/, 'models/env_common/'), get = (u: string, k = 2): Promise<Response> => fetch(u).then((r) => { if (!r.ok) throw new Error(u + ' ' + r.status); return r; }).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => get(u, k - 1)); }), buf = (n: string, d = b) => get(d + n + '.wasm').then((r) => r.arrayBuffer()); // 网络抖动时自动重试两次
     const L = new THREE.TextureLoader(), lt = (u: string, k = 2): Promise<THREE.Texture> => L.loadAsync(u).catch((e) => { if (k <= 0 || this.dead) throw e; return new Promise((ok) => setTimeout(ok, 600)).then(() => lt(u, k - 1)); }), tx = (n: string, srgb: boolean, rep: boolean, an = 4, d = b) => lt(d + n + '.webp').then((t) => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; this.tex.push(t); return t; });
     const wet = !!this.cfg.water; const [terr, models, own, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud, rockn, rockb] = await Promise.all([buf('terrain'), buf('common'), this.cfg.models ? buf('models') : null, buf('place'), wet ? buf('flow') : new ArrayBuffer(4), get(b + 'extra.json').then((r) => r.json()) as Promise<{ up?: number[][] }>,
-      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det01', false, true, 6), tx('det1', false, true, 4, cm), tx('leaf1', true, false, 2), tx('watn', false, true, 4, cm), tx('cloud2', false, true, 1), tx('rockn', false, true, 4), tx('rockb', false, false, 4)]);
+      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx('det01', false, true, 6), tx('det1', false, true, 4, cm), tx('leaf1', true, false, 2), tx('watn', false, true, 4, cm), tx('cloud2', false, true, 1), tx('rockn', false, true, 4), tx('rockb', false, false, 4)]); const hd = b.replace(/models\/.*$/, 'models/hero_v1/'), [heroC, heroN, heroD, heroL, heroB, heroP, heroW] = await Promise.all([tx(HERO_TEX.c, true, false, 6, hd), tx(HERO_TEX.n, false, false, 4, hd), tx(HERO_TEX.d, false, true, 4, hd), tx(HERO_LEAF, false, false, 8, hd), tx(HERO_BARK, false, true, 8, hd), tx(HERO_PINE, false, false, 8, hd), tx(HERO_LOW, false, false, 8, hd)]); // 通用精修石头
     if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; }
     const flow = new THREE.DataTexture(new Uint8Array(flowB), wet ? 512 : 1, wet ? 512 : 1, THREE.RGBAFormat); flow.magFilter = flow.minFilter = THREE.LinearFilter; flow.needsUpdate = true; this.tex.push(flow);
-    this.detail = det1; const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb } };
+    this.detail = det1; const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tHC: { value: heroC }, tHN: { value: heroN }, tHD: { value: heroD }, tHL: { value: heroL }, tBk: { value: heroB }, tHP: { value: heroP }, tHW: { value: heroW } };
     this.terrain(terr, T); this.readModels(models); if (own) this.readModels(own); this.vegetation(place, leaf, T); this.critters(leaf, this.cherries); if (wet) this.water(T, ex.up ?? []); this.skyAndHills(T, leaf);
     // 倒影：两个位置各一圈环境，已经提前拍好存成 refl.webp（refl.py）。以前每次进场现拍 12 面，着色器要多编译一份，显存多 120 MB
     const pr = this.cfg.water?.probes ?? []; if (pr.length && !(window as any).__qhdReflCap) { const im = (await lt(b + 'refl.webp')).image as HTMLImageElement, S = im.width / 6; if (this.dead) return false; pr.forEach((_, k) => { const ct = new THREE.CubeTexture([0, 1, 2, 3, 4, 5].map((f) => { const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d')!.drawImage(im, f * S, k * S, S, S, 0, 0, S, S); return c; })); ct.generateMipmaps = true; ct.minFilter = THREE.LinearMipmapLinearFilter; ct.needsUpdate = true; this.tex.push(ct); this.RU['uR' + k].value = ct; }); this.RU.uHasR.value = 1; }
@@ -221,13 +236,13 @@ vec3 gN; float gAO, gCS, crk = 0., topE = 0., blk = .5;`)
     // 叶子：不翻背面法线（法线来自树冠球面），加一点逆光透亮
     const mkLeaf = () => this.mk(new THREE.MeshLambertMaterial({ map: leaf, alphaTest: .42, side: THREE.DoubleSide })); const lm = mkLeaf(), wm = mkLeaf(); lm.shadowSide = THREE.DoubleSide; wm.shadowSide = THREE.BackSide; /* 木道具只用背面投影：不再自己给自己投出网格影 */ this.leafMat = lm; this.woodMat = wm;
     const leafP = (s: THREE.WebGLProgramParametersWithUniforms) => {
-      Object.assign(s.uniforms, this.U, { tD1: T.tD1 }); patchV(s, 0); softEdge(s);
+      Object.assign(s.uniforms, this.U, { tD1: T.tD1, tBk: T.tBk }); patchV(s, 0); softEdge(s);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vC; varying float vH, vCS; varying vec3 vWP; ${GL_AMB} uniform vec3 uSun, uSunC; ${GL_FOOT}`)
         .replace('#include <map_fragment>', `#include <map_fragment>
   bool isFl = vC.a > .9 && vMapUv.x < .25 && vMapUv.y > .75; // 花头：不透光、压一点，白花不再糊成光团
   { vec2 du = dFdx(vMapUv) * 2048., dv = dFdy(vMapUv) * 2048.; float mip = max(0., .5 * log2(max(dot(du, du), dot(dv, dv)))); diffuseColor.a *= 1. + mip * .28; float ar = abs(du.x * dv.y - du.y * dv.x); if (vC.a > .5) diffuseColor.a *= smoothstep(16., 7., max(dot(du, du), dot(dv, dv)) / max(ar, 1e-3)); /* 侧对镜头的叶片只剩一条线，采到的是糊掉的深色 → 树上一颗颗黑点；直接不画 */
     if (vC.a > .5) { if (vC.a > .9) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .5, .17))) * vec3(1.05, 1.02, .90), diffuseColor.rgb, .72); diffuseColor.rgb *= vC.a > .9 ? mix(vec3(.70, .90, .76), vec3(1.02, 1.0, .74), vH) * (.90 + .20 * vC.b) : vec3(1.04, .94, 1.0) * (.94 + .12 * vC.b);
-      float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.62, .60, .56) : mix(vec3(.64, .80, .78), vec3(1.26, 1.16, .88), smoothstep(-.35, .85, cy)) : mix(vec3(.78, .68, .74), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); } } // 一团一团的：顶上黄绿发亮、底下深绿`)
+      float cy = inverseTransformDirection(normalize(vNormal), viewMatrix).y; diffuseColor.rgb *= vC.a > .9 ? isFl ? vec3(.50, .485, .45) : mix(vec3(.64, .80, .78), vec3(1.26, 1.16, .88), smoothstep(-.35, .85, cy)) : mix(vec3(.78, .68, .74), vec3(1.10, 1.08, 1.04), smoothstep(-.4, .7, cy)); if (vC.a < .9) diffuseColor.rgb = min(diffuseColor.rgb, vec3(.42, .405, .39) * mix(1., 2.4, smoothstep(6., 14., length(vViewPosition)))); /* 白花瓣太阳一照就冒光晕：近处封个顶，远处照旧，不然草地少了颜色 */ } } // 一团一团的：顶上黄绿发亮、底下深绿`)
         .replace('#include <alphatest_fragment>', 'if (vC.a < .5 && length(vViewPosition) < 18.) diffuseColor.rgb *= footAO(vWP); // 松鼠趴在树干上：贴着身子有一块影子\n#include <alphatest_fragment>').replace('#include <normal_fragment_begin>', flatN)
         .replace('#include <lights_fragment_end>', ambient('(vC.a > .9 ? .29 + vC.r * vC.r * .90 : vC.a > .5 ? .42 + vC.r * .62 : vC.r * vC.r * 1.15)') + `
   if (vC.a > .5) { vec3 sv = normalize((viewMatrix * vec4(uSun, 0.)).xyz); float bk = pow(clamp(dot(normalize(vViewPosition), -sv) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * (vC.a > .9 ? vec3(.95, 1.2, .60) : vec3(1.3, .85, 1.0)) * uSunC * (.10 + .75 * bk) * (isFl ? .25 : vC.r * vC.r); } else if (vC.b > .9) totalEmissiveRadiance += diffuseColor.rgb * vec3(.80, .47, .17) * vC.r * vC.r; // 灯笼的光`);
@@ -275,7 +290,15 @@ vec3 gN; float gAO, gCS, crk = 0., topE = 0., blk = .5;`)
     // 礁石单独一份材质：漂流时石头从筏边滑到镜头跟前会挡住筏尾，按整块石头到镜头的距离网点淡出，旁边的小石先消失
     const rf = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); rf.customProgramCacheKey = () => this.pre + 'reef';
     rf.onBeforeCompile = (s, r) => { rm.onBeforeCompile.call(rm, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFd; uniform float uRaftV;').replace('#include <project_vertex>', '#include <project_vertex>\n{ float rs = length(instanceMatrix[1].xyz), rd = distance((modelMatrix * instanceMatrix[3]).xz, cameraPosition.xz); vFd = uRaftV > 0. ? (rs > .7 ? smoothstep(3.9, 4.9, rd) : smoothstep(4.9, 5.9, rd)) : 1.; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFd;').replace('void main() {', 'void main() {\n  if (vFd < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= vFd) discard;'); };
-    const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf };
+    const hm = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); hm.customProgramCacheKey = () => this.pre + 'hero';
+    hm.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, T); patchV(s, 0); softEdge(s); heroRockFrag(s, { amb: GL_AMB, foot: GL_FOOT, ambient, level: this.cfg.level, WL: this.WL, even: 0 }); rockKeep(s); s.fragmentShader = this.edgeFog(s.fragmentShader, 'vWP'); };
+    // 踏脚石：通用石头的材质，外圈陷在土里（越靠边土色越重，边上高高低低），石面压暗，不再像一张张白片
+    const hs = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); hs.customProgramCacheKey = () => this.pre + 'hstep';
+    hs.onBeforeCompile = (s, r) => { hm.onBeforeCompile.call(hm, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSt;').replace('#include <project_vertex>', '#include <project_vertex>\nvSt = position.xz / vec2(.51, .43);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSt;').replace('diffuseColor.rgb = c;', `{ float en = texture2D(tD1, vWP.xz / 1.3).g, e2 = texture2D(tD1, vWP.xz / .37).g, q = smoothstep(.60, .98, length(vSt) + (en - .5) * .70 + (e2 - .5) * .34); c *= vec3(.80, .765, .70); c = mix(c, vec3(.150, .102, .066) * (.72 + .60 * e2), q * .88); }
+  diffuseColor.rgb = c;`); };
+    const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf, hero: hm, hstep: hs, hleaf: null as unknown as THREE.MeshLambertMaterial, hgold: null as unknown as THREE.MeshLambertMaterial, hpine: null as unknown as THREE.MeshLambertMaterial, hlow: null as unknown as THREE.MeshLambertMaterial, hshr: null as unknown as THREE.MeshLambertMaterial };
+    for (const [k, look] of [['hleaf', CH1_GREEN], ['hgold', LEAF_GOLD], ['hpine', LEAF_PINE], ['hlow', CH1_LOW], ['hshr', CH1_SHRUB]] as const) { const x = this.mk(new THREE.MeshLambertMaterial({ map: k === 'hpine' ? T.tHP.value as THREE.Texture : k === 'hlow' ? T.tHW.value as THREE.Texture : T.tHL.value as THREE.Texture, alphaTest: .42, side: THREE.DoubleSide })); x.shadowSide = THREE.DoubleSide; x.customProgramCacheKey = () => this.pre + k; // 通用精修的树
+      x.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, { tD1: T.tD1, tBk: T.tBk }); patchV(s, 0); softEdge(s); heroLeafFrag(s, { amb: GL_AMB, foot: GL_FOOT, ambient, look }); s.fragmentShader = this.edgeFog(s.fragmentShader, 'vWP'); }; M[k] = x; }
     // 布点表 → 每种来源一份矩阵（按 12 米格子排好），再开出每种模型的实例池
     const pl = new Uint32Array(pb, 0, 1)[0], PJ = JSON.parse(new TextDecoder().decode(new Uint8Array(pb, 4, pl))) as Record<string, number>; const dv = new DataView(pb, 4 + pl), N0 = dv.byteLength / 10, F = new Float32Array(N0 * 6); for (let i = 0, b = 0, a = 0; i < N0; i++, b += 10, a += 6) { F[a] = dv.getUint16(b, true) / 128 - 256; F[a + 1] = dv.getUint16(b + 2, true) / 128 - 256; F[a + 2] = dv.getUint16(b + 4, true) / 128 - 256; F[a + 4] = dv.getUint16(b + 6, true) / 3000; F[a + 3] = dv.getUint8(b + 8) / 255 * 6.2831853; F[a + 5] = dv.getUint8(b + 9) / 256; } let o = 0, total = 0;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); const cap = new Map<string, number>();
@@ -314,7 +337,7 @@ vec3 gN; float gAO, gCS, crk = 0., topE = 0., blk = .5;`)
         for (let i = c.a; i < c.b; i++) {
           const k = i * 5, x = s.pos[k], y = s.pos[k + 1], z = s.pos[k + 2], sc = s.pos[k + 3], rd = s.pos[k + 4], d = Math.hypot(x - cx, y - cy, z - cz);
           if (d > L.max || (L.kind === 'grass' && ((d > 16 && rd > 1.12 - (d - 16) / 30) || (lite && rd > .5)))) continue; const R = L.r * sc; if (d - R > sh && !vis(x, y + R * .5, z, R)) continue;
-          const set = L.far && d > L.lod! * (L.kind === 'rock' ? .5 + sc : 1) ? L.far : L.mid && d > L.midAt! * (.5 + sc) ? L.mid : L.near, q = this.pools.get(set[(rd * 997 | 0) % set.length])!;
+          const set = L.far && d > L.lod! * (L.kind === 'rock' || L.kind === 'hero' ? .5 + sc : 1) ? L.far : L.mid && d > L.midAt! * (.5 + sc) ? L.mid : L.near, q = this.pools.get(set[(rd * 997 | 0) % set.length])!;
           if (q.n + q.farN >= q.cap) continue; const far = !!q.farA && d > 42; const dst = far ? q.farA! : (q.im.instanceMatrix.array as Float32Array), src = s.mat; let o = (far ? q.farN++ : q.n++) * 16, j = i * 16; for (const e = j + 16; j < e; j++, o++) dst[o] = src[j];
         }
       }

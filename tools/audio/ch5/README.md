@@ -21,3 +21,11 @@ listen l ˈ ɪ s ə n
 silver s ˈ ɪ l v ɚ
 late l ˈ e ɪ t
 ```
+
+## 支线配音（12-27）
+- 台词写在 `lines_side.py`，成品在 `site/voice/voice_ch5s_v001/`（76 句，和主线的 `voice_ch5_*` 分开放，主线一句没动）。
+- 收尾用同一个 `finish_voice.py`，设环境变量 `BATCH` 指定支线那一包；再跑 `tools/pack_voice.py`。
+- 叶笛 `flute`、宝宝叫 `squeak` 两个音效在 `sfx.py`。
+
+## 支线指路配音（12-27）
+- 按 H 指路的 13 句，台词表 `lines_guide.json`，成品在 `site/voice/voice_ch5g_v001/`。单独一包，不要为它重跑 `lines_side.py`（会让原来 76 句的编号错位）。
