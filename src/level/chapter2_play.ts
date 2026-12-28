@@ -740,7 +740,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       lead.interWant = null; lead.lockYaw = false; lead.pushMoving = false;
       lead.move(dt, wish.multiplyScalar(locked ? 0 : speed), !locked && inp.pressed('Space'));
       if (wish.lengthSq() > 0) this.unpostIfMovedAway();
-      g.updateFollowers(dt, false, () => false); x2.after();
+      g.updateFollowers(dt, false, () => false); x2.after(dt);
       for (const id of g.squad) { const a = g.actors[id]; if (a === lead) continue; a.interWant = null; if (id === 'tangtuan' && this.posted.brace) a.pose = 'push'; }
       // 不在当前小队的角色：站着；有路线的（佑佑过河）自己走
       for (const a of Object.values(g.actors)) if (!g.squad.includes(a.def.id)) {

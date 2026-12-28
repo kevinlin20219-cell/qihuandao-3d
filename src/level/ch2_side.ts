@@ -184,6 +184,15 @@ void main(){ vec3 d = normalize(vD); d.z = min(d.z, -.02); vec2 R = vec2(1.26, 3
   /** 走石头路（只动外观，不动碰撞）：大家沿着石头排成一队，前后隔一块；两块石头之间一步一跳；停下来的人各站一块，不踩在水上。
    *  主角往回走，挡在后面的人就一块一块往岸上退 */
   private line = new Map<Actor, { s: number; w: number; o: THREE.Vector3 }>();
+  /** 走石头路不会掉下去：人物的真实位置拉在石头正中附近，按偏了只是顺着路往前滑。画面上本来就把人摆在石头正中（hop），
+   *  真实位置偏到平台外面以前看不出来，孩子会觉得「好好地走着突然掉水」。每帧在走路算完以后调（ch2_extra.after） */
+  rail(dt: number) {
+    const x = this.x, g = this.g; if (!this.solid || !this.s.falls || x.cave.inside || g.cinematic || x.blinking) return; const O = x.origin, L: XZ[] = [[-6.9, -38.9], ...PATH, [FX + .05, -55.3]], E = L.length - 1;
+    for (const id of g.squad) { const a = g.actors[id]; if (!a || a.pos.y < -.7) continue; const near = (X: number, Z: number) => { let s = 0, d = 9, px = 0, pz = 0; for (let i = 0; i < E; i++) { const [ax, az] = L[i], vx = L[i + 1][0] - ax, vz = L[i + 1][1] - az, u = Math.max(0, Math.min(1, ((X - ax) * vx + (Z - az) * vz) / (vx * vx + vz * vz))), qx = ax + vx * u, qz = az + vz * u, e = Math.hypot(X - qx, Z - qz); if (e < d) { d = e; s = i + u; px = qx; pz = qz; } } return { s, d, px, pz }; };
+      const c = near(a.pos.x - O.x, a.pos.z - O.z); if (c.d > 1.6 || c.s < .15) continue; const n = a.body.nextTranslation(), q = near(n.x - O.x, n.z - O.z), lim = Math.max(.22 + .33 * (1 - Math.min(1, Math.max(0, q.s - .3) / 1.2)), c.d - 4 * dt); // 刚上石头时宽，走过第一块以后收到 0.22 米
+      if (q.d > lim && q.s < E - .02) { const k = lim / q.d; a.body.setNextKinematicTranslation({ x: O.x + q.px + (n.x - O.x - q.px) * k, y: n.y, z: O.z + q.pz + (n.z - O.z - q.pz) * k }); }
+    }
+  }
   hop(dt: number) {
     const x = this.x, g = this.g, O = x.origin, on = this.s.falls && this.rise >= 1 && !x.cave.inside && !g.cinematic && !x.blinking, L: XZ[] = [[-6.9, -38.9], ...PATH], E = L.length - 1; if (!on && !this.line.size) return;
     const at = (a: Actor) => { const p = a.pos, X = p.x - O.x, Z = p.z - O.z; let s = 0, d = 9; for (let i = 0; i < E; i++) { const [ax, az] = L[i], vx = L[i + 1][0] - ax, vz = L[i + 1][1] - az, u = Math.max(0, Math.min(1, ((X - ax) * vx + (Z - az) * vz) / (vx * vx + vz * vz))), e = Math.hypot(X - ax - vx * u, Z - az - vz * u); if (e < d) { d = e; s = i + u; } } return { a, p, s, d }; };
