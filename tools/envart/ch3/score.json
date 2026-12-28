@@ -41,7 +41,7 @@
  },
  "11_far_island": {
   "base": 7.65,
-  "now": 8.15
+  "now": 8.05
  },
  "12_far_shore": {
   "base": 7.05,
@@ -53,11 +53,11 @@
  },
  "14_shore_stone": {
   "base": 7.2,
-  "now": 7.7
+  "now": 7.75
  },
  "15_overview": {
   "base": 7.05,
-  "now": 7.45
+  "now": 7.5
  },
  "16_maze": {
   "base": 6.1,
