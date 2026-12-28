@@ -33,7 +33,7 @@
  },
  "09_lamps": {
   "base": 7.5,
-  "now": 8.1
+  "now": 8.0
  },
  "10_star_road": {
   "base": 7.65,
@@ -49,11 +49,11 @@
  },
  "13_ground": {
   "base": 7.2,
-  "now": 7.75
+  "now": 7.8
  },
  "14_shore_stone": {
   "base": 7.2,
-  "now": 7.75
+  "now": 7.7
  },
  "15_overview": {
   "base": 7.05,
@@ -65,7 +65,7 @@
  },
  "17_walk_a": {
   "base": 7.4,
-  "now": 8.0
+  "now": 8.05
  },
  "18_walk_b": {
   "base": 7.4,
