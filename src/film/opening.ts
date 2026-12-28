@@ -60,7 +60,9 @@ function play(mode: 'gate' | 'now' | 'hold') {
 if (Q.get('film') !== '0' && (!navigator.webdriver || Q.get('film') === '1')) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); document.body.classList.add('film-bg');
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, go = () => {
-    if (/^#chapter-[2-7]$/.test(location.hash)) openMap(() => play('now')); // 刷新或从链接进来：直接开地图，选好那一章
+    let back = 0; try { back = +(sessionStorage.getItem('qhd_map') ?? 0); sessionStorage.removeItem('qhd_map'); } catch { /* */ }
+    if (!back && /^#chapter-[2-7]$/.test(location.hash)) openMap(() => play('now')); // 刷新或从链接进来：直接开地图，选好那一章
+    else if (back) openMap(() => play('now'), back); // 从暂停面板「回到地图」
     else play(!calm && (Q.get('film') === '1' || !seen()) ? 'gate' : 'hold');
   };
   if (Q.get('intro') !== '0' || Q.get('film') === '1') { if (document.getElementById('startCh2')) go(); else setTimeout(go, 0); } // 等 intro.ts 把各章按钮放好

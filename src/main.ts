@@ -2,6 +2,8 @@ import { batchMultiDrawEnvironment } from './codex/environment_multidraw';
 import { batchStaticEnvironment } from './codex/environment_batches';
 import { installDeerContactShade } from './codex/deer_contact_shade';
 import { collectContactBlobs } from './contact_blobs';
+import { chapterName } from './film/isles_map';
+import { readFile } from './runtime/chapter_save';
 import './film/opening'; // 开场动画（tools/film/README.md）
 import { setupIntro } from './intro';
 import { chooseInteractionCameraOffset } from './codex/interaction_camera';
@@ -606,8 +608,28 @@ async function boot() {
   function setPaused(v: boolean) {
     if (!playing || finished) return;
     paused = v; $('pause').hidden = !v; input.enabled = !v; lines?.setPaused(v);
-    if (v) input.releaseLock();
+    if (v) { input.releaseLock(); showSave(); }
   }
+  // 存档、回到地图（用户 12-29 08:10 要的）。进度本来就边玩边自动存，这里是看得见的按钮：按一下再存一次，并读回来核对真的存下了
+  const chN = () => +game.chapter.slice(2);
+  function saveNow() { game.save(); const f = readFile(); return game.noSave || (!!f && !!f.chapters[game.chapter] && Date.now() - f.updated < 5000); }
+  function showSave(t = '') {
+    const f = readFile(), min = f?.chapters[game.chapter] && f.current === game.chapter ? Math.floor((Date.now() - f.updated) / 60000) : -1;
+    $('pauseInfo').innerHTML = `<b>${chapterName(chN())}</b><br>${t || (min < 0 ? '这一章还没有存过。' : `玩到哪儿，自动存到哪儿。上次存档：${min < 1 ? '刚刚' : min < 60 ? `${min} 分钟前` : '一个多小时前'}。`)}`;
+  }
+  let lost = false; // 浏览器不让存（无痕窗口、存满了）：先说清楚，再按一次才走
+  function toMap() {
+    if (!saveNow() && !lost) { lost = true; if (!paused) setPaused(true); showSave('这个浏览器存不了进度。回到地图，这一章要从头玩。还要回去，就再按一次。'); return; }
+    leaveTo(chN());
+  }
+  function leaveTo(n: number) {
+    try { sessionStorage.setItem('qhd_map', String(n)); } catch { /* */ }
+    try { history.replaceState(null, '', location.pathname + location.search + (n > 1 ? '#chapter-' + n : '')); } catch { location.hash = n > 1 ? 'chapter-' + n : ''; }
+    location.reload();
+  }
+  $('toMap').addEventListener('click', toMap);
+  $('saveNow').addEventListener('click', () => { const b = $('saveNow'), ok = saveNow(); showSave(ok ? '存好了！下次打开，从这一段接着玩。' : '这个浏览器存不了进度，先别关页面。'); b.textContent = ok ? '存好了' : '没存上'; setTimeout(() => { b.textContent = '存档'; }, 2500); });
+  addEventListener('click', (e) => { const h = (e.target as HTMLElement).closest?.('[data-h="menu"],[data-h="map"]') as HTMLElement | null; if (!h) return; e.stopImmediatePropagation(); e.preventDefault(); if (h.dataset.h === 'map') toMap(); else setPaused(true); }, true); // 各章右下角「菜单」、结算页「回到地图」
   $('resume').addEventListener('click', () => setPaused(false));
   // 暂停面板：风力档位（用户 11-04；应用内打开没有网址栏，改不了 ?wind=）
   import('./scene_manifest').then(({ WIND_OPTIONS, windScale, setWindScale }) => {
@@ -624,7 +646,7 @@ async function boot() {
     const btns = opts.map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px';
       b.onclick = () => { fpsCap = v; try { localStorage.setItem('qhd_fpscap', String(v)); } catch { /* */ } paint(); }; row.appendChild(b); return [v, b] as const; });
     const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); }
-  { const b = $('restart'), t = b.textContent; let sure = 0; b.addEventListener('click', () => { if (performance.now() < sure) { game.clearSave(); location.reload(); return; } sure = performance.now() + 5000; b.textContent = '进度会清掉，再按一次确定'; setTimeout(() => { b.textContent = t; sure = 0; }, 5000); }); } // 会清掉进度的事先问一句
+  { const b = $('restart'), t = b.textContent; let sure = 0; b.addEventListener('click', () => { if (performance.now() < sure) { game.clearSave(); leaveTo(chN()); return; } sure = performance.now() + 5000; b.textContent = '进度会清掉，再按一次确定'; setTimeout(() => { b.textContent = t; sure = 0; }, 5000); }); } // 会清掉进度的事先问一句
   $('again').addEventListener('click', () => { game.clearSave(); location.reload(); });
   addEventListener('keydown', (e) => { if (e.code === 'Escape') setPaused(!paused); });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing && !paused && !finished && lockWasOn && !(window as any).__qhdPanel) setPaused(true); /* 第二章实验面板打开时会主动放开鼠标，不算暂停 */ lockWasOn = !!document.pointerLockElement; });
