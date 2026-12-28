@@ -8,6 +8,7 @@ import { createCinematicFoliageFade } from './codex/cinematic_foliage';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { LightPass } from './light_pass';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -173,7 +174,7 @@ async function boot() {
   let msOff = false; // 多重采样关掉后这一局不再打开，免得来回跳
   const bloomOn = () => promo && qParam !== 'low' && new URLSearchParams(location.search).get('bloom') !== '0' && prNow >= 1.0;
   const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new RenderPass(scene, camera)); const lightPass = new LightPass(camera, composer); composer.addPass(lightPass); // 水面倒影、温室阳光（light_pass.ts）
   // 环境光遮蔽（树根、石缝、灌木底部的柔和暗部，动画电影观感的关键之一）；低画质或 ?ao=0 关闭
   const aoOn = look2 && qParam !== 'low' && new URLSearchParams(location.search).get('ao') === '1'; // 默认关：多画一遍整个场景（绘制翻倍），还会把拱后的发光压成灰色
   if (aoOn) { const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.blendIntensity = 0.85; ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.2, scale: 1.0 }); composer.addPass(ao); (window as any).__ao = ao; }
@@ -821,6 +822,7 @@ async function boot() {
     deerContactShade?.update(dt);
     cinematicFoliage.update(!!game.cinematic, camera.position.distanceTo(cam.target), !game.cinematic && !ov);
     (window as any).__qhd?.cull?.tick?.(); (window as any).__qhdPreRender?.(camera); (window as any).__qhdLite = qParam === 'low' || (PR_STEPS.length > 1 && prNow === PR_STEPS[PR_STEPS.length - 1]); // 第二章按这一帧的镜头挑草木；已经降到最低档时再减草、降阴影
+    { const c = game.chapter, sh = c === 'ch4' ? game.ch4 : null; lightPass.update(scene, c, sh ? (x, y, z) => sh.world(x, y, z) : null, (game.ch4Play as any)?.art?.fx?.L?.value ?? 1, qParam !== 'low' && !(window as any).__qhdLite, dt); }
     if (!(window as any).__qhdNoRender) { const b = bloomOn(); bloom.enabled = b; { const ms = (window as any).__qhdMsaa && !(window as any).__qhdMsaaOff && !msOff && qParam !== 'low' && prNow >= 1 ? (prNow > 1 ? 2 : 4) : 0, rt = composer.readBuffer; if (rt.samples !== ms) { rt.samples = ms; rt.dispose(); } } /* 第二章：草尖、栏杆的锯齿用硬件多重采样抹平；帧数不够时先关它，再降分辨率 */ if (b || gradePass) composer.render(); else renderer.render(scene, camera); } // __qhdNoRender：自动测试推帧时只跑逻辑不画（云端软件渲染太慢） // v60：低画质只关泛光，保留 Output/调色（以前整个 composer 被跳过，画面偏蓝偏暗）
     (window as any).__qhd.frameStats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     (window as any).__qhd.frameMs = performance.now() - t0;
