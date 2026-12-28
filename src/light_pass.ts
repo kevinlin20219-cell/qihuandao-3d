@@ -1,0 +1,78 @@
+// 光和倒影（art-light）：整帧只多一次全屏后期，不多画一遍场景。
+// 第二、三章：水面上能看见岸上的树、石头、人的真倒影（在已经画好的画面里找）；第四章：太阳穿过玻璃穹顶，地上有铁架的影子和一块块光斑。
+// ?light=0 关掉，看原来的样子。低画质、设备吃力时自动关。只改颜色，不碰碰撞、坐标和玩法。
+import * as THREE from 'three';
+import { Pass, FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+
+/** 每章的配方。water：[强度, 保留原色的下限, 上限, 只看红色通道 = 1]；glass：[影子里多暗, 光斑多亮] */
+const LOOK: Record<string, { water?: [number, number, number, number]; tint?: [number, number, number]; glass?: [number, number] }> = {
+  ch2: { water: [.76, .34, .62, 1], tint: [.88, .95, .97] },
+  ch3: { water: [.88, .085, .19, 0], tint: [.86, .94, 1] },
+  ch4: { glass: [.82, 2.05] },
+};
+/** 第四章的太阳方向和穹顶尺寸，和 ch4_fx.ts 的 SUN4、tools/envart/ch4/arch4.py 的 CX/CZ/R0/Y0/HH/HOLES 一致，改那边要一起改 */
+const SUN = new THREE.Vector3(-24, 30, 14).normalize();
+const FS = `varying vec2 vUv; uniform sampler2D tC, tD; uniform mat4 uPI, uP, uV, uIV; uniform vec2 uPx; uniform vec4 uW; uniform float uWY, uT; uniform vec3 uTint, uO, uS; uniform vec3 uG; uniform float uOpen;
+float dz(vec2 u) { return texture2D(tD, u).r; }
+vec3 vp(vec2 u, float d) { vec4 p = uPI * vec4(vec3(u, d) * 2. - 1., 1.); return p.xyz / p.w; }
+vec3 nrm(vec2 u, vec3 p) { vec2 x = vec2(uPx.x, 0.), y = vec2(0., uPx.y); vec3 r = vp(u + x, dz(u + x)) - p, l = p - vp(u - x, dz(u - x)), t = vp(u + y, dz(u + y)) - p, b = p - vp(u - y, dz(u - y)); return normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b)); }
+float hs(vec2 p) { p = fract(p * vec2(.1031, .1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1., 0.)), f.x), mix(hs(i + vec2(0., 1.)), hs(i + vec2(1., 1.)), f.x), f.y); }
+/* 从这一点朝太阳走到穹顶，看碰到的是玻璃还是铁架。返回 0 = 影子里，1 = 晒得到，-1 = 在温室外面 */
+float glass(vec3 w) {
+  vec3 q = w - uO - vec3(-5.2, 7., 3.); if (dot(q.xz, q.xz) > 29.1 * 29.1 || q.y > 9.) return -1.;
+  vec3 k = vec3(1., 29.5 / 10.5, 1.), a = q * k, d = uS * k; float A = dot(d, d), B = dot(a, d), C = dot(a, a) - 29.5 * 29.5, D = B * B - A * C; if (D < 0.) return -1.;
+  vec3 h = q + uS * ((-B + sqrt(D)) / A); float wall = 0.;
+  if (h.y < 0.) { float a2 = dot(uS.xz, uS.xz), b2 = dot(q.xz, uS.xz), c2 = dot(q.xz, q.xz) - 29.5 * 29.5; h = q + uS * ((-b2 + sqrt(max(b2 * b2 - a2 * c2, 0.))) / a2); wall = 1.; }
+  float th = asin(clamp(h.y / 10.5, 0., 1.)) / 1.5707963, r = length(h.xz), az = atan(h.z, h.x) / 6.2831853 * 24., soft = .13;
+  float m = abs(fract(az + .5) - .5) * 6.2831853 / 24. * r, f = abs(fract(az * 2. + .5) - .5) * 6.2831853 / 48. * r; /* 主肋 24 根、细肋 48 根 */
+  float bar = smoothstep(.10, .10 + soft * 1.6, m) * mix(.55, 1., smoothstep(.03, .03 + soft, f + step(.60, th)));
+  float el = wall > .5 ? h.y / 2. : th / .10028; /* 九圈横杆 */
+  bar *= mix(.42, 1., smoothstep(.03, .03 + soft, abs(fract(el + .5) - .5) * (wall > .5 ? 2. : 2.9)));
+  vec2 g = vec2(h.x - 5.2, h.z + 3.); float big = smoothstep(6.1, 5.3, distance(g, vec2(-10.6, 7.))), hole = max(smoothstep(5.4, 4.7, distance(g, vec2(-22.8, -6.6))), smoothstep(3.5, 3., distance(g, vec2(9.5, 15.)))); /* 破洞：没有铁架 */
+  float tr = smoothstep(.27, .47, vn(h.xz * .20 + 7.3) * .72 + vn(h.xz * .62 + 1.7) * .28); /* 外面的树冠、玻璃上的落叶：一片亮一片暗 */
+  return mix(mix(bar * tr, 1., hole * .85), mix(.34, 1., uOpen), big); /* 正中的大洞：遮光帘拉开以后才亮 */
+}
+void main() {
+  vec4 c0 = texture2D(tC, vUv); vec3 c = c0.rgb; float d = dz(vUv);
+  if (d < .99999) { vec3 p = vp(vUv, d), w = (uIV * vec4(p, 1.)).xyz;
+    if (uG.x > 0.) { float g = glass(w); if (g >= 0.) { vec3 n = mat3(uIV) * nrm(vUv, p); float nl = mix(.30, 1., smoothstep(-.10, .55, dot(n, uS))); g *= nl; float l = dot(c, vec3(.3, .59, .11));
+      vec3 lo = mix(vec3(uG.x) * vec3(.93, 1., 1.09), vec3(1.), smoothstep(.9, 2.2, l)), hi = mix(vec3(1.), vec3(uG.y) * vec3(1.08, 1., .80), smoothstep(1.1, .28, l)); /* 本来就很亮的不再加，免得发白 */ c *= mix(vec3(1.), mix(lo, hi, g), uG.z); } }
+    if (uW.x > 0. && abs(w.y - uWY) < .05 + .0008 * -p.z) { vec3 n = mat3(uIV) * nrm(vUv, p);
+      if (n.y > .96) { vec3 e = uIV[3].xyz, v = normalize(w - e); float dist = -p.z;
+        vec2 r2 = vec2(vn(w.xz * vec2(1.3, 3.1) + vec2(uT * .5, uT * .22)), vn(w.xz * vec2(1.7, 2.7) - vec2(uT * .31, uT * .44) + 31.)) + .5 * vec2(vn(w.xz * 5.3 + uT * .8), vn(w.xz * 4.7 - uT * .7 + 9.)) - .75; r2 *= mix(1., .35, smoothstep(12., 60., dist));
+        vec3 rn = normalize(vec3(r2.x * .060, 1., r2.y * .075)), rd = mat3(uV) * reflect(v, rn); float t = .15, s = .22, hit = 0.; vec2 hu = vec2(0.);
+        for (int i = 0; i < 44; i++) { t += s; vec3 q = p + rd * t; if (q.z > -.2) break; vec4 k = uP * vec4(q, 1.); vec2 u = k.xy / k.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break; float sd = dz(u); if (sd < .99999) { float sz = -vp(u, sd).z, z = -q.z; if (z > sz + .04 && z < sz + s * 2.4 + .5) { /* 往回折半三次，倒影的边才不会一截一截 */ float lo = t - s, hi = t; for (int j = 0; j < 4; j++) { float m = (lo + hi) * .5; vec3 y = p + rd * m; vec4 o = uP * vec4(y, 1.); vec2 g = o.xy / o.w * .5 + .5; if (-y.z > -vp(g, dz(g)).z + .02) { hi = m; u = g; } else lo = m; } hu = u; hit = 1.; break; } } s *= 1.10; }
+        if (hit > .5) { vec3 rc = min((texture2D(tC, hu).rgb * 2. + texture2D(tC, hu + vec2(0., uPx.y * 2.5)).rgb + texture2D(tC, hu - vec2(0., uPx.y * 2.5)).rgb) * .25, vec3(2.2)) * uTint; float ed = smoothstep(0., .07, hu.x) * smoothstep(1., .93, hu.x) * smoothstep(1., .90, hu.y);
+          float fr = mix(.26, 1., pow(1. - clamp(-v.y, 0., 1.), 2.6)), own = smoothstep(uW.y, uW.z, uW.w > .5 ? c.r : max(c.r, c.g)); /* 白沫、灯影、水里发亮的东西留着自己的颜色 */ c = mix(c, rc, clamp(fr * uW.x, 0., .84) * ed * (1. - own)); } } }
+  }
+  gl_FragColor = vec4(c.r + c.g + c.b < 1e4 ? max(c, vec3(0.)) : c0.rgb, c0.a); /* 坏值不往后传：泛光会把一个坏点抹成整屏黑 */ }`;
+
+export class LightPass extends Pass {
+  private q: FullScreenQuad; private m: THREE.ShaderMaterial; private water: THREE.Object3D | null = null; private ch = ''; private seen = 0; private V = new THREE.Vector3(); private rt: THREE.WebGLRenderTarget | null = null;
+  private readonly allow = new URLSearchParams(location.search).get('light') !== '0';
+  constructor(private cam: THREE.PerspectiveCamera, private composer: EffectComposer) {
+    super(); this.enabled = false;
+    this.m = new THREE.ShaderMaterial({ name: 'light_pass', depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FS,
+      uniforms: { tC: { value: null }, tD: { value: null }, uPI: { value: cam.projectionMatrixInverse }, uP: { value: cam.projectionMatrix }, uV: { value: cam.matrixWorldInverse }, uIV: { value: cam.matrixWorld }, uPx: { value: new THREE.Vector2() }, uW: { value: new THREE.Vector4() }, uWY: { value: 0 }, uT: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uO: { value: new THREE.Vector3() }, uS: { value: SUN }, uG: { value: new THREE.Vector3() }, uOpen: { value: 1 } } });
+    this.q = new FullScreenQuad(this.m);
+  }
+  /** 每帧画之前叫一次：看在哪一章、该不该开 */
+  update(scene: THREE.Scene, ch: string, world: ((x: number, y: number, z: number) => THREE.Vector3) | null, open: number, ok: boolean, dt: number) {
+    const L = LOOK[ch], u = this.m.uniforms; if (ch !== this.ch) { this.ch = ch; this.water = null; this.seen = 0; }
+    if (L?.water && ok && this.allow && !this.water?.parent && this.seen-- <= 0) { this.seen = 30; this.water = null; scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (!this.water && m && !Array.isArray(m) && /water_(heroFoam|$)/.test(m.customProgramCacheKey())) this.water = o; }); }
+    const wet = !!(L?.water && this.water?.parent && shown(this.water)), sunny = !!(L?.glass && world), on = this.allow && ok && (wet || sunny);
+    if (on && !this.rt) { this.rt = this.composer.renderTarget2; this.rt.depthTexture = new THREE.DepthTexture(this.rt.width, this.rt.height, THREE.UnsignedIntType); this.rt.dispose(); }
+    if (!on && this.rt) { this.rt.depthTexture?.dispose(); this.rt.depthTexture = null; this.rt.dispose(); this.rt = null; } // 不用的章把深度图还回去
+    if (this.composer.readBuffer !== this.composer.renderTarget2) this.composer.swapBuffers(); // 多了一次后期，两张缓冲会轮流用；固定从同一张开始，另一张就不用开多重采样；关掉以后也换回来
+    this.enabled = on; if (!on) return;
+    u.uT.value = (u.uT.value + dt) % 1000; if (wet) { u.uW.value.set(...L.water!); u.uTint.value.set(...L.tint!); u.uWY.value = this.water!.getWorldPosition(this.V).y; } else u.uW.value.x = 0;
+    if (sunny) { u.uG.value.set(...L.glass!, 1); u.uO.value.copy(world!(0, 0, 0)); u.uOpen.value = open; } else u.uG.value.x = 0;
+  }
+  render(R: THREE.WebGLRenderer, wb: THREE.WebGLRenderTarget, rb: THREE.WebGLRenderTarget) {
+    const u = this.m.uniforms; u.tC.value = rb.texture; u.tD.value = rb.depthTexture; u.uPx.value.set(1 / rb.width, 1 / rb.height); R.setRenderTarget(this.renderToScreen ? null : wb); this.q.render(R);
+  }
+  dispose() { this.m.dispose(); this.q.dispose(); }
+}
+const shown = (o: THREE.Object3D | null) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
