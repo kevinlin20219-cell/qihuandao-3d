@@ -596,7 +596,7 @@ function drawTitleCard(t, tt) {
   ctx.strokeStyle = '#c8a86a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(-312, -112, 624, 214, 12); ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (!face) { ctx.fillStyle = '#a0742a'; ctx.font = '500 22px "Kaiti SC","STKaiti","KaiTi",serif'; ctx.fillText('一个人打不开的门，是留给朋友的', 0, -62); ctx.fillStyle = '#3a6a3a'; ctx.font = '700 96px "Kaiti SC","STKaiti","KaiTi",serif'; ctx.fillText('奇 幻 岛', 0, 28); }
-  else { ctx.fillStyle = '#a0742a'; ctx.font = '500 26px "Kaiti SC","STKaiti","KaiTi",serif'; ctx.fillText('第 一 章', 0, -50); ctx.fillStyle = '#3a6a3a'; ctx.font = '700 66px "Kaiti SC","STKaiti","KaiTi",serif'; ctx.fillText('吊桥重新相连', 0, 30); }
+  else { ctx.fillStyle = '#a0742a'; ctx.font = '500 26px "Kaiti SC","STKaiti","KaiTi",serif'; ctx.fillText('第 一 章', 0, -50); ctx.fillStyle = '#3a6a3a'; ctx.font = '700 66px "Kaiti SC","STKaiti","KaiTi",serif'; ctx.fillText('幽林虹桥', 0, 30); }
   ctx.restore();
 }
 

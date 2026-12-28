@@ -1,0 +1,12 @@
+diff --git a/src/main.ts b/src/main.ts
+index 5556eaf..33a3ede 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -2,6 +2,7 @@ import { batchMultiDrawEnvironment } from './codex/environment_multidraw';
+ import { batchStaticEnvironment } from './codex/environment_batches';
+ import { installDeerContactShade } from './codex/deer_contact_shade';
+ import { collectContactBlobs } from './contact_blobs';
++import './film/opening'; // 开场动画（tools/film/README.md）
+ import { setupIntro } from './intro';
+ import { chooseInteractionCameraOffset } from './codex/interaction_camera';
+ import { createCinematicFoliageFade } from './codex/cinematic_foliage';
