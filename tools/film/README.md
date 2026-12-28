@@ -58,3 +58,8 @@
 - 小岛图：`python3 sc_isles.py N 1000 28`（每座岛自己的场景在 `isles/N.py`，一座约 1 分钟）；底图（12-29 起是山谷，和片名那一屏同一个场景、另一个机位）：`PLATE=1 PCAM=14,-4,9,-3.2,-5,62 SHOT=E python3 sc_hill.py still 767 1920 14`，再把 `$FW/still_0767.jpg` 拷成 `$FW/isles/map.jpg`；PCAM = 位置 x,y,z、俯仰、左右、视角。第七座岛出 1400。云海版（`MAP=1 sc_sky.py`）用户看过说太亮太空，不用了
 - 打包：`python3 map_pack.py`（**改了 isles_map.ts 里的字要重跑**，标题字体只带用到的字）
 - 字体：标题思源宋体、正文霞鹜文楷，都是 OFL。文楷原文件不在仓库，从 github.com/lxgw/LxgwWenKai 的 v1.510 下 `LXGWWenKai-Medium.ttf` 放到 `$FW/font/kaim.ttf`
+
+## 主界面的动态和音乐
+- `src/film/isles_gl.ts` 一块 WebGL2 画布画完底图、七座岛、花瓣、光点、鸟；`isles_worker.ts` 让它在 Worker 里跑（游戏在后台加载时不卡），开不了 Worker 就在页面里跑；`isles_live.ts` 是开关：先显示静态图，画出第一帧再淡入，慢就降清晰度，还慢或出错就留在静态图。`?live=0` 关、`?live=1` 强制开。
+- 每样东西怎么动看遮罩：`for n in 1..6: MASK=1 python3 sc_isles.py n 1000 1`、`MASK=1 python3 sc_isles.py 7 1400 1`、`PLATE=1 MASK=1 PCAM=14,-4,9,-3.2,-5,62 SHOT=E python3 sc_hill.py`、`WHEEL=0`/`WHEEL=1 python3 sc_isles.py 6 1000 28`，再 `python3 map_live_pack.py`。**重渲了哪座岛，遮罩要跟着重出**。
+- 音乐：`python3 menu_music.py` → `site/film/menu.mp3`（60 秒循环，用户 12-29 01:11 说「这个曲子可以的」），`src/film/menu_music.ts` 播放。

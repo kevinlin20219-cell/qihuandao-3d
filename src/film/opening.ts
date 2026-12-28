@@ -4,6 +4,7 @@
 // 网址带 #chapter-N：不放片，直接开地图、选好那一章。
 // 不放的情况：?film=0、自动测试、系统开了「减少动态效果」。?film=1 强制放。接入只要在 main.ts 里 import './film/opening' 一行
 import { openMap, preloadMap } from './isles_map';
+import { startMusic, preloadMusic } from './menu_music';
 const Q = new URLSearchParams(location.search), KEY = 'qhd_film_seen', DIR = 'film/';
 const seen = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
 const CSS = `
@@ -39,10 +40,10 @@ function play(mode: 'gate' | 'now' | 'hold') {
   document.body.appendChild(box);
   const v = box.querySelector('video'), snd = box.querySelector('.snd') as HTMLButtonElement, trip = box.querySelector('.trip') as HTMLButtonElement; let held = false, gone = false;
   // 停在片名那一帧，等玩家点「开始旅程」
-  const hold = () => { if (held) return; held = true; try { localStorage.setItem(KEY, '1'); } catch { /* */ } box.classList.add('hold'); trip.tabIndex = 0; preloadMap(); if (v) { const v0 = v.volume; let k = 1; const t = setInterval(() => { k -= .1; if (k <= 0) { clearInterval(t); v.pause(); v.removeAttribute('src'); v.load(); } else v.volume = v0 * k; }, 60); } };
+  const hold = () => { if (held) return; held = true; try { localStorage.setItem(KEY, '1'); } catch { /* */ } box.classList.add('hold'); trip.tabIndex = 0; preloadMap(); startMusic(); if (v) { const v0 = v.volume; let k = 1; const t = setInterval(() => { k -= .1; if (k <= 0) { clearInterval(t); v.pause(); v.removeAttribute('src'); v.load(); } else v.volume = v0 * k; }, 60); } };
   const leave = () => { if (gone) return; gone = true; removeEventListener('keydown', onKey, true); openMap(() => play('now')); setTimeout(() => box.classList.add('out'), 120); setTimeout(() => box.remove(), 1150); };
   const label = () => { snd.textContent = v?.muted ? '打开声音' : '关掉声音'; };
-  const start = () => { if (!v || held) return; box.classList.add('on'); preloadMap(); v.play().catch(() => { v.muted = true; label(); v.play().catch(hold); }); };
+  const start = () => { if (!v || held) return; box.classList.add('on'); preloadMap(); preloadMusic(); v.play().catch(() => { v.muted = true; label(); v.play().catch(hold); }); };
   const onKey = (e: KeyboardEvent) => {
     e.stopPropagation(); const ok = e.code === 'Enter' || e.code === 'Space';
     if (held) { if (ok) { e.preventDefault(); leave(); } } else if (e.code === 'Escape') { e.preventDefault(); hold(); } else if (ok && !box.classList.contains('on')) { e.preventDefault(); start(); }

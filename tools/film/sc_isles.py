@@ -90,7 +90,40 @@ def child(k,act,ph,x,y,z,rz=0.,sc=2.45):
     KC.update({q:v for q,v in ac.items() if q not in KC}); A=ac.get(act) or KC[act]; a.animation_data_clear(); r=A.frame_range; a.pose.apply_pose_from_action(A,evaluation_time=r[0]+ph*(r[1]-r[0])); put(R,x,y,z,rz,sc); return R
 sp=lambda x,y,x0,y0,r:np.hypot(x-x0,y-y0)<r
 exec(open(os.path.dirname(os.path.abspath(__file__))+f'/isles/{N}.py',encoding='utf8').read())
-HR=globals().get('HR',W); s.render.resolution_y=HR; CAM=globals().get('CAM',((0,-34,13.),(0,0,1.6),40)); look(cam,CAM[0],CAM[1],CAM[2]); bpy.context.view_layer.update(); ex=f'{FW}/tmp_isle{N}.exr'; dt=render(ex); im,z=post.read(ex,True); a=np.clip(im[...,3],0,1); rgb=im[...,:3]/np.maximum(a,.02)[...,None]*(a>.004)[...,None]
+HR=globals().get('HR',W); s.render.resolution_y=HR; CAM=globals().get('CAM',((0,-34,13.),(0,0,1.6),40)); look(cam,CAM[0],CAM[1],CAM[2]); bpy.context.view_layer.update()
+WHL=[o for o in bpy.data.objects if o.parent and o.parent.name.startswith('组') and o.name.startswith(('轮','斗'))] if N==6 else []
+if os.environ.get('MASK'): # 动态遮罩：每样东西怎么动，写在材质编号里 → $FW/isles/mN.npz
+    KID={m for o in bpy.data.objects if o.type=='MESH' and o.find_armature() for m in o.data.materials}
+    def kind(m):
+        n=m.name
+        if m in KID: return 5
+        if n.startswith(('瀑水','沫','冰瀑')): return 2 if n.startswith('瀑水') else 0
+        if n.startswith(('河','涧','渠','溪','冰水')): return 3
+        if n.startswith(('湖水','池')): return 4
+        if n.startswith(('叶','樱','针','雪针','夜','紫叶','冠','金叶','竹叶')): return 1
+        if n.startswith(('草','花瓣草','茎')) or '瓣' in n or n.startswith('蕊'): return 6
+        if n.startswith(('灯火','塔灯','星','萤火','石灯','光之叶','光粒','雪光','光束')): return 7
+        if n.startswith(('旗','蓝旗','绿旗')) : return 8
+        return 0
+    for m in bpy.data.materials: m.pass_index=kind(m)
+    for o in bpy.data.objects:
+        if o.name.startswith('旗') and o.type=='MESH' and '绳' not in o.name:
+            for i_,m in enumerate(o.data.materials): q=m.copy(); q.pass_index=8; o.data.materials[i_]=q
+    for o in WHL: o.pass_index=9
+    s.view_layers[0].use_pass_material_index=True; s.view_layers[0].use_pass_object_index=True; s.view_layers[0].use_pass_z=True; s.cycles.samples=1; s.cycles.use_denoising=False; s.cycles.pixel_filter_type='BOX'; s.cycles.filter_width=.01; s.render.image_settings.color_depth='32'
+    ex=f'{FW}/tmp_mask{N}.exr'; render(ex); import OpenEXR
+    with OpenEXR.File(ex) as f:
+        D={n:c.pixels for p_ in f.parts for n,c in p_.channels.items()}
+    get=lambda k:next((lambda v:v if v.ndim==2 else v[...,0])(D[n]) for n in D if k in n); out=dict(mi=np.rint(get('Material Index')).astype(np.uint8),oi=np.rint(get('Object Index')).astype(np.uint8),z=get('Depth').astype(np.float32))
+    if WHL:
+        from bpy_extras.object_utils import world_to_camera_view as wc; M_=WHL[0].parent.matrix_world; out['wheel']=np.array([[(v:=wc(s,cam,M_@Vector(q)))[0],1-v[1]] for q in((0,0,0),(1,0,0),(0,0,1))])
+    np.savez_compressed(f'{FW}/isles/m{N}.npz',**out); print('遮罩',N,np.bincount(out['mi'].ravel(),minlength=9)); sys.exit()
+if os.environ.get('WHEEL')=='0': [setattr(o,'hide_render',True) for o in WHL]      # 雪山岛：没有水车的底
+if os.environ.get('WHEEL')=='1':                                                    # 只有水车
+    for o in bpy.data.objects:
+        if o not in WHL and o.type=='MESH': o.hide_render=True  # 埋在土里那截也要受光
+SFX=os.environ.get('WHEEL',''); SFX=SFX and 'w'+SFX
+ex=f'{FW}/tmp_isle{N}.exr'; dt=render(ex); im,z=post.read(ex,True); a=np.clip(im[...,3],0,1); rgb=im[...,:3]/np.maximum(a,.02)[...,None]*(a>.004)[...,None]
 def tone(x,ev,sat=1.12): # 不用 AgX：它会把鲜亮的红绿冲淡。这里只压高光，颜色留住
     x=post.bloom(x*2**ev,.03 if NIGHT else .012,1.); l=(x@np.array((.2126,.7152,.0722),np.float32))[...,None]; x=np.maximum(l+(x-l)*sat,0); y=1-np.exp(-x*1.05-.12*x*x); y=np.where(y<=.0031308,y*12.92,1.055*np.maximum(y,1e-6)**(1/2.4)-.055); return (np.clip(y+.10*(y-.5)*(1-np.abs(2*y-1)),0,1)*255+.5).astype(np.uint8)
-d=tone(rgb,globals().get('EV',.12)); a=a*np.clip((HR*.995-np.arange(HR))/(HR*.20),0,1)[:,None]**1.2; os.makedirs(FW+'/isles',exist_ok=True); cv2.imwrite(f'{FW}/isles/{N}.png',np.dstack([d[...,::-1],(a*255).astype(np.uint8)])); print('岛',N,'%.0fs'%dt)
+d=tone(rgb,globals().get('EV',.12)); a=a*np.clip((HR*.995-np.arange(HR))/(HR*.20),0,1)[:,None]**1.2; os.makedirs(FW+'/isles',exist_ok=True); cv2.imwrite(f'{FW}/isles/{N}{SFX}.png',np.dstack([d[...,::-1],(a*255).astype(np.uint8)])); print('岛',N,'%.0fs'%dt)

@@ -168,6 +168,11 @@ def beams(im,f):
     sx=(sp[0]/sp[2]/tn+1)/2*w_/4; sy=(1-sp[1]/sp[2]/tn*w_/h)/2*h/4; b=cv2.resize(np.clip(im-.9,0,5),(w_//4,h//4),interpolation=cv2.INTER_AREA); o=np.zeros_like(b); n=36
     for i in range(n): k=1+i/n*1.6; o+=cv2.warpAffine(b,np.float32([[k,0,sx*(1-k)],[0,k,sy*(1-k)]]),(w_//4,h//4),borderMode=cv2.BORDER_CONSTANT)*(.94**i)
     yy=np.linspace(0,1,h,dtype=np.float32)[:,None,None]; low=1-.68*ss(.50,.80,yy).astype(np.float32) if E_SHOT else 1.; return im+cv2.resize(cv2.GaussianBlur(o,(0,0),2),(w_,h))*((.009 if os.environ.get('PLATE')=='1' else .020)*q*low*np.array((1,.80,.52),np.float32))
+if os.environ.get('PLATE')=='1' and os.environ.get('MASK'): # 主界面底图的动态遮罩：水 1、坡草 2、樱花 3、树 4；天空看深度
+    for m_ in bpy.data.materials: n_=m_.name; m_.pass_index=1 if n_.startswith('岛水') else 2 if n_.startswith(('草','干草','茎','白瓣','黄瓣','蓝瓣','红瓣','蕊','坡土')) else 3 if n_.startswith('樱') else 4 if n_.startswith(('林','松')) else 0
+    bake(766,768,tick,cam,()); s.frame_set(767); v_=s.view_layers[0]; v_.use_pass_material_index=True; v_.use_pass_z=True; s.cycles.samples=1; s.cycles.use_denoising=False; s.render.use_motion_blur=False; cam.data.dof.use_dof=False; s.render.resolution_x=1920; s.render.resolution_y=1080; s.cycles.pixel_filter_type='BOX'; s.cycles.filter_width=.01; s.render.image_settings.color_depth='32'; render('/tmp/plate_mask.exr'); import OpenEXR
+    with OpenEXR.File('/tmp/plate_mask.exr') as f_: D_={n:c.pixels for p_ in f_.parts for n,c in p_.channels.items()}
+    g_=lambda k:next((lambda v:v if v.ndim==2 else v[...,0])(D_[n]) for n in D_ if k in n); np.savez_compressed(FW+'/isles/mmap.npz',mi=np.rint(g_('Material Index')).astype(np.uint8),z=g_('Depth').astype(np.float32)); print('底图遮罩'); sys.exit()
 if len(sys.argv)>1 and sys.argv[1]=='pano':
     for k in IDS:
         for o in K[k]['ms']: o.hide_render=True
