@@ -45,11 +45,11 @@
  },
  "12_far_hills": {
   "base": 7.15,
-  "now": 7.7
+  "now": 7.85
  },
  "13_outside_far": {
   "base": 7.5,
-  "now": 7.75
+  "now": 7.8
  },
  "14_ground_close": {
   "base": 7.75,
@@ -61,7 +61,7 @@
  },
  "16_overview": {
   "base": 7.75,
-  "now": 7.9
+  "now": 7.85
  },
  "17_walk_2": {
   "base": 7.85,
