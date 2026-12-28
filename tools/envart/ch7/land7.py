@@ -203,6 +203,7 @@ def landfar():
     hv = np.clip((noise(P3 + 40, .022, 3) - .5) * 3.2 + .5, 0, 1)[:, None]; hs = (.80 + .40 * np.clip((noise(P3 + 90, .055, 2) - .5) * 2.4 + .5, 0, 1))[:, None]      # 山坡草色：大片深浅、冷暖，不要光溜溜一个颜色
     hill = Mesh(np.c_[x, y, z], grid(*X.shape), None, None, 'litter', 'moss', flag=1, col=1.); hill.c = f32((f32([[.76, 1.00, .84]]) * (1 - hv) + f32([[1.05, 1.09, .74]]) * hv) * hs); fl = np.minimum(np.hypot((x - 32) / 26, (z + 36) / 34), np.hypot((x - 68) / 18, (z + 20) / 18)); hill.w = f32(np.clip(noise(P3, .06, 3) + .62 + .8 * np.clip(1.3 - fl, 0, 1) + np.clip((6 - z) / 20, 0, .7), 0, 1))      # 望远孔看得见的地方不要一块块的枯叶斑
     if hill.n[:, 1].mean() < 0: hill.t = hill.t[:, ::-1]; hill.n = -hill.n
+    X_, Z_ = X, Z
     from scipy.interpolate import RegularGridInterpolator as RG; f = RG((X[:, 0], Z[0]), y.reshape(X.shape)); So, Le = [], []; cc = hill.p[hill.t].mean(1); hill.t = hill.t[~((np.abs(cc[:, 0]) < 30) & (cc[:, 2] > 32) & (cc[:, 2] < 85))]
     CH, GH = np.array([-59., -35.]), np.array([68., -20.]); La = []; BR, RV = np.array([-25., -30.]), np.array([32., -36.])      # 观景台上看得见：第一章的吊桥、第二章的河岸
     # 片尾「全都亮了」要看得见的：樱花林、小温室
@@ -226,11 +227,12 @@ def landfar():
     # 河岸：一弯浅浅的河，两边圆石头，岸边停着小木筏
     t = np.linspace(-1, 1, 22); cx = RV[0] + 3.5 * np.sin(t * 2.4); cz = RV[1] + t * 21; hy = np.full(22, gy((cx[11], cz[11])) + .16); print('河：水面高', hy[0].round(3)); k = np.arange(21)      # 水面在游戏里用会流动的水（ch7_dress.ts 的 RIVER），这里只做沙岸、石头和水草
     wv = lambda s1: 4.7 + .9 * np.sin(t * 9 + s1) + .5 * np.sin(t * 23 + 2 * s1); V = np.r_[np.c_[cx - wv(-1), hy - .05, cz], np.c_[cx + wv(1), hy - .05, cz]]; li.append(Mesh(V, np.r_[np.c_[k, k + 22, k + 23], np.c_[k, k + 23, k + 1]][:, ::-1], np.tile([0, 1, 0], (44, 1)), V[:, [0, 2]] * .3, 'dirt', col=(1.45, 1.30, 1.05)))
+    hc_ = [RG((X_[:, 0], Z_[0]), hill.c[:, q_].reshape(X_.shape), bounds_error=False, fill_value=None) for q_ in range(3)]; hcol = lambda V_: f32(np.stack([g_(np.asarray(V_)[:, [0, 2]]) for g_ in hc_], 1))      # 河岸的草和山坡同一个颜色，不留接缝
     BQ = np.array([3.5, 3.9, 4.3, 4.8, 5.4, 6.1, 7.0, 8.2, 9.6]); bm = lambda d: .52 * np.exp(-((np.asarray(d) - 5.9) / 1.15) ** 2); tb = np.linspace(-1, 1, 64)      # 河岸：水边低、外面拱起来，河才像嵌在地里
     for s1 in (-1, 1):
         bx = np.interp(tb, t, cx); bz = np.interp(tb, t, cz); by = float(hy[11]); QQ = BQ[None] + .30 * np.sin(tb * 17 + s1)[:, None] + .16 * np.sin(tb * 41 + 2 * s1)[:, None]; px = bx[:, None] + s1 * QQ; pz = np.repeat(bz[:, None], len(BQ), 1); gr = f(np.stack([px, pz], -1).reshape(-1, 2)).reshape(px.shape); m_ = np.clip((BQ - 4.3) / 1.3, 0, 1); m_ = m_ * m_ * (3 - 2 * m_); py = (by + np.interp(BQ, [3.5, 3.9, 4.3, 4.8, 5.4], [-.22, -.02, .15, .33, .42])) * (1 - m_) + (gr + bm(BQ)) * m_; py[:, -1] = gr[:, -1] - .12; V = np.stack([px, py, pz], -1).reshape(-1, 3); bk_ = Mesh(V, grid(64, len(BQ)), None, None, 'dirt', 'moss', flag=1, col=1.)
         if bk_.n[:, 1].mean() < 0: bk_.t = bk_.t[:, ::-1]; bk_.n = -bk_.n
-        bq = np.tile(BQ, 64); bk_.w = f32(np.clip((bq - 4.45) / .45 + (noise(V, .8, 3) - .5) * 1.6, 0, 1)); bk_.c = f32(np.where(bk_.w[:, None] > .5, f32([[.9, 1.05, .8]]), f32([[1.25, 1.08, .84]]) * np.where(bq < 4.1, .62, 1.)[:, None])); li.append(bk_)
+        bq = np.tile(BQ, 64); bk_.w = f32(np.clip((bq - 4.45) / .45 + (noise(V, .8, 3) - .5) * 1.6, 0, 1)); bk_.c = f32(np.where(bk_.w[:, None] > .5, hcol(V), f32([[1.25, 1.08, .84]]) * np.where(bq < 4.1, .62, 1.)[:, None])); li.append(bk_)
     W_ = np.linspace(-1, 1, 9); hw_ = 3.75 + .30 * np.sin(t * 13); V = np.stack([np.stack([cx + hw_ * w_, hy, cz], 1) for w_ in W_], 1).reshape(-1, 3); U_ = np.stack([np.tile(W_, 22), np.repeat(t * 21, 9)], 1); wm = Mesh(V, grid(22, 9), np.tile([0, 1, 0], (len(V), 1)), U_, 'paint', col=1.); wm.t = wm.t if np.cross(*(V[wm.t[0][[1, 2]]] - V[wm.t[0][0]]))[1] > 0 else wm.t[:, ::-1]; RV_ = [wm]      # 河面：颜色、水花都在 ch7_mat.ts 的 river7 里画
     # 河的远端：越来越窄，弯进山坡后面，不要一刀切断
     te = np.linspace(0, 1, 30); ex = cx[0] + 11.8 * te * (1 - te) - 15 * te ** 2 + 2.2 * np.sin(te * 7.5) * te; ez = cz[0] - 40 * te; tw = np.stack([np.gradient(ex), np.gradient(ez)], 1); tw /= np.linalg.norm(tw, axis=1)[:, None]; sd = np.stack([-tw[:, 1], tw[:, 0]], 1); sd *= np.sign(sd[0, 0]); sm = te[:, None] ** .8; sd = sd * np.minimum(1, te[:, None] * 5) + np.array([[1., 0.]]) * (1 - np.minimum(1, te[:, None] * 5)); hw2 = (3.75 + .30 * np.sin(-13)) * (1 - te) ** .8 * .82 + .68
@@ -239,7 +241,7 @@ def landfar():
     for s1 in (-1, 1):
         B2 = np.array([-.25, .25, .7, 1.2, 1.9, 2.8]); hh_ = np.array([-.16, .02, .14, .22, .16, -.25]); o_ = s1 * (hw2[:, None] + B2[None] + .22 * np.sin(te * 40 + s1)[:, None]); px, pz = ex[:, None] + sd[:, :1] * o_, ez[:, None] + sd[:, 1:] * o_; g_ = f(np.stack([px, pz], -1).reshape(-1, 2)).reshape(px.shape); mm = np.clip((B2 - 1.0) / 1.6, 0, 1)[None]; py = (ey[:, None] + hh_[None]) * (1 - mm) + (g_ + hh_[None]) * mm; V = np.stack([px, py, pz], -1).reshape(-1, 3); b3 = Mesh(V, grid(30, 6), None, None, 'dirt', 'moss', flag=1, col=1.)
         if b3.n[:, 1].mean() < 0: b3.t = b3.t[:, ::-1]; b3.n = -b3.n
-        b3.w = f32(np.clip((np.tile(B2, 30) - .75) / .45 + (noise(V, .8, 3) - .5) * 1.6, 0, 1)); b3.c = f32(np.where(b3.w[:, None] > .5, f32([[.9, 1.05, .8]]), f32([[1.25, 1.08, .84]]))); li.append(b3)
+        b3.w = f32(np.clip((np.tile(B2, 30) - .75) / .45 + (noise(V, .8, 3) - .5) * 1.6, 0, 1)); b3.c = f32(np.where(b3.w[:, None] > .5, hcol(V), f32([[1.25, 1.08, .84]]))); li.append(b3)
     onriv = lambda a_, b_, m_=3.5: float(np.min(np.hypot(ex - a_, ez - b_) - hw2)) < m_
     for i in range(30):      # 石头：大小悬殊，三三两两，一大半埋进沙里；有几块站在水里
         j = int(r.integers(21)); s1 = -1 if i % 2 else 1; a = (.35 + 1.5 * r.random() ** 2.4); q = 3.9 + 1.3 * r.random(); (q - 1.25 * a < 3.9) and RV_.append((cx[j] + s1 * q, hy[j], cz[j], a, i)); li.append(hrock(900 + i, (1.5 * a, .95 * a, 1.2 * a)).move((cx[j] + s1 * q, hy[j] - .42 * a, cz[j] + (zr := 2 * r.random())), quat([0, 1, 0], r.random() * 6)))
