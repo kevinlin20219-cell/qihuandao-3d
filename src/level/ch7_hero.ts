@@ -5,13 +5,13 @@ import * as THREE from 'three';
 import { FOG, NOISE, type Uni } from './ch7_mat';
 export const HERO_FILES = { tHC: 'hero_rock_c', tHN: 'hero_rock_n', tHD: 'hero_rock_d', tHL: 'hero_leaf', tHP: 'hero_pine', tHW: 'hero_low', tBk: 'hero_bark' } as const;
 const VERT = (leaf: boolean) => `
-attribute vec2 aU; attribute vec4 aM, aC, aL; varying vec2 vU; flat varying float vK, vG; varying vec4 vC, vL; varying vec3 vW, vN; varying float vYaw; uniform float uT; uniform vec3 uO;
+attribute vec2 aU; attribute vec4 aM, aC, aL; varying vec2 vU; flat varying float vK, vG; varying float vGk; uniform float uG[32]; varying vec4 vC, vL; varying vec3 vW, vN; varying float vYaw; uniform float uT; uniform vec3 uO;
 void main() {
-  vU = aU; vK = aM.y; vYaw = aM.z / 255. * 6.2831853; vC = vec4(aC.rgb * 2., aC.a); vL = aL * aL * vec4(1.25, 4., 1.25, 0.); vG = aL.w * 255.; vec3 p = position;
+  vU = aU; vK = aM.y; vYaw = aM.z / 255. * 6.2831853; vC = vec4(aC.rgb * 2., aC.a); vL = aL * aL * vec4(1.25, 4., 1.25, 0.); vG = aL.w * 255.; vGk = uG[int(vG + .5) & 31]; vec3 p = position;
   ${leaf ? 'if (aC.a > .5) { float s = sin(uT * 1.3 + p.x * .7 + p.z * .9) + .5 * sin(uT * 2.7 + p.x * 1.9 + p.y); p += vec3(s, .35 * s, .6 * s) * .018; }' : ''}
   vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
 const HEAD = `
-uniform vec3 uSky, uGnd, uSun, uLamp, uO; uniform float uG[32], uGold, uT, uDown, uA2C; uniform vec4 uMe; varying vec2 vU; flat varying float vK, vG; varying vec4 vC, vL; varying vec3 vW, vN; varying float vYaw;
+uniform vec3 uSky, uGnd, uSun, uLamp, uO; uniform float uG[32], uGold, uT, uDown, uA2C; uniform vec4 uMe; varying vec2 vU; flat varying float vK, vG; varying float vGk; varying vec4 vC, vL; varying vec3 vW, vN; varying float vYaw;
 ${FOG}
 ${NOISE}
 vec3 lit7(vec3 al, vec3 N, float ao, float soft) {
@@ -19,7 +19,7 @@ vec3 lit7(vec3 al, vec3 N, float ao, float soft) {
 #ifdef TREE
   LT.z *= mix(1., .25, uDown); LT.x *= mix(1., .62, uDown);
 #endif
-  LT.x = max(LT.x, .34 * uGold); LT.x = mix(LT.x, .5 + .5 * LT.x, soft) * ao; float ng = max(dot(normalize(vN), uL), .22), S = LT.z * mix(1., clamp(dot(N, uL) / ng, .25, 1.7), .8), lk = uG[int(vG + .5) & 31];
+  LT.x = max(LT.x, .34 * uGold); LT.x = mix(LT.x, .5 + .5 * LT.x, soft) * ao; float ng = max(dot(normalize(vN), uL), .22), S = LT.z * mix(1., clamp(dot(N, uL) / ng, .25, 1.7), .8), lk = vGk;
   vec3 c = mix(uGnd, uSky, N.y * .5 + .5) * LT.x + uSun * S + uLamp * pow(max(LT.y, 0.), .82) * lk; vec3 q = uMe.xyz - vW; float d2 = dot(q, q); c += mix(uLamp, vec3(1.35), .35) * uMe.w * exp(-d2 * .17) * (.45 + .55 * max(dot(N, q) / sqrt(d2 + .01), 0.)); return c * al; }`;
 const ROCK = `
 uniform sampler2D tHC, tHN, tHD; ${HEAD}

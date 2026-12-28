@@ -29,7 +29,7 @@ export const FOG = `
 uniform vec3 uFog, uFogM, uL; uniform vec2 uFog2; uniform float uMist, uCloudY;
 vec3 fogged(vec3 c, vec3 wp) { vec3 v = wp - cameraPosition; float d = length(v); v /= d; float f = clamp((d - uFog2.x) / (uFog2.y - uFog2.x), 0., 1.); f = 1. - pow(1. - f, 1.7); f = max(f, uMist * smoothstep(1.6, -.2, wp.y) * smoothstep(3., 16., d) * .8); vec3 fc = mix(uFog, uFogM, pow(max(dot(v, uL), 0.), 5.) * .75 + .12 * max(v.y, 0.)); return clamp(mix(c, fc, f), 0., 40.); }`;
 const VERT = `
-attribute vec2 aU; attribute vec4 aM, aC, aL; varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB; uniform float uT;
+attribute vec2 aU; attribute vec4 aM, aC, aL; varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying float vGk; uniform float uG[32]; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB; uniform float uT;
 #ifdef LEAF
 uniform vec4 uFeet[8];
 #endif
@@ -43,9 +43,9 @@ void main() {
 #ifdef LEAF
   vU.y *= .66667;
 #endif
-  vM = aM; vC = vec4(aC.rgb * 2., aC.a); vL = aL * aL * vec4(1.25, 4., 1.25, 0.); vL.w = aL.w * 255.; vG = vL.w; vB = aM.z / 255.; vP = position; vec3 p = position; vec3 n = normal;
+  vM = aM; vC = vec4(aC.rgb * 2., aC.a); vL = aL * aL * vec4(1.25, 4., 1.25, 0.); vL.w = aL.w * 255.; vG = vL.w; vGk = uG[int(vG + .5) & 31]; /* 灯亮不亮在顶点上取，中间平滑过渡：旁边的灯没亮时，地面不露方格 */ vB = aM.z / 255.; vP = position; vec3 p = position; vec3 n = normal;
 #ifdef INST
-  p = (instanceMatrix * vec4(p, 1.)).xyz; n = normalize(mat3(instanceMatrix) * n); vec4 I = aI * aI; vL.xyz *= vec3(I.x * 1.25, 1., I.z * 1.25); vL.y = I.y * 4.; vL.w = floor(aI.w * 255. / 8. + .5); vG = vL.w; vC.rgb *= .8 + .4 * fract(aI.w * 255. / 8. * 1. + aI.x * 7.);
+  p = (instanceMatrix * vec4(p, 1.)).xyz; n = normalize(mat3(instanceMatrix) * n); vec4 I = aI * aI; vL.xyz *= vec3(I.x * 1.25, 1., I.z * 1.25); vL.y = I.y * 4.; vL.w = floor(aI.w * 255. / 8. + .5); vG = vL.w; vGk = uG[int(vG + .5) & 31]; vC.rgb *= .8 + .4 * fract(aI.w * 255. / 8. * 1. + aI.x * 7.);
 #endif
 #ifdef LEAF
   vec3 bb = vec3(0.); if (aM.w == 9.) { float an = aM.z * .02464, cs = cos(an), sn = sin(an); vec2 k = vec2(aM.y > .5 && aM.y < 2.5 ? 1. : -1., aM.y > 1.5 ? 1. : -1.) * aC.a; k = vec2(k.x * cs - k.y * sn, k.x * sn + k.y * cs); bb = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * k.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * k.y; vC.a = 0.; }
@@ -83,7 +83,7 @@ float shade7() {
 }`;
 const FRAG = `
 precision highp sampler2DArray; uniform sampler2DArray tT; uniform sampler2D tF; uniform vec3 uSky, uGnd, uSun, uLamp, uO; uniform float uG[32], uRim, uGold, uT, uDown, uA2C; uniform vec4 uMe, uWa; uniform sampler2D tW; uniform vec4 uFeet[8], uSole[16];
-varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB;
+varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying float vGk; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB;
 #include <common>
 #include <packing>
 #include <lights_pars_begin>
@@ -131,7 +131,7 @@ void main() {
 #if !defined(RECV) && !defined(LEAF)
   if (F > .5 && A == 0. && w0 < .5) { float m0 = vn(vP.xz * .10), m1 = vn(vP.xz * .37 + 4.), m2 = vn(vP.xz * vec2(1.7, 2.3)); vec3 av = textureLod(tT, vec3(.5, .5, 0.), 8.).rgb; av = av * av * (av * .305306011 + .682171111) * vC.rgb; al = mix(al, av, .55) * mix(vec3(.72, .92, .86), vec3(1.20, 1.06, .74), smoothstep(.28, .72, m0 * .6 + m1 * .4)) * (.88 + .24 * m2); }
 #endif
-  float lampK = uG[int(vG + .5) & 31], sh = 1.; vec4 LT = vL; if (A == 10.) LT.y *= .30;
+  float lampK = vGk, sh = 1.; vec4 LT = vL; if (A == 10.) LT.y *= .30;
 #ifdef TREE
   gl = 0.; LT.z *= mix(1., vC.a, uDown); LT.x *= mix(1., .62 + .38 * vC.a, uDown);
 #endif
