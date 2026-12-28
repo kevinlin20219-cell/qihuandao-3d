@@ -31,7 +31,7 @@
 - **`pack5.py` 会冲掉它们，之后一定要再跑 `python3 hero5.py`**。它从固定的旧布点（文件里的 `BASE`）开始，只改名字和大小，位置朝向不动；重新布点以后先提交一次新的 `place.wasm`、`models.wasm`、`leaf5.webp`，再把 `BASE` 换成那个提交号。
 - 通用模型更新了，也是重跑这一个。颜色在 `src/level/ch5_envbase.ts` 的 `HERO5`；远近切换在 `ch5_world.ts` 的 `LOD`。
 - 竹子：造型在 `bamboo5.py`（近处五种、远处两种），竹枝贴图 `bl_bamboo5.py`（要 bpy，成品在 `bl_out/`），贴在 `leaf5.webp` 右上两格（原来阔叶和松针的格子，换了通用树以后空出来的）。
-- 手绘地面和水面接在 `ch5_world.ts` 的 `load()`，后面 `calm()` 又调了两处：花湖的波纹收小，倒影才不碎；沙圈里不铺碎石子，砂纹才看得清。这两处靠替换共用文件里的原句，`hero_ground.ts`、`hero_water.ts` 改了写法会在控制台提醒「第五章接不上」。
+- 手绘地面和水面接在 `ch5_world.ts` 的 `load()`：花湖 `ripple: .3`，倒影才不碎；沙圈 `skip: [[0, -1, 4]]`，不铺碎石子，砂纹才看得清。石头压暗用 `tint`，在 `ch5_envbase.ts` 的 `heroMats`。针叶树直接用 `LEAF_PINE`，不另写颜色。
 - 坑：`tools/cloud/mk.sh` 用硬链接拼站点，直接改 `site/` 里的素材会连已经构建好的目录一起改。要留旧版对比，先把那几个文件换成独立拷贝。
 - 评审底图 `base/`、成绩册 `score.json`：底图是接通用资源以前的画面；没查到单张分的 11 个机位按整章平均 7.90 倒推。
 
