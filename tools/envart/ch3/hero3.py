@@ -14,7 +14,7 @@ def row(x,y,z,yaw=0.,s=1.,r=.0): a=np.zeros(1,DT); a['p'][0]=[round((x+256)*128)
 def add(k,*a): P[k]=np.concatenate([P[k],row(*a)]) if k in P else row(*a)
 # ---- 模型 ----
 KIND=['wall'+c+x for x in('','x') for c in'ABCDE']; BIG=['rockB','rockC','rockD','rockE','rockF']; SM=['pebA','pebB','pebC']
-got=heropack.take(HV+'hero.wasm',D+'models.wasm',KIND+BIG+SM+['talusA','talusAx'])+heropack.take(HV+'trees.wasm',D+'models.wasm',['treeA','treeA_b','treeA_c','treeDF','treeD_bF']); got+=heropack.take(HV+'pines.wasm',D+'models.wasm',['firA','firAF','firA_b','firA_bF','pinA','pinAF'])+heropack.take(HV+'shrub.wasm',D+'models.wasm',['shrA','shrAF','shrA_b','shrA_bF','shrC','shrCF'])+heropack.take(HV+'low.wasm',D+'models.wasm',['shrB*','fernA*','vine*']); print('拷进来',len(got),'个模型')
+got=heropack.take(HV+'hero.wasm',D+'models.wasm',KIND+BIG+SM+['rockG','talusA','talusAx'])+heropack.take(HV+'trees.wasm',D+'models.wasm',['treeA','treeA_b','treeA_c','treeDF','treeD_bF']); got+=heropack.take(HV+'pines.wasm',D+'models.wasm',['firA','firAF','firA_b','firA_bF','pinA','pinAF'])+heropack.take(HV+'shrub.wasm',D+'models.wasm',['shrA','shrAF','shrA_b','shrA_bF','shrC','shrCF'])+heropack.take(HV+'low.wasm',D+'models.wasm',['shrB*','fernA*','vine*']); print('拷进来',len(got),'个模型')
 # ---- 石头一对一 ----
 r=np.random.default_rng(31); old=0
 for k in('rock0','rock1','rock2','rock3','rock4','block'):
@@ -145,6 +145,6 @@ q=xyz(P['reed']); P['reed']=P['reed'][np.hypot(q[:,0]-35.7,q[:,2]+6.7)>.8]   # �
 for k_,x_,z_,to,sz in(('bushA',3.35,45.0,(4.6,.25,44.95),.75),('bushB',2.66,46.58,(3.9,1.02,47.2),.90)):
   q=xyz(P[k_]); m=np.where(np.hypot(q[:,0]-x_,q[:,2]-z_)<.15)[0]; assert len(m)==1,(k_,len(m)); P[k_]['p'][m[0]]=[round(to[0]*128)+32768,round(to[1]*128)+32768,round(to[2]*128)+32768,round(sz*3000)]
 for x_,y_,z_,sz,yw in((3.30,.05,45.0,.36,60),(2.70,.28,45.2,.33,190)): V=P['bushA'][:1].copy(); V['p'][0]=[round(x_*128)+32768,round(y_*128)+32768,round(z_*128)+32768,round(sz*3000)]; V['y']=yw; P['bushA']=np.concatenate([P['bushA'],V])   # 原来那丛底下是光土坡，补两小丛矮的，开场画面里看不到
-P={k:v for k,v in P.items() if len(v)}; h=json.dumps({k:len(v) for k,v in P.items()}).encode(); h+=b' '*(-len(h)%4); open(D+'place.wasm','wb').write(struct.pack('<I',len(h))+h+b''.join(v.tobytes() for v in P.values()))
+from flat import flat; P=flat(P); P={k:v for k,v in P.items() if len(v)}; h=json.dumps({k:len(v) for k,v in P.items()}).encode(); h+=b' '*(-len(h)%4); open(D+'place.wasm','wb').write(struct.pack('<I',len(h))+h+b''.join(v.tobytes() for v in P.values()))
 if __name__=='__main__' and '-v' in sys.argv: [print(w[0],np.round(w[1:],1).tolist()) for w in W]
 print({f:os.path.getsize(D+f)//1024 for f in('place.wasm','terrain.wasm','models.wasm')})

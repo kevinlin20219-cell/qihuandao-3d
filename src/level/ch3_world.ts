@@ -38,7 +38,7 @@ const CFG: EnvCfg = {
   lod: {
     // 通用精修的岩壁、石头、阔叶树、针叶树、灌木：tools/envart/ch3/hero3.py 摆的
     ...Object.fromEntries(['talusA', 'talusAx', ...['A', 'B', 'C', 'D', 'E'].flatMap((c) => ['wall' + c, 'wall' + c + 'x'])].map((k) => [k, { near: [k], far: [k + '_f'], lod: k.startsWith('wall') ? 26 : 20, max: 300, r: k.startsWith('wall') ? 9 : 4, kind: 'hero' as const }])),
-    ...Object.fromEntries(['rockB', 'rockC', 'rockD', 'rockE', 'rockF'].map((k) => [k, { near: [k], far: [k + '_f'], lod: 15, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])),
+    ...Object.fromEntries(['rockB', 'rockC', 'rockD', 'rockG', 'rockE', 'rockF'].map((k) => [k, { near: [k], far: [k + '_f'], lod: 15, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])),
     ...Object.fromEntries(['pebA', 'pebB', 'pebC'].map((k) => [k, { near: [k], far: [k + '_f'], lod: 18, max: 150, shadow: true, r: 1.5, kind: 'hero' as const }])),
     oak: { near: ['treeA', 'treeA_b', 'treeA_c'], far: ['treeAF', 'treeA_bF', 'treeA_cF'], lod: 34, max: 400, shadow: true, r: 6.5, kind: 'hleaf' }, oakF: { near: ['treeAF', 'treeDF', 'treeA_bF', 'treeD_bF', 'treeA_cF'], max: 400, r: 7, kind: 'hleaf' },
     ...Object.fromEntries(['vineA', 'vineB', 'vineC'].map((k) => [k, { near: [k], far: [k + 'F'], lod: 30, max: 200, r: 3, kind: 'hlow' as const }])),

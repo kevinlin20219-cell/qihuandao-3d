@@ -50,7 +50,7 @@ def settle():
     """架在斜坡上、底边悬着的石头往土里坐一坐；坐下去还悬着的小石子拿掉"""
     M={**heropack.read(E+'models.wasm'),**heropack.read(E+'common.wasm')}; f=E+'place.wasm'; P=try_ch1.rd(open(f,'rb').read()); g=terrain(); n=d=0
     for k in P:
-        if not k.startswith(('rockB','rockC','rockD','rockE','rockF','peb','step')): continue
+        if not k.startswith(('rockB','rockC','rockD','rockG','rockE','rockF','peb','step')): continue
         q=try_ch1.xyz(P[k]); keep=np.ones(len(q),bool)
         for i,(x,y,z) in enumerate(q):
             if not(-29<x<29 and -97<z<39) or -70.5<z<-50.5: continue
@@ -60,6 +60,19 @@ def settle():
             if not k.startswith('rock') and gap-dy>.07: keep[i]=False; d+=1
         P[k]=P[k][keep]
     try_ch1.wr(f,P); print('石头往下坐',n,'块，其中拿掉悬空的小石子',d,'块')
+def poke():
+    """石头里头长出来的草：根在石头底下，只有叶尖戳出石面，远看像一片黑碎点。散石头要四周 25 厘米都盖住才去掉，石脚边那圈遮接缝的草不动；崖壁顶上没有石脚，根被盖住就去掉"""
+    hero=views()[0]; f=E+'place.wasm'; P=try_ch1.rd(open(f,'rb').read()); r=int(.25/S); K=cv2.erode(np.where(hero>-90,hero,-99).astype(np.float32),np.ones((2*r+1,2*r+1),np.uint8)); n={}
+    M=heropack.read(E+'common.wasm'); M={**heropack.read(E+'models.wasm'),**M}; W,dn=new()
+    for k in P:
+        if k.startswith(('wall','talus')):
+            for v in P[k]: ras(place(k,v,M[k]),M[k]['i'],W,dn)
+    K=np.maximum(K,W)
+    for k in('grass','grassT','clov','fern'):
+        if k not in P: continue
+        q=try_ch1.xyz(P[k]); i=((q[:,0]-X0)/S).astype(int); j=((q[:,2]-Z0)/S).astype(int); ok=(i>=0)&(j>=0)&(i<K.shape[1])&(j<K.shape[0]); d=np.full(len(q),-1.); d[ok]=K[j[ok],i[ok]]-q[ok,1]; m=(d>.06)&(d<1.2)
+        n[k]=int(m.sum()); P[k]=P[k][~m]
+    try_ch1.wr(f,P); print('去掉长在石头里的草',n)
 def main(base,write=True):
     V,F,cyl=rdcol(subprocess.check_output(['git','-C',G,'show',base+':site/models/ch1_env/col.wasm'])); V8=V/8192.
     _,w=np.unique(V,axis=0,return_inverse=True); q=w.ravel()[F]; n,l=cc(coo_matrix((np.ones(len(q)*2),(np.r_[q[:,0],q[:,1]],np.r_[q[:,1],q[:,2]])),(w.max()+1,)*2),False); lt=l[q[:,0]]
