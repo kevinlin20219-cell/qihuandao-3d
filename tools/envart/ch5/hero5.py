@@ -14,6 +14,10 @@ for i in range(5):
     v=P['rock%d'%i]; s=v['p'][:,3]/3000; P['rock%d'%i]=v[s>=.52]; put('peb',scale(v[s<.52],.80))
 v=P['rock2']; s=v['p'][:,3]/3000; q=np.concatenate([P['peb'],P['pebb']]); X=v['p'][:,None,[0,2]].astype(float)-q['p'][None,:,[0,2]]; m=(s<1)&~(np.hypot(X[...,0],X[...,1])<s[:,None]*.8*128).any(1); P['rock2']=v[~m]; put('rockg',v[m]); print('rockG',m.sum(),'块，里面埋着卵石、照旧的',((s<1)&~m).sum())      # 小块用劈平了的 rockG；它矮一截，里面埋着卵石的会露出来，照旧
 v=P['fern']; m=(np.arange(len(v))*7)%11<6; put('fernA',scale(v[m],.95)); P['fern']=v[~m]      # 原来树下全是玉簪：一半多换成蕨，两样混着长
+def add(k,x,y,z,s,r=0,c=128):      # 添一件：章节坐标、大小、朝向（0–255）
+    v=np.zeros(1,P[k].dtype); v['p'][0]=[round((q+256)*128) for q in(x,y,z)]+[round(s*3000)]; v['y']=r; v['r']=c; P[k]=np.concatenate([P[k],v])
+p=P['peb']['p']; w=p[:,:3]/128-256; m=np.hypot(w[:,0]-13.54,w[:,2]+35.02)<.05; assert m.sum()==1; p[m,1]-=round(.15*128)      # 镜子岛（评审 10 右下）那块岸石：外侧的岸往下斜，石底悬出来一截，往下埋
+for x,y,z,s,r in((13.90,-.60,-35.22,.30,40),(13.86,-.58,-34.72,.24,170)): add('peb',x,y,z,s,r)      # 外侧垒两块半没在水里的
 t.wr(D+'place.wasm',P)
 open('/tmp/m5.wasm','wb').write(old('models.wasm')); M=h.read('/tmp/m5.wasm'); h.write(D+'models.wasm',M)
 n=0

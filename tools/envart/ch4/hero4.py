@@ -8,4 +8,5 @@ for k in('rockD','rockD_f'): R.pop(k,None)      # 换成劈平了的 rockG：这
 for k in('shrD','shrD_b','shrDF','shrD_bF'): R[k]['p']=R[k]['p']*([.72,.80,.76] if '_b' in k else [.76,.82,.72])
 for k in('treeAF','treeA_bF','treeA_cF'): c=R[k]['c'].copy(); l=c[:,3]>229; c[l,0]=np.round(c[l,0]*.80); R[k]['c']=c      # 远树的叶子压暗：这一章颜色浅，照原样会发白
 for k in('pinA','pinAF'): c=R[k]['c'].copy(); w=c[:,3]<=229; c[w,0]=np.maximum(c[w,0],205); R[k]['c']=c      # 松树露在树冠外的树干别压成黑的
+for k in('dvine','wvine'): c=R[k]['c'].copy(); c[c[:,3]==0,1]=128; R[k]['c']=c      # 玻璃上爬藤的茎：做个记号，着色器里画成青褐色；原来深褐色的一截截像断枝
 h.write(D,R); print('通用精修：拷进',n,'个，models.wasm',os.path.getsize(D)//1024,'KB')
