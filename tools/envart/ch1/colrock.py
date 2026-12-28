@@ -73,6 +73,25 @@ def poke():
         q=try_ch1.xyz(P[k]); i=((q[:,0]-X0)/S).astype(int); j=((q[:,2]-Z0)/S).astype(int); ok=(i>=0)&(j>=0)&(i<K.shape[1])&(j<K.shape[0]); d=np.full(len(q),-1.); d[ok]=K[j[ok],i[ok]]-q[ok,1]; m=(d>.06)&(d<1.2)
         n[k]=int(m.sum()); P[k]=P[k][~m]
     try_ch1.wr(f,P); print('去掉长在石头里的草',n)
+def chip():
+    """主石 A 模型右下角外面自带一小片碎石，只高 11 厘米、半埋在草里，露出来像一个小尖角：去掉（近模、远模一起，碰撞用远模算）"""
+    f=E+'common.wasm'; M=heropack.read(f)
+    for k in('rockA','rockA_f'):
+        m=M[k]; p=m['p'].astype(float); c=p[m['i']]; bad=((c[:,:,0]>2.70)&(c[:,:,0]<3.30)&(c[:,:,2]>1.28)&(c[:,:,2]<1.95)&(c[:,:,1]<.14)).all(1); i=m['i'][~bad]; u,n=np.unique(i,return_inverse=True); M[k]=dict({q:m[q][u] for q in m if q!='i'},i=n.reshape(-1,3).astype(m['i'].dtype)); print(k,'去掉碎石片',int(bad.sum()),'面')
+    heropack.write(f,M)
+def skirt():
+    """主石 A 右下的石脚：底边和草地交成一条直线，沿着外沿种一圈草、几丛蕨"""
+    f=E+'place.wasm'; P=try_ch1.rd(open(f,'rb').read()); M=heropack.read(E+'common.wasm'); g=terrain(); t,b=new(); v=P['rockA'][np.hypot(*(try_ch1.xyz(P['rockA'])[:,[0,2]]-[-5.70,-14.20]).T)<.2][0]; ras(place('rockA',v,M['rockA']),M['rockA']['i'],t,b)
+    m=((t>g+.03)&(g>-90)).astype(np.uint8); m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((3,3),np.uint8)); e=cv2.dilate(m,np.ones((3,3),np.uint8))&~m; jj,ii=np.nonzero(e); x=X0+(ii+.5)*S; z=Z0+(jj+.5)*S; s=(x>-4.9)&(x<-2.1)&(z>-15.0)&(z<-10.9); q=np.c_[x,g[jj,ii],z][s]
+    r=np.random.default_rng(1228); r.shuffle(q); n={}
+    for k,gap,a,b_ in(('fern',.62,.50,.72),('grass',.12,.62,1.0),('grassT',.42,.45,.7)):
+        L=[]
+        for w in q:
+            if all((w[0]-o[0])**2+(w[2]-o[2])**2>gap*gap for o in L): L.append(w)
+        V=np.repeat(P[k][:1],len(L),0); V['y']=r.integers(0,256,len(L))
+        for i,w in enumerate(L): V['p'][i]=[round((w[0]+r.normal(0,.03))*128)+32768,round((w[1]-.03)*128)+32768,round((w[2]+r.normal(0,.03))*128)+32768,round(r.uniform(a,b_)*3000)]
+        P[k]=np.concatenate([P[k],V]); n[k]=len(L)
+    try_ch1.wr(f,P); print('主石 A 石脚补种',n)
 def main(base,write=True):
     V,F,cyl=rdcol(subprocess.check_output(['git','-C',G,'show',base+':site/models/ch1_env/col.wasm'])); V8=V/8192.
     _,w=np.unique(V,axis=0,return_inverse=True); q=w.ravel()[F]; n,l=cc(coo_matrix((np.ones(len(q)*2),(np.r_[q[:,0],q[:,1]],np.r_[q[:,1],q[:,2]])),(w.max()+1,)*2),False); lt=l[q[:,0]]
