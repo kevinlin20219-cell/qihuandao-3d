@@ -48,7 +48,7 @@ const GATES: Record<string, { label: string; owner: string }> = {
   stones_w: { label: '西岸踏石口（z=-8）', owner: 'C4' }, stones_e: { label: '东岸踏石口（z=-8）', owner: 'C4' },
   sluice_w: { label: '西岸水闸检修台（z=-24）', owner: 'C4' }, sluice_e: { label: '东岸水闸检修台（z=-24）', owner: 'C4' },
   raft_board: { label: '码头上筏口（-7,6）', owner: 'C7' }, raft_land: { label: '木筏靠岸口（G 西南）', owner: 'C7' },
-  turtle_rim: { label: '石龟池边（北侧中间）', owner: 'C8' },
+  turtle_rim: { label: '石龟池边（北侧中间）', owner: 'C8' }, falls_w: { label: '上游去瀑布的石头路口（z=-39）', owner: '12-27 加内容' },
 };
 function riverSide(x: number, z0: number, z1: number, inside: 1 | -1, gaps: [string, number, number][]): Seg[] {
   // 沿 x=常数 的河岸，从 z0 到 z1，中间按 gaps 切出口子
@@ -59,7 +59,7 @@ function riverSide(x: number, z0: number, z1: number, inside: 1 | -1, gaps: [str
 }
 const SEGS: Seg[] = [
   // 西岸东缘（面向河）：踏石 z=-8、水闸 z=-24、上筏 z=6
-  ...riverSide(-6, -40, 30, -1, [['stones_w', -9.5, -6.5], ['sluice_w', -25.5, -22.5], ['raft_board', 4.5, 7.5]]),
+  ...riverSide(-6, -40, 30, -1, [['falls_w', -39.95, -38.45], ['stones_w', -9.5, -6.5], ['sluice_w', -25.5, -22.5], ['raft_board', 4.5, 7.5]]),
   // 东岸西缘（面向河）
   ...riverSide(6, -40, 14, 1, [['stones_e', -9.5, -6.5], ['sluice_e', -25.5, -22.5]]),
   { x0: 6, z0: 14, x1: 22, z1: 14, kind: 'river', inside: -1 },          // 东岸南缘：下游急流

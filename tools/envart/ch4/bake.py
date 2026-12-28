@@ -63,6 +63,7 @@ for k in range(48):                                                       # 圆�
   a=(k+.5)*np.pi/24; x,z=-5.2+np.cos(a)*29.15,3+np.sin(a)*29.15
   if (abs(x)<6.2 and z>20) or R.random()<.34: continue
   own('garl',x,z,6.85,FACE(np.cos(a),np.sin(a)),1.0)
+for _q in P['garl']: _q[1]+=.45 if 12<_q[0]<16 and -21<_q[2]<-17 else 0       # 出口拱门底下那条花藤抬高，不垂到镜头跟前
 for z in(27,31,35): own('garl',4.95,z,2.95,1.57,.5) ; own('garl',-4.95,z,2.95,1.57,.5) if z>30 else None
 for x0,z0,x1,z1 in((-11.1,-9,-11.1,24),(-11.1,24.1,14,24.1),(-11,-9.1,14,-9.1),(14.1,9,14.1,24)):
   L=np.hypot(x1-x0,z1-z0); n=int(L/2)
@@ -94,7 +95,7 @@ for k in range(16):                                                       # 细�
 own('dvine',0,0)
 for x,z,s_ in((22.6,.6,1.5),(15.2,-.4,1.3),(17.6,-1.9,1.2),(21.2,3.4,1.4),(16.2,5.8,1.5),(18.6,1.2,1.0)): own('straw4',x,z,.03,R.random()*6,s_)
 # 北平台上的家什（碰撞在 POTS_UP）
-from plan4 import POTS_UP
+from plan4 import POTS_UP,FLOWERS4
 for t,x,z,y in POTS_UP: own(t,x,z,3.0,y,1.)
 # 栈桥板子上零星的草、花盆
 for x,z in((-16.4,28.9),(-11.7,20.2),(-16.4,-11.0),(6.9,-12.9)): own('potC' if R.random()<.5 else 'potA',x,z,3.0,R.random()*6,.85)
@@ -213,6 +214,8 @@ P['bushA']=[[*q[:4],q[4]*(.72 if 14<q[0]<18 and q[2]<-21 else 1.),*q[5:]] for q 
 drop('grassT',lambda x,y,z:2.9<y<3.1)                                     # 木板面上不长草
 _on=lambda x,z,m:bool((np.hypot(SL[:,0]-x,SL[:,1]-z)<SL[:,2]*1.02+m).any())
 drop('grassT',lambda x,y,z:_on(x,z,.13)); drop('grass',lambda x,y,z:_on(x,z,.0)); drop('reed',lambda x,y,z:_on(x,z,.2)); drop('fern',lambda x,y,z:_on(x,z,.1))   # 石板上不长草
+for k_ in('grass','grassT','pebb','flW','flP','flY','flB','fern','reed'): drop(k_,lambda x,y,z:any(np.hypot(x-a,z-c)<1.16*s_ for a,c,s_ in FLOWERS4) and y<2)   # 喷嚏花底下清空，草不从花瓣里戳出来
+SL=S_=SL[~np.load(OUT+'/slabs_cut.npy')]                                  # 花底下那几块石板没有铺；前面照旧算它们，是为了随机数不变、别的布点一棵不动
 drop('grassT',lambda x,y,z:-11<x<14 and -9<z<24 and _cl(x*1.6,z*1.6)<.35)   # 泥地上的高草只留几丛，别的空着
 for q in P['grass']:                                                      # 泥地上的草矮一截：太高太稀像撒了一地绿钉子
   if -11<q[0]<14 and -9<q[2]<24 and q[1]<.3 and _ws(q[0],q[2])>.30: q[4]*=.55
@@ -226,6 +229,18 @@ gr_=np.clip(low_*ss(.50,.24,wp),0,1)*(din>.25); scatter('grass',5200,gr_,.36,.60
 drop('hang',lambda x,y,z:14<x<24.4 and -4.2<z<8.3 and 3.<y<4.4)           # 种子库里挂在半空、看不出吊在哪的几小束
 own('bushB',-11.50,-3.25,0,1.2,.74,.5); own('bushA',-11.62,-4.10,0,2.6,.62,.5)   # 从栈桥上看，挡住叶缝里露出的那块砖脚
 drop('bushA',lambda x,y,z:np.hypot(x-10.34,z+22.6)<.5)                     # 出口左边戳穿玻璃的那一丛
+# 石板边上再补草（12-27，裁判说石板像摆在土上）：每块挑一两段边长成一溜，草根压着石板边；用自己的随机数，别的布点一棵不动
+_r9=np.random.default_rng(909)
+for x,z,rd in SL:
+  yard=z>36.6; inn=-11<x<14 and -9<z<24
+  if rd<.17 or not(yard or inn) or (inn and np.hypot(x-3,z+1)<2.6): continue
+  for _ in range(int(_r9.random()<.45) if yard else int(_r9.integers(1,3))):
+    a0=_r9.random()*6.283; w9=_r9.uniform(.35,.8)
+    for _ in range(int(3+rd*(9 if yard else 14))):
+      a=a0+_r9.normal(0,w9); k=rd*_r9.uniform(1.03,1.13)+.015; X_,Z_=x+np.cos(a)*k,z+np.sin(a)*k
+      if np.any(np.hypot(SL[:,0]-X_,SL[:,1]-Z_)<SL[:,2]*.95) or any(np.hypot(X_-q0,Z_-q1)<1.16*s_ for q0,q1,s_ in FLOWERS4): continue
+      if yard and abs(X_)<.9 and _r9.random()<.6: continue
+      add('grass',X_,Z_,_r9.uniform(.30,.58)*(.72 if yard else .85))
 print('空的',[k for k in P if not P[k]]); [P.pop(k) for k in list(P) if not P[k]]
 print({k:len(v) for k,v in P.items()})
 # ---- 水：花圃里一片静水（着色器按 F.b² ×3 算水深，这里到处一样深）----

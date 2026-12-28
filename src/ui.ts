@@ -237,7 +237,7 @@ export class UI {
     const l = this.current!;
     (s.querySelector('b') as HTMLElement).textContent = l.who ? CHARS[l.who].name : '';
     s.style.setProperty('--who', l.who ? '#' + CHARS[l.who].body.toString(16).padStart(6, '0') : '#6a8a4a');
-    if (this.v2) { let a = s.querySelector('.av'); if (!a) { a = document.createElement('i'); a.className = 'av'; s.appendChild(a); } a.innerHTML = l.who ? V2.ava(l.who) : ''; s.classList.toggle('has', !!l.who); s.classList.remove('pop'); }
+    if (this.v2) { let a = s.querySelector('.av'); if (!a) { a = document.createElement('i'); a.className = 'av'; s.appendChild(a); } a.innerHTML = l.who ? V2.ava(l.who) : ''; s.classList.toggle('has', !!l.who); s.classList.toggle('loud', /你们太坏了/.test(l.text)); s.classList.remove('pop'); }
     s.style.width = '';
     this.bub = null; this.place(0);
     if (this.v2) (s.querySelector('span') as HTMLElement).innerHTML = V2.segs(l.text); else (s.querySelector('span') as HTMLElement).textContent = l.text;
