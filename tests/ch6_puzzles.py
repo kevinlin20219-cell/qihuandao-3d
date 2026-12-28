@@ -5,7 +5,7 @@ import itertools, json, pathlib, re, sys
 L = pathlib.Path(__file__).resolve().parents[1] / "src/level"; rd = lambda n: (L / n).read_text(); bad = []
 def ck(n, ok, i=None): print("OK  " if ok else "FAIL", n, "" if i is None else i); ok or bad.append(n)
 # ---- 三座塔（0 鹿 1 熊 2 狐狸） ----
-pg = re.search(r"PAGES = \[(.*?)\]", rd("ch6_towers.ts"), re.S).group(1); ck("三页日记的话没改过意思", all(k in pg for k in ("熊塔要等别的塔送水来，不能第一个开", "狐狸塔的水，是从鹿塔流下来的", "熊塔后面，还有一座塔在等它")))
+pg = re.search(r"PAGES = \[(.*?)\]", rd("ch6_towers.ts"), re.S).group(1); ck("三页日记的话没改过意思", all(k in pg for k in ("熊塔要等别的塔送水来，不能第一个开", "水先到鹿塔，再到狐狸塔", "熊塔开好以后，还有一座塔在等水")))
 R = [lambda o: o.index(1) != 0, lambda o: o.index(2) > o.index(0), lambda o: o.index(1) != 2]; P = list(itertools.permutations(range(3))); full = [o for o in P if all(f(o) for f in R)]; less = [sum(all(f(o) for j, f in enumerate(R) if j != i) for o in P) for i in range(3)]
 right = json.loads(re.search(r"right: (\[[\d, ]+\]), why: bad", rd("ch6_towers.ts")).group(1)); ck("三座塔：唯一顺序，缺一页就不止一种", full == [tuple(right)] and min(less) >= 2, [full, less])
 # ---- 数字格子 ----

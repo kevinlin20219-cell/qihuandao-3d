@@ -29,7 +29,7 @@ export const FOG = `
 uniform vec3 uFog, uFogM, uL; uniform vec2 uFog2; uniform float uMist, uCloudY;
 vec3 fogged(vec3 c, vec3 wp) { vec3 v = wp - cameraPosition; float d = length(v); v /= d; float f = clamp((d - uFog2.x) / (uFog2.y - uFog2.x), 0., 1.); f = 1. - pow(1. - f, 1.7); f = max(f, uMist * smoothstep(1.6, -.2, wp.y) * smoothstep(3., 16., d) * .8); vec3 fc = mix(uFog, uFogM, pow(max(dot(v, uL), 0.), 5.) * .75 + .12 * max(v.y, 0.)); return clamp(mix(c, fc, f), 0., 40.); }`;
 const VERT = `
-attribute vec2 aU; attribute vec4 aM, aC, aL; varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB; uniform float uT;
+attribute vec2 aU; attribute vec4 aM, aC, aL; varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying float vGk; uniform float uG[32]; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB; uniform float uT;
 #ifdef LEAF
 uniform vec4 uFeet[8];
 #endif
@@ -43,9 +43,9 @@ void main() {
 #ifdef LEAF
   vU.y *= .66667;
 #endif
-  vM = aM; vC = vec4(aC.rgb * 2., aC.a); vL = aL * aL * vec4(1.25, 4., 1.25, 0.); vL.w = aL.w * 255.; vG = vL.w; vB = aM.z / 255.; vP = position; vec3 p = position; vec3 n = normal;
+  vM = aM; vC = vec4(aC.rgb * 2., aC.a); vL = aL * aL * vec4(1.25, 4., 1.25, 0.); vL.w = aL.w * 255.; vG = vL.w; vGk = uG[int(vG + .5) & 31]; /* 灯亮不亮在顶点上取，中间平滑过渡：旁边的灯没亮时，地面不露方格 */ vB = aM.z / 255.; vP = position; vec3 p = position; vec3 n = normal;
 #ifdef INST
-  p = (instanceMatrix * vec4(p, 1.)).xyz; n = normalize(mat3(instanceMatrix) * n); vec4 I = aI * aI; vL.xyz *= vec3(I.x * 1.25, 1., I.z * 1.25); vL.y = I.y * 4.; vL.w = floor(aI.w * 255. / 8. + .5); vG = vL.w; vC.rgb *= .8 + .4 * fract(aI.w * 255. / 8. * 1. + aI.x * 7.);
+  p = (instanceMatrix * vec4(p, 1.)).xyz; n = normalize(mat3(instanceMatrix) * n); vec4 I = aI * aI; vL.xyz *= vec3(I.x * 1.25, 1., I.z * 1.25); vL.y = I.y * 4.; vL.w = floor(aI.w * 255. / 8. + .5); vG = vL.w; vGk = uG[int(vG + .5) & 31]; vC.rgb *= .8 + .4 * fract(aI.w * 255. / 8. * 1. + aI.x * 7.);
 #endif
 #ifdef LEAF
   vec3 bb = vec3(0.); if (aM.w == 9.) { float an = aM.z * .02464, cs = cos(an), sn = sin(an); vec2 k = vec2(aM.y > .5 && aM.y < 2.5 ? 1. : -1., aM.y > 1.5 ? 1. : -1.) * aC.a; k = vec2(k.x * cs - k.y * sn, k.x * sn + k.y * cs); bb = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * k.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * k.y; vC.a = 0.; }
@@ -83,7 +83,7 @@ float shade7() {
 }`;
 const FRAG = `
 precision highp sampler2DArray; uniform sampler2DArray tT; uniform sampler2D tF; uniform vec3 uSky, uGnd, uSun, uLamp, uO; uniform float uG[32], uRim, uGold, uT, uDown, uA2C; uniform vec4 uMe, uWa; uniform sampler2D tW; uniform vec4 uFeet[8], uSole[16];
-varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB;
+varying vec2 vU; flat varying vec4 vM; flat varying float vG; varying float vGk; varying vec4 vC, vL; varying vec3 vP, vW, vN; varying float vB;
 #include <common>
 #include <packing>
 #include <lights_pars_begin>
@@ -111,25 +111,27 @@ void main() {
   if (F == 4.) { float hz = vn(vP.xz * .23) * .6 + vn(vP.xz * .07 + 5.) * .4; al *= mix(vec3(.72, .94, 1.04), vec3(1.20, 1.05, .74), smoothstep(.28, .72, hz)); }
 #else
   float wB = 0., dv = length(cameraPosition - vW), dk = 1. - smoothstep(3., 13., dv);
-  if (F < .5) { vec4 a = texture(tT, vec3(vU, A)); if (A == 9.) { a.rgb = mix(a.rgb, vec3(.60, .50, .36) * (.86 + .28 * vn(vU * 3.)), .94); a.a = .5; } al = a.rgb; h = a.a; if (w0 > .003) { vec4 b = tri(B); float w = smoothstep(.0, .35, w0 * 1.35 - .35 + (b.a - a.a) * .35 + .17); al = mix(a.rgb, b.rgb, w); h = mix(a.a, b.a, w); } }
-  else { vec4 a = tri(A); if (A == 9.) { a.rgb = mix(a.rgb, vec3(.60, .50, .36), .94); a.a = .5; } al = a.rgb; h = a.a; if (w0 > .003 && A != B) { vec4 b = tri(B); float w = smoothstep(.0, .3, vBn * 1.3 - .3 + (b.a - a.a) * .45 + .15); al = mix(a.rgb, b.rgb, w); h = mix(a.a, b.a, w); wB = w; } }
-  if (A == 10.) al = mix(al, vec3(.50, .42, .40), .46);
+  if (F < .5) { vec4 a = texture(tT, vec3(vU, A)); if (A == 10.) a.rgb = mix(a.rgb, vec3(.50, .42, .40), .74); /* 樱花树皮的横纹收淡，只收树皮，不收苔 */ if (A == 9.) { a.rgb = mix(a.rgb, vec3(.60, .50, .36) * (.86 + .28 * vn(vU * 3.)), .94); a.a = .5; } if (A == 4.) { vec3 av = textureLod(tT, vec3(vU, A), 5.5).rgb; a.rgb = max(mix(av, a.rgb, .60), av * .70); a.a = mix(.5, a.a, .7); } /* 木板的黑节疤收淡 */ al = a.rgb; h = a.a; if (w0 > .003) { vec4 b = tri(B); float w = smoothstep(.0, .35, w0 * 1.35 - .35 + (b.a - a.a) * .35 + .17); al = mix(a.rgb, b.rgb, w); h = mix(a.a, b.a, w); } }
+  else { vec4 a = tri(A); if (A == 10.) a.rgb = mix(a.rgb, vec3(.50, .42, .40), .74); if (A == 9.) { a.rgb = mix(a.rgb, vec3(.60, .50, .36), .94); a.a = .5; } al = a.rgb; h = a.a; if (w0 > .003 && A != B) { vec4 b = tri(B); float w = smoothstep(.0, .3, vBn * 1.3 - .3 + (b.a - a.a) * .45 + .15); al = mix(a.rgb, b.rgb, w); h = mix(a.a, b.a, w); wB = w; } }
   if (A == 2. && vP.x > 290. && vP.y > -.5) { al = mix(al, vec3(.56, .52, .47) * (.88 + .24 * vn(vP.xy * 1.3 + vP.z)), .60); h = mix(.5, h, .4); }
   al = al * al * (al * .305306011 + .682171111) + al * .012522878; al *= vC.rgb;
   vec2 tx = F < .5 ? fwidth(vU) : fwidth(vP.xz + vP.y) * K(A); float near = (1. - smoothstep(6., 26., dv)) * (1. - smoothstep(.7, 1.7, max(tx.x, tx.y) * 1024.));
 #ifdef RECV
   float lay = wB > .5 ? B : A; if (dk > .01) { float dl = lay == 7. ? 2. : lay, dt = texture(tT, vec3(vP.xz * K(lay) * 4.3 + 3.1, dl)).a - .5, d2 = texture(tT, vec3(vP.zx * K(lay) * 9.7, dl)).a - .5; al *= 1. + (dt * .62 + d2 * .34) * dk; h += (dt * .42 + d2 * .22) * dk; }
-  if (lay == 0.) { float m0 = textureLod(tT, vec3(vP.xz * .07 + .2, 0.), 3.6).a; al = mix(al, vec3(dot(al, vec3(.33))) * vec3(.62, 1.10, .42), .30) * (.60 + .42 * m0); float hz = vn(vP.xz * .23) * .6 + vn(vP.xz * .07 + 5.) * .4; al *= mix(vec3(.72, .94, 1.04), vec3(1.20, 1.05, .74), smoothstep(.28, .72, hz)); }
+  if (lay == 0.) { { vec3 av = textureLod(tT, vec3(.5, .5, 0.), 8.).rgb; av = av * av * (av * .305306011 + .682171111) * vC.rgb; al = mix(al, av, .62 * smoothstep(9., 26., dv)); } /* 远处不要一格一格的 */ float m0 = textureLod(tT, vec3(vP.xz * .07 + .2, 0.), 3.6).a; al = mix(al, vec3(dot(al, vec3(.33))) * vec3(.62, 1.10, .42), .30) * (.60 + .42 * m0); float hz = vn(vP.xz * .23) * .6 + vn(vP.xz * .07 + 5.) * .4; al *= mix(vec3(.72, .94, 1.04), vec3(1.20, 1.05, .74), smoothstep(.28, .72, hz)); }
   if (lay == 1.) { float c1 = vn(vP.xz * 5.3) * .5 + vn(vP.zx * 13.) * .3 + vn(vP.xz * 31.) * .2, cr = smoothstep(.055, .0, abs(vn(vP.xz * 2.7 + 9.) - .5)) * smoothstep(.35, .7, vn(vP.zx * .9 + 3.)); al *= mix(1.42, 1.06, uGold) * mix(1., (.66 + .68 * c1) * (1. - .30 * cr), 1. - smoothstep(9., 24., dv)); h += (c1 - .5) * .8 * dk - cr * .35 * dk; float in1 = smoothstep(.45, .85, A == 1. ? 1. : wB), dm = 1. - smoothstep(16., 34., dv), big = textureLod(tT, vec3(vP.xz * .031 + .3, 1.), 3.6).a, mid = textureLod(tT, vec3(vP.zx * .11 + .7, 1.), 3.).a, wet = smoothstep(.50, .60, big + (mid - .5) * .35); al *= mix(1., mix(1.16, .70, wet) * (.72 + .56 * mid), in1 * dm);
     if (dm > .01) { vec4 g = grit(vP.xz * 1.9 + 3.3, .74, .40); float gk = g.z * dm * in1; al = mix(al * (1. - .42 * g.w * (1. - g.z) * dm * in1), vec3(.215, .20, .18) * g.w * (.80 + .5 * h), gk * .92); N = normalize(N + vec3(g.x, 0., g.y) * gk * .62); }
     if (dk > .01) { vec4 g = grit(vP.xz * 7., .66, .36); float gk = g.z * dk * in1; al = mix(al * (1. - .25 * g.w * (1. - g.z) * dk * in1), vec3(.16, .15, .145) * g.w * 1.5, gk * .85); N = normalize(N + vec3(g.x, 0., g.y) * gk * .75); } }
   if (lay == 6.) { float g1 = vn(vP.xz * 1.1) * .6 + vn(vP.xz * 3.1) * .4, g2 = vn(vP.xz * 34.) * .5 + vn(vP.zx * 71.) * .5; float d0 = vn(vP.xz * vec2(.55, .95)), dx = vn(vP.xz * vec2(.55, .95) + vec2(.12, .10)) - d0; al = mix(al, vec3(.80, .845, .92) * vC.rgb, .82) * (.95 + .10 * g1 + (g2 - .5) * .12 * dk) * clamp(1. + dx * 2.6, .78, 1.12); al = mix(al, al * vec3(.86, .93, 1.08), smoothstep(.55, .2, d0) * .7); h = .5 + (g1 - .5) * .9 + (g2 - .5) * .10 * dk; }
-  if (A == 6. && B == 1.) { h += smoothstep(.62, .12, wB) * 3.2; al *= 1. + .10 * smoothstep(.02, .20, wB) * smoothstep(.55, .30, wB); al *= 1. - .34 * smoothstep(.45, .75, wB) * smoothstep(1., .8, wB); }
+  if (A == 6. && B == 1.) { float sl = wB * smoothstep(.66, .26, vBn) * smoothstep(.34, .60, vn(vP.xz * 8.3) * .55 + vn(vP.zx * 21.) * .45); al = mix(al, vec3(.46, .51, .61) * vC.rgb, sl * .72); /* 雪化到泥里的薄边 */ h += smoothstep(.62, .12, wB) * 3.2; al *= 1. + .10 * smoothstep(.02, .20, wB) * smoothstep(.55, .30, wB); al *= 1. - .34 * smoothstep(.45, .75, wB) * smoothstep(1., .8, wB); }
   if (lay == 6. && dk > .01) { float sp = h12(floor(vP.xz * 120.)); al *= 1. + step(.988, sp) * smoothstep(.55, 1., sin(sp * 9000. + dot(V, vec3(31., 17., 23.)))) * dk * .8; }
 #endif
   if (near > .01) N = bump(N, h, .035 * near);
 #endif
-  float lampK = uG[int(vG + .5) & 31], sh = 1.; vec4 LT = vL; if (A == 10.) LT.y *= .30;
+#if !defined(RECV) && !defined(LEAF)
+  if (F > .5 && A == 0. && w0 < .5) { float m0 = vn(vP.xz * .10), m1 = vn(vP.xz * .37 + 4.), m2 = vn(vP.xz * vec2(1.7, 2.3)); vec3 av = textureLod(tT, vec3(.5, .5, 0.), 8.).rgb; av = av * av * (av * .305306011 + .682171111) * vC.rgb; al = mix(al, av, .55) * mix(vec3(.72, .92, .86), vec3(1.20, 1.06, .74), smoothstep(.28, .72, m0 * .6 + m1 * .4)) * (.88 + .24 * m2); }
+#endif
+  float lampK = vGk, sh = 1.; vec4 LT = vL; if (A == 10.) LT.y *= .30;
 #ifdef TREE
   gl = 0.; LT.z *= mix(1., vC.a, uDown); LT.x *= mix(1., .62 + .38 * vC.a, uDown);
 #endif
