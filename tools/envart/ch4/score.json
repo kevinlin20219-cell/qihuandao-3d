@@ -29,7 +29,7 @@
  },
  "08_robot_wild": {
   "base": 8.15,
-  "now": 8.25
+  "now": 8.3
  },
  "09_robot_song": {
   "base": 8.2,
@@ -45,11 +45,11 @@
  },
  "12_far_hills": {
   "base": 7.15,
-  "now": 8.0
+  "now": 7.7
  },
  "13_outside_far": {
   "base": 7.5,
-  "now": 8.05
+  "now": 7.75
  },
  "14_ground_close": {
   "base": 7.75,
