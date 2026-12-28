@@ -33,7 +33,7 @@
  },
  "09_robot_song": {
   "base": 8.2,
-  "now": 8.25
+  "now": 8.3
  },
  "10_robot_belly": {
   "base": 7.95,
@@ -45,7 +45,7 @@
  },
  "12_far_hills": {
   "base": 7.15,
-  "now": 7.85
+  "now": 7.9
  },
  "13_outside_far": {
   "base": 7.5,
