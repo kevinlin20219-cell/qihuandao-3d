@@ -12,11 +12,12 @@ def put(k,v): P[k]=np.concatenate([P[k],v]) if k in P else v
 for a,k in(('gK',.93),('gM',.92),('gN',.93)): put('oak',scale(P.pop(a),k)); P.pop('gt'+a[1])
 for i in range(5):
     v=P['rock%d'%i]; s=v['p'][:,3]/3000; P['rock%d'%i]=v[s>=.52]; put('peb',scale(v[s<.52],.80))
+v=P['rock2']; s=v['p'][:,3]/3000; q=np.concatenate([P['peb'],P['pebb']]); X=v['p'][:,None,[0,2]].astype(float)-q['p'][None,:,[0,2]]; m=(s<1)&~(np.hypot(X[...,0],X[...,1])<s[:,None]*.8*128).any(1); P['rock2']=v[~m]; put('rockg',v[m]); print('rockG',m.sum(),'块，里面埋着卵石、照旧的',((s<1)&~m).sum())      # 小块用劈平了的 rockG；它矮一截，里面埋着卵石的会露出来，照旧
 v=P['fern']; m=(np.arange(len(v))*7)%11<6; put('fernA',scale(v[m],.95)); P['fern']=v[~m]      # 原来树下全是玉簪：一半多换成蕨，两样混着长
 t.wr(D+'place.wasm',P)
 open('/tmp/m5.wasm','wb').write(old('models.wasm')); M=h.read('/tmp/m5.wasm'); h.write(D+'models.wasm',M)
 n=0
-for f,k in(('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('hero',['rockB','rockC','rockE','rockF','pebA','pebB','pebC']),('pines',['firA','firA_b','pinA']),('shrub',['shrA','shrA_b','shrC','shrD','shrD_b']),('low',['fernA','fernA_b','shrB','shrBf','shrB_b'])): n+=len(h.take(V+f+'.wasm',D+'models.wasm',k))
+for f,k in(('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('hero',['rockB','rockC','rockE','rockF','rockG','pebA','pebB','pebC']),('pines',['firA','firA_b','pinA']),('shrub',['shrA','shrA_b','shrC','shrD','shrD_b']),('low',['fernA','fernA_b','shrB','shrBf','shrB_b'])): n+=len(h.take(V+f+'.wasm',D+'models.wasm',k))
 M=h.read(D+'models.wasm')
 def fit(ks,q):      # 缩到和旧的一样大，不挤到路上
     for k in ks:

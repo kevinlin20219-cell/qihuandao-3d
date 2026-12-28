@@ -17,7 +17,7 @@ const CFG: EnvCfg = {
     // 外面的树隔着玻璃看：早一点换成粗模型
     ['oak', { near: ['treeA_b', 'treeA_c', 'treeA'], far: ['treeA_bF', 'treeA_cF', 'treeAF'], lod: 38, max: 400, shadow: true, r: 6.5, kind: 'hleaf' }],
     ['oakF', { near: ['treeA_b', 'treeA_c', 'treeA'], far: ['treeA_bF', 'treeA_cF', 'treeAF'], lod: 44, max: 400, r: 7, kind: 'hleaf' }], // 最远那圈林子：同一套树，走近了才换精模
-    ...['B', 'C', 'D', 'E', 'F'].map((c, i) => ['rock' + i, { near: ['rock' + c], far: ['rock' + c + '_f'], lod: 16, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }] as const), // 通用精修的石头：一对一换，位置大小不变
+    ...['B', 'C', 'G', 'E', 'F'].map((c, i) => ['rock' + i, { near: ['rock' + c], far: ['rock' + c + '_f'], lod: 16, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }] as const), // 通用精修的石头：一对一换，位置大小不变
     // 通用精修的针叶树、灌木、蕨：同样一对一换。藤试过，不换：那几种要贴着实心墙，这一章是玻璃墙，看着像叶子浮在半空
     ['pine', { near: ['firA', 'firA_b', 'pinA'], far: ['firAF', 'firA_bF', 'pinAF'], lod: 32, max: 400, shadow: true, r: 6, kind: 'hpine' }], ['pineF', { near: ['firAF', 'firA_bF', 'pinAF'], max: 400, r: 7, kind: 'hpine' }],
     ['bushA', { near: ['shrD', 'shrD_b'], far: ['shrDF', 'shrD_bF'], lod: 14, max: 80, shadow: true, r: 1.2, kind: 'hshr' }], ['bushB', { near: ['shrD_b', 'shrD'], far: ['shrD_bF', 'shrDF'], lod: 14, max: 80, shadow: true, r: 1.2, kind: 'hshr' }], ['fern', { near: ['fernA', 'fernA_b'], far: ['fernAF', 'fernA_bF'], lod: 13, max: 50, r: 1, kind: 'hlow' }],
