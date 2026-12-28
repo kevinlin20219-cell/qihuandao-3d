@@ -41,15 +41,15 @@
  },
  "11_exit": {
   "base": 7.7,
-  "now": 8.05
+  "now": 8.15
  },
  "12_far_hills": {
   "base": 7.15,
-  "now": 7.9
+  "now": 7.95
  },
  "13_outside_far": {
   "base": 7.5,
-  "now": 7.8
+  "now": 7.85
  },
  "14_ground_close": {
   "base": 7.75,
