@@ -1,7 +1,7 @@
 {
  "01_yard": {
   "base": 8.0,
-  "now": 8.05
+  "now": 7.9
  },
  "02_hall": {
   "base": 7.95,
@@ -9,7 +9,7 @@
  },
  "03_garden_flood": {
   "base": 7.9,
-  "now": 8.1
+  "now": 8.0
  },
  "04_west_bridge": {
   "base": 7.8,
@@ -29,11 +29,11 @@
  },
  "08_robot_wild": {
   "base": 8.15,
-  "now": 8.3
+  "now": 8.2
  },
  "09_robot_song": {
   "base": 8.2,
-  "now": 8.3
+  "now": 8.25
  },
  "10_robot_belly": {
   "base": 7.95,
@@ -61,7 +61,7 @@
  },
  "16_overview": {
   "base": 7.75,
-  "now": 7.85
+  "now": 7.75
  },
  "17_walk_2": {
   "base": 7.85,
