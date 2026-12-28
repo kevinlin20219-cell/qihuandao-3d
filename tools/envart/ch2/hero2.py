@@ -40,4 +40,5 @@ N=[]
 for f,n in(('hero',['rockB','rockC','rockD','rockE','rockF','pebA','pebB','pebC','stepD']),('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('pines',['firA','firA_b','firD','pinA']),('shrub',['shrA','shrA_b','shrC']),('low',['shrB','shrBf','fernA','fernA_b','vineA','vineB','vineC'])): N+=heropack.take(V1+f+'.wasm',D+'models.wasm',n)
 M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('oak','oak_b','oak_c','oak_d','oakF','oakF_b','oakF_c','pine','pine_b','pineF','pineF_b','fern','vine','vine_b','cherry_b')];
 heropack.write(D+'models.wasm',M); print(len(heropack.take(V1+'green.wasm',D+'models.wasm',['grass','grass_b','grassT','willow*','lily*'])),'个草、柳树、睡莲')   # 通用精修的（12-27 夜），代替原来自己收细的 grassN
+print(len(heropack.take(V1+'wild.wasm',D+'models.wasm',['*'])),'个白桦、小花、浮空岛'); M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('birch','birch_b','isle','isleV')]; heropack.write(D+'models.wasm',M)   # 通用精修的（12-28）
 print('大石头',int(big.sum()),'小石头',int((~big).sum()),'拷进模型',len(N),'包',os.path.getsize(D+'models.wasm')//1024,'KB')

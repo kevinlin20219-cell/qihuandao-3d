@@ -50,4 +50,7 @@ for k in('grass','grass_b','grassT','grassF','grass_bF','grassTF'): M[k]=wide(M[
 # 挂鸟窝的那棵：树干留旧的（树枝、鸟窝照着它长），树冠换新的；另外五棵整棵换
 if 'willowAk' not in M or (M['willow']['c'][:,3]>127).any(): M['willow']=part(M['willow'],False)
 M['willowAk'],M['willowAkF']=part(M['willowA'],True),part(M['willowAF'],True); heropack.write(G1+'models.wasm',M)
-P=try_ch1.rd(open(F,'rb').read()); q=try_ch1.xyz(P['willow']); nest=np.hypot(q[:,0]-21.35,q[:,2]+2.19)<.2; assert nest.sum()==1; P['willowN']=P['willow'][~nest]; P['willowK']=P['willow'][nest].copy(); P['willow']=P['willow'][nest]; try_ch1.wr(F,P)
+P=try_ch1.rd(open(F,'rb').read()); q=try_ch1.xyz(P['willow']); nest=np.hypot(q[:,0]-21.35,q[:,2]+2.19)<.2; assert nest.sum()==1; P['willowN']=P['willow'][~nest]; P['willowK']=P['willow'][nest].copy(); P['willow']=P['willow'][nest]
+# 鸟窝左后那两棵树挨得太近，粗的那棵被叶团齐齐切断，近看像断桩：前面种三丛高灌木挡住树干中段（12-28，只加外观，没有碰撞）
+for x_,y_,z_,sz,yw in((22.95,.10,-12.25,1.50,30),(23.75,.12,-12.10,1.30,120),(22.25,.08,-13.00,1.35,200)): V=P['bushA'][:1].copy(); V['p'][0]=[round(x_*128)+32768,round(y_*128)+32768,round(z_*128)+32768,round(sz*3000)]; V['y']=yw; P['bushA']=np.concatenate([P['bushA'],V])
+try_ch1.wr(F,P)
