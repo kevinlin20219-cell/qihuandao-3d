@@ -34,13 +34,15 @@ gl,gt=mat('玻璃'); gt.set(gt.b,'Base Color',(.55,.75,.72)); gt.set(gt.b,'Rough
 [fog(q_,(.80,.66,.52) if E_SHOT else (.56,.60,.68),1/7000. if E_SHOT else 1/8500.) for q_ in(m,W,lf,pk,dk,wl,rd,gl)]
 # 握手镜头身后：三层雾里的远山，盖住地平线那条米色
 if D_SHOT:
-    for i_,(d_,h_,c_,e_) in enumerate(((2600,250,(.60,.68,.78),.92),(1900,150,(.42,.53,.60),.80),(1300,72,(.27,.40,.38),.62))):
+    for i_,(d_,h_,c_,e_) in enumerate(((2600,250,(.66,.71,.79),.95),(1900,150,(.57,.64,.70),.88),(1300,72,(.46,.54,.56),.76))):
         a_=np.radians(np.linspace(-25,62,420)); X_=np.cos(a_)*d_; Y_=np.sin(a_)*d_; top=-20+h_*(.35+.95*ridged(a_*4.2+i_*3.7,a_*0+i_,5))+h_*.08*fbm(a_*60,a_*0+i_,4); V_=np.concatenate([np.stack([X_,Y_,np.full(420,-160.)],1),np.stack([X_,Y_,top],1)]); o_=mesh('远山雾',V_,np.stack([np.arange(419),np.arange(1,420),np.arange(421,840),np.arange(420,839)],1),emis('远山雾',c_,e_)); o_.visible_diffuse=o_.visible_shadow=o_.visible_glossy=False
 # 近处草坡
 gr=leafmat('草',(.035,.085,.012),(.14,.19,.035),.42,.5,.3); dry=leafmat('干草',(.22,.19,.07),(.36,.30,.12),.35,.6,.2); st=leafmat('茎',(.05,.11,.02),(.10,.17,.03),.3); wh=leafmat('白瓣',(.80,.80,.76),(.92,.90,.86),.35,.5,.2,(1,1,1),.0); ye,yt=mat('蕊'); yt.set(yt.b,'Base Color',(.80,.45,.03)); yl=leafmat('黄瓣',(.85,.55,.03),(.95,.70,.08),.4,.5,.2,(1,1,.8),.0); bl=leafmat('蓝瓣',(.12,.20,.62),(.25,.36,.80),.4,.5,.2,(1,1,1.1),.0); rdp=leafmat('红瓣',(.62,.05,.02),(.80,.12,.04),.45,.5,.2,(1.2,.8,.7),.0)
 gg=[grass(k,gr,34,.20,.09,.0052) for k in range(4)]+[grass(7,dry,14,.27,.09,.0036)]; fl=[daisy(k,[st,wh,ye],.24,.024,13) for k in range(3)]+[daisy(5,[st,yl,ye],.20,.017,6,n=4),daisy(6,[st,bl,ye],.17,.011,5,n=6),daisy(7,[st,rdp,ye],.27,.034,5,n=2)]
 def strew(n,x0,x1,y0,y1,pw=1.): x=rg.uniform(-1,1,n); x=np.sign(x)*np.abs(x)**pw*x1; y=rg.uniform(y0,y1,n); return np.stack([x,y,G(x,y)],1)
 P=np.concatenate([strew(52000,-1,11,-21,32,1.25),strew(26000,-1,34,-44,40,1.)]); FT_=os.environ.get('FEET')=='1'; low=(np.abs(P[:,0]-(2.2 if FT_ else 2.35))<(1.45 if FT_ else .5))&(P[:,1]>-13.6)&(P[:,1]<-8.6); keep=np.ones(len(P),bool) if FT_ else ~low; lowk=low[keep]; P=P[keep]; n=len(P); lane=(np.abs(P[:,0]-.12)<.95)&(P[:,1]>-13.5)&(P[:,1]<-5.6) if SH=='C' else np.zeros(n,bool); near=[scatter('草',gg,P,np.stack([rg.normal(-.05,.13,n),rg.normal(0,.13,n),rg.random(n)*6.28],1),rg.uniform(.65,1.35,n)*np.where(np.arange(n)<51000,1,1.35)*np.where(lowk&FT_,.52,1)*np.where(lane,.40,1),rg.choice(5,n,p=[.235,.235,.235,.235,.06]))]
+if D_SHOT: # 握手镜头朝右看，远处坡上也要有草，不然天边露出一条褐土
+    n=42000; x_=rg.uniform(24,95,n); y_=rg.uniform(-34,46,n); P=np.stack([x_,y_,G(x_,y_)],1); near.append(scatter('远草',gg,P,np.stack([rg.normal(-.05,.13,n),rg.normal(0,.13,n),rg.random(n)*6.28],1),rg.uniform(1.3,2.4,n),rg.choice(5,n,p=[.235,.235,.235,.235,.06])))
 P=np.concatenate([strew(4200,-1,12,-21,31,1.1),strew(2600,-1,32,-40,36)]); P=P[(fbm(P[:,0]*.35,P[:,1]*.35,3)>.42)]; n=len(P); near.append(scatter('花',fl,P,np.stack([rg.normal(0,.1,n),rg.normal(0,.1,n),rg.random(n)*6.28],1),rg.uniform(.8,1.3,n),rg.choice(6,n,p=[.2,.18,.18,.2,.16,.08])))
 rk=pbr('石','rock',1.1,1.,.03,.85,moss=.8,mossup=.6); near.append(scatter('石',[rock(k,rk,4) for k in range(3)],strew(60,-1,13,-20,30),rg.random((60,3))*np.array((.3,.3,6.28)),rg.uniform(.05,.3,60)))
 for L_ in near+[fs]:
@@ -113,7 +115,7 @@ def kids_tick(t,f):
         s2.rotation_quaternion=s2.rotation_quaternion@Euler((.055*br*math.sin(t*13.+i*1.3),0,0)).to_quaternion(); s2.rotation_quaternion=s2.rotation_quaternion@Euler((-.16*math.exp(-((t-25.50)/.13)**2)*(NW_ and k=='youyou')+LEAN*sp*(k=='jiashuo' and NW_),0,0)).to_quaternion(); H.rotation_quaternion=H.rotation_quaternion@Euler((-.03*br*math.sin(t*13.+i*1.3),0,.10*br*math.sin(t*2.1+i*2.2))).to_quaternion() # 跑完喘气、歪头
         kb=LID[k].data.shape_keys.key_blocks['blink']; kb.value=max(math.exp(-((t-tb)/.05)**2) for tb in(24.7+i*.21,25.36+(i*.37)%.22,26.42+(i*.29)%.4,27.36+(i*.23)%.3,29.+i*.1)); kb.keyframe_insert('value',frame=f)
         if k=='youyou' and 25.2<t<TE-.01: H.rotation_quaternion=H.rotation_quaternion@Euler((.16*float(ss(25.2,25.8,t))+.09*math.sin(max(0,t-27.1)*11)*float(ss(27.1,27.25,t)*(1-ss(27.6,27.8,t))),0,0)).to_quaternion(); Sp=A.pose.bones['Spine1']; Sp.rotation_quaternion=Sp.rotation_quaternion@Euler((.40*float(ss(26.2,26.8,t)),0,0)).to_quaternion()
-        if k=='youyou' and D_SHOT: H.rotation_quaternion=H.rotation_quaternion@Euler((-.60*float(ss(26.55,26.95,t)),0,0)).to_quaternion() # 低头看着他的眼睛
+        if k=='youyou' and D_SHOT: H.rotation_quaternion=H.rotation_quaternion@Euler((float(os.environ.get('GAZE','-1.22'))*float(ss(26.52,27.02,t)),0,0)).to_quaternion() # 低头看着他的眼睛
         if k=='jiashuo' and D_SHOT: H.rotation_quaternion=H.rotation_quaternion@Euler((.34*float(ss(26.8,27.2,t)),0,0)).to_quaternion()
         if k=='jiashuo' and SH=='C': H.rotation_quaternion=H.rotation_quaternion@Euler((HEAD*sp,0,0)).to_quaternion()
         if k=='jiashuo' and 26.3<t<TE-.01 and SH!='C': H.rotation_quaternion=H.rotation_quaternion@Euler((-.14*float(ss(26.3,26.8,t)),0,0)).to_quaternion()

@@ -52,7 +52,7 @@ def falls(im,f):
         if q is None: q=(w*.515,h*(.02+.13*(f-226)) if f<=229 else h*.80)
         S=420; L=leafspr(); sz=w*.062*(1.-.020*(f-226)); an=-.75+.42*(f-226); lay=np.zeros((h,w,4),np.float32)
         for b in range(5): c_,s_=np.cos(an+.05*b),np.sin(an+.05*b); sx=sz/S*(.72+.28*abs(np.cos(f*.9))); sy=sz/S*1.25; ox=q[0]; oy=q[1]+h*.006*(b-2); lay+=cv2.warpAffine(L,np.float32([[c_*sx,-s_*sy,ox-(c_*sx-s_*sy)*S/2],[s_*sx,c_*sy,oy-(s_*sx+c_*sy)*S/2]]),(w,h),flags=cv2.INTER_AREA)/5
-        gl=cv2.resize(cv2.GaussianBlur(cv2.resize(lay,(w//4,h//4),interpolation=cv2.INTER_AREA),(0,0),w/4*.011),(w,h)); a=scr(a,gl[...,:3]*1.25); al=lay[...,3:]/255; a=a*(1-al)+lay[...,:3]
+        gl=cv2.resize(cv2.GaussianBlur(cv2.resize(lay,(w//4,h//4),interpolation=cv2.INTER_AREA),(0,0),w/4*.011),(w,h)); hot=float(ss(227,234,f)); g2=cv2.resize(cv2.GaussianBlur(cv2.resize(lay,(w//4,h//4),interpolation=cv2.INTER_AREA),(0,0),w/4*.020),(w,h)); a=scr(a,gl[...,:3]*(1.25+1.1*hot)+g2[...,:3]*2.0*hot); al=lay[...,3:]/255; a=a*(1-al)+lay[...,:3]+(255*al-lay[...,:3])*np.array((.30,.42,.2),np.float32)*hot
     return U(a)
 def dive(river,uw,f):
     h,w=river.shape[:2]; X,Y=grid(h,w); k=(f-245.)/6.5; y0=1.16-1.42*k**1.15; n=samp(noise(5),X*.55+.13*f,X*0+.21*f); n2=samp(noise(6,base=8),X*1.1+.2*f,Y*.8+.35*f); d=Y-(y0+.16*(n-.5)+.10*(n2-.5)-.10*np.cos((X-.5)*3.)+.06); m=ss(-.015,.035,d)[...,None]; wd=.050+.05*n2; foam=(np.exp(-(np.clip(d,0,9)/(wd*2.2))**1.4)*(d>0)+np.exp(-(d/wd)**2)*(d<=0)); foam=foam*(.45+.75*samp(noise(7,base=16),X*1.6+.1*f,Y*1.4+.5*f)); foam=np.clip(foam,0,1)[...,None]
@@ -118,6 +118,46 @@ def gate(wood,river,f):
             cc=cc*(1-a1)+c1; aa=aa+a1*(1-aa)
         bl=hh*(.006+.010*ring); aa=cv2.GaussianBlur(aa,(0,0),bl)[...,None]; cc=cv2.GaussianBlur(cc,(0,0),bl)[...,None]; dk=(.95,.75,.50,.30)[ring]; o=o*(1-aa)+(cc*np.array((34,118,84),np.float32)*dk+aa*np.array((8,20,11),np.float32))
     o=cv2.resize(o,(w,h),interpolation=cv2.INTER_CUBIC); mm=cv2.resize((1-ss(R0*.75,R0*.98,r)).astype(np.float32),(w,h))[...,None]*float(R0>.12); return U(o*(1-mm)+F(river)*mm)
+# 第八版（12-28 晚，评审提的几处合成）
+SEAM=((264,693),(266,589),(268,525),(270,475),(272,436),(276,369),(280,330),(286,312),(292,316),(300,318)) # 天空贴图接缝在画面左边的高度（1280 宽），斜率 1.16
+def seam(im,g):
+    """星夜左下：天空贴图首尾相接的那条斜缝，两边各让一半，过渡开"""
+    if not 264<=g<=300: return im
+    h,w=im.shape[:2]; z=w/1280; y0=float(np.interp(g,*zip(*SEAM)))*z; sl=1.16; gm=cv2.medianBlur(im[:, :int(130*z)],9).astype(np.float32).sum(-1); bs=(-1,)
+    for s_ in np.arange(1.06,1.30,.02): # 在估计位置附近自动对准
+        for q_ in np.arange(-16*z,16*z,1.):
+            x_=np.arange(4,int(105*z),4); y_=y0+q_+s_*x_; k_=(y_<h-14*z)&(y_>8)
+            if k_.sum()<6: continue
+            x_,y_=x_[k_],y_[k_]; v=gm[np.clip(y_+4*z,0,h-1).astype(int),x_]-gm[np.clip(y_-4*z,0,h-1).astype(int),x_]; v=float(np.median(v)-.3*np.abs(v-np.median(v)).mean()); bs=max(bs,(v,y0+q_,s_))
+    if bs[0]>6: y0,sl=bs[1],bs[2]
+    N=int(300*z); X=np.arange(N,dtype=np.float32); q=np.hypot(1,sl); nx,ny=sl/q,-1/q; tx,ty=1/q,sl/q
+    r=cv2.medianBlur(cv2.resize(im[:, :N*2],None,fx=.5,fy=.5,interpolation=cv2.INTER_AREA),13); L=np.arange(0,int(420*z),2,dtype=np.float32); px,py=L*tx,y0+L*ty
+    P=lambda d:cv2.remap(r,((px+nx*d)/2)[None].astype(np.float32),((py+ny*d)/2)[None].astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[0].astype(np.float32)
+    a,b=P(-13*z),P(13*z); ok=((a.max(-1)>62)&(b.max(-1)>62)&(py<h-16)&(np.abs(b-a).max(-1)<64)).astype(np.float32); ok=np.minimum.accumulate(ok); D=(b-a)*ok[:,None]; D=np.stack([cv2.GaussianBlur(D[:,c:c+1],(1,31),9)[:,0] for c in range(3)],1); W=cv2.GaussianBlur(ok[:,None],(1,31),9)[:,0]
+    XX,YY=np.meshgrid(np.arange(N,dtype=np.float32),np.arange(h,dtype=np.float32)); dx,dy=XX,YY-y0; d=dx*nx+dy*ny; l=dx*tx+dy*ty; li=(l/2).astype(np.float32); F_=np.dstack([cv2.remap(D[:,c:c+1].astype(np.float32).T,li,np.zeros_like(li),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE) for c in range(3)]); wl=cv2.remap(W[None].astype(np.float32),li,np.zeros_like(li),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)*ss(-40*z,0,l)
+    o=F(im[:,:N]); sky=ss(50,78,cv2.GaussianBlur(im[:,:N],(0,0),2).max(-1)); amt=(np.where(d<0,.5,-.5)*np.exp(-np.abs(d)/(120*z))*wl*sky*ss(N,N-60*z,XX))[...,None]; u=o+F_*amt; bl=cv2.GaussianBlur(u,(0,0),4*z); m=(np.exp(-(d/(3.2*z))**2)*wl*sky)[...,None]; o=u*(1-m)+bl*m; im=im.copy(); im[:,:N]=U(o); return im
+def ember(im,f):
+    """水下的金叶：压掉白芯，露出金色和叶脉；刚入水那几帧最明显，之后慢慢亮回来。f 第六版帧号"""
+    if not 232<=f<=258: return im
+    h,w=im.shape[:2]; a=F(im); s=cv2.resize(im,(w//4,h//4),interpolation=cv2.INTER_AREA).astype(np.float32); m=((s[...,2]-s[...,0]>14)&(s[...,2]>150)).astype(np.uint8); m[:int(h/4*.02)]=0; n,l,st,c=cv2.connectedComponentsWithStats(cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8)))
+    if n<2: return im
+    k=1+int(np.argmax(st[1:,4]))
+    if st[k,4]<40: return im
+    cx,cy=c[k]*4+2; R=int(w*.05); x0,x1,y0,y1=max(0,int(cx)-R),min(w,int(cx)+R),max(0,int(cy)-R),min(h,int(cy)+R); p=a[y0:y1,x0:x1]; mn=p.min(-1); core=cv2.GaussianBlur(ss(150,215,mn),(0,0),1.2); ys,xs=np.nonzero(core>.6)
+    if len(xs)<30: return im
+    C=np.stack([xs-xs.mean(),ys-ys.mean()]); ev,V=np.linalg.eigh(np.cov(C)); ax=V[:,1]; ln=4.2*np.sqrt(ev[1]); wd=4.2*np.sqrt(max(ev[0],1.)); S=420; q=leafspr(); an=np.arctan2(ax[1],ax[0])+np.pi/2; sx,sy=wd/S*1.12,ln/S*1.10; c_,s_=np.cos(an),np.sin(an); ox,oy=xs.mean(),ys.mean(); lay=cv2.warpAffine(q,np.float32([[c_*sx,-s_*sy,ox-(c_*sx-s_*sy)*S/2],[s_*sx,c_*sy,oy-(s_*sx+c_*sy)*S/2]]),(x1-x0,y1-y0),flags=cv2.INTER_AREA); K=float(1-.45*ss(238,252,f)); al=lay[...,3:]/255*K
+    gold=np.array((.62,.90,1.),np.float32); p=p*(1-core[...,None]*K)+p*gold*core[...,None]*K; p=p*(1-al*.80)+(lay[...,:3]*1.02+np.array((34,30,20),np.float32)*lay[...,3:]/255)*K*.80; a[y0:y1,x0:x1]=p; return U(a)
+HL=((588,368,98),(590,398,80),(594,443,59),(600,477,39),(605,486,19),(609,484,12),(616,454,7),(624,395,17)) # hillB 里金叶原来的位置（1280 宽）
+def clouds(im,g):
+    """七个孩子回头那镜：云洞边的碎锯齿虚掉；顶边那半片淡叶子换成完整、亮一点的金叶。g 是 hillB 的帧号"""
+    h,w=im.shape[:2]; z=w/1280; H_=int(h*.46); X,Y=grid(h,w); a=F(im[:H_]); T=a.copy(); r,gg,b=a[...,2],a[...,1],a[...,0]; mx,mnn=a.max(-1),a.min(-1)
+    gk,gx,gy=zip(*HL); x=float(np.interp(g,gk,gx))*z; y=float(np.interp(g,gk,gy))*z
+    if g>=587: # 抹掉旧叶子
+        k=np.exp(-(((X[:H_]*w-x)/(40*z))**2+((Y[:H_]*h-y)/(34*z))**2)**2)[...,None]; bg=cv2.inpaint(cv2.resize(im[:H_],None,fx=.25,fy=.25,interpolation=cv2.INTER_AREA),cv2.resize((k[...,0]>.25).astype(np.uint8),(w//4,int(round(H_*.25))),interpolation=cv2.INTER_NEAREST),4,cv2.INPAINT_TELEA); bg=F(cv2.resize(bg,(w,H_),interpolation=cv2.INTER_CUBIC)); a=a*(1-k)+bg*k
+    solid=((mx<118)|((r-b>58))|((r-gg>34)&(b-gg>18))).astype(np.uint8); solid[:int(h*.17)]=0; solid=cv2.dilate(solid,np.ones((3,3),np.uint8),iterations=max(4,int(9*z))); s=1-cv2.GaussianBlur(solid.astype(np.float32),(0,0),6*z); m=(s*ss(.44,.36,Y[:H_]))[...,None]; bl=cv2.GaussianBlur(a,(0,0),4.6*z); a=a*(1-m)+bl*m
+    if g>=589:
+        ny=y+46*z*float(ss(592,600,g))+(6*np.sin(g*.23))*z; S=420; L=leafspr(); sz=w*.034; an=-.9+.055*(g-589); lay=np.zeros((H_,w,4),np.float32); c_,s_=np.cos(an),np.sin(an); sx=sz/S*(.66+.30*abs(np.cos(g*.16))); sy=sz/S*1.22; lay=cv2.warpAffine(L,np.float32([[c_*sx,-s_*sy,x-(c_*sx-s_*sy)*S/2],[s_*sx,c_*sy,ny-(s_*sx+c_*sy)*S/2]]),(w,H_),flags=cv2.INTER_AREA); lay=cv2.GaussianBlur(lay,(0,0),1.1*z); fd=float(ss(588,591,g)); gl=cv2.resize(cv2.GaussianBlur(cv2.resize(lay,(w//4,H_//4),interpolation=cv2.INTER_AREA),(0,0),6*z),(w,H_)); a=scr(a,gl[...,:3]*.9*fd); al=lay[...,3:]/255*fd; a=a*(1-al)+(lay[...,:3]*np.array((.80,.93,1.),np.float32))*fd
+    o=im.copy(); o[:H_]=U(a); return o
 # 4 灯塔 → 温室（313–324 帧）：光柱扫过去，扫过的地方就是温室
 GLASS=None
 def beam(night,green,f):

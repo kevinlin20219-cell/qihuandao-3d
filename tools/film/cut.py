@@ -20,6 +20,8 @@ def calm(n,f,R=2):
         B=cv2.remap(b,X+fl[...,0],Y+fl[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).astype(np.float32); e=np.abs(cv2.GaussianBlur(B,(0,0),2.2)-A1).max(-1,keepdims=True); k=np.exp(-(e/7.)**2)*(.9 if abs(d)==1 else .7); S+=B*k; W0+=k
     return np.clip(S/W0,0,255).astype(np.uint8)
 def rd(n,f):
+    a=rd0(n,f); return trans.seam(a,f) if n=='night' else trans.ember(a,f) if n=='uw2' else trans.clouds(a,f) if n=='hillB' else a
+def rd0(n,f):
     a=cv2.resize(calm(n,f),(W,H),interpolation=cv2.INTER_LANCZOS4); b=cv2.GaussianBlur(a,(0,0),1.6); return cv2.addWeighted(a,1.5,b,-.5,0)
 def tear(a,b,k):
     """落出云底：大团的软云从中间往外散开，一边散一边扑过镜头"""
