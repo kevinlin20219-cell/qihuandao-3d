@@ -38,4 +38,4 @@ const CFG: EnvCfg = {
   look: { soil: [[.110, .070, .040], [.345, .236, .142], [.560, .425, .275]] },
   birds: { x: 4, y: 0, z: -14 }, hills: { x: 12, z: 8, dense: .8 },
 };
-export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); await addWild(this); await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'] }); await addGround(this); await addFoam(this); } return ok; } } // 樱花、手绘地面、白沫：通用精修。瀑布不接 addFall：ch2_side.ts 要照旧瀑布的算法拉开
+export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); await addWild(this); await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'], tint: [.80, .72, .75] }); await addGround(this); await addFoam(this); } return ok; } } // 樱花、手绘地面、白沫：通用精修。樱花压一点：这一章太阳强，不压花团顶上会冲成一片白、带光晕。瀑布不接 addFall：ch2_side.ts 要照旧瀑布的算法拉开

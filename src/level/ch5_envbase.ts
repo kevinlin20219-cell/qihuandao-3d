@@ -5,13 +5,15 @@
 // 资源由 tools/envart 生成：共用的在 models/env_common/，每章自己的在各章目录。
 import { Lawn } from './ch5_lawn';
 import * as THREE from 'three';
+import { HERO_TEX, heroRockFrag } from './hero_rock';
+import { HERO_BARK, HERO_LEAF, HERO_LOW, HERO_PINE, LEAF_GREEN, LEAF_LOW, LEAF_PINE, LEAF_SHRUB, heroLeafFrag, type LeafLook } from './hero_leaf';
 import { Sakura } from './ch5_sakura';
 import { Kit } from './ch5_kit';
 
 type U = Record<string, { value: unknown }>;
 type V3 = [number, number, number];
 export interface WorldOpts { origin: THREE.Vector3; water?: THREE.Mesh; foam?: THREE.Vector3[]; path?: THREE.Vector2[] }
-type LodDef = { near: string[]; far?: string[]; lod?: number; max: number; shadow?: boolean; r: number; kind: 'leaf' | 'grass' | 'rock' | 'wood' | 'reef' | 'sak' | 'bark'; mid?: string[]; midAt?: number };
+type LodDef = { near: string[]; far?: string[]; lod?: number; max: number; shadow?: boolean; r: number; kind: 'leaf' | 'grass' | 'rock' | 'wood' | 'reef' | 'sak' | 'bark' | 'hero' | 'hleaf' | 'hpine' | 'hlow' | 'hshr'; mid?: string[]; midAt?: number };
 /** 颜色全是线性空间 0..1。不写的项用第二章白天的颜色 */
 export interface EnvLook {
   ambSky: V3; ambGround: V3; sun: V3;                         // 环境光（天 / 地）、太阳
@@ -90,6 +92,11 @@ const softEdge = (s: { fragmentShader: string }, k = 1) => { s.fragmentShader = 
 const ambient = (ao: string, cs = 'vCS') => `#include <lights_fragment_end>
   { vec3 nw = inverseTransformDirection(normal, viewMatrix); float aoV = ${ao}; reflectedLight.indirectDiffuse = diffuseColor.rgb * mix(uAmbG, uAmbS, clamp(nw.y * .5 + .5, 0., 1.)) * aoV; reflectedLight.directDiffuse *= mix(.45, 1., aoV) * (${cs}); }`;
 
+const SHRUB5: [V3, V3, V3] = [[.62, .74, .86], [.90, .95, .96], [1.12, 1.06, .88]]; // 一丛一个深浅：最亮那档压下来，不像荧光绿的毛线球
+const HERO5: Record<'tree' | 'pine' | 'low' | 'shrub', LeafLook> = {
+  tree: { ...LEAF_GREEN, dark: [.044, .104, .034], mid: [.072, .150, .034], light: [.106, .190, .046], lift: 1.45 }, pine: { ...LEAF_PINE, dark: [.026, .066, .036], mid: [.050, .108, .040], light: [.108, .176, .046] },
+  low: { ...LEAF_LOW, mid: [.056, .118, .022], light: [.096, .162, .034], bloom: [.62, .46, .54], tones: SHRUB5 }, shrub: { ...LEAF_SHRUB, mid: [.052, .112, .021], light: [.088, .154, .034], tones: SHRUB5 },
+};
 export class EnvWorld {
   group = new THREE.Group(); ready = false; info: Record<string, number> = {};
   private tex: THREE.Texture[] = []; private mats: THREE.Material[] = []; private geos: THREE.BufferGeometry[] = [];
@@ -115,11 +122,11 @@ export class EnvWorld {
     // 显卡压缩格式的大贴图（tools/envart/ch2/ktx.mjs）：显存是普通贴图的四分之一；解码器没准备好或解不开时退回 webp
     const kx = async (n: string, web: string, srgb: boolean, an: number): Promise<THREE.Texture> => { const K = (window as unknown as { __qhdKtx?: { parse(b: ArrayBuffer, ok: (t: THREE.CompressedTexture) => void, bad: (e: unknown) => void): void } }).__qhdKtx; if (K) try { const d = await buf(n), t = await new Promise<THREE.CompressedTexture>((ok, bad) => K.parse(d, ok, bad)); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = an; t.onUpdate = () => { for (const m of t.mipmaps ?? []) (m as { data: Uint8Array | null }).data = null; t.onUpdate = null; }; /* 传进显卡就放掉内存里那一份（两张约 11 MB） */ t.needsUpdate = true; this.tex.push(t); return t; } catch (e) { console.warn('ktx2', n, e); } return tx(web, srgb, false, an); };
     const wet = !!this.cfg.water; const [terr, models, own, place, flowB, ex, nao, splat, tint, det0, det1, leaf, watn, cloud, rockn, rockb] = await Promise.all([buf('terrain'), buf('models', cm), this.cfg.models ? buf('models') : null, buf('place'), wet ? buf('flow') : new ArrayBuffer(4), get(b + 'extra.json').then((r) => r.json()) as Promise<{ up?: number[][] }>,
-      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx(this.cfg.leaf ? 'det0b' : 'det0', false, true, 6, this.cfg.leaf ? b : cm), tx('det1', false, true, 4, cm), this.cfg.leaf ? tx(this.cfg.leaf, true, false, 2) : tx('leaf', true, false, 2, cm), tx('watn', false, true, 4, cm), tx(this.cfg.far2 ? 'cloud2' : 'cloud', false, true, 1, this.cfg.far2 ? b : cm), tx('rockn', false, true, 4, cm), tx('rockb', false, false, 4, cm)]); const [cb, cn, hl] = await Promise.all([this.cfg.cliff ? buf('cliff') : null, this.cfg.cliff ? kx('cliffk', 'cliffn', false, 8) : null, this.cfg.far2 ? tx('hills2', true, false, 2) : null]); if (hl) hl.wrapS = THREE.RepeatWrapping;
+      tx('nao', false, false), tx('splat', false, false), tx('tint', false, false, 1), tx(this.cfg.leaf ? 'det0b' : 'det0', false, true, 6, this.cfg.leaf ? b : cm), tx('det1', false, true, 4, cm), this.cfg.leaf ? tx(this.cfg.leaf, true, false, 2) : tx('leaf', true, false, 2, cm), tx('watn', false, true, 4, cm), tx(this.cfg.far2 ? 'cloud2' : 'cloud', false, true, 1, this.cfg.far2 ? b : cm), tx('rockn', false, true, 4, cm), tx('rockb', false, false, 4, cm)]); const hd = b.replace(/models\/.*$/, 'models/hero_v1/'), [heroC, heroN, heroD, heroL, heroB, heroP, heroW] = await Promise.all([tx(HERO_TEX.c, true, false, 6, hd), tx(HERO_TEX.n, false, false, 4, hd), tx(HERO_TEX.d, false, true, 4, hd), tx(HERO_LEAF, false, false, 8, hd), tx(HERO_BARK, false, true, 8, hd), tx(HERO_PINE, false, false, 8, hd), tx(HERO_LOW, false, false, 8, hd)]); /* 通用精修的石头、树、灌木、蕨：几章共用的贴图 */ const [cb, cn, hl] = await Promise.all([this.cfg.cliff ? buf('cliff') : null, this.cfg.cliff ? kx('cliffk', 'cliffn', false, 8) : null, this.cfg.far2 ? tx('hills2', true, false, 2) : null]); if (hl) hl.wrapS = THREE.RepeatWrapping;
     if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; }
     const flow = new THREE.DataTexture(new Uint8Array(flowB), wet ? 512 : 1, wet ? 512 : 1, THREE.RGBAFormat); flow.magFilter = flow.minFilter = THREE.LinearFilter; flow.needsUpdate = true; this.tex.push(flow);
-    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tCl: { value: cn }, tHl: { value: hl } };
-    this.terrain(terr, T); if (cb) this.cliffs(cb, T); this.readModels(models); if (own) this.readModels(own); { const [sm, st, mt, pt, bk, pb, sd] = await Promise.all([buf('sak5'), tx('sak5', true, false, 2), tx('mat5', false, true, 4), tx('petal5', false, true, 4), tx('bark5', false, true, 4), buf('props5'), buf('side5')]); if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; } this.sak.read(sm, this.geoMap, this.geos); T.tMat = { value: mt }; T.tPetal = { value: pt }; T.tBk = { value: bk }; this.tex.push(...this.sak.zones((ex as { trees?: number[][] }).trees ?? [])); this.sak.readCover(splat, det1); Object.assign(T, this.sak.Z); this.T5 = T; this.sak.build(st, (m) => this.mk(m), { U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient }); this.kit = new Kit(pb, { U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient, sky: [v3(this.look.reflect[0]), v3(this.look.reflect[1])] }); this.kit.add(sd); } this.vegetation(place, leaf, T); if (this.tV && this.tI) { this.lawn = new Lawn({ U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient, grass: this.GRASS, uv: this.UV, bloom: this.sak.glB, level: this.cfg.level }, this.tV, this.tI, this.kit?.flats() ?? []); this.group.add(this.lawn.group); this.tV = this.tI = null; } this.critters(leaf, this.cherries); if (wet) this.water(T, ex.up ?? []); this.skyAndHills(T, leaf);
+    const T: U = { tNao: { value: nao }, tSplat: { value: splat }, tTint: { value: tint }, tD0: { value: det0 }, tD1: { value: det1 }, tFlow: { value: flow }, tWatN: { value: watn }, tCloud: { value: cloud }, tRk: { value: rockn }, tRb: { value: rockb }, tCl: { value: cn }, tHl: { value: hl }, tHC: { value: heroC }, tHN: { value: heroN }, tHD: { value: heroD } }, HT: U = { hleaf: { value: heroL }, hpine: { value: heroP }, hlow: { value: heroW }, hshr: { value: heroL }, bark: { value: heroB } };
+    this.terrain(terr, T); if (cb) this.cliffs(cb, T); this.readModels(models); if (own) this.readModels(own); { const [sm, st, mt, pt, bk, pb, sd] = await Promise.all([buf('sak5'), tx('sak5', true, false, 2), tx('mat5', false, true, 4), tx('petal5', false, true, 4), tx('bark5', false, true, 4), buf('props5'), buf('side5')]); if (this.dead) { this.tex.forEach((t) => t.dispose()); return false; } this.sak.read(sm, this.geoMap, this.geos); T.tMat = { value: mt }; T.tPetal = { value: pt }; T.tBk = { value: bk }; this.tex.push(...this.sak.zones((ex as { trees?: number[][] }).trees ?? [])); this.sak.readCover(splat, det1); Object.assign(T, this.sak.Z); this.T5 = T; this.sak.build(st, (m) => this.mk(m), { U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient }); this.kit = new Kit(pb, { U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient, sky: [v3(this.look.reflect[0]), v3(this.look.reflect[1])] }); this.kit.add(sd); } this.vegetation(place, leaf, T, HT); if (this.tV && this.tI) { this.lawn = new Lawn({ U: this.U, T, cloud: this.CLOUD, amb: GL_AMB, soft: softEdge, ambient, grass: this.GRASS, uv: this.UV, bloom: this.sak.glB, level: this.cfg.level }, this.tV, this.tI, this.kit?.flats() ?? []); this.group.add(this.lawn.group); this.tV = this.tI = null; } this.critters(leaf, this.cherries); if (wet) this.water(T, ex.up ?? []); this.skyAndHills(T, leaf);
     this.ready = true; return true;
   }
   private mk<M extends THREE.Material>(m: M) { this.mats.push(m); return m; }
@@ -243,7 +250,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(mb.slice(p, p += ni * 2)), 1)); this.geos.push(g); geo.set(k, g);
     }
   }
-  private vegetation(pb: ArrayBuffer, leaf: THREE.Texture, T: U) {
+  private vegetation(pb: ArrayBuffer, leaf: THREE.Texture, T: U, HT: U) {
     const geo = this.geoMap, wl = this.cfg.level;
     const WIND = `${this.CLOUD}varying vec4 vC; varying float vH, vG, vCS; varying vec3 vWP; attribute vec4 vcol; uniform sampler2D tD1; uniform float uT, uDrop; uniform vec2 uO; uniform vec3 uCamL;\n`;
     /** 风：整棵慢慢摇 + 叶子小幅抖；草按离镜头距离缩短，到边界正好没有，不会突然冒出来 */
@@ -315,7 +322,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
     // 礁石单独一份材质：漂流时石头从筏边滑到镜头跟前会挡住筏尾，按整块石头到镜头的距离网点淡出，旁边的小石先消失
     const rf = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); rf.customProgramCacheKey = () => this.pre + 'reef';
     rf.onBeforeCompile = (s, r) => { rm.onBeforeCompile.call(rm, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFd; uniform float uRaftV;').replace('#include <project_vertex>', '#include <project_vertex>\n{ float rs = length(instanceMatrix[1].xyz), rd = distance((modelMatrix * instanceMatrix[3]).xz, cameraPosition.xz); vFd = uRaftV > 0. ? (rs > .7 ? smoothstep(3.9, 4.9, rd) : smoothstep(4.9, 5.9, rd)) : 1.; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFd;').replace('void main() {', 'void main() {\n  if (vFd < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= vFd) discard;'); };
-    const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf, sak: this.sak.mat, bark: this.sak.bark };
+    const M = { leaf: lm, grass: gm, rock: rm, wood: wm, reef: rf, sak: this.sak.mat, bark: this.sak.bark, ...this.heroMats(T, HT, patchV) };
     // 布点表 → 每种来源一份矩阵（按 12 米格子排好），再开出每种模型的实例池
     const pl = new Uint32Array(pb, 0, 1)[0], PJ = JSON.parse(new TextDecoder().decode(new Uint8Array(pb, 4, pl))) as Record<string, number>; const dv = new DataView(pb, 4 + pl), N0 = dv.byteLength / 10, F = new Float32Array(N0 * 6); for (let i = 0, b = 0, a = 0; i < N0; i++, b += 10, a += 6) { F[a] = dv.getUint16(b, true) / 128 - 256; F[a + 1] = dv.getUint16(b + 2, true) / 128 - 256; F[a + 2] = dv.getUint16(b + 4, true) / 128 - 256; F[a + 4] = dv.getUint16(b + 6, true) / 3000; F[a + 3] = dv.getUint8(b + 8) / 255 * 6.2831853; F[a + 5] = dv.getUint8(b + 9) / 256; } let o = 0, total = 0;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); const cap = new Map<string, number>();
@@ -336,12 +343,23 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
     if (this.cfg.ducks) for (const [n, c] of [['duck', 1], ['duckS', 3]] as const) { const g = geo.get(n); if (!g) break; const im = new THREE.InstancedMesh(g, wm, c); im.name = this.pre + n; im.frustumCulled = false; im.receiveShadow = true; this.group.add(im); this.steps.push(im); this.duck.push(im); }
     this.info.instances = total;
   }
+  /** 通用精修的石头、树、灌木、蕨（共用文件 hero_rock.ts、hero_leaf.ts，不在这里改）。颜色是这一章自己的：春天上午，嫩一点、偏暖一点 */
+  private heroMats(T: U, HT: U, patchV: (s: { vertexShader: string }, fade: number) => void) {
+    const foot = 'float footAO(vec3 p) { return 1.; }', M = {} as Record<'hero' | 'hleaf' | 'hpine' | 'hlow' | 'hshr', THREE.MeshLambertMaterial>;
+    const hr = M.hero = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); hr.customProgramCacheKey = () => this.pre + 'hero';
+    hr.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, T); patchV(s, 0); softEdge(s); heroRockFrag(s, { amb: GL_AMB, foot, ambient, level: this.cfg.level, WL: this.WL }); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  if (vWP.y > -.2) diffuseColor.rgb *= vec3(.84, .84, .83);'); /* 在绿丛里太白，压暗一点 */ };
+    for (const [k, look] of [['hleaf', HERO5.tree], ['hpine', HERO5.pine], ['hlow', HERO5.low], ['hshr', HERO5.shrub]] as const) {
+      const m = M[k] = this.mk(new THREE.MeshLambertMaterial({ map: HT[k].value as THREE.Texture, alphaTest: .42, alphaToCoverage: true, side: THREE.DoubleSide })); m.shadowSide = THREE.DoubleSide; m.customProgramCacheKey = () => this.pre + k;
+      m.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, { tD1: T.tD1, tBk: HT.bark }); patchV(s, 0); softEdge(s); heroLeafFrag(s, { amb: GL_AMB, foot, ambient, look }); };
+    }
+    return M;
+  }
   private lastLite = false; private lastA = 0; private lawn: Lawn | null = null; private tV: Float32Array | null = null; private tI: Uint32Array | null = null;
   private pm2 = new THREE.Matrix4(); private wide = new THREE.PerspectiveCamera(); private fr = new THREE.Frustum(); private pm = new THREE.Matrix4();
   /** 平面倒影（ch5_mirror.ts 拍，水面取用） */ readonly mirror = { tMir: { value: null as THREE.Texture | null }, uMirM: { value: new THREE.Matrix4() }, uMir: { value: 0 } };
   private only: RegExp | null = null;
   /** 给倒影挑一遍：只要树 */
-  cullMirror(cam: THREE.PerspectiveCamera) { this.only = /^(sk|big|oak|pine|bam|g[KMN]|gt[KMN])/; this.lastP.set(1e9, 0, 0); const k = this.U.uCamL.value.clone(); this.cull(cam); this.U.uCamL.value.copy(k); this.only = null; this.lastP.set(1e9, 0, 0); }
+  cullMirror(cam: THREE.PerspectiveCamera) { this.only = /^(sk|big|tree|fir|pin|bam|g[KMN]|gt[KMN])/; this.lastP.set(1e9, 0, 0); const k = this.U.uCamL.value.clone(); this.cull(cam); this.U.uCamL.value.copy(k); this.only = null; this.lastP.set(1e9, 0, 0); }
   /** 镜头挪了 0.7 米或转了约 2 度才重算一次（视锥放宽了一点，中间几帧不会露馅） */
   cull(cam: THREE.PerspectiveCamera) {
     { const l = this.group.parent?.parent?.getObjectByName('life'); if (l) for (const c of l.children) if (c.visible && (c.name.startsWith('life_butterflies') || c.name === 'life_dust' || c.name === 'life_leaves')) { c.visible = false; this.lifeBf.push(c); } } // 第一章的光尘飘到镜头跟前会糊成一个大光球；那群围着领队飞的蝴蝶会贴到镜头上，这一章用自己的（立体蝴蝶可能晚到，每帧看一眼）
@@ -358,7 +376,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
         for (let i = c.a; i < c.b; i++) {
           const k = i * 5, x = s.pos[k], y = s.pos[k + 1], z = s.pos[k + 2], sc = s.pos[k + 3], rd = s.pos[k + 4], d = Math.hypot(x - cx, y - cy, z - cz);
           if (d > L.max || (L.kind === 'grass' && ((d > 16 && rd > 1.15 - (d - 16) / 34) || (lite && rd > .5)))) continue; const R = L.r * sc; if (d - R > sh && !vis(x, y + R * .5, z, R)) continue;
-          const set = L.far && this.only ? L.far : L.far && d > L.lod! * (L.kind === 'rock' ? .5 + sc : 1) ? L.far : L.mid && d > L.midAt! * (.5 + sc) * (L.kind === 'bark' && this.sak.openAt(x, z) < .5 ? 2.5 : 1) /* 没开花的树：细枝多留一段距离，花苞才不会悬空 */ ? L.mid : L.near, q = this.pools.get(set[(rd * 997 | 0) % set.length])!;
+          const set = L.far && this.only ? L.far : L.far && d > L.lod! * (L.kind === 'rock' || L.kind === 'hero' ? .5 + sc : 1) ? L.far : L.mid && d > L.midAt! * (.5 + sc) * (L.kind === 'bark' && this.sak.openAt(x, z) < .5 ? 2.5 : 1) /* 没开花的树：细枝多留一段距离，花苞才不会悬空 */ ? L.mid : L.near, q = this.pools.get(set[(rd * 997 | 0) % set.length])!;
           if (q.n + q.farN >= q.cap) continue; const far = !!q.farA && d > 42; const dst = far ? q.farA! : (q.im.instanceMatrix.array as Float32Array), src = s.mat; let o = (far ? q.farN++ : q.n++) * 16, j = i * 16; for (const e = j + 16; j < e; j++, o++) dst[o] = src[j];
         }
       }
