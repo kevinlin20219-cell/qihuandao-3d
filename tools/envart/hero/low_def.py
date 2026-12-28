@@ -23,7 +23,7 @@ def mound(T,far=False):
     x=c+d*.02
     for _ in range(34): x=x+d*(off-sdf(E,x,k))[:,None]*.7
     return x
-  shade=lambda p,n:np.clip((.30+.70*np.clip(p[:,1]/top,0,1)**.8)*(.72+.28*np.clip(n[:,1]+.5,0,1)),.2,1)
+  shade=lambda p,n:np.clip((.30+.70*np.clip(p[:,1]/top,0,1)**.8)*(.72+.28*np.clip(n[:,1]+.5,0,1)),.34,1)
   d=FIB(16 if far else 34); d=d[d[:,1]>-.35]; x=march(d,-T['card']*.16); x[:,1]=np.maximum(x[:,1],-.05); f=ConvexHull(d).simplices; v=x[f]; fn=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]); b=(fn*(v.mean(1)-c)).sum(1)<0; f[b]=f[b][:,[0,2,1]]; f=f[d[f][:,:,1].min(1)>-.9]; ck=T['carp']; gn=grad(E,x); ao=shade(x,gn)*.62; ff=f.reshape(-1); tri=np.array([[0,0],[1,0],[.5,1.]]); s=.62; ox,oy=r.uniform(0,1-s,len(f)),r.uniform(0,1-s,len(f)); uv=np.stack([ck[0]+(ck[2]-ck[0])*(ox[:,None]+tri[None,:,0]*s),ck[1]+(ck[3]-ck[1])*(oy[:,None]+tri[None,:,1]*s)],-1).reshape(-1,2)
   m.add(x[ff],gn[ff],uv,np.c_[ao[ff],np.full(len(ff),.12),np.full(len(ff),.4),np.ones(len(ff))],np.arange(len(ff)).reshape(-1,3))
   n=T['n']; n=max(9,int(n*.30)) if far else n; d=FIB(int(n*1.42)); d=nz(d+r.normal(0,.07,d.shape)); d=d[d[:,1]>-.12][:n]; x=march(d,-T['card']*.08); gn=grad(E,x)
@@ -59,6 +59,9 @@ def fern(T,far=False):
       for q in(0,1): i=j*3+q; I+=[[i,i+1,i+4],[i,i+4,i+3]]
     m.add(P,N,U,C,I)
   return m.out()
+def piece(r):
+  """藤条贴图上随便截一段（五六片叶子）：散叶用它，叶子大小和藤上的一样，不像贴了一颗小卷心菜"""
+  u0,v0,u1,v1=STRAND; h=(v1-v0)*.24; a=v0+(v1-v0)*r.uniform(.02,.74); return(u0,a,u1,a+h)
 def vine(T,far=False):
   """垂藤：W 宽，strands=[(x,长,离墙)…]；顶上盖一排爬藤片，下面一条条长短不齐"""
   r=np.random.default_rng(T['seed']); m=M(); u0,v0,u1,v1=STRAND
@@ -75,6 +78,16 @@ def vine(T,far=False):
     I=[]
     for j in range(n): i=2*j; I+=[[i,i+2,i+1],[i+1,i+2,i+3]]
     m.add(P,N,U,C,I)
+    if not far:   # 同一条藤再转个方向叠一张，贴图错开半截：前一张漏空的地方正好有叶子，藤梢不会断成一粒粒
+      a2=yaw+1.15; X2=np.array([np.cos(a2),0,-np.sin(a2)]); P2=np.array(P); k2=np.arange(len(P2))//2; mid=(P2[0::2]+P2[1::2])/2; sg=np.where(np.arange(len(P2))%2,1,-1)[:,None]; U2=np.array(U); U2[:,0]=u0+u1-U2[:,0]; U2[:,1]=np.where(vv<.80,U2[:,1]-(v1-v0)*.17,v1-(v1-U2[:,1])*.82); C2=np.array(C); C2[:,0]*=.82; m.add(mid[k2]+X2*sg*w*.40+np.array([0,-.05*L,.0]),N,np.clip(U2,[u0,v0],[u1,v1]),C2,I)
+    if not far:   # 藤条两边再伸出大小不一的叶簇，越往下越小、越稀：不是一串一样的珠子
+      rv=np.random.default_rng(int(1000*(x+2)*L)+T['seed']); q=rv.uniform(.04,.10)
+      while q<.90:
+        c=np.array([x+.07*np.sin(ph+q*3.2)*L*.5,.04-L*q,z*(1-.35*q)+.09]); sd=rv.choice([-1,1]); s=w*rv.uniform(.34,.80)*(1.12-.55*q); fc=nz(np.array([sd*.45+rv.normal(0,.2),.25,1.])); Y=nz(np.array([-sd*rv.uniform(.1,.7),1.,0])-fc*fc[1]); quad(m,c+np.array([sd*w*rv.uniform(.10,.30),0,rv.uniform(.0,.05)]),np.cross(Y,fc),Y,s*1.05*rv.choice([-1,1]),s*1.35,piece(rv),nz(fc+[0,.35,0]),rv.uniform(.52,.92)*np.array([.75,.75,1.,1.]),.10+.7*q,rv.random(),.12,True); q+=rv.uniform(.05,.15)/max(L,.8)*1.6
+  if not far and cap and not T.get('thin'):   # 上面那团：边上再散出一圈小叶簇，前面几簇亮的
+    rv=np.random.default_rng(T['seed']+9)
+    for q in range(16):
+      x,y,s=cap[q%len(cap)]; a=rv.uniform(0,6.283); fr=q%4==0; p=np.array([x+np.cos(a)*s*(.62 if not fr else .2),y+np.sin(a)*s*(.55 if not fr else .2),rv.uniform(.18,.34) if not fr else rv.uniform(.34,.46)]); ss_=rv.uniform(.24,.46); fc=nz(np.array([np.cos(a)*.6,.30+.3*np.sin(a),1.])); Y=nz(np.array([rv.normal(0,.5),1.,0])-fc*fc[1]); quad(m,p,np.cross(Y,fc),Y,ss_*rv.choice([-1,1]),ss_*1.5,piece(rv),nz(fc+[0,.4,0]),rv.uniform(.55,.8) if not fr else .9,.2,rv.random(),.14,True)
   return m.out()
 D_,L_,S_=TD.DENSE,TD.LOOSE,TD.SPRAY
 LEAFY={

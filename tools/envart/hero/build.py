@@ -9,7 +9,7 @@ from sculpt import *; from sculpt import _ao; from paint import *; import rocks_
 SITE=os.path.join(HERE,'../../../site/models/hero_v1'); W=os.environ.get('HERO_OUT','/home/claude/w_hero'); os.makedirs(W,exist_ok=True); os.makedirs(SITE,exist_ok=True); QK=float(os.environ.get('Q','1'))
 AT=(2048,2560)   # 图集 宽 高
 # 名字: (图集格子 x y w h, 近模面数, 远模面数, 雕刻格子大小)
-SLOT={'rockA':((0,0,704,768),3000,300,.021),'wallA':((704,0,448,768),3600,600,.040),'wallB':((1152,0,448,768),3600,600,.040),'wallC':((1600,0,448,768),3600,600,.040),'rootA':((0,768,512,256),1300,170,.017),'talusA':((512,768,640,256),1500,180,.030),
+SLOT={'rockA':((0,0,704,768),4600,300,.021),'wallA':((704,0,448,768),3600,600,.040),'wallB':((1152,0,448,768),3600,600,.040),'wallC':((1600,0,448,768),3600,600,.040),'rootA':((0,768,512,256),1300,170,.017),'talusA':((512,768,640,256),1500,180,.030),
  'pebA':((1152,768,298,256),420,90,.0085),'pebB':((1450,768,298,256),420,90,.0085),'pebC':((1748,768,300,256),420,90,.0085),'wallD':((0,1024,448,768),3600,600,.040),'wallE':((448,1024,448,768),3600,600,.040),
  'rockB':((896,1024,576,1024),2300,220,.0135),'rockC':((1472,1024,576,1024),2300,220,.0135),'rockD':((0,2048,682,512),2300,220,.0135),'rockE':((682,2048,682,512),2300,220,.0135),'rockF':((1364,2048,682,512),2300,220,.0135),   # (1472,1706) 往右下 576×342 还空着
  **{'step'+c:((i*149,1792,149,256),150,0,.0068) for i,c in enumerate('ABCDEF')}}
@@ -99,7 +99,7 @@ def one(k):
     q,i=simp(p,f,n_); nr=grad(g.b1,g.lo,g.v,q.astype(np.float32),g.v*2); v,i,uv=unwrap(q,nr,i,box[2],box[3],3 if not sfx else 2); q,nr=q[v],nr[v]; uv=uv+[box[0],box[1]]
     I,B=raster(uv.astype(np.float64),i,w,h); m=(I>=0)&~cov; tr=i[I[m]]; b=B[m][...,None]; P0=(q[tr]*b).sum(1); N0=(nr[tr]*b).sum(1); N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=True),1e-6); P=P0.astype(np.float32); L=.12*g.k
     for _ in range(4): P=P-(np.clip(sample(g.d,g.lo,g.v,P),-L,L)[:,None]*N0).astype(np.float32)*.8
-    P=snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76)),fade=info.get('fade'))
+    P=snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76)),fade=info.get('fade'),lift=info.get('lift',0.))
     ds=np.linalg.norm(P-P0,axis=1)/g.k; wd=ss(.07,.17,ds)[:,None]   # 减面以后有的面横跨石缝，贴图被拖成一条条白道：这些地方盖成一片平的暗灰
     c=c*(1-wd)+wd*np.array([.125,.115,.098])*np.array(info.get('tint',(1,1,1))); n2=n2*(1-wd)+N0*wd; n2/=np.maximum(np.linalg.norm(n2,axis=1,keepdims=True),1e-6)
     if k.startswith('step'):   # 边上积着土：石头和路面之间没有一刀切的硬边

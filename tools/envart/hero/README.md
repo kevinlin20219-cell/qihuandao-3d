@@ -250,6 +250,16 @@ async load() { const ok = await super.load(); if (ok) { await addSakura(this, { 
 - 必须配 `addWild`，不配会贴成别的图。三样的颜色都能乘：`addWild(this, { birch, flower, isle })`，夜里压暗，没试过。
 - 只在第二章试过。机位 `cams_wild.json`。重做：`python3 wild_def.py paint`（重画白桦叶团）或不带 `paint`（只重搭模型）。
 
+## 第三轮：石头 A 重雕，树、藤、水、地面各修一批（12-28 上午）
+
+- **改共用文件，主对话合并时打**：`git apply tools/envart/hero/fix_six.patch`（`fix_shrub`、`fix_stone2` 已经在 `dev` 里了，不要再打）。改 `hero_grass.ts`、`hero_ground.ts`、`hero_leaf.ts`、`hero_rock.ts`、`hero_sakura.ts`、`hero_sprout.ts`、`hero_water.ts`、`hero_wild.ts`，没有新文件。各章合 `dev` 就有，不要自己打。
+- **模型更新了**：`hero.wasm`（只有 `rockA`、`rootA`）、`trees.wasm`、`shrub.wasm`、`low.wasm`、`green.wasm`、`wild.wasm`。各章拷进了自己的包，**要重跑换模型的脚本才看得到**：第一章 `hero1.py`，第二章 `hero2.py`，第三章 `hero3.py`，第四章 `hero4.py`。名字、大小、原点都没变，布点不动。贴图不用拷。
+- `rockA` 的石缝填浅了，外形差不多；第一章会照新形状重算碰撞，重跑以后通关一遍。`rootA` 是照着 `rockA` 长的，两个要一起拷。
+- 第六章用的主石 B–F 没动。图集重存过一次，肉眼看不出差别。
+- 只重做 `rockA`、`rootA` 时不要直接用 `build.py` 写出来的图集（别的石头会跟着再压一次）：从原图集换掉这两格再存，`hero_rock_c` 质量 90、`hero_rock_n` 质量 86，透明通道 100。
+- `try_wild.patch` 还接得上（在 `fix_six` 后面打）。
+- 单独看一样东西的机位和底图：`cams_six.json`、`base6/`、`score_six.json`。
+
 ## 压贴图 `squeeze.py`
 
 重画石头、地面、砖、木板的贴图以后跑一次，压过的会自动跳过。整套上限 12 MB。
