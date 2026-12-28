@@ -3,3 +3,9 @@
 END=823
 SKY=lambda f: f+5.5 if f<=485 else 490.5+(f-485)*.813      # 天空树：出云以后放慢，多看一会儿
 OFF=dict(leaf=10,river=14,night=12,green=17,cherry=17,hillA=-10,hillB=-10,hillC=-24,hillD=-27,title=-43) # src = N + OFF
+# 第七版（12-28 中午）：泥土那 12 帧快放一倍（省 0.25 秒），白雾剪 10 帧（0.42 秒）。成片帧 n → 第六版帧号 f（下面各处还按 f 写）
+END=807
+def old(n): return n if n<318 else 318+2*(n-318) if n<324 else n+6 if n<=464 else n+16
+def newt(t): # 第六版的秒 → 第七版的秒（配乐用）
+    return t if t<13.25 else 13.25+(t-13.25)/2 if t<13.75 else t-.25 if t<19.6 else t-.667
+WOOD={81:(81,1.),82:(81,1.03),83:(82,1.02),84:(82,1.055),85:(83,1.),86:(85,1.),87:(87,1.)} # 穿过水珠：清楚的那几帧多留一会儿，糊的只剩三帧

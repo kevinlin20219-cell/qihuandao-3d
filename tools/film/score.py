@@ -1,7 +1,7 @@
 """开场动画的配乐和音效（34 秒，全部算式合成，没有采样）。主题 = 第七章「大树的歌」开头四个音（C G E C）。
 前面一直只响三个音，最后那个 C 在 26.98 秒两只手握住时才落下，接完整主题。python3 score.py 输出.wav"""
 import sys; from synth_base import *; import soundfile as sf
-N={n:i for i,n in enumerate('C C# D D# E F F# G G# A A# B'.split())}; nt=lambda s:N[s[:-1]]+12*(int(s[-1])+1); L=34.9
+N={n:i for i,n in enumerate('C C# D D# E F F# G G# A A# B'.split())}; nt=lambda s:N[s[:-1]]+12*(int(s[-1])+1); L=34.3
 CH={'C':'C3 G3 C4 E4','C/E':'E3 G3 C4 E4','Cadd':'C3 G3 D4 E4','Am':'A2 E3 A3 C4','Am7':'A2 E3 G3 C4','F':'F2 C3 A3 C4','Fmaj':'F2 C3 A3 E4','Fadd':'F2 C3 G3 A3','G':'G2 D3 B3 D4','Gsus':'G2 D3 G3 C4','G/B':'B2 G3 B3 D4','Dm7':'D3 A3 C4 F4','Em':'E3 B3 E4 G4','Ab':'G#2 D#3 G#3 C4','Bb':'A#2 F3 A#3 D4'}; ch=lambda n:[nt(x) for x in CH[n].split()]
 def horn(m,d,v=1.): f=hz(m); t=T(d+.5); e=np.minimum(1,t/.12)**1.2*np.where(t>d,np.exp(-(t-d)*6),1); ph=2*np.pi*np.cumsum(f*(1+.0025*np.sin(2*np.pi*4.2*t)-.010*np.exp(-t*9)))/SR; b=e**1.6; x=np.sin(ph)+b*(.6*np.sin(2*ph)+.4*np.sin(3*ph)+.22*np.sin(4*ph)+.12*np.sin(5*ph)+.06*np.sin(6*ph)); return fade(lp(x,2200)*e*v*.17,.01,.1)
 def hum(m,d,v=1.,n=5,at=.5,rl=.9,cut=1900):
@@ -30,7 +30,10 @@ def chirp(f0,v=1.,n=3): # 小鸟叫：几声短促的上滑音
     for k in range(n): t=T(.07); f=f0*(1+.10*k)*(1+.35*np.sin(np.pi*t/.07)); y=np.sin(2*np.pi*np.cumsum(f)/SR)*np.sin(np.pi*t/.07)**1.5; i=int(.10*k*SR); o[i:i+len(y)]+=y*(1-.18*k)
     return fade(o*v*.09,.003,.03)
 # 12-28 第六版：下面各段还按老时间写，这里换算到新时间表（edl.py）。森林接管了 16 拍的前半，雪山、天空树放慢两成，孩子那段多出一秒多
-def MAP(t,sfx=False):
+import edl; from edl import newt
+def MAP(t,sfx=False): # 第七版：再换算一次（泥土快放、白雾剪短）；雪山那段回到原来的速度
+    return 17.08+(t-18.)*1.008 if 18.<=t<20.4 else newt(MAP6(t,sfx))
+def MAP6(t,sfx=False):
     if t<3.9: return max(.06,t-.417)
     if t<10.9: return t-.583
     if t<11.: return t-.44
@@ -41,16 +44,54 @@ def MAP(t,sfx=False):
     if t<25.3: return t+.417
     if t<27.11: return t+1.1
     return t+1.792
-CUTT=20.128
+CUTT=19.461
 def cutadd(m,sfx=False): # 20.36 秒冲破云层：在那之前开始的声音全部掐断
     def f(x,at,pan=0.,send=1.,raw=False):
-        at=at if raw else MAP(at,sfx)
-        if at<CUTT: x=x[:max(0,int((CUTT+.02-at)*SR))]; x=fade(x,.0005,.02) if len(x)>2000 else x
+        at=newt(at) if raw else MAP(at,sfx)
+        if at<CUTT: x=x[:max(0,int((CUTT+.42-at)*SR))]; x=fade(x,.0005,.40) if len(x)>40000 else fade(x,.0005,.02) if len(x)>2000 else x # 出云时留半秒尾巴，不硬切
         m.add(x,at,pan,send)
     return f
 M=Mix(L,.34,3.0); A=cutadd(M); X=Mix(L,.18,1.8); S=cutadd(X,True); J=lambda s=.006:R.normal(0,s); P=lambda i,a=.5:a*np.sin(i*2.39)
 def pad(c,t,d,v=.4,cut=1500,at=.6,up=12,rl=1.0): [A(strings(x+up,d,v,at,rl,cut),t,P(x),1.2) for x in ch(c)[1:]]
 # —— 0–4 神秘 ——
+# —— 实录音效（tools/film/sfx，全是 CC0）——
+import os.path
+_S={}
+def rec(n,a=0.,b=5.,hi=60,lo=16000,rms=-20.,env=None,sp=1.):
+    """取一段实录：起止秒、去低频、去高频、响度拉到 rms、包络 [(秒,量)]、变速变调"""
+    if n not in _S: x,r=sf.read(os.path.join(os.path.dirname(os.path.abspath(sys.modules['edl'].__file__)),'sfx',n+'.ogg')); assert r==SR; _S[n]=x
+    x=_S[n][int(a*SR):int(b*SR)].copy()
+    if sp!=1.: x=np.interp(np.arange(0,len(x)-1,sp),np.arange(len(x)),x)
+    x=bp(np.concatenate([np.zeros(400),x]),hi,min(lo,20000))[400:]; k=int(.1*SR); e=np.array([np.sqrt((x[i:i+k]**2).mean()) for i in range(0,max(1,len(x)-k),k)]); x=x/(np.sort(e)[-max(1,len(e)*2//5):].mean()+1e-6)*10**(rms/20)
+    if env: x=x*np.interp(np.arange(len(x))/SR,*zip(*env))
+    return fade(x,.012,.06)
+def loop(n,d,**k): # 接长：两段交叉淡化
+    a,b=k.pop('a',0.),k.pop('b',5.); e=k.pop('env',None); x=rec(n,a,b,**k); o=np.zeros(int(d*SR)+1); f=int(.35*SR); i=0; w=np.ones(len(x)); w[:f]=np.linspace(0,1,f)**.5; w[-f:]=np.linspace(1,0,f)**.5
+    while i<len(o): m=min(len(x),len(o)-i); o[i:i+m]+=(x*w)[:m]; i+=len(x)-f
+    return fade(o*(np.interp(np.arange(len(o))/SR,*zip(*e)) if e else 1.),.02,.08)
+ZR=Mix(L,.10,1.4); Z=lambda x,at,pan=0.,send=1.: ZR.add(x,newt(at),pan,send) # 时间按第六版的秒写
+noise_=noise; noise=lambda *a_,**k_: noise_(*a_,**k_)*.30
+chirp=lambda *a_,**k_: np.zeros(2000)
+STP=[rec('leafstep',.42,.72,180,9000,-15),rec('leafstep',2.68,2.98,180,9000,-15),rec('leafstep',4.18,4.48,180,9000,-15),rec('wetleaf',1.95,2.22,220,9000,-15),rec('wetleaf',2.70,2.95,220,9000,-15),rec('wetleaf',3.45,3.72,220,9000,-15)]; _k=[0]
+def step(v=1.): # 真的踩草、踩落叶：六种轮着用，每一步快慢轻重都不一样
+    _k[0]+=1; x=STP[(_k[0]*5+_k[0]//6)%6]; g=np.random.default_rng(900+_k[0]); sp=g.uniform(1.05,1.45); x=np.interp(np.arange(0,len(x)-1,sp),np.arange(len(x)),x); return fade(x*v*1.9*g.uniform(.75,1.2),.002,.05)
+# 森林 2.8–6.4
+Z(rec('woodbirds',0,4.1,900,12000,-25,[(0,0),(.7,1),(3.3,1),(4.1,0)]),2.75,-.35,1.6); Z(rec('thrush',0.,1.25,1500,14000,-19),3.72,.65,1.8); Z(rec('thrush',2.48,3.45,1500,14000,-20),4.95,-.6,1.8); Z(rec('chirps',2.95,4.4,1500,12000,-23),5.35,.4,1.6)
+Z(rec('wetleaf',0.,.95,500,12000,-15,[(0,.3),(.12,1),(.5,.6),(.95,0)]),3.40,0,.7); Z(rec('wetleaf',2.0,2.5,500,12000,-17),4.60,-.7,.6); Z(rec('leafstep',2.6,3.0,400,12000,-16),5.10,.3,.6); Z(rec('wetleaf',3.0,3.75,450,12000,-13,[(0,.4),(.2,1),(.75,0)]),5.98,0,.6)
+# 河、峡谷、瀑布 6.2–9.8
+Z(loop('wave1',3.7,a=.5,b=2.6,hi=140,lo=9000,rms=-21,env=[(0,0),(.25,1),(2.2,1.1),(3.2,1.5),(3.7,0)]),6.15,-.25,.5); Z(loop('wave2',3.2,a=1.,b=3.4,hi=180,lo=12000,rms=-23,env=[(0,0),(.4,.8),(2.4,1.2),(3.2,0)]),6.5,.45,.5)
+Z(rec('heavyrain',.8,2.6,90,15000,-15,[(0,0),(.55,.45),(.85,1.),(1.25,.95),(1.8,0)]),8.35,0,.4); Z(rec('wave3',2.2,3.6,60,7000,-15,[(0,0),(.7,1),(1.05,.9),(1.4,0)]),8.70,0,.4)
+Z(rec('plunge',.72,1.9,50,9000,-14,[(0,1),(.35,.8),(1.18,0)]),9.70,0,.8); Z(rec('drops',1.65,2.9,120,1800,-23),10.0,.2,1.2)
+# 出水、星夜
+Z(rec('splash',2.92,3.75,250,15000,-17),10.48,0,1.1); Z(rec('drops',.0,1.2,300,9000,-22,[(0,1),(1.2,0)]),10.72,.4,1.4); Z(rec('drops',2.1,3.2,300,9000,-24,[(0,1),(1.1,0)]),11.25,-.5,1.4)
+Z(loop('crickets',2.6,a=0,b=4.8,hi=2000,lo=9000,rms=-31,env=[(0,0),(.6,1),(2.0,1),(2.6,0)]),10.75,.3,1.); Z(loop('wave2',2.2,a=1.8,b=4.6,hi=200,lo=2500,rms=-34,env=[(0,0),(.5,1),(1.7,1),(2.2,0)]),10.9,-.2,1.)
+# 温室：先听见鸟叫，光才扫过来
+Z(rec('thrush',3.35,4.25,1500,14000,-19),12.42,.6,1.5); Z(rec('birdsong',1.4,4.9,900,12000,-24,[(0,0),(.4,1),(2.8,1),(3.5,0)]),12.55,-.3,1.3); Z(rec('thrush',2.48,3.3,1700,14000,-21,sp=1.12),14.05,-.6,1.5)
+# 樱花：风吹花叶；雪山：冬天的风
+Z(rec('brightwind',2.6,4.9,500,12000,-22,[(0,0),(.5,1),(1.7,.9),(2.3,0)]),15.2,.3,.8); Z(loop('winterwind',3.6,a=0,b=4.8,hi=120,lo=4000,rms=-17,env=[(0,0),(.7,.75),(1.7,1.),(2.6,1.35),(2.95,.5),(3.6,0)]),16.75,-.2,.5); Z(loop('brightwind',3.1,a=1.8,b=4.8,hi=900,lo=14000,rms=-21,env=[(0,0),(.6,.8),(1.7,1.1),(2.5,1.4),(2.75,.3),(3.1,0)]),17.1,.4,.5)
+Z(loop('winterwind',3.6,a=.5,b=4.6,hi=150,lo=1800,rms=-31,env=[(0,0),(.5,1),(3.,1),(3.6,0)]),20.35,.2,1.) # 天空树：高处很轻的风
+# 草坡：远处鸟叫、一点风，压在钢琴下面
+Z(rec('birdsong',.0,4.8,1000,12000,-30,[(0,0),(.6,1),(4.,1),(4.8,0)]),24.4,.5,1.4); Z(rec('woodbirds',2.6,4.9,1200,12000,-31,[(0,0),(.4,1),(1.8,1),(2.3,0)]),28.2,-.5,1.4); Z(rec('birdsong',.6,4.6,1000,12000,-31,[(0,0),(.6,1),(3.2,1),(4.,0)]),30.2,-.4,1.4)
 A(heart(1.15),.10,0,.9); A(heart(.75),1.72,0,.9); pad('Cadd',.5,2.6,.20,900,1.6); A(strings(nt('C2'),3.0,.55,1.2,1.0,500),.6,0,.6)
 for t,m,v in((.75,'C6',.42),(1.25,'G5',.38),(1.85,'E6',.46),(2.62,'D6',.22)): A(celesta(nt(m),3.4,v),t,P(t*7,.4),2.2); A(glock(nt(m)+12,3.,v*.22),t+.02,-P(t*7,.4),2.6)
 for k in range(16): t=.5+k*.19+J(.05); A(glock(nt(['C7','D7','E7','G7','A7'][int(R.integers(5))]),1.5,.05+.03*R.random()),t,R.uniform(-.8,.8),3.)
@@ -101,9 +142,9 @@ S(noise(.95,250,2600,[(0,0),(.6,.95),(.95,0)]),17.40,0,.4) # 山风先到
 # —— 18–20.72 雪山：越来越强，然后一下子全停 ——
 q=2.36/8; T1=18.0
 for b,c in enumerate(['F','G','Am','G/B']):
-    n=ch(c); t=T1+b*2*q; v=.7+.16*b; pad(c,t,2.37*q,.55+.12*b,3800,.06,rl=.25); [A(horn(x,2.37*q*.96,v*.62),t,P(x),.9) for x in n[1:]]; A(strings(n[0]-12,2.37*q,1.1,.05,.2,500),t,0,.4); A(drum(.9+.15*b,50),t,0,.8); A(drum(.6+.1*b,66),t+q,.3,.8); A(timp(n[0],1.2,.7+.1*b),t,0,.8)
+    n=ch(c); t=T1+b*2*q; v=.7+.16*b; pad(c,t,2*q,.55+.12*b,3800,.06,rl=.25); [A(horn(x,2*q*.96,v*.62),t,P(x),.9) for x in n[1:]]; A(strings(n[0]-12,2*q,1.1,.05,.2,500),t,0,.4); A(drum(.9+.15*b,50),t,0,.8); A(drum(.6+.1*b,66),t+q,.3,.8); A(timp(n[0],1.2,.7+.1*b),t,0,.8)
     for k in range(16): A(spic(n[1+k%3]+12+12*(k%8>4),(.6+.1*b)),t+k*q/8,(-1)**k*.4,.6)
-for x,b,d in(('C5',0,1),('G5',1,1),('A5',2,1),('B5',3,1),('C6',4,1),('E6',5,1),('G6',6,2)): A(horn(nt(x)-12,d*q*1.14,1.25),T1+b*q,-.2,1.); A(strings(nt(x),d*q*1.14,1.25,.04,.2,5600),T1+b*q,.2,1.); A(strings(nt(x)+12,d*q*1.14,.6,.04,.2,6800),T1+b*q,-.3,1.)
+for x,b,d in(('C5',0,1),('G5',1,1),('A5',2,1),('B5',3,1),('C6',4,1),('E6',5,1),('G6',6,2)): A(horn(nt(x)-12,d*q*.97,1.25),T1+b*q,-.2,1.); A(strings(nt(x),d*q*.97,1.25,.04,.2,5600),T1+b*q,.2,1.); A(strings(nt(x)+12,d*q*.97,.6,.04,.2,6800),T1+b*q,-.3,1.)
 for k in range(26): t=19.3+k*1.04/26; A(timp(nt('G2'),.5,.18+.030*k),t,0,.5)
 S(noise(2.85,250,3600,[(0,1.),(.8,1.),(1.2,2.4),(1.9,2.6),(2.5,4.4),(2.79,5.),(2.85,0)]),18.0,0,.2)
 # —— 20.45–23.3 天空树（用户 12-27 20:38：这段要有音乐）：出云的重音一停，弦乐和人声就接上；主题还是只唱三个音，最后一个留给握手 ——
@@ -150,16 +191,18 @@ for k,m in enumerate('G7 C8 E7 G7 D8'.split()): A(glock(nt(m),2.2,.34),31.52+k*.
 def fin(m,wetdry=None):
     h=ir(m.room); h/=np.sqrt((h**2).sum(1,keepdims=True)); w=m.w.copy(); y=m.d+m.wet*np.stack([fftconvolve(w[c],h[c])[:m.n] for c in(0,1)]); return y[:,:int(L*SR)]
 a,b=fin(M),fin(X); t=np.arange(a.shape[1])/SR
-k=float(sys.argv[2]) if len(sys.argv)>2 else 1.; y=a*1.0+b*1.05
+SFXG=float(sys.argv[2]) if len(sys.argv)>2 else 1.35; from scipy.ndimage import uniform_filter1d; c=fin(ZR); ev=np.sqrt(uniform_filter1d((c**2).sum(0),int(.12*SR))+1e-12); dk=-6.5*np.clip((20*np.log10(ev+1e-9)+31)/15,0,1); dk=uniform_filter1d(dk,int(.18*SR)); st_=sum(np.exp(-((t-x_)/w_)**4) for x_,w_ in((23.2,1.4),(26.6,1.0))); dk=np.minimum(dk,-3.0*np.clip(st_,0,1)); DUCK=10**(dk/20) # 实录音效响的时候音乐让位；脚步那两段音乐也轻一点
+mw=np.interp(t,[0,13.2,13.8,19.2,19.5,L],[0,0,1,1,0,0]); y=a-.38*mw*bp(a,190,460) # 14–19 秒：中低频挤，挖掉一点
+y=y*DUCK+b*1.05
 # 冲破云层：20.72 起所有声音一起断掉（混响也断），留一口空气
-BR=20.208; cut=np.interp(t,[0,BR-.10,BR,BR+.12,BR+.36,BR+.76],[1,1,.80,.42,.12,.0]); yt=y*cut; y=y*np.where(t<BR,cut,1.) # 只留 10 帧左右的混响尾巴
+BR=19.541; cut=np.interp(t,[0,BR-.10,BR,BR+.15,BR+.50,BR+1.0,BR+1.7],[1,1,.86,.62,.34,.12,.0]); yt=y*cut; y=y*np.where(t<BR,cut,1.) # 只留 10 帧左右的混响尾巴
 if True:
     M2=Mix(L,.34,3.0)
 # 混响尾巴里 20.72 之前的部分要去掉：重算一遍只含 20.8 秒以后的声音
 def tail(m): 
     d=m.d.copy(); w=m.w.copy(); i=int(BR*SR); d[:,:i]=0; w[:,:i]=0; h=ir(m.room); h/=np.sqrt((h**2).sum(1,keepdims=True)); return (d+m.wet*np.stack([fftconvolve(w[c],h[c])[:m.n] for c in(0,1)]))[:,:int(L*SR)]
-z=tail(M)+tail(X)*1.05; y=np.where(t<BR,y,z+yt*(t<BR+.76)); y=hp(y,30)
+z=tail(M)*DUCK+tail(X)*1.05; y=np.where(t<BR,y,z+yt*(t<BR+1.7)); y=y+np.stack([hp(q_,45) for q_ in c])*SFXG; os.environ.get('STEMS') and np.savez(os.environ['STEMS'],mus=(a*DUCK).astype(np.float32),syn=(b*1.05).astype(np.float32),rec=(c*SFXG).astype(np.float32),dk=dk.astype(np.float32)); y=hp(y,30)
 # 水下那半秒闷住
-i0,i1=int(10.60*SR),int(11.0*SR); lo=lp(y,420); g=np.interp(t,[0,9.69,9.78,10.50,10.58,11.05,L],[0,0,1,1,.70,0,0]); y=y*(1-g)+lo*g
-gn=np.interp(t,[0,3.35,3.45,8.87,9.27,9.74,9.92,10.5,17.3,20.1,20.208,23.6,23.9,28.0,29.64,L],[1.35,1.35,1.05,1.05,.80,.62,1.0,1.05,1.0,1.05,1.12,1.05,.95,1.0,1.15,1.15]); y=y*gn; y*=.50/np.percentile(np.abs(y),99.7); y=np.tanh(y*1.25)/np.tanh(1.25)*.93; y=y*np.interp(t,[0,.03,34.0,34.7,L],[0,1,1,0,0]); from scipy.ndimage import minimum_filter1d,uniform_filter1d; pk=np.abs(y).max(0); lg=np.minimum(1,.93/np.maximum(pk,1e-6)); lg=uniform_filter1d(minimum_filter1d(lg,int(.012*SR)),int(.006*SR)); y=y*lg; sf.write(sys.argv[1],y[:,:int(34.7*SR)].T,SR,subtype='PCM_16')
+i0,i1=int(10.60*SR),int(11.0*SR); lo=lp(y,420); g=np.interp(t,[0,9.60,9.86,10.46,10.60,11.05,L],[0,0,1,1,.70,0,0]); y=y*(1-g)+lo*g
+gn=np.interp(t,[0,3.35,3.45,8.87,9.27,9.74,9.98,10.5,17.05,19.43,19.541,22.93,23.23,27.33,28.97,L],[1.35,1.35,1.05,1.05,.86,.76,1.0,1.05,1.0,1.05,1.12,1.05,.95,1.0,1.15,1.15]); y=y*gn; y*=.50/np.percentile(np.abs(y),99.7); y=np.tanh(y*1.25)/np.tanh(1.25)*.93; y=y*np.interp(t,[0,.03,32.75,33.1,33.4,33.6,L],[0,1,1,.72,.28,0,0]); from scipy.ndimage import minimum_filter1d,uniform_filter1d; pk=np.abs(y).max(0); lg=np.minimum(1,.93/np.maximum(pk,1e-6)); lg=uniform_filter1d(minimum_filter1d(lg,int(.012*SR)),int(.006*SR)); y=y*lg; sf.write(sys.argv[1],y[:,:int(33.9*SR)].T,SR,subtype='PCM_16')
 for p,q_ in((0,3.4),(3.4,6.3),(6.3,9.7),(9.8,10.5),(10.5,12.6),(12.6,15.2),(15.2,17.3),(17.3,20.1),(20.2,22),(22,23.7),(23.7,28),(28,29.6),(29.7,34.2)): s_=y[:,int(p*SR):int(q_*SR)]; print(p,q_,'%.1f dB 峰 %.2f'%(20*np.log10(np.sqrt((s_**2).mean())+1e-9),np.abs(s_).max()))

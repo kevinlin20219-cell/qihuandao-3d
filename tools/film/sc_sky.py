@@ -32,7 +32,7 @@ def lead(t): # 光之叶在云里一路领着镜头，出了云继续往前飞�
 def tick(t,f):
     p=FP(t); k=pulse(t); key(gl,f,energy=5.5e7*k+6e5); es.default_value=22*k; es.keyframe_insert('default_value',frame=f); away=np.array((0,-9000.,0)); [key(o,f,location=q,rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*2.2)) for o,q in((FL,away if t>22.3 else lead(t)),(FL2,Lf(t) if t>22.3 else away))]; key(FL,f,rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*2.2))
     [key(o,f,location=(30*(t-20.5),11*(t-20.5),3.2*(t-20.5))) for o in(BD,BE)]
-    l=np.array(path([(19.2,(150,-600,-20)),(19.75,(110,-300,70)),(20.1,(80,100,190)),(20.45,(60,1760,560)),(20.9,(48,1760,585)),(21.5,(40,1760,640)),(22.7,(34,1760,720)),(23.1,(18,1500,120)),(23.4,(5,900,-60))],tw(t))); return dict(p=p,l=l,fov=float(64+10*ss(20.6,22.4,tw(t))),roll=float(-.10*(1-ss(19.6,20.7,tw(t)))+.045*math.sin((t-20.7)*1.1)*ss(20.7,21.2,t)))
+    l=np.array(path([(19.2,(150,-600,-20)),(19.75,(110,-300,70)),(20.1,(80,100,190)),(20.45,(60,1760,560)),(20.9,(48,1760,600)),(21.5,(40,1760,670)),(22.7,(34,1760,690)),(23.1,(18,1700,170)),(23.4,(5,1100,-60))],tw(t))); return dict(p=p,l=l,fov=float(64+13*ss(20.6,22.2,tw(t))),roll=float(-.10*(1-ss(19.6,20.7,tw(t)))+.045*math.sin((t-20.7)*1.1)*ss(20.7,21.2,t)))
 def shafts(im,al,p,R,fov,k):
     """太阳从树冠缝里漏出来的光束（屏幕上朝太阳方向做放射模糊）"""
     import cv2; h,w=im.shape[:2]; q=R.T@SUN; tn=math.tan(math.radians(fov)/2)
@@ -45,8 +45,8 @@ def comp(im,z,f,cam):
     if t>20.2: # 绕着树身的云带：只留 1250 米以外的，近处的会挡镜头
         T=np.ones((h,w,1),np.float32); C=np.zeros((h,w,3),np.float32)
         for z0,z1,sc,cv,dn in((452.,486.,1050.,.50,.0041),(604.,626.,820.,.45,.0036)): # 两层薄云，平着看过去就是一条条长云带；树身要露得出来
-            q=dict(sun=tuple(SUN),t=t,seed=11,suncol=(1.9,1.25,.75),top=(.22,.28,.42),bot=(.13,.15,.22),steps=190,wind=5.,z0=z0,z1=z1,scale=sc,cover=cv,dens=dn,ds=60.,da=.34,far=4200.); cn=clouds(w,h,p,R,fov,np.minimum(d,float(np.hypot(*(TP-p)[:2]))+45.),**q); cf=clouds(w,h,p,R,fov,d,**q); T1=np.clip(cf[...,3:]/np.maximum(cn[...,3:],.02),0,1); C1=np.maximum(cf[...,:3]-cn[...,:3],0)/np.maximum(cn[...,3:],.05); C=C*T1+C1; T=T*T1
+            q=dict(sun=tuple(SUN),t=t,seed=11,suncol=(1.9,1.25,.75),top=(.22,.28,.42),bot=(.13,.15,.22),steps=190,wind=5.,z0=z0,z1=z1,scale=sc,cover=cv,dens=dn,ds=60.,da=.34,far=4200.); cn=clouds(w,h,p,R,fov,np.minimum(d,float(np.hypot(*(TP-p)[:2]))+780.),**q); cf=clouds(w,h,p,R,fov,d,**q); T1=np.clip(cf[...,3:]/np.maximum(cn[...,3:],.02),0,1); C1=np.maximum(cf[...,:3]-cn[...,:3],0)/np.maximum(cn[...,3:],.05); C=C*T1+C1; T=T*T1
         k=float(ss(20.25,20.6,t)); o=o*(1-k+k*T)+k*C
     o=dive(o,t)
     return wisps(curtain(shafts(o,al,p,R,fov,.75*float(ss(20.3,20.9,t))),t),t)
-go('sky2',F0,F1,lambda t,f:tick(SM(f)/24.,f),cam,lambda f:dict(ev=EV(SM(f)/24.)+.10*float(ss(20.3,20.8,SM(f)/24.)),bl=.14,vig=.25,sat=1.28,look='AgX - High Contrast'),blur=0.,comp=comp)
+go('sky3',F0,F1,lambda t,f:tick(SM(f)/24.,f),cam,lambda f:dict(ev=EV(SM(f)/24.)+.10*float(ss(20.3,20.8,SM(f)/24.)),bl=.14,vig=.25,sat=1.28,look='AgX - High Contrast'),blur=0.,comp=comp)

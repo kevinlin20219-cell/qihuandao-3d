@@ -24,6 +24,36 @@ def drop(leaf,river,f):
     dx=(X-.5); dy=(Y-.47)*h/w; r=np.sqrt(dx*dx+dy*dy)/R; q=float(ss(.24,.60,R)); m=(1-q)*(.5/R)*(.62+.42*r*r)+q; b=cv2.remap(river,((dx*m+.5)*w).astype(np.float32),((dy*m*w/h+.47)*h).astype(np.float32),cv2.INTER_CUBIC,borderMode=cv2.BORDER_REFLECT)
     al=(1-ss(.80,.975,r))*float(ss(78.5,87,f)); lum=F(a).max(-1); hl=ss(205,250,lum)*(r<1)*(1-q); al=(al*(1-.8*hl))[...,None]; rim=np.exp(-((r-.97)/.03)**2)[...,None]*26*(1-q); return U(F(a)*(1-al)+F(b)*al+rim)
 # 2 瀑布 → 水下（246–251 帧）：水面从下往上漫过镜头
+def leafspr(S=420):
+    """金叶贴图：叶形、主脉侧脉、边上亮（预乘 RGB＋不透明度）"""
+    if 'leaf' in _c: return _c['leaf']
+    Y,X=np.mgrid[0:S,0:S].astype(np.float32); x=(X/S-.5)*2; y=1-Y/S; yy=np.clip((y-.08)/.86,0,1); wd=.50*np.clip(np.sin(np.pi*yy**.80),0,1)**.9; e=x/np.maximum(wd,1e-3); al=(1-ss(.93,1.02,np.abs(e)))*ss(0,.02,yy)*(1-ss(.985,1.,yy)); st=(np.abs(x)<.018)*ss(.0,.01,y)*(1-ss(.10,.14,y)); al=np.maximum(al,st)
+    mid=np.exp(-(x/.030)**2); fr=(yy*8.5-np.abs(e)*1.7)%1.; side=np.exp(-((fr-.5)/.09)**2)*.7*(1-np.abs(e)*.4); v=np.maximum(mid,side)[...,None]; c=np.array((64,178,255),np.float32)*(1-v)+np.array((206,244,255),np.float32)*v; c=c*(.92+.25*np.clip(-e,-1,1))[...,None]; _c['leaf']=np.dstack([np.clip(c,0,255)*al[...,None],al*255]).astype(np.float32); return _c['leaf']
+FL={}
+def falls(im,f):
+    """第六版 219–237 帧：瀑布口的直边用水沫打碎，白水有一缕一缕的水纹，潭水上浅下深、有雾；金叶画回叶子的样子"""
+    if not 221<=f<=237: return im
+    ED={221:(.255,.175),222:(.215,.175),223:(.205,.195),224:(.290,.290),225:(.520,.520),226:(.935,.935)}.get(f) # 瀑布口的边在画面哪里（左、右），量出来的
+    h,w=im.shape[:2]; X,Y=grid(h,w); a=F(im); b_,g_,r_=a[...,0],a[...,1],a[...,2]; mn=a.min(-1)
+    # 先把那根橙色短棒找出来抹掉
+    wm=((r_-b_>22)&(r_>205)&(g_>165)).astype(np.uint8); wm[:, :int(w*.30)]=0; wm[:, int(w*.70):]=0; cx=cy=None
+    if f>=226 and wm.sum()>60:
+        n_,lb,stt,cc=cv2.connectedComponentsWithStats(wm); k=1+int(np.argmax(stt[1:,4])); cx,cy=cc[k]; mk=cv2.GaussianBlur(cv2.dilate((lb==k).astype(np.uint8),np.ones((3,3),np.uint8),iterations=max(6,w//110)).astype(np.float32),(0,0),w/260)[...,None]; bg=F(cv2.inpaint(cv2.resize(im,(w//4,h//4),interpolation=cv2.INTER_AREA),cv2.resize((mk[...,0]>.15).astype(np.uint8),(w//4,h//4),interpolation=cv2.INTER_NEAREST),5,cv2.INPAINT_TELEA)); bg=cv2.resize(bg,(w,h),interpolation=cv2.INTER_CUBIC); a=a*(1-np.clip(mk*1.4,0,1))+bg*np.clip(mk*1.4,0,1)
+    # 潭水：远处（上面）蒙着雾、浅，近处深；带一层拉开的水纹
+    ln=(ED[0]+(ED[1]-ED[0])*X+.030*(samp(noise(59,base=8),X*1.2+f*.13,X*0+f*.37)-.42)+.012*(samp(noise(60,base=32),X*1.4+f*.2,X*0+f*.5)-.5)) if ED else X*0+9.; above=ss(.012,-.012,Y-ln); pool=ss(10,50,b_-r_)*(1-ss(150,215,mn))*above; z=1.35**(f-226); dx=(X-.5)/z; dy=(Y-.72)/z; rp=samp(noise(51,base=8),dx*1.6+.3,dy*3.2+.1)*.6+samp(noise(52,base=16),dx*2.4,dy*5.)*.4; la=cv2.GaussianBlur(np.exp(-((rp-.52)/.060)**2),(0,0),w/420)*ss(.35,.75,samp(noise(58,base=8),dx*1.1+.6,dy*2.2)); a=a*(1+pool*(.30*(rp-.5)+.26*la-.04))[...,None]; a=a+(pool*(.50*(1-ss(0,.62,Y))))[...,None]*(np.array((226,216,196),np.float32)-a)*.80
+    # 白水：顺着往下冲的方向拉出一缕缕深浅
+    wh=ss(95,165,mn)*(1-above)*ss(0,.06,Y-ln) if f<=225 else 0*mn
+    if f<=226: ang=np.arctan2(X-.5,np.maximum(Y+.35,.05)); rr=np.hypot((X-.5)*1.78,Y+.35); st=samp(noise(53,base=32),ang*1.9+.2,rr*.16-f*.21)*.62+samp(noise(54,base=8),ang*1.1,rr*.35-f*.33)*.38; a=a*(1-wh*np.clip(.50*(1-st)-.06,0,.5)*(1-.45*ss(20,70,b_-r_)))[...,None]+(wh*(1-st))[...,None]*np.array((40,26,8),np.float32)
+    # 瀑布口的边：找每一列从潭水变白水的高度，往上撒一层高低不齐的水沫
+    if ED:
+        d=ln-Y; k_=.7+.9*float(ss(221,225,f)); hi=(.030+.115*samp(noise(55,base=8),X*1.6+f*.07,X*0+f*.31)**1.5)*k_; sp=samp(noise(56,base=32),X*2.0+f*.09,Y*2.0+f*.23)*.55+samp(noise(57,base=8),X*1.6,Y*1.6+f*.17)*.45; m=np.clip((sp-.22-.58*np.clip(d/hi,0,2.2))/.30,0,1)*(d>0); under=np.exp(-np.clip(-d,0,9)/(.035*k_))*(d<=0)*(.35+.65*sp); m=np.maximum(m,under); m=cv2.GaussianBlur(m.astype(np.float32),(0,0),w/520)*(.90 if f<226 else .55)*ss(0,40,mn); mist=np.exp(-(np.clip(d,0,9)/(.13*k_))**1.3)*(d>0)*.42; a=a+(np.array((236,230,216),np.float32)-a)*mist[...,None]; a=a*(1-m[...,None])+np.array((250,246,238),np.float32)*m[...,None]
+    if f>=226: # 金叶
+        FL.setdefault(f,(cx,cy) if cx is not None else None); q=FL[f]
+        if q is None: q=(w*.515,h*(.02+.13*(f-226)) if f<=229 else h*.80)
+        S=420; L=leafspr(); sz=w*.062*(1.-.020*(f-226)); an=-.75+.42*(f-226); lay=np.zeros((h,w,4),np.float32)
+        for b in range(5): c_,s_=np.cos(an+.05*b),np.sin(an+.05*b); sx=sz/S*(.72+.28*abs(np.cos(f*.9))); sy=sz/S*1.25; ox=q[0]; oy=q[1]+h*.006*(b-2); lay+=cv2.warpAffine(L,np.float32([[c_*sx,-s_*sy,ox-(c_*sx-s_*sy)*S/2],[s_*sx,c_*sy,oy-(s_*sx+c_*sy)*S/2]]),(w,h),flags=cv2.INTER_AREA)/5
+        gl=cv2.resize(cv2.GaussianBlur(cv2.resize(lay,(w//4,h//4),interpolation=cv2.INTER_AREA),(0,0),w/4*.011),(w,h)); a=scr(a,gl[...,:3]*1.25); al=lay[...,3:]/255; a=a*(1-al)+lay[...,:3]
+    return U(a)
 def dive(river,uw,f):
     h,w=river.shape[:2]; X,Y=grid(h,w); k=(f-245.)/6.5; y0=1.16-1.42*k**1.15; n=samp(noise(5),X*.55+.13*f,X*0+.21*f); n2=samp(noise(6,base=8),X*1.1+.2*f,Y*.8+.35*f); d=Y-(y0+.16*(n-.5)+.10*(n2-.5)-.10*np.cos((X-.5)*3.)+.06); m=ss(-.015,.035,d)[...,None]; wd=.050+.05*n2; foam=(np.exp(-(np.clip(d,0,9)/(wd*2.2))**1.4)*(d>0)+np.exp(-(d/wd)**2)*(d<=0)); foam=foam*(.45+.75*samp(noise(7,base=16),X*1.6+.1*f,Y*1.4+.5*f)); foam=np.clip(foam,0,1)[...,None]
     j=(.010*np.exp(-np.clip(d,0,9)/.12)*np.sin(X*60+f)).astype(np.float32); b=cv2.remap(uw,((X+j)*w).astype(np.float32),((Y+j)*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT); o=F(river)*(1-m)+F(b)*m; return U(o*(1-foam*.92)+np.array((252,248,240),np.float32)*foam*.92)
@@ -61,17 +91,17 @@ def wet(im,f):
     if g>.03: q=samp(noise(45,base=4),X*.8,Y*.35-f*.055)-.5; q2=samp(noise(46,base=8),X*1.2,Y*.4-f*.08)-.5; o=cv2.remap(o,((X+.030*g*q*up)*w).astype(np.float32),((Y+.045*g*(q*.6+q2*.6)*up)*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
     if not _dr:
         r=np.random.default_rng(77)
-        for k in range(15): _dr.append((r.uniform(.05,.95),r.uniform(.04,.80),r.uniform(.006,.021)*(1 if k%3 else 1.35),r.uniform(.004,.016),253.5+r.uniform(0,3.5),r.uniform(12,22),r.uniform(1.05,1.5),r.random()*6))
-        for k in range(26): _dr.append((r.uniform(.0,1.),r.uniform(.0,.7),-r.uniform(.004,.016),r.uniform(.03,.07),252.5+r.uniform(0,4.),r.uniform(3,6),1.,r.random()*6))
+        for k in range(8): _dr.append((r.uniform(.05,.95),r.uniform(.04,.80),r.uniform(.006,.021)*(1 if k%3 else 1.35),r.uniform(.004,.016),253.5+r.uniform(0,3.5),r.uniform(12,22),r.uniform(1.05,1.5),r.random()*6))
+        for k in range(14): _dr.append((r.uniform(.0,1.),r.uniform(.0,.7),-r.uniform(.004,.016),r.uniform(.03,.07),252.5+r.uniform(0,4.),r.uniform(3,6),1.,r.random()*6))
     o=F(o); sm=cv2.GaussianBlur(cv2.resize(im,(w//4,h//4),interpolation=cv2.INTER_AREA),(0,0),3); asp=w/h
     for x,y,R,v,t0,life,el,ph in _dr:
         a=f-t0
         if a<0 or a>life: continue
-        fade=min(1.,a/1.5)*(1-(a/life)**3); rr=abs(R); yy=y+v*a*(.35+.65*(a/life) if R>0 else 1.) ; xx=x+.003*np.sin(a*.7+ph); x0,x1=int((xx-rr*1.6)*w),int((xx+rr*1.6)*w); y0,y1=int((yy-rr*asp*2)*h),int((yy+rr*asp*2)*h); x0,y0=max(0,x0),max(0,y0); x1,y1=min(w,x1),min(h,y1)
+        fade=min(1.,a/1.5)*(1-(a/life)**3); rr=abs(R); yy=y+v*a*(.35+.65*(a/life) if R>0 else 1.) ; xx=x+.003*np.sin(a*.7+ph); x0,x1=int((xx-rr*1.6)*w),int((xx+rr*1.6)*w); y0,y1=int((yy-rr*asp*(4.5 if R>0 else 2))*h),int((yy+rr*asp*2)*h); x0,y0=max(0,x0),max(0,y0); x1,y1=min(w,x1),min(h,y1)
         if x1-x0<4 or y1-y0<4: continue
-        P,Q=np.meshgrid(np.arange(x0,x1)/w-xx,np.arange(y0,y1)/h-yy); P=P/rr; Q=Q/(rr*asp*el); wd=1+.22*np.clip(-Q,0,1)*(R>0)-.0; q=np.sqrt((P*(1+.35*np.clip(-Q,0,1)))**2+Q*Q)*wd; q=q*(1+.05*np.sin(np.arctan2(Q,P)*3+ph)); upm=up[y0:y1,x0:x1]
+        P,Q=np.meshgrid(np.arange(x0,x1)/w-xx,np.arange(y0,y1)/h-yy); P=P/rr; Q=Q/(rr*asp*el); wd=1+.55*np.clip(-Q,0,1)**1.3*(R>0); q=np.sqrt((P*(1+.35*np.clip(-Q,0,1)))**2+Q*Q)*wd; q=q*(1+.05*np.sin(np.arctan2(Q,P)*3+ph)); upm=up[y0:y1,x0:x1]
         if R<0: m=ss(1.15,.25,q)*fade*.30*upm; o[y0:y1,x0:x1]+=(m[...,None]*np.array((210,185,150),np.float32)); continue
-        m=ss(1.04,.90,q)*fade*upm; iv=cv2.remap(sm,((xx-P*rr*4.5)*w/4).astype(np.float32),((yy*.75+.12-Q*rr*asp*6.)*h/4).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT).astype(np.float32); edge=np.clip((q-.62)/.38,0,1)**2; iv=iv*(1.12-.62*edge)[...,None]+(np.exp(-(((P+.38)/.16)**2+((Q+.42)/.13)**2))*150+np.exp(-((q-.86)/.08)**2)*np.clip(Q,0,1)*70)[...,None]*np.array((1.,.93,.82),np.float32); o[y0:y1,x0:x1]=o[y0:y1,x0:x1]*(1-m[...,None])+iv*m[...,None]
+        m=ss(1.04,.80,q)*fade*upm*.80; tr=np.exp(-(P/.30)**2)*np.clip(-Q*.55,0,1)*ss(-3.2,-1.0,Q)*(Q<-.4)*fade*upm*.22; o[y0:y1,x0:x1]+=(tr[...,None]*np.array((120,104,84),np.float32)); iv=cv2.remap(sm,((xx-P*rr*4.5)*w/4).astype(np.float32),((yy*.75+.12-Q*rr*asp*6.)*h/4).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT).astype(np.float32); edge=np.clip((q-.62)/.38,0,1)**2; iv=iv*(1.10-.30*edge)[...,None]+(np.exp(-(((P+.38)/.16)**2+((Q+.42)/.13)**2))*105+np.exp(-((q-.86)/.08)**2)*np.clip(Q,0,1)*34)[...,None]*np.array((1.,.93,.82),np.float32); o[y0:y1,x0:x1]=o[y0:y1,x0:x1]*(1-m[...,None])+iv*m[...,None]
     return U(o)
 # 3b 森林 → 河面（149–155 帧）：撞进蕨叶帘，叶缝从中间散开，前面是河
 def gate(wood,river,f):

@@ -7,7 +7,7 @@ def G(x,y):
     pl=-86+20*(fbm(x*.005,y*.005,5)-.45)+7*(fbm(x*.02,y*.02,4)-.5); m=ss(900,2100,y+260*(fbm(x*.002,1.3+y*0,3)-.5)*2-np.abs(x)*.05); m=m*(1-.93*np.exp(-((x-rv(np.minimum(y,2100))*(1-.6*ss(1500,2600,y)))/(270+150*ss(1500,3000,y)))**2)); pl=pl+m*540*ridged(x*.0011+5.2,y*.0011+2.4,7,.44)**1.1+70*ss(500,1300,y)*fbm(x*.004,y*.004,4)*ss(120,420,np.abs(x-rv(y)))
     wd=15+26*ss(1500,300,y); d=np.abs(x-rv(y)); pl=pl*(1-0)+0; pl=np.where(d<wd*2.6,np.minimum(pl,-93+7.5*ss(wd*.75,wd*2.6,d)+np.maximum(pl+88,0)*ss(wd*1.2,wd*2.6,d)),pl); lk=np.hypot((x-390),(y-560)*1.25)/150; pl=np.where(lk<1.7,-95+(np.maximum(pl,-84)+95)*ss(.9,1.7,lk),pl)
     sea=ss(1500,2300,np.hypot(x*1.0,(y-700)*.62)+240*(fbm(x*.0022,y*.0022,4)-.5)*2); pl=pl-60*sea*(1-m*.9); return up*(1-e)+pl*e
-soil=pbr('坡土','soil',.5,.6,.03,.85,tint=(1.0,1.15,.55))
+soil=pbr('坡土','soil',.5,.6,.03,.85,tint=(1.6,2.5,.60) if D_SHOT else (1.0,1.15,.55))
 g=grid(dense(-70,70,.16,2.2,0,16),np.concatenate([np.arange(-60,34,.16),np.arange(34,120,.9)]),G,soil,'坡')
 m,t=mat('岛地'); geo=t.n('ShaderNodeNewGeometry'); px=t.n('ShaderNodeSeparateXYZ',{0:geo.outputs['Position']}); nr=t.n('ShaderNodeSeparateXYZ',{0:geo.outputs['Normal']}).outputs[2]; n1=t.n('ShaderNodeTexNoise',{0:geo.outputs['Position'],2:.012,3:8.,4:.62}).outputs[0]; n2=t.n('ShaderNodeTexNoise',{0:geo.outputs['Position'],2:.030,3:5.}).outputs[0]
 gc=t.mix(n1,(.045,.085,.018),(.16,.19,.045)); rc_,rh=tex(t,'rock',.008,geo.outputs['Position']); c=t.mix(t.rng(nr,.80,.62),gc,t.mix(.28,t.mix(n1,(.17,.155,.14),(.36,.325,.29)),t.mix(1.,rc_,(1.2,1.12,1.05),'MULTIPLY'))); sn=t.math('MULTIPLY',t.rng(t.math('ADD',px.outputs[2],t.math('MULTIPLY',n1,160.)),150.,230.),t.rng(t.math('ADD',nr,t.math('MULTIPLY',n2,.3)),.66,.80)); c=t.mix(sn,c,(.84,.88,.95)); c=t.mix(t.rng(px.outputs[2],-89.0,-91.),c,(.42,.36,.25)); t.set(t.b,'Base Color',c); t.set(t.b,'Roughness',.9); t.set(t.b,'Specular IOR Level',.2); n3=t.n('ShaderNodeTexNoise',{0:geo.outputs['Position'],2:.016,3:3.5,4:.58}).outputs[0]; t.set(t.b,'Normal',t.n('ShaderNodeBump',{'Strength':.55,'Distance':16.,'Height':n3}))
@@ -32,6 +32,10 @@ wl=pbr('白墙','rock',.2,.3,.05,.7,tint=(1.9,1.85,1.75)); rd,rt=mat('红'); rt.
 r=rock(3,m,5,.4,.45,link=True); r.scale=(26,22,18); r.location=(lx,ly,-92)
 gl,gt=mat('玻璃'); gt.set(gt.b,'Base Color',(.55,.75,.72)); gt.set(gt.b,'Roughness',.08); gt.set(gt.b,'Metallic',.25); mb=MB(); zz=float(G(-120,330)); a=np.linspace(0,1,9)*math.pi/2; tube(mb,np.array([(-120,330,zz+q_) for q_ in(0,9,*(9+17*np.sin(a)))]),np.array([17,17,*(17*np.cos(a)+.2)]),16); mb.obj('温室',[gl])
 [fog(q_,(.80,.66,.52) if E_SHOT else (.56,.60,.68),1/7000. if E_SHOT else 1/8500.) for q_ in(m,W,lf,pk,dk,wl,rd,gl)]
+# 握手镜头身后：三层雾里的远山，盖住地平线那条米色
+if D_SHOT:
+    for i_,(d_,h_,c_,e_) in enumerate(((2600,250,(.60,.68,.78),.92),(1900,150,(.42,.53,.60),.80),(1300,72,(.27,.40,.38),.62))):
+        a_=np.radians(np.linspace(-25,62,420)); X_=np.cos(a_)*d_; Y_=np.sin(a_)*d_; top=-20+h_*(.35+.95*ridged(a_*4.2+i_*3.7,a_*0+i_,5))+h_*.08*fbm(a_*60,a_*0+i_,4); V_=np.concatenate([np.stack([X_,Y_,np.full(420,-160.)],1),np.stack([X_,Y_,top],1)]); o_=mesh('远山雾',V_,np.stack([np.arange(419),np.arange(1,420),np.arange(421,840),np.arange(420,839)],1),emis('远山雾',c_,e_)); o_.visible_diffuse=o_.visible_shadow=o_.visible_glossy=False
 # 近处草坡
 gr=leafmat('草',(.035,.085,.012),(.14,.19,.035),.42,.5,.3); dry=leafmat('干草',(.22,.19,.07),(.36,.30,.12),.35,.6,.2); st=leafmat('茎',(.05,.11,.02),(.10,.17,.03),.3); wh=leafmat('白瓣',(.80,.80,.76),(.92,.90,.86),.35,.5,.2,(1,1,1),.0); ye,yt=mat('蕊'); yt.set(yt.b,'Base Color',(.80,.45,.03)); yl=leafmat('黄瓣',(.85,.55,.03),(.95,.70,.08),.4,.5,.2,(1,1,.8),.0); bl=leafmat('蓝瓣',(.12,.20,.62),(.25,.36,.80),.4,.5,.2,(1,1,1.1),.0); rdp=leafmat('红瓣',(.62,.05,.02),(.80,.12,.04),.45,.5,.2,(1.2,.8,.7),.0)
 gg=[grass(k,gr,34,.20,.09,.0052) for k in range(4)]+[grass(7,dry,14,.27,.09,.0036)]; fl=[daisy(k,[st,wh,ye],.24,.024,13) for k in range(3)]+[daisy(5,[st,yl,ye],.20,.017,6,n=4),daisy(6,[st,bl,ye],.17,.011,5,n=6),daisy(7,[st,rdp,ye],.27,.034,5,n=2)]
@@ -56,6 +60,16 @@ for q in('idle','run','run_natural','walk'): K['hanhan']['ac'][q]=K['tangtuan'][
 K['hanhan']['ac']['cheer']=K['tangtuan']['ac']['cheer']
 def pose(k,act,sec):
     A=K[k]['ac'][act]; r=A.frame_range; f=r[0]+(sec*24)%max(1,(r[1]-r[0])); K[k]['a'].pose.apply_pose_from_action(A,evaluation_time=f); return np.array([[*b.rotation_quaternion,*b.location] for b in K[k]['a'].pose.bones])
+def wide(k,act,ph,g,legs=1.2):
+    """把一个循环动作的手臂、腿的摆幅放大：以整圈的平均姿势为中心往外推"""
+    if ('W',k,act) not in POS:
+        n=24; A=K[k]['ac'][act]; T=(A.frame_range[1]-A.frame_range[0])/24.; P=np.array([pose(k,act,T*i/n) for i in range(n)]); r=P[0,:,:4]; s_=np.sign((P[...,:4]*r).sum(-1,keepdims=True)); s_[s_==0]=1; m=(P[...,:4]*s_).mean(0); POS['W',k,act]=m/np.linalg.norm(m,axis=1,keepdims=True)
+    m=POS['W',k,act]; Q=pose(k,act,ph)
+    for i,b in enumerate(K[k]['a'].pose.bones):
+        w=g if b.name in('LeftArm','RightArm','LeftForeArm','RightForeArm') else legs if b.name in('LeftUpLeg','RightUpLeg','LeftLeg','RightLeg') else 0
+        if w: a=Quaternion(m[i]); d=a.inverted()@Quaternion(Q[i,:4]); d=d if d.w>=0 else -d; Q[i,:4]=a@Quaternion(d.axis,d.angle*w)
+    return Q
+POS={}; LEAN=float(os.environ.get('LEAN','-.10')); HEAD=float(os.environ.get('HEAD','-.30'))
 def mixp(a,b,t):
     if t<=0: return a
     if t>=1: return b
@@ -91,15 +105,18 @@ def kids_tick(t,f):
     for i,k in enumerate(IDS):
         A=K[k]['a']; x,y,a,sp=body(k,t); x+=1.6 if k=='tangtuan' and (SH=='C' if NW_ else 619<=f<=637) else 0.; y-=9. if SH=='B' and k=='jiashuo' else 0.; (x,y)=(x+DO[k][0],y+DO[k][1]) if D_SHOT and k in DO else (x,y); # 反打时别站在镜头跟前
         x1,y1,_,_=body(k,t-1/24); z=float(G(np.float64(x),np.float64(y))); v=math.hypot(x-x1,y-y1)*24; ph=K[k].setdefault('ph',i*.17); K[k]['ph']=ph=ph+v/RUN[k]/24*1.0
-        R=pose(k,'run_natural' if k in('hanhan','paipai','beibei') else 'run',ph) if sp>0 else None; I=pose(k,'idle',t+i*1.7) if sp<1 else None; Q=R if I is None else I if R is None else mixp(I,R,sp)
+        R=wide(k,os.environ.get('RUNA','run'),ph,float(os.environ.get('GA','1.8')),1.25) if SH=='C' and k=='jiashuo' else pose(k,'run_natural' if k in('hanhan','paipai','beibei') else 'run',ph) if sp>0 else None; I=pose(k,'idle',t+i*1.7) if sp<1 else None; Q=R if I is None else I if R is None else mixp(I,R,sp)
         if t>30.5 and k in('tangtuan','hanhan','jiaxun','oudi'): c_={'tangtuan':30.55,'hanhan':30.75,'jiaxun':30.95,'oudi':31.05}[k]; Q=mixp(Q,pose(k,'cheer' if k in('tangtuan','hanhan') else 'call_signal_raise',t-c_+.3),float(ss(c_,c_+.3,t)))
         if t<TE-.01 and k in WAVE: c0,c1,w_=WAVE[k]; g_=float(ss(c0,c0+.30,t)*(1-ss(c1,c1+.3,t))); Q=mixp(Q,pose(k,w_,.25+(t-c0)*1.0),g_) if g_>0 else Q
         for b,q in zip(A.pose.bones,Q): b.rotation_quaternion=q[:4]; b.location=q[4:]
         H=A.pose.bones['Head']; N_=A.pose.bones['Neck']; s2=A.pose.bones['Spine2'] if 'Spine2' in A.pose.bones else A.pose.bones['Spine1']; br=(1-sp)*float(t>STOP[k]) if t<TE-.01 else (1-sp)
-        s2.rotation_quaternion=s2.rotation_quaternion@Euler((.055*br*math.sin(t*13.+i*1.3),0,0)).to_quaternion(); s2.rotation_quaternion=s2.rotation_quaternion@Euler((-.16*math.exp(-((t-25.50)/.13)**2)*(NW_ and k=='youyou')+.13*sp*(k=='jiashuo' and NW_),0,0)).to_quaternion(); H.rotation_quaternion=H.rotation_quaternion@Euler((-.03*br*math.sin(t*13.+i*1.3),0,.10*br*math.sin(t*2.1+i*2.2))).to_quaternion() # 跑完喘气、歪头
+        s2.rotation_quaternion=s2.rotation_quaternion@Euler((.055*br*math.sin(t*13.+i*1.3),0,0)).to_quaternion(); s2.rotation_quaternion=s2.rotation_quaternion@Euler((-.16*math.exp(-((t-25.50)/.13)**2)*(NW_ and k=='youyou')+LEAN*sp*(k=='jiashuo' and NW_),0,0)).to_quaternion(); H.rotation_quaternion=H.rotation_quaternion@Euler((-.03*br*math.sin(t*13.+i*1.3),0,.10*br*math.sin(t*2.1+i*2.2))).to_quaternion() # 跑完喘气、歪头
         kb=LID[k].data.shape_keys.key_blocks['blink']; kb.value=max(math.exp(-((t-tb)/.05)**2) for tb in(24.7+i*.21,25.36+(i*.37)%.22,26.42+(i*.29)%.4,27.36+(i*.23)%.3,29.+i*.1)); kb.keyframe_insert('value',frame=f)
         if k=='youyou' and 25.2<t<TE-.01: H.rotation_quaternion=H.rotation_quaternion@Euler((.16*float(ss(25.2,25.8,t))+.09*math.sin(max(0,t-27.1)*11)*float(ss(27.1,27.25,t)*(1-ss(27.6,27.8,t))),0,0)).to_quaternion(); Sp=A.pose.bones['Spine1']; Sp.rotation_quaternion=Sp.rotation_quaternion@Euler((.40*float(ss(26.2,26.8,t)),0,0)).to_quaternion()
-        if k=='jiashuo' and 26.3<t<TE-.01: H.rotation_quaternion=H.rotation_quaternion@Euler((-.14*float(ss(26.3,26.8,t)),0,0)).to_quaternion()
+        if k=='youyou' and D_SHOT: H.rotation_quaternion=H.rotation_quaternion@Euler((-.60*float(ss(26.55,26.95,t)),0,0)).to_quaternion() # 低头看着他的眼睛
+        if k=='jiashuo' and D_SHOT: H.rotation_quaternion=H.rotation_quaternion@Euler((.34*float(ss(26.8,27.2,t)),0,0)).to_quaternion()
+        if k=='jiashuo' and SH=='C': H.rotation_quaternion=H.rotation_quaternion@Euler((HEAD*sp,0,0)).to_quaternion()
+        if k=='jiashuo' and 26.3<t<TE-.01 and SH!='C': H.rotation_quaternion=H.rotation_quaternion@Euler((-.14*float(ss(26.3,26.8,t)),0,0)).to_quaternion()
         cl=float(ss(26.88,27.02,t)) if t<TE-.01 else 1.
         if k in E_ and cl>0: # 手指合拢
             sd='Left' if k=='youyou' else 'Right'
