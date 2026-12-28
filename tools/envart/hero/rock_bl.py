@@ -40,7 +40,7 @@ def lump(n,h,q,chip,bev,step,seed):
     if not L: break
     bmesh.ops.subdivide_edges(b,edges=L,cuts=1); bmesh.ops.triangulate(b,faces=[f for f in b.faces if len(f.verts)>3],quad_method='SHORT_EDGE',ngon_method='BEAUTY')
   b.normal_update(); P=np.array([x.co[:] for x in b.verts]); N=np.array([x.normal[:] for x in b.verts]); F=[[x.index for x in f.verts] for f in b.faces] if not b.verts.index_update() else 0; b.free()
-  P=P+N*(noise3(P,1.5,seed)*.020+noise3(P,7.5,seed+5)*.004)[:,None]*min(1.,sz/.8); return P,F
+  P=P+N*(noise3(P,1.5,seed)*.020+noise3(P,7.5,seed+5)*.004)[:,None]*min(1.,sz/.8)+np.stack([noise3(P,3.4,seed+k) for k in(21,22,23)],1)*.026*min(1.,sz/.8); return P,F   # 棱线歪一点：石缝不是一条用尺子画的直线
 def _bake(r,lo,hi,vox,n_near,chip=9.,bev=.05,step=.16,depth=9):
   """r：rocks_def 里的 Rock（只用它摆好的凸块）。gap 已经留在凸块里了"""
   bpy.ops.wm.read_factory_settings(use_empty=True); q=np.random.default_rng(r.seed*13+5); PL=np.array(r.pl,float); O=[]

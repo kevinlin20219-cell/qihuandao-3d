@@ -80,7 +80,7 @@ class Rock:
         for j in range(facet if n[1]>-.5 else 0):
           w=r.uniform(0,6.283); d=np.cos(w)*t1+np.sin(w)*t2; G.append((nz(n+d*tt*r.uniform(.5,1.4)),x+d*(np.abs(d)@ext)*r.uniform(.15,.55),0))
       for p,n in cuts: G.append((nz(n),np.asarray(p,float),1)); d=nz(np.cross(nz(n),r.normal(0,1,3))); G.append((nz(nz(n)+d*tt),np.asarray(p,float)+d*.18*h.mean(),0))
-      for m,q in S: G.append((m if not s.gap else nz(m+r.normal(0,.045,3)),q+m*(.02 if not s.gap or (c+R@q)[1]<.55 else -s.gap*r.uniform(.3,.7)),1))
+      for m,q in S: G.append((m if not s.gap else nz(m+r.normal(0,.045,3)),q+m*(.02 if not s.gap or (c+R@q)[1]<.55 else -s.gap*r.uniform(.3,.7)*(.30 if abs(m[1])>.8 else 1.)),1))   # 横缝窄：上面那块是压在下面这块上的
       s.piece([(R@n,c+R@q,f) for n,q,f in G],tone+(0. if i==big else r.uniform(-.055,.055)),wear)
     if s.gap and split>1: s.piece([(R@n,c+R@(q-n*(.13+amp*.5)*(1. if n[1]>-.5 else 0.)),1) for n,q,_ in F]+[(R@nz(n),c+R@(np.asarray(p,float)-nz(n)*.22),1) for p,n in cuts],tone-.05,wear,core=True)
     return s

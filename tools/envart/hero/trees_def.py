@@ -168,11 +168,15 @@ D=dict(seed=71,h=6.2,lean=(.22,-.15),r=.235,roots=4,flare=.7,card=1.12,per=30,pa
 D2=dict(D,seed=88,lean=(-.25,.2),h=5.6,pads=[(a*1.0+140,ra*1.12,h*(.93 if k<6 else .92),s_*(1.08 if k%2 else .95),t,[(o,-q,y,z) for o,q,y,z in l]) for k,(a,ra,h,s_,t,l) in enumerate(D['pads'])])
 # 阔叶树 A 的第三个样子「斜干」：树干往一边斜出去，高一点、窄一点，树冠偏到一边
 A3=dict(A,seed=97,h=5.7,lean=(1.95,.45),pads=[(a+75,ra*(.80 if k%3 else .52),h+(1.35 if k%2 else .75),s_*(.84 if k%2 else .94),t*1.08,[(o,-q,y,z) for o,q,y,z in l]) for k,(a,ra,h,s_,t,l) in enumerate(A['pads'])])
+def whole(m,T,k=.62):
+  """远模：明暗跟着整个树冠走。一团一团各自上亮下暗，隔远了看就是一朵朵西兰花；树冠要一大片受光、一大片背光，团和团之间只留一点深浅"""
+  P=np.array([[np.cos(np.radians(a))*q,h,np.sin(np.radians(a))*q,s_,t_] for a,q,h,s_,t_,_ in T['pads']]); lo=(P[:,1]-P[:,4]).min(); hi=(P[:,1]+P[:,4]).max(); c=np.array([T['lean'][0]*1.1,lo+(hi-lo)*.36,T['lean'][1]*1.1]); R=np.array([(np.hypot(P[:,0],P[:,2])+P[:,3]).max()]*3); R[1]=(hi-lo)*.62
+  f=m['c'][:,3]>127; q=(m['p'][f]-c)/R; l=np.linalg.norm(q,axis=1); n=m['n'][f,:3]/127.; m['n'][f,:3]=np.round(nz(n*(1-k)+nz(q+[0,.08,0])*k*1.15)*127); ao=np.clip(.30+.42*np.clip((m['p'][f,1]-lo)/(hi-lo),0,1)**.8+.34*np.clip(l,0,1)**1.5,.3,1.); a=m['c'][f,0]/255.; m['c'][f,0]=np.round(np.clip(a*(1-k*.8)+ao*k*.8,.24,1)*255); return m
 JOB={'treeA':A,'treeA_b':B,'treeA_c':A3,'treeC':C,'treeC_b':C2,'treeD':D,'treeD_b':D2}
 def build():
   R={}
   for k,T in JOB.items(): R[k]=tree(T,nm=k); print(k,len(R[k]['p']),'顶点',len(R[k]['i']),'面')
-  for k in JOB: R[k+'F']=tree(JOB[k],True); print(k+'F',len(R[k+'F']['i']),'面')
+  for k in JOB: R[k+'F']=whole(tree(dict(JOB[k],pads=[(a,q,h,s_*1.03,t*1.16,l) for a,q,h,s_,t,l in JOB[k]['pads']]),True),JOB[k]); print(k+'F',len(R[k+'F']['i']),'面')
   return R
 if __name__=='__main__':
   R=build(); f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../site/models/hero_v1/trees.wasm'); heropack.write(f,R); print(heropack.check(R) or '检查通过',os.path.getsize(f)//1024,'KB')
