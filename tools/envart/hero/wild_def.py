@@ -30,12 +30,14 @@ def birch(sd,far=False):
   """一到两根细高的干，枝斜着往上再弯下来，梢上一团团小叶；冠瘦长、上下分层、层间透光"""
   r=np.random.default_rng(sd); m=M(); r2=np.random.default_rng(sd+500)
   for q in range(2 if sd%2 else 1):
-    ln=np.array([r.uniform(-.4,.4)+q*.8,0,r.uniform(-.4,.4)-q*.2]); o=np.array([q*.42,0,q*-.16]); Ht=7.7-q*1.3; n=5 if far else 10; TP=td.bez(o+[0,-.35,0],o+np.array([-.18*ln[0],Ht*.5,-.2*ln[2]]),o+np.array([0,Ht,0])+ln,n); R=np.interp(np.linspace(0,1,n),[0,.06,.5,1],[.215,.160,.105,.022])*(1-.22*q); at=lambda t:np.array([np.interp(t*(n-1),range(n),TP[:,c]) for c in range(3)])
-    td.tube(m,TP,R,5 if far else 8,2,np.interp(np.linspace(0,1,n),[0,.1,.45,1],[.72,.95,.80,.55]),wind=np.linspace(0,.35,n)**2,moss=lambda V,N:np.repeat(np.interp(np.linspace(0,1,n),[0,.045,.10,.18,.30,1],[1,.78,.50,.28,0,0])[:,None],V.shape[1],1))
+    ln=np.array([r.uniform(-.4,.4)+q*.8,0,r.uniform(-.4,.4)-q*.2]); o=np.array([q*.42,0,q*-.16]); Ht=7.7-q*1.3; n=5 if far else 10; TP=td.bez(o+[0,-.35,0],o+np.array([-.18*ln[0],Ht*.5,-.2*ln[2]]),o+np.array([0,Ht,0])+ln,n); R=np.interp(np.linspace(0,1,n),[0,.06,.42,.58,.72,1],[.215,.160,.108,.066,.030,.008])*(1-.22*q); at=lambda t:np.array([np.interp(t*(n-1),range(n),TP[:,c]) for c in range(3)])
+    td.tube(m,TP,R,5 if far else 8,2,np.interp(np.linspace(0,1,n),[0,.1,.28,.45,1],[.72,.95,.84,.54,.42]),wind=np.linspace(0,.35,n)**2,moss=lambda V,N:np.repeat(np.interp(np.linspace(0,1,n),[0,.045,.10,.18,.30,1],[1,.78,.50,.28,0,0])[:,None],V.shape[1],1))
     K=(11 if q==0 else 8); cen0=at(.62)
+    for k in range(0 if far else 20):   # 贴着树干再长几小簇叶，树干进冠的地方不会像被一刀切平
+      t=.46+.52*k/19; c=at(t); a=k*2.39996+q; o_=np.array([np.cos(a),.12,np.sin(a)]); fc=nz(o_+r2.normal(0,.25,3)); Y=nz(np.array([r2.normal(0,.5),1.,r2.normal(0,.5)])); Y=nz(Y-fc*(Y@fc)); X=np.cross(Y,fc); w=r2.uniform(.60,.95); p=c+o_*(.20+.16*r2.random()); g=r2.random(); m.add([p+X*sx*w/2+Y*sy*w/2 for sx,sy in((-1,1),(1,1),(1,-1),(-1,-1))],[nz(fc+[0,.4,0])]*4,[(.02+.96*(.5+.5*sx),.01+.97*(.5-.5*sy)) for sx,sy in((-1,1),(1,1),(1,-1),(-1,-1))],[[.60+.2*g,.30+.25*t,g,1]]*4,[[0,2,1],[0,3,2]])
     for k in range(K):
       t=.33+.67*(k+.4)/K; c=at(min(t,.985)); az=k*2.39996+r.uniform(-.3,.3)+q; pr=np.interp(t,[.33,.5,.7,1],[1.35,1.60,1.25,.35])*(1-.15*q)*r.uniform(.85,1.12); out=np.array([np.cos(az),0,np.sin(az)]); e=c+out*pr+[0,.62*pr*r.uniform(.6,1.1),0]
-      if not far or k<5: P=td.bez(c-[0,.12,0],c+out*pr*.45+[0,pr*.72,0],e,4 if not far else 3); td.tube(m,P,np.interp(np.linspace(0,1,len(P)),[0,.33,.67,1],[.050,.034,.020,.008])*(1.15-.5*t)*(1.3 if far else 1),4 if not far else 3,1,np.full(len(P),.62),wind=np.linspace(.62,.9,len(P)))
+      if not far or k<5: P=td.bez(c-[0,.12,0],c+out*pr*.45+[0,pr*.72,0],e,4 if not far else 3); td.tube(m,P,np.interp(np.linspace(0,1,len(P)),[0,.33,.67,1],[.050,.034,.020,.008])*(1.15-.5*t)*(1.3 if far else 1),4 if not far else 3,1,np.full(len(P),.62),wind=np.linspace(.40,.9,len(P)))
       br=np.interp(t,[.33,.6,1],[.92,.95,.66])*r.uniform(.9,1.12)*(1-.1*q); g0=r.uniform(-.14,.14); N_=6 if far else 17
       for j in range(N_):
         yy=1-1.75*(j+.5)/N_; qq=np.sqrt(max(0,1-yy*yy)); a=j*2.39996+k; d=np.array([np.cos(a)*qq,yy,np.sin(a)*qq]); p=e+d*br*[1,.72,1]*r.uniform(.55,.92); ox=nz(d*[1,.4,1]+out*.25+r.normal(0,.34,3)); h_=np.array([p[0]-c[0],0,p[2]-c[2]])+1e-3; h_=h_/np.linalg.norm(h_); T_=nz(-h_*np.clip(d[1],0,1)+np.array([0,1.-.6*np.clip(d[1],0,1),0])); Y=nz(T_-ox*(T_@ox)+r.normal(0,.30,3)); X=nz(np.cross(Y,ox)); w=(.84 if not far else 1.42)*r.uniform(.8,1.12)*br/.92; hh=w*1.05; g=np.clip(.5+g0+r.uniform(-.35,.35),0,1); fl=r.choice([-1,1]); PP=[];NN=[];U=[];C=[]
@@ -50,7 +52,7 @@ def flower(T,far=False):
   r=np.random.default_rng(T['seed']); m=M(); W=lambda i:np.array([i/8+.06])
   for k in range(T['n']):
     a=k*2.39996+r.normal(0,.4); q=.19*np.sqrt((k+.5)/T['n']); b=np.array([np.cos(a)*q,-.02,np.sin(a)*q]); hh=T['h']*r.choice([.55,.75,.95,1.15])*r.uniform(.92,1.08); th=a+r.normal(0,.6); o=np.array([np.cos(th),0,np.sin(th)]); ln=hh*r.uniform(.05,.22); top=b+o*ln+[0,hh,0]; s=T['s']*r.uniform(.66,1.28); g=r.random(); bud=not far and k%6==4
-    tl=[.30,.80,1.10,.50,.95,.65][k%6]*r.uniform(.8,1.15); up=nz(np.array([0,np.cos(tl),0])+o*np.sin(tl)); X=np.array([-o[2],0,o[0]])
+    tl=[.22,.42,.52,.34,.48,.30][k%6]*r.uniform(.8,1.15); up=nz(np.array([0,np.cos(tl),0])+o*np.sin(tl)); X=np.array([-o[2],0,o[0]])
     st=[b,b+o*ln*.25+[0,hh*.6,0],top] if not far else [b,top]; P=[];N=[];U=[];C=[]; w=.0085 if not far else .012
     for i,p in enumerate(st):
       t=i/(len(st)-1)
@@ -65,7 +67,7 @@ def flower(T,far=False):
     if not bud:   # 花心：一个小鼓包
       rc=s*T['cen']; nn=6 if not far else 4; ring=[top+(X1*np.cos(j*6.2832/nn)+Y1*np.sin(j*6.2832/nn))*rc+up*rc*.25 for j in range(nn)]; m.add(ring+[top+up*rc*.85],[nz(p-top+up*rc*.3) for p in ring]+[up],[(5/8+.06,.2)]*nn+[(5/8+.06,1.)],[[.8,.68,g,1]]*nn+[[1,.68,g,1]],[[j,(j+1)%nn,nn] for j in range(nn)])
   for k in range(T['lf'] if not far else 2):   # 贴地的叶子
-    a=k*2.2+r.uniform(-.4,.4); d=np.array([np.cos(a),0,np.sin(a)]); e=np.array([-d[2],0,d[0]]); L=T['h']*r.uniform(.38,.62); w=L*.16; b=d*.05; P=[b,b+d*L*.5+[0,L*.42,0]-e*w,b+d*L*.5+[0,L*.42,0]+e*w,b+d*L+[0,L*.40,0]]; m.add(P,[nz(d*.3+[0,1,0])]*4,[(.03,.1),(.03,.6),(.03,.6),(.03,.95)],[[.45,0,.4,1],[.8,.2,.4,1],[.8,.2,.4,1],[.95,.35,.4,1]],[[0,2,1],[1,2,3]])
+    a=k*2.2+r.uniform(-.4,.4); d=np.array([np.cos(a),0,np.sin(a)]); e=np.array([-d[2],0,d[0]]); L=T['h']*r.uniform(.34,.56); w=L*.095; b=d*.05; P=[b,b+d*L*.5+[0,L*.42,0]-e*w,b+d*L*.5+[0,L*.42,0]+e*w,b+d*L+[0,L*.40,0]]; m.add(P,[nz(d*.3+[0,1,0])]*4,[(.03,.1),(.03,.6),(.03,.6),(.03,.95)],[[.45,0,.4,1],[.8,.2,.4,1],[.8,.2,.4,1],[.95,.35,.4,1]],[[0,2,1],[1,2,3]])
   return m.out()
 # ---------------- 浮空岛 ----------------
 def isle(sd=7):
@@ -74,6 +76,7 @@ def isle(sd=7):
   def put(k,c,sz,az,flip):
     q=S[k]; p=q['p'].astype(float); n=q['n'][:,:3]/127.; lo,hi=p.min(0),p.max(0); p=(p-(lo+hi)/2)/(hi-lo)   # 先变成 1 米见方，再拉成要的长宽高
     if flip: p=p*[1,-1,-1]; n=n*[1,-1,-1]
+    if flip: q_=np.interp(p[:,1],[-.5,-.1,.35],[.22,.72,1.12]); p=p*np.stack([q_,np.ones(len(p)),q_],1); n=nz(n+np.array([0,-.28,0])*(p[:,1:2]<.2))   # 往下收成楔子，底不是平切的
     p=p*sz; n=nz(n/np.asarray(sz)); tx=r.normal(0,.16); tc,ts=np.cos(tx),np.sin(tx); Tm=np.array([[tc,-ts,0],[ts,tc,0],[0,0,1]]); p=p@Tm.T; n=n@Tm.T; a=np.cos(az),np.sin(az); Rm=np.array([[a[0],0,a[1]],[0,1,0],[-a[1],0,a[0]]]); p=p@Rm.T+c; n=n@Rm.T; p[:,1]=np.minimum(p[:,1],np.interp(np.hypot(p[:,0],p[:,2]),[0,.55,.95,1.1,1.3],[.06,.05,.015,-.05,-.12])); y=p[:,1]; ao=np.clip(.98+.42*y,.42,1.)*(.86+.14*np.clip(np.hypot(p[:,0],p[:,2])/1.1,0,1)); C=np.c_[ao,np.zeros(len(p)),np.zeros(len(p)),np.zeros(len(p))]; m.add(p,n,q['u']/65535.,C,q['i'])
   tiers=((0.,-.22,.93,9,(.62,.66,.52)),(.35,-.50,.62,7,(.52,.80,.44)),(.1,-.86,.33,5,(.36,.86,.32)),(.5,-1.22,.09,3,(.20,.95,.19)))
   for t,(ph,y,R,n,sz) in enumerate(tiers):
