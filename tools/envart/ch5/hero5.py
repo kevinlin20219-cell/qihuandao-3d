@@ -16,7 +16,7 @@ v=P['fern']; m=(np.arange(len(v))*7)%11<6; put('fernA',scale(v[m],.95)); P['fern
 t.wr(D+'place.wasm',P)
 open('/tmp/m5.wasm','wb').write(old('models.wasm')); M=h.read('/tmp/m5.wasm'); h.write(D+'models.wasm',M)
 n=0
-for f,k in(('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('hero',['rockB','rockC','rockD','rockE','rockF','pebA','pebB','pebC']),('pines',['firA','firA_b','pinA']),('shrub',['shrA','shrA_b','shrC','shrD','shrD_b']),('low',['fernA','fernA_b','shrB','shrBf'])): n+=len(h.take(V+f+'.wasm',D+'models.wasm',k))
+for f,k in(('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('hero',['rockB','rockC','rockE','rockF','pebA','pebB','pebC']),('pines',['firA','firA_b','pinA']),('shrub',['shrA','shrA_b','shrC','shrD','shrD_b']),('low',['fernA','fernA_b','shrB','shrBf'])): n+=len(h.take(V+f+'.wasm',D+'models.wasm',k))
 M=h.read(D+'models.wasm')
 def fit(ks,q):      # 缩到和旧的一样大，不挤到路上
     for k in ks:
