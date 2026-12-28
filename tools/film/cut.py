@@ -32,6 +32,10 @@ _t={}
 # 第六版（12-28）：f 一律是成片帧号；每段写明用哪一场、帧号差多少（见 edl.py）
 import edl; O=edl.OFF
 SEG=[(0,67,'leaf',10),(86,148,'wood',0),(155,231,'river',14),(238,246,'uw2',0),(259,300,'night',12),(313,358,'green',17),(369,409,'cherry2',17),(426,462,'snow2',0),(471,567,'sky2',0),(577,595,'hill',-10),(596,634,'hillB',-10),(635,663,'hillC',-24),(664,711,'hillD',-27),(712,810,'hill',-43)]
+def between(n,x):
+    i=int(np.floor(x)); k=x-i
+    if k<.02 or i>=767: return rd(n,min(767,i))
+    a,b=raw(n,i),raw(n,i+1); ga,gb=cv2.cvtColor(a,6),cv2.cvtColor(b,6); h,w=ga.shape; Y,X=np.mgrid[0:h,0:w].astype(np.float32); fw=DIS.calc(ga,gb,None); bw=DIS.calc(gb,ga,None); q=lambda im,fl,s:cv2.remap(im,X+fl[...,0]*s,Y+fl[...,1]*s,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); m=cv2.addWeighted(q(a,bw,k),1-k,q(b,fw,1-k),k,0); r=cv2.resize(m,(W,H),interpolation=cv2.INTER_LANCZOS4); return cv2.addWeighted(r,1.5,cv2.GaussianBlur(r,(0,0),1.6),-.5,0)
 def pick(f):
     if 68<=f<=85: g=f+10; s0=min(86,int(round(trans.drop_src(g)[1]))); return trans.drop(rd('leaf',s0),rd('wood',f),g)
     if 149<=f<=154: return trans.gate(rd('wood',149),rd('river',f+14),f)
@@ -45,7 +49,8 @@ def pick(f):
     if 421<=f<=425: return trans.U(trans.flakes(rd('snow2',f),rd('cherry2',min(440,f+17)),.63*(426-f)/6,-.25))
     if 463<=f<=470: return cv2.addWeighted(rd('snow2',f),1-(f-462)/9,rd('sky2',f),(f-462)/9,0)
     if 568<=f<=576: return tear(rd('sky2',f),rd('hill',f-10),(f-567)/10)
-    if f>810: f=810
+    if f>=760: # 片尾慢慢收住：最后两秒多越走越慢，用前后两帧按运动补出中间帧
+        u=(f-760)/(edl.END-1-760); x=717+50*(1.24*u-.24*u**2.2)/1.0; return between('hill',min(767.,x))
     for a,b,n,o in SEG:
         if a<=f<=b: return trans.wet(rd(n,f+o),f) if n=='night' else rd(n,f+o)
 def frame(f):
