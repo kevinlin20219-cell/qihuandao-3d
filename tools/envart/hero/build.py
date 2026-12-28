@@ -13,7 +13,7 @@ SLOT={'rockA':((0,0,704,768),4600,300,.021),'wallA':((704,0,448,768),3600,600,.0
  'pebA':((1152,768,298,256),420,90,.0085),'pebB':((1450,768,298,256),420,90,.0085),'pebC':((1748,768,300,256),420,90,.0085),'wallD':((0,1024,448,768),3600,600,.040),'wallE':((448,1024,448,768),3600,600,.040),
  'rockB':((896,1024,576,1024),2300,220,.0135),'rockC':((1472,1024,576,1024),2300,220,.0135),'rockD':((0,2048,682,512),2300,220,.0135),'rockE':((682,2048,682,512),2300,220,.0135),'rockF':((1364,2048,682,512),2300,220,.0135),   # (1472,1706) 往右下 576×342 还空着
  **{'step'+c:((i*149,1792,149,256),150,0,.0068) for i,c in enumerate('ABCDEF')}}
-KIND={'rootA':128}   # 顶点颜色 B：0 近看的石头，128 树根，255 岩壁（着色器按它选细节贴图的大小）
+KIND={'rootA':128,'rockA':30}   # 顶点颜色 B：0 近看的石头，128 树根，255 岩壁，30 Blender 做的近看石头（棱和缝是模型本身，法线用顶点的）（着色器按它选细节贴图的大小）
 @njit(**J)
 def raster(uv,F,w,h):
   I=np.full((h,w),-1,np.int32); B=np.zeros((h,w,3),np.float32)
@@ -46,10 +46,38 @@ def _spot(occ,ys,xs,mh,mw):
         if occ[y+ys[k],x+xs[k]]: ok=False; break
       if ok: return y,x
   return -1,-1
-def unwrap(p,n,f,w,h,pad):
+def charts(p,f,lim=.62):
+  """按朝向分片、各自正投影：石头是一块块平面，这样片少、不变形。xatlas 碰上减过面的缝会碎成九百多片"""
+  import heapq; e=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); A=np.linalg.norm(e,axis=1); n=e/np.maximum(A,1e-12)[:,None]; d={}; nb=[[] for _ in f]
+  for t in range(len(f)):
+    for a,b in((0,1),(1,2),(2,0)): d.setdefault((min(f[t,a],f[t,b]),max(f[t,a],f[t,b])),[]).append(t)
+  for v in d.values():
+    if len(v)==2: nb[v[0]].append(v[1]); nb[v[1]].append(v[0])
+  L=np.full(len(f),-1); M=[]
+  for s0 in np.argsort(-A):
+    if L[s0]>=0: continue
+    c=len(M); m=n[s0]*A[s0]; q=[(0.,s0)]
+    while q:
+      _,t=heapq.heappop(q)
+      if L[t]>=0 or (A[t]>1e-9 and n[t]@(m/np.linalg.norm(m))<lim and t!=s0): continue
+      L[t]=c; m=m+n[t]*A[t]; [heapq.heappush(q,(-n[u]@n[t],u)) for u in nb[t] if L[u]<0]
+    M.append(m)
+  for _ in range(3):   # 太碎的片并给朝向最接近的邻居
+    B=np.bincount(L,A,len(M))
+    for t in np.nonzero(B[L]<.05)[0]:
+      z=[(n[t]@(M[L[u]]/max(np.linalg.norm(M[L[u]]),1e-9)),L[u]) for u in nb[t] if B[L[u]]>=.05]
+      if z and max(z)[0]>.25: L[t]=max(z)[1]
+  B=np.bincount(L,A,len(M))/2; tiny=B[L]<.012; v=[];i=np.zeros_like(f);uv=[];lb=[];k=0   # 缝里的碎屑：全收到一小格里，不各占一块
+  for c in [*np.unique(L[~tiny]),-9]:
+    j=np.nonzero(tiny if c==-9 else (L==c)&~tiny)[0]
+    if not len(j): continue
+    u,g=np.unique(f[j],return_inverse=True); lb.append(np.full(len(u),c)); m=(n[j]*A[j][:,None]).sum(0); m/=max(np.linalg.norm(m),1e-9); x=np.cross([0,1,0] if abs(m[1])<.8 else [1,0,0],m); x/=np.linalg.norm(x); y=np.cross(m,x); v.append(u); uv.append(np.stack([p[u]@x,-(p[u]@y)],1)*(c!=-9)+(np.random.default_rng(1).random((len(u),2))*.10 if c==-9 else 0.)); i[j]=g.reshape(-1,3)+k; k+=len(u)
+  return np.concatenate(v),i,np.concatenate(uv),np.concatenate(lb)
+def unwrap(p,n,f,w,h,pad,own=False):
   """xatlas 切块展开，再自己把一块块塞进 w×h 的格子（xatlas 只会塞成正方形，长条格子会浪费一半）"""
-  import xatlas
-  A=xatlas.Atlas(); A.add_mesh(p.astype(np.float32),f.astype(np.uint32),n.astype(np.float32)); co=xatlas.ChartOptions(); co.max_cost=9.; co.normal_deviation_weight=1.; co.max_iterations=4; po=xatlas.PackOptions(); po.texels_per_unit=60.; po.resolution=0; po.rotate_charts=False; A.generate(co,po); v,i,uv=A[0]; i=i.astype(int); uv=(uv*[A.width,A.height]/60.).astype(np.float64); lb=comps(len(v),i); ids=np.unique(lb[i[:,0]]); C=[]
+  if own: v,i,uv,lb=charts(p,f); ids=np.unique(lb[i[:,0]]); C=[]
+  else:
+   import xatlas; A=xatlas.Atlas(); A.add_mesh(p.astype(np.float32),f.astype(np.uint32),n.astype(np.float32)); co=xatlas.ChartOptions(); co.max_cost=9.; co.normal_deviation_weight=1.; co.max_iterations=4; po=xatlas.PackOptions(); po.texels_per_unit=60.; po.resolution=0; po.rotate_charts=False; A.generate(co,po); v,i,uv=A[0]; i=i.astype(int); uv=(uv*[A.width,A.height]/60.).astype(np.float64); lb=comps(len(v),i); ids=np.unique(lb[i[:,0]]); C=[]
   for c in ids:
     t=i[lb[i[:,0]]==c]; k=np.unique(t); q=uv[k]; o=np.full(len(v),-1); o[k]=np.arange(len(k)); q=q-q.mean(0); b=None
     for a in np.linspace(0,np.pi/2,10)[:-1]:   # 转到外框最小
@@ -88,6 +116,12 @@ def tube(k):
     b=h//3; U=np.c_[(X+4+u[:,0]*(w-8))/AT[0],(Y+u[:,2]*b+2.5+u[:,1]*(b-5))/AT[1]]; q=np.unique(i); o=np.full(len(p),-1); o[q]=np.arange(len(q)); c=np.zeros((len(q),4)); c[:,0]=np.clip(ao[q],.15,1)*255; c[:,2]=KIND[k]
     M[k+sfx]=dict(p=p[q].astype('<f4'),n=np.c_[np.round(n[q]*127),np.zeros(len(q))].astype('i1'),u=np.round(U[q]*65535).astype('<u2'),c=c.astype('u1'),i=o[i].astype('<u2')); print('  ',k+sfx,len(i),'面',len(q),'点',p[q].min(0).round(2),p[q].max(0).round(2))
   a=bark(w,h,sd); C=np.zeros((h,w,4)); C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=np.full((h,w,3),128,np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb'))
+def vn(V,F): f=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.zeros_like(V); [np.add.at(N,F[:,k],f) for k in range(3)]; return N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
+def shell(g,least=1500):
+  """Blender 做的石头 + 单独一层青苔：苔有厚度，边缘扎进石头里。返回 点、面、点的法线、每个角的法线（展开以后再按它把硬棱两边的点拆开：先拆开的话，一条棱就是一条接缝，贴图会碎成一千多块）"""
+  V,F,C=g.bl; q,i,nr=V,F,vn(V,F)
+  p,f=g.mesh(1,.012); S=lambda D,x:sample(D,g.lo,g.v,x.astype(np.float32)); c_=p[f].mean(1); f=f[(S(g.rock,c_)>.012)&(c_[:,1]>-.2)]; c_=p[f].mean(1); f=f[_ao(g.rock,g.lo,g.v,(c_+[0,.03,0]).astype(np.float32),np.tile(np.array([0,1,0],np.float32),(len(f),1)),.6,24,-9.)>.42]; p,f=parts(p,f,400); p,f=simp(p.astype(float),f,least); n=grad(g.b1,g.lo,g.v,p.astype(np.float32),g.v*2); t=S(g.rock,p); p=p-n*(ss(.034,.012,t)*.024)[:,None]
+  print('   苔',len(f),'面，石头',len(F),'面，点',len(q)); return np.r_[q,p],np.r_[i,f+len(q)],np.r_[nr,n],np.r_[C,n[f]]
 def one(k):
   t0=time.time(); (X,Y,w,h),nn,nf,vx=SLOT[k]; info=getattr(rocks_def,k).__dict__; g=getattr(rocks_def,k)(vx*QK); ground=info.get('ground',0.); foot=info.get('foot',0.); sd=info.get('sd',0.)
   if k.startswith('wall') and hasattr(g,'m1'): from scipy.ndimage import gaussian_filter as gf_; MB=gf_(g.m,.40/g.v,mode='nearest',truncate=2.)
@@ -96,10 +130,14 @@ def one(k):
   M={};out=np.zeros((h,w,4),np.float32);on=np.zeros((h,w,3),np.float32);cov=np.zeros((h,w),bool); fh=h//11
   fh=fh if nf else 0
   for sfx,n_,box in((('',nn,(0,0,w,h-fh)),('_f',nf,(0,h-fh,w,fh))) if nf else (('',nn,(0,0,w,h)),)):
-    q,i=simp(p,f,n_); nr=grad(g.b1,g.lo,g.v,q.astype(np.float32),g.v*2); v,i,uv=unwrap(q,nr,i,box[2],box[3],3 if not sfx else 2); q,nr=q[v],nr[v]; uv=uv+[box[0],box[1]]
+    if hasattr(g,'bl') and not sfx: q,i,nr,cn=shell(g)
+    else: q,i=simp(p,f,n_); nr=grad(g.b1,g.lo,g.v,q.astype(np.float32),g.v*2)
+    v,i,uv=unwrap(q,nr,i,box[2],box[3],3 if not sfx else 2,own=hasattr(g,'bl') and not sfx); q,nr=q[v],nr[v]; uv=uv+[box[0],box[1]]
+    if hasattr(g,'bl') and not sfx: _,a_,b_=np.unique(np.c_[i.ravel(),np.round(cn.reshape(-1,3)*24).astype(int)],axis=0,return_index=True,return_inverse=True); w_=i.ravel()[a_]; q,uv,nr,i=q[w_],uv[w_],cn.reshape(-1,3)[a_],b_.reshape(-1,3)
     I,B=raster(uv.astype(np.float64),i,w,h); m=(I>=0)&~cov; tr=i[I[m]]; b=B[m][...,None]; P0=(q[tr]*b).sum(1); N0=(nr[tr]*b).sum(1); N0/=np.maximum(np.linalg.norm(N0,axis=1,keepdims=True),1e-6); P=P0.astype(np.float32); L=.12*g.k
     for _ in range(4): P=P-(np.clip(sample(g.d,g.lo,g.v,P),-L,L)[:,None]*N0).astype(np.float32)*.8
-    P=snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76)),fade=info.get('fade'),lift=info.get('lift',0.))
+    BL=hasattr(g,'bl') and not sfx; P=P0.astype(np.float32) if BL else snap(g,P,2,.05); c,n2,ao,mk=shade(g,P,sd,ground,foot=foot,key=info.get('key',(-.55,.35,.6)),tint=info.get('tint',(.88,.84,.76)),fade=info.get('fade'),lift=info.get('lift',0.),flat=N0 if BL else None)
+    if BL: a_=_ao(g.d,g.lo,g.v,(P0+N0*.035).astype(np.float32),N0.astype(np.float32),.60,72,ground); c=c*(.20+.80*ss(.03,.58,a_))[:,None]   # 缝里的黑一点一点算，按顶点算的话会是一团团锅底灰
     ds=np.linalg.norm(P-P0,axis=1)/g.k; wd=ss(.07,.17,ds)[:,None]   # 减面以后有的面横跨石缝，贴图被拖成一条条白道：这些地方盖成一片平的暗灰
     c=c*(1-wd)+wd*np.array([.125,.115,.098])*np.array(info.get('tint',(1,1,1))); n2=n2*(1-wd)+N0*wd; n2/=np.maximum(np.linalg.norm(n2,axis=1,keepdims=True),1e-6)
     if k.startswith('step'):   # 边上积着土：石头和路面之间没有一刀切的硬边
@@ -109,7 +147,9 @@ def one(k):
       c=c*(1-.68*ss(.105,.015,e_)[:,None]); mk=np.maximum(mk,ss(.17,.05,e_+.10*nmap(P,3.,3.,3.,sd+7.,3))*.62*ss(-.25,.35,n2[:,1]+.35))
     if k.startswith('wall') and hasattr(g,'m1'): mk=mk*ss(.10,.26,sample(MB,g.lo,g.v,P))   # 巴掌大的孤零零一点苔像贴纸，去掉
     out[m]=np.c_[c,mk];on[m]=n2;cov|=m
-    va=_ao(g.b1,g.lo,g.v,q.astype(np.float32),nr,2.6*g.k,48,ground); vc=np.zeros((len(q),4)); vc[:,0]=np.clip(.30+va*1.05,.2,1)*255; vc[:,2]=KIND.get(k,255 if k.startswith(('wall','talus')) else 0); U=np.c_[(uv[:,0]+X)/AT[0],(uv[:,1]+Y)/AT[1]]
+    va=_ao(g.b1,g.lo,g.v,q.astype(np.float32),nr,2.6*g.k,48,ground); vc=np.zeros((len(q),4)); vc[:,0]=np.clip(.30+va*1.05,.2,1)*255
+    if hasattr(g,'bl') and not sfx: v2=_ao(g.d,g.lo,g.v,(q+nr*.03).astype(np.float32),nr.astype(np.float32),.55,48,ground); vc[:,0]=np.clip(vc[:,0]/255*(.52+.48*ss(.02,.62,v2)),.04,1)*255   # 缝里黑、缝口外面不黑：硬棱两边各有各的点
+    vc[:,2]=KIND.get(k,255 if k.startswith(('wall','talus')) else 0)*(k!='rockA' or not sfx); U=np.c_[(uv[:,0]+X)/AT[0],(uv[:,1]+Y)/AT[1]]
     M[k+sfx]=dict(p=(q*info.get('scale',1.)).astype('<f4'),n=np.c_[np.round(nr*127),np.zeros(len(q))].astype('i1'),u=np.round(np.clip(U,0,1)*65535).astype('<u2'),c=vc.astype('u1'),i=i.astype('<u2')); print('  ',k+sfx,len(i),'面',len(q),'点',q.min(0).round(2),q.max(0).round(2),'%.0fs'%(time.time()-t0))
   # 边上的空白用最近的颜色填满：缩小的时候不会渗黑边
   from scipy.ndimage import distance_transform_edt as edt; ix=edt(~cov,return_distances=False,return_indices=True); out=out[ix[0],ix[1]]; on=on[ix[0],ix[1]]; out[...,:3]=np.clip(sharp(out[...,:3],.80 if g.k>1.3 else .40),.003,.95); on=sharp(on,.55); on/=np.maximum(np.linalg.norm(on,axis=-1,keepdims=True),1e-6); C=out.copy(); a=out[...,:3]; C[...,:3]=np.where(a<=.0031308,a*12.92,1.055*np.maximum(a,1e-6)**(1/2.4)-.055); np.savez_compressed(f'{W}/{k}.npz',c=(np.clip(C,0,1)*255+.5).astype(np.uint8),n=(np.clip(on*.5+.5,0,1)*255+.5).astype(np.uint8)); pickle.dump(M,open(f'{W}/{k}.pkl','wb')); print('  画完 %.0fs'%(time.time()-t0))

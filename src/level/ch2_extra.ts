@@ -105,7 +105,7 @@ export class Ch2Extra {
   begin(dt: number, yaw: number): number {
     this.unpose(); const D = this.dark; if (D) { const b = D.t; D.t += dt; if (b < .42 && D.t >= .42) { const f = D.f; D.f = null; f?.(); } if (D.t >= .62) { this.dark = null; this.g.ui.fade(false); } } this.busy = Math.max(0, this.busy - dt); if (this.timers.length) { for (const q of this.timers) q.t -= dt; const L = this.timers.filter((q) => q.t <= 0); this.timers = this.timers.filter((q) => q.t > 0); for (const q of L) q.f(); } return this.view(dt, yaw);
   }
-  after() { this.jam.after(); }
+  after(dt = 1 / 60) { this.jam.after(); this.side.rail(dt); }
   update(dt: number, t: number) { this.jam.update(dt, t); this.side.update(dt, t); this.cave.update(dt); }
   /** 动画之后：拉绳子、抱水车的手 */
   bones(dt: number, t: number) { const K = (a: Actor) => this.keepBones(a); this.jam.bones(dt, t, K); this.cave.bones(K); this.side.hop(dt); }

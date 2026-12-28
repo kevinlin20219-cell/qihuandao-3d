@@ -8,7 +8,7 @@ export interface SakuraTree { x: number; y: number; z: number; yaw: number; s: n
 export interface SakuraOpts {
   /** 每棵用哪种，从西到东数（x 从小到大）；不够就轮着来，不写就 A F B C */ kinds?: SakuraKind[];
   /** 改某一棵：转个方向、放大缩小、挪位置 */ tweak?: (t: SakuraTree, i: number) => void;
-  /** 花和树皮的颜色乘多少。夜里压暗、偏蓝 */ tint?: V3; /** 环境光乘多少，夜里用小一点 */ amb?: number;
+  /** 花和树皮的颜色乘多少。夜里压暗、偏蓝；不写就是 .92 .87 .89，大太阳下还亮就再压 */ tint?: V3; /** 环境光乘多少，夜里用小一点 */ amb?: number;
   /** 模型比原来的樱花矮，默认放大到差不多高 */ scale?: number;
   /** 本章自己的光照补丁（灯光、边上的雾……），在最后调 */ patch?: (s: { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> }) => void;
 }
@@ -36,7 +36,7 @@ attribute vec4 vcol; uniform float uT; uniform vec2 uO; uniform vec3 uSun; varyi
   if (!dep) s.vertexShader = s.vertexShader.replace('#include <worldpos_vertex>', 'vec4 worldPosition = modelMatrix * vec4(transformed, 1.); if (vFl > .5) worldPosition.xyz += uSun * .45 + transpose(mat3(viewMatrix)) * offV * .9;');
 };
 function material(w: World, map: THREE.Texture, bark: THREE.Texture, o: SakuraOpts) {
-  const own = <M extends THREE.Material>(m: M) => { w.mats.push(m); return m; }, t = o.tint ?? [1, 1, 1], T = `vec3(${t.map((x) => x.toFixed(3)).join(', ')})`, K = (o.amb ?? 1).toFixed(3), key = `heroSak${t}${K}${o.patch ? 'p' : ''}`;
+  const own = <M extends THREE.Material>(m: M) => { w.mats.push(m); return m; }, t = o.tint ?? [.92, .87, .89], T = `vec3(${t.map((x) => x.toFixed(3)).join(', ')})`, K = (o.amb ?? 1).toFixed(3), key = `heroSak${t}${K}${o.patch ? 'p' : ''}`;
   const uni = (s: { uniforms: Record<string, THREE.IUniform> }) => { for (const k of ['uT', 'uO', 'uSun', 'uSunC', 'uAmbS', 'uAmbG']) s.uniforms[k] = w.U[k]; s.uniforms.tBk = { value: bark }; };
   const m = own(new THREE.MeshLambertMaterial({ map, alphaTest: .42, side: THREE.DoubleSide })); m.shadowSide = THREE.DoubleSide; m.customProgramCacheKey = () => key;
   m.onBeforeCompile = (s) => {

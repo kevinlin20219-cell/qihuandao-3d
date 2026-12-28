@@ -1,5 +1,4 @@
 // 第五章「听见旋律的森林」的环境配置（春天上午）。引擎是 ch5_envbase.ts（env_world.ts 的本章一份），樱花在 ch5_sakura.ts，地形和布点由 tools/envart/ch5/ 生成。
-import * as THREE from 'three';
 import { addGround } from './hero_ground';
 import { addFoam } from './hero_water';
 import { EnvWorld, type EnvCfg, type WorldOpts } from './ch5_envbase';
@@ -8,7 +7,7 @@ type LD = NonNullable<EnvCfg['lod']>;
 const LOD: LD = {
   // 通用精修的灌木、蕨、石头、树（12-28 换上，模型和布点见 tools/envart/ch5/hero5.py）；杜鹃、玉簪、竹子、樱花是这一章自己的
   bushA: { near: ['shrA', 'shrA_b', 'shrD', 'shrD_b'], far: ['shrAF', 'shrA_bF', 'shrDF', 'shrD_bF'], lod: 11, max: 95, r: 1.2, kind: 'hshr' },
-  bushB: { near: ['shrBf', 'shrB'], far: ['shrBfF', 'shrBF'], lod: 11, max: 95, r: 1.2, kind: 'hlow' }, bushC: { near: ['shrC'], far: ['shrCF'], lod: 12, max: 60, r: 1, kind: 'hshr' },
+  bushB: { near: ['shrBf', 'shrB', 'shrB_b'], far: ['shrBfF', 'shrBF', 'shrB_bF'], lod: 11, max: 95, r: 1.2, kind: 'hlow' }, bushC: { near: ['shrC'], far: ['shrCF'], lod: 12, max: 60, r: 1, kind: 'hshr' },
   /* rockD 顶上是一条尖棱，小块像碎瓷片，这一章不用 */ ...Object.fromEntries([['B'], ['C'], ['E', 'C'], ['E'], ['F']].map((c, i) => ['rock' + i, { near: c.map((k) => 'rock' + k), far: c.map((k) => 'rock' + k + '_f'), lod: 9, max: 260, shadow: true, r: 1.5, kind: 'hero' as const }])), peb: { near: ['pebA', 'pebB', 'pebC'], far: ['pebA_f', 'pebB_f', 'pebC_f'], lod: 6, max: 120, r: 1.7, kind: 'hero' }, grL: { near: ['grL'], max: 30, r: 1, kind: 'grass' },
   grass: { near: ['gr5', 'gr5_b'], far: ['grass', 'grass_b'], lod: 6, max: 26, r: .4, kind: 'grass' }, grassT: { near: ['grT5'], far: ['grassT'], lod: 11, max: 50, r: .8, kind: 'grass' }, fern: { near: ['host5', 'host5_b'], far: ['host5f'], lod: 7, max: 34, r: .8, kind: 'leaf' },
   fernA: { near: ['fernA', 'fernA_b'], far: ['fernAF', 'fernA_bF'], lod: 12, max: 42, r: 1, kind: 'hlow' },
@@ -40,13 +39,5 @@ const CFG: EnvCfg = {
 };
 export class Ch5World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); }
   /** 手绘地面、水面白沫：通用精修（参数照 tools/envart/hero/README.md） */
-  async load() { const ok = await super.load(); if (ok) { await addFoam(this, { shore: .6 }); await addGround(this); this.calm(); } return ok; }
-  /** 接上以后再调两处（共用文件不改）：花湖静一点，倒影不打散；沙圈里不铺碎石子，一圈圈的砂纹看得清 */
-  private calm() {
-    const after = (m: THREE.Material | null, key: string, L: [string, string][]) => { if (!m) return; const f = m.onBeforeCompile, k = m.customProgramCacheKey.call(m); m.customProgramCacheKey = () => k + key; m.needsUpdate = true;
-      m.onBeforeCompile = (s, r) => { f.call(m, s, r); for (const [a, b] of L) { if (s.fragmentShader.split(a).length !== 2) console.warn('第五章接不上：' + a); s.fragmentShader = s.fragmentShader.replace(a, b); } }; };
-    after(this.waterMat, 'calm5', [['sl *= mix(.34, 1.30, cm);', 'sl *= mix(.30, .95, cm);'], ['* mix(.35, 1.0, cm); }', '* mix(.05, .22, cm); }']]);
-    const M = new Set<THREE.Material>(); this.group.traverse((o) => { if (/terrain$/.test(o.name)) M.add((o as THREE.Mesh).material as THREE.Material); });
-    for (const m of M) after(m, 'sand5', [['wS = max(wS, hW * wP * .62 * hN);', 'float zn5 = smoothstep(.45, .80, sp.b) * smoothstep(4.1, 3.7, length(lp - vec2(0., -1.))); hG = mix(hG, vec4(.25, .25, .25, .42), zn5 * .88); wS = max(wS, hW * wP * .62 * hN);'], ['if (hS > .02) hn +=', 'if (hS * (1. - zn5) > .02) hn += (1. - zn5) *']]);
-  }
+  async load() { const ok = await super.load(); if (ok) { await addFoam(this, { shore: .6, ripple: .3 }); /* 花湖静一点，倒影不打散 */ await addGround(this, { skip: [[0, -1, 4]] }); /* 沙圈里不铺碎石子，一圈圈的砂纹看得清 */ } return ok; }
 }

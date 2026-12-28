@@ -77,13 +77,11 @@ const GL_AMB = 'uniform vec3 uAmbS, uAmbG;\n';
 const FN = 12, GL_FOOT = `uniform vec4 uFoot[${FN}]; float footAO(vec3 p) { float k = 1.; for (int i = 0; i < ${FN}; i++) { vec4 f = uFoot[i]; if (f.w <= 0.) continue; vec3 d = p - f.xyz; float up = exp(-max(abs(d.y) - .06, 0.) * 5.); if (abs(d.x) + abs(d.z) > f.w * 5.) continue; vec2 e = d.xz / f.w, e2 = (d.xz - vec2(.14, .06) * f.w) / f.w; float bd = f.w > .2 && f.w < .3 ? .55 : 1.; k *= f.w < .2 ? 1. - up * (.66 * smoothstep(1.35, .45, length(e)) + .10 * exp(-dot(e2, e2) * .45)) : 1. - up * (bd * .52 * exp(-dot(e, e) * 1.3) + .22 * exp(-dot(e2, e2) * .45)); } return k; }\n`;
 /** 阴影贴图范围的边上慢慢淡掉：原来是一刀切，远处能看见一条直直的阴影边 */
 const TAP = [[0, 0], [1.3, .5], [-1.3, -.5], [.5, -1.3], [-.5, 1.3]];
-/** 通用石头在本章的微调（共用的 hero_rock.ts 不改）：斜阳下「抹匀深浅」会把裂缝和体块一起抹平，像蒙了层纸，收轻；树根不跟着石缝用糊的贴图，树皮纹才留得住 */
+/** 通用石头 B–F 在本章的微调（共用的 hero_rock.ts 不改）：斜阳下细碎的折痕太显眼，像揉皱的纸，收轻；裂缝压深一点。「抹匀深浅」用正式参数 even: 0 关掉 */
 const ROCK_KEEP: [string, string][] = [
-  ['smoothstep(.44, .28, lb) * smoothstep(.30, .10, hc.a))', 'smoothstep(.44, .28, lb) * smoothstep(.30, .10, hc.a) * step(.2, abs(vC.b - .5)))'],
   ['3.8 * smoothstep(.42, .24, lb)', '2.6 * smoothstep(.36, .20, lb)'],
   ['fn, .62 * smoothstep(9., 4., vd)', 'fn, .10 * smoothstep(9., 4., vd)'],
   ['(lz.b - .5) * w3.z) * 1.20;', '(lz.b - .5) * w3.z) * .55;'],
-  ['clamp(lw / l3, .62, 1.7), .84 *', 'clamp(lw / l3, .62, 1.7), .0 *'],
   ['w3.x) * .95; hd.b += q *', 'w3.x) * .30; hd.b += q *'],
   ['(lz.b - .5) * w3.z) * .75; }', '(lz.b - .5) * w3.z) * .22; }'],
   ['lb, .7 * smoothstep(14., 5., vd))', 'lb, .12 * smoothstep(14., 5., vd))'],
@@ -293,7 +291,7 @@ vec3 gN; float gAO, gCS, crk = 0., topE = 0., blk = .5;`)
     const rf = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); rf.customProgramCacheKey = () => this.pre + 'reef';
     rf.onBeforeCompile = (s, r) => { rm.onBeforeCompile.call(rm, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFd; uniform float uRaftV;').replace('#include <project_vertex>', '#include <project_vertex>\n{ float rs = length(instanceMatrix[1].xyz), rd = distance((modelMatrix * instanceMatrix[3]).xz, cameraPosition.xz); vFd = uRaftV > 0. ? (rs > .7 ? smoothstep(3.9, 4.9, rd) : smoothstep(4.9, 5.9, rd)) : 1.; }'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFd;').replace('void main() {', 'void main() {\n  if (vFd < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= vFd) discard;'); };
     const hm = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); hm.customProgramCacheKey = () => this.pre + 'hero';
-    hm.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, T); patchV(s, 0); softEdge(s); heroRockFrag(s, { amb: GL_AMB, foot: GL_FOOT, ambient, level: this.cfg.level, WL: this.WL }); rockKeep(s); s.fragmentShader = this.edgeFog(s.fragmentShader, 'vWP'); };
+    hm.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, T); patchV(s, 0); softEdge(s); heroRockFrag(s, { amb: GL_AMB, foot: GL_FOOT, ambient, level: this.cfg.level, WL: this.WL, even: 0 }); rockKeep(s); s.fragmentShader = this.edgeFog(s.fragmentShader, 'vWP'); };
     // 踏脚石：通用石头的材质，外圈陷在土里（越靠边土色越重，边上高高低低），石面压暗，不再像一张张白片
     const hs = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); hs.customProgramCacheKey = () => this.pre + 'hstep';
     hs.onBeforeCompile = (s, r) => { hm.onBeforeCompile.call(hm, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSt;').replace('#include <project_vertex>', '#include <project_vertex>\nvSt = position.xz / vec2(.51, .43);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSt;').replace('diffuseColor.rgb = c;', `{ float en = texture2D(tD1, vWP.xz / 1.3).g, e2 = texture2D(tD1, vWP.xz / .37).g, q = smoothstep(.60, .98, length(vSt) + (en - .5) * .70 + (e2 - .5) * .34); c *= vec3(.80, .765, .70); c = mix(c, vec3(.150, .102, .066) * (.72 + .60 * e2), q * .88); }

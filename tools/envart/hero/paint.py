@@ -23,16 +23,17 @@ def snap(g,p,it=4,lim=.25):
   q=p.astype(np.float32).copy()
   for _ in range(it): q=q-np.clip(sample(g.d,g.lo,g.v,q),-lim,lim)[:,None]*grad(g.d,g.lo,g.v,q,g.v)
   return q
-def shade(g,p,sd=0.,ground=-9.,K=28,R=1.1,foot=0.,key=(-.55,.35,.6),tint=(1,1,1),fade=None,lift=0.):
+def shade(g,p,sd=0.,ground=-9.,K=28,R=1.1,foot=0.,key=(-.55,.35,.6),tint=(1,1,1),fade=None,lift=0.,flat=None):
   """→ 颜色(线性) 法线 遮蔽 青苔量。fade=(底, 顶, 量)：往下越来越暗，岩壁用"""
   p=p.astype(np.float32); q=g.k; n=grad(g.d,g.lo,g.v,p,g.v*1.1); nb=grad(g.b2,g.lo,g.v,p,g.v*2); S=lambda D:sample(D,g.lo,g.v,p)
   k1=S(g.b1)/(.030*q); k2=S(g.b2)/(.10*q); mo=S(g.m); tone=S(g.t); ao=_ao(g.d,g.lo,g.v,p,n,R*q,K,ground)
   N=lambda a,b,c,s,o=3: nmap(p,a/q,b/q,c/q,sd+s,o)
   mm=S(g.m1) if hasattr(g,'m1') else mo   # 青苔附近：石头的亮棱收掉，不在苔边冒白点
+  if flat is not None: n=flat.astype(np.float32); k1=k1*0; k2=k2*0; ao=ao*0+1   # Blender 的石头：棱和缝是模型本身，这里再照距离场画一遍会沿着棱冒一排黑点
   near=q<1.3; edge=ss(.15 if near else .06,.42 if near else .30,k1)*ss(-.3,.25,N(2.3,2.3,2.3,1.)+.25)*(1-ss(.03,.20,mm)); wide=ss(.13 if near else .05,.36 if near else .26,k2)*(1-.6*ss(.05,.30,mm)); cav=ss(.04,.34,-k1); cav2=ss(.05,.34,-k2)
   f=nmap(grad(g.b1,g.lo,g.v,p,g.v*2),4.2,4.2,4.2,sd+5.,2)   # 同一个小面一个深浅：颜色跟着切面走，不是满脸噪点
   st=N(5.0,2.2,5.0,9.,3)*(1-np.abs(n[:,1]))+N(3.2,3.2,3.2,12.,3)*np.abs(n[:,1]); bed=N(.55,3.0,.55,15.,2)
-  n1=grad(g.b1,g.lo,g.v,p,g.v*1.5); rel=n1-nb; pa=N(1.5,1.3,1.5,120.,3); pb=N(3.9,3.0,3.9,124.,2)
+  n1=grad(g.b1,g.lo,g.v,p,g.v*1.5) if flat is None else n; rel=n1-nb if flat is None else n*0; pa=N(1.5,1.3,1.5,120.,3); pb=N(3.9,3.0,3.9,124.,2)
   kt=.45*(nb@np.array(nz(key)))+.55*(n1@np.array(nz(key)))   # 朝向分三档，边界清楚
   v=.57+tone+.15*nb[:,1]+(.17 if q<1.3 else .095)*np.clip(f*1.8,-.6,.6)+.09*kt+(.10 if q>1.3 else .16)*(ss(-.12,.02,kt)-.5)+.09*(ss(.38,.50,kt)-.5)+.025+(.012 if near else .035)*st+(.018 if near else .05)*bed+.05*N(.5,.5,.5,20.,2)
   v=v+(.24 if q<1.3 else .36)*np.clip(rel[:,1],-.20,.3)+(.10 if q<1.3 else .16)*np.clip(rel[:,0]*-.6+rel[:,2]*.5,-.3,.3)   # 每片凿痕：朝上的半边亮、朝下的半边暗，阴影里也看得出起伏
@@ -42,6 +43,8 @@ def shade(g,p,sd=0.,ground=-9.,K=28,R=1.1,foot=0.,key=(-.55,.35,.6),tint=(1,1,1)
     h=n*np.array([1,0,1]); w=0.
     for a in(.22,.5,.9,1.4): w=np.maximum(w,sample(g.m1,g.lo,g.v,(p+h*.05*q+np.array([0,a*q*.8,0])).astype(np.float32))*(1-a/1.8))
     v=v-.045*ss(.12,.5,w)*ss(-.25,.35,N(3.4,.35,3.4,140.,2)+.12)*(1-np.abs(n[:,1]))
+  if flat is not None:
+    from scipy.spatial import cKDTree; e1,e2=[cKDTree(x).query(p,distance_upper_bound=.2)[0] for x in g.ed]; j=N(5.,5.,5.,150.,3); v=v+.19*ss(.050+.045*j,.004,e1)*ss(-.30,.15,N(1.9,1.9,1.9,154.,3))-.16*ss(.055+.03*j,.0,e2)   # 棱上磕白的地方断断续续；凹角里积灰
   v=np.maximum(v,.17 if q>1.3 else .10)   # 缝里是冷灰，不是挖穿的黑洞
   if lift: v=np.where(v<lift,lift-(lift-v)*.42,v)   # 贴脸看的石头：暗处不画进贴图，交给游戏里的光；画进去走近了是一条条糊的黑带
   if fade: v=v-fade[2]*ss(fade[1],fade[0],p[:,1]+.8*pa)

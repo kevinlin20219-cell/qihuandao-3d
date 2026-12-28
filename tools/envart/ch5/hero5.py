@@ -16,12 +16,12 @@ v=P['fern']; m=(np.arange(len(v))*7)%11<6; put('fernA',scale(v[m],.95)); P['fern
 t.wr(D+'place.wasm',P)
 open('/tmp/m5.wasm','wb').write(old('models.wasm')); M=h.read('/tmp/m5.wasm'); h.write(D+'models.wasm',M)
 n=0
-for f,k in(('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('hero',['rockB','rockC','rockE','rockF','pebA','pebB','pebC']),('pines',['firA','firA_b','pinA']),('shrub',['shrA','shrA_b','shrC','shrD','shrD_b']),('low',['fernA','fernA_b','shrB','shrBf'])): n+=len(h.take(V+f+'.wasm',D+'models.wasm',k))
+for f,k in(('trees',['treeA','treeA_b','treeA_c','treeD','treeD_b']),('hero',['rockB','rockC','rockE','rockF','pebA','pebB','pebC']),('pines',['firA','firA_b','pinA']),('shrub',['shrA','shrA_b','shrC','shrD','shrD_b']),('low',['fernA','fernA_b','shrB','shrBf','shrB_b'])): n+=len(h.take(V+f+'.wasm',D+'models.wasm',k))
 M=h.read(D+'models.wasm')
 def fit(ks,q):      # 缩到和旧的一样大，不挤到路上
     for k in ks:
         for f in(k,k+'F'): M[f]['p']=M[f]['p']*q
-fit(['shrA','shrA_b'],[.68,.66,.68]); fit(['shrD','shrD_b'],[.80,.84,.80]); fit(['shrB','shrBf'],[.86,.80,.86]); fit(['shrC'],[.52,.34,.52]); fit(['fernA','fernA_b'],[.86,1.12,.86])
+fit(['shrA'],[.58,.58,.72]); fit(['shrA_b'],[.59,.58,.65]); fit(['shrD'],[.74,.81,.71]); fit(['shrD_b'],[.71,.78,.76]); fit(['shrB'],[.86,.76,.85]); fit(['shrBf'],[.71,.74,.79]); fit(['shrB_b'],[.78,.79,.82]); fit(['shrC'],[.52,.34,.52]); fit(['fernA','fernA_b'],[.86,1.12,.86])
 for k in[k for k in M if re.fullmatch(r'oak(_[bcd])?|oakF(_b)?|pine(_b)?|pineF(_b)?|fern|bush[ABC]',k)]: M.pop(k)
 # 竹子：换成五种丛（bamboo5.py），叶子两格贴进 leaf5.webp
 import bamboo5,cv2; [M.pop(k,None) for k in('bamboo','bamboo_b','bambF')]; M.update(bamboo5.build())

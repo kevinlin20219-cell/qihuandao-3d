@@ -139,7 +139,7 @@ for w,t in zip(W,TR):
     if ou[i]>f-.9*k: dq=ou[i]-(f-.9*k); V[i,0]-=g[0]*dq; V[i,2]-=g[1]*dq; n[2]+=1
 b[12+a_:12+a_+c_]=V.astype('<f4').tobytes(); open(D+'terrain.wasm','wb').write(b); print('往里推的地形点',n[2])
 got_=heropack.take(HV+'green.wasm',D+'models.wasm',['grass','grass_b','grassT','willow*','lily*']); print(len(got_),'个草、柳树、睡莲')   # 通用精修的（12-28）
-MO=heropack.read(D+'models.wasm'); no=[k for k in MO if k in('pine_n','pine','pine_b','pine_c','pineF','pineF_b','pineF_c','fern3')]; heropack.write(D+'models.wasm',{k:m for k,m in MO.items() if k not in no}); print('用不上的旧模型拿掉',no)
+MO=heropack.read(D+'models.wasm'); no=[k for k in MO if k in('pine_n','pine','pine_b','pine_c','pineF','pineF_b','pineF_c','fern3')]; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../ch12'); from tuck import tuck; heropack.write(D+'models.wasm',tuck({k:m for k,m in MO.items() if k not in no})); print('用不上的旧模型拿掉',no)
 q=xyz(P['reed']); P['reed']=P['reed'][np.hypot(q[:,0]-35.7,q[:,2]+6.7)>.8]   # 石头小岛右边孤零零一丛，只露出几个黑尖
 P={k:v for k,v in P.items() if len(v)}; h=json.dumps({k:len(v) for k,v in P.items()}).encode(); h+=b' '*(-len(h)%4); open(D+'place.wasm','wb').write(struct.pack('<I',len(h))+h+b''.join(v.tobytes() for v in P.values()))
 if __name__=='__main__' and '-v' in sys.argv: [print(w[0],np.round(w[1:],1).tolist()) for w in W]
