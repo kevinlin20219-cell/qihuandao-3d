@@ -89,7 +89,7 @@ export class Side7 {
   around(L: CharId[], me: CharId) { const P = this.P, p = P.local(P.g.actors[me]); let k = 0; for (const id of L) { if (id === me || P.dist([p.x, p.z], P.g.actors[id]) < 9) continue; for (; k < 24; k++) { const a = k * 0.8 + 2.6, r = 1.3 + (k >> 3) * 0.5, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (roomsAt(x, z, -0.4).length) { P.place(id, [x, z], a + Math.PI); k++; break; } } } }
   /** 碎片飞出来，拿到手 */
   got(q: Quest, from: THREE.Vector3, after: () => void) {
-    const P = this.P, s = this.s; this.gemA.copy(from); this.gemT = 0; P.snd.glow(); P.play([[2.1, () => { if (!s.shards.includes(q.id)) s.shards.push(q.id); P.save(); P.progress(); P.snd.good(); P.g.ui.toast(`岛之碎片：找到 ${s.shards.length} 块，一共 4 块`, 3); after(); }], [2.7, () => { this.quit(true); if (s.shards.length === 4) { P.then('beibei', '四块都齐了，大树在叫我们。', 2.4); P.then('oudi', '树根那边亮了！滑下去看看！', 2.4); } }]]);
+    const P = this.P, s = this.s; this.gemA.copy(from); this.gemT = 0; P.snd.glow(); P.play([[0.7, () => { P.g.leader.pickUp(this.gem); this.gemT = -1; this.gem.visible = false; }], [2.1, () => { if (!s.shards.includes(q.id)) s.shards.push(q.id); P.save(); P.progress(); P.snd.good(); P.g.ui.toast(`岛之碎片：找到 ${s.shards.length} 块，一共 4 块`, 3); after(); }], [3.2, () => { this.quit(true); if (s.shards.length === 4) { P.then('beibei', '四块都齐了，大树在叫我们。', 2.4); P.then('oudi', '树根那边亮了！滑下去看看！', 2.4); } }]]);
   }
   // ---- 投影灯 ----
   toggle() { const P = this.P; this.light = !this.light; P.snd.tick(); this.act = null; if (this.light) { P.look7.set('night'); P.snd.glow(); this.aim(); this.call(); } else P.look7.set('gold'); }

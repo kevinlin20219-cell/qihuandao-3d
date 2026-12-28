@@ -31,12 +31,13 @@ export class Hold {
     this.lift = ez(this.lift, cheer ? 1 : 0, 5); this.up = ez(this.up, raise, 7); const c = this.t % 9; this.look = ez(this.look, v < .2 && !cheer && !raise && c > 5.2 && c < 8 ? 1 : 0, 3); m.updateWorldMatrix(true, true);
     // 花盆：跟着胸口走，上下起伏只留一半，免得抖
     const C = V().setFromMatrixPosition(this.chest.matrixWorld), rel = C.y - a.pos.y; if (!this.y0) this.y0 = rel; this.y0 = ez(this.y0, rel, 2); this.bob = ez(this.bob, (rel - this.y0) * .5, 14);
-    const s = this.scale, r = this.r * s, P = V().copy(C).addScaledVector(F, h * (.098 + .05 * this.lift + .065 * this.up) + r * .92); P.y = a.pos.y + this.y0 + this.bob - h * (.088 - .045 * this.lift - .10 * this.up) + Math.sin(this.t * 1.7) * .003; const tilt = Math.sin(this.t * 1.1) * .02 - .05 * this.look;
+    const s = this.scale, r = this.r * s, P = V().copy(C).addScaledVector(F, h * (.098 + .05 * this.lift + .065 * this.up) + r * .92); const pk = a.pick?.active ? a.pick : null; if (pk) { this.y0 = ez(this.y0, rel, 30); this.bob = 0; } /* 抱着花盆捡东西：腾出一只手，花盆跟着身子蹲下去 */ P.y = a.pos.y + this.y0 + this.bob - h * (.088 - .045 * this.lift - .10 * this.up) + Math.sin(this.t * 1.7) * .003; const tilt = Math.sin(this.t * 1.1) * .02 - .05 * this.look;
     this.pot.position.copy(this.pot.parent ? this.pot.parent.worldToLocal(P.clone()) : P); this.pot.quaternion.setFromEuler(new THREE.Euler(tilt, y, Math.sin(this.t * .9) * .015, 'YXZ')); this.pot.scale.setScalar(s);
     // 低头看小苗
     if (this.neck && this.look > .01) { const w = Q(), pq = Q(); this.neck.getWorldQuaternion(w); this.neck.parent!.getWorldQuaternion(pq); this.neck.quaternion.copy(pq.invert().multiply(Q().setFromAxisAngle(L, .30 * this.look)).multiply(w)); this.neck.updateWorldMatrix(false, true); }
     const X = Q(), D = V();
     for (const A of this.arms) {
+      if (pk && pk.side === A.side) continue;
       const out = L.clone().multiplyScalar(A.side), sh = V().setFromMatrixPosition(A.arm.matrixWorld), k = sh.distanceTo(V().setFromMatrixPosition(A.fore.matrixWorld)), l1 = k, l2 = A.l2 * (k / A.l1);
       // 手掌贴在盆的两侧偏前、偏下一点，手指往前拢
       const to = V().copy(P).addScaledVector(out, r * 1.00 + h * .016).addScaledVector(F, -r * .10).addScaledVector(UP, -r * .26), dir = to.clone().sub(sh), d = Math.min(dir.length(), (l1 + l2) * .985); dir.normalize(); to.copy(sh).addScaledVector(dir, d);

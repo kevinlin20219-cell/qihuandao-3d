@@ -79,7 +79,7 @@ export class Ch1Extra {
   private winchE(): boolean {
     const s = this.s, id = this.g.active; if (this.st !== 4 || s.winch === 2 || !this.near(WINCH, 1.9)) return false;
     if (s.winch === 0) { if (id === 'tangtuan') { this.g.leader.playOnce('inspect_mechanism'); this.say(id, '嘿——卡住了，转不动！', 2); } else this.say(id, '里面黑黑的，看不清。', 1.8); this.then('hanhan', '派派，用放大镜看看！', 2); return true; }
-    s.winch = 2; s.cone = true; this.cone.visible = false; const g = this.g; if (g.bag.length < 6) g.bag.push('pinecone'); g.ui.bag(g.bag.map((i) => g.hud1.item(i))); g.leader.interactOnce('crouch_grab_rope'); this.sfx('pick'); g.ui.toast('绞盘转得动了！', 2.5); this.progress(); this.save();
+    s.winch = 2; s.cone = true; this.g.leader.pickUp(this.cone); this.cone.visible = false; const g = this.g; if (g.bag.length < 6) g.bag.push('pinecone'); g.ui.bag(g.bag.map((i) => g.hud1.item(i))); this.sfx('pick'); g.ui.toast('绞盘转得动了！', 2.5); this.progress(); this.save();
     this.say('tangtuan', '咦，转得动了！一点也不卡！', 2); if (this.side.squirrelComes()) this.then('paipai', '草丛里有只松鼠，在看松果。', 2.6); return true;
   }
   // ---------- 配重石 ----------
@@ -91,7 +91,7 @@ export class Ch1Extra {
       if (!this.wood) { this.say(id, '去木料堆，拿会滚的那种。', 2.4); return true; }
     }
     if (s.weight === 2 && (this.near(ROUND, 1.95) || this.near(SQUARE, 1.95))) {
-      const w = H(g.leader.pos, ROUND) < H(g.leader.pos, SQUARE) ? 2 : 1; if (this.wood === w) { this.say(id, '抱好了，去垫石头吧。', 1.8); return true; } this.wood = w; this.dips(); this.progress(); this.sfx('pick'); this.say(id, w === 2 ? '一人抱一根圆木，出发！' : '一人抱一根方木，出发！', 2); return true;
+      const w = H(g.leader.pos, ROUND) < H(g.leader.pos, SQUARE) ? 2 : 1; if (this.wood === w) { this.say(id, '抱好了，去垫石头吧。', 1.8); return true; } this.wood = w; this.dips(); { const Z = w === 2 ? ROUND : SQUARE; g.squad.forEach((k, i) => { const a = g.actors[k]; if (H(a.pos, Z) < 2.6) a.pickUp(null, { at: new THREE.Vector3(Z[0] + (i - 1) * .34, GY + .62, Z[1] + (i % 2) * .16), keep: () => this.armful(a) }); }); } /* 弯腰从木料堆上抱起来 */ this.progress(); this.sfx('pick'); this.say(id, w === 2 ? '一人抱一根圆木，出发！' : '一人抱一根方木，出发！', 2); return true;
     }
     if (this.near(STONE0, 2.0)) {
       if (s.weight === 0) { if (id !== 'tangtuan') { this.say(id, id === 'paipai' ? '推、推不动……' : '太重了，推不动。汤团，你来试试？', 2.4); return true; }
@@ -217,9 +217,10 @@ export class Ch1Extra {
   /** 动画之后：抱木头的手、托举的坐姿……摆之前先把骨头记下来，下一步开头放回去 */
   bones(dt: number, t: number) {
     const K = (a: Actor) => this.keepBones(a); this.relay.bones(dt, K); this.side.bones(dt, t, K);
-    if (this.wood && !this.dark) this.g.squad.forEach((id, i) => { const a = this.g.actors[id], m = this.carry[i], r = a.root.position; if (!m) return; m.position.set(r.x + Math.sin(a.yaw) * .34, r.y + a.def.height * .60, r.z + Math.cos(a.yaw) * .34); m.rotation.set(0, a.yaw, 0, 'YXZ'); if (a.model) { K(a); gripBar(a, m.position, .30); } });
+    if (this.wood && !this.dark) this.g.squad.forEach((id, i) => { const a = this.g.actors[id], m = this.carry[i], r = a.root.position; if (!m) return; m.position.copy(a.pick?.bring ?? this.armful(a)); m.rotation.set(0, a.yaw, 0, 'YXZ'); if (a.model) { K(a); gripBar(a, m.position, .30); } });
     this.sticks();
   }
+  private armful(a: Actor) { const r = a.root.position; return new THREE.Vector3(r.x + Math.sin(a.yaw) * .34, r.y + a.def.height * .60, r.z + Math.cos(a.yaw) * .34); }
   private began = false;
   private kept = new Map<Actor, { b: THREE.Object3D[]; q: Float32Array; p: Float32Array; on: boolean }>();
   private keepBones(a: Actor) { let k = this.kept.get(a); if (!k || !k.b.length) { const b: THREE.Object3D[] = []; a.model?.traverse((o) => { if ((o as THREE.Bone).isBone) b.push(o); }); k = { b, q: new Float32Array(b.length * 4), p: new Float32Array(b.length * 3), on: false }; this.kept.set(a, k); } if (k.on) return; k.on = true; k.b.forEach((o, i) => { o.quaternion.toArray(k!.q, i * 4); o.position.toArray(k!.p, i * 3); }); }

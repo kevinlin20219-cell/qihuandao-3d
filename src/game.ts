@@ -528,13 +528,7 @@ export class Game {
     const near = L.pickups.find((pk) => pk.visible && !pk.taken && Math.hypot(pk.pos.x - p.x, pk.pos.z - p.z) < 1.6 && Math.abs(pk.pos.y - p.y) < 1.2);
     if (near) {
       if (this.bag.length >= 6) { this.ui.say(this.active, '背包满了。', 1.6, undefined, true); return true; }
-      takePickup(near); this.bag.push(near.id); this.ui.bag(this.bag.map((i) => this.hud1.item(i)));
-      if (near.id === 'iron_hook') { near.item.visible = true; this.pickHide = { g: near.item, t: 0.25 + 0.75 }; } // 手碰到再收起
-      if (near.id === 'iron_hook') { // 0137 蹲拿：双手在身前 0.36 m、离地约 0.67 m，正好是木桩上铁钩的高度。先小步挪到这个距离再蹲
-        const d = new THREE.Vector3(p.x - near.pos.x, 0, p.z - near.pos.z); if (d.lengthSq() < 1e-4) d.set(0, 0, 1);
-        const to = near.pos.clone().add(d.normalize().multiplyScalar(0.45)); to.y = p.y; // 0.45 m：手落在桩顶铁钩上，身体不插进木桩
-        this.pickSlide = { from: new THREE.Vector3(p.x, to.y, p.z), to, t: 0, yaw: Math.atan2(near.pos.x - to.x, near.pos.z - to.z) };
-      } // 藤条卷放在地上，蹲拿的手够不到地面，不播
+      this.leader.pickUp(near.id === 'vine_rope' ? near.group : near.item); takePickup(near); this.bag.push(near.id); this.ui.bag(this.bag.map((i) => this.hud1.item(i))); // 真的伸手拿起来（src/pickup.ts）：先照样子复制一份跟着手走，原来的再藏
       this.ui.toast(`拿到${this.hud1.name(near.id)}了！`, 2.5);
       const lines: Record<string, string> = { iron_hook: '一个旧铁钩！说不定用得上。', vine_rope: '这截藤条好结实。' };
       this.ui.say(this.active, lines[near.id] || '捡到了。', 2, undefined, true);
@@ -685,7 +679,7 @@ export class Game {
     if (!calm) { this.ui.say(this.active, '它一直甩头，靠不近……派派能让它安静下来。', 2.4, undefined, true); return true; }
     D.freed = true; this.hud1.deer(null);
     const P = L.deerParts;
-    P.plank.parent?.remove(P.plank);
+    this.leader.pickUp(L.deerVis?.wood ?? P.plank, { hands: 2, toss: true, max: 0.75 }); P.plank.parent?.remove(P.plank);
     if (L.deerVis) { if (L.deerVis.wood) L.deerVis.wood.visible = false; } // 先藏木，再抬头（动作在 deerModel 里接 bow_exit）
     if (P.collider) { this.ph.remove(P.collider); P.collider = null; }
     for (const a of this.followers()) { a.goal = null; a.holding = false; }

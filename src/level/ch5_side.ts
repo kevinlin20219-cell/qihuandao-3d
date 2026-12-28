@@ -67,7 +67,7 @@ export class Side5 {
   // ======================= 岛之碎片 =======================
   shardOn(k: number) { const P = this.P, s = this.s; if (s.shards.includes(k)) return false; return k === 0 ? P.s.woke : k === 1 ? P.s.mirror === 2 : k === 2 ? this.late : s.sang && this.risen; }
   private got(k: number) {
-    const P = this.P, s = this.s; if (s.shards.includes(k)) return; s.shards.push(k); P.save(); P.progress(); P.snd.glint(); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6);
+    const P = this.P, s = this.s; if (s.shards.includes(k)) return; P.g.leader.pickUp(this.shards[k].o); s.shards.push(k); P.save(); P.progress(); P.snd.glint(); const n = s.shards.length; P.g.ui.toast(`岛之碎片：找到 ${n} 块，一共 4 块`, 2.6);
     P.then((['hanhan', 'paipai', 'oudi', 'hanhan'] as CharId[])[n - 1], ['岛之碎片！先收进包里。', '又一块！和刚才那块能对上。', '第三块！只差一个角了。', '四块拼齐了，像一片叶子！'][n - 1], 2.4); this.all();
   }
   private all() { const s = this.s; if (s.shards.length === 4 && s.notes.length === 7 && s.flute && s.songs.length === 3 && this.once('all')) { this.P.then('hanhan', '樱花林的秘密，全都找到啦！', 2.8); } }
