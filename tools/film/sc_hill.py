@@ -170,6 +170,14 @@ elif len(sys.argv)>1 and sys.argv[1]=='uv': # 屏幕上某一点在贴图的哪�
     f=int(sys.argv[2]); bake(f-1,f+1,tick,cam,()); s.frame_set(f); bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); o=[q for q in K[sys.argv[3]]['ms'] if len(q.data.polygons)>5000][0]; e=o.evaluated_get(dg); me=e.to_mesh(); p,R,fov=cam_basis(cam); tn=math.tan(math.radians(fov)/2); from mathutils import Vector; from mathutils.bvhtree import BVHTree; M=np.array(o.matrix_world); V=np.array([v.co for v in me.vertices])@M[:3,:3].T+M[:3,3]; bv=BVHTree.FromPolygons([Vector(v) for v in V],[tuple(q.vertices) for q in me.polygons]); uvl=me.uv_layers[0].data
     for a_ in sys.argv[4:]:
         X,Y=map(float,a_.split(',')); D_=R[:,2]+R[:,0]*(X*2-1)*tn+R[:,1]*(1-Y*2)*tn*9/16; h=bv.ray_cast(Vector(p),Vector(D_/np.linalg.norm(D_))); print('UV',a_,h[2],[ (round(uvl[l].uv[0]*2048),round((1-uvl[l].uv[1])*3072)) for l in me.polygons[h[2]].loop_indices] if h[2] is not None else None)
+elif len(sys.argv)>1 and sys.argv[1]=='feet': # 每帧两只脚离地多高、离镜头多远：给 score.py 对脚步声用（feet 输出.json）
+    import json; a_,b_={'B':(586,624),'C':(611,639),'D':(637,684)}[SH] if NW_ else (F0,600); bake(a_,b_,tick,cam,()); O_=[]
+    for f in range(a_,b_+1):
+        s.frame_set(f); bpy.context.view_layer.update(); cp,R_,fv=cam_basis(cam)
+        for k in IDS:
+            A=K[k]['a']; sp=body(k,f/24.)[3]
+            for sd in('Left','Right'): v=np.array(A.matrix_world@A.pose.bones[sd+'Foot'].head); d_=R_.T@(v-cp); O_.append((f,k,sd,round(float(v[2]-G(np.float64(v[0]),np.float64(v[1]))),4),round(float(np.linalg.norm(v-cp)),2),round(float(d_[0]/max(.05,abs(d_[2]))/math.tan(math.radians(fv)/2)),2),bool(d_[2]>0),round(float(sp),2)))
+    json.dump(O_,open(sys.argv[2],'w')); print('脚',len(O_))
 elif len(sys.argv)>1 and sys.argv[1]=='hand':
     bake(640,656,tick,cam,(658,)); s.frame_set(652); bpy.context.view_layer.update()
     for k,sd in(('youyou','Left'),('jiashuo','Right')):

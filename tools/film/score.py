@@ -72,9 +72,14 @@ def loop(n,d,**k): # 接长：两段交叉淡化
 ZR=Mix(L,.10,1.4); Z=lambda x,at,pan=0.,send=1.: ZR.add(x,newt(at),pan,send) # 时间按第六版的秒写
 noise_=noise; noise=lambda *a_,**k_: noise_(*a_,**k_)*.30
 chirp=lambda *a_,**k_: np.zeros(2000)
-STP=[rec('leafstep',.42,.72,180,9000,-15),rec('leafstep',2.68,2.98,180,9000,-15),rec('leafstep',4.18,4.48,180,9000,-15),rec('wetleaf',1.95,2.22,220,9000,-15),rec('wetleaf',2.70,2.95,220,9000,-15),rec('wetleaf',3.45,3.72,220,9000,-15)]; _k=[0]
-def step(v=1.): # 真的踩草、踩落叶：六种轮着用，每一步快慢轻重都不一样
-    _k[0]+=1; x=STP[(_k[0]*5+_k[0]//6)%6]; g=np.random.default_rng(900+_k[0]); sp=g.uniform(1.05,1.45); x=np.interp(np.arange(0,len(x)-1,sp),np.arange(len(x)),x); return fade(x*v*1.9*g.uniform(.75,1.2),.002,.05)
+# 踩草（12-28 晚重做）：脚跟一记闷响＋草被压下去的沙沙声。落脚时刻是从画面里量的（steps.json，由 sc_hill.py feet 算），离镜头越远越轻越闷
+GR=[rec('woodstep',a_,a_+.26,260,5200,-15) for a_ in(.17,1.14,2.04,3.0,3.62,4.52)]; HE=[rec('carpet',a_,a_+.22,60,1400,-15) for a_ in(3.78,4.13)]; _k=[0]
+def step(v=1.,d=2.):
+    _k[0]+=1; k=_k[0]; g=np.random.default_rng(1700+k); n=int(.30*SR); t=np.arange(n)/SR; o=np.zeros(n)
+    x=GR[(k*5+k//6)%6]; sp=g.uniform(.86,1.04); x=np.interp(np.arange(0,len(x)-1,sp),np.arange(len(x)),x); x=x*np.interp(np.arange(len(x))/SR,[0,.018,.07,.16,.30],[0,1,.75,.30,0]); i=int(.012*SR); m=min(n-i,len(x)); o[i:i+m]+=x[:m]*.80
+    h=HE[k%2]; h=np.interp(np.arange(0,len(h)-1,sp),np.arange(len(h)),h); m=min(n,len(h)); o[:m]+=h[:m]*np.exp(-t[:m]*14)*.75
+    f=g.uniform(74,92); o+=np.sin(2*np.pi*f*(t+.10*(1-np.exp(-t*30))/30*4))*np.exp(-t*30)*np.minimum(1,t/.006)*.30
+    return fade(lp(o,float(np.interp(d,[1,2.5,4,7],[5200,4200,2400,1300])))*v*g.uniform(.82,1.12),.004,.06)
 # 森林 2.8–6.4
 Z(rec('woodbirds',0,4.1,900,12000,-25,[(0,0),(.7,1),(3.3,1),(4.1,0)]),2.75,-.35,1.6); Z(rec('thrush',0.,1.25,1500,14000,-19),3.72,.65,1.8); Z(rec('thrush',2.48,3.45,1500,14000,-20),4.95,-.6,1.8); Z(rec('chirps',2.95,4.4,1500,12000,-23),5.35,.4,1.6)
 Z(rec('wetleaf',0.,.95,500,12000,-15,[(0,.3),(.12,1),(.5,.6),(.95,0)]),3.40,0,.7); Z(rec('wetleaf',2.0,2.5,500,12000,-17),4.60,-.7,.6); Z(rec('leafstep',2.6,3.0,400,12000,-16),5.10,.3,.6); Z(rec('wetleaf',3.0,3.75,450,12000,-13,[(0,.4),(.2,1),(.75,0)]),5.98,0,.6)
@@ -159,16 +164,10 @@ S(whoosh(.62,.9,260,3400),22.86,0,.9)
 # —— 23.3–28 温暖：脚步、草、钢琴（一直缺最后一个音）——
 S(noise(1.10,500,5200,[(0,0),(.35,1.0),(.8,1.9),(1.04,2.4),(1.10,0)]),19.28,0,.3); [S(whoosh(.42,.55,500,4600),19.42+k*.17,(-1)**k*.85,.5) for k in range(5)] # 穿云：云絮从两边掠过
 S(heart(.95),22.06,0,.8); S(fade(noise(3.8,900,2600,[(0,0),(.8,.13),(3.0,.16),(3.8,.05)]),.2,.4),20.5,0,.4)
-for i,(x0,dt) in enumerate(((23.32,.21),(23.38,.20),(23.45,.215),(23.36,.205),(23.5,.22),(23.42,.21),(23.55,.225))):
-    e=25.0+.1*i
-    for k_ in(1,2,3): x_=x0-k_*dt; x_>22.9 and S(lp(step(.62-.11*k_),700),x_,-.6+.2*i,.6) # 还在云里就听见脚步
-    for k in range(10):
-        t=x0+k*dt
-        if t<e: S(step((.55 if t<24.45 else .26)*(1-.02*i)),t,-.6+.2*i,.5)
-for k in range(17):
-    t=25.05+k*.115*1.0+.0
-    pass
-for k in range(14): S(step(.30+.022*k),26.46+k*.115,.05,.5,raw=True) # 甲溯追上来，越跑越近
+import json as js_
+for t_,k_,d_,x_ in js_.load(open(os.path.join(os.path.dirname(os.path.abspath(edl.__file__)),'steps.json'))):
+    X.add(step((1.5 if k_=='jiashuo' else 1.05)*min(1.,(2.0/max(d_,1.3))**(.9 if k_!='jiashuo' else .35)),d_ if k_!='jiashuo' else min(d_,3.)),newt(t_),.75*x_,.45)
+for t_,v_ in((22.98,.30),(23.10,.24),(23.27,.42),(23.41,.42),(23.55,.5)): X.add(lp(step(v_,3.),700),newt(t_),.2*(-1)**int(t_*50),.6) # 还在云里就听见脚步
 S(whoosh(.5,.30,500,2600),25.75,0,.8,raw=True) # 佑佑吸了一口气，抬手招呼
 S(noise(5.8,1200,5200,[(0,0),(.2,.42),(1.2,.22),(5.8,.10)]),23.28,0,.4)
 for t,m,v in((23.72,'C5',.80),(24.12,'G4',.72),(24.52,'E5',.86),(25.42,'C5',.70),(25.82,'G4',.66),(26.22,'E5',.82)): A(piano(nt(m),3.4,v),t,.05,1.4)

@@ -38,6 +38,7 @@
 - **两套帧号**：`cut.py`、`grade.py`、`trans.py`、各场景仍用第六版帧号 f（0–822）；成片第 n 帧经 `edl.old(n)` 换成 f，秒用 `edl.newt()` 换。`score.py` 里 `Z()`、`MAP()` 也按第六版的秒写。
 - 新渲：`sky3`（473–576，低机位、fov 77、云带退到树冠后面）、`hillC`（追赶）、`hillD`（握手）。换帧后先 `python3 grade.py`（不能打印「缺」）再 `cut.py`。
 - 合成：`trans.falls()` 瀑布和金叶、`trans.wet()` 水珠、`edl.WOOD` 穿水珠选帧。
+- 脚步对画面：`FEET=1 python3 sc_hill.py feet a.json`（B/C/D 加 `SHOT=`）量每只脚落地的帧，整理成 `steps.json`（秒按第六版写）给 `score.py` 用。人物动作或镜头改了要重量。
 - 声音：`sfx/` 是 CC0 实录，来源见 `sfx/来源.md`。`STEMS=文件.npz python3 score.py 输出.wav` 可分轨导出；实录轨有柔和限幅 `lim()`，去掉尖峰。
 
 ## 第六版（12-28 上午，34.3 秒、823 帧）
