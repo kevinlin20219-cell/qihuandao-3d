@@ -2,7 +2,6 @@
 import cv2, numpy as np, os, subprocess, sys; import title, trans
 FW=os.environ.get('FW','/home/claude/fw'); D=FW+'/frames'; OUT=sys.argv[1] if len(sys.argv)>1 else FW+'/opening.mp4'; CRF=sys.argv[2] if len(sys.argv)>2 else '21'
 # (场景, 起帧, 止帧)；重叠的帧数就是交叉淡化的长度
-SEQ=[('leaf',0,77),('river',96,245),('uw',252,262),('night',271,312),('green',325,375),('cherry',386,426),('snow',443,475),('sky',468,566),('hill',558,767)]
 W,H=1920,1080
 CUT={'hill':(585,618,637,668),'night':(263,)}; DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); _r={}
 def raw(n,f):
@@ -30,19 +29,32 @@ def tear(a,b,k):
     a=a.astype(np.float32); a=a+(np.array((240,243,247),np.float32)-a)*.30*m*(1-m)*4   # 散开的边上透亮
     return np.clip(a*(1-m)+b*m,0,255).astype(np.uint8)
 _t={}
-TR=[(78,95,'leaf','river',trans.drop),(246,251,'river','uw',trans.dive),(263,270,'uw','night',trans.rise),(313,324,'night','green',trans.beam),(376,385,'green','cherry',trans.petals),(427,437,'cherry','snow',trans.tilt)]
+# 第六版（12-28）：f 一律是成片帧号；每段写明用哪一场、帧号差多少（见 edl.py）
+import edl; O=edl.OFF
+SEG=[(0,67,'leaf',10),(86,148,'wood',0),(155,231,'river',14),(238,246,'uw2',0),(259,300,'night',12),(313,358,'green',17),(369,409,'cherry2',17),(426,462,'snow2',0),(471,567,'sky2',0),(577,595,'hill',-10),(596,634,'hillB',-10),(635,663,'hillC',-24),(664,711,'hillD',-27),(712,810,'hill',-43)]
+def pick(f):
+    if 68<=f<=85: g=f+10; s0=min(86,int(round(trans.drop_src(g)[1]))); return trans.drop(rd('leaf',s0),rd('wood',f),g)
+    if 149<=f<=154: return trans.gate(rd('wood',149),rd('river',f+14),f)
+    if 232<=f<=237: return trans.dive(rd('river',f+14),rd('uw2',f),f+14)
+    if 247<=f<=258: return trans.wet(trans.rise(rd('uw2',f),rd('night',max(264,f+12)),f),f)
+    if 301<=f<=312:
+        if trans.GLASS is None: trans.GLASS=rd('green',354)
+        return trans.beam(rd('night',f+12),rd('green',f+17),f+12)
+    if 359<=f<=368: return trans.petals(rd('green',min(384,f+17)),rd('cherry2',f+17),f+17)
+    if 410<=f<=420: return trans.tilt(rd('cherry2',f+17),rd('snow2',f),f+17)
+    if 421<=f<=425: return trans.U(trans.flakes(rd('snow2',f),rd('cherry2',min(440,f+17)),.63*(426-f)/6,-.25))
+    if 463<=f<=470: return cv2.addWeighted(rd('snow2',f),1-(f-462)/9,rd('sky2',f),(f-462)/9,0)
+    if 568<=f<=576: return tear(rd('sky2',f),rd('hill',f-10),(f-567)/10)
+    if f>810: f=810
+    for a,b,n,o in SEG:
+        if a<=f<=b: return trans.wet(rd(n,f+o),f) if n=='night' else rd(n,f+o)
 def frame(f):
-    for a,b,n0,n1,fn in TR:
-        if fn is trans.beam and a<=f<=b and trans.GLASS is None: trans.GLASS=rd('green',354)
-        if a<=f<=b: s0=min(86,int(round(trans.drop_src(f)[1]))) if n0=='leaf' else min({'green':384}.get(n0,9999),f); return fn(rd(n0,s0),rd(n1,max({'river':80,'uw':247,'night':265}.get(n1,0),f)),f)[...,::-1]
-    if 438<=f<=442: return trans.U(trans.flakes(rd('snow',f),rd('cherry',min(440,f)),.63*(443-f)/6,-.25))[...,::-1]
-    L=[(n,a,b) for n,a,b in SEQ if a<=f<=b]
-    if len(L)==1: im=rd(L[0][0],f); im=trans.dusk(im,f) if L[0][0]=='uw' else im
-    else: (n0,_,b0),(n1,a1,_)=L; k=(f-a1+1)/(b0-a1+2); im=cv2.addWeighted(rd(n0,f),1-k,rd(n1,f),k,0) if n1!='hill' else tear(rd(n0,f),rd(n1,f),k)
-    return title.over(im[...,::-1],f/24.) if f/24.>=29.2 else im[...,::-1]
+    im=pick(f); im=grade.apply(im,f) if grade else im; t=(f-43)/24.; return title.over(im[...,::-1],t) if t>=29.2 else im[...,::-1]
+try: import grade
+except ImportError: grade=None
 if __name__=='__main__':
     p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','24','-i','-','-i',FW+'/score.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',CRF,'-maxrate','9M','-bufsize','18M','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT+'.tmp.mp4'],stdin=subprocess.PIPE)
-    for f in range(768):
+    for f in range(edl.END):
         im=frame(f); p.stdin.write(np.ascontiguousarray(im).tobytes())
-        if f==767: cv2.imwrite(FW+'/last_title.jpg',im[...,::-1],[1,92]); cv2.imwrite(FW+'/last.jpg',rd('hill',767),[1,86])
+        if f==edl.END-1: cv2.imwrite(FW+'/last_title.jpg',im[...,::-1],[1,92]); cv2.imwrite(FW+'/last.jpg',rd('hill',767),[1,86])
     p.stdin.close(); assert p.wait()==0; os.replace(OUT+'.tmp.mp4',OUT); print(OUT,os.path.getsize(OUT)/1e6,'MB')

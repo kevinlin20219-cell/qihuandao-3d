@@ -1,8 +1,8 @@
 """04 天空之上（19.8–23.4 秒）：冲破云层 → 寂静 → 浮岛和天空树 → 树冠深处一点金光 → 跟着光之叶落下"""
 from run import *
-F0,F1=462,567; clear(); s,cam=setup(spp=10,bounces=4,ao_dist=60); rg=np.random.default_rng(21); SUN=np.array((-.125,.94,.292)); SUN/=np.linalg.norm(SUN)
-w,wt,_=sky(.34,math.atan2(SUN[0],SUN[1]),.20,sun=0.); sunlamp(SUN,13.,.01,(1,.74,.45)); sunlamp((.45,-.8,.45),1.8,.3,(.80,.87,1.)); sunlamp((-.80,-.25,.55),10.,.03,(1.,.80,.55))
-bark=pbr('古树皮','bark',.0135,1.,7.,.9,tint=(1.75,1.5,1.22),moss=.75,mossup=.50); lf=leafmat('冠叶',(.030,.080,.014),(.13,.17,.030),.45,var=.05); gold=leafmat('金叶',(.30,.22,.03),(.42,.34,.06),.5,var=.05)
+from edl import SKY as SM; F0,F1=463,576; clear(); s,cam=setup(spp=10,bounces=4,ao_dist=60); rg=np.random.default_rng(21); SUN=np.array((-.125,.94,.292)); SUN/=np.linalg.norm(SUN)
+w,wt,_=sky(.34,math.atan2(SUN[0],SUN[1]),.20,sun=0.); sunlamp(SUN,13.,.01,(1,.74,.45)); sunlamp((.45,-.8,.30),3.4,.3,(.86,.88,1.)); sunlamp((-.72,-.42,.42),13.,.03,(1.,.82,.58))
+bark=pbr('古树皮','bark',.0135,1.,7.,.9,tint=(1.75,1.5,1.22),moss=.75,mossup=.50); lf=leafmat('冠叶',(.040,.085,.012),(.20,.21,.030),.50,var=.05); gold=leafmat('金叶',(.30,.22,.03),(.42,.34,.06),.5,var=.05)
 from skyparts import *
 CL=[clump(k,[lf,lf,lf,gold][k]) for k in range(4)]
 # 天空树（12-27 用户：不够壮观 → 重做，见 skytree.py）
@@ -32,7 +32,7 @@ def lead(t): # 光之叶在云里一路领着镜头，出了云继续往前飞�
 def tick(t,f):
     p=FP(t); k=pulse(t); key(gl,f,energy=5.5e7*k+6e5); es.default_value=22*k; es.keyframe_insert('default_value',frame=f); away=np.array((0,-9000.,0)); [key(o,f,location=q,rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*2.2)) for o,q in((FL,away if t>22.3 else lead(t)),(FL2,Lf(t) if t>22.3 else away))]; key(FL,f,rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*2.2))
     [key(o,f,location=(30*(t-20.5),11*(t-20.5),3.2*(t-20.5))) for o in(BD,BE)]
-    l=np.array(path([(19.2,(150,-600,-20)),(19.75,(110,-300,70)),(20.1,(80,100,190)),(20.45,(60,1760,590)),(20.9,(48,1760,612)),(21.5,(40,1760,628)),(22.7,(34,1760,640)),(23.1,(18,700,120)),(23.4,(5,30,-60))],tw(t))); return dict(p=p,l=l,fov=float(64-9*ss(20.3,21.6,tw(t))-3.5*ss(21.6,22.8,t)),roll=float(-.10*(1-ss(19.6,20.7,tw(t)))+.045*math.sin((t-20.7)*1.1)*ss(20.7,21.2,t)))
+    l=np.array(path([(19.2,(150,-600,-20)),(19.75,(110,-300,70)),(20.1,(80,100,190)),(20.45,(60,1760,560)),(20.9,(48,1760,585)),(21.5,(40,1760,640)),(22.7,(34,1760,720)),(23.1,(18,1500,120)),(23.4,(5,900,-60))],tw(t))); return dict(p=p,l=l,fov=float(64+10*ss(20.6,22.4,tw(t))),roll=float(-.10*(1-ss(19.6,20.7,tw(t)))+.045*math.sin((t-20.7)*1.1)*ss(20.7,21.2,t)))
 def shafts(im,al,p,R,fov,k):
     """太阳从树冠缝里漏出来的光束（屏幕上朝太阳方向做放射模糊）"""
     import cv2; h,w=im.shape[:2]; q=R.T@SUN; tn=math.tan(math.radians(fov)/2)
@@ -41,7 +41,7 @@ def shafts(im,al,p,R,fov,k):
     for i in range(n): s_=1-.92*i/n; acc+=cv2.remap(m,sx+(X-sx)*s_,sy+(Y-sy)*s_,cv2.INTER_LINEAR)*(1-i/n)**.6
     acc=cv2.GaussianBlur(acc/n,(0,0),1.6)*np.exp(-d*1.7); return im+cv2.resize(acc,(w,h),interpolation=cv2.INTER_CUBIC)[...,None]*np.array((1.,.72,.42),np.float32)*k
 def comp(im,z,f,cam):
-    from cloud import clouds; t=f/24.; p,R,fov=cam_basis(cam); h,w=z.shape; D,n=rays(R,fov,w,h); bg=skybg(D,SUN,(1.10,.62,.30),(.045,.16,.52),(2.6,1.15,.30),.20,(26,17,9),soft=True); al=im[...,3].copy(); d=np.where(al>.02,z*n,1e9).astype(np.float32); o=with_clouds(im,z,p,R,fov,bg,(.55,.40,.34),1/11000.,sub=subs(t),sun=tuple(SUN),t=20.8 if f<500 else t,seed=f,**{**SUNC,'steps':170 if t<22.35 else 380,'suncol':tuple(np.array(SUNC['suncol'])*.48)},**par(t))
+    from cloud import clouds; f_=f; f=SM(f); t=f/24.; p,R,fov=cam_basis(cam); h,w=z.shape; D,n=rays(R,fov,w,h); bg=skybg(D,SUN,(1.10,.62,.30),(.045,.16,.52),(2.6,1.15,.30),.20,(26,17,9),soft=True); al=im[...,3].copy(); d=np.where(al>.02,z*n,1e9).astype(np.float32); o=with_clouds(im,z,p,R,fov,bg,(.55,.40,.34),1/11000.,sub=subs(t),sun=tuple(SUN),t=20.8 if f<500 else t,seed=f_,**{**SUNC,'steps':170 if t<22.35 else 380,'suncol':tuple(np.array(SUNC['suncol'])*.48)},**par(t))
     if t>20.2: # 绕着树身的云带：只留 1250 米以外的，近处的会挡镜头
         T=np.ones((h,w,1),np.float32); C=np.zeros((h,w,3),np.float32)
         for z0,z1,sc,cv,dn in((452.,486.,1050.,.50,.0041),(604.,626.,820.,.45,.0036)): # 两层薄云，平着看过去就是一条条长云带；树身要露得出来
@@ -49,4 +49,4 @@ def comp(im,z,f,cam):
         k=float(ss(20.25,20.6,t)); o=o*(1-k+k*T)+k*C
     o=dive(o,t)
     return wisps(curtain(shafts(o,al,p,R,fov,.75*float(ss(20.3,20.9,t))),t),t)
-go('sky',F0,F1,tick,cam,lambda f:dict(ev=EV(f/24.)-.18*float(ss(20.3,20.8,f/24.)),bl=.14,vig=.25,sat=1.28,look='AgX - High Contrast'),blur=0.,comp=comp)
+go('sky2',F0,F1,lambda t,f:tick(SM(f)/24.,f),cam,lambda f:dict(ev=EV(SM(f)/24.)+.10*float(ss(20.3,20.8,SM(f)/24.)),bl=.14,vig=.25,sat=1.28,look='AgX - High Contrast'),blur=0.,comp=comp)

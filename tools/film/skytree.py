@@ -5,7 +5,7 @@ def grow(seed=4,H=1000.,W=700.):
     """返回 枝条链 [(点列,粗细)]、叶团点、叶团大小（单位：米，树根在原点）"""
     g=np.random.default_rng(seed); L=[]
     # 树冠的团：外圈低、中间高的伞形，几层叠着
-    for ring,(n,rr,zz,sz) in enumerate(((17,.88,.605,.140),(13,.67,.735,.160),(9,.42,.855,.165),(5,.17,.955,.150),(8,.46,.600,.110))):
+    for ring,(n,rr,zz,sz) in enumerate(((21,.90,.600,.145),(16,.69,.725,.170),(11,.44,.850,.180),(5,.17,.960,.165),(12,.50,.640,.130))):
         for k in range(n):
             a=(k+.5*(ring%2)+g.uniform(-.22,.22))*6.283/n; r=W*rr*g.uniform(.84,1.13); L.append((r*math.cos(a),r*math.sin(a)*.85,H*(zz+g.uniform(-.055,.055)),W*sz*g.uniform(.72,1.32)))
     L=np.array(L); 
@@ -34,7 +34,7 @@ def grow(seed=4,H=1000.,W=700.):
         if p>=0: r[0]=min(r[0],r[1]*1.25)
         for _ in range(2): q[1:-1]=.25*q[:-2]+.5*q[1:-1]+.25*q[2:]; r[1:-1]=.25*r[:-2]+.5*r[1:-1]+.25*r[2:]
         C.append((q,r))
-    F=inside(118000,.50,1.0); s=g.uniform(.22,.50,len(F)); tip=np.concatenate([q[-3:] for q,r in C if r[-1]<6.]); tip=np.repeat(tip,9,0); F=np.concatenate([F,tip+g.normal(0,9,tip.shape)]); s=np.concatenate([s,g.uniform(.25,.5,len(tip))]); return C,F,s,N,R
+    F=np.concatenate([inside(430000,.66,1.05),inside(90000,.20,.72)]); s=np.concatenate([g.uniform(.20,.42,430000),g.uniform(.30,.60,90000)]); tip=np.concatenate([q[-3:] for q,r in C if r[-1]<6.]); tip=np.repeat(tip,14,0); F=np.concatenate([F,tip+g.normal(0,9,tip.shape)]); s=np.concatenate([s,g.uniform(.30,.58,len(tip))]); return C,F,s,N,R
 def build(TP,bark,leaves,seed=4,H=1000.,W=700.):
     g=np.random.default_rng(seed+50); C,F,s,N,R=grow(seed,H,W); mb=MB(); print('天空树 枝',len(C),'叶团',len(F))
     for q,r in C:

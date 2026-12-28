@@ -1,4 +1,4 @@
-"""五处转场（12-28）：都用画面里本来就有的边界来换场——水珠的边、水面线、灯塔的光、花瓣、镜头下摇。cut.py 调用。
+"""转场（12-28）：都用画面里本来就有的边界来换场——水珠的边、水面线、灯塔的光、花瓣、镜头下摇。cut.py 调用。
 每个函数收两张 BGR uint8（旧场景、新场景）和帧号，返回 BGR uint8"""
 import cv2, numpy as np
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,np.float32)-a)/(b-a),0,1)); _c={}
@@ -33,12 +33,61 @@ def dusk(uw,f):
     k=float(ss(253,264.5,f))
     if k<=0: return uw
     a=F(uw); wm=cv2.GaussianBlur(ss(-30,60,a[...,2]-a[...,0]*.86),(0,0),16)[...,None]; l=a.mean(-1,keepdims=True)/255; g=np.array((.70,.44,.26),np.float32)*(.62+.62*l); return U(a*(1-k)+k*(a*g*(1-wm)+a*np.array((.56,.84,1.04),np.float32)*wm))
+def n1(seed,x,t):
+    """一维流动噪声（−.5–.5），x 一格＝一个波长"""
+    x=np.asarray(x,np.float32); q=x[None] if x.ndim==1 else x; o=samp(noise(seed,base=8,oct_=2,g=.3),q/8.,q*0+t*.11)-.5; return o.reshape(x.shape)
+def waterline(w,h,f):
+    """水面线：四层波叠在一起，长波慢、短波快，稍微歪一点。返回每一列的高度（占画高）和水带厚度"""
+    x=np.arange(w,dtype=np.float32)*1920./w; k=float(np.clip((f-251.4)/6.4,0,1.15)); y0=-.16+1.42*k**1.35; g=1080.
+    L=y0+(125*n1(31,x/1400+f*.018,f*.10)+52*n1(32,x/500-f*.045,f*.22)+17*n1(33,x/160+f*.11,f*.4)+6*n1(34,x/52-f*.2,f*.7))/g+.075*(x/1920-.5)
+    th=(74+105*n1(35,x/620+f*.03,f*.18)+44*n1(36,x/210-f*.06,f*.3))/g; return L.astype(np.float32),np.maximum(th,.020).astype(np.float32)
 def rise(uw,night,f):
-    uw=dusk(uw,f)
-    h,w=uw.shape[:2]; X,Y=grid(h,w); k=(f-262.)/8.; y0=-.14+1.42*float(ss(-.15,1.28,k)); n=samp(noise(5),X*.40+.05*f,X*0+.09*f); L=y0+.050*np.sin(X*5.2+f*.55)+.022*np.sin(X*13.+f*.9+1.)+.07*(n-.5)+.05*(X-.5); d=Y-L   # d<0 在水面以上
-    m=ss(-.004,.006,d)[...,None]; e=np.exp(-np.clip(d,0,9)/.10); b=cv2.remap(uw,((X+.018*e*np.sin(Y*70+f))*w).astype(np.float32),((Y+.10*e)*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
-    g=float(np.exp(-(f-263.)*.16)); wob=(.010*g*np.exp(np.clip(d,-9,0)/.35)*np.sin(X*34+Y*9+f*.7)).astype(np.float32); a=cv2.remap(night,((X+wob)*w).astype(np.float32),((Y+wob*1.6)*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
-    o=F(a)*(1-m)+F(b)*(1-.35*e[...,None])*m; ln=(np.exp(-(d/.0055)**2)*1.0+np.exp(-((d-.022)/.016)**2)*.42+np.exp(-(np.clip(-d,0,9)/.05))*(d<0)*.16)*(.55+.6*samp(noise(6,base=8),X*1.3+.1*f,X*0+.3)); return U(scr(o,ln[...,None]*np.array((255,246,214),np.float32)))
+    """镜头冲出水面：先看见水面的底侧压过来，再是一条厚薄不匀的水带从上往下划过去。水带里是压扁、倒过来的星空，亮光是断续的"""
+    uw=dusk(uw,f+10); h,w=uw.shape[:2]; X,Y=grid(h,w); L,th=waterline(w,h,f); d=Y-L[None]; T=th[None]*np.ones((h,1),np.float32); near=float(ss(247.,252.,f))
+    # 水下：离水面越近，越看得见水面底侧的碎波（近大远小、横着拉长），像会动的镜子
+    u=np.clip(d-T,0,9); dep=u+.062; pu=(X-.5)*.42/dep+.5; pv=.050/dep+f*.030; r1=samp(noise(37,base=8,oct_=3),pu*.30+f*.004,pv*1.15); r2=samp(noise(38,base=16,oct_=3),pu*.42-f*.006,pv*1.6); rip=(r1*.65+r2*.35-.5)*np.exp(-u/.20)*near; sx=.030*rip; sy=.085*rip; b=cv2.remap(uw,((X+sx)*w).astype(np.float32),((Y+sy)*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT); b=F(b)*(1+(.9*rip+.16*np.exp(-u/.16)*near)[...,None]); b=b+np.clip(rip-.13,0,1)[...,None]*np.array((190,150,84),np.float32)*1.1
+    a=F(night)
+    # 水带：取线上方的星空，上下翻转、压扁 2.6 倍、带错位；上缘靛蓝，下缘青蓝
+    v=np.clip(d/T,0,1); wob=(n1(39,X*9+v*1.5,f*.35)*.030).astype(np.float32); my=(L[None]-.015-d*2.6*3.0+wob).astype(np.float32); m=cv2.remap(night,((X+wob*1.4)*w).astype(np.float32),(my*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT); tint=np.array((96,46,22),np.float32)*(1-v[...,None])+np.array((104,74,20),np.float32)*v[...,None]; band=F(m)*np.array((.86,.80,.70),np.float32)*(.92-.35*v[...,None])+tint*(.50+.45*v[...,None]); band=band*(.72+.75*samp(noise(37,base=8),X*1.1+f*.02,v*.25+f*.03))[...,None]
+    bl=cv2.GaussianBlur(band,(0,0),h/300); e0=ss(-.0030,.0045,d)[...,None]; e1=ss(-.40,.45,(d-T)/np.maximum(T,.02))[...,None]; o=a*(1-e0)+(bl*(1-e1)+b*e1)*e0
+    # 碎高光：只占水面线的两成，沿着短波的迎光面，宽窄不一；水带中间还有几道细的
+    sp=ss(.60,.80,samp(noise(40,base=16),X*.9+f*.035,X*0+f*.05))*(.35+.65*samp(noise(41,base=32),X*1.7-f*.05,X*0+.4)); w0=.0022+.0045*samp(noise(42,base=8),X*1.3+f*.02,X*0+.7); hl=np.exp(-((d-.004)/w0)**2)*sp; sp2=ss(.66,.84,samp(noise(43,base=16),X*.8-f*.05,v*.30+f*.04)); hl2=np.exp(-((v-.55-.5*n1(44,X*6,f*.3))/.13)**2)*sp2*.45*(d>0)*(v<1)
+    o=scr(o,(hl+hl2)[...,None]*np.array((232,205,168),np.float32)); return U(o)
+_dr=[]
+def wet(im,f):
+    """出水以后镜头上的水：先是一层水膜晃一下就退，再留十几颗水珠往下滑，不到一秒没了"""
+    if not 252<=f<=279: return im
+    h,w=im.shape[:2]; X,Y=grid(h,w); g=float(np.exp(-max(0,f-254)*.42))*float(ss(251,254,f)); o=im; L,th=waterline(w,h,f) if f<=259 else (np.full(w,9.,np.float32),None); up=ss(.02,-.05,Y-L[None]) # 只有露出水面的部分有水珠
+    if g>.03: q=samp(noise(45,base=4),X*.8,Y*.35-f*.055)-.5; q2=samp(noise(46,base=8),X*1.2,Y*.4-f*.08)-.5; o=cv2.remap(o,((X+.030*g*q*up)*w).astype(np.float32),((Y+.045*g*(q*.6+q2*.6)*up)*h).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
+    if not _dr:
+        r=np.random.default_rng(77)
+        for k in range(15): _dr.append((r.uniform(.05,.95),r.uniform(.04,.80),r.uniform(.006,.021)*(1 if k%3 else 1.35),r.uniform(.004,.016),253.5+r.uniform(0,3.5),r.uniform(12,22),r.uniform(1.05,1.5),r.random()*6))
+        for k in range(26): _dr.append((r.uniform(.0,1.),r.uniform(.0,.7),-r.uniform(.004,.016),r.uniform(.03,.07),252.5+r.uniform(0,4.),r.uniform(3,6),1.,r.random()*6))
+    o=F(o); sm=cv2.GaussianBlur(cv2.resize(im,(w//4,h//4),interpolation=cv2.INTER_AREA),(0,0),3); asp=w/h
+    for x,y,R,v,t0,life,el,ph in _dr:
+        a=f-t0
+        if a<0 or a>life: continue
+        fade=min(1.,a/1.5)*(1-(a/life)**3); rr=abs(R); yy=y+v*a*(.35+.65*(a/life) if R>0 else 1.) ; xx=x+.003*np.sin(a*.7+ph); x0,x1=int((xx-rr*1.6)*w),int((xx+rr*1.6)*w); y0,y1=int((yy-rr*asp*2)*h),int((yy+rr*asp*2)*h); x0,y0=max(0,x0),max(0,y0); x1,y1=min(w,x1),min(h,y1)
+        if x1-x0<4 or y1-y0<4: continue
+        P,Q=np.meshgrid(np.arange(x0,x1)/w-xx,np.arange(y0,y1)/h-yy); P=P/rr; Q=Q/(rr*asp*el); wd=1+.22*np.clip(-Q,0,1)*(R>0)-.0; q=np.sqrt((P*(1+.35*np.clip(-Q,0,1)))**2+Q*Q)*wd; q=q*(1+.05*np.sin(np.arctan2(Q,P)*3+ph)); upm=up[y0:y1,x0:x1]
+        if R<0: m=ss(1.15,.25,q)*fade*.30*upm; o[y0:y1,x0:x1]+=(m[...,None]*np.array((210,185,150),np.float32)); continue
+        m=ss(1.04,.90,q)*fade*upm; iv=cv2.remap(sm,((xx-P*rr*4.5)*w/4).astype(np.float32),((yy*.75+.12-Q*rr*asp*6.)*h/4).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT).astype(np.float32); edge=np.clip((q-.62)/.38,0,1)**2; iv=iv*(1.12-.62*edge)[...,None]+(np.exp(-(((P+.38)/.16)**2+((Q+.42)/.13)**2))*150+np.exp(-((q-.86)/.08)**2)*np.clip(Q,0,1)*70)[...,None]*np.array((1.,.93,.82),np.float32); o[y0:y1,x0:x1]=o[y0:y1,x0:x1]*(1-m[...,None])+iv*m[...,None]
+    return U(o)
+# 3b 森林 → 河面（149–155 帧）：撞进蕨叶帘，叶缝从中间散开，前面是河
+def gate(wood,river,f):
+    """wood 固定用钻进叶子里的那一帧；一圈圈失焦的暗绿大叶尖朝里，往外弹开，中间是河"""
+    h,w=wood.shape[:2]; hh,ww=h//2,w//2; sp=petal_sprites(); S=sp[0][0].shape[0]; X,Y=grid(hh,ww); dx=(X-.53)*w/h; dy=Y-.50; r=np.sqrt(dx*dx+dy*dy); half=lambda q:cv2.resize(F(q),(ww,hh),interpolation=cv2.INTER_AREA); gr=lambda t:.055*np.exp(.66*np.clip(t,-4,9)); t=f-149.; R0=gr(t+.25)
+    o=half(wood)*.9+np.array((10,24,14),np.float32); m=(1-ss(R0*1.35,R0*1.9,r)*1.)[...,None]; o=o*(1-m)+half(river)*m
+    for ring in range(4): # 远的先画，近的后画、更大更糊更暗
+        q=np.random.default_rng(90+ring); n=9+ring%2; aa=np.zeros((hh,ww),np.float32); cc=np.zeros((hh,ww),np.float32)
+        for p in range(n):
+            an=(p+q.uniform(-.3,.3))*6.2832/n+ring*.8; lit,al,yy=sp[int(q.integers(len(sp)))]; src=np.dstack([lit*al,al]); lj=q.uniform(.8,1.25)*(1+.42*ring); tw=q.uniform(-.35,.35); br=q.uniform(.55,1.15)
+            a1=np.zeros((hh,ww),np.float32); c1=a1.copy()
+            for b in range(6):
+                R=gr(t+.45*b/5)*lj; L=R*2.6*hh; W=R*1.15*hh; ex=np.array((np.cos(an),np.sin(an))); ey=np.array((-ex[1],ex[0])); ct,st=np.cos(tw),np.sin(tw); ax=ex*ct+ey*st; ay=-ex*st+ey*ct; tip=np.array((ww*.53,hh*.50))+ex*R*hh; z=cv2.warpAffine(src,np.float32([[ay[0]*W/S,ax[0]*L/S,tip[0]-ay[0]*W/2],[ay[1]*W/S,ax[1]*L/S,tip[1]-ay[1]*W/2]]),(ww,hh),flags=cv2.INTER_LINEAR); a1+=z[...,1]/6; c1+=z[...,0]*br/6
+            cc=cc*(1-a1)+c1; aa=aa+a1*(1-aa)
+        bl=hh*(.006+.010*ring); aa=cv2.GaussianBlur(aa,(0,0),bl)[...,None]; cc=cv2.GaussianBlur(cc,(0,0),bl)[...,None]; dk=(.95,.75,.50,.30)[ring]; o=o*(1-aa)+(cc*np.array((34,118,84),np.float32)*dk+aa*np.array((8,20,11),np.float32))
+    o=cv2.resize(o,(w,h),interpolation=cv2.INTER_CUBIC); mm=cv2.resize((1-ss(R0*.75,R0*.98,r)).astype(np.float32),(w,h))[...,None]*float(R0>.12); return U(o*(1-mm)+F(river)*mm)
 # 4 灯塔 → 温室（313–324 帧）：光柱扫过去，扫过的地方就是温室
 GLASS=None
 def beam(night,green,f):

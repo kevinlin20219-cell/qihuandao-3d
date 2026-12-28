@@ -1,6 +1,6 @@
 """05 还差一个人（23.3–28 秒）+ 06 奇幻岛（28–32 秒）。+Y 是山顶方向"""
 from run import *; from skyparts import *
-F0,F1=558,769; clear(); s,cam=setup(spp=8,bounces=4,ao_dist=12); s.render.fps=24; rg=np.random.default_rng(31); E_SHOT=os.environ.get('SHOT')=='E'; SUN=np.array((.40,.86,.33) if E_SHOT else (-.58,.66,.40)); SUN/=np.linalg.norm(SUN); skyenv(FW+('/hill_skyE3.hdr' if E_SHOT else '/hill_sky.hdr'),SUN,(1.0,.66,.42) if E_SHOT else (1.0,.66,.42),(.06,.19,.55),(3.4,1.75,.62) if E_SHOT else (2.4,1.15,.38),.5,mode=1,z0=560.,z1=1000.,scale=950. if not E_SHOT else 1250.,cover=.22 if E_SHOT else .50,dens=.022,ds=130.,da=.48,suncol=(4.6,3.1,1.8),top=(.27,.36,.56),bot=(.20,.23,.32),far=16000.,steps=110); sunlamp(SUN,12.5 if E_SHOT else 9.,.012,(1,.78,.50) if E_SHOT else (1,.80,.56)); sunlamp((-.25,-.85,.50) if E_SHOT else (.45,-.8,.55),2.0 if E_SHOT else 1.5,.35,(.92,.93,1.))
+F0,F1=558,769; clear(); s,cam=setup(spp=8,bounces=4,ao_dist=12); s.render.fps=24; rg=np.random.default_rng(31); SH=os.environ.get('SHOT',''); E_SHOT=SH=='E'; NW_=SH in('B','C','D'); D_SHOT=SH=='D'; SUN=np.array((.40,.86,.33) if E_SHOT else (-.58,.66,.40)); SUN/=np.linalg.norm(SUN); skyenv(FW+('/hill_skyE3.hdr' if E_SHOT else '/hill_skyD.hdr' if D_SHOT else '/hill_sky.hdr'),SUN,(1.0,.66,.42) if E_SHOT else (1.0,.66,.42),(.06,.19,.55),(3.4,1.75,.62) if E_SHOT else (2.4,1.15,.38),.5,mode=1,z0=560.,z1=1000.,scale=950. if not E_SHOT else 1250.,cover=.22 if E_SHOT else .33 if D_SHOT else .50,dens=.022,ds=130.,da=.48,suncol=(4.6,3.1,1.8),top=(.27,.36,.56),bot=(.20,.23,.32),far=16000.,steps=110); sunlamp(SUN,12.5 if E_SHOT else 12. if D_SHOT else 10.5 if NW_ else 9.,.012,(1,.78,.50) if E_SHOT or D_SHOT else (1,.80,.56)); sunlamp((-.25,-.85,.50) if E_SHOT else (.45,-.8,.55),2.0 if E_SHOT else 1.5,.35,(.92,.93,1.))
 rv=lambda y:150*np.sin(y*.0055+.6)+70*np.sin(y*.013)-60
 def G(x,y):
     x=np.asarray(x,float); y=np.asarray(y,float); up=np.where(y<0,-.13*np.abs(y)**1.02,.012*y)+.16*(fbm(x*.22,y*.22,4)-.5)*2+1.2*(fbm(x*.03,y*.03,3)-.5); e=ss(25,210,y+26*(fbm(x*.02,3+y*0,3)-.5)*2+np.abs(x)*.25); e=np.maximum(e,ss(60,260,np.abs(x))*.96)
@@ -36,7 +36,7 @@ gl,gt=mat('玻璃'); gt.set(gt.b,'Base Color',(.55,.75,.72)); gt.set(gt.b,'Rough
 gr=leafmat('草',(.035,.085,.012),(.14,.19,.035),.42,.5,.3); dry=leafmat('干草',(.22,.19,.07),(.36,.30,.12),.35,.6,.2); st=leafmat('茎',(.05,.11,.02),(.10,.17,.03),.3); wh=leafmat('白瓣',(.80,.80,.76),(.92,.90,.86),.35,.5,.2,(1,1,1),.0); ye,yt=mat('蕊'); yt.set(yt.b,'Base Color',(.80,.45,.03)); yl=leafmat('黄瓣',(.85,.55,.03),(.95,.70,.08),.4,.5,.2,(1,1,.8),.0); bl=leafmat('蓝瓣',(.12,.20,.62),(.25,.36,.80),.4,.5,.2,(1,1,1.1),.0); rdp=leafmat('红瓣',(.62,.05,.02),(.80,.12,.04),.45,.5,.2,(1.2,.8,.7),.0)
 gg=[grass(k,gr,34,.20,.09,.0052) for k in range(4)]+[grass(7,dry,14,.27,.09,.0036)]; fl=[daisy(k,[st,wh,ye],.24,.024,13) for k in range(3)]+[daisy(5,[st,yl,ye],.20,.017,6,n=4),daisy(6,[st,bl,ye],.17,.011,5,n=6),daisy(7,[st,rdp,ye],.27,.034,5,n=2)]
 def strew(n,x0,x1,y0,y1,pw=1.): x=rg.uniform(-1,1,n); x=np.sign(x)*np.abs(x)**pw*x1; y=rg.uniform(y0,y1,n); return np.stack([x,y,G(x,y)],1)
-P=np.concatenate([strew(52000,-1,11,-21,32,1.25),strew(26000,-1,34,-44,40,1.)]); FT_=os.environ.get('FEET')=='1'; low=(np.abs(P[:,0]-(2.2 if FT_ else 2.35))<(1.45 if FT_ else .5))&(P[:,1]>-13.6)&(P[:,1]<-8.6); keep=np.ones(len(P),bool) if FT_ else ~low; lowk=low[keep]; P=P[keep]; n=len(P); near=[scatter('草',gg,P,np.stack([rg.normal(-.05,.13,n),rg.normal(0,.13,n),rg.random(n)*6.28],1),rg.uniform(.65,1.35,n)*np.where(np.arange(n)<51000,1,1.35)*np.where(lowk&FT_,.52,1),rg.choice(5,n,p=[.235,.235,.235,.235,.06]))]
+P=np.concatenate([strew(52000,-1,11,-21,32,1.25),strew(26000,-1,34,-44,40,1.)]); FT_=os.environ.get('FEET')=='1'; low=(np.abs(P[:,0]-(2.2 if FT_ else 2.35))<(1.45 if FT_ else .5))&(P[:,1]>-13.6)&(P[:,1]<-8.6); keep=np.ones(len(P),bool) if FT_ else ~low; lowk=low[keep]; P=P[keep]; n=len(P); lane=(np.abs(P[:,0]-.12)<.95)&(P[:,1]>-13.5)&(P[:,1]<-5.6) if SH=='C' else np.zeros(n,bool); near=[scatter('草',gg,P,np.stack([rg.normal(-.05,.13,n),rg.normal(0,.13,n),rg.random(n)*6.28],1),rg.uniform(.65,1.35,n)*np.where(np.arange(n)<51000,1,1.35)*np.where(lowk&FT_,.52,1)*np.where(lane,.40,1),rg.choice(5,n,p=[.235,.235,.235,.235,.06]))]
 P=np.concatenate([strew(4200,-1,12,-21,31,1.1),strew(2600,-1,32,-40,36)]); P=P[(fbm(P[:,0]*.35,P[:,1]*.35,3)>.42)]; n=len(P); near.append(scatter('花',fl,P,np.stack([rg.normal(0,.1,n),rg.normal(0,.1,n),rg.random(n)*6.28],1),rg.uniform(.8,1.3,n),rg.choice(6,n,p=[.2,.18,.18,.2,.16,.08])))
 rk=pbr('石','rock',1.1,1.,.03,.85,moss=.8,mossup=.6); near.append(scatter('石',[rock(k,rk,4) for k in range(3)],strew(60,-1,13,-20,30),rg.random((60,3))*np.array((.3,.3,6.28)),rg.uniform(.05,.3,60)))
 for L_ in near+[fs]:
@@ -62,7 +62,8 @@ def mixp(a,b,t):
     s_=np.sign((a[:,:4]*b[:,:4]).sum(1,keepdims=True)); s_[s_==0]=1; q=a[:,:4]*(1-t)+b[:,:4]*s_*t; q/=np.linalg.norm(q,axis=1,keepdims=True); return np.concatenate([q,a[:,4:]*(1-t)+b[:,4:]*t],1)
 # 每个人：起跑点 (x, 23.3 秒时的 y)、停下的 y、最后站的位置 (x,y)
 LN=dict(beibei=(-2.02,-13.6,-3.35,(-1.05,22.3)),oudi=(-1.40,-14.2,-3.75,(-.25,21.8)),paipai=(-.74,-12.9,-3.35,(.55,22.4)),jiashuo=(.05,-18.45,-5.575,(1.26,20.85)),youyou=(.05,-13.2,-5.0,(1.58,20.9)),jiaxun=(.80,-11.6,-2.75,(2.45,22.3)),tangtuan=(1.42,-12.0,-3.3,(3.25,21.9)),hanhan=(2.24,-13.4,-2.9,(4.1,22.3)))
-TE=669/24.; TARR=30.55 # 27.875 秒切到最后一个镜头；30.55 秒跑到坡顶站住
+TE=99. if NW_ else 669/24.; TARR=30.55 # 27.875 秒切到最后一个镜头；30.55 秒跑到坡顶站住
+NW_ and LN.update(beibei=(-1.78,-13.6,-3.05,(-1.05,22.3)),oudi=(-1.22,-14.2,-3.75,(-.25,21.8)),paipai=(-.74,-12.9,-3.75,(.55,22.4)),jiaxun=(.80,-11.6,-2.35,(2.45,22.3)),tangtuan=(1.36,-12.0,-3.75,(3.25,21.9)),hanhan=(2.12,-13.4,-3.05,(4.1,22.3))) # 前后错开，不排成一排
 STOP=dict(youyou=24.92,paipai=25.08,beibei=25.30,oudi=25.16,tangtuan=25.24,hanhan=25.40,jiaxun=25.13,jiashuo=27.0); TURN=dict(youyou=.42,paipai=.50,beibei=.40,oudi=.34,tangtuan=.55,hanhan=.38,jiaxun=.46,jiashuo=.42)
 GO={k:TE-.06+d for k,d in dict(youyou=0.,jiashuo=0.,paipai=-.02,beibei=.02,oudi=-.04,tangtuan=-.01,hanhan=-.03,jiaxun=-.06).items()}; RUN0=13.2 # 最后一个镜头里跑多远
 def body(k,t):
@@ -84,16 +85,18 @@ for k in('youyou','jiashuo'):
     e=bpy.data.objects.new('手_'+k,None); s.collection.objects.link(e); b=K[k]['a'].pose.bones['LeftForeArm' if k=='youyou' else 'RightForeArm']; c=b.constraints.new('IK'); c.target=e; c.chain_count=2; c.influence=0; E_[k]=(e,c)
 e3=bpy.data.objects.new('佑佑右手',None); s.collection.objects.link(e3); c3=K['youyou']['a'].pose.bones['RightForeArm'].constraints.new('IK'); c3.target=e3; c3.chain_count=2; c3.influence=0
 WAVE=dict(paipai=(25.30,28.,'call_signal_raise'),tangtuan=(25.45,28.,'call_signal_raise'),oudi=(25.38,28.,'call_signal_raise'),jiaxun=(25.45,28.,'call_signal_raise'))
+DO=dict(tangtuan=(1.65,1.0),hanhan=(3.9,1.95),jiaxun=(3.1,-.25)) # 握手时后面的人退远一点，整个人在画面里、虚着
+if NW_: WAVE={k:(a,29.5,c) for k,(a,b,c) in WAVE.items()}; WAVE['youyou']=(25.52,26.30,'call_signal_raise'); STOP.update(beibei=25.42,hanhan=25.55,oudi=25.05)
 def kids_tick(t,f):
     for i,k in enumerate(IDS):
-        A=K[k]['a']; x,y,a,sp=body(k,t); x+=1.6 if k=='tangtuan' and 619<=f<=637 else 0.; # 反打时别站在镜头跟前
+        A=K[k]['a']; x,y,a,sp=body(k,t); x+=1.6 if k=='tangtuan' and (SH=='C' if NW_ else 619<=f<=637) else 0.; y-=9. if SH=='B' and k=='jiashuo' else 0.; (x,y)=(x+DO[k][0],y+DO[k][1]) if D_SHOT and k in DO else (x,y); # 反打时别站在镜头跟前
         x1,y1,_,_=body(k,t-1/24); z=float(G(np.float64(x),np.float64(y))); v=math.hypot(x-x1,y-y1)*24; ph=K[k].setdefault('ph',i*.17); K[k]['ph']=ph=ph+v/RUN[k]/24*1.0
         R=pose(k,'run_natural' if k in('hanhan','paipai','beibei') else 'run',ph) if sp>0 else None; I=pose(k,'idle',t+i*1.7) if sp<1 else None; Q=R if I is None else I if R is None else mixp(I,R,sp)
         if t>30.5 and k in('tangtuan','hanhan','jiaxun','oudi'): c_={'tangtuan':30.55,'hanhan':30.75,'jiaxun':30.95,'oudi':31.05}[k]; Q=mixp(Q,pose(k,'cheer' if k in('tangtuan','hanhan') else 'call_signal_raise',t-c_+.3),float(ss(c_,c_+.3,t)))
         if t<TE-.01 and k in WAVE: c0,c1,w_=WAVE[k]; g_=float(ss(c0,c0+.30,t)*(1-ss(c1,c1+.3,t))); Q=mixp(Q,pose(k,w_,.25+(t-c0)*1.0),g_) if g_>0 else Q
         for b,q in zip(A.pose.bones,Q): b.rotation_quaternion=q[:4]; b.location=q[4:]
         H=A.pose.bones['Head']; N_=A.pose.bones['Neck']; s2=A.pose.bones['Spine2'] if 'Spine2' in A.pose.bones else A.pose.bones['Spine1']; br=(1-sp)*float(t>STOP[k]) if t<TE-.01 else (1-sp)
-        s2.rotation_quaternion=s2.rotation_quaternion@Euler((.055*br*math.sin(t*13.+i*1.3),0,0)).to_quaternion(); H.rotation_quaternion=H.rotation_quaternion@Euler((-.03*br*math.sin(t*13.+i*1.3),0,.10*br*math.sin(t*2.1+i*2.2))).to_quaternion() # 跑完喘气、歪头
+        s2.rotation_quaternion=s2.rotation_quaternion@Euler((.055*br*math.sin(t*13.+i*1.3),0,0)).to_quaternion(); s2.rotation_quaternion=s2.rotation_quaternion@Euler((-.16*math.exp(-((t-25.50)/.13)**2)*(NW_ and k=='youyou')+.13*sp*(k=='jiashuo' and NW_),0,0)).to_quaternion(); H.rotation_quaternion=H.rotation_quaternion@Euler((-.03*br*math.sin(t*13.+i*1.3),0,.10*br*math.sin(t*2.1+i*2.2))).to_quaternion() # 跑完喘气、歪头
         kb=LID[k].data.shape_keys.key_blocks['blink']; kb.value=max(math.exp(-((t-tb)/.05)**2) for tb in(24.7+i*.21,25.36+(i*.37)%.22,26.42+(i*.29)%.4,27.36+(i*.23)%.3,29.+i*.1)); kb.keyframe_insert('value',frame=f)
         if k=='youyou' and 25.2<t<TE-.01: H.rotation_quaternion=H.rotation_quaternion@Euler((.16*float(ss(25.2,25.8,t))+.09*math.sin(max(0,t-27.1)*11)*float(ss(27.1,27.25,t)*(1-ss(27.6,27.8,t))),0,0)).to_quaternion(); Sp=A.pose.bones['Spine1']; Sp.rotation_quaternion=Sp.rotation_quaternion@Euler((.40*float(ss(26.2,26.8,t)),0,0)).to_quaternion()
         if k=='jiashuo' and 26.3<t<TE-.01: H.rotation_quaternion=H.rotation_quaternion@Euler((-.14*float(ss(26.3,26.8,t)),0,0)).to_quaternion()
@@ -107,7 +110,7 @@ def kids_tick(t,f):
     # 握手
     yx,yy,_,_=body('youyou',t); jx,jy,_,_=body('jiashuo',t); gz=float(G(np.float64(yx),np.float64(yy))); reach=float(ss(26.05,26.62,t)); hold=float(ss(26.62,26.98,t)); cut=t>=TE-.01
     if not cut:
-        rest=np.array((yx+.17,yy-.36,gz+.66)); sw=.035*math.sin(max(0,t-27.02)*9.5)*float(ss(27.02,27.2,t)); meet=np.array((yx+.12,yy-.275,gz+.625+sw)); key(E_['youyou'][0],f,location=rest*(1-hold)+meet*hold+np.array((0,0,.05))*(1-reach)); jm=np.array((yx+.13,yy-.345,gz+.55+sw)); jr=np.array((jx+.16,jy+.24,gz+.50)); q=float(ss(26.5,26.97,t)); key(E_['jiashuo'][0],f,location=jr*(1-q)+jm*q); inf=(reach,float(ss(26.45,26.8,t)))
+        rest=np.array((yx+.17,yy-.36,gz+.66)); sw=.035*math.sin(max(0,t-27.02)*9.5)*float(ss(27.02,27.2,t))*(1-.75*float(ss(27.5,28.1,t))*NW_); meet=np.array((yx+.12,yy-.275,gz+.625+sw)); key(E_['youyou'][0],f,location=rest*(1-hold)+meet*hold+np.array((0,0,.05))*(1-reach)); jm=np.array((yx+.13,yy-.345,gz+.55+sw)); jr=np.array((jx+.16,jy+.24,gz+.50)); q=float(ss(26.5,26.97,t)); key(E_['jiashuo'][0],f,location=jr*(1-q)+jm*q); inf=(reach,float(ss(26.45,26.8,t)))
     else: mid=np.array(((yx+jx)/2,(yy+jy)/2-.02,gz+.53+.03*math.sin(t*17))); r_=float(ss(30.9,31.2,t)); key(E_['youyou'][0],f,location=mid+np.array((.05,0,0))); key(E_['jiashuo'][0],f,location=mid+np.array((-.05,0,-.01))); inf=(.95,.95)
     key(e3,f,location=(yx-.20,yy+.05,gz+.55)); c3.influence=reach if not cut else 0.; c3.keyframe_insert('influence',frame=f)
     for (e,c),v in zip(E_.values(),inf): c.influence=v; c.keyframe_insert('influence',frame=f)
@@ -118,16 +121,17 @@ def leafpos(t):
     if t<TE-.01: q=t-24.45; return np.array((-.9+.35*math.sin(q*1.7),-6.8+1.0*q,gz(0,-5)+1.9+.12*math.sin(t*3)))
     q=t-TE; yk=body('paipai',t)[1]; return np.array((1.9+.9*math.sin(q*1.3),yk+2.5+3.*q,3.0+1.3*q+.3*math.sin(q*3)))
 def tick(t,f):
-    kids_tick(t,f); key(LV,f,location=leafpos(t),rotation_euler=(.5+.5*math.sin(t*4),.7*math.sin(t*3.1),t*2.1)); T=lambda f_:f_/24.
+    kids_tick(t,f); key(LV,f,location=leafpos(t)+np.array((0,0,1.1 if D_SHOT else 0.)),rotation_euler=(.5+.5*math.sin(t*4),.7*math.sin(t*3.1),t*2.1)); T=lambda f_:f_/24.
+    if NW_: f={'B':600,'C':630,'D':650}[SH]
     if f<586: # A 贴地：脚步
         if FT_: q=(t-23.3)/1.15; y_=-12.6+3.2*q; return dict(p=(3.25-.2*q,y_,gz(3.2,y_)+.33),l=(.9,y_+1.2+.5*q,gz(.9,y_+1.2)+.17),fov=44,focus=1.8,f=4.,roll=.03)
         q=(t-23.3)/1.15; p=(2.75-.25*q,-12.7+3.3*q,gz(2.6,-12.7+3.3*q)+.30); l=(.2,-10.9+3.9*q,gz(.2,-11+4*q)+.36); return dict(p=p,l=l,fov=50,focus=2.2,f=2.2,roll=.03)
     if f<619: # B 跟在后面，佑佑停下回头；七个人都在画面里
-        q=(t-24.42)/1.36; e_=math.exp(-max(0,t-24.417)/.125); y_=-11.9+2.55*q-2.6*e_; p=(-.46+.22*q+1.15*e_,y_,gz(-.4,y_)+1.02-.05*q-.52*e_); l=(.04+.9*e_,-4.2,gz(0,-4.2)+.98-.10*e_); return dict(p=p,l=l,roll=.045*e_,fov=43.6-1.6*q+5*e_,focus=float(np.hypot(p[0]-.05,p[1]-body('youyou',t)[1])),f=2.8)
+        q=(t-24.42)/(1.95 if NW_ else 1.36); e_=math.exp(-max(0,t-24.417)/.125); y_=-11.9+2.55*q-2.6*e_; p=(-.46+.22*q+1.15*e_,y_,gz(-.4,y_)+1.02-.05*q-.52*e_); l=(.04+.9*e_,-4.2,gz(0,-4.2)+.98-.10*e_); return dict(p=p,l=l,roll=.045*e_,fov=(45. if NW_ else 43.6)-1.6*q+5*e_,focus=float(np.hypot(p[0]-.05,p[1]-body('youyou',t)[1])),f=2.8)
     if f<638: # C 反打：还有一个在后面追
-        q=(t-25.79)/.8; jy=body('jiashuo',t)[1]; p=(1.05-.25*q,-3.15-.2*q,gz(1,-3.2)+1.12); l=(-.05,jy,gz(0,jy)+.62); return dict(p=p,l=l,fov=34,focus=float(math.hypot(p[0],p[1]-jy)),f=1.6)
+        q=(t-25.46)/1.2 if NW_ else (t-25.79)/.8; jy=body('jiashuo',t)[1]; p=(1.05-.25*q,-3.15-.2*q,gz(1,-3.2)+1.12); l=(-.05,jy,gz(0,jy)+.62); return dict(p=p,l=l,fov=34,focus=float(math.hypot(p[0],p[1]-jy)),f=1.6)
     if f<669: # D 伸手、握住，两张脸都完整，握住以后再停大半秒
-        q=float(ss(26.58,27.15,t)); r_=float(ss(27.1,27.9,t)); p=(-2.62+.40*q-.06*r_,-6.45+.52*q,gz(-2,-6)+1.02-.14*q); l=(-.05-.02*q,-5.24-.05*q,gz(0,-5.4)+.86-.09*q); return dict(p=p,l=l,fov=45-2.5*q-1.5*r_,focus=float(np.linalg.norm(np.array(p)-(-.12,-5.35,gz(0,-5.4)+.75))),f=3.2)
+        q=float(ss(26.58,27.15,t)); r_=float(ss(27.1,27.9,t)); p=(-2.62+.40*q-.06*r_,-6.45+.52*q,gz(-2,-6)+1.02-.14*q); l=(-.05-.02*q,-5.24-.05*q,gz(0,-5.4)+.86-.09*q); return dict(p=p,l=l,fov=45-2.5*q-(5.5*float(ss(27.0,28.6,t)) if NW_ else 1.5*r_),focus=float(np.linalg.norm(np.array(p)-(-.12,-5.35,gz(0,-5.4)+.75))),f=3.2)
     # E 跟在八个孩子身后升起，孩子一直在画面下方；坡顶后面，整座岛慢慢露出来
     yk=body('paipai',t)[1]-.4; d,h,pt,fv,cx_=path([(27.8,(6.0,1.35,.5,47,.15)),(28.35,(7.4,2.0,-3.5,51,.10)),(29.0,(9.2,3.9,-10.,57,-.05)),(29.6,(10.2,4.6,-11.5,59,-.30)),(30.3,(10.7,4.0,-8.0,58,-.55)),(31.2,(10.6,3.2,-3.4,56,-.62)),(32.1,(10.5,2.95,-2.6,56,-.62))],t); y_=yk-d; p=np.array((cx_,y_,gz(cx_,yk)+h)); l=p+np.array((-.010,1.,math.tan(math.radians(pt))))*60.; return dict(p=tuple(p),l=tuple(l),fov=float(fv),focus=14.,f=9.)
 def beams(im,f):
@@ -153,4 +157,4 @@ elif len(sys.argv)>1 and sys.argv[1]=='hand':
     bake(640,656,tick,cam,(658,)); s.frame_set(652); bpy.context.view_layer.update()
     for k,sd in(('youyou','Left'),('jiashuo','Right')):
         A=K[k]['a']; print('HAND',k,'根',[round(v,3) for v in K[k]['R'].location],{b:[round(v,3) for v in (A.matrix_world@A.pose.bones[sd+b].head)] for b in('Arm','ForeArm','Hand','HandMiddle1','HandMiddle4')},'头',[round(v,3) for v in A.matrix_world@A.pose.bones['Head'].head],'目标',[round(v,3) for v in E_[k][0].location])
-elif __name__=='__main__': go('hill',F0,F1,tick,cam,lambda f:dict(fx=lambda im:beams(im,f),ev=.15+(.22*float(ss(29.2,30.8,f/24.)) if E_SHOT else 0.),bl=.10,vig=.22 if not E_SHOT else .14,sat=1.24),blur=.4,cuts=(585,618,637,668))
+elif __name__=='__main__': go('hill'+(SH if NW_ else ''),*({'B':(586,624),'C':(611,639),'D':(637,684)}[SH] if NW_ else (F0,F1)),tick,cam,lambda f:dict(fx=lambda im:beams(im,f),ev=.15+(.22*float(ss(29.2,30.8,f/24.)) if E_SHOT else 0.),bl=.10,vig=.22 if not E_SHOT else .14,sat=1.24),blur=.4,cuts=() if NW_ else (585,618,637,668))

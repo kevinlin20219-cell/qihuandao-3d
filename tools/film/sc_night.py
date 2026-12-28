@@ -36,7 +36,8 @@ mt=dust('萤',np.stack([rg.uniform(-16,16,150),rg.uniform(4,46,150),rg.random(15
 gm2,g2=mat('泡'); g2.set(g2.b,'Transmission Weight',1.); g2.set(g2.b,'IOR',.76); g2.set(g2.b,'Roughness',0.); import bmesh; b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=3,radius=1); me=bpy.data.meshes.new('泡'); b.to_mesh(me); b.free(); me.shade_smooth(); me.materials.append(gm2); bo=bpy.data.objects.new('泡',me); n=520; bp=scatter('泡',[bo],np.stack([rg.normal(0,.9,n),rg.uniform(-3.4,-.2,n),rg.uniform(-3.4,-.06,n)],1),S=.006+.045*rg.random(n)**3)[0]
 UW=264 # 出水的那一帧
 UNDER=os.environ.get('UNDER')=='1' # 只渲水下（10.33–11.4 秒），镜头不冒头
-if UNDER: F0,F1=247,274; UW=9999
+US=lambda f:10.29+(f-233)*.75/24.; 
+if UNDER: F0,F1=231,262; UW=9999 # 12-28：水下多停一会儿，帧号改用成片帧号
 LV=light_leaf(5.,.16)
 def tick(t,f):
     for o,x,y,sz,z0,v,t0,ph in J:
@@ -60,4 +61,4 @@ def fx(im,f):
 if UNDER: # 水下只留金叶和气泡
     for o_ in list(s.collection.all_objects):
         if o_.type in('MESH','LIGHT') and o_ not in(LV,bp) and o_.name!=LV.name: o_.hide_render=True
-go('uw' if UNDER else 'night',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.75 if f>=UW else 0.,bl=.20,vig=.3,sat=1.2,th=.7),blur=.4,cuts=(UW-1,))
+go('uw2' if UNDER else 'night',F0,F1,(lambda t,f:tick(US(f),f)) if UNDER else tick,cam,lambda f:dict(fx=lambda im:fx(im,US(f)*24. if UNDER else f),ev=.75 if f>=UW else 0.,bl=.20,vig=.3,sat=1.2,th=.7),blur=.4,cuts=(UW-1,))
