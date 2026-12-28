@@ -11,7 +11,8 @@ export function addGrass(world: unknown, o: GrassOpts = {}): boolean {
       f0.call(m, s, r);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGu;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGu = uv.x;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGu;')
-        .replace('#include <alphatest_fragment>', `{ float t = clamp(vC.a, 0., 1.), nr = smoothstep(16., 5., length(vViewPosition)), rb = vC.b - .5; vec3 g = diffuseColor.rgb;
+        .replace('#include <alphatest_fragment>', `if (length(vViewPosition) < 13.) { vec3 fg = cross(dFdx(vViewPosition), dFdy(vViewPosition)); if (abs(dot(normalize(fg + 1e-9), normalize(vViewPosition))) < .26) discard; } /* 侧着只剩一条线的草叶不画：细到不足一个像素，会断成一串黑点 */
+{ float t = clamp(vC.a, 0., 1.), nr = smoothstep(16., 5., length(vViewPosition)), rb = vC.b - .5; vec3 g = diffuseColor.rgb;
   g *= mix(1., mix(${R}, 1.12, smoothstep(.0, .75, t)), nr * .85 + .15); g *= 1. + ${V} * rb * vec3(.34, .20, -.10); g = mix(g, g * vec3(1.16, 1.05, .62), smoothstep(.62, 1., t) * nr * .55); /* 尖上暖一点 */
   if (fract(vC.b * 13.7) > .93) g = mix(g, vec3(dot(g, vec3(.4, .5, .1))) * vec3(1.35, 1.05, .52), .55 * ${V}); /* 十来片里一片干黄 */
   g *= mix(1., mix(.86, 1.06, smoothstep(.42, .60, vGu)), nr * smoothstep(1., .75, t)); /* 当中一道折痕：一半亮一半暗 */

@@ -47,10 +47,14 @@ def sky(p,ALL,skip=.25):
   return o
 def cross(Q,E):
   """主枝从哪里钻进自己那团叶子：在那一圈挂上小叶子，遮住接口"""
-  t=np.linspace(0,1,60); P=np.stack([np.interp(t*(len(Q)-1),np.arange(len(Q)),Q[:,c]) for c in range(3)],1); k=np.nonzero(sdf(E,P)<.10)[0]; w=t[k[0]] if len(k) else .75; return np.clip([w-.04,w-.02,w,w+.02,w+.05,w+.09],.3,.98)
+  t=np.linspace(0,1,60); P=np.stack([np.interp(t*(len(Q)-1),np.arange(len(Q)),Q[:,c]) for c in range(3)],1); k=np.nonzero(sdf(E,P)<.10)[0]; w=t[k[0]] if len(k) else .75; return np.clip([w-.07,w-.04,w-.02,w,w+.02,w+.05,w+.09],.3,.98)
 def carved(m,nm,T):
   """把 trunk_bl.py 雕好的树干拼进来。遮蔽 = 雕的时候打射线算的 × 越往叶团里钻越暗；青苔：根背上、朝上的地方"""
   z=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'trunks',nm+'.npz')); p,n,l,b=z['p'].astype(float),z['n'].astype(float),z['l'],z['b']; r0=T['r']; ao=z['ao']*np.where(b,np.interp(l,[0,.45,.80,1],[.86,.80,.66,.46]),np.interp(p[:,1],[-.4,.1,.9,T['h']*.7,T['h']*1.2],[.55,.80,1.,.86,.40])); ALL_=T.get('_all'); ao=ao if ALL_ is None else ao*(lambda sd_:np.where(p[:,1]>1.2,np.interp(sd_,[-.35,-.05,.30,.9],[.34,.46,.72,1.]),1.))(np.min([np.linalg.norm((p-e[:3])/(e[3:]),axis=1)*e[3:].min()-e[3:].min() for e in ALL_],0)); mo=np.clip(1.05-p[:,1]/(1.5*r0+.35),0,1)*np.clip(n[:,1]*1.3+.42,0,1); m.add(p,n,z['uv']/16.,np.stack([np.clip(ao,0,1),np.where(b,l*.16,0),mo,z['s']*.40],-1),z['i'])
+def thin(m,nm,LQ):
+  """雕好的主枝，越往叶团里收得越细，末梢只剩一根细枝：不然从底下看是一截平切的粗木头停在叶子前面"""
+  b=np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)),'trunks',nm+'.npz'))['b'].astype(bool); p=m.p[0]; t=np.linspace(0,1,40); A=np.concatenate([np.stack([np.interp(t*(len(Q)-1),np.arange(len(Q)),np.asarray(Q)[:,c]) for c in range(3)],1) for Q,_ in LQ]); tt=np.concatenate([t*g for _,g in LQ]); k=np.nonzero(b)[0]
+  from scipy.spatial import cKDTree; i=cKDTree(A).query(p[k])[1]; f=np.interp(tt[i],[.35,.60,.80,1.],[1.,.66,.34,.10]); p[k]=A[i]+(p[k]-A[i])*f[:,None]
 def tree(T,far=False,nm=None):
   """T：dict(seed, h 树干高, lean, r 树干粗, roots, pads=[(方位角°,离中轴,高,半径,厚,[小鼓包…])…], card 叶簇大小, per 每团几张)"""
   r=np.random.default_rng(T['seed']); m=M(); lean=np.array([T['lean'][0],0,T['lean'][1]]); top=np.array([0,T['h'],0])+lean
@@ -70,20 +74,22 @@ def tree(T,far=False,nm=None):
   # ---- 主枝：从树干不同高度分出去，先往外再往上，一直伸到叶团当中
   # 叶片离树干多远：正好摆在树干上的叶簇会把树干横着切断，看着像锯平的桩，一律不要
   ta=np.linspace(0,1,60)*(len(P)-1); Pa=np.stack([np.interp(ta,np.arange(len(P)),P[:,c]) for c in range(3)],1); Ra=np.interp(ta,np.arange(len(P)),R); off=lambda p: float((np.linalg.norm(Pa-p,axis=1)-Ra).min())
+  LQ=[]
   for j,(E,(az,rad,h,s,th,_)) in enumerate(zip(G,T['pads'])):
-    if rad<.45: a=P[-2]; c=E[0][:3]; Q=bez(a,top+(top-a)*.6,c+[0,.1,0],3 if far else 5); nm or tube(m,Q,np.linspace(R[-2]*.86,.06,len(Q)),4 if far else 7,1,.5); continue   # 从树干里头接上去，接口藏在里面
+    if rad<.45: a=P[-2]; c=E[0][:3]; Q=bez(a,top+(top-a)*.6,c+[0,.1,0],3 if far else 5); LQ.append((Q,.35)); nm or tube(m,Q,np.linspace(R[-2]*.86,.06,len(Q)),4 if far else 7,1,.5); continue   # 从树干里头接上去，接口藏在里面
     if far and s<1.2: continue
     c=E[0][:3]-[0,E[0][4]*.10,0]; hb=np.clip(h-1.5-.42*rad,T.get('fork',2.15)+(j*.618%1)*T.get('gap',1.15),T['h']-.25); b=np.array([np.interp(hb,y,P[:,q]) for q in range(3)]); d=c-b; mid=b+d*[.62,T.get('rise',.40),.62]+r.normal(0,.20,3); Q=bez(b,mid,c,4 if far else 7); r0=T['r']*np.interp(s,[.8,2.0],[.20,.34]); Rr=r0*(1-np.linspace(0,1,len(Q)))**.75+.035; Rr[0]*=1.45
     if T['r']<.7: Rr=Rr*np.interp(np.linspace(0,1,len(Rr)),[0,.35,.62,1],[1,.94,.72,.50])   # 枝越往叶团里越细，进去的地方不再是一截粗钝头（老树不改：第一章的树洞照它的形状做的）
-    nm or tube(m,Q,Rr,4 if far else T.get('bs',7),1,np.interp(np.linspace(0,1,len(Q)),[0,.45,.80,1],[.66,.56,.10,.0]),wind=np.linspace(0,.16,len(Q)))
+    LQ.append((Q,1.)); nm or tube(m,Q,Rr,4 if far else T.get('bs',7),1,np.interp(np.linspace(0,1,len(Q)),[0,.45,.80,1],[.66,.56,.10,.0]),wind=np.linspace(0,.16,len(Q)))
     if not far:
       TW=[]
       for e in E[1:3]: q0=Q[-3]; q2=e[:3]; q=bez(q0,(q0+q2)/2+r.normal(0,.16,3)-[0,.16,0],q2,3); TW.append(q); T.get('twig') and tube(m,q,np.linspace(Rr[-3]*.7,.02,3),4,1,np.array([.52,.30,.10]),wind=np.linspace(.08,.2,3))
       # 枝梢上长小叶子：主枝快钻进叶团的那一截不再是光棍
       rs=np.random.default_rng(T['seed']*31+j)
-      for w,Q in([(w,Q) for w in cross(Q,E)]+[(w,q_) for q_ in TW for w in(.88,.97)] if T.get('sprig',True) else []):
+      for w,Q in([(w,Q) for w in (*cross(Q,E),.80,.90,.995)]+[(w,q_) for q_ in TW for w in(.84,.92,.995)] if T.get('sprig',True) else []):
         k=w*(len(Q)-1); a=int(k); p=Q[a]+(Q[min(a+1,len(Q)-1)]-Q[a])*(k-a); ax=nz(Q[min(a+1,len(Q)-1)]-Q[a]); sd=nz(np.cross(ax,rs.normal(size=3))); up=nz(sd*.65+ax*.85+[0,.10,0]); fc=nz(np.cross(ax,sd)*.7+[0,.7,0]); fc=nz(fc-up*(fc@up)); X=np.cross(up,fc); sz=T['card']*rs.uniform(.44,.62); o=p+up*sz*.44; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[o+X*q*sz*.5+up*t*sz*.5-fc*sz*.10*(t>0) for q,t in c4],[o+fc*sz*.05]]; un=(SPRAY[0]+SPRAY[2])/2; vn=(SPRAY[1]+SPRAY[3])/2; hu=(SPRAY[2]-SPRAY[0])/2; hv=(SPRAY[3]-SPRAY[1])/2; U=np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]]; m.add(V,np.tile(nz(fc*.6+[0,.6,0]),(5,1)),U,np.c_[np.full(5,T.get('twao',.42)),np.full(5,.5),np.full(5,rs.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
       for _ in range(4+2*len(TW)): r.normal(size=3); r.uniform(); r.random()   # 叶团的随机数照旧，枝梢怎么改都不动叶团
+  if nm and LQ: thin(m,nm,LQ)
   if not far and T.get('fill',True):   # 叶团之间补叶：挨着的两团中间塞一簇暗一点的，挡住漏天的洞
     rx=np.random.default_rng(T['seed']+77); C0=np.array([E[0][:3] for E in G]); S0=np.array([E[0][3] for E in G])
     for a in range(len(G)):
@@ -95,7 +101,7 @@ def tree(T,far=False,nm=None):
         fc=nz(out+rx.normal(0,.25,3)+[0,.25,0]); X=nz(np.cross(fc,rx.normal(size=3))); Yv=np.cross(fc,X); sz=T['card']*rx.uniform(1.0,1.25); kd=DENSE; un=(kd[0]+kd[2])/2; vn=(kd[1]+kd[3])/2; hu=(kd[2]-kd[0])/2; hv=(kd[3]-kd[1])/2; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[p+X*q*sz*.5+Yv*t*sz*.5-fc*sz*.12 for q,t in c4],[p+fc*sz*.06]]; m.add(V,np.tile(nz(fc+[0,.3,0]),(5,1)),np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]],np.c_[np.full(5,.40),np.full(5,.3),np.full(5,rx.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
   if not far and T.get('sprig',True):   # 主干顶上裹一圈叶簇：收尖的地方不露断口
     rc=np.random.default_rng(T['seed']+178); td_=nz(P[-1]-P[-2])
-    for q_ in range(9):
+    for q_ in range(-2,9):
       an=q_*2.4; e1=nz(np.cross(td_,[.3,.2,1.])); e2=np.cross(td_,e1); o_=e1*np.cos(an)+e2*np.sin(an); p=top+td_*T['r']*(.2+.42*q_)+o_*T['r']*1.05; fc=nz(o_+rc.normal(0,.2,3)+[0,.15,0]); X=nz(np.cross(fc,rc.normal(size=3))); Yv=np.cross(fc,X); sz=T['card']*rc.uniform(.62,.82); kd=LOOSE if q_%2 else DENSE; un=(kd[0]+kd[2])/2; vn=(kd[1]+kd[3])/2; hu=(kd[2]-kd[0])/2; hv=(kd[3]-kd[1])/2; c4=np.array([[-1,-1],[1,-1],[1,1],[-1,1.]]); V=np.r_[[p+X*q*sz*.5+Yv*t*sz*.5-fc*sz*.14 for q,t in c4],[p+fc*sz*.06]]; m.add(V,np.tile(nz(fc+[0,.1,0]),(5,1)),np.r_[[[un+q*hu,vn-t*hv] for q,t in c4],[[un,vn]]],np.c_[np.full(5,.46),np.full(5,.25),np.full(5,rc.random()),np.ones(5)],[[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
   # ---- 叶团
   cen=np.array([0,np.mean([p[2] for p in T['pads']])-.6,0])+lean

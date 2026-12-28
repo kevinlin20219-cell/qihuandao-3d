@@ -11,12 +11,12 @@ def grass(T,far=False):
   """一丛草：叶子细、根上一两厘米最宽，先直后弯，长短粗细都不一样；外圈往外倒，中间直一点"""
   r=np.random.default_rng(T['seed']); m=M(); n=int(T['n']*(.42 if far else 1)); fl_=0 if far else T.get('fill',0)
   for k in range(n+fl_):   # 最后 fill 片是贴地的矮草，散得更开，盖住丛和丛之间露出来的平地
-    lo=k>=n; a=k*2.39996+r.normal(0,.35); q=np.sqrt((k+.5)/n) if not lo else r.uniform(.8,1.75); b=np.array([np.cos(a),0,np.sin(a)])*q*T['R']; L=T['L']*(r.uniform(.24,.42) if lo else r.uniform(.55,1.12)*(1.05-.22*q))*(1.08 if far else 1); q=min(q,1.); w=T['w']*r.uniform(.75,1.2)*(2.3 if far else 1); th=a+r.normal(0,.7); out=np.array([np.cos(th),0,np.sin(th)]); ln=(.16+.42*q)*r.uniform(.6,1.3)*T.get('lean',1.); fa=th+np.pi/2+r.normal(0,.5); X=np.array([np.cos(fa),0,np.sin(fa)]); t=np.array([0,.55,1]) if far else np.array([0,.36,.72,1]) if T.get('seg',2)>2 else np.array([0,.48,1]); C=b+out*(ln*L*(t**1.9))[:,None]+np.array([0,1.,0])*(L*(t-.30*ln*t**2.2))[:,None]-[0,.02,0]; W=w*np.interp(t,[0,.3,.75,1],[.80,1.,.62,0]); N=nz(out*(.30+.25*t[:,None])+[0,.85,0]); g=r.random(); P=[];Nn=[];U=[];Cc=[]
+    lo=k>=n; a=k*2.39996+r.normal(0,.35); q=np.sqrt((k+.5)/n) if not lo else r.uniform(.8,1.75); b=np.array([np.cos(a),0,np.sin(a)])*q*T['R']; L=T['L']*(r.uniform(.24,.42) if lo else r.uniform(.55,1.12)*(1.05-.22*q))*(1.08 if far else 1); q=min(q,1.); w=T['w']*r.uniform(.75,1.2)*(2.3 if far else 1); th=a+r.normal(0,.7); out=np.array([np.cos(th),0,np.sin(th)]); ln=(.16+.42*q)*r.uniform(.6,1.3)*T.get('lean',1.); fa=th+np.pi/2+r.normal(0,.5); X=np.array([np.cos(fa),0,np.sin(fa)]); t=np.array([0,.55,1]) if far else np.array([0,.36,.72,1]) if T.get('seg',2)>2 else np.array([0,.48,1]); C=b+out*(ln*L*(t**1.9))[:,None]+np.array([0,1.,0])*(L*(t-.30*ln*t**2.2))[:,None]-[0,.05,0]; W=w*np.interp(t,[0,.3,.75,1],[.80,1.,.66,0 if far else .24]); N=nz(out*(.30+.25*t[:,None])+[0,.85,0]); g=r.random(); P=[];Nn=[];U=[];Cc=[]
     for i in range(len(t)):
-      for s in((-1,1) if i<len(t)-1 else (0,)): P.append(C[i]+X*s*W[i]/2); Nn.append(nz(N[i]+X*s*.35)); U.append((.5+.5*s,t[i])); Cc.append([.27+.66*min(1,t[i]*1.4),t[i]**1.6*T.get('sway',1.),g,t[i]])
+      for s in((-1,1) if i<len(t)-1 or not far else (0,)): P.append(C[i]+X*s*W[i]/2); Nn.append(nz(N[i]+X*s*.35)); U.append((.5+.5*s,t[i])); Cc.append([.27+.66*min(1,t[i]*1.4),t[i]**1.6*T.get('sway',1.),g,t[i]])
     I=[]
     for i in range(len(t)-2): j=2*i; I+=[[j,j+2,j+1],[j+1,j+2,j+3]]
-    j=2*(len(t)-2); I.append([j,j+2,j+1]); m.add(P,Nn,U,Cc,I)
+    j=2*(len(t)-2); I+=[[j,j+2,j+1]] if far else [[j,j+2,j+1],[j+1,j+2,j+3]]; m.add(P,Nn,U,Cc,I)   # 尖上留一点宽度：收成一根针，远一点就断成一串黑点
   return m.out()
 GRASS={'grass':dict(seed=3,fill=10,n=21,R=.25,L=.37,w=.023),'grass_b':dict(seed=8,fill=10,n=20,R=.27,L=.33,w=.024),'grassT':dict(seed=21,n=16,R=.17,L=.66,w=.021,seg=3,lean=1.15),'grassS':dict(seed=33,n=14,R=.15,L=.12,w=.014,lean=1.3,sway=.5),'grassS_b':dict(seed=39,n=13,R=.17,L=.10,w=.015,lean=1.5,sway=.5)}
 # ---------------- 柳树 ----------------
@@ -56,20 +56,20 @@ def lily(T,far=False):
   """几张圆叶叠着浮在水面：叶面微微碟形、边翘起来，底下一圈暗的当厚度和水影；可以开一朵花"""
   r=np.random.default_rng(T['seed']); m=M(); uc,vc,ur=(PAD[0]+PAD[2])/2,(PAD[1]+PAD[3])/2,(PAD[2]-PAD[0])/2; n=12
   for k,(x,z,R) in enumerate(T['pads']):
-    y=.012+.010*(k%4); yaw=r.uniform(0,6.28); tx,tz=r.normal(0,.035,2); g=r.uniform(.25,.95); pk=(.62,.92,.44,.78,.52,.86,.60)[k%7]   # 一张一个深浅，中间暗、边上翘起来亮一圈
+    x,z=x*1.17,z*1.17; y=.012+.019*k; yaw=r.uniform(0,6.28); tx,tz=r.normal(0,.016,2); g=r.uniform(.25,.95); pk=(.62,.92,.44,.78,.52,.86,.60)[k%7]   # 一张一个深浅，中间暗、边上翘起来亮一圈
     for lay in(0,1):   # 0 底下的影子 / 厚度，1 叶面
       P=[];N=[];U=[];C=[]; s=1.05 if lay==0 else 1.; dy=-.012 if lay==0 else 0; ox=(.035,.05) if lay==0 else (0,0)
-      for q,h in((0,-.004),(.62,-.002),(1.,.040+.018*r.random())) if lay else ((0,0),(1.,0)):
+      for q,h in((0,-.004),(.62,-.002),(1.,.020+.010*r.random())) if lay else ((0,0),(1.,0)):
         for i in range(n if q else 1):
           a=i*2*np.pi/n; hh=h*(1+.6*np.sin(a*3+k)) if q==1. and lay else h; c,s_=np.cos(a+yaw)*q*R*s,np.sin(a+yaw)*q*R*s; P.append((x+c+ox[0],y+dy+hh+(tx*c+tz*s_ if lay else 0),z+s_+ox[1])); N.append(nz(np.array([-np.cos(a+yaw)*.30*q,1,-np.sin(a+yaw)*.30*q]))); U.append((uc+ur*np.cos(a)*q,vc+ur*np.sin(a)*q)); C.append([.10 if lay==0 else .0+pk*(.62+.30*q)+(.24 if q==1. else 0),.0,g if lay else 0.,1])
       I=[[0,1+(i+1)%n,1+i] for i in range(n)]
       if lay: I+=[t for i in range(n) for t in([1+i,1+(i+1)%n,1+n+i],[1+(i+1)%n,1+n+(i+1)%n,1+n+i])]
       m.add(P,N,U,C,I)
   if T.get('fl'):
-    x,z=T['fl']; bu=lambda u,v:(BLOOM[0]+(BLOOM[2]-BLOOM[0])*u,BLOOM[1]+(BLOOM[3]-BLOOM[1])*v)
+    x,z=np.array(T['fl'])*1.17; bu=lambda u,v:(BLOOM[0]+(BLOOM[2]-BLOOM[0])*u,BLOOM[1]+(BLOOM[3]-BLOOM[1])*v)
     for ring,(nn,L,el,w) in enumerate(((8,.17,.42,.060),(7,.14,.85,.052),(5,.10,1.20,.040))):
       for i in range(nn):
-        a=(i+.5*ring)*2*np.pi/nn; o=np.array([np.cos(a),0,np.sin(a)]); X=np.array([-o[2],0,o[0]]); b=np.array([x,.045+.012*ring,z])+o*.018; tip=b+o*L*np.cos(el)+[0,L*np.sin(el),0]; md=b+(tip-b)*.55-np.array([0,.012,0]); no=nz(-o*.4+[0,1,0]); m.add([b,md-X*w/2,md+X*w/2,tip],np.tile(no,(4,1)),[bu(.5,.42),bu(.40,.26),bu(.60,.26),bu(.5,.08)],np.c_[[.55,.85,.85,1.],np.zeros(4),np.full(4,.6),np.ones(4)],[[0,2,1],[1,2,3]])
+        a=(i+.5*ring)*2*np.pi/nn; o=np.array([np.cos(a),0,np.sin(a)]); X=np.array([-o[2],0,o[0]]); b=np.array([x,.075+.012*ring,z])+o*.018; tip=b+o*L*np.cos(el)+[0,L*np.sin(el),0]; md=b+(tip-b)*.55-np.array([0,.012,0]); no=nz(-o*.4+[0,1,0]); m.add([b,md-X*w/2,md+X*w/2,tip],np.tile(no,(4,1)),[bu(.5,.42),bu(.40,.26),bu(.60,.26),bu(.5,.08)],np.c_[[.55,.85,.85,1.],np.zeros(4),np.full(4,.6),np.ones(4)],[[0,2,1],[1,2,3]])
   return m.out()
 LILY={'lilyA':dict(seed=5,fl=(-.30,.12),pads=[(0,0,.36),(.52,.22,.30),(-.34,.46,.27),(.22,-.50,.33),(-.52,-.22,.24),(.66,-.28,.19),(-.10,.78,.17)]),'lilyB':dict(seed=9,pads=[(.05,.02,.33),(-.48,.20,.29),(.42,.40,.25),(-.20,-.48,.28),(.56,-.20,.20),(-.62,-.30,.15)])}
 def build():
