@@ -1,5 +1,6 @@
 // 第五章正式美术：把环境装进来，灰盒的地面、树篱、方块道具换成正式模型。只管外观：碰撞、坐标、流程一律不动。网址带 ?ch5art=0（或没有素材）时就是原来的灰盒。
 import * as THREE from 'three';
+import { HeroSprout } from './hero_sprout';
 import { veil } from '../ui2/chapter_ui';
 import type { Ch5Play } from './chapter5_play';
 import { Ch5World } from './ch5_world';
@@ -106,7 +107,7 @@ export class Ch5Art {
       sh.roots.forEach((g, k) => { off(g); put('rb' + k, g); }); const pg = this.own(petalGeo(.085)); sh.lakeP.geometry = pg; }
     // 小鼓、巨树下的音管、刻字石、花铃、小苗、树枝桥
     { const Q = any(P.isle); put('kdrum', P.isle.drum); hide(Q.skin); const k = put('kskin', Q.skin); if (k) k.scale.set(1, 1, 1); }
-    { const Q = any(P.tree); (Q.pm as THREE.MeshStandardMaterial[]).forEach((m, i) => { const g = Q.pipes[i] as THREE.Group, k = lit(BAM, m, .6); off(g); put(i ? 'bpipeR' : 'bpipeL', g, k); }); { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === Q.stoneM) o = c as THREE.Mesh; }); if (o) { const k = lit([1, .74, .28], Q.stoneM, 2.4); hide(o); put('nstone', o, k); } } off(Q.chime); { const k = K.mat(); k.glow.set(1, .5, .68, .30); put('hchime', Q.chime, k)?.scale.setScalar(1.5); } { const t = Q.sprout.getObjectByName('third') as THREE.Mesh; off(Q.sprout); put('spot', Q.sprout); { const s5 = new THREE.Mesh(this.own(new THREE.CircleGeometry(.112, 20)), this.own(new THREE.MeshLambertMaterial({ color: 0x3a2618 }))); s5.rotation.x = -Math.PI / 2; s5.position.y = .0665; s5.receiveShadow = true; Q.sprout.add(s5); } /* 盆里的泥土 */ const l = put('sleaf', t); if (l) { l.scale.set(1 / 1.2, 1 / .35, 1 / .7); } } }
+    { const Q = any(P.tree); (Q.pm as THREE.MeshStandardMaterial[]).forEach((m, i) => { const g = Q.pipes[i] as THREE.Group, k = lit(BAM, m, .6); off(g); put(i ? 'bpipeR' : 'bpipeL', g, k); }); { let o: THREE.Mesh | null = null; R.traverse((c) => { if ((c as THREE.Mesh).material === Q.stoneM) o = c as THREE.Mesh; }); if (o) { const k = lit([1, .74, .28], Q.stoneM, 2.4); hide(o); put('nstone', o, k); } } off(Q.chime); { const k = K.mat(); k.glow.set(1, .5, .68, .30); put('hchime', Q.chime, k)?.scale.setScalar(1.5); } off(Q.sprout); void HeroSprout.load('young', { origin: 'mid' }).then((s5) => { if (this.dead) { s5.dispose(); return; } this.pot5 = s5; s5.set(this.P.s.sung ? 4 : 3, true); Q.sprout.add(s5.g); this.un.push(() => s5.dispose()); }, (e) => console.warn('小苗没读到', e)); /* 旅行幼苗：通用精修 */ }
     off(sh.exitG); put('exitbr', sh.exitG); dressSide(P.side, { K, hide, off, put, lit });
     // 鼓肚兽：一层层的绒毛；睡着时眼睛是两道弯弯的线；耳朵越听越红
     for (const b of P.beasts) { const B = any(b), body = B.body as THREE.Group, big = b.size > 1.2, F = K.mat({ fur: 1 }), E = K.mat({ fur: 2 }), H2 = K.mat({ fur: 2 }); E.glow.set(.62, .10, .05, 0); if (big) for (const k of [F, E, H2]) k.mul.setRGB(.80, .72, .70); off(body);
@@ -167,7 +168,8 @@ export class Ch5Art {
   /** 眼皮不用投影子（八个人省八次绘制） */
   private lids() { for (const a of Object.values(this.P.g.actors)) { const m = a.model as THREE.Object3D | null; if (!m || this.lidDone.has(m)) continue; this.lidDone.add(m); m.traverse((o) => { if (o.name === 'lids') o.castShadow = false; }); } }
   /** 佑佑双手抱着旅行幼苗 */
-  private carry() { const T = this.P.tree as unknown as { sprout: THREE.Object3D; held: boolean }, a = this.P.g.actors.youyou; if (!a?.model || !a.root.visible) return; this.hold ??= new Hold(T.sprout, .125, .92); T.held = this.hold.update(a, Math.min(.1, this.hdt), { cheer: a.pose === 'cheer' }); this.hdt = 0; }
+  private pot5: HeroSprout | null = null;
+  private carry() { const T = this.P.tree as unknown as { sprout: THREE.Object3D; held: boolean }, a = this.P.g.actors.youyou; if (!a?.model || !a.root.visible) return; this.hold ??= new Hold(T.sprout, .125, .92); T.held = this.hold.update(a, Math.min(.1, this.hdt), { cheer: a.pose === 'cheer' }); this.pot5?.set(this.P.s.sung ? 4 : 3); this.pot5?.update(Math.min(.1, this.hdt), performance.now() / 1000); this.hdt = 0; }
   private fru = new THREE.Frustum(); private sph = new THREE.Sphere(); private tiny: { o: THREE.Mesh }[] = []; private statics: { o: THREE.Mesh; c: THREE.Vector3; r: number }[] = [];
   /** 镜头外面、离得又远的人和小兽先不画；大件静物离远了不投影子；鼓面和花盘上的小花瓣走近才画 */
   private thin(c: THREE.PerspectiveCamera) {

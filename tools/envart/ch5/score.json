@@ -1,0 +1,114 @@
+{
+ "01_path": {
+  "base": 8.15,
+  "now": 8.25
+ },
+ "02_teahouse": {
+  "base": 7.845,
+  "now": 7.945
+ },
+ "03_mist_forest": {
+  "base": 7.845,
+  "now": 7.895
+ },
+ "04_grove_bloom": {
+  "base": 8.05,
+  "now": 8.15
+ },
+ "05_gate_book": {
+  "base": 8.1,
+  "now": 8.25
+ },
+ "06_stone_harp": {
+  "base": 8.05,
+  "now": 8.15
+ },
+ "07_drum_beasts": {
+  "base": 7.845,
+  "now": 7.995
+ },
+ "08_moon_tree": {
+  "base": 7.845,
+  "now": 8.095
+ },
+ "09_shore_table": {
+  "base": 8.05,
+  "now": 8.15
+ },
+ "10_mirror_isle": {
+  "base": 7.845,
+  "now": 8.045
+ },
+ "11_big_beast": {
+  "base": 8.0,
+  "now": 8.05
+ },
+ "12_echo_tree": {
+  "base": 7.8,
+  "now": 7.9
+ },
+ "13_lake_far": {
+  "base": 8.15,
+  "now": 8.25
+ },
+ "14_overview": {
+  "base": 8.2,
+  "now": 8.35
+ },
+ "15_ground_shore": {
+  "base": 8.0,
+  "now": 8.0
+ },
+ "16_ground_moss": {
+  "base": 7.845,
+  "now": 7.895
+ },
+ "17_walk_2": {
+  "base": 7.65,
+  "now": 7.75
+ },
+ "s10_drum": {
+  "base": 7.845,
+  "now": 8.045
+ },
+ "s11_flute": {
+  "base": 8.05,
+  "now": 8.3
+ },
+ "s1_root": {
+  "base": 7.6,
+  "now": 7.8
+ },
+ "s2_note": {
+  "base": 7.7,
+  "now": 7.85
+ },
+ "s3_leaf": {
+  "base": 7.7,
+  "now": 7.9
+ },
+ "s4_nest": {
+  "base": 7.845,
+  "now": 8.045
+ },
+ "s5_nestnear": {
+  "base": 8.0,
+  "now": 8.1
+ },
+ "s6_arc": {
+  "base": 7.845,
+  "now": 7.995
+ },
+ "s7_pits": {
+  "base": 7.845,
+  "now": 7.995
+ },
+ "s8_mirror": {
+  "base": 7.65,
+  "now": 7.8
+ },
+ "s9_swap": {
+  "base": 7.845,
+  "now": 7.945
+ }
+}
