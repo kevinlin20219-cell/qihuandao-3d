@@ -10,7 +10,7 @@ const LOOK: Record<string, { water?: [number, number, number, number]; tint?: [n
   ch2: { water: [.76, .34, .62, 1], tint: [.88, .95, .97] },
   ch3: { water: [.88, .085, .19, 0], tint: [.86, .94, 1] },
   ch7: { water: [.88, .80, 1.25, 1], tint: [.80, .92, .92], deep: [.30, .52, .58], wood: [.62, 1.62, .021] },
-  ch4: { glass: [.82, 2.05] },
+  ch4: { glass: [.60, 1.30] },
 };
 /** 第四章的太阳方向和穹顶尺寸，和 ch4_fx.ts 的 SUN4、tools/envart/ch4/arch4.py 的 CX/CZ/R0/Y0/HH/HOLES 一致，改那边要一起改 */
 const SUN = new THREE.Vector3(-24, 30, 14).normalize();
@@ -42,8 +42,8 @@ float wood(vec3 w) { vec3 a = normalize(vec3(uS.z, 0., -uS.x)), b = cross(uS, a)
 void main() {
   vec4 c0 = texture2D(tC, vUv); vec3 c = c0.rgb; float d = dz(vUv);
   if (d < .99999) { vec3 p = vp(vUv, d), w = (uIV * vec4(p, 1.)).xyz;
-    if (uG.x > 0.) { float g = glass(w); if (g >= 0.) { vec3 n = mat3(uIV) * nrm(vUv, p); float nl = mix(.30, 1., smoothstep(-.10, .55, dot(n, uS))); g *= nl; float l = dot(c, vec3(.3, .59, .11));
-      vec3 lo = mix(vec3(uG.x) * vec3(.93, 1., 1.09), vec3(1.), smoothstep(.9, 2.2, l)), hi = mix(vec3(1.), vec3(uG.y) * vec3(1.08, 1., .80), smoothstep(1.1, .28, l)); /* 本来就很亮的不再加，免得发白 */ c *= mix(vec3(1.), mix(lo, hi, g), uG.z); } }
+    if (uG.x > 0.) { float g = glass(w); if (g >= 0.) { vec3 n = mat3(uIV) * nrm(vUv, p); float nm = dot(n, uS); for (int i = 0; i < 4; i++) { vec2 o = vUv + (i < 2 ? vec2(float(i) * 4. - 2., 1.) : vec2(1., float(i - 2) * 4. - 2.)) * uPx; nm = max(nm, dot(mat3(uIV) * nrm(o, vp(o, dz(o))), uS)); } /* 碎石、草上单个像素的朝向会乱跳，只看自己会出一粒粒黑点；连旁边四点一起看，取最朝太阳的 */ float nl = mix(.30, 1., smoothstep(-.10, .55, nm)); g *= nl; float l = dot(c, vec3(.3, .59, .11));
+      vec3 lo = mix(vec3(uG.x) * vec3(.93, 1., 1.09), vec3(1.), smoothstep(.9, 2.2, l)), hi = mix(vec3(1.), vec3(uG.y) * vec3(1.05, 1., .90), smoothstep(1.1, .28, l)); /* 本来就很亮的不再加，免得发白 */ c *= mix(vec3(1.), mix(lo, hi, g), uG.z); } }
     if (uW.x > 0. && (uMk > .5 ? abs(c0.a - .5) < .2 : abs(w.y - uWY) < .05 + .0008 * -p.z)) { vec3 n = mat3(uIV) * nrm(vUv, p);
       if (n.y > .96) { vec3 c1 = c * uDeep; float own = smoothstep(uW.y, uW.z, uW.w > .5 ? c.r : max(c.r, c.g)); /* 白沫、灯影、水里发亮的东西留着自己的颜色 */ c = mix(c1, c, own); vec3 e = uIV[3].xyz, v = normalize(w - e); float dist = -p.z;
         vec2 r2 = vec2(vn(w.xz * vec2(1.3, 3.1) + vec2(uT * .5, uT * .22)), vn(w.xz * vec2(1.7, 2.7) - vec2(uT * .31, uT * .44) + 31.)) + .5 * vec2(vn(w.xz * 5.3 + uT * .8), vn(w.xz * 4.7 - uT * .7 + 9.)) - .75; r2 *= mix(1., .35, smoothstep(12., 60., dist));
