@@ -55,5 +55,5 @@
 
 ## 主界面（岛屿地图）
 片子放完停在片名 →「点一下 · 开始旅程」→ 地图。代码在 `src/film/isles_map.ts`（章名、一句话、按钮字、位置都在开头的 `ISLES`），点一座岛等于替玩家按原开始页上那一章的按钮，存档、加载、进度都还是原来那一套；原开始页一个字没改，`?film=0` 就是旧样子。
-- 小岛图：`python3 sc_isles.py N 760 40`；底图：`MAP=1 python3 sc_sky.py still 515 1920 24`（出到 `$FW/isles/`）
+- 小岛图：`python3 sc_isles.py N 1000 28`（每座岛自己的场景在 `isles/N.py`，一座约 1 分钟）；底图：`MAP=1 python3 sc_sky.py still 515 1920 24`，再把 `$FW/still_0515.jpg` 拷成 `$FW/isles/map.jpg`
 - 打包：`python3 map_pack.py`（**改了 isles_map.ts 里的字要重跑**，标题字体只带用到的字）

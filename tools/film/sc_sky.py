@@ -1,19 +1,23 @@
 """04 天空之上（19.8–23.4 秒）：冲破云层 → 寂静 → 浮岛和天空树 → 树冠深处一点金光 → 跟着光之叶落下"""
 from run import *
-from edl import SKY as SM; F0,F1=463,576; clear(); s,cam=setup(spp=10,bounces=4,ao_dist=60); rg=np.random.default_rng(21); SUN=np.array((-.125,.94,.292)); SUN/=np.linalg.norm(SUN)
+from edl import SKY as SM; F0,F1=463,576; clear(); s,cam=setup(spp=10,bounces=4,ao_dist=60); rg=np.random.default_rng(21); MAP=os.environ.get('MAP')=='1' # 章节地图的底图：晴朗的上午，太阳在镜头左后方，树是顺光
+SUN=np.array((-.60,-.62,.62) if MAP else (-.125,.94,.292)); SUN/=np.linalg.norm(SUN)
 w,wt,_=sky(.34,math.atan2(SUN[0],SUN[1]),.20,sun=0.); sunlamp(SUN,13.,.01,(1,.74,.45)); sunlamp((.45,-.8,.30),3.4,.3,(.86,.88,1.)); sunlamp((-.72,-.42,.42),13.,.03,(1.,.82,.58))
-bark=pbr('古树皮','bark',.0135,1.,7.,.9,tint=(1.75,1.5,1.22),moss=.75,mossup=.50); lf=leafmat('冠叶',(.040,.085,.012),(.20,.21,.030),.50,var=.05); gold=leafmat('金叶',(.30,.22,.03),(.42,.34,.06),.5,var=.05)
+if MAP:
+    for o_ in [o for o in bpy.data.objects if o.type=='LIGHT']: bpy.data.objects.remove(o_)
+    sunlamp(SUN,8.,.02,(1,.88,.66)); sunlamp((.75,.55,.35),4.5,.2,(1.,.85,.60)); sunlamp((.3,-.9,.15),1.6,.6,(.80,.90,1.))
+bark=pbr('古树皮','bark',.0135,1.,7.,.9,tint=(5.2,3.9,2.7) if MAP else (1.75,1.5,1.22),moss=.75,mossup=.50); lf=leafmat('冠叶',(.040,.085,.012),(.20,.21,.030),.50,var=.05); gold=leafmat('金叶',(.30,.22,.03),(.42,.34,.06),.5,var=.05)
 from skyparts import *
+if MAP: lf=leafmat('冠叶',(.075,.135,.018),(.36,.40,.055),.45,var=.05); gold=leafmat('金叶',(.60,.46,.04),(.95,.72,.10),.5,var=.05)
 CL=[clump(k,[lf,lf,lf,gold][k]) for k in range(4)]
 # 天空树（12-27 用户：不够壮观 → 重做，见 skytree.py）
-import skytree; TP=np.array((40.,1760.,95.)); FP_,FS=skytree.build(TP,bark,CL,int(os.environ.get('SEED','4'))); n=len(FP_); scatter('树冠',CL,FP_,rg.random((n,3))*np.array((.5,.5,6.28)),FS,rg.choice(4,n,p=[.31,.31,.31,.07])); bark.displacement_method='BUMP'
+import skytree; TP=np.array((40.,1760.,95.)); FP_,FS=skytree.build(TP,bark,CL,int(os.environ.get('SEED','4'))); n=len(FP_); scatter('树冠',CL,FP_,rg.random((n,3))*np.array((.5,.5,6.28)),FS,rg.choice(4,n,p=[.28,.28,.28,.16] if MAP else [.31,.31,.31,.07])); bark.displacement_method='BUMP'
 BD=skytree.birds(21,(-300,930,398)); BE=skytree.birds(13,(330,980,420),seed=5)
 # 浮岛
 ir=pbr('岛岩','rock',.022,1.,2.6,.85,tint=(1.15,1.05,.92),moss=.95,mossup=.38)
 def isle(seed,r):
     import bmesh; g=np.random.default_rng(seed); b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=6,radius=1); V=np.array([v.co for v in b.verts]); Fc=np.array([[v.index for v in f.verts] for f in b.faces]); b.free(); q=V.copy(); n1=ridged(V[:,0]*1.6+seed,V[:,1]*1.6+V[:,2]*1.1,6); rad=1+.35*(fbm(V[:,0]*1.5+seed,V[:,1]*1.5,3)-.5)*2; low=np.clip(-V[:,2],0,1); rq=g.uniform(.75,1.15); xy=V[:,:2]*rad[:,None]*(1-.60*low**2.2)[:,None]*(1+.55*(n1-.4)*np.clip(1.2-V[:,2],0,1))[:,None]; z=np.where(V[:,2]>0,V[:,2]*.20+.42*(fbm(V[:,0]*1.6+seed*3,V[:,1]*1.6+seed,5)-.35)*np.clip(V[:,2]*2.5,0,1),-low**1.15*rq*(1+1.1*(n1-.4))); o=mesh('浮岛',np.concatenate([xy,z[:,None]],1)*r,Fc,ir); return o,np.concatenate([xy,z[:,None]],1)*r,V
 IS=[(-640,960,238,40),(470,1010,262,50),(900,1700,400,84),(-800,1950,560,120),(345,880,214,12),(-330,1250,300,14),(-1350,2500,470,190),(1330,2700,430,200),(-1050,3700,620,95),(1500,4300,760,120),(620,3900,470,70),(-1900,4600,900,130),(150,190,176,15),(-190,330,292,19)]
-MAP=os.environ.get('MAP')=='1' # 章节地图的底图：镜头退远、放平，近处浮岛都收掉
 if MAP: IS=[(-1050,3700,620,95),(1500,4300,760,120),(-1900,4600,900,130)]
 tm=[]; TP2=[];TS=[]
 wf,wn_=mat('细瀑'); wn_.set(wn_.b,'Base Color',(.9,.93,.96)); nz_=wn_.n('ShaderNodeTexNoise',{0:wn_.n('ShaderNodeMapping',{0:wn_.n('ShaderNodeTexCoord').outputs['Object'],3:(.5,.5,.03)}),2:1.,3:5.}); wn_.set(wn_.b,'Alpha',wn_.rng(nz_,.42,.68,0,.8))
@@ -26,6 +30,8 @@ TP2=np.concatenate(TP2); scatter('岛树',CL[:3],TP2+np.array((0,0,2.)),rg.rando
 # 树冠深处的金光
 gp=TP+np.array((-30.,-160.,770.)); gl=bpy.data.lights.new('心',type='POINT'); gl.color=(1,.62,.2); gl.shadow_soft_size=26; go_=bpy.data.objects.new('心',gl); s.collection.objects.link(go_); go_.location=gp; L=light_leaf(1.,42.); L.location=gp+np.array((0,-60,0)); L.rotation_euler=(1.3,.5,.4); hm=L.data.materials[0]; es=hm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength']; hm.node_tree.links.remove(es.links[0])
 FL=light_leaf(18.,.9); FL2=light_leaf(6.5,.5); FD=[]
+import flight
+if MAP: flight.SUNC.update(suncol=(6.6,5.6,4.4),top=(.34,.50,.95),bot=(.24,.38,.78))
 from flight import CK,par,SUNC,subs,EV,tw,wisps,curtain,dive,P as FP
 pulse=lambda t:sum(a*math.exp(-((t-c)/.13)**2) for c,a in((22.12,.8),(22.36,1.)))
 Lf=lambda t:np.array(path(CK,min(t,23.6)))+np.array((1.6*math.sin(t*2.6)+.5,14-5.*ss(22.5,23.2,t),6.2-12*(t-22.45)))
@@ -44,12 +50,12 @@ def shafts(im,al,p,R,fov,k):
     for i in range(n): s_=1-.92*i/n; acc+=cv2.remap(m,sx+(X-sx)*s_,sy+(Y-sy)*s_,cv2.INTER_LINEAR)*(1-i/n)**.6
     acc=cv2.GaussianBlur(acc/n,(0,0),1.6)*np.exp(-d*1.7); return im+cv2.resize(acc,(w,h),interpolation=cv2.INTER_CUBIC)[...,None]*np.array((1.,.72,.42),np.float32)*k
 def comp(im,z,f,cam):
-    from cloud import clouds; f_=f; f=SM(f); t=f/24.; p,R,fov=cam_basis(cam); h,w=z.shape; D,n=rays(R,fov,w,h); bg=skybg(D,SUN,(1.10,.62,.30),(.045,.16,.52),(2.6,1.15,.30),.20,(26,17,9),soft=True); al=im[...,3].copy(); d=np.where(al>.02,z*n,1e9).astype(np.float32); o=with_clouds(im,z,p,R,fov,bg,(.55,.40,.34),1/11000.,sub=subs(t),sun=tuple(SUN),t=20.8 if f<500 else t,seed=f_,**{**SUNC,'steps':170 if t<22.35 else 380,'suncol':tuple(np.array(SUNC['suncol'])*.48)},**par(t))
+    from cloud import clouds; f_=f; f=SM(f); t=f/24.; p,R,fov=cam_basis(cam); h,w=z.shape; D,n=rays(R,fov,w,h); bg=skybg(D,SUN,(1.02,1.02,.92),(.03,.33,.98),(1.,.9,.7),.10,(2,2,2),soft=True) if MAP else skybg(D,SUN,(1.10,.62,.30),(.045,.16,.52),(2.6,1.15,.30),.20,(26,17,9),soft=True); al=im[...,3].copy(); d=np.where(al>.02,z*n,1e9).astype(np.float32); o=with_clouds(im,z,p,R,fov,bg,((.80,.84,.95) if MAP else (.55,.40,.34)),1/60000. if MAP else 1/11000.,sub=subs(t),sun=tuple(SUN),t=20.8 if f<500 else t,seed=f_,**{**SUNC,'steps':170 if t<22.35 else 380,'suncol':tuple(np.array(SUNC['suncol'])*.48)},**par(t))
     if t>20.2: # 绕着树身的云带：只留 1250 米以外的，近处的会挡镜头
         T=np.ones((h,w,1),np.float32); C=np.zeros((h,w,3),np.float32)
         for z0,z1,sc,cv,dn in((452.,486.,1050.,.50,.0041),(604.,626.,820.,.45,.0036)): # 两层薄云，平着看过去就是一条条长云带；树身要露得出来
-            q=dict(sun=tuple(SUN),t=t,seed=11,suncol=(1.9,1.25,.75),top=(.22,.28,.42),bot=(.13,.15,.22),steps=190,wind=5.,z0=z0,z1=z1,scale=sc,cover=cv,dens=dn,ds=60.,da=.34,far=4200.); cn=clouds(w,h,p,R,fov,np.minimum(d,float(np.hypot(*(TP-p)[:2]))+780.),**q); cf=clouds(w,h,p,R,fov,d,**q); T1=np.clip(cf[...,3:]/np.maximum(cn[...,3:],.02),0,1); C1=np.maximum(cf[...,:3]-cn[...,:3],0)/np.maximum(cn[...,3:],.05); C=C*T1+C1; T=T*T1
+            q=dict(sun=tuple(SUN),t=t,seed=11,**(dict(suncol=(3.4,3.2,3.),top=(.55,.68,.95),bot=(.45,.58,.85)) if MAP else dict(suncol=(1.9,1.25,.75),top=(.22,.28,.42),bot=(.13,.15,.22))),steps=190,wind=5.,z0=z0,z1=z1,scale=sc,cover=cv,dens=dn,ds=60.,da=.34,far=4200.); cn=clouds(w,h,p,R,fov,np.minimum(d,float(np.hypot(*(TP-p)[:2]))+780.),**q); cf=clouds(w,h,p,R,fov,d,**q); T1=np.clip(cf[...,3:]/np.maximum(cn[...,3:],.02),0,1); C1=np.maximum(cf[...,:3]-cn[...,:3],0)/np.maximum(cn[...,3:],.05); C=C*T1+C1; T=T*T1
         k=float(ss(20.25,20.6,t)); o=o*(1-k+k*T)+k*C
     o=dive(o,t)
     return wisps(curtain(shafts(o,al,p,R,fov,.75*float(ss(20.3,20.9,t))),t),t)
-go('sky3',F0,F1,lambda t,f:tick(SM(f)/24.,f),cam,lambda f:dict(ev=EV(SM(f)/24.)+.10*float(ss(20.3,20.8,SM(f)/24.)),bl=.14,vig=.25,sat=1.28,look='AgX - High Contrast'),blur=0.,comp=comp)
+go('sky3',F0,F1,lambda t,f:tick(SM(f)/24.,f),cam,lambda f:dict(ev=(.10 if MAP else 0)+EV(SM(f)/24.)+.10*float(ss(20.3,20.8,SM(f)/24.)),bl=.14,vig=0. if MAP else .25,sat=1.42 if MAP else 1.28,look='AgX - High Contrast'),blur=0.,comp=comp)
