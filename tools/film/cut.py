@@ -43,6 +43,7 @@ def between(n,x):
 def wd(f):
     i,z=edl.WOOD.get(f,(f,1.)); a=rd('wood',i); return a if z==1. else cv2.warpAffine(a,np.float32([[z,0,W*(1-z)/2],[0,z,H*(1-z)/2]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 def pick(f):
+    if f==148: return np.clip(rd('wood',148).astype(np.float32)*np.array((1.,.80,.56),np.float32),0,255).astype(np.uint8)   # 一片黄叶贴着镜头，单帧偏亮偏黄，压到和前后一样
     if f in(86,87): return wd(f)
     if 68<=f<=85: g=f+10; s0=min(86,int(round(trans.drop_src(g)[1]))); return trans.drop(rd('leaf',s0),wd(f),g)
     if 149<=f<=154: return trans.gate(rd('wood',149),rd('river',f+14),f)
