@@ -109,6 +109,22 @@ def collar():
         for k in range(24): a=k*.2618+r.normal(0,.08); d=r.uniform(.90,.98); x,z=x0+np.cos(a)*d,z0+np.sin(a)*d; t_=('clov','pebA','pebB','clov','pebC')[int(r.integers(5))]; add.setdefault(t_,[]).append((x,g[int((z-Z0)/S),int((x-X0)/S)]-.02,z,r.uniform(.45,.75) if t_=='clov' else r.uniform(.13,.24)))
     for a,L in add.items(): V=np.repeat(P[a][:1],len(L),0); V['y']=r.integers(0,256,len(L)); V['p']=[[round(x*128)+32768,round(y*128)+32768,round(z*128)+32768,round(s_*3000)] for x,y,z,s_ in L]; P[a]=np.concatenate([P[a],V])
     try_ch1.wr(f,P); print('石脚补种',{k:len(v) for k,v in add.items()})
+def bank():
+    """坡路两边那两道直坎（x ±7.9，z -37 到 -17，高一米多）：坎脚一排蕨、矮灌木，坎沿垂几丛蕨，中间露出石头（只有外观）"""
+    f=E+'place.wasm'; P=try_ch1.rd(open(f,'rb').read()); g=terrain(); r=np.random.default_rng(2051); hy=try_ch1.xyz(P['hydr']); add={'fern':[],'bushB':[],'grassT':[]}
+    H=lambda x,z:g[int((z-Z0)/S),int((x-X0)/S)]
+    for sd in(-1,1):
+        z=-37.
+        while z<-16.8:
+            z+=r.uniform(.34,.62); k=next((i for i in range(30) if H(sd*(8.7-i*.1),z)-H(sd*(8.5-i*.1),z)>.45),None)
+            if k is None: continue
+            x=8.45-k*.1; near=np.hypot(hy[:,0]-sd*x,hy[:,2]-z).min(); q=r.random()
+            if q<.60: xx=sd*(x-r.uniform(.12,.40)); add['fern'].append((xx,H(xx,z)-.05,z,r.uniform(.55,.95)))
+            elif near>1.: xx=sd*(x-r.uniform(.05,.25)); add['bushB'].append((xx,H(xx,z)-.12,z,r.uniform(.42,.68)))
+            if r.random()<.45: xx=sd*(x+.42); add['fern'].append((xx,H(xx,z)-.06,z,r.uniform(.45,.75)))
+            for _ in range(3): zz=z+r.uniform(-.3,.3); xx=sd*(x-r.uniform(.05,.3)); add['grassT'].append((xx,H(xx,zz)-.03,zz,r.uniform(.5,.9)))
+    for a,L in add.items(): V=np.repeat(P[a][:1],len(L),0); V['y']=r.integers(0,256,len(L)); V['p']=[[round(x*128)+32768,round(y*128)+32768,round(z*128)+32768,round(s_*3000)] for x,y,z,s_ in L]; P[a]=np.concatenate([P[a],V])
+    try_ch1.wr(f,P); print('直坎补种',{k:len(v) for k,v in add.items()})
 def main(base,write=True):
     V,F,cyl=rdcol(subprocess.check_output(['git','-C',G,'show',base+':site/models/ch1_env/col.wasm'])); V8=V/8192.
     _,w=np.unique(V,axis=0,return_inverse=True); q=w.ravel()[F]; n,l=cc(coo_matrix((np.ones(len(q)*2),(np.r_[q[:,0],q[:,1]],np.r_[q[:,1],q[:,2]])),(w.max()+1,)*2),False); lt=l[q[:,0]]
