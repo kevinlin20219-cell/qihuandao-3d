@@ -2,7 +2,7 @@
 python3 sc_xx.py still 120,150 [宽] [采样] → 单帧小样 jpg；python3 sc_xx.py all [宽] [采样] [起-止] → 逐帧 EXR + 显影 PNG（已有的跳过，可断点续渲）"""
 import sys, os, time, inspect, numpy as np
 from kit import *; import post
-FPS=24; OUT=FW+'/frames'
+FPS=24; OUT=FW+'/'+os.environ.get('OUTD','frames')
 def lerp(a,b,t): return np.asarray(a,float)*(1-t)+np.asarray(b,float)*t
 def path(keys,t):
     """keys: [(时间, 向量)]，Catmull-Rom 平滑"""
@@ -34,6 +34,8 @@ def go(name,f0,f1,tick,cam,grade=None,blur=.42,comp=None,cuts=()):
     s.render.resolution_x=W; s.render.resolution_y=int(round(W*9/16/2)*2); s.cycles.samples=sp
     if a[0]=='still': fr=[int(x) for x in a[1].split(',')]
     else: r=a[3].split('-') if len(a)>3 else (f0,f1); fr=[f for f in range(int(r[0]),int(r[1])+1)]
+    if os.environ.get('FSK') and not cam.data.animation_data: cam.data.dof.aperture_fstop*=float(os.environ['FSK'])   # 景深放宽
+    if os.environ.get('LIST') and a[0]!='still': import json; fr=[f for f in json.load(open(os.environ['LIST']))[os.environ.get('LKEY',name)] if fr[0]<=f<=fr[-1]]   # 只渲成片真正用到的帧（used.py 列的）
     print(name,'三角面(模子)',sum(len(m.polygons) for m in bpy.data.meshes),flush=True)
     for f in fr:
         out=f'{D_}/{f:04d}.png' if a[0]!='still' else f'{FW}/still_{f:04d}.jpg'
