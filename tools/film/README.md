@@ -63,3 +63,10 @@
 - `src/film/isles_gl.ts` 一块 WebGL2 画布画完底图、七座岛、花瓣、光点、鸟；`isles_worker.ts` 让它在 Worker 里跑（游戏在后台加载时不卡），开不了 Worker 就在页面里跑；`isles_live.ts` 是开关：先显示静态图，画出第一帧再淡入，慢就降清晰度，还慢或出错就留在静态图。`?live=0` 关、`?live=1` 强制开。
 - 每样东西怎么动看遮罩：`for n in 1..6: MASK=1 python3 sc_isles.py n 1000 1`、`MASK=1 python3 sc_isles.py 7 1400 1`、`PLATE=1 MASK=1 PCAM=14,-4,9,-3.2,-5,62 SHOT=E python3 sc_hill.py`、`WHEEL=0`/`WHEEL=1 python3 sc_isles.py 6 1000 28`，再 `python3 map_live_pack.py`。**重渲了哪座岛，遮罩要跟着重出**。
 - 音乐：`python3 menu_music.py` → `site/film/menu.mp3`（60 秒循环，用户 12-29 01:11 说「这个曲子可以的」），`src/film/menu_music.ts` 播放。
+
+## 高清重渲（12-29）
+- 在苹果电脑上用显卡渲：`render_hd.sh` 换成 1920 宽、40 采样；每帧 1–17 秒，云端没有显卡要几分钟。云的程序苹果版源码是 `cloud_mac.c`（zig 交叉编译成 `cloud.dylib`，放在 `$FW`）。
+- 帧放 `$FW/frames_hq/<场景>/`，`cut.py` 优先用它，没有才退回 `frames/` 旧帧，并在最后报出来。成片帧存在 `$FW/cut_f`，只删要改的帧就只重做那几帧。
+- `used_all.json` 漏了 hill 718–766（片名两秒的慢动作 `between()` 要用）、night 324，补渲过。
+- 例外：river 240–251、green 373–384 用原来的拖影（`SHUT=1`），减了拖影水滴像胶囊、花蕊像塑料球；hill 569 用 `CLIP=.5` 单独渲，去掉贴着镜头的白花。
+- 游戏用的 `opening.mp4`：1920×1080，`-crf 21 -maxrate 4900k`。
