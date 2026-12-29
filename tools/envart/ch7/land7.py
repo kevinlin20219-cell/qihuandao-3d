@@ -51,7 +51,8 @@ def hedgehog(p):
     for s in (-1, 1): L.append(lathe([(.05, 0), (.045, .02), (.001, .035)], 'cbark', 8, col=(1.9, 1.5, 1.3)).move(q=euler(0, 0, -.9)).move((.20, .20, s * .09))); L.append(tube([(.33, .115, s * .062), (.36, .108, s * .058), (.385, .115, s * .048)], .006, 'paint', 4, col=(.12, .1, .1)))
     return join(L).move((p[0], 0, p[1]))
 def path():
-    r = np.random.default_rng(700); to = gridmesh(-27, 25, 83.2, 160, .27, lambda q: droom(q) < 7.5, 'litter', 'dirt', (1.10, 1.08, 1.0), 71); d = droom(to.q); n1 = noise(to.P3, .8, 3); n2 = noise(to.P3, 2.6, 2); to.w = f32(np.clip(.52 - (d + .70 + n1 * .55 + n2 * .28 + noise(to.P3 + 31, 1.5, 2) * .30) * .80, 0, 1)); mo = (d > .05) & (to.w < .02); mw = np.clip((noise(to.P3 + 9, .45, 3) - .02) * 2.6, 0, .9) * np.clip(-(.62 - (d + .25 + n1 * .30 + n2 * .1) * 1.6) * 1.8 - .1, 0, 1); to.B[mo] = TI['moss']; to.w = np.where(mo, f32(mw), to.w); seamB(to); to.p[:, 1] = f32(n1 * .03 * np.clip(d, 0, 1) + np.clip(d - 1.2, 0, 4) * .10 + np.clip(d - .2, 0, 1.2) * .04 + noise(to.P3, .35, 2) * .25 * np.clip((d - 1.5) / 3, 0, 1) + .014); to.n = normals(to.p, to.t); to.n[to.n[:, 1] < 0] *= -1; to.c *= (1 + n1 * .08)[:, None]
+    r = np.random.default_rng(700); to = gridmesh(-27, 25, 83.2, 160, .27, lambda q: droom(q) < 7.5, 'litter', 'dirt', (1.10, 1.08, 1.0), 71); d = droom(to.q); n1 = noise(to.P3, .8, 3); n2 = noise(to.P3, 2.6, 2); raw = .52 - (d + .70 + n1 * .55 + n2 * .28 + noise(to.P3 + 31, 1.5, 2) * .30) * .80; to.w = f32(np.clip(raw, 0, 1)); mo = (d > .05) & (to.w < .02); mw = np.clip((noise(to.P3 + 9, .45, 3) - .02) * 2.6, 0, .9) * np.clip(-(.62 - (d + .25 + n1 * .30 + n2 * .1) * 1.6) * 1.8 - .1, 0, 1) * np.clip(-raw * 2.2 - .15, 0, 1); to.B[mo] = TI['moss']; to.w = np.where(mo, f32(mw), to.w); seamB(to); to.p[:, 1] = f32(n1 * .03 * np.clip(d, 0, 1) + np.clip(d - 1.2, 0, 4) * .10 + np.clip(d - .2, 0, 1.2) * .04 + noise(to.P3, .35, 2) * .25 * np.clip((d - 1.5) / 3, 0, 1) + .014); to.n = normals(to.p, to.t); to.n[to.n[:, 1] < 0] *= -1; to.c *= (1 + n1 * .08)[:, None]
+    dc = np.min([dseg(q := to.q, END(a), END(b)) for a, b in ED], 0); rut = np.exp(-((dc - .46 - n1 * .10) / .17) ** 2) * np.clip(-d * 1.6, 0, 1) * np.clip(.75 + n2 * .8, .3, 1); to.p[:, 1] -= f32(rut * .035); to.c *= f32(1 - .34 * rut)[:, None]      # 路中间两道踩出来、压出来的浅沟，看得出路往哪走
     H = lambda x, z: float(np.clip(droom([[x, z]])[0] - 1.2, 0, 4) * .10) - .04; So, Le, La = [], [], []; T = []
     for i in range(9000):
         x, z = -27 + 52 * r.random(), 85 + 75 * r.random(); e = droom([[x, z]])[0]
@@ -95,12 +96,21 @@ def path():
         elif k == 1:   # 树桩
             s = .30 + .14 * rw.random(); So += [lathe([(s * 1.5, -.12), (s * 1.12, .10), (s * .98, .30), (s, .48), (s * .93, .50)], 'bark', 14, (3, .6), col=(1.0, .92, .82)).move((x, y, z)), lathe([(s * .95, .495), (s * .5, .50), (.001, .50)], 'wood', 14, col=(1.4, 1.15, .84)).move((x, y, z))]; So += [mush(rw, (x + np.sin(a) * s * 1.35, y, z + np.cos(a) * s * 1.35), .11 + .06 * rw.random()) for a in (rw.random() * 6, 2 + rw.random() * 3)]
         else: Le += [hfern(rw, (x + rw.normal() * .3, y - .02, z + rw.normal() * .3), 1.0 + .5 * rw.random()) for _ in range(3)] + ([bush(rw, (x + .5, y, z + .3), .42, 6, (.9, 1.05, .95), dense=.9)] if k == 3 else [])
+    rq = np.random.default_rng(771); nb = 0      # 小灯花：每一段路（岔路、死路也一样，不透露该走哪边）两侧轮着排，由近到远一串
+    for a, b in ED:
+        A_, B_ = END(a), END(b); ln = float(np.hypot(*(B_ - A_))); u_ = (B_ - A_) / ln; n_ = np.array([-u_[1], u_[0]])
+        for k, t_ in enumerate(np.arange(.9, ln - .4, 2.2)):
+            s_ = 1 if k % 2 else -1
+            for off in (1.45, 1.8, 2.2, 2.7, 3.2, 3.7, 4.2):
+                p = A_ + u_ * t_ + n_ * s_ * off; e = droom([p])[0]
+                if .12 < e < .9 and free(p[0], p[1], .55) and min(np.hypot(*(p - c)) for c in lp) > .8: m, l = bell(rq, p[0], p[1], 0, .62 + .22 * rq.random(), 13, float(np.arctan2(-n_[0] * s_, -n_[1] * s_)), 1.0); So.append(m); La.append((*l[:3], 1.15, .07, 13)); nb += 1; break
+    print('灯花', nb)
     for i, p in enumerate(lp): m, l = lamppost(p, 9 + i); So.append(m); La.append(l); So.append(hrock(7500 + i, (.4, .26, .34)).move((p[0] - .35, -.1, p[1] - .3)))
     # 死路上的小东西
     x, z = TRAIL[3][0]; So += [trough((x + .6, z - 2.9), (x + .6, z - .9), .62, .34, 'block', (.95, 1, 1.05)), trough((x + .75, z - .7), (x + 1.35, z - .15), .6, .22, 'block', (.95, 1, 1.05)), hrock(7601, (.4, .3, .35)).move((x + .2, -.05, z - .55)), hrock(7602, (.3, .22, .3)).move((x + 1.3, -.05, z + .3)), hrock(7603, (.6, .5, .5)).move((x + .7, -.1, z - 3.1))]
     x, z = TRAIL[6][0]; So.append(hedgehog((x - .5, z - .8))); Le.append(bush(r, (x - 1.25, 0, z - 1.4), .5, 7)); x, z = TRAIL[9][0]; So += [mush(r, (x + np.sin(a) * 1.15, 0, z + np.cos(a) * 1.15), .20 + .06 * r.random()) for a in np.arange(11) / 11 * 6.283]
     q = np.stack([-22 + 44 * r.random(9000), 86 + 72 * r.random(9000)], 1); e = droom(q); Le.append(litter(r, q[(e > -.6) & (e < .7) & (r.random(len(q)) < np.clip(.75 + e * 1.3, .06, .9))][:620], (.10, .24)))
-    q = np.stack([-22 + 44 * r.random(16000), 86 + 72 * r.random(16000)], 1); e = droom(q); k = (e < -.1) & (noise(np.c_[q[:, 0], 0 * q[:, 0] + 3, q[:, 1]], .55, 3) + .25 * r.normal(size=len(q)) > .12) & (r.random(len(q)) < .5); Le.append(litter(r, q[k][:260], (.09, .20), .034)); n = 0
+    q = np.stack([-22 + 44 * r.random(16000), 86 + 72 * r.random(16000)], 1); e = droom(q); k = (e < -.1) & (noise(np.c_[q[:, 0], 0 * q[:, 0] + 3, q[:, 1]], .55, 3) + .25 * r.normal(size=len(q)) > .12) & (r.random(len(q)) < .5); Le.append(litter(r, q[k][:520], (.09, .20), .034)); n = 0
     for i in range(4000):   # 从路边拱过来的树根：一半埋在土里
         x, z = -20 + 40 * r.random(), 88 + 68 * r.random(); e = droom([[x, z]])[0]
         if n > 26 or abs(e - .1) > .15: continue
@@ -147,6 +157,10 @@ def pit():
     for m in So[-60:]:      # 坑沿上高出来的石头一律压矮：从平时的镜头看过去，不许挡住坑口
         k_ = np.hypot(*(m.p[:, [0, 2]].mean(0) - PIT)); hi, lo = float(m.p[:, 1].max()), float(m.p[:, 1].min())
         if k_ > 4.6 and hi > .24: m.p[:, 1] = f32(lo + (m.p[:, 1] - lo) * (.24 - lo) / (hi - lo)); m.n = normals(m.p, m.t)
+    rb_ = np.random.default_rng(4403)      # 两侧和后面（从平时的镜头看过去是远的那一边）压几块带苔的大石头，坑口才有厚度；朝镜头这一边照旧压矮、留空
+    for w in np.radians([95, 118, 140, 163, 188, 211, 236, 262]):
+        s = .64 + .30 * rb_.random(); w += rb_.normal() * .06; m = hrock(8700 + int(w * 100), (s * 1.45, s * .8, s * 1.1), near=False).move(at0 + [np.sin(w) * 6.12, -.30 * s, np.cos(w) * 6.12], quat([0, 1, 0], rb_.random() * 6)); m.p[:, 1] = np.minimum(m.p[:, 1], at0[1] + .2) + np.maximum(m.p[:, 1] - at0[1] - .2, 0) * .72
+        g_ = np.clip((m.n[:, 1] - .35) * 2.2, 0, 1)[:, None]; m.c[:, :3] = m.c[:, :3] * (f32([.74, .76, .78]) * (1 - g_) + f32([.56, .84, .42]) * g_); So.append(m)
     seats = []
     for i in range(8): w = np.radians(22.5 + 45 * i); p = PIT + RING_R * np.array([np.sin(w), np.cos(w)]); m = leafseat(i).move(q=quat([0, 1, 0], float(np.arctan2(PIT[0] - p[0], PIT[1] - p[1]) + np.pi))).move((p[0], 0, p[1])); seats.append(m)
     for i in (0, 3, 5): w = np.radians(30 + 45 * i); p = PIT + 9.15 * np.array([np.sin(w), np.cos(w)]); b, l = bell(rl, p[0], p[1], 0, .62, 31, w + 3.6, 1.0); So.append(b); La.append((*l[:3], 1.5, .10, 31))      # 石座旁边再长一株灯花，光落在石面的叶脉上
