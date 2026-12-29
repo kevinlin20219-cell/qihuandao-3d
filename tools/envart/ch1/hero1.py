@@ -61,3 +61,4 @@ for k in('grass','grassT'): q=try_ch1.xyz(P[k]); P[k]=P[k][~((q[:,0]>9.9)&(q[:,0
 for k,x_,y_,z_,sz,yw in(('bushB',10.62,1.22,-51.85,.62,40),('bushB',11.30,1.42,-52.05,.55,150),('fern',10.25,1.02,-52.0,.75,90)): V=P[k][:1].copy(); V['p'][0]=[round(x_*128)+32768,round(y_*128)+32768,round(z_*128)+32768,round(sz*3000)]; V['y']=yw; P[k]=np.concatenate([P[k],V])
 try_ch1.wr(F,P)
 sys.path.insert(0,H+'/../ch12'); from tuck import tuck; g=G1+'common.wasm'; heropack.write(g,tuck(heropack.read(g)))   # 灌木顶上悬空的叶团往里靠
+import subprocess as _sp; _sp.check_call([sys.executable,os.path.dirname(os.path.abspath(__file__))+"/../hero/hew_def.py","put",G1+"common.wasm"])   # 通用精修第七轮：石头换成重切的（README「第七轮」）。这一句必须在最后，不然旧石头会写回来
