@@ -9,7 +9,7 @@ import type { EffectComposer } from 'three/examples/jsm/postprocessing/EffectCom
 const LOOK: Record<string, { water?: [number, number, number, number]; tint?: [number, number, number]; glass?: [number, number]; deep?: [number, number, number]; wood?: [number, number, number] }> = {
   ch2: { water: [.76, .34, .62, 1], tint: [.88, .95, .97] },
   ch3: { water: [.88, .085, .19, 0], tint: [.86, .94, 1] },
-  ch7: { water: [.88, .80, 1.25, 1], tint: [.80, .92, .92], deep: [.30, .52, .58], wood: [.62, 1.62, .021] },
+  ch7: { water: [.88, .80, 1.25, 1], tint: [.80, .92, .92], deep: [.30, .52, .58], wood: [.62, 1.50, .009] },
   ch4: { glass: [.60, 1.30] },
 };
 /** 第四章的太阳方向和穹顶尺寸，和 ch4_fx.ts 的 SUN4、tools/envart/ch4/arch4.py 的 CX/CZ/R0/Y0/HH/HOLES 一致，改那边要一起改 */
@@ -39,22 +39,24 @@ float glass(vec3 w) {
 }
 /* 从这一点朝太阳看，被树冠挡住没有：0 = 树影，1 = 晒得到。两个方向上粗细不同，漏下来的光是一道一道的 */
 float wood(vec3 w) { vec3 a = normalize(vec3(uS.z, 0., -uS.x)), b = cross(uS, a), q = w - uO; vec2 g = vec2(dot(q, a), dot(q, b)); return smoothstep(.40, .62, vn(g * vec2(.34, .15) + vec2(5.2, 1.4) + uT * .012) * .68 + vn(g * vec2(1.05, .60) + 9.3) * .32); }
+/* 光柱用的：只留大块的明暗，边缘放软，不出硬边和网点 */
+float beam(vec3 w) { vec3 a = normalize(vec3(uS.z, 0., -uS.x)), b = cross(uS, a), q = w - uO; return smoothstep(.36, .74, vn(vec2(dot(q, a), dot(q, b)) * vec2(.34, .15) + vec2(5.2, 1.4) + uT * .012)); }
 void main() {
   vec4 c0 = texture2D(tC, vUv); vec3 c = c0.rgb; float d = dz(vUv);
   if (d < .99999) { vec3 p = vp(vUv, d), w = (uIV * vec4(p, 1.)).xyz;
     if (uG.x > 0.) { float g = glass(w); if (g >= 0.) { vec3 n = mat3(uIV) * nrm(vUv, p); float nm = dot(n, uS); for (int i = 0; i < 4; i++) { vec2 o = vUv + (i < 2 ? vec2(float(i) * 4. - 2., 1.) : vec2(1., float(i - 2) * 4. - 2.)) * uPx; nm = max(nm, dot(mat3(uIV) * nrm(o, vp(o, dz(o))), uS)); } /* 碎石、草上单个像素的朝向会乱跳，只看自己会出一粒粒黑点；连旁边四点一起看，取最朝太阳的 */ float nl = mix(.30, 1., smoothstep(-.10, .55, nm)); g *= nl; float l = dot(c, vec3(.3, .59, .11));
-      vec3 lo = mix(vec3(uG.x) * vec3(.93, 1., 1.09), vec3(1.), smoothstep(.9, 2.2, l)), hi = mix(vec3(1.), vec3(uG.y) * vec3(1.05, 1., .90), smoothstep(1.1, .28, l)); /* 本来就很亮的不再加，免得发白 */ c *= mix(vec3(1.), mix(lo, hi, g), uG.z); } }
+      vec3 lo = mix(vec3(uG.x) * vec3(.93, 1., 1.09), vec3(1.), max(smoothstep(.9, 2.2, l), smoothstep(.09, .01, l))), hi = mix(vec3(1.), vec3(uG.y) * vec3(1.05, 1., .90), smoothstep(1.1, .28, l)); /* 本来就很亮的不再加，免得发白 */ c *= mix(vec3(1.), mix(lo, hi, g), uG.z); } }
     if (uW.x > 0. && (uMk > .5 ? abs(c0.a - .5) < .2 : abs(w.y - uWY) < .05 + .0008 * -p.z)) { vec3 n = mat3(uIV) * nrm(vUv, p);
-      if (n.y > .96) { vec3 c1 = c * uDeep; float own = smoothstep(uW.y, uW.z, uW.w > .5 ? c.r : max(c.r, c.g)); /* 白沫、灯影、水里发亮的东西留着自己的颜色 */ c = mix(c1, c, own); vec3 e = uIV[3].xyz, v = normalize(w - e); float dist = -p.z;
+      if (n.y > (uMk > .5 ? .5 : .96)) { vec3 c1 = c * uDeep; float own = smoothstep(uW.y, uW.z, uW.w > .5 ? c.r : max(c.r, c.g)); /* 白沫、灯影、水里发亮的东西留着自己的颜色 */ c = mix(c1, c, own); vec3 e = uIV[3].xyz, v = normalize(w - e); float dist = -p.z;
         vec2 r2 = vec2(vn(w.xz * vec2(1.3, 3.1) + vec2(uT * .5, uT * .22)), vn(w.xz * vec2(1.7, 2.7) - vec2(uT * .31, uT * .44) + 31.)) + .5 * vec2(vn(w.xz * 5.3 + uT * .8), vn(w.xz * 4.7 - uT * .7 + 9.)) - .75; r2 *= mix(1., .35, smoothstep(12., 60., dist));
         vec3 rn = normalize(vec3(r2.x * .060, 1., r2.y * .075)), rd = mat3(uV) * reflect(v, rn); float t = .15, s = .22, hit = 0.; vec2 hu = vec2(0.);
-        for (int i = 0; i < 44; i++) { t += s; vec3 q = p + rd * t; if (q.z > -.2) break; vec4 k = uP * vec4(q, 1.); vec2 u = k.xy / k.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break; float sd = dz(u); if (sd < .99999) { float sz = -vp(u, sd).z, z = -q.z; if (z > sz + .04 && z < sz + s * 2.4 + .5) { /* 往回折半三次，倒影的边才不会一截一截 */ float lo = t - s, hi = t; for (int j = 0; j < 4; j++) { float m = (lo + hi) * .5; vec3 y = p + rd * m; vec4 o = uP * vec4(y, 1.); vec2 g = o.xy / o.w * .5 + .5; if (-y.z > -vp(g, dz(g)).z + .02) { hi = m; u = g; } else lo = m; } hu = u; hit = 1.; break; } } s *= 1.10; }
+        for (int i = 0; i < 44; i++) { t += s; vec3 q = p + rd * t; if (q.z > -.2) break; vec4 k = uP * vec4(q, 1.); vec2 u = k.xy / k.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break; float sd = dz(u); if (sd < .99999) { float sz = -vp(u, sd).z, z = -q.z; if (z > sz + .04 && z < sz + s * 1.25 + .12) { /* 往回折半三次，倒影的边才不会一截一截 */ float lo = t - s, hi = t; for (int j = 0; j < 4; j++) { float m = (lo + hi) * .5; vec3 y = p + rd * m; vec4 o = uP * vec4(y, 1.); vec2 g = o.xy / o.w * .5 + .5; if (-y.z > -vp(g, dz(g)).z + .02) { hi = m; u = g; } else lo = m; } hu = u; hit = 1.; break; } } s *= 1.10; }
         if (hit > .5) { vec3 rc = min((texture2D(tC, hu).rgb * 2. + texture2D(tC, hu + vec2(0., uPx.y * 2.5)).rgb + texture2D(tC, hu - vec2(0., uPx.y * 2.5)).rgb) * .25, vec3(2.2)) * uTint; float ed = smoothstep(0., .07, hu.x) * smoothstep(1., .93, hu.x) * smoothstep(1., .90, hu.y);
-          float fr = mix(.26, 1., pow(1. - clamp(-v.y, 0., 1.), 2.6)); c = mix(c, rc, clamp(fr * uW.x, 0., .84) * ed * (1. - own)); } } }
+          float fr = mix(.26, 1., pow(1. - clamp(-v.y, 0., 1.), 2.6)); if (uW.w < .5) ed *= smoothstep(5., 11., dist); /* 第三章：脚边太近的水不映人，免得人影和脚脱开 */ c = mix(c, rc, clamp(fr * uW.x, 0., .84) * ed * (1. - own)); } } }
   }
   if (uWd.w > 0.) { vec3 p = vp(vUv, d), w = (uIV * vec4(p, 1.)).xyz, e = uIV[3].xyz, v = w - e; float L = length(v); v /= L;
     if (d < .99999) { float k = wood(w), l = dot(c, vec3(.3, .59, .11)), far = smoothstep(70., 35., L); vec3 lo = uWd.x * vec3(.88, 1., 1.16), hi = mix(vec3(1.), uWd.y * vec3(1.12, 1., .74), smoothstep(1.3, .35, l)); c *= mix(vec3(1.), mix(lo, hi, k), uWd.w * far); }
-    /* 光柱：沿着视线走十八步，看经过几道漏下来的光 */ float R = min(L, 34.), j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), s = 0.; for (int i = 0; i < 18; i++) { float t = R * (float(i) + j) / 18.; vec3 q = e + v * t; s += wood(q) * smoothstep(2., 8., t) * smoothstep(13., 2., q.y - uO.y); } s = max(0., s / 18. - .26) * R * 1.35; /* 减掉平均那一层，只留一道一道的，树身不蒙白 */
+    /* 光柱：沿着视线走二十四步，看经过几道漏下来的光 */ float R = min(L, 34.), j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), s = 0.; for (int i = 0; i < 24; i++) { float t = R * (float(i) + j) / 24.; vec3 q = e + v * t; s += beam(q) * smoothstep(2., 8., t) * smoothstep(13., 2., q.y - uO.y); } s = max(0., s / 24. - .20) * R * 1.35; /* 减掉平均那一层，只留一道一道的，树身不蒙白 */
     c += vec3(1., .80, .48) * s * uWd.z * uWd.w * (.45 + 1.1 * pow(max(dot(v, uS), 0.), 2.)); }
   gl_FragColor = vec4(c.r + c.g + c.b < 1e4 ? max(c, vec3(0.)) : c0.rgb, uMk > .5 ? 1. : c0.a); /* 坏值不往后传：泛光会把一个坏点抹成整屏黑 */ }`;
 
