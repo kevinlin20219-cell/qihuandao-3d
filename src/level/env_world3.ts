@@ -88,6 +88,8 @@ vec3 lamps(vec3 p, vec3 n) { vec3 s = vec3(0.); for (int i = 0; i < ${NL}; i++) 
 /** 阴影贴图范围的边上慢慢淡掉：原来是一刀切，远处能看见一条直直的阴影边 */
 const TAP = [[0, 0], [1.3, .5], [-1.3, -.5], [.5, -1.3], [-.5, 1.3]];
 const SHADOW_PARS = () => THREE.ShaderChunk.shadowmap_pars_fragment.replace(/vogelDiskSample\( (\d), 5, phi \) \* radius/g, (_, i) => `vec2( ${TAP[+i][0].toFixed(2)}, ${TAP[+i][1].toFixed(2)} ) * texelSize.x`).replace(/return mix\( 1\.0, shadow, shadowIntensity \);/g, 'vec2 sE = min( shadowCoord.xy, 1. - shadowCoord.xy ); return mix( 1.0, shadow, shadowIntensity * smoothstep( 0., .07, min( sE.x, sE.y ) ) );');
+/** 湖对岸贴着地面的一层薄雾，树林和湖水分得开。树、石头、地面、草要一起加：漏掉地面，地面会变成一块块黑洞。镜头升高往下看时没有雾 */
+const MIST = '.24 * smoothstep( 30., 78., vFogDepth ) * exp( -max( vFogWY, 0. ) / 3.2 ) * smoothstep( 13., 5., cameraPosition.y )';
 const softEdge = (s: { fragmentShader: string }, k = 1) => { s.fragmentShader = s.fragmentShader.replace('#include <shadowmap_pars_fragment>', k === 1 ? SHADOW_PARS() : SHADOW_PARS().replace(/shadowIntensity \* smoothstep/g, `shadowIntensity * ${k} * smoothstep`)); };
 /** 环境光：天空色 / 地面反光色按朝向混合，再乘遮蔽；替掉 three 的半球光（那盏灯是给第一章配的） */
 const ambient = (ao: string, cs = 'vCS') => `#include <lights_fragment_end>
@@ -137,7 +139,7 @@ export class EnvWorld {
     const V = new Float32Array(buf.slice(12 + h[0], 12 + h[0] + h[1])), I = new Uint16Array(buf.slice(12 + h[0] + h[1], 12 + h[0] + h[1] + h[2]));
     const m = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff }));
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, T, this.U); softEdge(s);
+      Object.assign(s.uniforms, T, this.U); softEdge(s); if (this.cfg.night) s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('fogC, fogFactor )', `fogC, max( fogFactor, ${MIST} ) )`));
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vP; uniform sampler2D tNao, tSplat, tTint, tD0, tD1, tRk; uniform float uT, uDrop; uniform vec3 uSun; ${this.GLA}${GL_FOOT}
@@ -244,7 +246,7 @@ vec3 gN; float gAO, gCS;`)
     const gm = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
     gm.customProgramCacheKey = () => this.pre + 'grass';
     gm.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.U, T); patchV(s, 46); softEdge(s);
+      Object.assign(s.uniforms, this.U, T); patchV(s, 46); softEdge(s); if (this.cfg.night) s.fragmentShader = s.fragmentShader.replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('fogC, fogFactor )', `fogC, max( fogFactor, ${MIST} ) )`));
       // 颜色在顶点算好（按草的位置取一次地面色），片元不再采样
       const NG = !!this.cfg.lights; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${NG ? GL_LAMPS + 'varying vec3 vLm;' : ''}varying vec3 vGC; varying float vGA; uniform sampler2D tTint, tNao, tSplat; ${this.GRASS}`).replace('#include <project_vertex>', `{ vec2 lp = instanceMatrix[3].xz, uv = ${this.UV}; vec2 nn = textureLod(tNao, uv, 0.).rg * 2. - 1.; vec2 wo = (mat3(instanceMatrix) * vec3(transformed.x, 0., transformed.z)).xz; float sy0 = max(length(instanceMatrix[1].xyz), .05); transformed.y *= mix(1., .52, smoothstep(.03, .34, textureLod(tSplat, uv, 0.).r)); /* 路边的草矮下去 */ transformed.y += clamp(-dot(nn, wo) / sqrt(max(1. - dot(nn, nn), .25)), -.30, .30) / sy0; /* 一丛草跟着坡面走：外圈的叶子不再悬空 */ }
 #include <project_vertex>
@@ -276,7 +278,7 @@ vec3 gN; float gAO, gCS;`)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vRu, vYw;').replace('#include <project_vertex>', '#include <project_vertex>\nvRu = uv; vYw = normalize(instanceMatrix[0].xz);');
     };
     // 天上的浮空岛别被雾吃光
-    const FOG = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb, fogC, fogFactor )', 'gl_FragColor.rgb, fogC, max( fogFactor * mix( 1., .42, smoothstep( 24., 40., vWP.y ) ), .46 * smoothstep( 30., 78., length( vViewPosition ) ) * exp( -max( vWP.y, 0. ) / 3.2 ) ) )'); // 后一半：湖对岸贴着水面有一层薄雾，树林和湖水分得开
+    const FOG = THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb, fogC, fogFactor )', 'gl_FragColor.rgb, fogC, max( fogFactor * mix( 1., .42, smoothstep( 24., 40., vWP.y ) ), ${MIST} ) )'.replace('${MIST}', MIST)); // 后一半见 MIST
     // 通用精修的石头、岩壁（hero_rock.ts）和阔叶树（hero_leaf.ts）：那两个文件几章共用、不改；夜里的颜色、灯光、远处变蓝都在这里另外加
     const hm = this.mk(new THREE.MeshLambertMaterial({ color: 0xffffff })); hm.customProgramCacheKey = () => this.pre + 'hero';
     hm.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, T); patchV(s, 0); softEdge(s); heroRockFrag(s, { amb: this.GLA, foot: GL_FOOT, ambient, level: this.cfg.level, WL: this.WL, moss: [[.050, .100, .064], [.082, .156, .094], [.130, .232, .140]] });
