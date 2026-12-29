@@ -182,13 +182,13 @@ def logwall(m,a,b,h,r,col=0xd2ab78,holes=()):
   """从里面看的原木墙：a→b 沿墙走，朝左手边鼓。只有里面一面，镜头在外面就看得穿"""
   a,b=V(a[0],0,a[1]),V(b[0],0,b[1]); L=np.linalg.norm(b-a); d=(b-a)/L; n=V(-d[2],0,d[0]); R=.125; k=int(round(h/(2*R))); R=h/(2*k); nu=max(2,int(L/.13)); u=np.linspace(0,L,nu+1)
   for j in range(k):
-    th=np.linspace(-1.25,1.25,6); c=plankv(col if j<k*.62 else 0x5f938c,r,.06)*(1+.08*(j%2)); P=np.stack([a+d*x+n*(np.cos(th)*R*.62)[:,None]+V(0,1,0)*((j+.5)*2*R+np.sin(th)/math.sin(1.25)*R)[:,None] for x in u]); fl=np.dot(np.cross(P[1,3]-P[0,3],P[0,4]-P[0,3]),n)>0; grid(m,P,c,WOOD,np.stack(np.broadcast_arrays(u[:,None],th[None]*R),-1).reshape(-1,2)/SCALE[WOOD]+r.random(2),0,flip=not fl)
+    th=np.linspace(-1.25,1.25,6); c=plankv(col if j<k*.62 else 0x5f938c,r,.06)*(1+.08*(j%2)); P=np.stack([a+d*x+n*(np.cos(th)*R*.62)[:,None]+V(0,1,0)*((j+.5)*2*R+np.sin(th)/math.sin(1.25)*R)[:,None] for x in u]); fl=np.dot(np.cross(P[1,3]-P[0,3],P[0,4]-P[0,3]),n)>0; grid(m,P,np.asarray(c)[None,None]*np.interp(np.abs(th),[0,.75,1.25],[1.,.93,.34])[None,:,None]*np.ones((len(u),1,1)),WOOD,np.stack(np.broadcast_arrays(u[:,None],th[None]*R),-1).reshape(-1,2)/SCALE[WOOD]+r.random(2),0,flip=not fl)
 def cup(m,p,k,c,r):
   q=Mesh(); lathe(q,[(.0,.0),(.034,.0),(.040,.012),(.044,.085),(.047,.092),(.040,.092),(.036,.02),(.0,.015)],hexc(c),PAINT,14); lathe(q,[(.0445,.030),(.0455,.046)],wh,PAINT,14); tube(q,[(.043+.028*math.sin(t),.050+.026*math.cos(t),0) for t in np.linspace(0,math.pi,8)],.0065,hexc(c),PAINT,5,0,False); m.join(q,rotm(0,r.uniform(-.7,.7)+1.2,0),p,k)
 def room():
   m=Mesh(); r=rg(37); hx,hz,hy=3.6,3.0,3.4; J=lambda o,p,R=None:m.join(o,R if R is not None else np.eye(3),p)
   # 脚下：以前的天花板。头顶：以前的地板
-  for i in range(24): x=-hx+(i+.5)*2*hx/24; c=plankv(0xb99c74,r,.13); edge=np.array([.74,.96,1.,1.,.96,.74])[None,:,None]*np.ones((27,1,1)); quad(m,(x+.15,0,hz),(x+.15,0,-hz),(x-.15,0,-hz),(x-.15,0,hz),c*edge,WOOD,26,5); quad(m,(x-.146,hy,-hz),(x+.146,hy,-hz),(x+.146,hy,hz),(x-.146,hy,hz),plankv(0x6f4c33,r,.09),WOOD,1,12)
+  for i in range(24): x=-hx+(i+.5)*2*hx/24; c=plankv(0x7d5a3c,r,.16); edge=np.array([.34,.92,1.,1.,.92,.34])[None,:,None]*np.ones((27,1,1)); quad(m,(x+.15,0,hz),(x+.15,0,-hz),(x-.15,0,-hz),(x-.15,0,hz),c*edge,WOOD,26,5); quad(m,(x-.146,hy,-hz),(x+.146,hy,-hz),(x+.146,hy,hz),(x-.146,hy,hz),plankv(0x6f4c33,r,.09),WOOD,1,12)
   for z in(-1.9,0.,1.9): box(m,(0,.02,z),(2*hx,.10,.16),hexc(0x6b4c35),WOOD,bev=.02,grain=0)
   logwall(m,(-hx,-hz),(hx,-hz),hy,r); logwall(m,(hx,hz),(-hx,hz),hy,r); logwall(m,(-hx,hz),(-hx,-hz),hy,r); logwall(m,(hx,-hz),(hx,hz),hy,r)
   for a in(-1,1):
@@ -225,7 +225,11 @@ def room():
   for i in range(8): cup(m,(X+.12,1.072,-.80+i*.262+(.06 if i>3 else 0)),1.75,cc[i],r)
   cup(m,(X+.13,1.642,1.22),4.4,0x8b97a1,r)
   for i in range(8): z=-.86+i*.235; box(m,(X+.115,1.785,z),(.035,.26,.12),hexc(cc[i]),WOOL,rotm(0,0,.04*(-1)**i),bev=.014); box(m,(X+.115,1.68,z),(.037,.035,.124),wh,WOOL,bev=.008); box(m,(X+.02,1.995,z),(.03,.10,.07),hexc(0xf0e2c4),WOOD,bev=.008); tube(m,[(X+.03,1.975,z),(X+.10,1.965,z),(X+.115,2.005,z)],.009,ir,IRON,5); box(m,(X+.035,2.035,z),(.012,.03,.04),hexc(cc[i]),PAINT,bev=.004)
-  box(m,(X+.27,1.47,2.05),(.07,.92,.30),hexc(0x8a5a6a),WOOL,rotm(0,0,.03),bev=.03); [box(m,(X+.27,1.47+y_,2.05),(.074,.07,.304),hexc(0xf0e2c4),WOOL,rotm(0,0,.03),bev=.01) for y_ in(-.36,-.22,.30)]
+  # 大挂钩上的大围巾：对折挂着，有褶子、有条纹、下面一排流苏（原来是一块平板，像扁扁的水壶）
+  for q_,(oz,yb,ph) in enumerate(((-.05,.98,0.),(.07,1.10,1.7))):
+    nv,nu=20,19; v_=np.linspace(0,1,nv)[:,None]; u_=np.linspace(-1,1,nu)[None]; hw=.075+.115*np.clip(v_*3.2,0,1)**.7; Z=2.05+oz*np.clip(v_*2,0,1)+u_*hw; fold=(.012+.030*np.clip(v_*2.4,0,1))*np.cos(u_*7.5+ph+v_*1.1); Xf=X+.30-.10*q_+.035*(1-u_**2)*1.2+fold; Y=1.99-(1.99-yb)*v_+.012*np.cos(u_*5+ph)*v_; P=np.stack(np.broadcast_arrays(Xf,Y,Z),-1)
+    st=v_[:,0]; col=np.array([hexc(0x8a4560) if not(.62<t<.68 or .74<t<.80 or .90<t<.96) else hexc(0xf0e2c4) for t in st])[:,None]*(.80+.32*np.clip(fold/.042*.5+.5,0,1))[...,None]; [grid(m,P-V(sd*.012,0,0),col,WOOL,np.stack(np.broadcast_arrays(Z,Y),-1).reshape(-1,2)/SCALE[WOOL],0,flip=bool(sd)) for sd in(0,1)]
+    for i in range(1,nu,2): p=P[-1,i]; tube(m,[p,p+V(.006*(-1)**(i//2),-.05,.004),p+V(0,-.10,0)],.0085,hexc((0x8a4560,0xf0e2c4)[i//2%2]),WOOL,4)
   box(m,(X+.03,1.93,2.05),(.05,.24,.16),hexc(0xf0e2c4),WOOD,bev=.015); tube(m,[(X+.05,1.91,2.05),(X+.24,1.87,2.05),(X+.30,2.01,2.05)],.030,ir,IRON,8); box(m,(X+.05,2.02,2.05),(.02,.05,.10),hexc(0x8b97a1),PAINT,bev=.006)
   # 右边墙：上下颠倒的门（开着，外面亮）和窗
   X=hx-.10; box(m,(X,1.12,.9),(.05,1.86,.98),hexc(0xffe2b4)*.34,EMIT,bev=.004)
@@ -236,10 +240,25 @@ def room():
   box(m,(X,1.75,-1.35),(.04,.80,.86),hexc(0xbfdcf0)*.42,EMIT,bev=.004)
   for s in(-1,1): box(m,(X-.03,1.75,-1.35+s*.46),(.10,.98,.09),wh,PAINT,bev=.012); box(m,(X-.03,1.75+s*.44,-1.35),(.10,.09,1.0),wh,PAINT,bev=.012)
   box(m,(X-.03,1.75,-1.35),(.05,.82,.04),wh,PAINT,bev=.006); box(m,(X-.03,1.75,-1.35),(.05,.04,.86),wh,PAINT,bev=.006)
+  # 墙脚一圈深色踢脚；以前的窗（倒着的，外面是雪天的蓝）；倒挂的挂毯和画；墙边堆的柴、桶、靴子
+  for a_,sz in(((0,.10,-hz+.13),(2*hx,.20,.07)),((0,.10,hz-.13),(2*hx,.20,.07)),((-hx+.13,.10,0),(.07,.20,2*hz)),((hx-.13,.10,-1.4),(.07,.20,3.0))): box(m,a_,sz,hexc(0x4a3020),WOOD,bev=.014)
+  def win(c,sd,w=.86,h=.80):      # sd: 0 = 后墙（朝 +z），1 = 左墙（朝 +x）
+    R=np.eye(3) if sd==0 else rotm(0,math.pi/2,0); G=lambda p,s,col,lay=PAINT,b=.012: box(m,V(*c)+R@V(*p),s,col,lay,R,bev=b); G((0,0,0),(w,h,.03),hexc(0x3f8fd8)*.42,EMIT,.004)
+    for s in(-1,1): G((s*(w/2+.03),0,.03),(.09,h+.16,.09),wh); G((0,s*(h/2+.03),.03),(w+.16,.09,.09),wh)
+    G((0,0,.03),(.04,h,.05),wh); G((0,0,.03),(w,.04,.05),wh); G((0,h/2+.13,.07),(w+.30,.05,.20),hexc(0x6b4c35),WOOD); [G((s*(w/2+.17),-.02,.05),(.20,h+.10,.05),hexc(0xc8402c),WOOL,.02) for s in(-1,1)]
+  win((-hx+.13,2.72,-.95),1); win((.35,2.76,-hz+.13),0,1.0,.78)
+  def rug(c,sd,w,h,cs):
+    R=np.eye(3) if sd==0 else rotm(0,math.pi/2,0); G=lambda p,s,col,lay=WOOL,b=.008: box(m,V(*c)+R@V(*p),s,col,lay,R,bev=b); G((0,0,0),(w,h,.025),hexc(cs[0]))
+    for s in(-1,1): G((0,s*h*.36,.014),(w*.98,h*.07,.012),hexc(cs[1])); G((0,s*h*.25,.014),(w*.98,h*.045,.012),hexc(cs[2])); G((0,s*(h/2+.03),.01),(w+.12,.04,.05),hexc(0x6b4c35),WOOD)
+    for k in range(5): x=(k-2)*w*.185; [G((x+dx*.045,dy*.045,.016),(.036,.036,.012),hexc(cs[1+(abs(dx)+abs(dy))%2]),WOOL,.003) for dx in(-1,0,1) for dy in(-1,0,1)]
+  rug((-hx+.14,2.70,1.05),1,1.05,.72,(0xa8392c,0xf0e2c4,0x3b6f96)); rug((-1.75,2.76,-hz+.14),0,.95,.66,(0x3b6f96,0xf0e2c4,0xd9a441))
+  for i in range(11): k=i if i<5 else i-5 if i<9 else i-9; j=0 if i<5 else 1 if i<9 else 2; tube(m,[(-1.98+k*.155+j*.075,.075+j*.125,-hz+.16),(-1.98+k*.155+j*.075+r.normal()*.01,.075+j*.125,-hz+.52)],.070,plankv(0x7a5a40,r,.15),WOOD,9,0,True)
+  lathe(m,[(.0,.02),(.15,.02),(.19,.32),(.195,.34),(.17,.34),(.14,.06),(.0,.05)],hexc(0x9a7350),WOOD,18,(-.88,0,-hz+.40)); [lathe(m,[(.158+.12*(y-.05)*1.1,y-.018),(.166+.12*(y-.05)*1.1,y),(.158+.12*(y-.05)*1.1,y+.018)],hexc(0x59646c),IRON,18,(-.88,0,-hz+.40)) for y in(.09,.26)]; [tube(m,[(-.92+k*.05,.10,-hz+.38+.03*(k%2)),(-.98+k*.09,.62+.05*(k%3),-hz+.30)],.012,hexc(0x8a6240),WOOD,5) for k in range(4)]
+  for i,(cz,cc_) in enumerate(((-.62,0xa8392c),(-.36,0xa8392c),(.18,0x3f7a70),(.40,0x3f7a70))): box(m,(X+.30,.07,cz),(.27,.09,.11),hexc(cc_),PAINT,bev=.035); lathe(m,[(.055,.06),(.062,.14),(.060,.27),(.068,.29),(.068,.31),(.045,.31),(.04,.10)],hexc(cc_),PAINT,12,(X+.22,0,cz)); lathe(m,[(.069,.285),(.076,.30),(.069,.32)],wh,WOOL,12,(X+.22,0,cz))
   # 掉到脚下的东西：书、木球、垫子、小板凳
   for i in range(4): box(m,(2.75,.05+i*.062,2.45),(.34-.02*i,.055,.25),hexc([0xa8392c,0x3b6f96,0xd9a441,0x3f7a70][i]),WOOL,rotm(0,.3*i-.4,0),bev=.008); 
   box(m,(1.7,.13,2.5),(.58,.22,.50),hexc(0xd98f5a),WOOL,rotm(.1,.4,0),bev=.09); lathe(m,[(.12*math.sqrt(max(0,1-t*t)),.12+.12*t) for t in np.linspace(-1,1,11)],hexc(0xc8402c),PAINT,16,(-1.2,0,2.3)); q=chair(r,0x8a6446); m.join(q,rotm(1.57,.9,0),(-2.2,.24,-.9)) if False else None
-  L=((lx,1.32,lz,7.2),(-2.7,.75,-2.3,.0)); cook(m,L,n=16,far=1.1); m.ao=np.clip(m.ao,.10,1)*.46
+  L=((lx,1.32,lz,7.2),(-2.7,.75,-2.3,.0)); cook(m,L,n=16,far=1.1); m.ao=np.clip(m.ao,.03,1)**1.45*.50; m.lampv=m.lampv*(.35+.65*np.clip(m.ao/.40,0,1))
   # 从门和窗照进来的天光：地上两块斜斜的亮斑，越往里越淡
   P,N=m.arrays()[:2]; def_=lambda x0,x1,z0,z1,k:ss(x0-.16,x0+.16,P[:,0])*(1-ss(x1-.05,x1+.12,P[:,0]))*ss(z0-.10,z0+.10,P[:,2]+k*(hx-P[:,0]))*(1-ss(z1-.10,z1+.10,P[:,2]+k*(hx-P[:,0])))*(P[:,1]<.4)*(N[:,1]>.5)
   m.sunv=np.clip(.8*def_(2.0,3.7,.42,1.38,.10)*ss(1.7,3.4,P[:,0]),0,1).astype(np.float32); return m
@@ -249,9 +268,28 @@ def ice():
   for i,(p,k) in enumerate((((-.06,.02,0),(.24,.27,.27)),((.20,.0,.0),(.24,.40,.42)),((-.06,-.40,.44),(.24,.20,.22)),((.02,-.36,.18),(.36,.30,.36)),((-.03,-.34,-.36),(.36,.32,.34)),((.16,.10,-.34),(.24,.30,.26)),((.18,.08,.36),(.22,.26,.24)))):
     P,N,F=rock_mesh(170+i,k,700,.0,15,.05,5)
     if i==0: continue      # 包着碎片的那块透明冰像玻璃片，不要了：碎片直接嵌在冰窝里（哈气化掉的是 ch6_side.ts 里整个冰窝）
-    else: c=hexc(0xbfe2f4)*(1.05+.30*ss(-.2,.5,N[:,1]))[:,None]; m.add(P+V(*p),N,P[:,[0,2]]/SCALE[ICE],F,c,ICE,.10+.35*ss(.4,.9,N[:,1]))
+    else: c=hexc(0x86c3ea)*(.80+.55*ss(-.3,.6,N[:,1]))[:,None]; m.add(P*(.80 if p[0]<0 else 1.)+V(*p)-(V(-.02,.16,0) if p[0]<0 else 0),N,P[:,[0,2]]/SCALE[ICE],F,c,ICE,.10+.35*ss(.4,.9,N[:,1]))
   icicles(m,(-.30,-.40,-.60),(-.30,-.44,.50),10,r,.12,.42); pillow(m,.34,.42,.10,rotm(0,0,.1),(.06,.34,.02),seed=6,nu=8,nv=9,lip=.03); return cook(m)
-def side_movers(): return {'s_rig':rig(),'s_basket':basket(),'s_sack':sack(),'s_deck':deck(),'s_vent':vent(),'s_hare':hare(),'s_hat':hat(),'s_cone':cone(),'s_stick':stick(),'s_wheel':wheel(),'s_post':post(),'s_drawer':drawer(),'s_box':crate(),'s_ice':ice(),'s_room':room()}
+def sheath():
+  """水车上冻住的水：从木槽口落到轮顶，顺着外圈的叶板往下淌，越往下越厚，到底和石座、雪地冻成一块（章节坐标；冰窝化开以后它还在）"""
+  m=Mesh(); r=rg(46); f=noise2(23,3); g2=noise2(61,3); x0,y0,z0=8.5,1.35,43.; ns,nt=120,20; s=np.linspace(0,1,ns); a=1.80-3.75*s; th=np.linspace(0,2*np.pi,nt+1)[::-1]
+  hw=np.interp(s,[0,.12,.45,.75,1],[.16,.30,.36,.46,.34])*(1+.16*f(s*5,s*0+1)); tk=np.interp(s,[0,.10,.40,.70,.94,1],[.05,.09,.13,.24,.20,.04]); pd=np.abs(np.sin(a*8)); tk=tk*(.88+.22*pd**.8)*(1+.22*f(s*13,s*0+7)); hw=hw*(.94+.10*pd**.6); R0=1.045+tk*.25
+  P=np.zeros((ns,nt+1,3)); 
+  for j,t in enumerate(th): b=1+.22*f(s*9,np.full(ns,math.cos(t)*1.7+3))+.10*g2(s*22,np.full(ns,math.sin(t)*3)); rr=R0+np.sin(t)*tk*b*(1. if math.sin(t)>0 else .8); P[:,j]=np.stack([x0+np.cos(t)*hw*(1+.10*f(s*7,np.full(ns,t))),y0+np.sin(a)*rr,z0+np.cos(a)*rr],-1)
+  P[:,-1]=P[:,0]; P[...,1]=np.maximum(P[...,1],.03); N0=np.sin(th)[None]*np.ones((ns,1)); col=hexc(0x9fd2f0)[None,None]*(.74+.50*np.clip(N0*.5+.5,0,1)*(.8+.4*np.clip(f(s*6,s*0)[:,None]*.5+.5,0,1)))[...,None]; q=Mesh(); grid(q,P,col,ICE,np.stack(np.broadcast_arrays(s[:,None]*4.4,th[None]/6.283*1.6),-1).reshape(-1,2)/SCALE[ICE],.12,True)
+  p_,n_=q.arrays()[:2]; c_=np.stack([np.full(len(p_),x0),p_[:,1]*0+y0,np.full(len(p_),z0)],-1); mid=np.repeat(np.stack([np.full(ns,x0),y0+np.sin(a)*R0,z0+np.cos(a)*R0],-1),nt+1,0)
+  if ((p_-mid)*n_).sum(1).mean()<0: q=Mesh(); grid(q,P,col,ICE,np.stack(np.broadcast_arrays(s[:,None]*4.4,th[None]/6.283*1.6),-1).reshape(-1,2)/SCALE[ICE],.12,True,flip=True)
+  m.join(q)
+  # 从木槽口到轮顶：几股粗冰
+  for i in range(9): x=x0-.24+i*.06; k=6; t=np.linspace(0,1,k); tube(m,np.stack([x+.02*np.sin(t*3+i),2.80-t*.36,z0-.20-.02*t+.03*np.sin(i*2.1)],-1),(.036+.022*r.random())*(1+.25*np.sin(t*6+i)),hexc(0xb9e0f5)*(.9+.2*r.random()),ICE,7)
+  # 外圈和叶板边上往下挂的冰柱：一簇一簇
+  for i in range(70):
+    a_=r.choice([.393,.0,-.393,-.785])+r.normal()*.03; x=x0+r.uniform(-.37,.37); R_=1.13+.12*r.random(); L=(.12+.40*r.random()**1.5)*(1.1-.35*abs(a_)); o=V(x,y0+math.sin(a_)*R_,z0+math.cos(a_)*R_); o[1]-=.05; L=min(L,o[1]-.10); lathe(m,[(.003,-L),(.012,-L*.62),(.026,-L*.25),(.042,.02),(.0,.05)],hexc(0xc6e7f8)*(.85+.25*r.random()),ICE,6,o)
+  # 脚下：冻在石座和雪地上的一大摊
+  for i,(p,k) in enumerate((((x0-.05,.10,z0+.22),(.50,.17,.52)),((x0+.02,.10,z0+.74),(.48,.26,.46)),((x0-.10,.02,z0+1.12),(.42,.11,.36)),((x0-.34,.09,z0-.10),(.26,.13,.40)))):
+    P_,N_,F_=rock_mesh(270+i,k,420,.0,11,.12,4); m.add(P_+V(*p),N_,P_[:,[0,2]]/SCALE[ICE],F_,hexc(0x93caec)*(.80+.45*ss(-.2,.7,N_[:,1]))[:,None],ICE,.06+.30*ss(.6,.95,N_[:,1]))
+  return cook(m,far=.8)
+def side_movers(): return {'s_rig':rig(),'s_basket':basket(),'s_sack':sack(),'s_deck':deck(),'s_vent':vent(),'s_hare':hare(),'s_hat':hat(),'s_cone':cone(),'s_stick':stick(),'s_wheel':wheel(),'s_post':post(),'s_drawer':drawer(),'s_box':crate(),'s_ice':ice(),'s_sheath':sheath(),'s_room':room()}
 if __name__=='__main__':
   import time,pickle,os
   t=time.time(); M=side_movers(); print({k:m.tris() for k,m in M.items()},round(time.time()-t),'s'); pickle.dump(M,open(os.environ.get('OUT','/home/claude/w6')+'/side.pkl','wb'))
