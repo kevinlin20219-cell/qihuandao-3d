@@ -5,11 +5,11 @@
  },
  "02_hall": {
   "base": 7.95,
-  "now": 8.0
+  "now": 8.05
  },
  "03_garden_flood": {
   "base": 7.9,
-  "now": 8.0
+  "now": 7.95
  },
  "04_west_bridge": {
   "base": 7.8,
@@ -17,23 +17,23 @@
  },
  "05_nursery": {
   "base": 7.85,
-  "now": 7.95
+  "now": 7.75
  },
  "06_seed_room": {
   "base": 8.05,
-  "now": 8.15
+  "now": 8.05
  },
  "07_flowers": {
   "base": 7.95,
-  "now": 7.9
+  "now": 8.0
  },
  "08_robot_wild": {
   "base": 8.15,
-  "now": 8.2
+  "now": 8.25
  },
  "09_robot_song": {
   "base": 8.2,
-  "now": 8.25
+  "now": 8.3
  },
  "10_robot_belly": {
   "base": 7.95,
@@ -41,23 +41,23 @@
  },
  "11_exit": {
   "base": 7.7,
-  "now": 8.15
+  "now": 7.95
  },
  "12_far_hills": {
   "base": 7.15,
-  "now": 7.95
+  "now": 7.45
  },
  "13_outside_far": {
   "base": 7.5,
-  "now": 7.85
+  "now": 7.8
  },
  "14_ground_close": {
   "base": 7.75,
-  "now": 8.1
+  "now": 7.95
  },
  "15_wall_close": {
   "base": 7.95,
-  "now": 8.0
+  "now": 8.05
  },
  "16_overview": {
   "base": 7.75,
@@ -65,6 +65,6 @@
  },
  "17_walk_2": {
   "base": 7.85,
-  "now": 8.05
+  "now": 8.0
  }
 }
