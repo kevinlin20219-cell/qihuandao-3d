@@ -1,63 +1,63 @@
 {
  "01_camp": {
   "base": 7.3,
-  "now": 7.7
+  "now": 7.85
  },
  "02_path": {
   "base": 7.45,
-  "now": 7.9
+  "now": 8.05
  },
  "03_pump": {
   "base": 7.4,
-  "now": 8.05
+  "now": 8.15
  },
  "04_leaves": {
   "base": 7.65,
-  "now": 8.05
+  "now": 8.1
  },
  "05_boat_pier": {
   "base": 7.6,
-  "now": 8.15
+  "now": 8.25
  },
  "06_lake": {
   "base": 7.8,
-  "now": 8.2
+  "now": 8.25
  },
  "07_landing": {
   "base": 7.5,
-  "now": 7.95
+  "now": 8.15
  },
  "08_tower": {
   "base": 7.1,
-  "now": 7.75
+  "now": 7.7
  },
  "09_lamps": {
   "base": 7.5,
-  "now": 8.05
+  "now": 8.15
  },
  "10_star_road": {
   "base": 7.65,
-  "now": 8.1
+  "now": 8.3
  },
  "11_far_island": {
   "base": 7.65,
-  "now": 8.15
+  "now": 8.25
  },
  "12_far_shore": {
   "base": 7.05,
-  "now": 7.6
+  "now": 7.8
  },
  "13_ground": {
   "base": 7.2,
-  "now": 7.85
+  "now": 7.9
  },
  "14_shore_stone": {
   "base": 7.2,
-  "now": 7.8
+  "now": 8.0
  },
  "15_overview": {
   "base": 7.05,
-  "now": 7.55
+  "now": 7.8
  },
  "16_maze": {
   "base": 6.1,
