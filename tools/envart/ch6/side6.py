@@ -243,7 +243,7 @@ def room():
   # 墙脚一圈深色踢脚；以前的窗（倒着的，外面是雪天的蓝）；倒挂的挂毯和画；墙边堆的柴、桶、靴子
   for a_,sz in(((0,.10,-hz+.13),(2*hx,.20,.07)),((0,.10,hz-.13),(2*hx,.20,.07)),((-hx+.13,.10,0),(.07,.20,2*hz)),((hx-.13,.10,-1.4),(.07,.20,3.0))): box(m,a_,sz,hexc(0x4a3020),WOOD,bev=.014)
   def win(c,sd,w=.86,h=.80):      # sd: 0 = 后墙（朝 +z），1 = 左墙（朝 +x）
-    R=np.eye(3) if sd==0 else rotm(0,math.pi/2,0); G=lambda p,s,col,lay=PAINT,b=.012: box(m,V(*c)+R@V(*p),s,col,lay,R,bev=b); G((0,0,0),(w,h,.03),hexc(0x3f8fd0)*1.25,PAINT,.004); G((0,-h*.33,.018),(w,h*.34,.006),hexc(0xcfe6f8)*1.35,PAINT,.002); [box(m,V(*c)+R@V(x,y,.017),(k,k,.006),hexc(0x1f5a4a),PAINT,R@rotm(0,0,math.pi/4),bev=.002) for x,q in((-w*.26,1.),(w*.20,.78),(w*.36,.55)) for y,k in((-h*.12,.17*q),(-h*.12+.09*q,.13*q),(-h*.12+.17*q,.085*q))]
+    R=np.eye(3) if sd==0 else rotm(0,math.pi/2,0); G=lambda p,s,col,lay=PAINT,b=.012: box(m,V(*c)+R@V(*p),s,col,lay,R,bev=b); G((0,0,0),(w,h,.03),hexc(0xa8d8f8)*1.6,PAINT,.004); G((0,-h*.33,.018),(w,h*.34,.006),hexc(0xf4faff)*1.6,PAINT,.002); [box(m,V(*c)+R@V(x,y,.017),(k,k,.006),hexc(0x4f8f80),PAINT,R@rotm(0,0,math.pi/4),bev=.002) for x,q in((-w*.26,1.),(w*.20,.78),(w*.36,.55)) for y,k in((-h*.12,.17*q),(-h*.12+.09*q,.13*q),(-h*.12+.17*q,.085*q))]
     for s in(-1,1): G((s*(w/2+.03),0,.03),(.09,h+.16,.09),wh); G((0,s*(h/2+.03),.03),(w+.16,.09,.09),wh)
     G((0,0,.03),(.04,h,.05),wh); G((0,0,.03),(w,.04,.05),wh); G((0,h/2+.13,.07),(w+.30,.05,.20),hexc(0x6b4c35),WOOD); [G((s*(w/2+.17),-.02,.05),(.20,h+.10,.05),hexc(0xc8402c),WOOL,.02) for s in(-1,1)]
   win((-hx+.13,2.72,-.95),1); win((.35,2.76,-hz+.13),0,1.0,.78)

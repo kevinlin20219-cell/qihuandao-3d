@@ -29,7 +29,7 @@
  },
  "08_moon_tree": {
   "base": 7.845,
-  "now": 7.845
+  "now": 8.045
  },
  "09_shore_table": {
   "base": 8.05,
@@ -37,7 +37,7 @@
  },
  "10_mirror_isle": {
   "base": 7.845,
-  "now": 8.095
+  "now": 8.195
  },
  "11_big_beast": {
   "base": 8.0,
@@ -93,7 +93,7 @@
  },
  "s5_nestnear": {
   "base": 8.0,
-  "now": 8.3
+  "now": 8.35
  },
  "s6_arc": {
   "base": 7.845,
@@ -105,10 +105,10 @@
  },
  "s8_mirror": {
   "base": 7.65,
-  "now": 7.8
+  "now": 7.85
  },
  "s9_swap": {
   "base": 7.845,
-  "now": 8.045
+  "now": 8.145
  }
 }
