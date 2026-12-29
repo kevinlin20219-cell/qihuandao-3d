@@ -1,5 +1,5 @@
 // T8：风口广场。5×5 冰砖，有的底下是风口。汤团最重，踩到风口只滑回上一格；别人会被吹回起点，滚成小雪球。
-// 两轮：第一轮 5×5，走到红把手，学会规则；扳下去冰砖翻面，变成 6×6，风更大（踩错滑回三格），要走回朋友这边扳黄把手，有两处得把两个数字合起来想。
+// 两轮：第一轮 5×5，走到红把手，学会规则；扳下去冰砖翻面，变成 6×6，风更大（踩错一下吹回起点，走过的格子和小旗都留着；用户 12-29 定，免得一直瞎试也能过），要走回朋友这边扳黄把手，有两处得把两个数字合起来想。
 // 每块安全的砖上有小风车，转几个 = 上下左右有几个风口。汤团按 Q 在想好的地方插小红旗。踩错不扣东西，那一格自己插上旗，走过的格子都留着。
 import * as THREE from 'three';
 import type { Task } from '../ui2/ui2';
@@ -47,7 +47,7 @@ export class Court implements Part {
       if (flags.includes(k)) this.flags.setMatrixAt(f++, this.M.compose(this.v.set(x, Y1 + 0.04, z), nq, one)); }
     this.tiles.count = G.n * G.n; this.nums.forEach((q, i) => { q.count = cnt[i]; q.instanceMatrix.needsUpdate = true; }); this.flags.count = f; this.poles.count = this.blades.count = b; for (const q of [this.tiles, this.poles, this.flags]) q.instanceMatrix.needsUpdate = true; if (this.tiles.instanceColor) this.tiles.instanceColor.needsUpdate = true;
   }
-  private blow(at: XZ, id: CharId, to: XZ, roll: boolean) { const P = this.P; this.puffT = 1; this.puffAt = at; P.snd.gust(); if (roll) P.snd.roll(); P.float(id, to, roll ? 1.2 : 0.7, roll ? 1.3 : 0.25, undefined, roll); }
+  private blow(at: XZ, id: CharId, to: XZ, roll: boolean) { const P = this.P, far = Math.hypot(to[0] - at[0], to[1] - at[1]); this.puffT = 1; this.puffAt = at; P.snd.gust(); if (roll) P.snd.roll(); P.float(id, to, roll ? 1.2 : 0.55 + far * 0.07, roll ? 1.3 : 0.1 + far * 0.1, undefined, roll); }
   update() {
     const P = this.P, s = P.s, a = P.g.leader, p = P.local();
     if (!this.demoed && !P.busy && p.z < 13.4) { this.demo(); return; } if (P.busy) { this.last = null; return; }
@@ -67,8 +67,8 @@ export class Court implements Part {
     if (who !== 'tangtuan') { if (!s.cround && c === G.start) return false; this.blow(this.at(c), who, COURT_BACK, true); P.err(); P.now('tangtuan', '你太轻了，会被吹走。让我先走。', 2.4); return true; }
     if (c === s.at) return false;
     if (G.isBad(c)) {
-      this.slides++; if (!s.flags.includes(c)) s.flags.push(c); const T = this.trail, L0 = T.length, to = T[Math.max(0, T.length - (s.cround ? 3 : 1))] ?? s.at; T.length = Math.max(1, T.indexOf(to) + 1); s.at = to; const back = L0 - T.length + 1; this.dirty = true; P.save(); P.err(); this.blow(this.at(c), 'tangtuan', this.at(to), false);
-      P.now('tangtuan', s.cround ? `风好大！滑回来${['', '一', '两', '三', '四'][Math.min(4, back)]}格。这里记下来。` : this.slides === 1 ? '哇！还好我重，只滑回来一格。' : '这里也有风口，记下来了。', 2.2); return true;
+      this.slides++; if (!s.flags.includes(c)) s.flags.push(c); if (s.cround) { this.trail = [G.start]; s.at = G.start; } const to = s.at; this.dirty = true; P.save(); P.err(); this.blow(this.at(c), 'tangtuan', this.at(to), false);
+      P.now('tangtuan', s.cround ? '风好大！吹回起点了。这里记下来。' : this.slides === 1 ? '哇！还好我重，只滑回来一格。' : '这里也有风口，记下来了。', 2.2); return true;
     }
     s.at = c; { const k = this.trail.indexOf(c); if (k >= 0) this.trail.length = k + 1; else this.trail.push(c); } if (s.known.includes(c)) return false;
     s.known.push(c); s.flags = s.flags.filter((k) => k !== c); this.dirty = true; P.snd.ding(G.num(c)); P.save(); P.progress(); const n = G.num(c);
