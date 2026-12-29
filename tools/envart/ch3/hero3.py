@@ -146,5 +146,7 @@ for k_,x_,z_,to,sz in(('bushA',3.35,45.0,(4.6,.25,44.95),.75),('bushB',2.66,46.5
   q=xyz(P[k_]); m=np.where(np.hypot(q[:,0]-x_,q[:,2]-z_)<.15)[0]; assert len(m)==1,(k_,len(m)); P[k_]['p'][m[0]]=[round(to[0]*128)+32768,round(to[1]*128)+32768,round(to[2]*128)+32768,round(sz*3000)]
 for x_,y_,z_,sz,yw in((3.30,.05,45.0,.36,60),(2.70,.28,45.2,.33,190)): V=P['bushA'][:1].copy(); V['p'][0]=[round(x_*128)+32768,round(y_*128)+32768,round(z_*128)+32768,round(sz*3000)]; V['y']=yw; P['bushA']=np.concatenate([P['bushA'],V])   # 原来那丛底下是光土坡，补两小丛矮的，开场画面里看不到
 from flat import flat; P=flat(P); P={k:v for k,v in P.items() if len(v)}; h=json.dumps({k:len(v) for k,v in P.items()}).encode(); h+=b' '*(-len(h)%4); open(D+'place.wasm','wb').write(struct.pack('<I',len(h))+h+b''.join(v.tobytes() for v in P.values()))
+import subprocess as _sp; _sp.check_call([sys.executable,os.path.dirname(os.path.abspath(__file__))+"/../hero/hew_def.py","put",D+"models.wasm"])   # 通用精修第七轮：石头换成重切的（README「第七轮」）。这一句必须跟在写 models.wasm 后面，不然旧石头会写回来
+_sp.check_call([sys.executable,HERE+'/props3.py'])   # 码头、小船、实验台、帐篷重做（12-30）
 if __name__=='__main__' and '-v' in sys.argv: [print(w[0],np.round(w[1:],1).tolist()) for w in W]
 print({f:os.path.getsize(D+f)//1024 for f in('place.wasm','terrain.wasm','models.wasm')})
