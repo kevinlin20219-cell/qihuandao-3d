@@ -20,7 +20,7 @@ for f in('bramblefix.py','lupinfix.py','hydrfix.py','placefix.py'): subprocess.r
 P=try_ch1.rd(open(F,'rb').read())   # 12-27 夜：路中间那块像揉皱纸的白石板，换成平的、小一点
 swap('stepC',1.05,-.36,'stepB',.35,.52,.018)
 sys.path.insert(0,H+'/../ch12'); from flat import flat; try_ch1.wr(F,flat(P))   # 小尖石换成平顶的：要在往下坐、写碰撞清单以前换，画面和碰撞才是同一块
-import colrock; colrock.chip(); colrock.settle(); colrock.poke(); colrock.skirt(); colrock.collar(); colrock.bank()
+import colrock; colrock.chip(); colrock.settle(); colrock.poke(); colrock.skirt(); colrock.collar(); colrock.bank(); colrock.hydrclear()
 # 人走得到的地方的大石头 → src/level/ch1_rocks.ts：游戏里照新形状补碰撞；旧石头的碰撞由最后的 colrock.py 拿掉
 P=try_ch1.rd(open(F,'rb').read()); L=[]
 for k in P:

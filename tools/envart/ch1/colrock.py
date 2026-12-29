@@ -125,6 +125,26 @@ def bank():
             for _ in range(3): zz=z+r.uniform(-.3,.3); xx=sd*(x-r.uniform(.05,.3)); add['grassT'].append((xx,H(xx,zz)-.03,zz,r.uniform(.5,.9)))
     for a,L in add.items(): V=np.repeat(P[a][:1],len(L),0); V['y']=r.integers(0,256,len(L)); V['p']=[[round(x*128)+32768,round(y*128)+32768,round(z*128)+32768,round(s_*3000)] for x,y,z,s_ in L]; P[a]=np.concatenate([P[a],V])
     try_ch1.wr(f,P); print('直坎补种',{k:len(v) for k,v in add.items()})
+def hydrclear():
+    """绣球花让开灌木：最多挪 1 米，挪到周围最空的草地上；还压在花上的蕨和矮灌木拿掉。不上路、不进石头和树干（只有外观）"""
+    f=E+'place.wasm'; P=try_ch1.rd(open(f,'rb').read()); g=terrain(); hero,trunk,_=views(); xz=lambda k:try_ch1.xyz(P[k])[:,[0,2]]; sc=lambda k:P[k]['p'][:,3]/3000.
+    OB=[(k,w) for k,w in(('bushA',.62),('bushB',.50),('berry',.70),('bramble',.70),('fern',.42),('hosta',.30),('mlog',1.15)) if k in P]; O=np.concatenate([np.c_[xz(k),sc(k)*w] for k,w in OB]); gr=np.concatenate([xz(k) for k in('grass','grass_b','grassT') if k in P]); hy=P['hydr']; pos=try_ch1.xyz(hy).copy(); mv=[]
+    ij=lambda x,z:(int((z-Z0)/S),int((x-X0)/S))
+    for n,(x,y,z) in enumerate(pos):
+        if not(X0+2<x<-X0-2): continue
+        R=.55*sc('hydr')[n]; g0=g[ij(x,z)]; best=None
+        for d in(0,.2,.4,.6,.8,1.):
+            for a in np.arange(16 if d else 1)*.3927:
+                X,Z=x+np.cos(a)*d,z+np.sin(a)*d; j,i=ij(X,Z); w=slice(j-3,j+4),slice(i-3,i+4)
+                if d and(abs(g[j,i]-g0)>.18 or np.ptp(g[w])>.35 or (hero[w]>g[w]+.10).any() or (trunk[w]>g[w]+.3).any() or (np.hypot(gr[:,0]-X,gr[:,1]-Z)<.6).sum()<4 or np.hypot(np.delete(pos[:,0],n)-X,np.delete(pos[:,2],n)-Z).min()<1.): continue
+                c=np.clip(O[:,2]+R-np.hypot(O[:,0]-X,O[:,1]-Z),0,None).sum()+.12*d
+                if best is None or c<best[0]-1e-6: best=(c,X,Z,d,g[j,i]-g0)
+        c,X,Z,d,dy=best; pos[n]=X,y+dy,Z; mv.append(d); hy['p'][n][:3]=[round((q+256)*128) for q in pos[n]]
+    cut={}
+    for k,w in(('fern',.36),('bushB',.40),('hosta',.25),('grassT',.10),('lupin',.22),('foxg',.22),('goldr',.22),('flW',.06),('flP',.06),('flB',.06),('flO',.06),('flY',.06)):
+        if k not in P: continue
+        q=xz(k); d=np.hypot(q[:,None,0]-pos[None,:,0],q[:,None,1]-pos[None,:,2])-.42*sc('hydr')[None]; b=(d<w*sc(k)[:,None]).any(1); cut[k]=int(b.sum()); P[k]=P[k][~b]
+    try_ch1.wr(f,P); print('绣球花挪开',sum(d>0 for d in mv),'丛；拿掉',cut)
 def main(base,write=True):
     V,F,cyl=rdcol(subprocess.check_output(['git','-C',G,'show',base+':site/models/ch1_env/col.wasm'])); V8=V/8192.
     _,w=np.unique(V,axis=0,return_inverse=True); q=w.ravel()[F]; n,l=cc(coo_matrix((np.ones(len(q)*2),(np.r_[q[:,0],q[:,1]],np.r_[q[:,1],q[:,2]])),(w.max()+1,)*2),False); lt=l[q[:,0]]
