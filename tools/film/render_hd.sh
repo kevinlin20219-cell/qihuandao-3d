@@ -14,6 +14,6 @@ r hillC SHOT=C SHUT=.6 $PY sc_hill.py all 1920 5
 r hillE SHOT=E LKEY=hillE SHUT=.6 $PY sc_hill.py all 1920 5 669-767
 r hillA FEET=1 LKEY=hillA SHUT=.5 $PY sc_hill.py all 1920 5 558-585
 r uw UNDER=1 SHUT=.5 $PY sc_night.py all 1600 9
-r night SHUT=.5 $PY sc_night.py all 1600 6
+r night SHUT=.5 $PY sc_night.py all 1600 6 254-324
 r sky $PY sc_sky.py all 1600 6
 echo ALL >> $L

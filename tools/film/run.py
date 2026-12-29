@@ -35,6 +35,7 @@ def go(name,f0,f1,tick,cam,grade=None,blur=.42,comp=None,cuts=()):
     if a[0]=='still': fr=[int(x) for x in a[1].split(',')]
     else: r=a[3].split('-') if len(a)>3 else (f0,f1); fr=[f for f in range(int(r[0]),int(r[1])+1)]
     if os.environ.get('FSK') and not cam.data.animation_data: cam.data.dof.aperture_fstop*=float(os.environ['FSK'])   # 景深放宽
+    if os.environ.get('CLIP'): cam.data.clip_start=float(os.environ['CLIP'])   # 去掉贴着镜头的东西
     if os.environ.get('LIST') and a[0]!='still': import json; fr=[f for f in json.load(open(os.environ['LIST']))[os.environ.get('LKEY',name)] if fr[0]<=f<=fr[-1]]   # 只渲成片真正用到的帧（used.py 列的）
     print(name,'三角面(模子)',sum(len(m.polygons) for m in bpy.data.meshes),flush=True)
     for f in fr:
