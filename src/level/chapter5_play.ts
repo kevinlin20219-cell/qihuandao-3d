@@ -29,7 +29,7 @@ import { Side5 } from './ch5_side';
 import { HINTS } from './ch5_hints';
 import { notesPage } from './ch5_notes';
 import { addPics, jumpList } from './ch5_hud';
-import { closePanel, DO_NOW, finale, openPanel, type Task } from '../ui2/ui2';
+import { closePanel, DO_NOW, finale, MAP_BTN, openPanel, type Task } from '../ui2/ui2';
 import { buildTools, chapterOpen, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 
 const NEW: CharId[] = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'], BEAT = 0.9;
@@ -282,7 +282,7 @@ export class Ch5Play {
   private result() {
     const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch5solo, next = chapterOpen(6) && !solo;
     this.panel('第五章完成！', finale('大树的歌，找回来了！', ['beibei', 'hanhan', 'oudi', 'paipai', 'tangtuan', 'youyou', 'jiaxun', 'jiashuo'], [], [['c5harp', '石头琴'], ['c5drum', '大鼓'], ['c5sakura', '樱花开了']], `大树唱着：水被锁在云上了……<br>用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
-      + `<div class="row" style="justify-content:center">${next ? '<button data-a="ch6">去第六章</button>' : ''}<button data-a="notes" class="${next ? 'alt' : ''}">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
+      + `<div class="row" style="justify-content:center">${next ? '<button data-a="ch6">去第六章</button>' : ''}<button data-a="notes" class="${next ? 'alt' : ''}">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : MAP_BTN}</div>`, {
       ch6: () => { this.closePanel(); g.enterChapter('ch6'); }, notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始，花也要重新开。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch5', FRESH5() as unknown as Record<string, unknown>); g.enterChapter('ch5'); } }) }, 'fine');
   }
