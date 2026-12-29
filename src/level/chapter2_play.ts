@@ -54,7 +54,7 @@ const CANOPY = [1.51, 1.42, 1.82]; // 帆布范围（离筏底的高度）：中
 const OAR_SLIDE = 0.08, OAR_TILT = 0.10; // 汤团的桨：往外滑几米、柄端压低多少弧度
 const HEAD_IN = 0.30; // 石龟害怕时缩头多少米
 const OAR_L = 2.0, OAR_PIV_Y = 0.325, OAR_TIP: [number, number] = [-0.9, 0.17]; // 练习石船桨：桨长、垫石顶上的桨轴高度、桨头（相对练习石）
-const PRACTICE = V(30.6, 55.5), TURTLE = V(39, 56), PUSH_ST = V(39, 50.9), TOUCH_ST = V(32.9, 56), LOOK_ST = V(43.8, 50.9), EXIT_Z = 72.5;
+const PRACTICE = V(30.6, 55.5), TURTLE = V(39, 56), PUSH_ST = V(39, 50.9), TOUCH_ST = V(32.9, 56), LOOK_ST = V(46.2, 56), EXIT_Z = 72.5;
 const LANDING = V(31.5, 48.6);
 
 interface FloatNote { guess: string[] | null; concl: number | null; tries: number }
@@ -822,13 +822,18 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     this.setTeam(this.team === 'west' ? 'east' : 'west');
     this.g.ui.say(this.g.active, this.team === 'east' ? '这边是佑佑和北北！' : '回到西岸这边。', 1.4, undefined, true);
   }
+  /** 派派按 Q：她站在正东，夹石卡在龟壳朝上岸小路的那一面（约 38.9, 1.2, 53.5），站着看不到 → 镜头从她身边绕过去给特写，停一停再回来 */
+  private stoneShot() {
+    const c = (window as any).__qhd.camera.position as THREE.Vector3, o = this.x2.origin, a: [number, number, number] = [c.x - o.x, c.y - o.y, c.z - o.z], b: [number, number, number] = [44.6, 2.9, 49.9], e: [number, number, number] = [37.9, 1.95, 51.3], n: [number, number, number] = [38.1, 1.85, 51.65];
+    this.x2.film([{ p: a, q: b, l: [40.6, 1.3, 54.4], d: .8 }, { p: b, q: e, l: [38.9, 1.15, 53.5], d: 1.1 }, { p: e, q: n, l: [38.9, 1.15, 53.5], d: 1.9 }]);
+  }
   private skill() {
     const g = this.g, s = this.s, who = g.active;
     if (who === 'paipai') {
       g.observing = !g.observing; g.ui.observe(g.observing);
       if (!g.observing) return;
       if (s.stage === 'tracks' && !this.nearClue()) g.ui.say('paipai', '这里没什么……顺着地上的脚印再往前看看。', 2.4, 'ch2_pp_none_' + Math.round(g.leader.pos.x / 6) + '_' + Math.round(g.leader.pos.z / 6));
-      if (s.stage === 'turtle' && !this.turtle.seen && this.distL(LOOK_ST) < 2.6) { this.turtle.seen = true; g.ui.say('paipai', '看壳缝里，那块石头压着它了。', 3, undefined, true); this.progress(); }
+      if (s.stage === 'turtle' && !this.turtle.seen && this.distL(LOOK_ST) < 2.6) { this.turtle.seen = true; g.ui.say('paipai', '看壳缝里，那块石头压着它了。', 3, undefined, true); this.progress(); this.stoneShot(); }
       else if (s.stage === 'turtle' && !this.turtle.seen) g.ui.say('paipai', '离得太远了……到石龟东边（发光处）再看。', 2.4, 'pp_turtle_far');
       return;
     }
