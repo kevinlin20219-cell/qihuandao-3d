@@ -18,7 +18,7 @@ const LOOK: Record<string, { water?: [number, number, number, number]; tint?: [n
 const SUN = new THREE.Vector3(-24, 30, 14).normalize();
 /** 第七章朝阳的方向，和 ch7_mat.ts 的 SUN7 一致 */
 const SUN7 = new THREE.Vector3(-0.62, 0.6, 0.36).normalize();
-const FS = `varying vec2 vUv; uniform sampler2D tC, tD; uniform mat4 uPI, uP, uV, uIV; uniform vec2 uPx; uniform vec4 uW; uniform float uWY, uT, uRip; uniform vec4 uWB; uniform vec3 uTint, uO, uS; uniform vec3 uG; uniform float uOpen; uniform vec3 uDeep; uniform float uMk, uTg; uniform vec4 uWd;
+const FS = `varying vec2 vUv; uniform sampler2D tC, tD; uniform mat4 uPI, uP, uV, uIV; uniform vec2 uPx; uniform vec4 uW; uniform float uWY, uT, uRip; uniform vec4 uWB; uniform vec3 uTint, uO, uS; uniform vec3 uG; uniform float uOpen; uniform vec3 uDeep; uniform float uMk, uTg, uPy; uniform vec4 uWd;
 float dz(vec2 u) { return texture2D(tD, u).r; }
 vec3 vp(vec2 u, float d) { vec4 p = uPI * vec4(vec3(u, d) * 2. - 1., 1.); return p.xyz / p.w; }
 vec3 nrm(vec2 u, vec3 p) { vec2 x = vec2(uPx.x, 0.), y = vec2(0., uPx.y); vec3 r = vp(u + x, dz(u + x)) - p, l = p - vp(u - x, dz(u - x)), t = vp(u + y, dz(u + y)) - p, b = p - vp(u - y, dz(u - y)); return normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b)); }
@@ -46,8 +46,11 @@ float beam(vec3 w) { vec3 a = normalize(vec3(uS.z, 0., -uS.x)), b = cross(uS, a)
 void main() {
   vec4 c0 = texture2D(tC, vUv); vec3 c = c0.rgb; float d = dz(vUv);
   if (d < .99999) { vec3 p = vp(vUv, d), w = (uIV * vec4(p, 1.)).xyz;
-    if (uG.x > 0.) { float g = glass(w); if (g >= 0.) { vec3 n = mat3(uIV) * nrm(vUv, p); float nm = dot(n, uS); for (int i = 0; i < 4; i++) { vec2 o = vUv + (i < 2 ? vec2(float(i) * 4. - 2., 1.) : vec2(1., float(i - 2) * 4. - 2.)) * uPx; nm = max(nm, dot(mat3(uIV) * nrm(o, vp(o, dz(o))), uS)); } /* 碎石、草上单个像素的朝向会乱跳，只看自己会出一粒粒黑点；连旁边四点一起看，取最朝太阳的 */ float nl = mix(.30, 1., smoothstep(-.10, .55, nm)); g *= nl; float l = dot(c, vec3(.3, .59, .11));
-      vec3 lo = mix(vec3(uG.x) * vec3(.93, 1., 1.09), vec3(1.), max(smoothstep(.9, 2.2, l), smoothstep(.09, .01, l))), hi = mix(vec3(1.), vec3(uG.y) * vec3(1.05, 1., .90), smoothstep(1.1, .28, l)); /* 本来就很亮的不再加，免得发白 */ c *= mix(vec3(1.), mix(lo, hi, g), uG.z * clamp(c0.a, 0., 1.)); /* 水柱、水花、雾自己不写深度，透明度里记着它们有多厚：越厚，后面东西的影子越不画上来 */ } }
+    if (uG.x > 0.) { float g = glass(w), und = 0.; vec3 e4 = uIV[3].xyz;
+      /* 第四章的池水不写深度，读到的是水底：比水位低就是隔着水看。影子改落在水面上，取五处平均、跟着波纹晃，再减淡一半，免得几条直直的黑带横穿水面 */
+      if (g >= 0. && w.y < uPy && e4.y > uPy) { vec3 v4 = w - e4, s4 = e4 + v4 * ((uPy - e4.y) / v4.y); und = smoothstep(.0, .07, uPy - w.y); vec2 q4 = vec2(vn(s4.xz * vec2(.9, 1.5) + uT * .35), vn(s4.xz * vec2(1.4, 1.) - uT * .28 + 17.)) - .5; s4.xz += q4 * .9; float a4 = 0.; for (int i = 0; i < 5; i++) { float k4 = float(i) * 2.4; a4 += max(glass(s4 + vec3(cos(k4), 0., sin(k4)) * .16 * float(i)), 0.); } g = mix(g, a4 * .2, und); }
+      if (g >= 0.) { vec3 n = mat3(uIV) * nrm(vUv, p); float nm = dot(n, uS); for (int i = 0; i < 4; i++) { vec2 o = vUv + (i < 2 ? vec2(float(i) * 4. - 2., 1.) : vec2(1., float(i - 2) * 4. - 2.)) * uPx; nm = max(nm, dot(mat3(uIV) * nrm(o, vp(o, dz(o))), uS)); } /* 碎石、草上单个像素的朝向会乱跳，只看自己会出一粒粒黑点；连旁边四点一起看，取最朝太阳的 */ float nl = mix(.30, 1., smoothstep(-.10, .55, nm)); g *= nl; float l = dot(c, vec3(.3, .59, .11));
+      vec3 lo = mix(vec3(uG.x) * vec3(.93, 1., 1.09), vec3(1.), max(smoothstep(.9, 2.2, l), smoothstep(.09, .01, l))), hi = mix(vec3(1.), vec3(uG.y) * vec3(1.05, 1., .90), smoothstep(1.1, .28, l)); /* 本来就很亮的不再加，免得发白 */ c *= mix(vec3(1.), mix(lo, hi, g), uG.z * clamp(c0.a, 0., 1.) * (1. - .5 * und)); /* 水柱、水花、雾自己不写深度，透明度里记着它们有多厚：越厚，后面东西的影子越不画上来 */ } }
     if (uW.x > 0. && (uMk > .5 ? abs(c0.a - .5) < .2 : abs(w.y - uWY) < .05 + .0008 * -p.z) && all(lessThan(abs(w.xz - uWB.xy), uWB.zw))) { vec3 n = mat3(uIV) * nrm(vUv, p);
       if (n.y > (uMk > .5 ? .5 : .96)) { float far = uMk * smoothstep(18., 55., -p.z); vec3 c1 = c * mix(uDeep, vec3(1.), far * .35); float own = smoothstep(uW.y + far * .6, uW.z + far * .6, uW.w > .5 ? c.r : max(c.r, c.g)); /* 白沫、灯影、水里发亮的东西留着自己的颜色 */ if (uMk < .5) own = max(own, smoothstep(.62, .35, c0.a)); /* 牌子挡在水面前面：牌子上不画倒影 */ c = mix(c1, c, own); vec3 e = uIV[3].xyz, v = normalize(w - e); float dist = -p.z;
         vec2 r2 = vec2(vn(w.xz * vec2(1.3, 3.1) + vec2(uT * .5, uT * .22)), vn(w.xz * vec2(1.7, 2.7) - vec2(uT * .31, uT * .44) + 31.)) + .5 * vec2(vn(w.xz * 5.3 + uT * .8), vn(w.xz * 4.7 - uT * .7 + 9.)) - .75; r2 *= mix(1., .35, smoothstep(12., 60., dist)) * uRip;
@@ -73,11 +76,11 @@ export class LightPass extends Pass {
   constructor(private cam: THREE.PerspectiveCamera, private composer: EffectComposer) {
     super(); this.enabled = false;
     this.m = new THREE.ShaderMaterial({ name: 'light_pass', depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FS,
-      uniforms: { tC: { value: null }, tD: { value: null }, uPI: { value: cam.projectionMatrixInverse }, uP: { value: cam.projectionMatrix }, uV: { value: cam.matrixWorldInverse }, uIV: { value: cam.matrixWorld }, uPx: { value: new THREE.Vector2() }, uW: { value: new THREE.Vector4() }, uWY: { value: 0 }, uT: { value: 0 }, uTg: { value: .8 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uO: { value: new THREE.Vector3() }, uS: { value: SUN }, uG: { value: new THREE.Vector3() }, uOpen: { value: 1 }, uDeep: { value: new THREE.Vector3(1, 1, 1) }, uWd: { value: new THREE.Vector4() }, uMk: { value: 0 }, uRip: { value: 1 }, uWB: { value: new THREE.Vector4(0, 0, 1e6, 1e6) } } });
+      uniforms: { tC: { value: null }, tD: { value: null }, uPI: { value: cam.projectionMatrixInverse }, uP: { value: cam.projectionMatrix }, uV: { value: cam.matrixWorldInverse }, uIV: { value: cam.matrixWorld }, uPx: { value: new THREE.Vector2() }, uW: { value: new THREE.Vector4() }, uWY: { value: 0 }, uT: { value: 0 }, uTg: { value: .8 }, uPy: { value: -1e6 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uO: { value: new THREE.Vector3() }, uS: { value: SUN }, uG: { value: new THREE.Vector3() }, uOpen: { value: 1 }, uDeep: { value: new THREE.Vector3(1, 1, 1) }, uWd: { value: new THREE.Vector4() }, uMk: { value: 0 }, uRip: { value: 1 }, uWB: { value: new THREE.Vector4(0, 0, 1e6, 1e6) } } });
     this.q = new FullScreenQuad(this.m);
   }
   /** 每帧画之前叫一次：看在哪一章、该不该开 */
-  update(scene: THREE.Scene, ch: string, world: ((x: number, y: number, z: number) => THREE.Vector3) | null, open: number, ok: boolean, dt: number, /** 第七章：现在是不是结尾的草地 */ dawn = false) {
+  update(scene: THREE.Scene, ch: string, world: ((x: number, y: number, z: number) => THREE.Vector3) | null, open: number, ok: boolean, dt: number, /** 第七章：现在是不是结尾的草地 */ dawn = false, /** 第四章的水位（世界高度），没水给很低的数 */ pondY = -1e6) {
     const u = this.m.uniforms; if (ch !== this.ch) { this.ch = ch; this.water = null; this.seen = 0; this.six = []; }
     if (ch === 'ch6') this.pick6(scene); const L = LOOK[ch === 'ch6' && this.water === this.six[1]?.o ? 'ch6pool' : ch];
     if (this.water && !inside(this.water, scene)) { this.water = null; this.seen = 0; } // 离开这一章马上又回来：旧水面已经不在场景里了，重新找
@@ -88,7 +91,7 @@ export class LightPass extends Pass {
     if (this.composer.readBuffer !== this.composer.renderTarget2) this.composer.swapBuffers(); // 多了一次后期，两张缓冲会轮流用；固定从同一张开始，另一张就不用开多重采样；关掉以后也换回来
     this.veil(scene, on && sunny); this.enabled = on; mirror.on = on && wet; u.uTg.value = ch === 'ch7' ? .3 : .5; u.uMk.value = on && wet && ch === 'ch7' ? 1 : 0; this.mark.value = u.uMk.value ? .5 : 1; if (!on) return;
     u.uT.value = (u.uT.value + dt) % 1000; if (wet) { u.uW.value.set(...L.water!); u.uTint.value.set(...L.tint!); u.uDeep.value.set(...(L.deep ?? [1, 1, 1])); u.uWY.value = this.water!.getWorldPosition(this.V).y; u.uRip.value = 1; u.uWB.value.set(0, 0, 1e6, 1e6); if (ch === 'ch6') { const q = this.six.find((k) => k.o === this.water)!; u.uWY.value = q.y; u.uWB.value.copy(q.b); if (q === this.six[0]) u.uRip.value = .16; } if (ch === 'ch7') this.tag(); } else u.uW.value.x = 0;
-    if (sunny) { u.uG.value.set(...L.glass!, 1); u.uO.value.copy(world!(0, 0, 0)); u.uOpen.value = open; } else u.uG.value.x = 0; u.uS.value = ch === 'ch7' ? SUN7 : SUN;
+    if (sunny) { u.uG.value.set(...L.glass!, 1); u.uO.value.copy(world!(0, 0, 0)); u.uOpen.value = open; u.uPy.value = pondY; } else u.uG.value.x = 0; u.uS.value = ch === 'ch7' ? SUN7 : SUN;
     if (woods) { const w = u.uWd.value; w.set(...L.wood!, w.w + ((dawn ? 1 : 0) - w.w) * Math.min(1, dt)); u.uO.value.copy(world!(0, 0, 0)); } else u.uWd.value.w = 0;
   }
   render(R: THREE.WebGLRenderer, wb: THREE.WebGLRenderTarget, rb: THREE.WebGLRenderTarget) {
