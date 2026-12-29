@@ -4,12 +4,21 @@ from mathutils import Vector, Matrix, Euler, Quaternion
 warnings.filterwarnings('ignore'); FW=os.environ.get('FW','/home/claude/fw'); TX=FW+'/tex/'
 def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True); return bpy.context.scene
+def gpu(s):
+    """苹果电脑用显卡渲（云端没有显卡，不走这里）"""
+    try:
+        P=bpy.context.preferences.addons['cycles'].preferences; P.compute_device_type='METAL'; P.get_devices(); on=[]
+        for d in P.devices: d.use=d.type=='METAL'; d.use and on.append(d.name)
+        if on: s.cycles.device='GPU'; s.cycles.denoising_use_gpu=True
+        print('显卡',on or '没找到，用处理器',flush=True)
+    except Exception as e: print('显卡没开起来，用处理器',e,flush=True)
 def setup(w=1280,h=720,spp=6,bounces=4,fgi=True,ao_dist=6.):
     s=bpy.context.scene; s.render.engine='CYCLES'; c=s.cycles; s.render.resolution_x=w; s.render.resolution_y=h; s.render.resolution_percentage=100
     c.samples=spp; c.use_adaptive_sampling=False; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='FAST'
     c.max_bounces=bounces; c.diffuse_bounces=min(2,bounces); c.glossy_bounces=3; c.transmission_bounces=bounces; c.transparent_max_bounces=12; c.caustics_reflective=c.caustics_refractive=False
     c.use_fast_gi=fgi; c.ao_bounces=c.ao_bounces_render=1; c.sample_clamp_indirect=4; c.sample_clamp_direct=30; c.blur_glossy=.6; s.render.use_persistent_data=True; s.render.film_transparent=False
     s.view_layers[0].use_pass_z=True; s.render.image_settings.media_type='MULTI_LAYER_IMAGE'; s.render.image_settings.file_format='OPEN_EXR_MULTILAYER'; s.render.image_settings.exr_codec='ZIP'; s.render.image_settings.color_depth='16'
+    if sys.platform=='darwin' and not os.environ.get('NOGPU'): gpu(s)
     cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); s.collection.objects.link(cam); s.camera=cam; cam.data.clip_start=.01; cam.data.clip_end=20000; cam.data.sensor_width=36; return s,cam
 def look(cam,p,l,fov=55,roll=0,focus=None,f=None):
     p,l=Vector(p),Vector(l); q=(l-p).to_track_quat('-Z','Y'); cam.rotation_mode='QUATERNION'; cam.location=p; cam.rotation_quaternion=q@Quaternion((0,0,1),roll); cam.data.angle=math.radians(fov)

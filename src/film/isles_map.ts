@@ -17,6 +17,8 @@ const ISLES: Isle[] = [
   { n: 7, name: '万叶重光', line: '八个人都到齐了。把光，还给大树。', go: '走到大树下', x: 50, y: 31, w: 36 },
 ];
 const NUM = '一二三四五六七';
+// 「适合几年级」的文案由主对话定（项目文档 claude/适合几年级_文案交接_给开场动画_20261229.md），要改先改那边
+const GRADES = [['一、二年级', '请大人陪着玩', '台词有配音，听得懂故事。键盘和鼠标，要大人帮一帮。'], ['三年级', '大多能自己玩', '先在第一章练一练操作。卡住了，就看提示。'], ['四、五年级', '最合适', '难度刚刚好。种子怎么发芽，科学课上也会学到。'], ['六年级', '也能玩', '会觉得谜题容易一些。']];
 const CSS = `
 @font-face{font-family:"QHD Song";font-weight:600;font-display:swap;src:url(${DIR}song.woff2) format("woff2")}
 @font-face{font-family:"QHD Kai";font-weight:500;font-display:swap;src:url(${DIR}kai.woff2) format("woff2")}
@@ -29,7 +31,7 @@ const CSS = `
 #qmap h1 .rule{display:flex;align-items:center;gap:.6em;width:calc(var(--s)*24);min-width:300px;margin:.36em 0 .3em;font-size:max(13px,calc(var(--s)*1))}
 #qmap h1 .rule::before,#qmap h1 .rule::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,var(--gold),rgba(255,217,138,.55))}#qmap h1 .rule::after{flex:2.4;background:linear-gradient(90deg,var(--gold),transparent)}
 #qmap h1 small{display:block;font:500 max(18px,calc(var(--s)*1.42))/1.45 var(--kai);letter-spacing:.08em;color:#fff6dc}
-#qmap .tools{position:absolute;right:2.6%;top:4.2%;display:flex;gap:12px}
+#qmap .tools{position:absolute;z-index:2;right:2.6%;top:4.2%;display:flex;gap:12px}
 #qmap .tools button,#qmap .sub{min-height:42px;padding:0 1.25em;border:1px solid rgba(255,217,138,.7);border-radius:999px;background:rgba(58,40,28,.86);color:#fff3d6;font:500 max(16px,calc(var(--s)*1.2))/1 var(--kai);letter-spacing:.08em;cursor:pointer;transition:background .2s}
 #qmap .tools button:hover,#qmap .sub:hover{background:rgba(92,62,34,.95)}
 #qmap svg.way{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -65,6 +67,12 @@ const CSS = `
 #qmap .help kbd{display:inline-grid;place-items:center;min-width:32px;height:34px;box-sizing:border-box;padding:0 8px 2px;border-radius:8px;background:#fff6e0;color:#3a2716;box-shadow:0 3px 0 #b99b6c;font:700 16px/1 var(--f,sans-serif)}
 #qmap .help p{display:flex;justify-content:center;align-items:center;gap:8px 10px;margin:18px 0 16px;padding-top:14px;border-top:1px solid rgba(255,217,138,.35);font-size:18px;color:#f3dfb8}#qmap .help p kbd{height:28px;min-width:28px;font-size:14px;margin-left:12px}
 #qmap .help button{display:block;margin:0 auto;min-width:9em;min-height:50px;border:2px solid #fff3c8;border-radius:999px;background:linear-gradient(#ffe591,#f2b233);box-shadow:0 4px 0 #a8701a;color:#3f2a0c;font:600 21px/1 var(--song);letter-spacing:.14em;cursor:pointer}
+#qmap .grade>div{width:min(800px,94vw);padding:24px 34px 22px}#qmap .grade h2{margin-bottom:10px}
+#qmap .grade p.top{margin:0 0 14px;padding:0;border:0;font-size:20px;color:#fff3d0;text-align:center}#qmap .grade p.end{display:block;margin:14px 0;padding:0;border:0;text-align:center;line-height:1.55}
+#qmap .grade dl{margin:0;display:grid;gap:8px}#qmap .grade dl>div{display:grid;grid-template-columns:148px 1fr;align-items:center;gap:16px;padding:9px 18px 10px;border-radius:14px;background:rgba(255,236,196,.08);border:1px solid rgba(255,217,138,.2)}
+#qmap .grade dt{white-space:nowrap;font:600 22px/1.2 var(--song);letter-spacing:.06em;color:#fff3d0}#qmap .grade dd{margin:0;font-size:18px;line-height:1.4;color:#f3e6cb}#qmap .grade dd b{display:block;font-weight:500;font-size:21px;color:var(--gold)}
+#qmap .grade .best{background:linear-gradient(#ffe591,#f2b233);border:2px solid #fff3c8}#qmap .grade .best dt,#qmap .grade .best dd,#qmap .grade .best dd b{color:#3f2a0c}
+@media (max-height:660px){#qmap .help>div{padding:14px 28px 14px}#qmap .help h2{margin-bottom:8px;font-size:26px}#qmap .grade dl{gap:6px}#qmap .grade dl>div{padding:5px 16px 6px}#qmap .grade p.top{margin-bottom:8px;font-size:18px}#qmap .grade p.end{margin:8px 0;font-size:16px;line-height:1.45}#qmap .grade dd{font-size:16px}#qmap .grade dd b{font-size:18px}}
 @keyframes qi-bob{50%{translate:0 -2.2%}}@keyframes qi-way{to{stroke-dashoffset:-12.1}}@keyframes qi-tip{50%{translate:0 -7px}}@keyframes qi-go{50%{box-shadow:0 5px 0 #a8701a,0 10px 24px rgba(20,14,4,.45),0 0 26px 5px rgba(255,214,110,.75)}}
 @media (max-height:660px){#qmap{--k:.93}#qmap h1{top:3%}#qmap .qi.low{margin-top:-16px}#qmap .info b i{display:none}#qmap .info b{font-size:26px}#qmap .info{bottom:2.6%;padding-left:3%;box-sizing:border-box}}
 @media (prefers-reduced-motion:reduce){#qmap *{animation:none!important;transition:none!important}}`;
@@ -82,9 +90,12 @@ export function openMap(replay: () => void, want = 0) {
   d += 'C74 22 68 17 60 22';
   box.innerHTML = `<svg class="way" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="g" d="${d}"/><path class="d" d="${d}"/></svg>`
     + '<h1>奇幻岛<span class="rule"><span class="star"></span></span><small>先点一座岛，再按金色按钮。<br>第一次玩，从第一章开始。</small></h1>'
-    + '<div class="tools"><button type="button" class="how">怎么玩</button><button type="button" class="mus"></button><button type="button" class="film">再看开场动画</button></div><div class="help" hidden><div role="dialog" aria-label="怎么玩"><h2>怎么玩</h2><ul>'
+    + '<div class="tools"><button type="button" class="how">怎么玩</button><button type="button" class="age">适合几年级</button><button type="button" class="mus"></button><button type="button" class="film">再看开场动画</button></div><div class="help keys" hidden><div role="dialog" aria-modal="true" aria-label="怎么玩"><h2>怎么玩</h2><ul>'
     + [['W A S D', '走路'], ['鼠标', '转镜头'], ['Shift', '按住就跑'], ['数字键', '换伙伴'], ['空格', '跳'], ['Q', '用本领'], ['E', '做动作'], ['H', '看提示']].map(([k, t]) => `<li><span>${(k.length > 1 && k.includes(' ') ? k.split(' ') : [k]).map((x) => `<kbd>${x}</kbd>`).join('')}</span>${t}</li>`).join('')
     + '</ul><p><kbd>M</kbd>音乐<kbd>V</kbd>配音<kbd>Esc</kbd>暂停</p><button type="button" class="ok">知道了</button></div></div>'
+    + '<div class="help grade" hidden><div role="dialog" aria-modal="true" aria-label="适合几年级"><h2>适合几年级</h2><p class="top">8 到 12 岁的孩子都能玩，三到五年级最适合</p><dl>'
+    + GRADES.map(([g, a, b], i) => `<div${i === 2 ? ' class="best"' : ''}><dt>${g}</dt><dd><b>${a}</b>${b}</dd></div>`).join('')
+    + '</dl><p class="end">一章大约 30 分钟，玩到一半可以存档。<br>答错了不要紧，再试一次就好。</p><button type="button" class="ok">知道了</button></div></div>'
     + ISLES.map((q) => `<button type="button" class="qi${q.n === 7 ? ' tree' : q.y > 60 ? ' low' : ''}" data-n="${q.n}" style="left:${q.x}%;top:${q.y}%;--w:${q.w};--n:${q.n}" aria-label="第${NUM[q.n - 1]}章 ${q.name}"><img src="${DIR}map/${q.n}.webp" alt="" draggable="false"><span class="no"><i>第${NUM[q.n - 1]}章</i><b>${q.name}</b></span></button>`).join('')
     + '<div class="info" aria-live="polite"><b></b><p></p><div class="row"><button type="button" class="go"></button><button type="button" class="sub">从头开始</button></div></div>';
   document.body.appendChild(box);
@@ -109,9 +120,11 @@ export function openMap(replay: () => void, want = 0) {
   if (!saved.some(Boolean)) { const t = document.createElement('span'); t.className = 'tip'; t.textContent = '从这里开始'; isles[0].appendChild(t); }
   go.onclick = () => enter(btn(sel)); sub.onclick = () => enter(fresh());
   $('.film').onclick = () => { if (chosen) return; close(); replay(); };
-  const help = $('.help'), shut = () => { help.hidden = true; $('.how').focus({ preventScroll: true }); }; $('.how').onclick = () => { help.hidden = false; $('.ok').focus({ preventScroll: true }); }; $('.ok').onclick = shut; help.onclick = (e) => { if (e.target === help) shut(); };
+  let card: HTMLElement | null = null, from: HTMLElement | null = null; // 开着的说明卡（怎么玩 / 适合几年级），一次只开一张
+  const shut = () => { if (!card) return; card.hidden = true; card = null; from?.focus({ preventScroll: true }); };
+  for (const [b, c] of [['.how', '.help.keys'], ['.age', '.help.grade']]) { const o = $(b), h = $(c), ok = h.querySelector<HTMLElement>('.ok')!; o.onclick = () => { shut(); card = h; from = o; h.hidden = false; ok.focus({ preventScroll: true }); }; ok.onclick = shut; h.onclick = (e) => { if (e.target === h) shut(); }; }
   const onKey = (e: KeyboardEvent) => {
-    if (!help.hidden) { e.stopPropagation(); if (e.code === 'Escape') shut(); return; }
+    if (card) { e.stopPropagation(); if (e.code === 'Tab') e.preventDefault(); if (e.code === 'Escape') shut(); return; }
     const s = e.code === 'ArrowRight' || e.code === 'ArrowUp' ? 1 : e.code === 'ArrowLeft' || e.code === 'ArrowDown' ? -1 : 0;
     if (s) { e.preventDefault(); e.stopPropagation(); for (let n = sel + s; n >= 1 && n <= 7; n += s) if (btn(n)) { pick(n); break; } go.focus({ preventScroll: true }); }
     else if (/^(Digit|Numpad)[1-7]$/.test(e.code)) { e.stopPropagation(); pick(+e.code.slice(-1)); }
