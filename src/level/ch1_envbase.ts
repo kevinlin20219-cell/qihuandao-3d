@@ -80,8 +80,7 @@ const TAP = [[0, 0], [1.3, .5], [-1.3, -.5], [.5, -1.3], [-.5, 1.3]];
 /** 通用石头 B–F 在本章的微调（共用的 hero_rock.ts 不改）：斜阳下细碎的折痕太显眼，像揉皱的纸，收轻；裂缝压深一点。「抹匀深浅」用正式参数 even: 0 关掉 */
 const ROCK_KEEP: [string, string][] = [
   ['3.8 * smoothstep(.42, .24, lb)', '2.6 * smoothstep(.36, .20, lb)'],
-  ['if (!wood && !cut && vC.b < .3 && vd < 9.) { vec3 fn', 'if (!wood && !cut && vC.b < .3 && vd < 16.) { vec3 fn'], /* B–F 削成了平面（tools/envart/ch12/chisel.py），照模型本身的面打光，棱是硬的 */
-  ['fn, .62 * smoothstep(9., 4., vd)', 'fn, (vC.b < .06 ? .74 : .10) * smoothstep(16., 9., vd)'],
+  ['fn, .62 * smoothstep(9., 4., vd)', 'fn, .10 * smoothstep(9., 4., vd)'],
   ['(lz.b - .5) * w3.z) * 1.20;', '(lz.b - .5) * w3.z) * .55;'],
   ['w3.x) * .95; hd.b += q *', 'w3.x) * .30; hd.b += q *'],
   ['(lz.b - .5) * w3.z) * .75; }', '(lz.b - .5) * w3.z) * .22; }'],
@@ -92,8 +91,8 @@ const ROCK_KEEP: [string, string][] = [
   ['#include <common>', `#include <common>\nvec3 rk3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }`],
   ['  diffuseColor.rgb = c;', `  if (!wood && !cut && vC.b < .3 && vd < 26.) { float nq = smoothstep(26., 12., vd) * (1. - gk); vec3 wq = vec3(texture2D(tD1, vWP.zy / 2.9).g, texture2D(tD1, vWP.xz / 3.3 + .4).g, texture2D(tD1, vWP.xy / 2.7 + .7).g) - .5, rp = vWP * vec3(1.25, 1.75, 1.25) + wq * .5 + vH * 9., ip = floor(rp - .5), id = ip; float d1 = 9., d2 = 9.;
     for (int k = 0; k < 8; k++) { vec3 o = ip + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)), h = o + .15 + .7 * rk3(o + 60.) - rp; float d = dot(h, h); if (d < d1) { d2 = d1; d1 = d; id = o; } else d2 = min(d2, d); }
-    vec3 rn = rk3(id + 91.), ft = rn - .5; float eg = sqrt(d2) - sqrt(d1), px = fwidth(vWP.x) + fwidth(vWP.y) + fwidth(vWP.z), mk = smoothstep(.52, .66, texture2D(tD1, vWP.xy / 3.9 + vWP.z * .13).g), ln = (1. - smoothstep(.006, .022 + px * .5, eg)) * mk * smoothstep(15., 8., vd); nW = normalize(nW + (ft - nW * dot(ft, nW)) * (vC.b < .06 ? .45 : 1.7) * nq * smoothstep(.0, .05, eg));
-    c *= 1. + nq * ((rn.x + rn.z - 1.) * (vC.b < .06 ? .06 : .16) * smoothstep(.0, .06, eg) - .20 * smoothstep(.10, .0, eg) * mk); c = mix(c, vec3(.090, .079, .068), ln * (vC.b < .06 ? .50 : .72) * nq); }
+    vec3 rn = rk3(id + 91.), ft = rn - .5; float eg = sqrt(d2) - sqrt(d1), px = fwidth(vWP.x) + fwidth(vWP.y) + fwidth(vWP.z), mk = smoothstep(.52, .66, texture2D(tD1, vWP.xy / 3.9 + vWP.z * .13).g), ln = (1. - smoothstep(.006, .022 + px * .5, eg)) * mk * smoothstep(15., 8., vd); nW = normalize(nW + (ft - nW * dot(ft, nW)) * 1.7 * nq * smoothstep(.0, .05, eg));
+    c *= 1. + nq * ((rn.x + rn.z - 1.) * .16 * smoothstep(.0, .06, eg) - .20 * smoothstep(.10, .0, eg) * mk); c = mix(c, vec3(.090, .079, .068), ln * .72 * nq); }
   diffuseColor.rgb = c;`]];
 const rockKeep = (s: { fragmentShader: string }) => { for (const [a, b] of ROCK_KEEP) { if (!s.fragmentShader.includes(a)) console.warn('第一章石头微调对不上 hero_rock.ts 了', a); s.fragmentShader = s.fragmentShader.replace(a, b); } };
 const SHADOW_PARS = () => THREE.ShaderChunk.shadowmap_pars_fragment.replace(/vogelDiskSample\( (\d), 5, phi \) \* radius/g, (_, i) => `vec2( ${TAP[+i][0].toFixed(2)}, ${TAP[+i][1].toFixed(2)} ) * texelSize.x`).replace(/return mix\( 1\.0, shadow, shadowIntensity \);/g, 'vec2 sE = min( shadowCoord.xy, 1. - shadowCoord.xy ); return mix( 1.0, shadow, shadowIntensity * smoothstep( 0., .07, min( sE.x, sE.y ) ) );');
