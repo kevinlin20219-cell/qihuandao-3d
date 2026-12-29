@@ -18,16 +18,18 @@ I=lambda k:np.frombuffer(bytes(D[J['inst'][k][0]:J['inst'][k][0]+J['inst'][k][1]
 def put(k,a): J['inst'][k]=add(a.astype('<f4'))+[len(a)]
 sk=I('skirt')
 if len(sk)<30:
-  g=J['meshes']['ground']; P=np.frombuffer(bytes(D[g['p'][0]:g['p'][0]+g['p'][1]*2]),'<i2').reshape(-1,4)[:,:3]/32767*g['q']+np.array(g['c']); H=LinearNDInterpolator(P[:,[0,2]],P[:,1]); r=np.random.default_rng(66); new=[]; low=lambda x,z,s: min(float(H(x,z)),min(float(H(x+np.sin(t)*1.25*s,z+np.cos(t)*1.25*s)) for t in np.arange(8)*np.pi/4)+.10*s)-.012      # 四周最低的一边也埋得住，不露硬边
+  g=J['meshes']['ground']; P=np.frombuffer(bytes(D[g['p'][0]:g['p'][0]+g['p'][1]*2]),'<i2').reshape(-1,4)[:,:3]/32767*g['q']+np.array(g['c']); H=LinearNDInterpolator(P[:,[0,2]],P[:,1]); GS=LinearNDInterpolator(P[:,[0,2]],np.frombuffer(bytes(D[g['bk'][0]:g['bk'][0]+g['bk'][1]]),'u1').reshape(-1,4)[:,0]/255.); r=np.random.default_rng(66); new=[]; low=lambda x,z,s: min(float(H(x,z)),min(float(H(x+np.sin(t)*1.25*s,z+np.cos(t)*1.25*s)) for t in np.arange(8)*np.pi/4)+.10*s)-.012      # 四周最低的一边也埋得住，不露硬边
   for k in[k for k in J['inst'] if k[:4] in('rock','crag')]:
     big=1.0 if k[0]=='c' else .92
     for x,y,z,ry,s,c,o,sky in I(k):
       if np.hypot(sk[:,0]-x,sk[:,2]-z).min()<.7*s: continue
       e=[float(H(x+np.sin(t)*s,z+np.cos(t)*s)) for t in np.arange(6)*np.pi/3]; h=float(H(x,z))
       if not np.isfinite(h+sum(e)) or max(e)-min(e)>.42*s: continue
-      for j in range(2 if s>.5 else 1): t=r.random()*6.283; d=.10*s if j==0 else .72*s; new.append((x+np.sin(t)*d,low(x+np.sin(t)*d,z+np.cos(t)*d,s*(1. if j==0 else .56)),z+np.cos(t)*d,r.random()*6.283,s*big*(r.uniform(.92,1.08) if j==0 else r.uniform(.45,.68)),1.,1.,sky))
+      for j in range(1): t=r.random()*6.283; d=.10*s if j==0 else .72*s; new.append((x+np.sin(t)*d,low(x+np.sin(t)*d,z+np.cos(t)*d,s*(1. if j==0 else .56)),z+np.cos(t)*d,r.random()*6.283,s*big*(r.uniform(.92,1.08) if j==0 else r.uniform(.45,.68)),1.,1.,float(GS(x,z))))
+  # 雪堆边上的法线慢慢转成朝天，和雪地的明暗接上，不露一圈硬边
+  t=J['meshes']['skirt']; p=np.frombuffer(bytes(D[t['p'][0]:t['p'][0]+t['p'][1]*2]),'<i2').reshape(-1,4)[:,:3]/32767*t['q']+np.array(t['c']); N=np.frombuffer(bytes(D[t['nr'][0]:t['nr'][0]+t['nr'][1]]),'i1').reshape(-1,4).copy(); k=np.clip((np.hypot(p[:,0],p[:,2])/1.36-.45)/.40,0,1)[:,None]; q=nz(N[:,:3]/127.*(1-k)+np.array([0,1.,0])*k); N[:,:3]=i8(q); t['nr']=add(N)
   put('skirt',np.concatenate([sk,np.array(new,np.float32)])); print('石脚雪堆',len(sk),'→',len(sk)+len(new))
-  a=I('rock2'); m=np.hypot(a[:,0]-10.4,a[:,2]-45.2)<.08; v=a[m].copy(); v[:,1]=.0; v[:,4]=.55; v[:,3]=2.2; print('水车右边翘起的雪皮换成实心石头',m.sum()); put('rock2',a[~m]); put('rock4',np.concatenate([I('rock4'),v]))
+  a=I('rock2'); m=np.hypot(a[:,0]-10.4,a[:,2]-45.2)<.08; print('水车右边像碎壳的石头拿掉',m.sum()); put('rock2',a[~m])
   a=I('rock1'); m=np.hypot(a[:,0]-14.2,a[:,2]-17.)<.05; print('拿掉歪插的小石片',m.sum()); put('rock1',a[~m])
 use=[]
 def walk(x):

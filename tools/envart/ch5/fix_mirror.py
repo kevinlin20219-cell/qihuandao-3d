@@ -17,7 +17,7 @@ R=rd(F); m=R['mhead']; p=m['p']
 if len(p)>850 and R['mgl0']['p'][:,2].min()<-.05: sys.exit('已经改过了')
 s=(np.abs(p[:,0])<.47)&(np.abs(p[:,1])<.47)&(p[:,2]<-.02)&(p[:,2]>-.05); print('背板',s.sum()); m['c'][s,:3]=np.clip(m['c'][s,:3]*np.array([1.9,1.9,1.9]),0,255)
 k=K(97)      # 空镜框四角还卡着几片碎镜子，两面都有：一看就知道是面碎了的镜子
-for sg,z in((1,-.018),(-1,-.052)):
+for sg,z in((-1,-.052),):      # 只留背面的：正面那几片映着湖水，看着像背板漏了四个洞
   for a,b,w,h_ in((-1,1,.30,.20),(1,1,.17,.27),(1,-1,.33,.15),(-1,-1,.15,.24)):
     c=np.array([a*.435,b*.435]); P=[c,c-[a*w,0],c-[a*w*.62,b*h_*.30],c-[a*w*.50,b*h_*.62],c-[a*w*.18,b*h_*.55],c-[0,b*h_]]; k.poly([(x,y,z) for x,y in P],(0,0,sg),MIRROR,'#dff2f7')
 save('/tmp/mh.wasm',{'x':fin(k,None)}); a=rd('/tmp/mh.wasm')['x']; n=len(p); R['mhead']={q:np.concatenate([m[q],a[q]+(n if q=='i' else 0)]).astype(m[q].dtype) for q in m}; 

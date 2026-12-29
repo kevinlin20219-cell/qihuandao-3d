@@ -182,13 +182,13 @@ def logwall(m,a,b,h,r,col=0xd2ab78,holes=()):
   """从里面看的原木墙：a→b 沿墙走，朝左手边鼓。只有里面一面，镜头在外面就看得穿"""
   a,b=V(a[0],0,a[1]),V(b[0],0,b[1]); L=np.linalg.norm(b-a); d=(b-a)/L; n=V(-d[2],0,d[0]); R=.125; k=int(round(h/(2*R))); R=h/(2*k); nu=max(2,int(L/.13)); u=np.linspace(0,L,nu+1)
   for j in range(k):
-    th=np.linspace(-1.25,1.25,6); c=plankv(col if j<k*.62 else 0x5f938c,r,.06)*(1+.08*(j%2)); P=np.stack([a+d*x+n*(np.cos(th)*R*.62)[:,None]+V(0,1,0)*((j+.5)*2*R+np.sin(th)/math.sin(1.25)*R)[:,None] for x in u]); fl=np.dot(np.cross(P[1,3]-P[0,3],P[0,4]-P[0,3]),n)>0; grid(m,P,np.asarray(c)[None,None]*np.interp(np.abs(th),[0,.75,1.25],[1.,.93,.34])[None,:,None]*np.ones((len(u),1,1)),WOOD,np.stack(np.broadcast_arrays(u[:,None],th[None]*R),-1).reshape(-1,2)/SCALE[WOOD]+r.random(2),0,flip=not fl)
+    th=np.linspace(-1.25,1.25,6); c=plankv(col if j<k*.62 else 0x5f938c,r,.06)*(1+.08*(j%2)); P=np.stack([a+d*x+n*(np.cos(th)*R*.62)[:,None]+V(0,1,0)*((j+.5)*2*R+np.sin(th)/math.sin(1.25)*R)[:,None] for x in u]); fl=np.dot(np.cross(P[1,3]-P[0,3],P[0,4]-P[0,3]),n)>0; grid(m,P,np.asarray(c)[None,None]*np.interp(np.abs(th),[0,.80,1.25],[1.,.95,.50])[None,:,None]*np.ones((len(u),1,1)),WOOD,np.stack(np.broadcast_arrays(u[:,None],th[None]*R),-1).reshape(-1,2)/SCALE[WOOD]+r.random(2),0,flip=not fl)
 def cup(m,p,k,c,r):
   q=Mesh(); lathe(q,[(.0,.0),(.034,.0),(.040,.012),(.044,.085),(.047,.092),(.040,.092),(.036,.02),(.0,.015)],hexc(c),PAINT,14); lathe(q,[(.0445,.030),(.0455,.046)],wh,PAINT,14); tube(q,[(.043+.028*math.sin(t),.050+.026*math.cos(t),0) for t in np.linspace(0,math.pi,8)],.0065,hexc(c),PAINT,5,0,False); m.join(q,rotm(0,r.uniform(-.7,.7)+1.2,0),p,k)
 def room():
   m=Mesh(); r=rg(37); hx,hz,hy=3.6,3.0,3.4; J=lambda o,p,R=None:m.join(o,R if R is not None else np.eye(3),p)
   # 脚下：以前的天花板。头顶：以前的地板
-  for i in range(24): x=-hx+(i+.5)*2*hx/24; c=plankv(0x7d5a3c,r,.16); edge=np.array([.34,.92,1.,1.,.92,.34])[None,:,None]*np.ones((27,1,1)); quad(m,(x+.15,0,hz),(x+.15,0,-hz),(x-.15,0,-hz),(x-.15,0,hz),c*edge,WOOD,26,5); quad(m,(x-.146,hy,-hz),(x+.146,hy,-hz),(x+.146,hy,hz),(x-.146,hy,hz),plankv(0x6f4c33,r,.09),WOOD,1,12)
+  for i in range(24): x=-hx+(i+.5)*2*hx/24; c=plankv(0x7d5a3c,r,.16); edge=np.array([.56,.95,1.,1.,.95,.56])[None,:,None]*np.ones((27,1,1)); quad(m,(x+.15,0,hz),(x+.15,0,-hz),(x-.15,0,-hz),(x-.15,0,hz),c*edge,WOOD,26,5); quad(m,(x-.146,hy,-hz),(x+.146,hy,-hz),(x+.146,hy,hz),(x-.146,hy,hz),plankv(0x6f4c33,r,.09),WOOD,1,12)
   for z in(-1.9,0.,1.9): box(m,(0,.02,z),(2*hx,.10,.16),hexc(0x6b4c35),WOOD,bev=.02,grain=0)
   logwall(m,(-hx,-hz),(hx,-hz),hy,r); logwall(m,(hx,hz),(-hx,hz),hy,r); logwall(m,(-hx,hz),(-hx,-hz),hy,r); logwall(m,(hx,-hz),(hx,hz),hy,r)
   for a in(-1,1):
@@ -243,7 +243,7 @@ def room():
   # 墙脚一圈深色踢脚；以前的窗（倒着的，外面是雪天的蓝）；倒挂的挂毯和画；墙边堆的柴、桶、靴子
   for a_,sz in(((0,.10,-hz+.13),(2*hx,.20,.07)),((0,.10,hz-.13),(2*hx,.20,.07)),((-hx+.13,.10,0),(.07,.20,2*hz)),((hx-.13,.10,-1.4),(.07,.20,3.0))): box(m,a_,sz,hexc(0x4a3020),WOOD,bev=.014)
   def win(c,sd,w=.86,h=.80):      # sd: 0 = 后墙（朝 +z），1 = 左墙（朝 +x）
-    R=np.eye(3) if sd==0 else rotm(0,math.pi/2,0); G=lambda p,s,col,lay=PAINT,b=.012: box(m,V(*c)+R@V(*p),s,col,lay,R,bev=b); G((0,0,0),(w,h,.03),hexc(0x3f8fd8)*.42,EMIT,.004)
+    R=np.eye(3) if sd==0 else rotm(0,math.pi/2,0); G=lambda p,s,col,lay=PAINT,b=.012: box(m,V(*c)+R@V(*p),s,col,lay,R,bev=b); G((0,0,0),(w,h,.03),hexc(0x3f8fd0)*1.25,PAINT,.004); G((0,-h*.33,.018),(w,h*.34,.006),hexc(0xcfe6f8)*1.35,PAINT,.002); [box(m,V(*c)+R@V(x,y,.017),(k,k,.006),hexc(0x1f5a4a),PAINT,R@rotm(0,0,math.pi/4),bev=.002) for x,q in((-w*.26,1.),(w*.20,.78),(w*.36,.55)) for y,k in((-h*.12,.17*q),(-h*.12+.09*q,.13*q),(-h*.12+.17*q,.085*q))]
     for s in(-1,1): G((s*(w/2+.03),0,.03),(.09,h+.16,.09),wh); G((0,s*(h/2+.03),.03),(w+.16,.09,.09),wh)
     G((0,0,.03),(.04,h,.05),wh); G((0,0,.03),(w,.04,.05),wh); G((0,h/2+.13,.07),(w+.30,.05,.20),hexc(0x6b4c35),WOOD); [G((s*(w/2+.17),-.02,.05),(.20,h+.10,.05),hexc(0xc8402c),WOOL,.02) for s in(-1,1)]
   win((-hx+.13,2.72,-.95),1); win((.35,2.76,-hz+.13),0,1.0,.78)
