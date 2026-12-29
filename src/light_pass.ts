@@ -18,7 +18,7 @@ const LOOK: Record<string, { water?: [number, number, number, number]; tint?: [n
 const SUN = new THREE.Vector3(-24, 30, 14).normalize();
 /** 第七章朝阳的方向，和 ch7_mat.ts 的 SUN7 一致 */
 const SUN7 = new THREE.Vector3(-0.62, 0.6, 0.36).normalize();
-const FS = `varying vec2 vUv; uniform sampler2D tC, tD; uniform mat4 uPI, uP, uV, uIV; uniform vec2 uPx; uniform vec4 uW; uniform float uWY, uT, uRip; uniform vec4 uWB; uniform vec3 uTint, uO, uS; uniform vec3 uG; uniform float uOpen; uniform vec3 uDeep; uniform float uMk; uniform vec4 uWd;
+const FS = `varying vec2 vUv; uniform sampler2D tC, tD; uniform mat4 uPI, uP, uV, uIV; uniform vec2 uPx; uniform vec4 uW; uniform float uWY, uT, uRip; uniform vec4 uWB; uniform vec3 uTint, uO, uS; uniform vec3 uG; uniform float uOpen; uniform vec3 uDeep; uniform float uMk, uTg; uniform vec4 uWd;
 float dz(vec2 u) { return texture2D(tD, u).r; }
 vec3 vp(vec2 u, float d) { vec4 p = uPI * vec4(vec3(u, d) * 2. - 1., 1.); return p.xyz / p.w; }
 vec3 nrm(vec2 u, vec3 p) { vec2 x = vec2(uPx.x, 0.), y = vec2(0., uPx.y); vec3 r = vp(u + x, dz(u + x)) - p, l = p - vp(u - x, dz(u - x)), t = vp(u + y, dz(u + y)) - p, b = p - vp(u - y, dz(u - y)); return normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b)); }
@@ -49,10 +49,12 @@ void main() {
     if (uG.x > 0.) { float g = glass(w); if (g >= 0.) { vec3 n = mat3(uIV) * nrm(vUv, p); float nm = dot(n, uS); for (int i = 0; i < 4; i++) { vec2 o = vUv + (i < 2 ? vec2(float(i) * 4. - 2., 1.) : vec2(1., float(i - 2) * 4. - 2.)) * uPx; nm = max(nm, dot(mat3(uIV) * nrm(o, vp(o, dz(o))), uS)); } /* 碎石、草上单个像素的朝向会乱跳，只看自己会出一粒粒黑点；连旁边四点一起看，取最朝太阳的 */ float nl = mix(.30, 1., smoothstep(-.10, .55, nm)); g *= nl; float l = dot(c, vec3(.3, .59, .11));
       vec3 lo = mix(vec3(uG.x) * vec3(.93, 1., 1.09), vec3(1.), max(smoothstep(.9, 2.2, l), smoothstep(.09, .01, l))), hi = mix(vec3(1.), vec3(uG.y) * vec3(1.05, 1., .90), smoothstep(1.1, .28, l)); /* 本来就很亮的不再加，免得发白 */ c *= mix(vec3(1.), mix(lo, hi, g), uG.z * clamp(c0.a, 0., 1.)); /* 水柱、水花、雾自己不写深度，透明度里记着它们有多厚：越厚，后面东西的影子越不画上来 */ } }
     if (uW.x > 0. && (uMk > .5 ? abs(c0.a - .5) < .2 : abs(w.y - uWY) < .05 + .0008 * -p.z) && all(lessThan(abs(w.xz - uWB.xy), uWB.zw))) { vec3 n = mat3(uIV) * nrm(vUv, p);
-      if (n.y > (uMk > .5 ? .5 : .96)) { float far = uMk * smoothstep(18., 55., -p.z); vec3 c1 = c * mix(uDeep, vec3(1.), far * .35); float own = smoothstep(uW.y + far * .6, uW.z + far * .6, uW.w > .5 ? c.r : max(c.r, c.g)); /* 白沫、灯影、水里发亮的东西留着自己的颜色 */ c = mix(c1, c, own); vec3 e = uIV[3].xyz, v = normalize(w - e); float dist = -p.z;
+      if (n.y > (uMk > .5 ? .5 : .96)) { float far = uMk * smoothstep(18., 55., -p.z); vec3 c1 = c * mix(uDeep, vec3(1.), far * .35); float own = smoothstep(uW.y + far * .6, uW.z + far * .6, uW.w > .5 ? c.r : max(c.r, c.g)); /* 白沫、灯影、水里发亮的东西留着自己的颜色 */ if (uMk < .5) own = max(own, smoothstep(.62, .35, c0.a)); /* 牌子挡在水面前面：牌子上不画倒影 */ c = mix(c1, c, own); vec3 e = uIV[3].xyz, v = normalize(w - e); float dist = -p.z;
         vec2 r2 = vec2(vn(w.xz * vec2(1.3, 3.1) + vec2(uT * .5, uT * .22)), vn(w.xz * vec2(1.7, 2.7) - vec2(uT * .31, uT * .44) + 31.)) + .5 * vec2(vn(w.xz * 5.3 + uT * .8), vn(w.xz * 4.7 - uT * .7 + 9.)) - .75; r2 *= mix(1., .35, smoothstep(12., 60., dist)) * uRip;
         vec3 rn = normalize(vec3(r2.x * .060, 1., r2.y * .075)), rd = mat3(uV) * reflect(v, rn); float t = .15, s = .22, hit = 0.; vec2 hu = vec2(0.);
         for (int i = 0; i < 44; i++) { t += s; vec3 q = p + rd * t; if (q.z > -.2) break; vec4 k = uP * vec4(q, 1.); vec2 u = k.xy / k.w * .5 + .5; if (u.x < 0. || u.x > 1. || u.y > 1. || u.y < 0.) break; float sd = dz(u); if (sd < .99999) { float sz = -vp(u, sd).z, z = -q.z; if (z > sz + .04 && z < sz + s * 1.25 + .12) { /* 往回折半三次，倒影的边才不会一截一截 */ float lo = t - s, hi = t; for (int j = 0; j < 4; j++) { float m = (lo + hi) * .5; vec3 y = p + rd * m; vec4 o = uP * vec4(y, 1.); vec2 g = o.xy / o.w * .5 + .5; if (-y.z > -vp(g, dz(g)).z + .02) { hi = m; u = g; } else lo = m; } hu = u; hit = 1.; break; } } s *= 1.10; }
+        /* 提示牌、名牌不写深度，会贴着后面的石壁被一起映下来：碰到有记号的地方，就往左右找最近一处没被挡住的颜色补上 */
+        if (hit > .5 && texture2D(tC, hu).a < uTg) { hit = 0.; for (int i = 1; i < 25 && hit < .5; i++) for (int j = 0; j < 2; j++) { vec2 u = hu + vec2((j < 1 ? 1. : -1.) * float(i) * 6. * uPx.x, 0.); if (hit < .5 && u.x > 0. && u.x < 1. && texture2D(tC, u + vec2(0., uPx.y * 2.5)).a > uTg && texture2D(tC, u - vec2(0., uPx.y * 2.5)).a > uTg && texture2D(tC, u).a > uTg && dz(u) < .99999) { hu = u; hit = 1.; } } }
         if (hit > .5) { vec3 rc = min((texture2D(tC, hu).rgb * 2. + texture2D(tC, hu + vec2(0., uPx.y * 2.5)).rgb + texture2D(tC, hu - vec2(0., uPx.y * 2.5)).rgb) * .25, vec3(2.2)) * uTint; float ed = smoothstep(0., .07, hu.x) * smoothstep(1., .93, hu.x) * smoothstep(1., .90, hu.y);
           float fr = mix(.26, 1., pow(1. - clamp(-v.y, 0., 1.), 2.6)); ed *= 1. - far; /* 第七章的河：远处倒影慢慢淡掉，不在弯道那里突然断开 */ if (uW.w < .5) ed *= smoothstep(5., 11., dist); /* 第三章：脚边太近的水不映人，免得人影和脚脱开 */ c = mix(c, rc, clamp(fr * uW.x, 0., .84) * ed * (1. - own)); } } }
   }
@@ -61,7 +63,7 @@ void main() {
     /* 光柱：沿着视线走二十四步，看经过几道漏下来的光 */ float R = min(L, 34.), j = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))), s = 0.; for (int i = 0; i < 24; i++) { float t = R * (float(i) + j) / 24.; vec3 q = e + v * t; s += beam(q) * smoothstep(2., 8., t) * smoothstep(13., 2., q.y - uO.y); } s = max(0., s / 24. - .20) * R * 1.35; /* 减掉平均那一层，只留一道一道的，树身不蒙白 */
     c += vec3(1., .80, .48) * s * uWd.z * uWd.w * (.45 + 1.1 * pow(max(dot(v, uS), 0.), 2.)); }
   /* 坏点：算不出来的值，或者孤零零一个亮得离谱的像素。放过去会被泛光抹成一团白光，用旁边四点里正常的颜色盖掉 */
-  float al = uMk > .5 || uG.x > 0. ? 1. : c0.a; float su = c.r + c.g + c.b;
+  float al = uMk > .5 || uG.x > 0. || uW.x > 0. ? 1. : c0.a; float su = c.r + c.g + c.b;
   if (!(su < 24.)) { vec3 m = vec3(0.); float k = 0., hot = 0.; for (int i = 0; i < 4; i++) { vec3 t = texture2D(tC, vUv + (i < 2 ? vec2(float(i) * 6. - 3., 0.) : vec2(0., float(i - 2) * 6. - 3.)) * uPx).rgb; float q = t.r + t.g + t.b; if (q < 24.) { m += t; k += 1.; } else if (q < 400.) hot += 1.; } c = hot > 1.5 && su < 400. ? c : k > 0. ? m / k : vec3(0.); }
   gl_FragColor = vec4(max(c, vec3(0.)), al); }`;
 
@@ -71,7 +73,7 @@ export class LightPass extends Pass {
   constructor(private cam: THREE.PerspectiveCamera, private composer: EffectComposer) {
     super(); this.enabled = false;
     this.m = new THREE.ShaderMaterial({ name: 'light_pass', depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: FS,
-      uniforms: { tC: { value: null }, tD: { value: null }, uPI: { value: cam.projectionMatrixInverse }, uP: { value: cam.projectionMatrix }, uV: { value: cam.matrixWorldInverse }, uIV: { value: cam.matrixWorld }, uPx: { value: new THREE.Vector2() }, uW: { value: new THREE.Vector4() }, uWY: { value: 0 }, uT: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uO: { value: new THREE.Vector3() }, uS: { value: SUN }, uG: { value: new THREE.Vector3() }, uOpen: { value: 1 }, uDeep: { value: new THREE.Vector3(1, 1, 1) }, uWd: { value: new THREE.Vector4() }, uMk: { value: 0 }, uRip: { value: 1 }, uWB: { value: new THREE.Vector4(0, 0, 1e6, 1e6) } } });
+      uniforms: { tC: { value: null }, tD: { value: null }, uPI: { value: cam.projectionMatrixInverse }, uP: { value: cam.projectionMatrix }, uV: { value: cam.matrixWorldInverse }, uIV: { value: cam.matrixWorld }, uPx: { value: new THREE.Vector2() }, uW: { value: new THREE.Vector4() }, uWY: { value: 0 }, uT: { value: 0 }, uTg: { value: .8 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uO: { value: new THREE.Vector3() }, uS: { value: SUN }, uG: { value: new THREE.Vector3() }, uOpen: { value: 1 }, uDeep: { value: new THREE.Vector3(1, 1, 1) }, uWd: { value: new THREE.Vector4() }, uMk: { value: 0 }, uRip: { value: 1 }, uWB: { value: new THREE.Vector4(0, 0, 1e6, 1e6) } } });
     this.q = new FullScreenQuad(this.m);
   }
   /** 每帧画之前叫一次：看在哪一章、该不该开 */
@@ -84,7 +86,7 @@ export class LightPass extends Pass {
     if (on && !this.rt) { this.rt = this.composer.renderTarget2; this.rt.depthTexture = new THREE.DepthTexture(this.rt.width, this.rt.height, THREE.UnsignedIntType); this.rt.dispose(); }
     if (!on && this.rt) { this.rt.depthTexture?.dispose(); this.rt.depthTexture = null; this.rt.dispose(); this.rt = null; } // 不用的章把深度图还回去
     if (this.composer.readBuffer !== this.composer.renderTarget2) this.composer.swapBuffers(); // 多了一次后期，两张缓冲会轮流用；固定从同一张开始，另一张就不用开多重采样；关掉以后也换回来
-    this.veil(scene, on && sunny); this.enabled = on; u.uMk.value = on && wet && ch === 'ch7' ? 1 : 0; this.mark.value = u.uMk.value ? .5 : 1; if (!on) return;
+    this.veil(scene, on && sunny); this.enabled = on; mirror.on = on && wet; u.uTg.value = ch === 'ch7' ? .3 : .5; u.uMk.value = on && wet && ch === 'ch7' ? 1 : 0; this.mark.value = u.uMk.value ? .5 : 1; if (!on) return;
     u.uT.value = (u.uT.value + dt) % 1000; if (wet) { u.uW.value.set(...L.water!); u.uTint.value.set(...L.tint!); u.uDeep.value.set(...(L.deep ?? [1, 1, 1])); u.uWY.value = this.water!.getWorldPosition(this.V).y; u.uRip.value = 1; u.uWB.value.set(0, 0, 1e6, 1e6); if (ch === 'ch6') { const q = this.six.find((k) => k.o === this.water)!; u.uWY.value = q.y; u.uWB.value.copy(q.b); if (q === this.six[0]) u.uRip.value = .16; } if (ch === 'ch7') this.tag(); } else u.uW.value.x = 0;
     if (sunny) { u.uG.value.set(...L.glass!, 1); u.uO.value.copy(world!(0, 0, 0)); u.uOpen.value = open; } else u.uG.value.x = 0; u.uS.value = ch === 'ch7' ? SUN7 : SUN;
     if (woods) { const w = u.uWd.value; w.set(...L.wood!, w.w + ((dawn ? 1 : 0) - w.w) * Math.min(1, dt)); u.uO.value.copy(world!(0, 0, 0)); } else u.uWd.value.w = 0;
@@ -118,6 +120,12 @@ export class LightPass extends Pass {
     if (!on) this.veils = [];
   }
   dispose() { this.m.dispose(); this.q.dispose(); }
+}
+const mirror = { on: false };
+/** 画面上的牌子（头顶提示、名牌、浮着的小牌）：水里不映它。有倒影的时候，画它的同时在透明度里记一笔，没倒影时和原来一样 */
+export function noMirror<T extends THREE.Sprite>(o: T): T {
+  o.onBeforeRender = () => { const m = o.material; m.blending = mirror.on ? THREE.CustomBlending : THREE.NormalBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor; };
+  return o;
 }
 /** 只认本章自己的水：第一章的河一直留在场景里（开头 ch1w_），不挡掉会先找到它，第二、三章的倒影就开不起来 */
 const mine = (ch: string, k: string) => /water_(heroFoam|$)/.test(k) && (/^ch\d+w_/.exec(k)?.[0] ?? ch + 'w_') === ch + 'w_';

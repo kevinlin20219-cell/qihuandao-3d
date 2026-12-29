@@ -1,6 +1,7 @@
 // 第六章·云顶双锁水源站（雪山）：整章流程（灰盒）。只管流程、移动、岗位、滚雪球、天色、存档、面板；每段怎么玩写在各自的文件里（见 ch6_state.ts 的 Part）。
 // 依据：项目文档《第六章设计与任务单 v0.1》（用户 2026-12-26 确认，全按推荐；10:03 加佑佑驾雪橇，10:10 定双锁石门的哈气、扫雪保留）。
 // 已定：汤团推理、派派观察；四人一队（汤团、派派、甲寻、甲溯），涵涵守木屋；甲寻第一次喊口令；答错不惩罚；风只会把人滚成雪球。
+import { noMirror } from '../light_pass';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Game } from '../game';
@@ -94,7 +95,7 @@ export class Ch6Play {
   /** 画布贴图 */
   tex(draw: (c: CanvasRenderingContext2D) => void, w: number, h: number) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d')!); const t = this.track(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; return t; }
   /** 一块小牌子（画布画的），永远朝着镜头 */
-  sign(draw: (c: CanvasRenderingContext2D) => void, w: number, h: number, size: number, x: number, y: number, z: number, parent: THREE.Object3D = this.root) { const o = new THREE.Sprite(this.track(new THREE.SpriteMaterial({ map: this.tex(draw, w, h), transparent: true, depthWrite: false, fog: false }))); o.scale.set(size * (w / h), size, 1); o.position.set(x, y, z); parent.add(o); return o; }
+  sign(draw: (c: CanvasRenderingContext2D) => void, w: number, h: number, size: number, x: number, y: number, z: number, parent: THREE.Object3D = this.root) { const o = new THREE.Sprite(this.track(new THREE.SpriteMaterial({ map: this.tex(draw, w, h), transparent: true, depthWrite: false, fog: false }))); o.scale.set(size * (w / h), size, 1); o.position.set(x, y, z); parent.add(o); return noMirror(o); }
   /** 只挡人、不挡镜头的碰撞盒 */
   col(x: number, y: number, z: number, sx: number, sy: number, sz: number, rot = 0) { const c = this.g.ph.box(this.sh.world(x, y, z), { x: sx, y: sy, z: sz }, rot); c.setCollisionGroups(NO_CAM); this.cols.add(c); return c; }
   uncol(c: RAPIER.Collider | null) { if (c && this.cols.delete(c)) this.g.ph.remove(c); }
