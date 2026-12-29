@@ -1,3 +1,4 @@
+import { noMirror } from './light_pass';
 import * as THREE from 'three';
 import { PickUp, type PickOpts } from './pickup';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -644,7 +645,7 @@ function makeLabel(text: string): THREE.Sprite {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
   s.scale.set(0.5, 0.16, 1); s.renderOrder = 10;
-  return s;
+  return noMirror(s);
 }
 /** v2 = 界面标准 v1 的名牌：墨绿底白字、剪纸白边、寒蝉全圆体 */
 function drawLabel(c: HTMLCanvasElement, text: string, v2 = false) {

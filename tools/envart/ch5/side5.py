@@ -60,9 +60,11 @@ place('sleaf',k,(-18.6,-5.6))
 k=K(350)
 for q in range(84):
   a0=R0.uniform(0,6.283); w=R0.uniform(.5,1.35); t=np.linspace(0,1,8); ph=R0.uniform(0,6.28); rr=.96+.15*np.cos(ph+t*R0.uniform(-3,3)); yy=.17+.15*np.sin(ph+t*R0.uniform(-3,3)); a=a0+t*w; th=q%3; k.tube(np.stack([np.cos(a)*rr,np.maximum(yy,.02),np.sin(a)*rr],1),R0.uniform(.013,.028) if th else R0.uniform(.022,.036),THATCH if th==1 else WOOD,['#7b5b41','#b7985f','#927050'][th],5 if th else 6)
-k.lathe([(1.10,-.03),(1.09,.04),(1.04,.10),(.95,.15)],THATCH,['#7d7440','#7b6a42','#7a6040','#7a6040'],28); k.lathe([(0,.075),(.5,.08),(.82,.13),(.95,.20),(1.04,.17),(1.13,.06)],THATCH,['#a88a56','#a88a56','#96794c','#8a6e46','#6a543a','#4a392a'],24); up(k)
+k.lathe([(1.10,-.03),(1.09,.04),(1.04,.10),(.95,.15)],THATCH,['#7d7440','#7b6a42','#7a6040','#7a6040'],28) if False else k.lathe([(1.08,-.03),(1.08,.04),(1.03,.10),(.95,.15)],PLAIN,['#34281b','#3a2c1e','#433321','#4a3926'],28); k.lathe([(0,.075),(.5,.08),(.82,.13),(.95,.20),(1.04,.17),(1.13,.06)],THATCH,['#a88a56','#a88a56','#96794c','#8a6e46','#6a543a','#4a392a'],24); up(k); R9=np.random.default_rng(905)
+for q in range(46):      # 外壁再绕一层真枝条：粗细、深浅都不一样，盖住里面那层光面
+  a0=q*2.4+R9.uniform(-.3,.3); w=R9.uniform(.45,1.05)*(1 if q%3 else -1); t=np.linspace(0,1,8); a=a0+t*w; y0=.015+.150*((q*7)%46)/46; tl=R9.uniform(-.05,.05); rr=1.135-.42*np.maximum(0,y0-.05)+.018*np.sin(t*9+q)+.05*np.maximum(0,np.abs(t*2-1)-.8)*(q%4==0); k.tube(np.stack([np.cos(a)*rr,np.clip(y0+tl*(t-.5)*2+.010*np.sin(t*7+q),.012,.24),np.sin(a)*rr],1),R9.uniform(.016,.030)*np.linspace(1,.55,8),WOOD if q%4 else BARK,['#6e5038','#8a6a4a','#5a412d','#a07c50','#7a5a3e'][q%5],6)
 for q in range(170): r=.82*np.sqrt(R0.random()); a=R0.uniform(0,6.28); petal(k,(np.cos(a)*r,.105+.045*(r/.82)**2+R0.uniform(0,.03),np.sin(a)*r),R0.uniform(.055,.085),(R0.uniform(-.45,.45),1,R0.uniform(-.45,.45)),pink[q%4],q*1.7)
-for q in range(11): a=q*.571+.2; leaf(k,(np.cos(a)*1.25,.045,np.sin(a)*1.25),.20,-a+R0.uniform(-.5,.5),.06,['#7fa048','#8fb052','#6b8f3e'][q%3],.3)
+for q in range(11): a=q*.571+.2; leaf(k,(np.cos(a)*(1.19 if q%3 else 1.24),.022 if q%3 else .012,np.sin(a)*(1.19 if q%3 else 1.24)),.13 if q%3 else .15,-a+R0.uniform(-.5,.5),.32 if q%3 else .02,['#7fa048','#8fb052','#6b8f3e'][q%3],.3)
 for q in range(7): a=q*.9+.1; k.ball((np.cos(a)*1.12,.05,np.sin(a)*1.12),(.13,.05,.11),MOSS,'#71893c',9)
 for j,(x0,top,x1) in enumerate(((-1.02,1.42,.55),(.98,1.50,-.45),(-.10,1.62,.10))):
   P=CS5([0,.35,.7,1],[[x0,-.05,-.72-.1*j],[x0*.92,.75,-.86],[x0*.35+x1*.4,top,-.52+.12*j],[x1,top*.80,.02+.12*j]])(np.linspace(0,1,15)); k.tube(P,np.linspace(.042,.012,15),BARK,'#6b5346',7)

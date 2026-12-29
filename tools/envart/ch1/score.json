@@ -1,19 +1,19 @@
 {
  "01_start": {
   "base": 8.2,
-  "now": 8.35
+  "now": 8.4
  },
  "02_gate": {
   "base": 8.0,
-  "now": 8.15
+  "now": 8.2
  },
  "03_glade": {
   "base": 8.2,
-  "now": 8.4
+  "now": 8.5
  },
  "04_west": {
   "base": 8.25,
-  "now": 8.4
+  "now": 8.55
  },
  "05_vine": {
   "base": 8.0,
@@ -21,7 +21,7 @@
  },
  "06_slope": {
   "base": 8.15,
-  "now": 8.25
+  "now": 8.45
  },
  "07_head": {
   "base": 8.05,
@@ -29,35 +29,35 @@
  },
  "08_bench": {
   "base": 7.85,
-  "now": 8.0
+  "now": 8.05
  },
  "09_ground": {
   "base": 7.95,
-  "now": 8.05
+  "now": 8.15
  },
  "10_rock": {
   "base": 7.7,
-  "now": 7.9
+  "now": 8.0
  },
  "11_overview": {
   "base": 7.9,
-  "now": 7.9
+  "now": 7.95
  },
  "12_bridge": {
   "base": 8.15,
-  "now": 8.15
+  "now": 8.25
  },
  "13_canyonE": {
   "base": 8.0,
-  "now": 8.1
+  "now": 8.2
  },
  "14_water": {
   "base": 8.3,
-  "now": 8.3
+  "now": 8.25
  },
  "15_deer": {
   "base": 8.25,
-  "now": 8.4
+  "now": 8.5
  },
  "16_farback": {
   "base": 8.1,
@@ -65,7 +65,7 @@
  },
  "20_logs": {
   "base": 7.85,
-  "now": 8.3
+  "now": 8.2
  },
  "21_bench": {
   "base": 7.8,
@@ -73,42 +73,42 @@
  },
  "22_table": {
   "base": 7.6,
-  "now": 7.8
+  "now": 8.0
  },
  "23_scope": {
   "base": 7.7,
-  "now": 8.05
+  "now": 8.1
  },
  "24_nest": {
   "base": 7.45,
-  "now": 8.0
+  "now": 8.15
  },
  "25_hole": {
   "base": 7.65,
-  "now": 7.9
+  "now": 8.3
  },
  "26_behind": {
   "base": 7.3,
-  "now": 7.75
+  "now": 7.8
  },
  "27_deerrock": {
   "base": 7.7,
-  "now": 7.9
+  "now": 7.95
  },
  "28_sloperock": {
   "base": 7.05,
-  "now": 7.9
+  "now": 8.0
  },
  "w1": {
   "base": 7.4,
-  "now": 7.85
+  "now": 7.75
  },
  "w2": {
   "base": 7.8,
-  "now": 8.3
+  "now": 8.15
  },
  "w3": {
   "base": 7.9,
-  "now": 8.35
+  "now": 8.25
  }
 }

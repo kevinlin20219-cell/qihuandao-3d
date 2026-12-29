@@ -1,6 +1,7 @@
 // 第七章·不同的本领，点亮奇幻岛：整章流程（灰盒）。只管流程、移动、岗位、天色、存档、面板；每段怎么玩写在各自的文件里（见 ch7_state.ts 的 Part）。
 // 依据：项目文档《第七章设计与任务单 v0.1》（用户 2026-12-26 13:49 确认，全按推荐）。
 // 已定：八个人四组分在四座岛，互相送东西；派派第一个走进雾里；佑佑等八个人到齐才种；涵涵先问再喊；答错不惩罚；没有坏人。
+import { noMirror } from '../light_pass';
 import { Hold } from './ch5_hold';
 import { Lamps } from './ch7_lamps';
 import * as THREE from 'three';
@@ -94,7 +95,7 @@ export class Ch7Play {
   merge(g: THREE.Object3D, ...keep: (THREE.Object3D | null)[]) { const m = bakeGroup(g, keep); if (m) { this.track(m.geometry); this.track(m.material as THREE.Material); } }
   tex(draw: (c: CanvasRenderingContext2D, t: THREE.CanvasTexture) => void, w: number, h: number) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const t = this.track(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.SRGBColorSpace; draw(cv.getContext('2d')!, t); return t; }
   /** 一块小牌子（画布画的），永远朝着镜头 */
-  sign(draw: (c: CanvasRenderingContext2D, t: THREE.CanvasTexture) => void, w: number, h: number, size: number, x: number, y: number, z: number, parent: THREE.Object3D = this.group('sky')) { const o = new THREE.Sprite(this.track(new THREE.SpriteMaterial({ map: this.tex(draw, w, h), transparent: true, depthWrite: false, fog: false }))); o.scale.set(size * (w / h), size, 1); o.position.set(x, y, z); parent.add(o); return o; }
+  sign(draw: (c: CanvasRenderingContext2D, t: THREE.CanvasTexture) => void, w: number, h: number, size: number, x: number, y: number, z: number, parent: THREE.Object3D = this.group('sky')) { const o = new THREE.Sprite(this.track(new THREE.SpriteMaterial({ map: this.tex(draw, w, h), transparent: true, depthWrite: false, fog: false }))); o.scale.set(size * (w / h), size, 1); o.position.set(x, y, z); parent.add(o); return noMirror(o); }
   /** 一张白底小图牌：画的是 ch7_hud 里的图 */
   picSign(names: string[], size: number, x: number, y: number, z: number, parent?: THREE.Object3D) {
     const n = names.length; return this.sign((c, t) => { c.fillStyle = '#b98f58'; c.beginPath(); c.roundRect(4, 8, 128 * n - 8, 116, 20); c.fill(); c.fillStyle = '#fdf6e4'; c.beginPath(); c.roundRect(4, 2, 128 * n - 8, 112, 20); c.fill(); names.forEach((q, i) => { const im = new Image(); im.onload = () => { c.drawImage(im, i * 128 + 10, 12, 108, 90); t.needsUpdate = true; }; im.src = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="216" height="180" viewBox="0 0 48 40">${PICS[q]}</svg>`); }); }, 128 * n, 128, size, x, y, z, parent);

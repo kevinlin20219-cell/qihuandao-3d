@@ -7,7 +7,7 @@ def bamboo(seed,n,H,R=.62,lean=(.2,1.2),way=None,low=.36,rad=1.,nb=12,sz=1.18,fa
   r=np.random.default_rng(seed); b=B(); cen=np.array([0,H*.55,0]); nr=lambda Q:nz((Q-cen)*[1,.40,1]+[0,1.0,0])
   for k in range(n):
     a=k*2.4+r.random(); q=R*(.25+.95*np.sqrt(k/n)); o=np.array([np.cos(a)*q,-.25,np.sin(a)*q]); h=H*r.uniform(.70,1.06); aw=a if way is None else way+r.normal(0,.35); d=np.array([np.cos(aw),0,np.sin(aw)]); L=r.uniform(*lean); m=4 if far else 8; t=np.linspace(0,1,m); P=o+np.stack([d[0]*L*t**2.6,h*t-.20*L*t**3,d[2]*L*t**2.6],1); rd=np.linspace(.060,.011,m)*r.uniform(.62,1.16)*rad; g=sw(24+int(r.integers(3))); at=lambda t_:(lambda i:P[min(int(i),m-2)]+(P[min(int(i),m-2)+1]-P[min(int(i),m-2)])*(i-min(int(i),m-2)))(t_*(m-1))
-    tube(b,P,rd,4 if far else 6,(*g,*g),ao=np.linspace(.60,1.,m),wind=.55*t**2)
+    tube(b,P,rd,4 if far else 6,(*g,*g),ao=np.linspace(.78,1.,m),wind=.55*t**2)
     if not far:      # 竹节：圈上发白、圈下一道暗影
       yk=r.uniform(.25,.55); gn=sw(26)
       while yk<h*.60: i=yk/h; p=at(i); ax=nz(at(min(1,i+.03))-p); rr=np.interp(i,t,rd); w5=.55*i**2; tube(b,np.array([p-ax*.050,p-ax*.010,p+ax*.022]),[rr*1.03,rr*1.17,rr*1.02],5,(*gn,*gn),ao=[.44,.62,.80],wind=[w5]*3); yk+=r.uniform(.54,.74)*(.85+.5*i)
@@ -23,7 +23,7 @@ def bamboo(seed,n,H,R=.62,lean=(.2,1.2),way=None,low=.36,rad=1.,nb=12,sz=1.18,fa
     for w in range(1 if far else 2): sd=nz(np.cross(ax,[np.cos(a0+w*1.57),.05,np.sin(a0+w*1.57)])); u0,v0,u1,v1=TP; O=p-ax*s*.42; Q=np.array([O-sd*s*.44,O+sd*s*.56,O+sd*s*.56+ax*s,O-sd*s*.44+ax*s]); b.add(Q,nr(Q),[(u0,v1),(u1,v1),(u1,v0),(u0,v0)],[1,.85,rn,1],[[0,1,2],[0,2,3]])
   return b.out()
 def build():
-  G=dict(bam0=bamboo(3,7,8.2,.60,(.15,.9)),bam1=bamboo(11,6,7.4,.50,(1.2,2.3),way=.6,low=.40),bam2=bamboo(23,4,9.0,1.05,(.10,.7),low=.46,rad=1.25,nb=13,sz=1.30),bam3=bamboo(31,9,5.2,.66,(.3,1.1),low=.20,rad=.72,nb=9,sz=1.0),bam4=bamboo(47,5,6.6,.85,(1.0,1.9),low=.34,nb=12),bamF0=bamboo(5,6,7.8,.8,(.3,1.4),low=.24,far=True),bamF1=bamboo(9,5,6.4,1.0,(.6,1.8),low=.20,far=True)); R={}
+  G=dict(bam0=bamboo(3,7,8.2,.60,(.15,.9),low=.46,rad=1.45,nb=9),bam1=bamboo(11,6,7.4,.50,(1.2,2.3),way=.6,low=.50,rad=1.45,nb=9),bam2=bamboo(23,4,9.0,1.05,(.10,.7),low=.55,rad=1.7,nb=9,sz=1.25),bam3=bamboo(31,9,5.2,.66,(.3,1.1),low=.34,rad=1.0,nb=7,sz=.95),bam4=bamboo(47,5,6.6,.85,(1.0,1.9),low=.46,rad=1.4,nb=9),bamF0=bamboo(5,6,7.8,.8,(.3,1.4),low=.40,rad=1.7,far=True),bamF1=bamboo(9,5,6.4,1.0,(.6,1.8),low=.36,rad=1.7,far=True)); R={}
   for k,m in G.items(): R[k]=dict(p=m['p'].astype('<f4'),n=np.concatenate([np.clip(np.round(m['n']*127),-127,127),np.zeros((len(m['p']),1))],1).astype('i1'),u=np.clip(np.round(m['u']*65535),0,65535).astype('<u2'),c=np.clip(np.round(m['c']*255),0,255).astype('u1'),i=m['i'].astype('<u2'))
   return R
 def paste(im,D):

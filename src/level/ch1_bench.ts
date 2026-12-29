@@ -1,6 +1,7 @@
 // 桥头的大木盒（做钩绳的地方）：自己建的模型，一张自己画的木纹贴图。
 // 用户 12-25：「做钩绳的地方不明显」。所以：木盒够大、盖子敞开、里面看得见绳子和工具；背后立一块画着钩绳的木牌、一面橙旗；
 // 该去的时候头顶有一张纸片标记（和界面同一种剪纸风），脚下一圈光。
+import { noMirror } from '../light_pass';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -63,7 +64,7 @@ function markTex() {
 /** 会浮动的头顶标记；icon 换图，show 控制显隐 */
 export class Mark {
   private s: THREE.Sprite; private tx = markTex(); private icon = ''; private a = 0; private base: ImageData; at = new THREE.Vector3(); show = false; private T = 0;
-  constructor(parent: THREE.Object3D) { this.base = this.tx.g.getImageData(0, 0, 192, 224); this.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tx.t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); this.s.center.set(.5, 0); this.s.name = 'ch1w_mark'; this.s.renderOrder = 20; this.s.visible = false; parent.add(this.s); }
+  constructor(parent: THREE.Object3D) { this.base = this.tx.g.getImageData(0, 0, 192, 224); this.s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.tx.t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); this.s.center.set(.5, 0); this.s.name = 'ch1w_mark'; this.s.renderOrder = 20; this.s.visible = false; noMirror(this.s); parent.add(this.s); }
   set(icon: 'hook' | 'vine' | 'hookrope', x: number, y: number, z: number) { this.at.set(x, y, z); if (icon !== this.icon) { this.icon = icon; this.tx.g.putImageData(this.base, 0, 0); drawIcon(this.tx.g, icon, 94, icon === 'hookrope' ? 100 : 98, icon === 'hookrope' ? 1.12 : 1.2); this.tx.t.needsUpdate = true; } }
   /** 换成界面里的小图（ui2 的 pic，48×40）：图片载入以后再画上去 */
   setPic(name: string, svg: string, x: number, y: number, z: number) {
