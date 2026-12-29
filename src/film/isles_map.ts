@@ -1,7 +1,7 @@
 // 主界面：奇幻岛地图（用户 12-28 22:07 要的，参考 littleprince.dev 的「选一颗星球」）。大树在正中是第七章，前六章是六座小岛，金色光路从第一章连到大树。
 // 盖在原来的开始页 #title 上面，不改它：点哪座岛，就替玩家按原来卡片上对应的按钮（#start、#startCh2–7），存档、加载、进章都照旧。
 // 图在 site/film/map/，由 tools/film/sc_isles.py 和 sc_hill.py 渲出来。先显示静态图，动态画布（isles_live.ts）画好了再盖上。
-import { readChapter } from '../runtime/chapter_save';
+import { readChapter, readFile } from '../runtime/chapter_save';
 import { startLive } from './isles_live';
 import { startMusic, stopMusic, toggleMusic, musicOff } from './menu_music';
 import { WHEEL } from './isles_wheel';
@@ -70,8 +70,9 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){#qmap *{animation:none!important;transition:none!important}}`;
 const btn = (n: number) => String((window as any).__qhdNoCh ?? '').includes(String(n)) ? null : document.getElementById(n === 1 ? 'start' : 'startCh' + n) as HTMLButtonElement | null;
 
-/** 打开地图。replay：再看开场动画 */
-export function openMap(replay: () => void) {
+export const chapterName = (n: number) => `第${NUM[n - 1]}章 ${ISLES[n - 1]?.name ?? ''}`;
+/** 打开地图。replay：再看开场动画；want：先选中哪一章（从游戏里回来时用）。没指定就选上次玩、有存档的那一章 */
+export function openMap(replay: () => void, want = 0) {
   const title = document.getElementById('title'); if (!title || title.hidden || document.getElementById('qmap')) return;
   if (!document.getElementById('qmapCss')) { const st = document.createElement('style'); st.id = 'qmapCss'; st.textContent = CSS; document.head.appendChild(st); }
   const saved = ISLES.map((q) => { try { return !!readChapter(('ch' + q.n) as Parameters<typeof readChapter>[0]); } catch { return false; } });
@@ -116,7 +117,7 @@ export function openMap(replay: () => void) {
     else if (/^(Digit|Numpad)[1-7]$/.test(e.code)) { e.stopPropagation(); pick(+e.code.slice(-1)); }
   };
   addEventListener('keydown', onKey, true);
-  const h = /^#chapter-([2-7])$/.exec(location.hash); pick(1); if (h) pick(+h[1]);
+  const h = /^#chapter-([2-7])$/.exec(location.hash); pick(1); const last = +(readFile()?.current ?? 'ch1').slice(2); if (want) pick(want); else if (h) pick(+h[1]); else if (saved[last - 1]) pick(last);
   requestAnimationFrame(() => { box.classList.add('on'); go.focus({ preventScroll: true }); });
 }
 /** 趁片子在放，先把地图的图下好 */

@@ -2,7 +2,7 @@
 // 任务卡永远告诉孩子「下一步谁做、按哪个键」；按键条只写现在能用的键；口令、限时、面板、结算都用公用的那一套。
 // 有配音的台词不在这里，一个字都不改；这里只有界面上的字。
 import * as THREE from 'three';
-import { addPic, closePanel, finale, openPanel, pic, tool, type Task } from '../ui2/ui2';
+import { addPic, closePanel, finale, MAP_BTN, menuTool, openPanel, pic, tool, type Task } from '../ui2/ui2';
 import { chapterOpen, jumpHtml, Tags, TRIAL } from '../ui2/chapter_ui';
 import { CHARS, type CharId } from '../data/characters';
 import type { ItemId, Pad } from './chapter1';
@@ -43,7 +43,7 @@ export class Ch1Hud {
   show() {
     const g = this.g; g.ui.theme(true);
     if (this.el) return; const d = this.el = document.createElement('div'); d.id = 'ch1hud'; d.className = 'qtools'; d.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:25;display:none;gap:10px';
-    d.innerHTML = tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + (TRIAL ? tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"') : ''); d.addEventListener('mousedown', (e) => e.stopPropagation());
+    d.innerHTML = menuTool() + tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + (TRIAL ? tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"') : ''); d.addEventListener('mousedown', (e) => e.stopPropagation());
     d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b?.dataset.h) return; e.stopPropagation(); if (b.dataset.h === 'notes') this.notes(); else if (b.dataset.h === 'jump') this.jump(); else g.hint(); b.blur(); });
     document.body.appendChild(d);
   }
@@ -135,7 +135,7 @@ export class Ch1Hud {
     const g = this.g, m = Math.floor(g.time / 60), s = Math.round(g.time % 60), ch2 = chapterOpen(2) && !!(window as any).__DEFAULT_MODELS?.ch2art;
     const again = () => this.panel('从头再玩一次？', '<p class="q">这一章的进度会从头开始，光之叶也要重新找。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: result, yes: () => { g.clearSave(); location.reload(); } });
     const result = () => this.panel('第一章完成！', finale('苔鹿让开了路，还回头等着你们。', g.squad, g.leaves, [['gate', '石门'], ['bridge', '吊桥'], ['deer', '苔鹿']], `亮起了 ${g.leaves.length} 片光之叶。　用时 ${m ? `${m} 分 ` : ''}${s} 秒`)
-      + `<div class="row" style="justify-content:center">${ch2 ? '<button data-a="next">去第二章</button><button class="alt" data-a="again">再玩一次</button>' : '<button data-a="again">再玩一次</button>'}</div>`, { again, next: () => { this.closePanel(); g.onNext?.(); } }, 'fine');
+      + `<div class="row" style="justify-content:center">${ch2 ? '<button data-a="next">去第二章</button><button class="alt" data-a="again">再玩一次</button>' : '<button data-a="again">再玩一次</button>'}${MAP_BTN}</div>`, { again, next: () => { this.closePanel(); g.onNext?.(); } }, 'fine');
     result();
   }
 }

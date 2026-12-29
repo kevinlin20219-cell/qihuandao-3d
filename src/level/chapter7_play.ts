@@ -36,7 +36,7 @@ import { Side7 } from './ch7_side';
 import { HINTS } from './ch7_hints';
 import { notesPage } from './ch7_notes';
 import { addPics, jumpList, PICS } from './ch7_hud';
-import { closePanel, finale, openPanel, type Task } from '../ui2/ui2';
+import { closePanel, finale, MAP_BTN, openPanel, type Task } from '../ui2/ui2';
 import { isleMap } from '../ui2/isle_map';
 import { buildTools, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 
@@ -319,7 +319,7 @@ export class Ch7Play {
   result() {
     const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch7solo;
     this.panel('第七章完成！', finale('八片光之叶，都回到大树上了！', ALL, ALL, [['c7tree', '大树回家'], ['leaf', '种下小苗'], ['c7photo', '八人合影']], `奇幻岛亮了。用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
-      + `<div class="row" style="justify-content:center"><button data-a="stay">在岛上逛逛</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
+      + `<div class="row" style="justify-content:center"><button data-a="stay">在岛上逛逛</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : MAP_BTN}</div>`, {
       stay: () => this.closePanel(), notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', `<p class="q">这一章会从头开始。</p>${this.s.side.shards.length ? '<p>拿到的碎片和投影灯，都还在。</p>' : ''}<div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>`, { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch7', { ...FRESH7(), side: { ...this.s.side, sky: false } } as unknown as Record<string, unknown>); g.enterChapter('ch7'); } }) }, 'fine');
   }

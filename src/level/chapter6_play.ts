@@ -35,7 +35,7 @@ import { FRESH_SIDE6, Side, writeSide } from './ch6_side';
 import { HINTS } from './ch6_hints';
 import { notesPage } from './ch6_notes';
 import { addPics, jumpList } from './ch6_hud';
-import { closePanel, DO_NOW, finale, openPanel, type Task } from '../ui2/ui2';
+import { closePanel, DO_NOW, finale, MAP_BTN, openPanel, type Task } from '../ui2/ui2';
 import { buildTools, chapterOpen, dropTools, hotKeys, jumpHtml, Tags } from '../ui2/chapter_ui';
 
 const NEW: CharId[] = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'], BEAT = 0.95;
@@ -291,7 +291,7 @@ export class Ch6Play {
   private result() {
     const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch6solo, next = chapterOpen(7) && !solo;
     this.panel('第六章完成！', finale('大树要的「水」，流回来了！', ['tangtuan', 'paipai', 'jiaxun', 'jiashuo', 'youyou', 'hanhan', 'beibei', 'oudi'], [], [['c6book', '案子破了'], ['c6pipe', '水管修好'], ['c6lock', '双锁打开']], `水顺着云上的水渠，流向岛中央的大树……<br>用时 ${m ? `${m} 分 ` : ''}${sec} 秒${this.side.s.shards.length ? `<br>岛之碎片 ${this.side.s.shards.length} 块，一共 4 块` : ''}`)
-      + `<div class="row" style="justify-content:center">${next ? '<button data-a="ch7">去第七章</button>' : ''}<button class="${next ? 'alt' : ''}" data-a="walk">到处走走</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : '<button class="alt" data-a="ch1">回到第一章</button>'}</div>`, {
+      + `<div class="row" style="justify-content:center">${next ? '<button data-a="ch7">去第七章</button>' : ''}<button class="${next ? 'alt' : ''}" data-a="walk">到处走走</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : MAP_BTN}</div>`, {
       ch7: () => { this.closePanel(); g.enterChapter('ch7'); }, walk: () => { this.closePanel(); if (this.side.s.lamps.length < 8 && this.side.once('hint')) this.talk([['youyou', '驯鹿在大石门外面等着。', 2.2], ['youyou', '想不想再坐一次雪橇？', 2.2]]); }, notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章会从头开始，案子也要重新破。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch6', FRESH6() as unknown as Record<string, unknown>); g.enterChapter('ch6'); } }) }, 'fine');
   }

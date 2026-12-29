@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { CharId } from '../data/characters';
 import type { Actor } from '../actor';
-import { ico, option, rich, tool, type PanelActs } from './ui2';
+import { ico, menuTool, option, rich, tool, type PanelActs } from './ui2';
 
 /** 试玩用的「跳段」按钮：只在试玩页（构建时 VITE_TRIAL=1）或网址带 ?jump 时出现，正式版不显示 */
 export const TRIAL = (import.meta as any).env?.VITE_TRIAL === '1' || new URLSearchParams(location.search).has('jump');
@@ -12,7 +12,7 @@ export const chapterOpen = (n: 2 | 3 | 4 | 5 | 6 | 7) => n === 2 || (import.meta
 /** 右下角一排：声音、笔记、提示、跳段 */
 export function buildTools(id: string, on: { notes(): void; hint(): void; jump(): void }) {
   const d = document.createElement('div'); d.id = id; d.className = 'qtools'; d.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:25;display:flex;gap:10px';
-  d.innerHTML = tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + (TRIAL ? tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"') : '');
+  d.innerHTML = menuTool() + tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + (TRIAL ? tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"') : '');
   d.addEventListener('mousedown', (e) => e.stopPropagation());
   d.addEventListener('click', (e) => { const h = (e.target as HTMLElement).closest('button')?.dataset.h; if (!h) return; e.stopPropagation(); if (h === 'hint') on.hint(); else if (h === 'notes') on.notes(); else on.jump(); });
   document.body.appendChild(d); const sb = document.getElementById('sndBtn'); if (sb) d.prepend(sb); return d;

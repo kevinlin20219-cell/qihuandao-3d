@@ -468,7 +468,7 @@ body.ui2 #chBtns button:hover{background:#fff4cf!important}
 body.ui2 #title details summary{display:inline-flex;align-items:center;min-height:calc(38px*var(--u));padding:0 1em;border-radius:12px;background:#fff;color:var(--deep);box-shadow:0 0 0 2px #c9cfb8;font:700 var(--t4)/1 var(--f);cursor:pointer;list-style:none}
 body.ui2 #title details summary::-webkit-details-marker{display:none}
 /* 休息页：和面板同一种头 */
-body.ui2 #pause .card{width:min(calc(480px*var(--u)),100%);padding-top:0;box-sizing:border-box}
+body.ui2 #pause .card{width:min(calc(590px*var(--u)),100%);padding-top:0;box-sizing:border-box}
 body.ui2 #pause .card h1{margin:0 calc(-32px) calc(4px*var(--u));padding:calc(13px*var(--u)) calc(24px*var(--u)) calc(15px*var(--u)) calc(80px*var(--u));border-radius:21px 17px 0 0/17px 22px 0 0;background:var(--acc);color:#fff;font-size:var(--t1)}
 .qpanel .deck .no{border-radius:50%;border:3px dashed #b98a52;box-sizing:border-box}
 .qpanel .crew small .ico{display:inline-block;width:1.15em;height:1.15em;margin-right:.15em;vertical-align:-.2em}
