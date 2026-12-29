@@ -67,4 +67,22 @@ for x,z,rd in SL:
   if r.random()<.55: a=a0+2.6+r.normal(0,.6); X,Z=x+np.cos(a)*(rd+.06),z+np.sin(a)*(rd+.06); (np.any(np.hypot(SL[:,0]-X,SL[:,1]-Z)<SL[:,2]*.95) or add['pebb'].append((X,hy(X,Z)-.012,Z,r.uniform(.45,.85))))
 for k,v in add.items():
   q=np.zeros(len(v),dt); v=np.array(v); q['p']=np.round((v[:,:3]+256)*128); q['s']=np.round(v[:,3]*3000); q['y']=r.integers(0,255,len(v)); q['r']=r.integers(0,255,len(v)); P[k]=np.concatenate([P[k],q])
+# 出口外面的草坡（12）：路两边一片一片的小花和高草，草坡不再一整块平
+from scipy.ndimage import distance_transform_edt; pd=distance_transform_edt(np.load(os.environ['OUT']+'/terrain.npz')['ws']<.35)*C; at=lambda M_,x,z: float(M_[int((z-M['Z0'])/C),int((x-M['X0'])/C)]); r=rg(409); new={}
+for _ in range(400):
+  cx,cz=r.uniform(17.5,44),r.uniform(-34,-9); d=at(pd,cx,cz)
+  if not .35<d<4.5 or cx<20 and -22.5<cz<-13.5: continue
+  if len(new.get('c',[]))>=26: break
+  if any(np.hypot(cx-a_,cz-b_)<2.0 for a_,b_ in new.get('c',[])): continue
+  new.setdefault('c',[]).append((cx,cz)); kind=['flW','flY','flP','flB'][int(r.choice(4,p=[.38,.26,.20,.16]))]
+  for q in range(int(r.integers(5,12))):
+    x,z=cx+r.normal(0,.55),cz+r.normal(0,.45)
+    if at(pd,x,z)>.15: new.setdefault(kind,[]).append((x,hy(x,z)-.03,z,r.uniform(.8,1.3)))
+  for q in range(int(r.integers(1,4))):
+    x,z=cx+r.normal(0,.7),cz+r.normal(0,.6)
+    if at(pd,x,z)>.2: new.setdefault('grassT',[]).append((x,hy(x,z)-.02,z,r.uniform(.6,1.0)))
+new.pop('c',None)
+for k,v in new.items():
+  q=np.zeros(len(v),dt); v=np.array(v); q['p']=np.round((v[:,:3]+256)*128); q['s']=np.round(v[:,3]*3000); q['y']=r.integers(0,255,len(v)); q['r']=r.integers(0,255,len(v)); P[k]=np.concatenate([P[k],q])
+print('出口外的花',{k:len(v) for k,v in new.items()})
 j=json.dumps({k:len(v) for k,v in P.items()}).encode(); j+=b' '*(-len(j)%4); open(S+'place.wasm','wb').write(struct.pack('<I',len(j))+j+np.concatenate(list(P.values())).tobytes()); print('加草和碎石',{k:len(v) for k,v in add.items()})
