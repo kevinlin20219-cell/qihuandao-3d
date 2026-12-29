@@ -26,10 +26,19 @@ def walk(N, V, s, g):
         if not easy: return None
         assert not easy & V; known |= easy; steps += 1
     return steps, both
-WANT = {"COURT": (5, 0), "COURT2": (6, 2), "LOCK": (5, 0)}; seen = set()
+def routes(N, V, s, g):
+    """从起点到终点、不回头，一共有几条走得通的路，各几步"""
+    out, on = [], [s]
+    def go(c):
+        if c == g: out.append(len(on) - 1); return
+        for n in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)):
+            if 0 <= n[0] < N and 0 <= n[1] < N and n not in V and n not in on: on.append(n); go(n); on.pop()
+    go(s); return out
+# 边长、最多几条路（用户 12-29 定：广场两轮只留一两条）。不为零的数字要推得出安全格，一定得先靠别的数字认出风口，所以路少了也不会变成看一个数字就行
+WANT = {"COURT": (5, 2), "COURT2": (6, 2), "LOCK": (5, 99)}; seen = set()
 for name, rows, s, g in re.findall(r"export const (\w+) = new Grid\(\[(.*?)\], ([\d *+]+), ([\d *+]+)\)", rd("ch6_grid.ts")):
     rows = re.findall(r"'([x.]+)'", rows); N = len(rows); V = {(i, N - 1 - k) for k, r in enumerate(rows) for i, c in enumerate(r) if c == "x"}; s, g = eval(s), eval(g); cell = lambda c: (c % N, c // N); n = walk(N, V, cell(s), cell(g)); seen.add(name)
-    ck(f"{name}：{N}×{N}，不用猜就走得到", n is not None and N == WANT[name][0] and n[1] >= WANT[name][1] and cell(s) not in V and cell(g) not in V and all(len(r) == N for r in rows), n and f"推 {n[0]} 次，{n[1]} 次要把两个数字合起来想")
+    ck(f"{name}：{N}×{N}，不用猜就走得到", n is not None and N == WANT[name][0] and len(routes(N, V, cell(s), cell(g))) <= WANT[name][1] and cell(s) not in V and cell(g) not in V and all(len(r) == N for r in rows), n and f"推 {n[0]} 次；走得通的路 {len(routes(N, V, cell(s), cell(g)))} 条，步数 {routes(N, V, cell(s), cell(g))}")
 ck("三张图都核对到了", seen == set(WANT), sorted(seen))
 # ---- 三扇冰窗 ----
 rounds = json.loads(re.search(r"PIPES: Cell3\[\]\[\] = (\[.*?\]);", rd("ch6_windows.ts")).group(1)); F = [lambda c: (c[0], c[1]), lambda c: (c[2], c[1]), lambda c: (c[0], c[2])]; near = lambda c: [tuple(c[i] + (d if i == k else 0) for i in range(3)) for k in range(3) for d in (1, -1) if 0 <= c[k] + d < 3]

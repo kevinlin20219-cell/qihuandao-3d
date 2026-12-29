@@ -22,7 +22,8 @@ export class Grid {
     const S = this.sure(known).sort((a, b) => (d.get(a) ?? 99) - (d.get(b) ?? 99)); return S.length ? S[0] : null;
   }
 }
-export const COURT = new Grid(['x.x..', '.....', '..xx.', '.x.x.', '.....'], 2, 4 * 5 + 3);
-/** 风口广场第二轮：6×6，从红把手（右上角）走回黄把手（左下角）。有两处要把两个数字合起来想 */
-export const COURT2 = new Grid(['x.....', 'xx.x..', '...x..', 'x..xx.', '......', '.x..x.'], 35, 0);
+// 风口广场两轮能走通的路都只有两条，别的岔路全是死胡同（用户 12-29：以前路太多，蒙着走也能过）。改图以后要重跑 tests/ch6_puzzles.py
+export const COURT = new Grid(['x.x..', '....x', '..xx.', '.x.x.', '.....'], 2, 4 * 5 + 3);
+/** 风口广场第二轮：6×6，从红把手（右上角）走回黄把手（左下角）。大半的格子要先靠一个数字认出风口，再用旁边的数字数还剩几个 */
+export const COURT2 = new Grid(['x.....', 'xx.x..', '...xx.', 'x.x...', '..xx..', '.x...x'], 35, 0);
 export const LOCK = new Grid(['x....', '.xx.x', '..x..', '.....', '.x.xx'], 2 * 5, 2 * 5 + 4);
