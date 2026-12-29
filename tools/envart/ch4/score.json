@@ -13,11 +13,11 @@
  },
  "04_west_bridge": {
   "base": 7.8,
-  "now": 7.8
+  "now": 7.9
  },
  "05_nursery": {
   "base": 7.85,
-  "now": 7.8
+  "now": 7.85
  },
  "06_seed_room": {
   "base": 8.05,
@@ -41,15 +41,15 @@
  },
  "11_exit": {
   "base": 7.7,
-  "now": 7.95
+  "now": 8.1
  },
  "12_far_hills": {
   "base": 7.15,
-  "now": 7.45
+  "now": 7.75
  },
  "13_outside_far": {
   "base": 7.5,
-  "now": 7.8
+  "now": 7.95
  },
  "14_ground_close": {
   "base": 7.75,

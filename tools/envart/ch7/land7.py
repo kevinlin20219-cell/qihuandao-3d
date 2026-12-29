@@ -103,7 +103,7 @@ def path():
             s_ = 1 if k % 2 else -1
             for off in (1.45, 1.8, 2.2, 2.7, 3.2, 3.7, 4.2):
                 p = A_ + u_ * t_ + n_ * s_ * off; e = droom([p])[0]
-                if .12 < e < .9 and free(p[0], p[1], .55) and min(np.hypot(*(p - c)) for c in lp) > .8: m, l = bell(rq, p[0], p[1], 0, .62 + .22 * rq.random(), 13, float(np.arctan2(-n_[0] * s_, -n_[1] * s_)), 1.0); So.append(m); La.append((*l[:3], 1.15, .07, 13)); nb += 1; break
+                if .12 < e < .9 and free(p[0], p[1], .55) and min(np.hypot(*(p - c)) for c in lp) > .8: m, l = bell(rq, p[0], p[1], 0, .62 + .22 * rq.random(), 13, float(np.arctan2(-n_[0] * s_, -n_[1] * s_)), 1.0); So.append(m); La.append((l[0], l[1] + .06, l[2], 2.3, .09, 13)); nb += 1; break
     print('灯花', nb)
     for i, p in enumerate(lp): m, l = lamppost(p, 9 + i); So.append(m); La.append(l); So.append(hrock(7500 + i, (.4, .26, .34)).move((p[0] - .35, -.1, p[1] - .3)))
     # 死路上的小东西
@@ -158,7 +158,7 @@ def pit():
         k_ = np.hypot(*(m.p[:, [0, 2]].mean(0) - PIT)); hi, lo = float(m.p[:, 1].max()), float(m.p[:, 1].min())
         if k_ > 4.6 and hi > .24: m.p[:, 1] = f32(lo + (m.p[:, 1] - lo) * (.24 - lo) / (hi - lo)); m.n = normals(m.p, m.t)
     rb_ = np.random.default_rng(4403)      # 两侧和后面（从平时的镜头看过去是远的那一边）压几块带苔的大石头，坑口才有厚度；朝镜头这一边照旧压矮、留空
-    for w in np.radians([95, 118, 140, 163, 188, 211, 236, 262]):
+    for w in np.radians([97, 124, 150, 176, 203, 230, 258]):
         s = .64 + .30 * rb_.random(); w += rb_.normal() * .06; m = hrock(8700 + int(w * 100), (s * 1.45, s * .8, s * 1.1), near=False).move(at0 + [np.sin(w) * 6.12, -.30 * s, np.cos(w) * 6.12], quat([0, 1, 0], rb_.random() * 6)); m.p[:, 1] = np.minimum(m.p[:, 1], at0[1] + .2) + np.maximum(m.p[:, 1] - at0[1] - .2, 0) * .72
         g_ = np.clip((m.n[:, 1] - .35) * 2.2, 0, 1)[:, None]; m.c[:, :3] = m.c[:, :3] * (f32([.74, .76, .78]) * (1 - g_) + f32([.56, .84, .42]) * g_); So.append(m)
     seats = []
@@ -181,7 +181,7 @@ def pit():
         rh = np.random.default_rng(int(abs(x * 97 + z * 31) * 10)); a, b = htree(rh, h * (1.06 if ok_ else 1.38), 'oak' if ok_ else 'fir', near=o < 3.7), EMPTY()
         w = quat([0, 1, 0], r.random() * 6); So.append(a.move(q=w).move((x, HH(x, z), z))); Le.append(b.move(q=w).move((x, HH(x, z), z)))
     print('树', len(T)); n = 0
-    for i in range(26): x, z = -7 + 14 * r.random(), 29 + 11 * r.random(); y = float(HH(x, z)); (Le.append(bush(r, (x, y - .05, z), .40 + .35 * r.random(), [6, 0, 7][i % 3], (1.05, 1.08, .92))) if i % 4 else So.append(hrock(8600 + i, (.5 + .3 * r.random(), .34, .42), .9, tris=420, cracks=1).move((x, y - .08, z), quat([0, 1, 0], r.random() * 6))))
+    for i in range(26): x, z = -7 + 14 * r.random(), 29 + 11 * r.random(); y = float(HH(x, z)); ((Le if i not in (5, 10, 15, 18, 22) else []).append(bush(r, (x, y - .05, z), .40 + .35 * r.random(), [6, 0, 7][i % 3], (1.05, 1.08, .92))) if i % 4 else So.append(hrock(8600 + i, (.5 + .3 * r.random(), .34, .42), .9, tris=420, cracks=1).move((x, y - .08, z), quat([0, 1, 0], r.random() * 6))))
     for i in range(3000):
         w = r.random(); x, z = [(-18 - r.random() * 2, 42 + 42 * r.random()), (18 + r.random() * 2, 42 + 42 * r.random()), (-18 + 36 * r.random(), 42 - r.random() * 2), (-18 + 36 * r.random(), 84 + r.random() * 1.4)][int(w * 4)]
         if n > 120 or (z > 83 and abs(x) < 2.6) or (z > 83 and -8 < x < -4) or any((x - a) ** 2 + (z - b) ** 2 < .5 for a, b in T): continue
