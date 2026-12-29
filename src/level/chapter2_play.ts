@@ -454,6 +454,7 @@ export class Ch2Play {
       // 龟壳北面还嵌着一块一样的石头（模型里连在一起，撬不掉）→ 长一丛蕨和小灌木盖住，免得孩子以为没撬出来
       for (const [n, x, y, z, s0] of [['bushA', 38.4, 1.62, 58.02, 0.52], ['fern', 38.75, 1.5, 58.1, 0.75], ['bushB', 38.0, 1.72, 57.9, 0.36]] as const) { const m = this.world?.prop(n); if (m) { m.position.set(x - T.body.position.x, y - T.body.position.y, z - T.body.position.z); m.scale.setScalar(s0); T.body.add(m); } } if (this.turtleHead) this.turtleHead.userData.q0 = this.turtleHead.quaternion.clone();
     }
+    { const r = this.world?.prop('rockF', 'hero'); if (r) { skin(this.turtle.fulcrum, r); r.scale.set(.40, .46, .42); r.position.y = -.30; } } // 放在石龟脚边的垫石：原来还是灰盒的多面体，换成和池边一样的石头
     // 船屋 v009：屋心 (-19,-14)、门朝东；灰盒墙和碰撞保留（只变透明），开门时播开门动画到 90° 停住
     if (bhG) {
       const o = place(bhG.scene, -19, 0, -14, { s: 1 }); for (const gm of this.bhGray) gm.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) m.material = hide; });
@@ -612,10 +613,10 @@ export class Ch2Play {
     this.feet.count = n; this.feet.visible = n > 0; this.feet.instanceMatrix.needsUpdate = true;
   }
   /** 角色补光：正面提亮一点、背光的轮廓勾一道天光。只改角色自己的材质，离开第二章时强度归零 */
-  private artDone = false; rimU = { value: 0 }; private rimT = 0;
+  private artDone = false; rimU = { value: 0 }; paleU = { value: 1 }; private rimT = 0;
   private rimChars() {
     const seen = new Set<THREE.Material>(); for (const a of Object.values(this.g.actors)) a.root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; for (const mt of ([] as THREE.Material[]).concat(m.material)) { if (seen.has(mt) || mt.userData.qhdRim || !(mt as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue; seen.add(mt); mt.userData.qhdRim = true;
-      const f0 = mt.onBeforeCompile, k0 = mt.customProgramCacheKey.bind(mt), U = this.rimU; mt.onBeforeCompile = (s, r) => { f0.call(mt, s, r); s.uniforms.uRim = U; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRim;').replace('#include <opaque_fragment>', `{ float nv = saturate(dot(normal, normalize(vViewPosition))), up = inverseTransformDirection(normal, viewMatrix).y * .5 + .5; outgoingLight += uRim * diffuseColor.rgb * (vec3(.34, .32, .29) * nv + mix(vec3(1.05, 1.0, .92), vec3(1.30, 1.02, .60), smoothstep(.45, .9, up) * .6) * pow(1. - nv, 2.2) * (.45 + 1.15 * up) + vec3(.14, .18, .26) * smoothstep(.55, 1., up)); }\n#include <opaque_fragment>`); }; mt.customProgramCacheKey = () => k0() + '|rim'; mt.needsUpdate = true; } });
+      const f0 = mt.onBeforeCompile, k0 = mt.customProgramCacheKey.bind(mt), U = this.rimU; mt.onBeforeCompile = (s, r) => { f0.call(mt, s, r); s.uniforms.uRim = U; s.uniforms.uPale = this.paleU; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRim, uPale;').replace('#include <opaque_fragment>', `{ float nv = saturate(dot(normal, normalize(vViewPosition))), up = inverseTransformDirection(normal, viewMatrix).y * .5 + .5, pale = smoothstep(.16, .62, dot(diffuseColor.rgb, vec3(.30, .59, .11))); /* 浅色衣服和脸本来就亮，再补光会冲成一片白（北北最明显）：越浅补得越少，太阳直射也收一点 */ outgoingLight *= 1. - uRim * uPale * .34 * pale; outgoingLight += uRim * (1. - uPale * .80 * pale) * diffuseColor.rgb * (vec3(.34, .32, .29) * nv + mix(vec3(1.05, 1.0, .92), vec3(1.30, 1.02, .60), smoothstep(.45, .9, up) * .6) * pow(1. - nv, 2.2) * (.45 + 1.15 * up) + vec3(.14, .18, .26) * smoothstep(.55, 1., up)); }\n#include <opaque_fragment>`); }; mt.customProgramCacheKey = () => k0() + '|rim'; mt.needsUpdate = true; } });
   }
   private worldLook: (() => void) | null = null; private sunV = new THREE.Vector3(-26, 25, -15);
   private applyWorldLook() {
@@ -701,7 +702,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
   update(dt: number, t: number, camYaw: number) {
     if (this.yaw0 !== null) { const c = (window as any).__qhd?.cam; if (c) { c.yaw = this.yaw0; this.yaw0 = null; } }
     if (this.waterU) this.waterU.uT.value += dt;
-    if (this.world?.ready) { const lite = !!(window as any).__qhdLite || this.world.lite; /* 降过一次就保持到离开本章，草不会忽疏忽密 */ if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
+    if (this.world?.ready) { const lite = !!(window as any).__qhdLite || this.world.lite; /* 降过一次就保持到离开本章，草不会忽疏忽密 */ if (lite !== this.world.lite) { this.world.lite = lite; this.shadowLite(lite); } { const o = this.g.ch2!.world(0, 0, 0), l = this.g.leader.pos; this.world.who = { x: l.x - o.x, z: l.z - o.z }; } this.world.update(dt, this.sunV, (this.root.getObjectByName('ch2_water') as THREE.Mesh).position.y); }
     this.tags.tick(this.g.ui.current?.who, !this.raft && !this.x2.blinking && !document.body.classList.contains('panel')); // 木筏上挤在一起不显示
     this.updateArt(dt); this.updateExitBars(dt); this.refreshBag(); this.updateTurtleHead(dt, t);
     const g = this.g, inp = g.input, lead = g.leader, s = this.s;

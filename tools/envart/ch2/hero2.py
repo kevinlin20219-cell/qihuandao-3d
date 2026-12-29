@@ -42,3 +42,4 @@ M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('oak','oak_b','oak_c',
 heropack.write(D+'models.wasm',M); print(len(heropack.take(V1+'green.wasm',D+'models.wasm',['grass','grass_b','grassT','willow*','lily*'])),'个草、柳树、睡莲')   # 通用精修的（12-27 夜），代替原来自己收细的 grassN
 print(len(heropack.take(V1+'wild.wasm',D+'models.wasm',['*'])),'个白桦、小花、浮空岛'); M=heropack.read(D+'models.wasm'); [M.pop(k,None) for k in('birch','birch_b','isle','isleV')]; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../ch12'); from tuck import tuck; heropack.write(D+'models.wasm',tuck(M))   # 通用精修的（12-28）
 print('大石头',int(big.sum()),'小石头',int((~big).sum()),'拷进模型',len(N),'包',os.path.getsize(D+'models.wasm')//1024,'KB')
+for f in('camp.py','deer.py','animals.py'): subprocess.check_call([sys.executable,H+'/'+f])   # 营地重做、小动物的散步路线（12-29）

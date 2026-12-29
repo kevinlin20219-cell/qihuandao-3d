@@ -6,6 +6,9 @@ import { addGrass } from './hero_grass';
 import { addWillow } from './hero_willow';
 import { addWild } from './hero_wild';
 import { addSakura } from './hero_sakura';
+import * as THREE from 'three';
+import { Ch2Animals } from './ch2_animals';
+import { Ch2Camp } from './ch2_camp';
 import { EnvWorld, type EnvCfg, type WorldOpts } from './env_world';
 
 const CFG: EnvCfg = {
@@ -38,4 +41,7 @@ const CFG: EnvCfg = {
   look: { soil: [[.110, .070, .040], [.345, .236, .142], [.560, .425, .275]] },
   birds: { x: 4, y: 0, z: -14 }, hills: { x: 12, z: 8, dense: .8 },
 };
-export class Ch2World extends EnvWorld { constructor(base: string, o: WorldOpts) { super(CFG, base, o); } async load() { const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); await addWild(this, { birch: [1.04, 1.02, .94] }); await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'], tint: [.80, .72, .75] }); await addGround(this); await addFoam(this); } return ok; } } // 樱花、手绘地面、白沫：通用精修。樱花压一点：这一章太阳强，不压花团顶上会冲成一片白、带光晕。瀑布不接 addFall：ch2_side.ts 要照旧瀑布的算法拉开
+export class Ch2World extends EnvWorld { constructor(private url: string, o: WorldOpts) { super(CFG, url, o); } async load() { const ok = await super.load(); if (ok) { addGrass(this); await addWillow(this); await addWild(this, { birch: [1.04, 1.02, .94] }); await addSakura(this, { kinds: ['E', 'A', 'F', 'D', 'B'], tint: [.80, .72, .75] }); await addGround(this); await addFoam(this); const bt = await new THREE.TextureLoader().loadAsync(this.url + 'beast.webp').catch(() => null); if (this.gone) { bt?.dispose(); return false; } if (bt) this.animals = new Ch2Animals(this, bt); await this.camp.load(this, this.url + 'camp.webp'); } return ok; }
+  private animals: Ch2Animals | null = null; private camp = new Ch2Camp(); private gone = false; /** 领队在本章坐标里的位置，每帧由 chapter2_play 写进来 */ who: { x: number; z: number } | null = null;
+  update(dt: number, sun: THREE.Vector3 | null, waterY: number) { super.update(dt, sun, waterY); this.animals?.update(dt, this.who); }
+  dispose() { this.gone = true; this.camp.dispose(); this.animals?.dispose(); this.animals = null; super.dispose(); } } // 樱花、手绘地面、白沫：通用精修。樱花压一点：这一章太阳强，不压花团顶上会冲成一片白、带光晕。瀑布不接 addFall：ch2_side.ts 要照旧瀑布的算法拉开
