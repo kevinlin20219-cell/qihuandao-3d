@@ -284,7 +284,7 @@ vec3 gN; float gAO, gCS;`)
     hm.onBeforeCompile = (s) => { Object.assign(s.uniforms, this.U, T); patchV(s, 0); softEdge(s); heroRockFrag(s, { amb: this.GLA, foot: GL_FOOT, ambient, level: this.cfg.level, WL: this.WL, moss: [[.050, .100, .064], [.082, .156, .094], [.130, .232, .140]] });
       s.fragmentShader = s.fragmentShader.replace('* .55 * smoothstep(60., 25., vd)', '* .16 * smoothstep(60., 25., vd)').replace('#include <alphatest_fragment>', `diffuseColor.rgb *= mix(vec3(.60, .69, .88), vec3(.50, .59, .78), smoothstep(.9, 2.6, vWP.y)) * mix(1., .80, smoothstep(26., 48., vd));
   { float so = smoothstep(1.35, .55, distance(vWP.xz, vec2(3., 41.))); diffuseColor.rgb = mix(diffuseColor.rgb, dot(hc.rgb, vec3(.33, .5, .17)) * vec3(.250, .205, .180), so); } /* 营火边的石头是黑的 */
-  diffuseColor.rgb *= mix(vec3(.16, .30, .42), vec3(1.), smoothstep(-.78, -.34, vWP.y)); /* 泡在水里的那截越深越暗，不再是一团发白的影子 */
+  diffuseColor.rgb *= mix(vec3(.055, .12, .16), vec3(1.), smoothstep(-.66, -.345, vWP.y)); /* 泡在水里的那截越深越暗，不再是一团发白的影子 */
   { float fz = smoothstep(22., 70., vd), lm = dot(diffuseColor.rgb, vec3(.33, .5, .17)); diffuseColor.rgb = mix(diffuseColor.rgb, lm * vec3(.72, .98, 1.42), fz * .70); } /* 越远越蓝 */\n#include <alphatest_fragment>`)
         .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse += diffuseColor.rgb * lamps(vWP, nW) * .72;\n#include <aomap_fragment>`); };
     const W3: LeafLook['wood'] = [[.030, .026, .026], [.112, .092, .080]], NT: LeafLook['tones'] = [[.66, .82, 1.0], [1.0, 1.0, .96], [1.24, 1.12, .74]], NIGHT: Record<string, LeafLook> = { // 夜里的叶子：阔叶树、针叶树、灌木、蕨和开小花的矮灌木
