@@ -4,7 +4,7 @@
 // 用户已定：分队时西岸由涵涵、东岸由佑佑发起全队动作；木筏上「用力」由佑佑喊；答错不惩罚。
 // 全部东西挂在第二章 shell 的 root 下；离开章节时 dispose() 释放自己建的网格、碰撞、DOM 面板和临时角色。
 import { chapterOpen, Tags, TRIAL, phrases } from '../ui2/chapter_ui';
-import { ico, pic, tool, rich, fontReady, Task, openPanel, closePanel, option, finale } from '../ui2/ui2';
+import { ico, pic, tool, rich, fontReady, Task, openPanel, closePanel, option, finale, MAP_BTN, menuTool } from '../ui2/ui2';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -243,7 +243,7 @@ export class Ch2Play {
   private buildHud() {
     const d = document.createElement('div'); d.id = 'ch2hud'; d.className = 'qtools';
     d.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:25;display:flex;gap:10px';
-    d.innerHTML = tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + (TRIAL ? tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"') : '');
+    d.innerHTML = menuTool() + tool('data-h="notes"', 'book', '笔记', 'N') + tool('data-h="hint"', 'bulb', '提示', 'H') + (TRIAL ? tool('data-h="jump" title="试玩用：直接跳到某一段"', 'skip', '跳段').replace('class="tb"', 'class="tb sm"') : '');
     d.addEventListener('mousedown', (e) => e.stopPropagation());
     d.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b || !b.dataset.h) return; e.stopPropagation(); if (b.dataset.h === 'hint') this.hint(); else if (b.dataset.h === 'jump') this.openJump(); else this.openNotes(); });
     document.body.appendChild(d); const sb = document.getElementById('sndBtn'); if (sb) d.prepend(sb); // 喇叭按钮和这一排放在一起
@@ -1308,7 +1308,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
     const m = Math.floor(g.ch2Time / 60), sec = Math.round(g.ch2Time % 60);
     g.ui.say('hanhan', '大家跟上，灯塔就在前面。', 2.4, undefined, true);
     const result = () => this.panel('第二章完成！', finale('你们漂过了急流，还帮了石龟！', ALL5, [...g.leaves, ...s.leaves], [['stones', '石头路'], ['raft', '木筏'], ['turtle', '石龟']], `湖那边的灯塔，一直没有亮……　用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
-      + '<div class="row" style="justify-content:center">' + (chapterOpen(3) ? '<button data-a="ch3">去第三章</button><button class="alt" data-a="notes">看实验笔记</button>' : '<button data-a="notes">看实验笔记</button>') + '<button class="alt" data-a="again">再玩一次</button><button class="alt" data-a="ch1">回到第一章</button></div>', { ch3: () => { this.closePanel(); g.enterChapter('ch3'); },
+      + '<div class="row" style="justify-content:center">' + (chapterOpen(3) ? '<button data-a="ch3">去第三章</button><button class="alt" data-a="notes">看实验笔记</button>' : '<button data-a="notes">看实验笔记</button>') + '<button class="alt" data-a="again">再玩一次</button>' + MAP_BTN + '</div>', { ch3: () => { this.closePanel(); g.enterChapter('ch3'); },
       notes: () => this.openNotes(0, result), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', '<p class="q">这一章的进度会从头开始，光之叶也要重新找。</p><div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>', { no: result, yes: () => { this.closePanel(); writeChapter('ch2', FRESH() as any); g.enterChapter('ch1'); g.enterChapter('ch2'); } }),
     }, 'star');

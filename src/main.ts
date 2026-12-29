@@ -2,12 +2,16 @@ import { batchMultiDrawEnvironment } from './codex/environment_multidraw';
 import { batchStaticEnvironment } from './codex/environment_batches';
 import { installDeerContactShade } from './codex/deer_contact_shade';
 import { collectContactBlobs } from './contact_blobs';
+import { chapterName } from './film/isles_map';
+import { readFile } from './runtime/chapter_save';
+import './film/opening'; // 开场动画（tools/film/README.md）
 import { setupIntro } from './intro';
 import { chooseInteractionCameraOffset } from './codex/interaction_camera';
 import { createCinematicFoliageFade } from './codex/cinematic_foliage';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { LightPass } from './light_pass';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
@@ -50,6 +54,10 @@ async function boot() {
   const PR_STEPS = [1.5, 1.25, 1.0, 0.85, 0.7].filter((v) => v <= Math.max(1, devicePixelRatio) + 0.01 && (qParam === 'low' || v >= PR_FLOOR - 0.01));
   let prNow = qParam === 'low' ? 0.85 : qParam === 'mid' ? 1.0 : Math.min(devicePixelRatio, 1.5);
   if (!PR_STEPS.includes(prNow)) PR_STEPS.unshift(prNow);
+  // 清晰度（用户 12-29 09:03 要的，在暂停面板里选，存在 qhd_sharp）：自动 = 最高 1.5 倍、卡了会降；最清晰 = 按屏幕全部像素画（最高 2 倍），不自动降
+  const SHARP_PR = Math.min(devicePixelRatio, 2);
+  let sharp = false; try { sharp = qParam === 'auto' && localStorage.getItem('qhd_sharp') === 'max'; } catch { /* */ }
+  if (sharp) prNow = SHARP_PR;
   const autoQ = qParam === 'auto' && !navigator.webdriver;
   let lowN = 0, highN = 0;
   // ?fps=1 或按 F3：左上角显示帧率、绘制次数、面数（在孩子的轻薄本上测性能用）
@@ -173,7 +181,7 @@ async function boot() {
   let msOff = false; // 多重采样关掉后这一局不再打开，免得来回跳
   const bloomOn = () => promo && qParam !== 'low' && new URLSearchParams(location.search).get('bloom') !== '0' && prNow >= 1.0;
   const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new RenderPass(scene, camera)); const lightPass = new LightPass(camera, composer); composer.addPass(lightPass); // 水面倒影、温室阳光（light_pass.ts）
   // 环境光遮蔽（树根、石缝、灌木底部的柔和暗部，动画电影观感的关键之一）；低画质或 ?ao=0 关闭
   const aoOn = look2 && qParam !== 'low' && new URLSearchParams(location.search).get('ao') === '1'; // 默认关：多画一遍整个场景（绘制翻倍），还会把拱后的发光压成灰色
   if (aoOn) { const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.blendIntensity = 0.85; ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.2, scale: 1.0 }); composer.addPass(ao); (window as any).__ao = ao; }
@@ -604,8 +612,28 @@ async function boot() {
   function setPaused(v: boolean) {
     if (!playing || finished) return;
     paused = v; $('pause').hidden = !v; input.enabled = !v; lines?.setPaused(v);
-    if (v) input.releaseLock();
+    if (v) { input.releaseLock(); showSave(); }
   }
+  // 存档、回到地图（用户 12-29 08:10 要的）。进度本来就边玩边自动存，这里是看得见的按钮：按一下再存一次，并读回来核对真的存下了
+  const chN = () => +game.chapter.slice(2);
+  function saveNow() { game.save(); const f = readFile(); return game.noSave || (!!f && !!f.chapters[game.chapter] && Date.now() - f.updated < 5000); }
+  function showSave(t = '') {
+    const f = readFile(), min = f?.chapters[game.chapter] && f.current === game.chapter ? Math.floor((Date.now() - f.updated) / 60000) : -1;
+    $('pauseInfo').innerHTML = `<b>${chapterName(chN())}</b><br>${t || (min < 0 ? '这一章还没有存过。' : `玩到哪儿，自动存到哪儿。上次存档：${min < 1 ? '刚刚' : min < 60 ? `${min} 分钟前` : '一个多小时前'}。`)}`;
+  }
+  let lost = false; // 浏览器不让存（无痕窗口、存满了）：先说清楚，再按一次才走
+  function toMap() {
+    if (!saveNow() && !lost) { lost = true; if (!paused) setPaused(true); showSave('这个浏览器存不了进度。回到地图，这一章要从头玩。还要回去，就再按一次。'); return; }
+    leaveTo(chN());
+  }
+  function leaveTo(n: number) {
+    try { sessionStorage.setItem('qhd_map', String(n)); } catch { /* */ }
+    try { history.replaceState(null, '', location.pathname + location.search + (n > 1 ? '#chapter-' + n : '')); } catch { location.hash = n > 1 ? 'chapter-' + n : ''; }
+    location.reload();
+  }
+  $('toMap').addEventListener('click', toMap);
+  $('saveNow').addEventListener('click', () => { const b = $('saveNow'), ok = saveNow(); showSave(ok ? '存好了！下次打开，从这一段接着玩。' : '这个浏览器存不了进度，先别关页面。'); b.textContent = ok ? '存好了' : '没存上'; setTimeout(() => { b.textContent = '存档'; }, 2500); });
+  addEventListener('click', (e) => { const h = (e.target as HTMLElement).closest?.('[data-h="menu"],[data-h="map"]') as HTMLElement | null; if (!h) return; e.stopImmediatePropagation(); e.preventDefault(); if (h.dataset.h === 'map') toMap(); else setPaused(true); }, true); // 各章右下角「菜单」、结算页「回到地图」
   $('resume').addEventListener('click', () => setPaused(false));
   // 暂停面板：风力档位（用户 11-04；应用内打开没有网址栏，改不了 ?wind=）
   import('./scene_manifest').then(({ WIND_OPTIONS, windScale, setWindScale }) => {
@@ -621,8 +649,15 @@ async function boot() {
     const opts: [number, string][] = [[30, '省电'], [60, '流畅'], [0, '最流畅']];
     const btns = opts.map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px';
       b.onclick = () => { fpsCap = v; try { localStorage.setItem('qhd_fpscap', String(v)); } catch { /* */ } paint(); }; row.appendChild(b); return [v, b] as const; });
-    const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); }
-  { const b = $('restart'), t = b.textContent; let sure = 0; b.addEventListener('click', () => { if (performance.now() < sure) { game.clearSave(); location.reload(); return; } sure = performance.now() + 5000; b.textContent = '进度会清掉，再按一次确定'; setTimeout(() => { b.textContent = t; sure = 0; }, 5000); }); } // 会清掉进度的事先问一句
+    const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); if (qParam === 'auto') sharpRow(row); }
+  function sharpRow(after: HTMLElement) {
+    const row = document.createElement('div'); row.className = 'row'; row.id = 'sharpRow'; row.style.cssText = after.style.cssText; row.innerHTML = '<span style="margin-right:4px">清晰度</span>'; after.after(row);
+    const btns = ([[false, '自动'], [true, '最清晰']] as [boolean, string][]).map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px'; b.onclick = () => {
+      if (v !== sharp) { sharp = v; try { localStorage.setItem('qhd_sharp', v ? 'max' : 'auto'); } catch { /* */ } prNow = v ? SHARP_PR : Math.min(devicePixelRatio, 1.5); msOff = false; lowN = highN = 0; playSince = 0; renderer.setPixelRatio(prNow); composer.setPixelRatio(prNow); (window as any).__qhd.pixelRatio = prNow; }
+      paint(); showSave(v ? '画面最清晰。电脑会更热，觉得卡就换回「自动」。' : '清晰度自动调：电脑跑得动就清楚，跑不动就先保证不卡。'); }; row.appendChild(b); return [v, b] as const; });
+    const paint = () => btns.forEach(([v, b]) => { b.className = v === sharp ? '' : 'ghost'; }); paint();
+  }
+  { const b = $('restart'), t = b.textContent; let sure = 0; b.addEventListener('click', () => { if (performance.now() < sure) { game.clearSave(); leaveTo(chN()); return; } sure = performance.now() + 5000; b.textContent = '进度会清掉，再按一次确定'; setTimeout(() => { b.textContent = t; sure = 0; }, 5000); }); } // 会清掉进度的事先问一句
   $('again').addEventListener('click', () => { game.clearSave(); location.reload(); });
   addEventListener('keydown', (e) => { if (e.code === 'Escape') setPaused(!paused); });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && playing && !paused && !finished && lockWasOn && !(window as any).__qhdPanel) setPaused(true); /* 第二章实验面板打开时会主动放开鼠标，不算暂停 */ lockWasOn = !!document.pointerLockElement; });
@@ -677,7 +712,7 @@ async function boot() {
       const fps = frames / fpsT; (window as any).__qhd.fps = Math.round(fps); fpsT = 0; frames = 0;
       if (fpsEl) fpsEl.textContent = `${Math.round(fps)} 帧/秒 · 分辨率 ×${prNow} · ${renderer.info.render.calls} 次绘制 · ${Math.round(renderer.info.render.triangles / 1000)}k 面` + ((performance as any).memory ? ` · 内存 ${Math.round((performance as any).memory.usedJSHeapSize / 1048576)} MB` : '');
       // 画质自动调节（目标：Windows 轻薄本集成显卡稳定 50 帧以上）：连续 3 秒低于目标 75% 就降一档渲染分辨率，连续 4 秒高于 90% 再升回去（11-10 放宽回升，最低档见 PR_FLOOR）
-      if (autoQ && playing && !paused && (playSince ||= now) && now - playSince > 6000) { // 开局 6 秒内（加载、预热的卡顿）不算
+      if (autoQ && !sharp && playing && !paused && (playSince ||= now) && now - playSince > 6000) { // 开局 6 秒内（加载、预热的卡顿）不算
         const tg = fpsCap || 60; if (fps < tg * 0.75) { lowN++; highN = 0; } else if (fps > tg * 0.9) { highN++; lowN = 0; } else { lowN = 0; highN = 0; }
         const i = PR_STEPS.indexOf(prNow);
         if (lowN >= 3 && (window as any).__qhdMsaa && !msOff) { msOff = true; lowN = 0; }
@@ -820,7 +855,8 @@ async function boot() {
     } // 远景只在入口 / 北延伸看
     deerContactShade?.update(dt);
     cinematicFoliage.update(!!game.cinematic, camera.position.distanceTo(cam.target), !game.cinematic && !ov);
-    (window as any).__qhd?.cull?.tick?.(); (window as any).__qhdPreRender?.(camera); (window as any).__qhdLite = qParam === 'low' || (PR_STEPS.length > 1 && prNow === PR_STEPS[PR_STEPS.length - 1]); // 第二章按这一帧的镜头挑草木；已经降到最低档时再减草、降阴影
+    (window as any).__qhd?.cull?.tick?.(); (window as any).__qhdPreRender?.(camera); (window as any).__qhdLite = qParam === 'low' || (!sharp && PR_STEPS.length > 1 && prNow === PR_STEPS[PR_STEPS.length - 1]); // 第二章按这一帧的镜头挑草木；已经降到最低档时再减草、降阴影
+    { const c = game.chapter, sh = c === 'ch4' ? game.ch4 : c === 'ch7' ? game.ch7 : null, P7 = c === 'ch7' ? game.ch7Play : null; lightPass.update(scene, c, sh ? (x, y, z) => sh.world(x, y, z) : null, (game.ch4Play as any)?.art?.fx?.L?.value ?? 1, qParam !== 'low' && !(window as any).__qhdLite, dt, !!P7 && P7.look7.sky === 'gold' && P7.sh.place === 'ground' && !P7.side.indoor && !P7.side.crown.up); }
     if (!(window as any).__qhdNoRender) { const b = bloomOn(); bloom.enabled = b; { const ms = (window as any).__qhdMsaa && !(window as any).__qhdMsaaOff && !msOff && qParam !== 'low' && prNow >= 1 ? (prNow > 1 ? 2 : 4) : 0, rt = composer.readBuffer; if (rt.samples !== ms) { rt.samples = ms; rt.dispose(); } } /* 第二章：草尖、栏杆的锯齿用硬件多重采样抹平；帧数不够时先关它，再降分辨率 */ if (b || gradePass) composer.render(); else renderer.render(scene, camera); } // __qhdNoRender：自动测试推帧时只跑逻辑不画（云端软件渲染太慢） // v60：低画质只关泛光，保留 Output/调色（以前整个 composer 被跳过，画面偏蓝偏暗）
     (window as any).__qhd.frameStats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     (window as any).__qhd.frameMs = performance.now() - t0;

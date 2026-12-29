@@ -94,9 +94,9 @@
   .keylist{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
   #pause{background:rgba(8,16,12,.6)}
 </style>
-  <script type="module" crossorigin src="./assets/main-BWaIvGRZ.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/assets-D-lFKOFr.js">
-  <link rel="stylesheet" crossorigin href="./assets/main-CYcwQA_9.css">
+  <script type="module" crossorigin src="./assets/main-BvISgAoT.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/assets-D3mrhj_M.js">
+  <link rel="stylesheet" crossorigin href="./assets/main-CE3Uxb_s.css">
 <script>window.__DEFAULT_MODELS={"ch5art": "models/ch5_env/", "ch6art": "models/ch6_env/", "ch7art": "models/ch7_env/", "youyou": "models/v2/youyou.wasm", "beibei": "models/v2/beibei.wasm", "oudi": "models/v2/oudi.wasm", "jiaxun": "models/v2/jiaxun.wasm", "jiashuo": "models/v2/jiashuo.wasm", "ch2art": "models/ch2_art_c12/", "ch3art": "models/ch3_env/", "ch4art": "models/ch4_env/", "tangtuan": "models/v2/tangtuan.wasm", "paipai": "models/v2/paipai.wasm", "hanhan": "models/v2/hanhan.wasm", "anim_hanhan": "tangtuan", "prop_paipai": "models/magnifier_k1.wasm", "flag_hanhan": "models/life_v1/prop_hanhan_flag_v001.json", "flaglib_hanhan": "models/life_v1/hanhan_flag_animation_library_v002.json", "butterflies": "models/life_v1/life_butterfly_yellow_v001.json,models/life_v1/life_butterfly_white_v001.json,models/life_v1/life_butterfly_blue_v001.json,models/life_v1/life_butterfly_pink_orange_v001.json", "griplib_tangtuan": "models/grip_v001/tangtuan_bridge_grip_library_v001.json", "griplib_hanhan": "models/grip_v001/hanhan_bridge_grip_library_v001.json", "griplib_paipai": "models/grip_v001/paipai_bridge_grip_library_v001.json", "env_manifest": "models/ch1_art_v033/ch1_gate9/scene_manifest.json,models/ch1_art_v033/entry_stone_v011/scene_manifest.json,models/ch1_art_v033/ch1_landscape_v10/scene_manifest.json,models/ch1_art_v033/ch1_mech_v3/scene_manifest.json,models/ch1_art_v033/ch1_bridge_v1/scene_manifest.json", "voice_index": "voice/voice_v005/voice_index.json"};</script></head>
 <body>
 <div id="view"></div>
@@ -116,7 +116,7 @@
 <div class="screen" id="title">
   <div class="card">
     <div class="tag">3D 重制 · 第一章样段</div>
-    <h1>奇幻岛 · 吊桥重新相连</h1>
+    <h1>奇幻岛 · 幽林虹桥</h1>
     <p>汤团、涵涵、派派走进森林，吊桥却断了。三个人各有本领，要一起想办法让桥重新连上。</p>
     <div class="keylist">
       <kbd>W A S D</kbd><span>移动，<kbd>Shift</kbd> 跑，<kbd>空格</kbd> 跳</span>
@@ -134,6 +134,8 @@
     <p id="pauseInfo">进度已经存在这台电脑里了。</p>
     <div class="row">
       <button id="resume">继续冒险</button>
+      <button id="saveNow" class="ghost">存档</button>
+      <button id="toMap" class="ghost">回到地图</button>
       <button id="restart" class="ghost">从头再玩</button>
     </div>
     <div class="row" id="windRow" style="align-items:center;gap:6px;margin-top:12px;font-size:14px"><span style="margin-right:4px">风力</span></div>
@@ -143,7 +145,7 @@
 <div class="screen" id="done" hidden>
   <div class="card">
     <div class="tag">第一章完成</div>
-    <h1>吊桥重新相连</h1>
+    <h1>幽林虹桥</h1>
     <p id="doneInfo"></p>
     <div class="row"><button id="again">再玩一次</button></div>
   </div>

@@ -24,6 +24,7 @@ const I: Record<string, string> = {
   check: '<path d="M4.5 12.8l5 5L19.5 6.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
   book: '<path d="M4 4.5C4 3.7 4.7 3 5.5 3H18c1.1 0 2 .9 2 2v14c0 1.1-.9 2-2 2H6.500A2.5 2.5 0 0 1 4 18.500z" fill="currentColor"/><path d="M6.6 17.200H20v1.900H6.600a.95.95 0 0 1 0-1.900z" fill="var(--id,#fffef8)"/><path d="M8.5 7.500h7M8.5 11h5" stroke="var(--id,#fffef8)" stroke-width="1.9" stroke-linecap="round"/>',
   bulb: '<path d="M12 2.500a7 7 0 0 0-4.2 12.600c.8.6 1.2 1.3 1.2 2.200h6c0-.9.4-1.6 1.2-2.200A7 7 0 0 0 12 2.500z" fill="currentColor"/><path d="M9.3 19.300h5.400M10.3 21.700h3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M9.3 9.800a2.8 2.8 0 0 1 2.5-2.9" stroke="var(--id,#fffef8)" stroke-width="1.7" fill="none" stroke-linecap="round"/>',
+  menu: '<path d="M4.500 6.500h15M4.500 12h15M4.500 17.500h15" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" fill="none"/>',
   skip: '<path d="M4 5.200v13.600c0 .8.9 1.3 1.6.8L12 15v3.800c0 .8.9 1.3 1.6.8l8-6.800c.5-.4.5-1.2 0-1.600l-8-6.800c-.7-.5-1.6 0-1.6.8V9L5.6 4.400C4.9 3.9 4 4.4 4 5.200z" fill="currentColor"/>',
   sound: '<path d="M3 9.500v5c0 .6.4 1 1 1h3.200l4.6 4c.6.6 1.7.1 1.7-.8V5.300c0-.9-1.1-1.4-1.7-.8l-4.6 4H4c-.6 0-1 .4-1 1z" fill="currentColor"/><path d="M16.4 9a4.3 4.3 0 0 1 0 6M18.9 6.400a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   mute: '<path d="M3 9.500v5c0 .6.4 1 1 1h3.200l4.6 4c.6.6 1.7.1 1.7-.8V5.300c0-.9-1.1-1.4-1.7-.8l-4.6 4H4c-.6 0-1 .4-1 1z" fill="currentColor"/><path d="M16.5 9.500l5 5M21.5 9.500l-5 5" stroke="#e8512b" stroke-width="2.4" stroke-linecap="round"/>',
@@ -118,6 +119,9 @@ const DO: Partial<Record<CharId, string>> = { tangtuan: '力气大', hanhan: '�
 export const DO_NOW: Partial<Record<CharId, string>> = {};
 /** 右下角的圆按钮 */
 export const toolInner = (icon: string, label: string, key = '') => `<span class="c">${ico(icon)}${key ? `<kbd>${key}</kbd>` : ''}</span><span class="l">${label}</span>`;
+/** 右下角「菜单」、结算页「回到地图」：点了由 main.ts 统一接（data-h），各章不用写 */
+export const menuTool = () => tool('data-h="menu" title="存档、回到地图"', 'menu', '菜单', 'Esc');
+export const MAP_BTN = '<button class="alt" data-h="map">回到地图</button>';
 export const tool = (attr: string, icon: string, label: string, key = '') => `<button class="tb" ${attr}>${toolInner(icon, label, key)}</button>`;
 
 /** 限时条：头像 + 要做的事 + 还剩几秒 */
