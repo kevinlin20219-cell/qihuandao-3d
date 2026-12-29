@@ -311,6 +311,23 @@ async load() { const ok = await super.load(); if (ok) { await addSakura(this, { 
 - **要重跑换模型脚本才看得到的**：云杉 `firA`、`firA_b` 放宽约一成，上半截更宽。用了它的章重跑 `hero1.py` 到 `hero5.py`。
 - 整套上限从 12 MB 调到 **15 MB**（用户 12-28 20:37 同意上调）。现在 12.01 MB。只在真需要时用。
 
+## 第七轮：石头 B–G、小石头在 Blender 里重切，苔藓做成模型（12-29 晚上）
+
+旧石头是格子雕出来再抹平的，棱是圆的，近看像揉皱的布；苔是贴图。这次石头用平面直接切：大平面、硬棱、顺着棱斜劈下来的台阶；苔是真的一层模型，贴着石面长，边上在着色器里打碎。
+
+- 脚本 `rock_hew.py`（做法）、`hew_def.py`（每块怎么切）；成品 `hero_hew.wasm`，**游戏不下载它**，只在打包时用。
+- **怎么接（第一到五章）**：先打 `fix_ten.patch`（只改 `src/level/hero_rock.ts`），各章照旧跑完自己的 `heroN.py`，再跑一句：
+
+```
+python3 tools/envart/hero/hew_def.py put site/models/ch1_env/common.wasm site/models/ch2_art_c12/w2/models.wasm site/models/ch3_env/models.wasm site/models/ch4_env/models.wasm site/models/ch5_env/models.wasm
+```
+
+- 每次重跑 `heroN.py` 会把旧石头写回来，**所以这一句要永远跟在后面**。只换同名的石头，别的模型一个字节不变，位置、大小不用改。
+- **不要写进 `hero.wasm`**：第六章直接读它、第七章从它打包，打光要用旧贴图里的朝向，新石头没有贴图坐标，换进去光会错。第六、七章画面不变。
+- 第一章石头碰撞由远模现算，换了会跟着新形状走，换完要通关一遍。
+- 顶点色：B 52–72 石面（一面一个深浅）、74 斜边、84–106 苔（越高越亮）；R 遮蔽；**G 必须是 0**，它是风吹的幅度，写了别的数石头会顺着棱裂开。
+- 重做：`python3 hew_def.py build`（约 1 分钟）。台阶、缺口是随机种子定的，换 `seed` 会整块变样，换了要进游戏看。
+
 ## 压贴图 `squeeze.py`
 
 重画石头、地面、砖、木板的贴图以后跑一次，压过的会自动跳过。整套上限 15 MB。
