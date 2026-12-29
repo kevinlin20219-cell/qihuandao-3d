@@ -65,7 +65,7 @@ def frame(n,raw_=False):
     f=n if raw_ else edl.old(n); im=pick(f); im=grade.apply(im,f) if grade else im; t=(f-43)/24.; return title.over(im[...,::-1],t) if t>=29.2 else im[...,::-1]
 try: import grade
 except ImportError: grade=None
-def enc(out,crf,vf='',mr='9M',bs='18M',ab='192k'):
+def enc(out,crf,vf='',mr='22M',bs='30M',ab='192k'):
     """把 cut_f 里的成片帧和配乐压成片子"""
     subprocess.check_call(['ffmpeg','-y','-loglevel','error','-framerate','24','-i',CF+'/%04d.jpg','-i',FW+'/score.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',crf,'-maxrate',mr,'-bufsize',bs,'-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf',vf+'scale=in_range=pc:in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a',ab,'-shortest','-movflags','+faststart',out+'.tmp.mp4']); os.replace(out+'.tmp.mp4',out); print(out,os.path.getsize(out)/1e6,'MB')
 if __name__=='__main__':
