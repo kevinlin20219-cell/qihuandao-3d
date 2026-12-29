@@ -31,7 +31,10 @@ export class Court implements Part {
   /** 第 k 格的中心 */
   at(k: number, G = this.G): XZ { const c = SIZE / G.n, [i, j] = G.ij(k); return [-SIZE / 2 + c * (i + 0.5), SIZE - c * (j + 0.5)]; }
   restore() {
-    const P = this.P, s = P.s, G = this.G; if (!s.known.length) { s.known = [G.start]; s.at = G.start; } this.dirty = true; this.flip = 0; this.old = null; this.trail = [s.at];
+    const P = this.P, s = P.s, G = this.G; if (!s.known.length) { s.known = [G.start]; s.at = G.start; }
+    // 换过图（12-29）：旧存档里走过的格子，在新图里是风口、或者和起点连不上的，都不算
+    { const old = new Set(s.known), L = G.isBad(G.start) ? [] : [G.start]; for (const c of L) for (const q of G.near(c)) if (old.has(q) && !G.isBad(q) && !L.includes(q)) L.push(q); if (L.length !== s.known.length) { s.known = L; s.flags = s.flags.filter((k) => !L.includes(k)); if (!L.includes(s.at)) s.at = G.start; } }
+    this.dirty = true; this.flip = 0; this.old = null; this.trail = [s.at];
     if (s.stage === 'court' && (s.cround || s.known.length > 1)) { P.place('tangtuan', this.at(s.at), s.cround ? 0 : Math.PI); this.demoed = true; if (s.cround) P.look(Math.PI); }
   }
   /** 哪一格（-1 = 不在广场里）；只算格子中间那一块，擦边不算 */
