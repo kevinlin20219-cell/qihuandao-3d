@@ -69,6 +69,9 @@ def shafts(im,z,f):
     for i in range(N_):
         q=(i+.5+.5*((f*7+i*3)%5)/5.)/N_; dd=far*q**1.4; P=p+D*dd; X=P@u; Y=P@v; g=np.clip((fbm(X*.42+3.,Y*.42,3)-.53)/.10,0,1)*np.clip(P[...,2]/1.2,0,1); acc+=(g*(d>dd)*(far*1.4*q**.4/N_)*math.exp(-dd/34.)).astype(np.float32)
     ph=(.35+1.0*np.clip(D@SUN.astype(np.float32),0,1)**3); acc=cv2.GaussianBlur(acc*ph,(0,0),1.6); return cv2.resize(acc,(w,h),interpolation=cv2.INTER_CUBIC)[...,None]
+def thin(f): # 12-29 晚：雾随镜头往林子外面走越来越淡（用户要的）：深处 1，过了树根拱门开始收，到林边只剩不到两成
+    return 1-.84*float(ss(100,141,f))
 def comp(im,z,f,cam):
-    p,R,fov=cam_basis(cam); h,w=z.shape; D,n=rays(R,fov,w,h); z=cv2.GaussianBlur(cv2.medianBlur(np.minimum(z,300).astype(np.float32),5),(0,0),1.5); d=(z*n)[...,None]; ph=np.clip(D@SUN.astype(np.float32),0,1)[...,None]; q=np.exp(-np.maximum(d-5,0)/FOGD); hz=np.array((.60,.50,.19),np.float32)*(.30+1.4*ph**4)+np.array((.06,.12,.06),np.float32); return (im[...,:3]*q+hz*(1-q)+shafts(im,z,f)*np.array((1.,.76,.40),np.float32)*SHK).astype(np.float32)
-if __name__=='__main__': go('wood',F0,F1,tick,cam,lambda f:dict(ev=.35,bl=.16,vig=.26,sat=1.12),blur=.26,comp=comp)
+    K=thin(f)
+    p,R,fov=cam_basis(cam); h,w=z.shape; D,n=rays(R,fov,w,h); z=cv2.GaussianBlur(cv2.medianBlur(np.minimum(z,300).astype(np.float32),5),(0,0),1.5); d=(z*n)[...,None]; ph=np.clip(D@SUN.astype(np.float32),0,1)[...,None]; q=np.exp(-np.maximum(d-5,0)/FOGD*K); hz=np.array((.60,.50,.19),np.float32)*(.30+1.4*ph**4)+np.array((.06,.12,.06),np.float32); return (im[...,:3]*q+hz*(1-q)+shafts(im,z,f)*(np.array((1.,.76,.40),np.float32)*K+np.array((1.,.93,.80),np.float32)*(1-K))*SHK*K).astype(np.float32)
+if __name__=='__main__': go('wood',F0,F1,tick,cam,lambda f:dict(ev=.35+.46*(1-thin(f)),bl=.16,vig=.26,sat=1.12),blur=.26,comp=comp)

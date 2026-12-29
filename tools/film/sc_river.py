@@ -1,7 +1,7 @@
 """02 追逐一束光（4.0–10.6 秒）：贴水飞 → 森林 → 吊桥 → 峡谷急流 → 瀑布"""
 from run import *
 F0,F1=80,256; clear(); s,cam=setup(spp=6,bounces=4,ao_dist=8); rg=np.random.default_rng(11)
-SUN=np.array((-.62,.42,.62)); SUN/=np.linalg.norm(SUN); sky(.62,math.atan2(SUN[0],SUN[1]),.17,sun=.0,dust=1.6); sunlamp(SUN,9.5,.012,(1,.87,.68))
+SUN=np.array((-.62,.42,.62)); SUN/=np.linalg.norm(SUN); sky(.62,math.atan2(SUN[0],SUN[1]),.17,sun=.0,dust=1.6); sunlamp(SUN,9.5,.012,(1,.87,.68)); sunlamp((.35,-.75,.55),2.6,.6,(.80,.92,1.))   # 后一盏：雾拿掉以后两岸太暗，补一点天光
 LIP=140.; rc=lambda y:3.2*np.sin(y*.045)*ss(-10,30,y)*(1-ss(105,135,y)); hw=lambda y:34*(1-ss(-28,10,y))+4.2+1.0*np.sin(y*.13)-.6*ss(100,130,y); cy=lambda y:ss(94,116,y)
 def H(x,y):
     d=np.abs(x-rc(y))-hw(y)+1.1*(fbm(x*.25,y*.25,3)-.5)*2; bk=ss(-1.2,2.2,d); base=-1.3+bk*(1.75+.9*fbm(x*.12+5,y*.12,3))+ss(3,40,d)*9*fbm(x*.03,y*.03+3,3)*(1-ss(-40,0,-y-30)*.0); sh=ss(-40,6,y); base=np.where(d<0,-1.3+bk*1.2,base)*1.
@@ -61,7 +61,9 @@ mb.obj('吊桥',[wd])
 def puff(name,P,S,k,col=(1,.93,.82)):
     m,t=mat(name); r=t.n('ShaderNodeVectorMath',operation='LENGTH'); t.set(r,0,t.n('ShaderNodeVectorMath',{0:t.n('ShaderNodeTexCoord').outputs['UV'],1:(.5,.5,0)},operation='SUBTRACT').outputs[0]); f=t.rng(r.outputs['Value'],.05,.5,1,0); nz=t.n('ShaderNodeTexNoise',{0:t.n('ShaderNodeTexCoord').outputs['Object'],2:1.6,3:5.}).outputs[0]; a=t.math('MULTIPLY',t.math('POWER',f,1.6),t.math('MULTIPLY',t.rng(nz,.3,.75),t.math('MULTIPLY',t.rng(t.n('ShaderNodeCameraData').outputs['View Distance'],3.,20.,0.,1.),k))); mx=t.n('ShaderNodeMixShader',{0:a,1:t.n('ShaderNodeBsdfTransparent'),2:t.n('ShaderNodeEmission',{0:col,1:1.})}); t.set(t.out,0,mx)
     for p,sz in zip(P,S): o=mesh(name,[(-1,0,-1),(1,0,-1),(1,0,1),(-1,0,1)],[(0,1,2,3)],m); u=o.data.uv_layers.new(name='UVMap'); u.data.foreach_set('uv',[0,0,1,0,1,1,0,1]); o.location=p; o.scale=(sz[0],1,sz[1]); o.visible_shadow=False; o.visible_glossy=False; o.visible_diffuse=False
-puff('水雾',[(rc(yy_)+rg.normal(0,3),yy_,2.7) for yy_ in(30,52,74,100)],[(14,2.6)]*4,.22,(1.,.86,.62)); puff('峡雾',[(0,yy_,3.2) for yy_ in(112,126,138)],[(9,3.1)]*3,.30,(.95,.95,.95)); puff('潭雾',[(rg.normal(0,4),LIP+rg.uniform(5,13),-26+rg.random()*9) for _ in range(12)],[(11,8)]*12,.20,(.85,.93,1.))
+_=[rg.normal(0,3) for _ in range(4)] # 12-29 晚：原来这里有四片暖黄的雾，横在两岸像贴了块板子，用户说像森林的光雾没收干净，拿掉了（随机数照样取，后面的水花才不变）
+# 换成贴着水面的薄水汽：冷白、很低、一小团一小团，越近瀑布口越浓
+s.cycles.transparent_max_bounces=64; r2=np.random.default_rng(77); _y=np.concatenate([r2.uniform(20,95,int(os.environ.get('MN','12'))),r2.uniform(100,139,14)]); _n=len(_y); puff('水汽',[(rc(q)+r2.normal(0,1)*(hw(q)*.45),q,.25+.35*r2.random()) for q in _y],[(r2.uniform(2.2,4.6),r2.uniform(.45,.95)) for _ in _y],float(os.environ.get('MO','.13')),(.86,.94,1.)); puff('峡雾',[(0,q,3.0) for q in(118,128,138)],[(9,3.1)]*3,.26,(.90,.95,1.)); puff('潭雾',[(rg.normal(0,4),LIP+rg.uniform(5,13),-26+rg.random()*9) for _ in range(12)],[(11,8)]*12,.20,(.85,.93,1.))
 # 水花：高低不齐的水柱、往外抛的水滴、一团细雾（12-28 重做，原来像白毛球）
 def ballist(name,ob,P,V,S,T0,g=9.8):
     """每颗按抛物线飞：T0 起跳时刻，落回水面就缩没"""
