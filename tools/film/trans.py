@@ -205,7 +205,7 @@ def below(im,vp=(.49,.06),z=2.25,hh=1.35):
     """把画面往下接长：接的那截是同一张图以灭点为中心放大，花瓣的飞行方向不变，只是更近更大"""
     h,w=im.shape[:2]; H=int(h*(1+hh)); Y,X=np.mgrid[0:H,0:w].astype(np.float32); big=cv2.remap(im,(vp[0]*w+(X-vp[0]*w)/z).astype(np.float32),(vp[1]*h+(Y-vp[1]*h)/z).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); m=ss(h*.80,h*.985,Y)[...,None]; o=F(big); o[:h]=F(im)*(1-m[:h])+o[:h]*m[:h]; return o
 def tilt(cherry,snow,f):
-    h,w=cherry.shape[:2]; k=(f-426.5)/10.5; s=float(ss(0,1,k)); s1=float(ss(0,1,(f+.45-426.5)/10.5)); D=1.02
+    h,w=cherry.shape[:2]; k=(f-422.5)/17.; s=float(ss(0,1,k)); s1=float(ss(0,1,(f+.16-422.5)/17.)); D=1.02   # 12-29 晚：下摇从 11 帧放慢到 17 帧，拖影减到三分之一
     def sh(im,o0,o1,n=9,bd=cv2.BORDER_REPLICATE):
         a=np.zeros(im.shape,np.float32)
         for i in range(n): o=o0+(o1-o0)*i/(n-1); a+=cv2.warpAffine(im,np.float32([[1,0,0],[0,1,o*h]]),(w,h),flags=cv2.INTER_LINEAR,borderMode=bd)

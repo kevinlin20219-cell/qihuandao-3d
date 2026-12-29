@@ -18,7 +18,7 @@ for _ in range(2600):
 for _ in range(900):
     y=rg.uniform(YR+14,400); x=float(cx(np.float64(y)))+(1 if rg.random()<.5 else -1)*rg.uniform(26,110)
     if all((x-q[0])**2+(y-q[1])**2>25 for q in pts[-300:]): pts.append((x,y))
-P=np.array(pts); n=len(P); print('雪松',n); z=H(P[:,0],P[:,1]); sc=[scatter('松',CN,np.stack([P[:,0],P[:,1],z-.25],1),np.stack([rg.normal(0,.03,n),rg.normal(0,.03,n),rg.random(n)*6.28],1),rg.uniform(.65,1.3,n)*(1+.0*z))]
+P=np.array(pts); P=P[~((P[:,1]>57)&(np.abs(P[:,0]-cx(P[:,1])-1.6)<4.7))]; n=len(P); print('雪松',n); z=H(P[:,0],P[:,1]); sc=[scatter('松',CN,np.stack([P[:,0],P[:,1],z-.25],1),np.stack([rg.normal(0,.03,n),rg.normal(0,.03,n),rg.random(n)*6.28],1),rg.uniform(.65,1.3,n)*(1+.0*z))]
 rk=pbr('雪石','rock',.4,1.,.1,.85,tint=(.65,.63,.65)); y=rg.uniform(YR+10,400,260); x=cx(y)+rg.normal(0,1,260)*9; sc.append(scatter('石',[rock(k,m,5,.5,.8,cuts=14) for k in range(4)],np.stack([x,y,H(x,y)-.3],1),rg.random((260,3))*6.28,rg.uniform(.5,2.8,260)))
 for L in sc:
     for o in L: o.cycles.use_motion_blur=False
@@ -26,7 +26,7 @@ for L in sc:
 n=26000; y=rg.uniform(-24,300,n); import bmesh; b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=1,radius=1); me=bpy.data.meshes.new('雪花'); b.to_mesh(me); b.free(); fm,ft=mat('雪花'); ft.set(ft.b,'Base Color',(.95,.97,1.)); ft.set(ft.b,'Emission Color',(.9,.95,1.)); ft.set(ft.b,'Emission Strength',.35); me.materials.append(fm); fo=bpy.data.objects.new('雪花',me); SF=scatter('飘雪',[fo],np.stack([cx(y)+rg.normal(0,5.5,n),y,np.where(y<YR,.30*y,crest(y))+rg.uniform(0,11,n)],1),S=rg.uniform(.006,.020,n))[0]
 # 12-28：帧号改用成片帧号 N；t=N/24+.708。林子 0.8 秒，出林以后山脊多飞 1.2 秒，看得见雪脊和脚下的云海，再扎进云里
 TT=lambda f:f/24.+17/24.
-CY=lambda t:float(path([(17.3,-15.),(17.6,-6.),(17.9,2.),(18.3,15.),(18.65,33.),(18.95,58.),(19.25,92.),(19.7,152.),(20.1,212.),(20.45,268.)],t))
+CY=lambda t:float(path([(17.3,40.),(17.6,43.6),(17.9,47.5),(18.3,53.),(18.65,58.5),(18.95,65.),(19.25,73.),(19.7,87.),(20.1,101.),(20.45,115.)],t))   # 12-29 晚：用户说太快、看不清，路程缩到原来的三分之一，时长不变
 LV=light_leaf(7.,.26)
 def tick(t,f):
     key(SF,f,location=(-.8*(t-18),0,-1.1*(t-18))); y=CY(t); yl=CY(t)+13+14*float(ss(18.8,19.2,t)); X=lambda q:float(cx(np.float64(q)))+.6*math.sin(q*.09)*(1-float(ss(YR-20,YR+10,q))); sd=float(ss(19.0,19.35,t)); hz=lambda q:max(float(crest(np.float64(q+d_))) if q+d_>YR+20 else float(H(np.float64(X(q+d_)),np.float64(q+d_))) for d_ in(-6,-3,0,3,6,9)); 

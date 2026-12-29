@@ -34,10 +34,10 @@ const CSS = `
 #qmap .tools{position:absolute;z-index:2;right:2.6%;top:4.2%;display:flex;gap:12px}
 #qmap .tools button,#qmap .sub{min-height:42px;padding:0 1.25em;border:1px solid rgba(255,217,138,.7);border-radius:999px;background:rgba(58,40,28,.86);color:#fff3d6;font:500 max(16px,calc(var(--s)*1.2))/1 var(--kai);letter-spacing:.08em;cursor:pointer;transition:background .2s}
 #qmap .tools button:hover,#qmap .sub:hover{background:rgba(92,62,34,.95)}
-#qmap svg.way{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#qmap svg.way{position:absolute;inset:0;transform:translateY(calc(var(--up,0)*-.8px));width:100%;height:100%;pointer-events:none;overflow:visible}
 #qmap .way path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
 #qmap .way .g{stroke:rgba(255,222,150,.30);stroke-width:7}#qmap .way .d{stroke:#fff3cf;stroke-width:3.4;stroke-dasharray:.1 12;animation:qi-way 1.6s linear infinite}
-#qmap .qi{position:absolute;transform:translate(-50%,-50%);width:calc(var(--w)*var(--k)*1%);aspect-ratio:1;max-width:calc(var(--w)*var(--k)*1.7778vh);padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#qmap .qi{position:absolute;transform:translate(-50%,-50%);width:calc(var(--w)*var(--k)*1%);aspect-ratio:1;max-width:calc(var(--w)*var(--k)*1.7778vh);margin-top:calc(var(--up,0)*-.45px);padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}#qmap .qi.low{margin-top:calc(var(--up,0)*-1px)}
 #qmap .qi img{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 12px 16px rgba(50,34,20,.38));transition:filter .3s,transform .35s cubic-bezier(.2,1.3,.4,1);animation:qi-bob 6s ease-in-out infinite;animation-delay:calc(var(--n)*-.9s)}
 #qmap .qi::before{content:"";position:absolute;left:50%;top:47%;width:124%;height:108%;transform:translate(-50%,-50%) scale(.8);border-radius:50%;background:radial-gradient(closest-side,rgba(255,240,180,.85),rgba(255,220,130,.36) 55%,transparent);opacity:0;transition:opacity .35s,transform .35s}
 #qmap .qi.sel::before{opacity:1;transform:translate(-50%,-50%)}
@@ -74,7 +74,7 @@ const CSS = `
 #qmap .grade .best{background:linear-gradient(#ffe591,#f2b233);border:2px solid #fff3c8}#qmap .grade .best dt,#qmap .grade .best dd,#qmap .grade .best dd b{color:#3f2a0c}
 @media (max-height:660px){#qmap .help>div{padding:14px 28px 14px}#qmap .help h2{margin-bottom:8px;font-size:26px}#qmap .grade dl{gap:6px}#qmap .grade dl>div{padding:5px 16px 6px}#qmap .grade p.top{margin-bottom:8px;font-size:18px}#qmap .grade p.end{margin:8px 0;font-size:16px;line-height:1.45}#qmap .grade dd{font-size:16px}#qmap .grade dd b{font-size:18px}}
 @keyframes qi-bob{50%{translate:0 -2.2%}}@keyframes qi-way{to{stroke-dashoffset:-12.1}}@keyframes qi-tip{50%{translate:0 -7px}}@keyframes qi-go{50%{box-shadow:0 5px 0 #a8701a,0 10px 24px rgba(20,14,4,.45),0 0 26px 5px rgba(255,214,110,.75)}}
-@media (max-height:660px){#qmap{--k:.93}#qmap h1{top:3%}#qmap .qi.low{margin-top:-16px}#qmap .info b i{display:none}#qmap .info b{font-size:26px}#qmap .info{bottom:2.6%;padding-left:3%;box-sizing:border-box}}
+@media (max-height:660px){#qmap{--k:.93}#qmap h1{top:3%}#qmap .info b i{display:none}#qmap .info b{font-size:26px}#qmap .info{bottom:2.6%;padding-left:3%;box-sizing:border-box}}
 @media (prefers-reduced-motion:reduce){#qmap *{animation:none!important;transition:none!important}}`;
 const btn = (n: number) => String((window as any).__qhdNoCh ?? '').includes(String(n)) ? null : document.getElementById(n === 1 ? 'start' : 'startCh' + n) as HTMLButtonElement | null;
 
@@ -102,7 +102,9 @@ export function openMap(replay: () => void, want = 0) {
   const $ = <T extends HTMLElement>(s: string) => box.querySelector(s) as T, go = $<HTMLButtonElement>('.go'), sub = $<HTMLButtonElement>('.sub'), isles = [...box.querySelectorAll<HTMLButtonElement>('.qi')];
   const fresh = () => [...document.querySelectorAll<HTMLButtonElement>('#title .card button.ghost')].find((b) => b.textContent === '从头开始') ?? null;
   let sel = 0, chosen = 0, timer = 0;
-  const live = startLive(box, DIR + 'map/', ISLES, WHEEL), fit = () => live?.lay(); addEventListener('resize', fit); let mv = 0;
+  const live = startLive(box, DIR + 'map/', ISLES, WHEEL), fit = () => { // 下排岛的章名不能碰到底部的按钮和文字：量一下，差多少就把岛往上挪多少
+    box.style.setProperty('--up', '0'); const top = $('.info').getBoundingClientRect().top - (fresh() && !$('.info').classList.contains('two') ? 26 : 0), low = Math.max(...isles.filter((b) => b.classList.contains('low')).map((b) => b.querySelector('.no b')!.getBoundingClientRect().bottom));
+    box.style.setProperty('--up', String(Math.round(Math.min(90, Math.max(0, low + Math.max(20, innerHeight * .046) - top))))); live?.lay(); }; addEventListener('resize', fit); let mv = 0;
   box.addEventListener('pointermove', (e) => { const t = e.timeStamp; if (t - mv < 50) return; mv = t; live?.set({ aim: [e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1] }); });
   const mus = $<HTMLButtonElement>('.mus'), say = () => { mus.textContent = musicOff() ? '打开音乐' : '关掉音乐'; }; mus.onclick = () => { toggleMusic(); say(); }; say(); startMusic();
   const pick = (n: number, focus = false) => {
@@ -131,6 +133,7 @@ export function openMap(replay: () => void, want = 0) {
   };
   addEventListener('keydown', onKey, true);
   const h = /^#chapter-([2-7])$/.exec(location.hash); pick(1); const last = +(readFile()?.current ?? 'ch1').slice(2); if (want) pick(want); else if (h) pick(+h[1]); else if (saved[last - 1]) pick(last);
+  fit(); document.fonts?.ready.then(() => { if (box.isConnected) fit(); });
   requestAnimationFrame(() => { box.classList.add('on'); go.focus({ preventScroll: true }); });
 }
 /** 趁片子在放，先把地图的图下好 */

@@ -35,7 +35,7 @@ def tear(a,b,k):
 _t={}
 # 第六版（12-28）：f 一律是成片帧号；每段写明用哪一场、帧号差多少（见 edl.py）
 import edl; O=edl.OFF
-SEG=[(0,67,'leaf',10),(86,148,'wood',0),(155,231,'river',14),(238,246,'uw2',0),(259,300,'night',12),(313,358,'green',17),(369,409,'cherry2',17),(426,462,'snow2',0),(471,567,'sky3',0),(577,595,'hill',-10),(596,634,'hillB',-10),(635,663,'hillC',-24),(664,711,'hillD',-27),(712,810,'hill',-43)]
+SEG=[(0,67,'leaf',10),(86,148,'wood',0),(155,231,'river',14),(238,246,'uw2',0),(259,300,'night',12),(313,358,'green',17),(369,405,'cherry2',17),(426,462,'snow2',0),(471,567,'sky3',0),(577,595,'hill',-10),(596,634,'hillB',-10),(635,663,'hillC',-24),(664,711,'hillD',-27),(712,810,'hill',-43)]
 def between(n,x):
     i=int(np.floor(x)); k=x-i
     if k<.02 or i>=767: return rd(n,min(767,i))
@@ -52,8 +52,8 @@ def pick(f):
         if trans.GLASS is None: trans.GLASS=rd('green',354)
         return trans.beam(rd('night',f+12),rd('green',f+17),f+12)
     if 359<=f<=368: return trans.petals(rd('green',min(384,f+17)),rd('cherry2',f+17),f+17)
-    if 410<=f<=420: return trans.tilt(rd('cherry2',f+17),rd('snow2',f),f+17)
-    if 421<=f<=425: return trans.U(trans.flakes(rd('snow2',f),rd('cherry2',min(440,f+17)),.63*(426-f)/6,-.25))
+    if 406<=f<=422: return trans.tilt(rd('cherry2',f+17),rd('snow2',f),f+17)
+    if 423<=f<=425: return trans.U(trans.flakes(rd('snow2',f),rd('cherry2',min(440,f+17)),.63*(426-f)/6,-.25))
     if 463<=f<=470: return cv2.addWeighted(rd('snow2',f),1-(f-462)/9,rd('sky3',f+10),(f-462)/9,0)
     if 471<=f<=472: return rd('sky3',473)   # 第七版剪掉了这两帧，只供量色
     if 568<=f<=576: return tear(rd('sky3',f),rd('hill',f-10),(f-567)/10)
