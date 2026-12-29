@@ -5,27 +5,27 @@
  },
  "03_lamp": {
   "base": 7.45,
-  "now": 7.9
+  "now": 8.0
  },
  "04_pit": {
   "base": 7.55,
-  "now": 7.85
+  "now": 7.8
  },
  "06_plat": {
   "base": 8.0,
-  "now": 8.0
+  "now": 7.95
  },
  "07_glass": {
   "base": 7.85,
-  "now": 7.95
+  "now": 8.0
  },
  "08_wheel": {
   "base": 7.6,
-  "now": 7.85
+  "now": 8.15
  },
  "09_cherry": {
   "base": 7.6,
-  "now": 7.7
+  "now": 7.8
  },
  "10_gear": {
   "base": 7.8,
@@ -45,11 +45,11 @@
  },
  "14_rock": {
   "base": 7.4,
-  "now": 7.7
+  "now": 7.8
  },
  "15_water": {
   "base": 7.9,
-  "now": 7.95
+  "now": 8.25
  },
  "16_bed": {
   "base": 7.75,
@@ -57,11 +57,11 @@
  },
  "17_dawn": {
   "base": 7.85,
-  "now": 7.9
+  "now": 8.25
  },
  "18_photo": {
   "base": 8.0,
-  "now": 8.15
+  "now": 8.35
  },
  "s1_table": {
   "base": 7.75,
@@ -69,35 +69,35 @@
  },
  "s2_wheel": {
   "base": 7.65,
-  "now": 7.85
+  "now": 8.15
  },
  "s3_slab": {
   "base": 7.6,
-  "now": 7.7
+  "now": 7.8
  },
  "s4_den": {
   "base": 7.15,
-  "now": 7.95
+  "now": 8.0
  },
  "s5_lamp": {
   "base": 7.5,
-  "now": 7.8
+  "now": 7.45
  },
  "s6_top": {
   "base": 7.1,
-  "now": 7.75
+  "now": 7.85
  },
  "s7_night": {
   "base": 7.1,
-  "now": 7.95
+  "now": 7.55
  },
  "s8_river": {
   "base": 6.45,
-  "now": 7.7
+  "now": 7.65
  },
  "w1_trail": {
   "base": 7.4,
-  "now": 7.7
+  "now": 7.95
  },
  "w2_cherry": {
   "base": 7.7,
@@ -105,6 +105,6 @@
  },
  "w3_snow": {
   "base": 7.7,
-  "now": 7.9
+  "now": 8.15
  }
 }

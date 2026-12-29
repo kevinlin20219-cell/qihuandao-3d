@@ -6,7 +6,7 @@ import os, sys, numpy as np
 H_ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H_ + '/../hero')
 import heropack
 from kit7 import Mesh, f32, quat
-V = H_ + '/../../../site/models/hero_v1/'; S = {}
+V = os.environ.get('HERO7', H_ + '/../../../site/models/hero_v1/'); S = {}      # 第七章的包是用第六次的树和石头（0bc46ed）做的：重跑某一块时把 HERO7 指到那一版，不然新旧树混着、面数超 150 万
 for f in ('hero', 'trees', 'pines', 'low', 'shrub'): S.update(heropack.read(V + f + '.wasm'))
 KIND = lambda n: 1 if n.startswith(('fir', 'pin')) else 3 if n.startswith(('shrA', 'shrD', 'shrB')) else 2 if n.startswith(('fern', 'vine', 'shrC')) else 0
 EMPTY = lambda: Mesh(np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3)))

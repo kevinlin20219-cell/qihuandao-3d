@@ -61,7 +61,7 @@ export const BEASTS_W: XZ[] = [[-16.7, 1], [-21.7, -1.9], [-21.7, 3.9]], DANCE: 
 export const MOSS: XZ[] = [[-12, 5.6], [-14, 5.9], [-16, 6], [-18, 5.9], [-19.7, 5.4], [-19.9, 3.9]];
 export const MOON_TREE: XZ = [19, 1], KICK: XZ = [10.5, 0], BEASTS_E: XZ[] = [[17.6, 4], [20.6, -1.8]], MOON_LID: [number, number, number] = [18.1, 4.6, 1];
 export const STAR_TREE: XZ = [-5, -17.5], TABLE1: XZ = [-1, -12.5];
-export const LAMPS: XZ[] = [[4.6, -21.5], [12.4, -32.2], [-5.2, -44.2], [-4, -63.2]];
+export const LAMPS: XZ[] = [[4.6, -21.5], [12.55, -35.55], [-5.2, -44.2], [-4, -63.2]];
 export const MIRROR: XZ = [8.2, -35], SHARDS: XZ[] = [[10.6, -36.7], [12.6, -34.4], [9.3, -31.6]];
 export const TABLE2: XZ = [-10, -44], BIG: XZ = [-4.9, -47.9], HUG: XZ = [-6.15, -47.1];
 export const BIGTREE: XZ = [0, -77], ROOTS: XZ[] = [[-6.2, -73.2], [0, -71.9], [6.2, -73.2]], LIVE_ROOT = 2;
