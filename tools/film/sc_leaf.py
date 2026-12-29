@@ -1,6 +1,6 @@
 """01 世界的心跳（0–4 秒）：漆黑里金色脉络亮起 → 拉远是一片光之叶 → 风吹翻转 → 露珠滑落，水滴里映着奇幻岛"""
 from run import *
-F0,F1=0,97; clear(); s,cam=setup(spp=16,bounces=10,fgi=False); rg=np.random.default_rng(5); import cairocffi as cairo, cv2
+F0,F1=0,97; clear(); s,cam=setup(spp=16,bounces=10,fgi=False); rg=np.random.default_rng(5); import cv2
 # 叶脉图：主脉、侧脉、网状细脉；同时存一张「离叶柄多远」，光沿着它流
 N=4096; 
 def out(t): return .36*np.sin(np.pi*np.asarray(t)**.78)**.9*(1-.25*np.asarray(t))

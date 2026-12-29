@@ -77,9 +77,9 @@ export class Scene {
   }
   end() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 }
-/** 自己转起来；太慢就先降清晰度，还慢就报 slow，换回静态图 */
+/** 自己转起来；太慢就降一点清晰度（最多降到 0.75），闲下来再升回去；一直很慢才报 slow，换回静态图 */
 export function drive(sc: Scene, say: (m: string) => void, force: boolean) {
-  let id = 0, off = false, n = 0, t0 = 0, first = true, hold = false; const f = (t: number) => { if (off) return; id = requestAnimationFrame(f); if (hold) { t0 = 0; return; } sc.draw(t); if (first) { first = false; say('ready'); }
-    if (!t0) { t0 = t; n = 0; } else if (++n >= 40) { const a = (t - t0) / n; t0 = t; n = 0; if (a > 42 && !force) { if (sc.scale > .75) sc.scale = .7; else if (sc.scale > .55) sc.scale = .5; else if (a > 90) { off = true; say('slow'); } } } };
+  let id = 0, off = false, n = 0, t0 = 0, first = true, hold = false, ok = 0, bad = 0; const f = (t: number) => { if (off) return; id = requestAnimationFrame(f); if (hold) { t0 = 0; return; } sc.draw(t); if (first) { first = false; say('ready'); }
+    if (!t0) { t0 = t; n = 0; } else if (++n >= 40) { const a = (t - t0) / n; t0 = t; n = 0; if (force) return; if (a > 48) { ok = 0; if (sc.scale > .8) sc.scale = Math.max(.75, sc.scale - .13); else if (a > 140 && ++bad > 2) { off = true; say('slow'); } } else { bad = 0; if (a < 22 && sc.scale < 1 && ++ok > 1) { ok = 0; sc.scale = Math.min(1, sc.scale + .13); } } } };
   id = requestAnimationFrame(f); return { hold: (h: boolean) => { hold = h; }, stop: () => { off = true; cancelAnimationFrame(id); sc.end(); } };
 }

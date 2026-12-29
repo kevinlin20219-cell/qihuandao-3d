@@ -1,13 +1,13 @@
 """剪辑：各场景的帧 → 交叉过渡 → 放大到 1080p → 片尾字 → H.264 + 配乐。python3 cut.py [输出.mp4] [crf]"""
 import cv2, numpy as np, os, subprocess, sys; import title, trans
-FW=os.environ.get('FW','/home/claude/fw'); D=FW+'/frames'; OUT=sys.argv[1] if len(sys.argv)>1 else FW+'/opening.mp4'; CRF=sys.argv[2] if len(sys.argv)>2 else '21'
+FW=os.environ.get('FW','/home/claude/fw'); D=FW+'/frames'; HQ=FW+'/frames_hq'; OUT=sys.argv[1] if len(sys.argv)>1 else FW+'/opening.mp4'; CRF=sys.argv[2] if len(sys.argv)>2 else '21'
 # (场景, 起帧, 止帧)；重叠的帧数就是交叉淡化的长度
 W,H=1920,1080
-CUT={'hill':(585,618,637,668),'night':(263,)}; DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); _r={}
+CUT={'hill':(585,618,637,668),'night':(263,)}; DIS=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); _r={}; MISS=set()
 def raw(n,f):
     if (n,f) not in _r:
         if len(_r)>14: _r.pop(next(iter(_r)))
-        _r[n,f]=cv2.imread(f'{D}/{n}/{f:04d}.png')
+        p=[q for q in(f'{HQ}/{n}/{f:04d}.jpg',f'{HQ}/{n}/{f:04d}.png',f'{D}/{n}/{f:04d}.png') if os.path.exists(q)]; a=cv2.imread(p[0]) if p else None; _r[n,f]=a; a is not None and p[0].startswith(D+'/') and MISS.add((n,f))   # 12-29 起用 1920 宽 40 采样的高清帧，没有才退回旧帧
     return _r[n,f]
 def calm(n,f,R=2):
     """按运动对齐前后各两帧再平均，压掉逐帧闪动；对不上的地方（遮挡、快动作）自动不参与"""
@@ -22,6 +22,8 @@ def calm(n,f,R=2):
 def rd(n,f):
     a=rd0(n,f); return trans.seam(a,f) if n=='night' else trans.ember(a,f) if n=='uw2' else trans.clouds(a,f) if n=='hillB' else a
 def rd0(n,f):
+    a=raw(n,f)
+    if a.shape[1]==W: return cv2.addWeighted(a,1.18,cv2.GaussianBlur(a,(0,0),1.0),-.18,0)   # 高清帧不用压闪动、不用放大，只轻轻锐一点
     a=cv2.resize(calm(n,f),(W,H),interpolation=cv2.INTER_LANCZOS4); b=cv2.GaussianBlur(a,(0,0),1.6); return cv2.addWeighted(a,1.5,b,-.5,0)
 def tear(a,b,k):
     """落出云底：大团的软云从中间往外散开，一边散一边扑过镜头"""
@@ -37,7 +39,7 @@ SEG=[(0,67,'leaf',10),(86,148,'wood',0),(155,231,'river',14),(238,246,'uw2',0),(
 def between(n,x):
     i=int(np.floor(x)); k=x-i
     if k<.02 or i>=767: return rd(n,min(767,i))
-    a,b=raw(n,i),raw(n,i+1); ga,gb=cv2.cvtColor(a,6),cv2.cvtColor(b,6); h,w=ga.shape; Y,X=np.mgrid[0:h,0:w].astype(np.float32); fw=DIS.calc(ga,gb,None); bw=DIS.calc(gb,ga,None); q=lambda im,fl,s:cv2.remap(im,X+fl[...,0]*s,Y+fl[...,1]*s,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); m=cv2.addWeighted(q(a,bw,k),1-k,q(b,fw,1-k),k,0); r=cv2.resize(m,(W,H),interpolation=cv2.INTER_LANCZOS4); return cv2.addWeighted(r,1.5,cv2.GaussianBlur(r,(0,0),1.6),-.5,0)
+    a,b=raw(n,i),raw(n,i+1); a,b=[x if x.shape[1]==W else cv2.resize(x,(W,H),interpolation=cv2.INTER_LANCZOS4) for x in(a,b)]; ga,gb=cv2.cvtColor(a,6),cv2.cvtColor(b,6); h,w=ga.shape; Y,X=np.mgrid[0:h,0:w].astype(np.float32); fw=DIS.calc(ga,gb,None); bw=DIS.calc(gb,ga,None); q=lambda im,fl,s:cv2.remap(im,X+fl[...,0]*s,Y+fl[...,1]*s,cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); m=cv2.addWeighted(q(a,bw,k),1-k,q(b,fw,1-k),k,0); r=cv2.resize(m,(W,H),interpolation=cv2.INTER_LANCZOS4); return cv2.addWeighted(r,1.18,cv2.GaussianBlur(r,(0,0),1.0),-.18,0)
 def wd(f):
     i,z=edl.WOOD.get(f,(f,1.)); a=rd('wood',i); return a if z==1. else cv2.warpAffine(a,np.float32([[z,0,W*(1-z)/2],[0,z,H*(1-z)/2]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 def pick(f):
@@ -63,9 +65,16 @@ def frame(n,raw_=False):
     f=n if raw_ else edl.old(n); im=pick(f); im=grade.apply(im,f) if grade else im; t=(f-43)/24.; return title.over(im[...,::-1],t) if t>=29.2 else im[...,::-1]
 try: import grade
 except ImportError: grade=None
+def enc(out,crf,vf='',mr='9M',bs='18M',ab='192k'):
+    """把 cut_f 里的成片帧和配乐压成片子"""
+    subprocess.check_call(['ffmpeg','-y','-loglevel','error','-framerate','24','-i',CF+'/%04d.jpg','-i',FW+'/score.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',crf,'-maxrate',mr,'-bufsize',bs,'-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf',vf+'scale=in_range=pc:in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a',ab,'-shortest','-movflags','+faststart',out+'.tmp.mp4']); os.replace(out+'.tmp.mp4',out); print(out,os.path.getsize(out)/1e6,'MB')
 if __name__=='__main__':
-    p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','24','-i','-','-i',FW+'/score.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',CRF,'-maxrate','9M','-bufsize','18M','-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT+'.tmp.mp4'],stdin=subprocess.PIPE)
-    for f in range(edl.END):
-        im=frame(f); p.stdin.write(np.ascontiguousarray(im).tobytes())
-        if f==edl.END-1: cv2.imwrite(FW+'/last_title.jpg',im[...,::-1],[1,92]); cv2.imwrite(FW+'/last.jpg',rd('hill',767),[1,86])
-    p.stdin.close(); assert p.wait()==0; os.replace(OUT+'.tmp.mp4',OUT); print(OUT,os.path.getsize(OUT)/1e6,'MB')
+    # python3 cut.py 成片.mp4 [crf]：先把成片帧存到 $FW/cut_f（已有的跳过，删掉哪几帧就只重做哪几帧；设 PART=0/2、1/2 可以两份一起跑，只出帧不压片），再压片
+    CF=FW+'/cut_f'; os.makedirs(CF,exist_ok=True); k,n=[int(x) for x in os.environ.get('PART','0/1').split('/')]
+    for f in range(edl.END*k//n,edl.END*(k+1)//n):
+        o=f'{CF}/{f:04d}.jpg'
+        if os.path.exists(o): continue
+        im=frame(f); cv2.imwrite(o[:-4]+'_t.jpg',im[...,::-1],[1,98,cv2.IMWRITE_JPEG_SAMPLING_FACTOR,cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444]); os.replace(o[:-4]+'_t.jpg',o)
+        if f==edl.END-1: cv2.imwrite(FW+'/last_title.jpg',im[...,::-1],[1,95]); cv2.imwrite(FW+'/last.jpg',rd('hill',767),[1,90])
+    if MISS: print('没有高清帧、用了旧帧的：',sorted(MISS))
+    if n==1: enc(OUT,CRF)
