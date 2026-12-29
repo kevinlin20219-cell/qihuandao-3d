@@ -454,7 +454,6 @@ export class Ch2Play {
       // 龟壳北面还嵌着一块一样的石头（模型里连在一起，撬不掉）→ 长一丛蕨和小灌木盖住，免得孩子以为没撬出来
       for (const [n, x, y, z, s0] of [['bushA', 38.4, 1.62, 58.02, 0.52], ['fern', 38.75, 1.5, 58.1, 0.75], ['bushB', 38.0, 1.72, 57.9, 0.36]] as const) { const m = this.world?.prop(n); if (m) { m.position.set(x - T.body.position.x, y - T.body.position.y, z - T.body.position.z); m.scale.setScalar(s0); T.body.add(m); } } if (this.turtleHead) this.turtleHead.userData.q0 = this.turtleHead.quaternion.clone();
     }
-    { const r = this.world?.prop('rockF', 'hero'); if (r) { skin(this.turtle.fulcrum, r); r.scale.set(.40, .46, .42); r.position.y = -.30; } } // 放在石龟脚边的垫石：原来还是灰盒的多面体，换成和池边一样的石头
     // 船屋 v009：屋心 (-19,-14)、门朝东；灰盒墙和碰撞保留（只变透明），开门时播开门动画到 90° 停住
     if (bhG) {
       const o = place(bhG.scene, -19, 0, -14, { s: 1 }); for (const gm of this.bhGray) gm.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) m.material = hide; });
@@ -523,7 +522,9 @@ export class Ch2Play {
       // Blender 船桨（圆头桨叶、柄端球头），原点在桨头
       if (oarG) { const L = this.leverRig; L.shaft.visible = false; L.blade.visible = false; const o = oarG.scene; o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) { m.castShadow = true; if (this.posts?.wood) m.material = this.posts.wood; } }); L.plank.add(o); L.oarArt = o; this.artObjs.push(o); this.setOar(L, Math.max(0, L.anim?.slot ?? 0), 0); }
       { const poolStone = pracStone;
-        if (poolStone) { this.poolRim = buildPoolRim(this.root, poolStone, null); this.root.traverse((c) => { if (/^ch2_pool_curb_/.test(c.name)) ((c as THREE.Mesh).material as THREE.Material).visible = false; }); } }
+        if (poolStone) { this.poolRim = buildPoolRim(this.root, poolStone, null); this.root.traverse((c) => { if (/^ch2_pool_curb_/.test(c.name)) ((c as THREE.Mesh).material as THREE.Material).visible = false; }); 
+          { const im = this.poolRim.group.children.find((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh | undefined; if (im) { const o = new THREE.Mesh(im.geometry, im.material); o.scale.set(.40, .46, .37); o.position.y = -.02; o.rotation.set(.06, .55, -.10); o.castShadow = o.receiveShadow = true; o.name = 'ch2_fulcrum_art'; skin(this.turtle.fulcrum, o); } } } // 放在石龟脚边的垫石：原来还是灰盒的多面体，换成池边那种圆石头（几何体和材质是池边共用的，不在这里释放）
+      }
       A.posts.pool = !!this.poolRim;
     }
     // ======= 12-19 环境评审的布景（只加外观；出口门柱加了碰撞）=======
