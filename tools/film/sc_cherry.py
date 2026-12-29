@@ -36,9 +36,10 @@ n=11000; swirl('迎面',np.stack([rg.normal(0,1.8,n),rg.uniform(-9,16,n),1.4+rg.
 LV=light_leaf(7.,.20)
 def tick(t,f):
     wt.outputs[0].default_value=float(ss(17.2,17.9,t)); wt.outputs[0].keyframe_insert('default_value',frame=f)
-    q=float(ss(16.55,18.1,t)); th=-math.pi/2+3.4*q**1.25; r=2.6*(1-.25*q); SPp=np.array((C[0]+r*math.cos(th),C[1]+r*math.sin(th),1.5+31.*q**1.55)); A=np.array(path([(15.5,(0,-12.5,1.30)),(15.8,(0,-8.2,1.35)),(16.3,(0,-2.4,1.45)),(16.75,(0,2.9,1.5)),(17.2,(0,6.4,1.5))],t)); m_=float(ss(16.5,16.95,t)); p=A*(1-m_)+SPp*m_
-    key(LV,f,location=(C[0]+.8*math.cos(t*4),C[1]+.8*math.sin(t*4),p[2]+3.4+2.*float(ss(16.8,17.6,t))) if t>16.5 else (.5*math.sin(t*5),p[1]+3.6,1.75+.2*math.sin(t*7)),rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*3.))
-    fw=np.array((-math.sin(th),math.cos(th),0.))*.75+np.array((-math.cos(th),-math.sin(th),0.))*.55; up=float(ss(16.6,17.5,t)); l1=p+np.array((0,6.,.55)); l2=p+fw*3*(1-.50*up)+np.array((0,0,.25+2.5*up)); k=float(ss(16.45,16.95,t)); return dict(p=p,l=l1*(1-k)+l2*k,fov=float(58+10*k),roll=-.22*math.sin(math.pi*float(ss(16.5,18.0,t))),focus=4.5,f=3.5+9.*up)
+    # 12-29 晚：原来贴着旋涡盘旋升空，一帧转过一两百像素，用户说看不清。改成在林间小路上慢慢往前、缓缓升起、抬头看旋涡
+    y=float(path([(15.5,-9.8),(15.8,-8.2),(16.3,-6.),(16.75,-4.2),(17.2,-2.8),(17.7,-1.6),(18.4,-.4)],t)); p=np.array((.25*math.sin((t-15.8)*1.1)-.7*float(ss(16.,17.6,t)),y,1.32+9.5*float(ss(16.1,19.3,t))**1.15)); pit=math.radians(5.2+45*float(ss(16.2,18.6,t)))
+    fw=np.array((0,math.cos(pit),math.sin(pit))); u_=np.array((0,-math.sin(pit),math.cos(pit))); a_=float(ss(16.2,17.,t)); key(LV,f,location=p+fw*(3.6+2.4*a_)+np.array((1.,0,0))*(.5+.6*a_)*math.sin(t*4.4)+u_*(.12+.55*a_+.25*math.sin(t*5.5)),rotation_euler=(.6+.5*math.sin(t*4),.8*math.sin(t*3.3),t*3.))
+    return dict(p=p,l=p+fw*6,fov=float(58+6*ss(16.4,17.6,t)),roll=-.07*math.sin(math.pi*float(ss(16.4,18.4,t))),focus=6.,f=5.+7.*float(ss(16.4,17.2,t)))
 def fx(im,f):
     return im.astype(np.float32)
 go('cherry2',F0,F1,tick,cam,lambda f:dict(fx=lambda im:fx(im,f),ev=.62-.52*float(ss(402,416,f)),bl=.14,vig=.2,sat=1.22),blur=.26)
