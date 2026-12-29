@@ -27,7 +27,7 @@ export class Ch3Art {
   constructor(private P: Ch3Play, private base: string) {}
 
   private cover(on: boolean) {
-    if (on) { this.veil = veil('ch3veil', '星光湖正在入夜……', 'night'); this.veilT = window.setTimeout(() => this.cover(false), 45000); }
+    if (on) { this.veil = veil('ch3veil', '星光湖正在入夜……', 'night'); this.veilT = window.setTimeout(() => this.cover(false), 180000); }
     else if (this.veil) { clearTimeout(this.veilT); const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
   }
   private async load() {

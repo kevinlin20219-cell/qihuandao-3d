@@ -140,7 +140,7 @@ export class Ch2Play {
     this.beacon.position.y = 3; this.root.add(this.beacon);
     this.exitCol = g.ph.box(sh.world(40, 1, 68.2), { x: 8, y: 2, z: 0.4 }); this.cols.push(this.exitCol);
     this.hud = this.buildHud(); this.x2 = new Ch2Extra(this);
-    void this.loadArt();
+    void this.loadArt().catch((e) => console.error('第二章美术没装完', e)).finally(() => this.loadVeil(false)); // 遮罩等木筏、水闸、道具都装好才拉开（12-29；以前地形一好就拉开，后面的还在下）
     this.applyLook(); this.buildWater();
     this.restore();
     this.tune = makeCh2Audio(this, () => !!this.world?.ready); // 背景音乐、风声、鸟叫
@@ -365,12 +365,12 @@ export class Ch2Play {
   private async loadArt() {
     const q = new URLSearchParams(location.search), base = q.get('ch2art') ?? (window as any).__DEFAULT_MODELS?.ch2art;
     if (!base || base === '0' || q.has('gray')) return;
+    this.loadVeil(true); // 要在第一个 await 之前盖上，不然第一句对白会抢在前面
     const { loadGLB } = await import('../assets');
     const ldG = (n: string) => loadGLB(base + n).then((m) => m, (e) => { console.error('第二章美术加载失败', n, e); return null; });
     const ld = (n: string) => ldG(n).then((m) => m?.scene ?? null);
     const hide = new THREE.MeshBasicMaterial({ visible: false }); this.mats.push(hide);
     // 12-25 世界 2.0：连续河谷地形 + 草木石头 + 水 + 天空（全部自制）。加载好了才把灰盒的地面、矮坎、土坡变透明；碰撞一律不动
-    this.loadVeil(true);
     // 营火的点光一开始就建好、亮度 0：灯的数量中途变化会让所有着色器重编一遍（卡一下）
     { const L = new THREE.PointLight(0xffa04a, 0, 7, 1.6); L.position.set(-12.5, 0.9, 26.5); L.name = 'ch2_fire_light'; this.root.add(L); this.fireLight = L; }
     const first = Promise.all(['sluice.wasm', 'floatwood_dry.wasm', 'floatwood_soaked.wasm'].map(ld)); // 和世界一起下载
@@ -378,10 +378,10 @@ export class Ch2Play {
       try { if (!(await w.load()) || this.disposed) { w.dispose(); return; }
         const Q = (window as any).__qhd; this.applyWorldLook(); try { // 要按「画到后期缓冲」的版本编（直接上屏的版本用不上）；最多等 6 秒
           const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene); R.setRenderTarget(rt); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ } if (this.disposed) { w.dispose(); return; }
-        this.worldCols(); w.attachWater(); this.root.add(w.group); this.x2.dress(w); this.loadVeil(false); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (this.artDone && ((window as any).__qhd.sun as THREE.DirectionalLight).shadow.map) this.world?.reflectStep(Q.renderer, Q.scene, [...Object.values(this.g.actors).map((a) => a.root), this.raftMesh, this.turtle.body], !!(window as any).__qhdManual); this.world?.cull(c); if (this.world?.lite) { const sh = ((window as any).__qhd.sun as THREE.DirectionalLight).shadow; this.fr2 = !this.fr2; sh.needsUpdate = this.fr2 || !sh.map; } }; // 隔帧更新要在这里（每帧只来一次；逻辑一帧可能走两步）；阴影图还没有时必须画，不然受光的东西全都画不出来
+        this.worldCols(); w.attachWater(); this.root.add(w.group); this.x2.dress(w); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (this.artDone && ((window as any).__qhd.sun as THREE.DirectionalLight).shadow.map) this.world?.reflectStep(Q.renderer, Q.scene, [...Object.values(this.g.actors).map((a) => a.root), this.raftMesh, this.turtle.body], !!(window as any).__qhdManual); this.world?.cull(c); if (this.world?.lite) { const sh = ((window as any).__qhd.sun as THREE.DirectionalLight).shadow; this.fr2 = !this.fr2; sh.needsUpdate = this.fr2 || !sh.map; } }; // 隔帧更新要在这里（每帧只来一次；逻辑一帧可能走两步）；阴影图还没有时必须画，不然受光的东西全都画不出来
         const ids = new Set(CH2_WALK.map((r) => 'ch2_' + r.id));
         this.root.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh && (ids.has(c.name) || c.name === 'ch2_riverbed' || /^ch2_(berm|river_curb|pool_curb)_/.test(c.name))) { m.material = hide; m.castShadow = false; } }); }
-      catch (e) { this.loadVeil(false); console.error('第二章新地形加载失败', e); w.dispose(); this.world = null; this.worldLook?.(); if (!this.disposed) this.buildWater(true); } }
+      catch (e) { console.error('第二章新地形加载失败', e); w.dispose(); this.world = null; this.worldLook?.(); if (!this.disposed) this.buildWater(true); } }
     if (this.disposed) return;
     const [sluiceM, dryM, soakM] = await first;
     const [raftG, ttG] = await Promise.all([ldG('raft.wasm'), ldG('../v2/tangtuan_row.wasm')]); const raftM = raftG?.scene ?? null;
@@ -553,7 +553,7 @@ export class Ch2Play {
   private veil: HTMLDivElement | null = null;
   private veilT = 0; private tags = new Tags(() => Object.values(this.g.actors));
   private loadVeil(on: boolean) {
-    if (on) { const d = document.createElement('div'); d.id = 'ch2veil'; d.className = 'qveil'; d.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fbf5e2,#dfe8d2 70%,#b9d0c0);transition:opacity .8s;font:700 22px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#2f5a3e;text-align:center'; d.innerHTML = '<div><div class="lf"><i></i><i></i><i></i></div>河谷正在醒来……</div>'; document.body.appendChild(d); this.veil = d; this.veilT = window.setTimeout(() => this.loadVeil(false), 45000); }
+    if (on) { const d = document.createElement('div'); d.id = 'ch2veil'; d.className = 'qveil'; d.style.cssText = 'position:fixed;inset:0;z-index:20;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fbf5e2,#dfe8d2 70%,#b9d0c0);transition:opacity .8s;font:700 22px/1.6 "PingFang SC","Microsoft YaHei",sans-serif;color:#2f5a3e;text-align:center'; d.innerHTML = '<div><div class="lf"><i></i><i></i><i></i></div>河谷正在醒来……</div>'; document.body.appendChild(d); this.veil = d; this.veilT = window.setTimeout(() => this.loadVeil(false), 180000); }
     else { clearTimeout(this.veilT); this.veilT = 0; }   // 计时器不取消，离开后整章内容会被它拽住 45 秒
     if (!on && this.veil) { const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
   }
