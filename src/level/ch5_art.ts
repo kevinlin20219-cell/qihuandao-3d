@@ -33,7 +33,7 @@ export class Ch5Art {
   constructor(private P: Ch5Play, private base: string) {}
   private own<T extends { dispose(): void }>(x: T): T { this.res.push(x); return x; }
   private cover(on: boolean) {
-    if (on) { this.veil = veil('ch5veil', '樱花林正在醒来……', 'house'); this.veilT = window.setTimeout(() => this.cover(false), 45000); }
+    if (on) { this.veil = veil('ch5veil', '樱花林正在醒来……', 'house'); this.veilT = window.setTimeout(() => this.cover(false), 180000); }
     else if (this.veil) { clearTimeout(this.veilT); const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
   }
   private async load() {
