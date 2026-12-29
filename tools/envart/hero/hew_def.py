@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """第十次的石头清单：每块用几个大块、怎么切、哪里长苔。形状占地照旧，石头位置、大小不用改。
   python3 hew_def.py build            全部重做，写到 hero_hew.wasm（和这个文件放一起，游戏不下载它）。约 2 分钟
+  python3 hew_def.py moss             只重做苔藓，石头一个面都不动。平时改苔用这个：build 每次切出来的裂口位置都会变，打过分的石头就没了
   python3 hew_def.py put 包 包 …      把包里同名的石头换成新的；别的模型一个字节不变。各章重跑完自己的 hero1–hero5.py 以后跑这一句
   新石头不进 hero.wasm：第六章直接读那个包、第七章从那里取，它们打光要用旧贴图里的朝向，新石头没有贴图，换进去光会错。"""
 import numpy as np, rock_hew as H
@@ -16,7 +17,7 @@ def rockB():
   _b(r,(-.52,.50,-.06),(.74,1.08,1.10),yaw=D(9),roll=D(4),lean=(D(6),D(7),D(4),D(7)),top=(.34,-.14),under=1.2,cuts=[((-.60,.70,.80),(-.62,.42,.62)),((.50,.92,.80),(.40,.66,.60))])
   _b(r,(.74,.18,.04),(.52,.86,.98),yaw=D(-7),roll=D(-4),lean=(D(8),D(6),D(8),D(3)),top=(.12,.15),under=.9,cuts=[((.42,.55,.70),(.66,.48,.56))])
   _b(r,(.46,-.04,1.02),(.44,.36,.36),yaw=D(28),roll=D(-5),pitch=D(3),lean=(D(10),.1,D(10),D(10)),under=.6)
-  return r,dict(seed=101,bend=0,moss_kw=dict(cover=.50,bias=(-.3,-.25)))
+  return r,dict(seed=101,bend=0,moss_kw=dict(cover=.50,bias=(-.3,-.25),spots=[(-.94,1.16,-.01,.06),(-.93,1.27,.03,.07),(-.92,1.38,-.05,.08),(-.90,1.48,-.01,.12),(-.88,1.58,-.06,.17),(-.91,1.42,.24,.07),(-.89,1.54,.26,.12),(-.90,1.50,-.32,.08)]))
 def rockC():
   """层叠：三块厚板错开摞着，每层露出一截平台。板是方的，角上只切一刀；切多了成一块圆饼"""
   r=Rock(112)
@@ -30,7 +31,7 @@ def rockD():
   for x,hh,w,z,d,yw in((-.42,1.16,.66,-.12,1.08,6),(.52,.70,.38,.20,.92,-14),(.98,.30,.32,-.42,.55,24)):
     r.block((x,.18,z),(w,hh,d),yaw=D(yw),roll=D(-22 if x<0 else -30 if x<.8 else -12),lean=(D(6),D(7),D(4),D(5)),top=(.36,.08),facet=2,tilt=.13,wear=0.,under=1.1,split=1,cuts=[((0,hh*.72,d*.84),(.10,.50,.80)),((-w*.5,hh*.80,-d*.6),(-.5,.62,-.5))])
   _b(r,(-1.02,-.02,.62),(.46,.40,.42),yaw=D(22),roll=D(12),lean=(D(10),.1,D(10),D(10)),under=.6); _b(r,(.74,.16,-.80),(.56,.56,.42),yaw=D(14),roll=D(-16),lean=(D(10),.1,D(10),D(10)),top=(.12,-.08),under=.8)
-  return r,dict(seed=123,steps=2,moss_kw=dict(cover=.60,bias=(.4,.2)))
+  return r,dict(seed=123,steps=2,moss_kw=dict(cover=.48,bias=(.4,.2)))
 def rockE():
   """平顶：又宽又矮的石台，后面坐着半高的一块，脚边靠一块"""
   r=Rock(134)
@@ -53,7 +54,7 @@ def rockG():
   return r,dict(seed=156,steps=5,moss_kw=dict(cover=.38,bias=(-.4,.2)))
 def _p(seed,h,cuts,**k):
   from rocks_def import HULL
-  r=Rock(seed); r.hull(HULL[h],split=1,facet=1,tilt=.12,wear=0.,low=-.45,cuts=cuts); return r,dict(seed=seed,bev=.014,chips=5,steps=1,chip=(.03,.08),floor=-.45,step=.5,ch=dict(big=.10,k=(1,2)),moss_kw=dict(cover=.36,thick=.032,size=(.05,.12),vox=.012,faces=560,ymin=.25,scale=.6,**k))
+  r=Rock(seed); r.hull(HULL[h],split=1,facet=1,tilt=.12,wear=0.,low=-.45,cuts=cuts); return r,dict(seed=seed,bev=.014,chips=5,steps=1,chip=(.03,.08),floor=-.45,step=.5,ch=dict(big=.10,k=(1,2)),moss_kw=dict(cover=.30,thick=.036,vox=.014,faces=800,tufts=260,foot=.5,ymin=.25,scale=.6,**k))
 def pebA(): return _p(201,'pA',[((.38,.55,.35),(.62,.6,.5))],bias=(-.5,0))
 def pebB(): return _p(212,'pB',[((-.35,.46,.4),(-.5,.62,.6))],bias=(.4,-.4))
 def pebC(): return _p(223,'pC',[((.1,.50,-.5),(.1,.72,-.68))],bias=(0,.6))
@@ -70,6 +71,12 @@ def build(names=None):
   for m in N.values():   # 没用到的点丢掉，算不出朝向的朝上
     F=np.asarray(m['i']).reshape(-1,3); u,i=np.unique(F,return_inverse=True); m['i']=i.reshape(-1,3).astype('<u2'); [m.__setitem__(x,m[x][u].copy()) for x in 'pnuc']; b=np.abs(m['n'][:,:3].astype(int)).max(1)<20; m['n'][b,:3]=(0,127,0)
   bad=W.check(N); print(*bad,sep='\n'); W.write(OUT,N); print(OUT,os.path.getsize(OUT)//1024,'KB'); return len(bad)
+def moss(names=None):
+  import heropack as W; N=W.read(OUT)
+  for k in names or ALL:
+    r,kw=globals()[k](); N[k],N[k+'_f']=H.remoss(N[k],N[k+'_f'],SCALE(k),kw['seed']+3,**kw['moss_kw']); print(k,len(N[k]['i']),'面',len(N[k]['p']),'点，远',len(N[k+'_f']['i']),flush=True)
+  for m in N.values(): b=np.abs(m['n'][:,:3].astype(int)).max(1)<20; m['n'][b,:3]=(0,127,0)
+  bad=W.check(N); print(*bad,sep='\n'); W.write(OUT,N); return len(bad)
 def put(files):
   import heropack as W,os; N=W.read(OUT)
   for f in files:
@@ -81,5 +88,6 @@ if __name__=='__main__':
   import sys
   a=sys.argv[1:]
   if a[:1]==['build']: sys.exit(build(a[1:])>0)
+  if a[:1]==['moss']: sys.exit(moss(a[1:])>0)
   if a[:1]==['put'] and len(a)>1: put(a[1:])
   else: sys.exit(__doc__)
