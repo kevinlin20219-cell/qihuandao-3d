@@ -34,7 +34,7 @@ while x<XR-.3:      # 一丛：中间高两边矮，花高低错开；丛和丛�
     u=r.uniform(-1,1); s_=r.uniform(.28,.46)*(1.15-.45*abs(u)); z=.30+r.uniform(-.22,.12); up=.16*hh*(1-abs(u)**1.6)*r.random(); a=.52+.46*r.random()*(1 if z>.3 else .7); card(b,(x+u*w,3.09+s_*.30+up,z),nz(V(u*.4,.4,1)),[u*.6+r.normal(0,.25),1,0],s_,s_,[BU,OA,FB,BU][int(r.integers(4))][0],nz(V(u*.3,.7,1)),[a,.12,r.random(),1],.06)
   for k in range(int(8*w)): blade(b,[x+r.uniform(-1,1)*w*1.15,3.10,.38+r.uniform(-.2,.08)],dirv(r.random()*6.28),r.uniform(.16,.36)*hh,.030,r.uniform(.2,.7),3,sw(LEAFL if r.random()<.5 else LEAFM),.5,1.1,r.random(),wind=.2)
   kd=int(r.integers(4))
-  for k in range(int(r.integers(2,5))): u=r.uniform(-.85,.85); hy=(.24+.24*r.random())*hh; z=.40+r.uniform(-.14,.08); xx=x+u*w; tp=xx+r.normal(0,.05); pipe(b,[[xx,3.09,z],[(xx+tp)/2+.015,3.09+hy*.55,z+.01],[tp,3.09+hy,z+.05]],.008,LEAFM,4); hibi(b,V(tp,3.09+hy,z+.06),nz(V(r.normal(0,.5),.35,1)),r.uniform(.14,.23),(kd+(k==3))%4,r.random())
+  for k in range(int(r.integers(2,5))): u=r.uniform(-.85,.85); hy=(.24+.24*r.random())*hh; z=.40+r.uniform(-.14,.08); xx=x+u*w; tp=xx+r.normal(0,.05); pipe(b,[[xx,3.09,z],[(xx+tp)/2+.015,3.09+hy*.55,z+.01],[tp,3.09+hy,z+.05]],.014,LEAFM,5); hibi(b,V(tp,3.09+hy,z+.06),nz(V(r.normal(0,.5),.35,1)),r.uniform(.14,.23),(kd+(k==3))%4,r.random())
   x+=w*2+r.uniform(.15,.95)
 top=b
 # 垂藤和里面的草木照旧：把旧 bellyP 里花园那部分（高过 3 米）拿掉，接上新的
