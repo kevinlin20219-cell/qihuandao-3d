@@ -54,6 +54,10 @@ async function boot() {
   const PR_STEPS = [1.5, 1.25, 1.0, 0.85, 0.7].filter((v) => v <= Math.max(1, devicePixelRatio) + 0.01 && (qParam === 'low' || v >= PR_FLOOR - 0.01));
   let prNow = qParam === 'low' ? 0.85 : qParam === 'mid' ? 1.0 : Math.min(devicePixelRatio, 1.5);
   if (!PR_STEPS.includes(prNow)) PR_STEPS.unshift(prNow);
+  // 清晰度（用户 12-29 09:03 要的，在暂停面板里选，存在 qhd_sharp）：自动 = 最高 1.5 倍、卡了会降；最清晰 = 按屏幕全部像素画（最高 2 倍），不自动降
+  const SHARP_PR = Math.min(devicePixelRatio, 2);
+  let sharp = false; try { sharp = qParam === 'auto' && localStorage.getItem('qhd_sharp') === 'max'; } catch { /* */ }
+  if (sharp) prNow = SHARP_PR;
   const autoQ = qParam === 'auto' && !navigator.webdriver;
   let lowN = 0, highN = 0;
   // ?fps=1 或按 F3：左上角显示帧率、绘制次数、面数（在孩子的轻薄本上测性能用）
@@ -645,7 +649,14 @@ async function boot() {
     const opts: [number, string][] = [[30, '省电'], [60, '流畅'], [0, '最流畅']];
     const btns = opts.map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px';
       b.onclick = () => { fpsCap = v; try { localStorage.setItem('qhd_fpscap', String(v)); } catch { /* */ } paint(); }; row.appendChild(b); return [v, b] as const; });
-    const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); }
+    const paint = () => btns.forEach(([v, b]) => { b.className = v === fpsCap ? '' : 'ghost'; }); paint(); if (qParam === 'auto') sharpRow(row); }
+  function sharpRow(after: HTMLElement) {
+    const row = document.createElement('div'); row.className = 'row'; row.id = 'sharpRow'; row.style.cssText = after.style.cssText; row.innerHTML = '<span style="margin-right:4px">清晰度</span>'; after.after(row);
+    const btns = ([[false, '自动'], [true, '最清晰']] as [boolean, string][]).map(([v, n]) => { const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'padding:4px 12px;font-size:14px'; b.onclick = () => {
+      if (v !== sharp) { sharp = v; try { localStorage.setItem('qhd_sharp', v ? 'max' : 'auto'); } catch { /* */ } prNow = v ? SHARP_PR : Math.min(devicePixelRatio, 1.5); msOff = false; lowN = highN = 0; playSince = 0; renderer.setPixelRatio(prNow); composer.setPixelRatio(prNow); (window as any).__qhd.pixelRatio = prNow; }
+      paint(); showSave(v ? '画面最清晰。电脑会更热，觉得卡就换回「自动」。' : '清晰度自动调：电脑跑得动就清楚，跑不动就先保证不卡。'); }; row.appendChild(b); return [v, b] as const; });
+    const paint = () => btns.forEach(([v, b]) => { b.className = v === sharp ? '' : 'ghost'; }); paint();
+  }
   { const b = $('restart'), t = b.textContent; let sure = 0; b.addEventListener('click', () => { if (performance.now() < sure) { game.clearSave(); leaveTo(chN()); return; } sure = performance.now() + 5000; b.textContent = '进度会清掉，再按一次确定'; setTimeout(() => { b.textContent = t; sure = 0; }, 5000); }); } // 会清掉进度的事先问一句
   $('again').addEventListener('click', () => { game.clearSave(); location.reload(); });
   addEventListener('keydown', (e) => { if (e.code === 'Escape') setPaused(!paused); });
@@ -701,7 +712,7 @@ async function boot() {
       const fps = frames / fpsT; (window as any).__qhd.fps = Math.round(fps); fpsT = 0; frames = 0;
       if (fpsEl) fpsEl.textContent = `${Math.round(fps)} 帧/秒 · 分辨率 ×${prNow} · ${renderer.info.render.calls} 次绘制 · ${Math.round(renderer.info.render.triangles / 1000)}k 面` + ((performance as any).memory ? ` · 内存 ${Math.round((performance as any).memory.usedJSHeapSize / 1048576)} MB` : '');
       // 画质自动调节（目标：Windows 轻薄本集成显卡稳定 50 帧以上）：连续 3 秒低于目标 75% 就降一档渲染分辨率，连续 4 秒高于 90% 再升回去（11-10 放宽回升，最低档见 PR_FLOOR）
-      if (autoQ && playing && !paused && (playSince ||= now) && now - playSince > 6000) { // 开局 6 秒内（加载、预热的卡顿）不算
+      if (autoQ && !sharp && playing && !paused && (playSince ||= now) && now - playSince > 6000) { // 开局 6 秒内（加载、预热的卡顿）不算
         const tg = fpsCap || 60; if (fps < tg * 0.75) { lowN++; highN = 0; } else if (fps > tg * 0.9) { highN++; lowN = 0; } else { lowN = 0; highN = 0; }
         const i = PR_STEPS.indexOf(prNow);
         if (lowN >= 3 && (window as any).__qhdMsaa && !msOff) { msOff = true; lowN = 0; }
@@ -844,7 +855,7 @@ async function boot() {
     } // 远景只在入口 / 北延伸看
     deerContactShade?.update(dt);
     cinematicFoliage.update(!!game.cinematic, camera.position.distanceTo(cam.target), !game.cinematic && !ov);
-    (window as any).__qhd?.cull?.tick?.(); (window as any).__qhdPreRender?.(camera); (window as any).__qhdLite = qParam === 'low' || (PR_STEPS.length > 1 && prNow === PR_STEPS[PR_STEPS.length - 1]); // 第二章按这一帧的镜头挑草木；已经降到最低档时再减草、降阴影
+    (window as any).__qhd?.cull?.tick?.(); (window as any).__qhdPreRender?.(camera); (window as any).__qhdLite = qParam === 'low' || (!sharp && PR_STEPS.length > 1 && prNow === PR_STEPS[PR_STEPS.length - 1]); // 第二章按这一帧的镜头挑草木；已经降到最低档时再减草、降阴影
     { const c = game.chapter, sh = c === 'ch4' ? game.ch4 : null; lightPass.update(scene, c, sh ? (x, y, z) => sh.world(x, y, z) : null, (game.ch4Play as any)?.art?.fx?.L?.value ?? 1, qParam !== 'low' && !(window as any).__qhdLite, dt); }
     if (!(window as any).__qhdNoRender) { const b = bloomOn(); bloom.enabled = b; { const ms = (window as any).__qhdMsaa && !(window as any).__qhdMsaaOff && !msOff && qParam !== 'low' && prNow >= 1 ? (prNow > 1 ? 2 : 4) : 0, rt = composer.readBuffer; if (rt.samples !== ms) { rt.samples = ms; rt.dispose(); } } /* 第二章：草尖、栏杆的锯齿用硬件多重采样抹平；帧数不够时先关它，再降分辨率 */ if (b || gradePass) composer.render(); else renderer.render(scene, camera); } // __qhdNoRender：自动测试推帧时只跑逻辑不画（云端软件渲染太慢） // v60：低画质只关泛光，保留 Output/调色（以前整个 composer 被跳过，画面偏蓝偏暗）
     (window as any).__qhd.frameStats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
