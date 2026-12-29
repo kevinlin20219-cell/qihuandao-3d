@@ -6,7 +6,7 @@ import { HERO_TEX, heroRockFrag } from './hero_rock';
 import { HERO_BARK, HERO_LEAF, HERO_LOW, HERO_PINE, LEAF_GOLD, LEAF_GREEN, LEAF_LOW, LEAF_PINE, LEAF_SHRUB, heroLeafFrag, type LeafLook } from './hero_leaf';
 
 /** 本章斜阳金黄，通用灌木直接用会又黄又亮：压一档；小白花也压暗，不然会冒光晕 */
-const CH1_GREEN: LeafLook = { ...LEAF_GREEN, vary: [.30, .09, .02] }, CH1_LOW: LeafLook = { ...LEAF_LOW, mid: [.060, .124, .019], light: [.104, .174, .032], bloom: [.44, .35, .39] }, CH1_SHRUB: LeafLook = { ...LEAF_SHRUB, mid: [.050, .112, .019], light: [.086, .154, .032] };
+const CH1_GREEN: LeafLook = { ...LEAF_GREEN, vary: [.30, .09, .02] }, CH1_TONES: LeafLook['tones'] = [[.52, .64, .84], [.84, .90, 1.0], [1.04, 1.02, .88]], CH1_LOW: LeafLook = { ...LEAF_LOW, mid: [.052, .108, .021], light: [.088, .150, .034], bloom: [.44, .35, .39], tones: CH1_TONES }, CH1_SHRUB: LeafLook = { ...LEAF_SHRUB, dark: [.020, .054, .016], mid: [.040, .092, .021], light: [.074, .134, .035], tones: CH1_TONES }; // 灌木是陪衬：深的多、亮的少，不抢桌子和鸟窝
 type U = Record<string, { value: unknown }>;
 type V3 = [number, number, number];
 export interface WorldOpts { origin: THREE.Vector3; water?: THREE.Mesh; foam?: THREE.Vector3[]; path?: THREE.Vector2[] }
@@ -86,7 +86,14 @@ const ROCK_KEEP: [string, string][] = [
   ['(lz.b - .5) * w3.z) * .75; }', '(lz.b - .5) * w3.z) * .22; }'],
   ['lb, .7 * smoothstep(14., 5., vd))', 'lb, .12 * smoothstep(14., 5., vd))'],
   ['(hd.b - .5) * .10, lo =', '(hd.b - .5) * .03, lo ='],
-  ['vec3(.078, .068, .059), smoothstep(.240, .130, wb)', 'vec3(.050, .043, .037), smoothstep(.235, .150, wb)']];
+  ['vec3(.078, .068, .059), smoothstep(.240, .130, wb)', 'vec3(.050, .043, .037), smoothstep(.235, .150, wb)'],
+  // 近处大石头：分成一块块真的平面（每块朝向、深浅不同），块和块之间断断续续裂开；远了、长苔的地方没有
+  ['#include <common>', `#include <common>\nvec3 rk3(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }`],
+  ['  diffuseColor.rgb = c;', `  if (!wood && !cut && vC.b < .3 && vd < 26.) { float nq = smoothstep(26., 12., vd) * (1. - gk); vec3 wq = vec3(texture2D(tD1, vWP.zy / 2.9).g, texture2D(tD1, vWP.xz / 3.3 + .4).g, texture2D(tD1, vWP.xy / 2.7 + .7).g) - .5, rp = vWP * vec3(1.25, 1.75, 1.25) + wq * .5 + vH * 9., ip = floor(rp - .5), id = ip; float d1 = 9., d2 = 9.;
+    for (int k = 0; k < 8; k++) { vec3 o = ip + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)), h = o + .15 + .7 * rk3(o + 60.) - rp; float d = dot(h, h); if (d < d1) { d2 = d1; d1 = d; id = o; } else d2 = min(d2, d); }
+    vec3 rn = rk3(id + 91.), ft = rn - .5; float eg = sqrt(d2) - sqrt(d1), px = fwidth(vWP.x) + fwidth(vWP.y) + fwidth(vWP.z), mk = smoothstep(.52, .66, texture2D(tD1, vWP.xy / 3.9 + vWP.z * .13).g), ln = (1. - smoothstep(.006, .022 + px * .5, eg)) * mk * smoothstep(15., 8., vd); nW = normalize(nW + (ft - nW * dot(ft, nW)) * 1.7 * nq * smoothstep(.0, .05, eg));
+    c *= 1. + nq * ((rn.x + rn.z - 1.) * .16 * smoothstep(.0, .06, eg) - .20 * smoothstep(.10, .0, eg) * mk); c = mix(c, vec3(.090, .079, .068), ln * .72 * nq); }
+  diffuseColor.rgb = c;`]];
 const rockKeep = (s: { fragmentShader: string }) => { for (const [a, b] of ROCK_KEEP) { if (!s.fragmentShader.includes(a)) console.warn('第一章石头微调对不上 hero_rock.ts 了', a); s.fragmentShader = s.fragmentShader.replace(a, b); } };
 const SHADOW_PARS = () => THREE.ShaderChunk.shadowmap_pars_fragment.replace(/vogelDiskSample\( (\d), 5, phi \) \* radius/g, (_, i) => `vec2( ${TAP[+i][0].toFixed(2)}, ${TAP[+i][1].toFixed(2)} ) * texelSize.x`).replace(/return mix\( 1\.0, shadow, shadowIntensity \);/g, 'vec2 sE = min( shadowCoord.xy, 1. - shadowCoord.xy ); return mix( 1.0, shadow, shadowIntensity * smoothstep( 0., .07, min( sE.x, sE.y ) ) );');
 /** 第一章自己的雾：远处收进 HAZE（和远山脚下、地形边缘同一个颜色，看不出地形到哪为止）；峡谷水雾只贴着谷底，不再把下半截崖壁蒙成一片水色 */

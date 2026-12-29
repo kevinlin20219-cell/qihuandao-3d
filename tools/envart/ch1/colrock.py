@@ -7,6 +7,7 @@ import sys,os,json,struct,subprocess,ctypes,numpy as np,cv2
 from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
 H=os.path.dirname(os.path.abspath(__file__)); G=os.path.abspath(H+'/../../..'); sys.path.insert(0,H+'/../hero'); import try_ch1,heropack
 E=G+'/site/models/ch1_env/'; X0,Z0,S,NX,NZ=-30.,-98.,.1,600,1380
+PADS=[(-1.7,18.2),(1.7,18.2)]   # 石门前两块踏石盘的位置（chapter1.ts 的 gatePads）
 FLAT=[(-12.6,-10.2,-79.,-71.9),(10.8,12.4,-80.2,-72.),(-15.3,-14.2,-42.,-37.4),(11.4,16.2,-51.6,-47.5)]   # x0,x1,z0,z1
 so='/tmp/colrock.so'; subprocess.run(['gcc','-O3','-shared','-fPIC',H+'/colrock.c','-o',so,'-lm'],check=True); L=ctypes.CDLL(so); P=ctypes.c_void_p
 new=lambda:(np.full((NZ,NX),-99,'<f4'),np.full((NZ,NX),99,'<f4'))
@@ -92,6 +93,22 @@ def skirt():
         for i,w in enumerate(L): V['p'][i]=[round((w[0]+r.normal(0,.03))*128)+32768,round((w[1]-.03)*128)+32768,round((w[2]+r.normal(0,.03))*128)+32768,round(r.uniform(a,b_)*3000)]
         P[k]=np.concatenate([P[k],V]); n[k]=len(L)
     try_ch1.wr(f,P); print('主石 A 石脚补种',n)
+def collar():
+    """走得到的大石头、石门前两块踏石盘：石脚外沿一圈草和几丛蕨，压住底边（只有外观）。踏石盘在土路上，草长不高，用三叶草和小石子"""
+    f=E+'place.wasm'; P=try_ch1.rd(open(f,'rb').read()); M=heropack.read(E+'common.wasm'); g=terrain(); r=np.random.default_rng(1229); add={'grass':[],'grassT':[],'fern':[]}
+    for k in[k for k in P if k.startswith('rock')]:
+        for v,(x0,y0,z0) in zip(P[k],try_ch1.xyz(P[k])):
+            if v['p'][3]/3000<.8 or not(abs(x0)<29 and -97<z0<37) or -70.5<z0<-50.5: continue
+            t,b=new(); ras(place(k,v,M[k]),M[k]['i'],t,b); m=((t>g+.05)&(b<g+.5)&(g>-90)).astype(np.uint8); e=cv2.dilate(m,np.ones((3,3),np.uint8))&~m; jj,ii=np.nonzero(e); q=np.c_[X0+(ii+.5)*S,g[jj,ii],Z0+(jj+.5)*S]; r.shuffle(q)
+            for a,gap,s0,s1 in(('fern',1.5,.42,.62),('grass',.20,.50,.85),('grassT',.75,.38,.58)):
+                L=[]
+                for w in q:
+                    if w[1]<-1 or not all((w[0]-o[0])**2+(w[2]-o[2])**2>gap*gap for o in L): continue
+                    L.append(w); add[a].append((w[0],w[1]-.03,w[2],r.uniform(s0,s1)))
+    for x0,z0 in PADS:
+        for k in range(24): a=k*.2618+r.normal(0,.08); d=r.uniform(.90,.98); x,z=x0+np.cos(a)*d,z0+np.sin(a)*d; t_=('clov','pebA','pebB','clov','pebC')[int(r.integers(5))]; add.setdefault(t_,[]).append((x,g[int((z-Z0)/S),int((x-X0)/S)]-.02,z,r.uniform(.45,.75) if t_=='clov' else r.uniform(.13,.24)))
+    for a,L in add.items(): V=np.repeat(P[a][:1],len(L),0); V['y']=r.integers(0,256,len(L)); V['p']=[[round(x*128)+32768,round(y*128)+32768,round(z*128)+32768,round(s_*3000)] for x,y,z,s_ in L]; P[a]=np.concatenate([P[a],V])
+    try_ch1.wr(f,P); print('石脚补种',{k:len(v) for k,v in add.items()})
 def main(base,write=True):
     V,F,cyl=rdcol(subprocess.check_output(['git','-C',G,'show',base+':site/models/ch1_env/col.wasm'])); V8=V/8192.
     _,w=np.unique(V,axis=0,return_inverse=True); q=w.ravel()[F]; n,l=cc(coo_matrix((np.ones(len(q)*2),(np.r_[q[:,0],q[:,1]],np.r_[q[:,1],q[:,2]])),(w.max()+1,)*2),False); lt=l[q[:,0]]
