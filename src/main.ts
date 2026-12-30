@@ -722,7 +722,9 @@ async function boot() {
       }
     }
 
-    if (playing && !paused && !finished) {
+    // 加载遮罩（各章的 .qveil）或地图还盖着：游戏整个停住，对白和开场剧情等看得见画面了再从头开始（用户 12-29 20:38）
+    const covered = !(window as any).__qhdManual && !!document.querySelector('.qveil,#qmap'); // 自动通关测试是手动快进的，不等遮罩
+    if (playing && !paused && !finished && !covered) {
       // 镜头输入
       cam.yaw -= input.mouseDX * 0.0032;
       cam.pitch = THREE.MathUtils.clamp(cam.pitch + input.mouseDY * 0.0026, -0.15, 1.1);
@@ -741,7 +743,7 @@ async function boot() {
       for (const a of Object.values(game.actors)) a.sync(dt, t);
       game.level.update(dt, t);
     }
-    ui.update(dt);
+    if (!covered) ui.update(dt);
 
     // 镜头位置
     const lead = game.leader;
@@ -856,7 +858,7 @@ async function boot() {
     deerContactShade?.update(dt);
     cinematicFoliage.update(!!game.cinematic, camera.position.distanceTo(cam.target), !game.cinematic && !ov);
     (window as any).__qhd?.cull?.tick?.(); (window as any).__qhdPreRender?.(camera); (window as any).__qhdLite = qParam === 'low' || (!sharp && PR_STEPS.length > 1 && prNow === PR_STEPS[PR_STEPS.length - 1]); // 第二章按这一帧的镜头挑草木；已经降到最低档时再减草、降阴影
-    { const c = game.chapter, sh = c === 'ch4' ? game.ch4 : c === 'ch7' ? game.ch7 : null, P7 = c === 'ch7' ? game.ch7Play : null; lightPass.update(scene, c, sh ? (x, y, z) => sh.world(x, y, z) : null, (game.ch4Play as any)?.art?.fx?.L?.value ?? 1, qParam !== 'low' && !(window as any).__qhdLite, dt, !!P7 && P7.look7.sky === 'gold' && P7.sh.place === 'ground' && !P7.side.indoor && !P7.side.crown.up); }
+    { const c = game.chapter, sh = c === 'ch4' ? game.ch4 : c === 'ch7' ? game.ch7 : null, P7 = c === 'ch7' ? game.ch7Play : null; lightPass.update(scene, c, sh ? (x, y, z) => sh.world(x, y, z) : null, (game.ch4Play as any)?.art?.fx?.L?.value ?? 1, qParam !== 'low' && !(window as any).__qhdLite, dt, !!P7 && P7.look7.sky === 'gold' && P7.sh.place === 'ground' && !P7.side.indoor && !P7.side.crown.up, c === 'ch4' && game.ch4 && game.ch4.waterY > .02 ? game.ch4.world(0, game.ch4.waterY, 0).y : undefined); }
     if (!(window as any).__qhdNoRender) { const b = bloomOn(); bloom.enabled = b; { const ms = (window as any).__qhdMsaa && !(window as any).__qhdMsaaOff && !msOff && qParam !== 'low' && prNow >= 1 ? (prNow > 1 ? 2 : 4) : 0, rt = composer.readBuffer; if (rt.samples !== ms) { rt.samples = ms; rt.dispose(); } } /* 第二章：草尖、栏杆的锯齿用硬件多重采样抹平；帧数不够时先关它，再降分辨率 */ if (b || gradePass) composer.render(); else renderer.render(scene, camera); } // __qhdNoRender：自动测试推帧时只跑逻辑不画（云端软件渲染太慢） // v60：低画质只关泛光，保留 Output/调色（以前整个 composer 被跳过，画面偏蓝偏暗）
     (window as any).__qhd.frameStats = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     (window as any).__qhd.frameMs = performance.now() - t0;

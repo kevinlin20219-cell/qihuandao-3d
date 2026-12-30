@@ -171,9 +171,9 @@ async def main():
         await mark("C8 支点：先放中再放近")
         await E("__T.key('KeyE')"); await mark("C8 还没听心跳就按 E（应提示）")
         await E("__T.key('Digit5')"); await E("__T.route([[31.2,50],[32.6,56]])"); await E("__T.key('KeyQ')")
-        await E("__T.key('Digit3')"); await E("__T.route([[33,50.4],[39,50.2],[43.6,50.6]])"); await E("__T.key('KeyQ')"); await E("__T.key('KeyQ')")
+        await E("__T.key('Digit3')"); await E("__T.route([[33,50.4],[39,50.2],[44.5,50.0],[46.2,55.2]])"); await E("__T.key('KeyQ')"); await E("__T.step(50,0.1)"); await E("__T.key('KeyQ')")
         await mark("C8 北北听心跳、派派看夹石")
-        await E("__T.key('Digit1')"); await E("__T.route([[46,50.5],[39,50.6]])"); await E("__T.key('KeyE')"); await E("__T.step(3,0.1)"); await E("__T.key('KeyE')")
+        await E("__T.key('Digit1')"); await E("__T.route([[45.6,50.2],[39,50.6]])"); await E("__T.key('KeyE')"); await E("__T.step(3,0.1)"); await E("__T.key('KeyE')")
         await mark("C8 心跳早按一次")
         await E("__T.key('KeyE')")
         for _ in range(60):

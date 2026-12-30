@@ -22,16 +22,16 @@ void main(){
   float sh=smoothstep(.50,.80,ns(vec2(u.x*2.1-T*.045,u.y*3.4))); col*=1.-.20*sh*smoothstep(.34,.48,u.y)*(1.-.4*g);
   vec2 r=(u-vec2(.93,-.16))*vec2(1.78,1.); float an=atan(r.x,r.y), rl=length(r); float ry=ns(vec2(an*15.+T*.07,1.))*ns(vec2(an*34.-T*.05,7.)); ry=smoothstep(.10,.72,ry); col+=vec3(1.,.80,.50)*ry*.155*smoothstep(1.85,.25,rl)*(1.-.75*g);
   o=vec4(col,1.); }`;
-const ISLE = HEAD + `in vec2 q; out vec4 o; uniform sampler2D A,M,W; uniform float S,I; uniform vec2 C; uniform vec4 K; uniform float H;
-float m(vec2 u,float k){ return texture(M,vec2(u.x,(clamp(u.y,.004,.996)+k)*.25)).r; }
-vec4 tx(vec2 u){ vec2 e=step(vec2(0),u)*step(u,vec2(1)); return texture(A,u)*e.x*e.y; }
+const ISLE = HEAD + `in vec2 q; out vec4 o; uniform sampler2D A,M,W; uniform float S,I; uniform vec2 C; uniform vec4 K; uniform float H; float LA,LM; // 贴图的清晰度级别在 main 开头一次算好。在 if 里让显卡自己算，图框边上会取错，冒出细线（云端软件渲染看不出来）
+float m(vec2 u,float k){ return textureLod(M,vec2(u.x,(clamp(u.y,.004,.996)+k)*.25),LM).r; }
+vec4 tx(vec2 u){ vec2 e=step(vec2(0),u)*step(u,vec2(1)); return textureLod(A,u,LA)*e.x*e.y; }
 void main(){
-  vec2 u=(q-.5)*1.24+.5; float ph=I*2.7; bool in_=u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.; vec4 c=vec4(0);
+  vec2 u=(q-.5)*1.24+.5; vec2 dx=dFdx(u),dy=dFdy(u); float px=max(dot(dx,dx),dot(dy,dy)); vec2 sa=vec2(textureSize(A,0)),sm=vec2(textureSize(M,0))*vec2(1.,.25); LA=clamp(.5*log2(px*max(sa.x*sa.x,sa.y*sa.y)+1e-9),0.,3.); LM=clamp(.5*log2(px*max(sm.x*sm.x,sm.y*sm.y)+1e-9),0.,3.); float ph=I*2.7; bool in_=u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.; vec4 c=vec4(0);
   if(in_){
     float sw=m(u,0.), wt=m(u,1.), gl=m(u,2.); float g=.55+.9*ns(vec2(u.x*2.4-T*.42+ph,u.y*1.7+T*.08));
     vec2 d=sw*g*vec2(sin(T*1.9+u.x*11.+u.y*8.+ph)+.55*sin(T*3.9+u.x*31.+u.y*17.),.45*cos(T*2.3+u.x*17.+ph))*.0052;
     c=tx(u-d);
-    if(H>.5){ vec2 r=mat2(K.xy,K.zw)*(u-C); float L=length(r); if(L<2.02){ float a=-T*.42; vec2 z=mat2(cos(a),sin(a),-sin(a),cos(a))*r; mat2 B=inverse(mat2(K.xy,K.zw)); vec4 k=texture(W,B*z+C); k*=1.-m(u,3.); c=c*(1.-k.a)+k; } }
+    if(H>.5){ vec2 r=mat2(K.xy,K.zw)*(u-C); float L=length(r); if(L<2.02){ float a=-T*.42; vec2 z=mat2(cos(a),sin(a),-sin(a),cos(a))*r; mat2 B=inverse(mat2(K.xy,K.zw)); vec4 k=textureLod(W,B*z+C,LA); k*=1.-m(u,3.); c=c*(1.-k.a)+k; } }
     if(wt>.12){ float v=wt>.8?1.:wt>.45?.42:.0; float a=fract(T*(.55+.5*v)+.0),b=fract(a+.5); float l=.055*v; vec2 u1=u-vec2(0,l*(a-.5)),u2=u-vec2(0,l*(b-.5)); vec4 s1=m(u1,1.)>.3?tx(u1):c, s2=m(u2,1.)>.3?tx(u2):c; vec4 f=mix(s1,s2,abs(a-.5)*2.); float e=smoothstep(.12,.4,wt); c=mix(c,f,e*step(.01,v));
       float n=ns(vec2(u.x*(v>.9?95.:38.),u.y*(v>.9?9.:22.)-T*(v>.9?5.2:2.6*(v+.12)))); c.rgb+=c.a*e*(n-.5)*(v>.9?.34:.30); float sp=ns(vec2(u.x*150.,u.y*210.-T*1.5))*ns(vec2(u.x*120.+T,u.y*170.)); c.rgb+=c.a*e*(1.-step(.9,v))*pow(sp,5.)*2.6; }
     float fl=1.05+.13*sin(T*2.1+ns(u*26.+ph)*17.); c.rgb*=mix(1.,fl,gl*.8);
