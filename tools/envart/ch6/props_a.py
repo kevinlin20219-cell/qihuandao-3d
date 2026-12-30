@@ -130,6 +130,7 @@ def crag(seed,far=False):
   for i,(x,y,z,k) in enumerate(((0,-.10,0,1.),(.78,-.30,.25,.70),(-.62,-.38,.42,.58))[:1 if far else 3]): g=ROCKS[(1 if far else 3,1,0)[i]]; k=k*(1.15 if far else 1); q=(k*r.uniform(.95,1.15),k*r.uniform(1.05,1.35),k*r.uniform(.9,1.1)); R=rotm(r.normal()*.10,r.uniform(0,6.28),r.normal()*.10); add_org(m,g,hexc(0x7d8791)*(1+r.normal()*.06),ROCK,.75,R,(x,y,z),q); snowcap(m,g,.13,.50,R,(x,y,z),q,seed=i)
   return m
 # ---------- 木屋营地 ----------
+FLAT=dict(lip=-.02,droop=.075,lump=.06,pw=16,wave=.15,lipw=.6)      # 棚顶上平平一层雪，边上圆厚，檐口只有一点起伏（用户 12-30：原来弯得太多）。改这里以后跑 roof6.py
 def cabin(m):
   r=rg(1); x,z=-7.,42.; W,Dp,H=5.,4.,2.35; X=lambda a,b,c:(x+a,b,z+c); E=rotm(0,math.pi/2,0); S_=np.eye(3); Nn=rotm(0,math.pi,0); Wt=rotm(0,-math.pi/2,0); rise=1.55; ov=.62; slope=math.atan2(rise,W/2)
   for R,o,w in((S_,X(0,0,Dp/2-.12),W+.1),(Nn,X(0,0,-Dp/2+.12),W+.1),(E,X(W/2-.12,0,0),Dp-.1),(Wt,X(-W/2+.12,0,0),Dp-.1)): stonewall(m,V(*o),w,.34,.30,r,R,(.44,.17),0x858d94,snow=.6)
@@ -178,7 +179,7 @@ def cabin(m):
     for j in range(5):
       if i<7 or j%2==0: q=X(W/2+.62+r.normal()*.02,.10+j*.152,-1.95+i*.172+(j%2)*.086); a=r.uniform(.092,.102); log(m,V(*q)-V(.52,0,0),V(*q)+V(.52,0,0),a,r,[0x9a7350,0x8b6a4d,0xa98662][r.integers(3)],.1,True,8)
   for a in(-1,1): box(m,X(W/2+.62+a*.52,.62,-2.10),(.07,1.24,.07),hexc(DARK),WOOD,bev=.012); box(m,X(W/2+.62+a*.52,.62,-.58),(.07,1.24,.07),hexc(DARK),WOOD,bev=.012)
-  box(m,X(W/2+.62,1.27,-1.34),(1.30,.05,1.72),hexc(RAW)*.9,WOOD,rotm(0,0,-.10),bev=.012); pillow(m,1.36,1.78,.27,rotm(0,0,-.10),X(W/2+.62,1.36,-1.34),seed=12,nu=11,nv=13,lip=.05,droop=.06); icicles(m,X(W/2+1.26,1.18,-2.1),X(W/2+1.26,1.18,-.6),7,r,.06,.20)
+  box(m,X(W/2+.62,1.27,-1.34),(1.30,.05,1.72),hexc(RAW)*.9,WOOD,rotm(0,0,-.10),bev=.012); pillow(m,1.36,1.78,.21,rotm(0,0,-.10),X(W/2+.62,1.36,-1.34),seed=12,nu=11,nv=13,**dict(FLAT,lip=.0,droop=.05)); icicles(m,X(W/2+1.26,1.18,-2.1),X(W/2+1.26,1.18,-.6),7,r,.06,.20)
   mound(m,X(1.10,-.01,Dp/2+.46),.46,.24,17)
   # 墙根的雪
   drift(m,X(-W/2-.05,0,Dp/2),X(W/2-.2,0,Dp/2),.62,.34,1); drift(m,X(-W/2,0,-Dp/2-.1),X(-W/2,0,Dp/2+.1),.7,.46,2); drift(m,X(W/2,0,Dp/2+.05),X(W/2,0,1.55),.5,.26,4,6)
@@ -292,7 +293,7 @@ def shed(m):
   for q in(-1.2,1.2): log(m,(a-1.95,2.34-.16*q,b+q),(a+1.95,2.34-.16*q,b+q),.085,r,DARK,.3,True,9)
   for i in range(16): box(m,(a-2.1+(i+.5)*4.2/16,2.46,b),(.255,.05,3.35),hexc(RED)*(1+r.normal()*.07),PAINT,R,bev=.012,grain=2)
   box(m,(a,2.44-.16*1.66,b+1.66),(4.24,.14,.05),wh,PAINT,R,bev=.014); [box(m,(a+s*2.12,2.46,b),(.05,.14,3.36),wh,PAINT,R,bev=.014) for s in(-1,1)]
-  pillow(m,4.46,3.74,.36,R,(a,2.50,b),seed=40,nu=26,nv=22,lip=.08,droop=.17,lump=.3); icicles(m,(a-2.12,2.05,b+1.84),(a+2.12,2.05,b+1.84),17,r,.30,.72,rim=False)
+  pillow(m,4.46,3.74,.27,R,(a,2.50,b),seed=40,nu=26,nv=22,**FLAT); icicles(m,(a-2.12,2.05,b+1.84),(a+2.12,2.05,b+1.84),17,r,.30,.72,rim=False)
   # 木屑堆、木料、工具、锯木架
   f=noise2(5); th=np.arange(19)*2*np.pi/18; P=np.stack([np.stack([k*(1+.10*f(np.sin(th)*2,np.cos(th)*2))*np.sin(th)*.82,np.full(19,h),k*(1+.10*f(np.sin(th)*2,np.cos(th)*2))*np.cos(th)*.82],-1) for k,h in((.02,.62),(.22,.58),(.5,.37),(.8,.14),(1.05,-.05))])+V(a+.8,0,b-.3); P=P+np.stack([.05*f(P[...,0]*5,P[...,2]*5+P[...,1]*3),.10*f(P[...,0]*3.1+9,P[...,2]*3.1)*(P[...,1]>.05),.05*f(P[...,2]*5+4,P[...,0]*5)],-1); P[:,-1]=P[:,0]; grid(m,P,hexc(0xe2bd80),FINE,P[...,[0,2]].reshape(-1,2)*1.5,0,True); [box(m,(a+.8+r.normal()*.5,.04+max(0,.5-abs(r.normal())*.4)*0,b-.3+r.normal()*.5),(.09,.012,.03),hexc(0xeccb92),FINE,rotm(r.normal()*.4,r.uniform(0,6),0),bev=.003) for _ in range(26)]
   for i in range(9): box(m,(a-1.1+r.normal()*.03,.09+(i//3)*.09,b-.75+(i%3)*.20),(.95+r.uniform(-.1,.15),.07,.17),hexc(RAW)*(1+r.normal()*.1),WOOD,bev=.012,jit=.004,rng=r)

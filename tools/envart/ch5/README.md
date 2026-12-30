@@ -24,6 +24,7 @@
 | 摆在哪 | `trees5.json`、`bake.py`；路边树的树形和朝向由 `fit_trees.py` 挑 |
 | 花和树皮怎么发光 | `src/level/ch5_sakura.ts` |
 | 支线道具（音符石、树根洞、叶子堆、宝宝的窝、圆木片、坑边石子） | `side5.py`，几秒钟，直接写 `site/models/ch5_env/side5.wasm` |
+| 大树旁的赏花席（红伞、席子、漆桌、团子食盒……） | `hanami5.py`，几秒钟，直接改 `props5.wasm`（`st_hana` 大件、`hana1` 桌上小件，22 米外不画）。**重跑 `props5.py`、`pack5.py`、`hero5.py` 以后都要再跑一次**，和 `fix_mirror.py` 一样 |
 | 沙圈上的七个空坑 | 画在砂面着色器里：`ch5_sakura.ts` 的 `sand()`，`pit` 管看不看得见 |
 | 地面、天空、云、湖 | `src/level/ch5_envbase.ts`、`ch5_mirror.ts`；草坪 `ch5_lawn.ts` |
 
