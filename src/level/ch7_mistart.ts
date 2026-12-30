@@ -44,7 +44,7 @@ export class MistArt {
   /** 每帧：哪一种样子、呼吸到哪、嘴张不张 */
   update() {
     const P = this.P, m = P.mist as any, md = m.mode as string, c = m.chest as number, sky = P.sh.place === 'sky'; this.br.value += (c - this.br.value) * 0.2; this.br2.value = c; this.body.visible = sky && (md === 'sleep' || md === 'blow' || md === 'pant'); this.mouth.value += ((md === 'blow' || md === 'pant') && !m.inhale ? 1 : 0) - this.mouth.value > 0 ? 0.12 : -0.12; this.mouth.value = Math.max(0, Math.min(1, this.mouth.value));
-    this.small.visible = md === 'cloud'; if (this.small.visible) { const a = P.g.actors.paipai; m.hat(this.hat); this.small.position.copy(this.hat); { const q = P.side.sense, w = q.k * Math.abs(Math.sin(m.t * 3.2)), y0 = a ? a.yaw : 0; this.small.position.y += 0.055 + Math.sin(m.t * 1.4) * 0.006 + w * 0.06; this.small.scale.set(1 - w * 0.10, 1 + w * 0.22, 1 - w * 0.10); this.small.rotation.y = y0 + Math.atan2(Math.sin(q.yaw - y0), Math.cos(q.yaw - y0)) * q.k; } this.op2.value = m.mt.opacity; }
+    this.small.visible = md === 'cloud' && !P.side.crown.end.on; if (this.small.visible) { const a = P.g.actors.paipai; m.hat(this.hat); this.small.position.copy(this.hat); { const q = P.side.sense, w = q.k * Math.abs(Math.sin(m.t * 3.2)), y0 = a ? a.yaw : 0; this.small.position.y += 0.055 + Math.sin(m.t * 1.4) * 0.006 + w * 0.06; this.small.scale.set(1 - w * 0.10, 1 + w * 0.22, 1 - w * 0.10); this.small.rotation.y = y0 + Math.atan2(Math.sin(q.yaw - y0), Math.cos(q.yaw - y0)) * q.k; } this.op2.value = m.mt.opacity; }
     if (md !== 'big') { m.im.visible = false; m.face.visible = false; }
   }
 }
