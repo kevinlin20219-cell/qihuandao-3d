@@ -17,7 +17,7 @@ def rockB():
   _b(r,(-.52,.50,-.06),(.74,1.08,1.10),yaw=D(9),roll=D(4),lean=(D(6),D(7),D(4),D(7)),top=(.34,-.14),under=1.2,cuts=[((-.60,.70,.80),(-.62,.42,.62)),((.50,.92,.80),(.40,.66,.60))])
   _b(r,(.74,.18,.04),(.52,.86,.98),yaw=D(-7),roll=D(-4),lean=(D(8),D(6),D(8),D(3)),top=(.12,.15),under=.9,cuts=[((.42,.55,.70),(.66,.48,.56))])
   _b(r,(.46,-.04,1.02),(.44,.36,.36),yaw=D(28),roll=D(-5),pitch=D(3),lean=(D(10),.1,D(10),D(10)),under=.6)
-  return r,dict(seed=101,bend=0,moss_kw=dict(cover=.74,bias=(-.3,-.25),spots=[(-.925,1.335,.01,.075,.42),(-.915,1.41,-.01,.11,.55),(-.90,1.47,.02,.16,.68),(-.88,1.58,-.03,.21,.75)]))
+  return r,dict(seed=101,bend=0,moss_kw=dict(cover=.74,thick=.050,tall=.024,bias=(-.3,-.25),spots=[(-.925,1.335,.01,.075,.42),(-.915,1.41,-.01,.11,.55),(-.90,1.47,.02,.16,.68),(-.88,1.58,-.03,.21,.75)]))
 def rockC():
   """层叠：三块厚板错开摞着，每层露出一截平台。板是方的，角上只切一刀；切多了成一块圆饼"""
   r=Rock(112)
@@ -54,7 +54,7 @@ def rockG():
   return r,dict(seed=156,steps=5,moss_kw=dict(cover=.38,bias=(-.4,.2)))
 def _p(seed,h,cuts,**k):
   from rocks_def import HULL
-  r=Rock(seed); r.hull(HULL[h],split=1,facet=1,tilt=.12,wear=0.,low=-.45,cuts=cuts); return r,dict(seed=seed,bev=.014,chips=5,steps=1,chip=(.03,.08),floor=-.45,step=.5,ch=dict(big=.10,k=(1,2)),moss_kw=dict(cover=.30,thick=.055,vox=.014,faces=1100,tufts=320,foot=.5,ymin=.25,scale=.6,**k))
+  r=Rock(seed); r.hull(HULL[h],split=1,facet=1,tilt=.12,wear=0.,low=-.45,cuts=cuts); return r,dict(seed=seed,bev=.014,chips=5,steps=1,chip=(.03,.08),floor=-.45,step=.5,ch=dict(big=.10,k=(1,2)),moss_kw=dict(cover=.30,thick=.040,vox=.014,faces=1100,tufts=320,foot=.5,ymin=.25,scale=.6,**k))
 def pebA(): return _p(201,'pA',[((.38,.55,.35),(.62,.6,.5))],bias=(-.5,0))
 def pebB(): return _p(212,'pB',[((-.35,.46,.4),(-.5,.62,.6))],bias=(.4,-.4))
 def pebC(): return _p(223,'pC',[((.1,.50,-.5),(.1,.72,-.68))],bias=(0,.6))

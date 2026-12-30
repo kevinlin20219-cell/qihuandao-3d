@@ -113,7 +113,7 @@ def cells(P,f,seed):
     for y in(-1,0,1):
       for z in(-1,0,1): g=I+(x,y,z); h=np.sin(g@np.array([[127.1,269.5,113.5],[311.7,183.3,271.9],[74.7,246.1,124.6]])+seed)*43758.5; b=np.minimum(b,((g+.15+.7*(h-np.floor(h))-Q)**2).sum(1))
   return np.clip(1-np.sqrt(b)*1.15,0,1)
-def moss(V,F,seed,cover=.5,thick=.112,vox=.020,faces=2700,ymin=.35,bias=(0,0),scale=1.,flat=.80,big=.07,tufts=820,tall=.027,foot=.50,spots=()):
+def moss(V,F,seed,cover=.5,thick=.064,vox=.020,faces=2700,ymin=.35,bias=(0,0),scale=1.,flat=.80,big=.07,tufts=820,tall=.027,foot=.50,spots=()):
   """苔从石面往外长：f = 离石面多远 − 这里该长多厚。厚度中间大、往外慢慢到 0，所以边上贴着石头收掉，不翘、不悬空。再插一层短绒毛"""
   from skimage.measure import marching_cubes
   from scipy.spatial import cKDTree
@@ -146,7 +146,7 @@ def moss(V,F,seed,cover=.5,thick=.112,vox=.020,faces=2700,ymin=.35,bias=(0,0),sc
   p,f,_,_=marching_cubes(D,0.); f=f[:,::-1].astype(int); p=p*vox+lo; o=mk('m',p,f); s=o.modifiers.new('s','SMOOTH'); s.factor=.5; s.iterations=3; p,f=get(o)
   hh=lambda p: np.array([(np.array(x)-np.array(a[0]))@np.array(a[1]) for x in p for a in[T.find_nearest(Vector(x))]]); c=hh(p); m=np.array([T.find_nearest(Vector(x))[1][1] for x in p[f].mean(1)])   # 竖面上的薄片也不要；特意让它往下挂的地方（spots）留着薄边
   for a_ in spots: m[np.linalg.norm(p[f].mean(1)-np.array(a_[:3]),axis=1)<a_[3]*2.2]=1.
-  f=f[(c[f]>(thick*(.055+.30*np.clip((.50-m)/.25,0,1)))[:,None]).any(1)]; par=np.arange(len(p))   # 埋在石头里的底面、薄到着色器会裁掉的都不要，不然竖面上的零碎靠它和主苔连着，清不掉
+  f=f[(c[f]>(thick*.055+.036*np.clip((.60-m)/.25,0,1))[:,None]).any(1)]; par=np.arange(len(p))   # 埋在石头里的底面、薄到着色器会裁掉的都不要，不然竖面上的零碎靠它和主苔连着，清不掉
   while True:
     m=par[f].min(1); z=par.copy(); [np.minimum.at(z,f[:,k],m) for k in range(3)]
     if (z==par).all(): break
