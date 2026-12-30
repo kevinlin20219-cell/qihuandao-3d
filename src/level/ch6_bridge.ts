@@ -24,6 +24,7 @@ export class Bridge implements Part {
   /** 这个位置躲不躲得住：在第 k 堵石墙旁边、背风的一边 */
   private safe(p: THREE.Vector3, k: number) { const d = p.x * WIND[k]; return Math.abs(p.z - WALLS[k]) < WALL_L / 2 + 0.25 && d > 0.3 && d < 2.1; }
   private back(): XZ { const s = this.P.s; return s.wall ? [WIND[s.wall - 1] * 1.15, WALLS[s.wall - 1]] : [0, -23.4]; }
+  dispose() { this.grab.reset(); }
   restore() { this.grab.reset(); this.held = false; this.phase = 'calm'; this.t = 0; this.down = false; this.slip = null; this.toy.visible = false; this.told = this.P.s.wall > 0; }
   update(dt: number) {
     const P = this.P, s = P.s, p = P.local();
