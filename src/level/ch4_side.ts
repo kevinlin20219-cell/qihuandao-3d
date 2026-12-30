@@ -7,12 +7,18 @@ import type { CharId } from '../data/characters';
 import type { Ch4Play } from './chapter4_play';
 import { FLOWERS, NURSERY, OUT, SIX, UP_Y, type XZ } from './ch4_layout';
 import { Sneeze } from './ch4_sneeze';
+import { Vine, VINE_G, VINE_N } from './ch4_vine';
+import { Pop } from './ch4_pop';
 
 export interface Side4Save { found: number[]; filed: number[]; shards: number[]; can: boolean; mode: number; fed: number[]; triple: boolean; tfails: number; seen: string[] }
 export const FRESH_SIDE4 = (): Side4Save => ({ found: [], filed: [], shards: [], can: false, mode: 1, fed: [], triple: false, tfails: 0, seen: [] });
 
 // ---------- 坐标（和别的机关都隔开 1.5 米以上） ----------
-export const LIB: XZ = [23.25, 2.4], LEVER: XZ = [-14.55, 8.7], NOOK: XZ = [-10.75, 8.3], CAN: XZ = [12.95, 6.3], SLIDE: XZ = [-9.2, -12.7], SLIDE_TO: XZ = [-8.3, -8.0];
+export const LIB: XZ = [23.25, 2.4], LEVER: XZ = [-14.55, 8.7], NOOK: XZ = [-10.75, 8.3], CAN: XZ = [12.95, 6.3], SLIDE: XZ = [-9.2, -12.7];
+/** 顺着藤滑到花圃以后各站哪里：第一个是领队 */
+const SLIDE_TO: XZ[] = [[-8.0, -3.4], [-8.9, -2.2], [-6.5, -3.1], [-8.5, -1.3], [-7.6, -1.0], [-9.0, -0.4]];
+/** 弹回平台以后各站哪里：第一个是领队 */
+const POP_TO: XZ[] = [[-7.0, -14.0], [-8.4, -14.3], [-7.3, -15.5], [-8.7, -15.6], [-5.9, -16.2], [-9.2, -14.9]];
 export const TRI: XZ[] = [[-0.2, -21.7], [3.2, -20.6], [1.2, -17.7]], NEST: [number, number, number] = [5.6, 8.6, -20.4];
 const SHARD0: XZ = [NURSERY[0] - 1.9, NURSERY[1] + 1.2];
 /** 要浇水的六处：0 = 小苗（细雾） 1 = 花盆（花洒） 2 = 高处的花篮（水柱） */
@@ -45,9 +51,10 @@ const DUR = [1.35, 1.6, 2.1], ARC = [2.6, 4.2, 3.4], WAIT = 1.7, DROPS = 150;
 export class Side4 {
   seeds: THREE.Group[] = []; jars: THREE.Group[] = []; shards: Shard[] = []; tri: Sneeze[]; plants: { dry: THREE.Group; ok: THREE.Group; k: number }[] = []; can = new THREE.Group(); door = new THREE.Group(); bar_ = new THREE.Group();
   /** 三朵花长出来没有（0–1） */
-  grow = 0; run: Tri | null = null; private spray: { t: number; k: number; mode: number } | null = null; private moveT = 0; private moved: (() => void) | null = null; private near = 0; private drops: THREE.Points; private dv: THREE.Vector3[] = []; private dl: number[] = []; private bow: THREE.Mesh; private mote: THREE.Mesh; private petals: THREE.InstancedMesh; private petalT = 99; private doorK = 0;
+  grow = 0; run: Tri | null = null; private spray: { t: number; k: number; mode: number } | null = null; private near = 0; private drops: THREE.Points; private dv: THREE.Vector3[] = []; private dl: number[] = []; private bow: THREE.Mesh; private mote: THREE.Mesh; private petals: THREE.InstancedMesh; private petalT = 99; private doorK = 0;
+  /** 滑藤（ch4_vine.ts） */ vine: Vine; /** 花弹人（ch4_pop.ts） */ pop: Pop;
   constructor(private P: Ch4Play) {
-    addPic({ jar: '<path d="M14 11h20v5l4 5v14c0 2-2 3-4 3H14c-2 0-4-1-4-3V21l4-5z" fill="#dff0ee" stroke="#5f7a78" stroke-width="2"/><path d="M12 5h24v7H12z" fill="#c98f4e"/><path d="M24 20c5 3 6 8 5 11-1 3-3 4-5 4s-4-1-5-4c-1-3 0-8 5-11z" fill="#8a5526"/>', can: '<path d="M14 14h20l2 22H12z" fill="#3f9a8c"/><path d="M34 20l10-9M41 8l6 6" stroke="#2d7468" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M14 17C4 17 4 31 13 31" fill="none" stroke="#2d7468" stroke-width="4"/>', bounce: '<g fill="#f08ab4"><ellipse cx="12" cy="33" rx="9" ry="4"/><ellipse cx="36" cy="33" rx="9" ry="4"/></g><ellipse cx="24" cy="31" rx="10" ry="6" fill="#ffc838"/><path d="M24 22V6m-7 7l7-7 7 7" stroke="#cb3c18" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' });
+    this.vine = new Vine(P); this.pop = new Pop(P); addPic({ jar: '<path d="M14 11h20v5l4 5v14c0 2-2 3-4 3H14c-2 0-4-1-4-3V21l4-5z" fill="#dff0ee" stroke="#5f7a78" stroke-width="2"/><path d="M12 5h24v7H12z" fill="#c98f4e"/><path d="M24 20c5 3 6 8 5 11-1 3-3 4-5 4s-4-1-5-4c-1-3 0-8 5-11z" fill="#8a5526"/>', can: '<path d="M14 14h20l2 22H12z" fill="#3f9a8c"/><path d="M34 20l10-9M41 8l6 6" stroke="#2d7468" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M14 17C4 17 4 31 13 31" fill="none" stroke="#2d7468" stroke-width="4"/>', bounce: '<g fill="#f08ab4"><ellipse cx="12" cy="33" rx="9" ry="4"/><ellipse cx="36" cy="33" rx="9" ry="4"/></g><ellipse cx="24" cy="31" rx="10" ry="6" fill="#ffc838"/><path d="M24 22V6m-7 7l7-7 7 7" stroke="#cb3c18" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' });
     const hold = (o: THREE.Object3D) => { P.root.add(o); return o; };
     // 六颗种子：灰盒是小球，正式模型由 ch4_art.ts 换上
     const SC = [0xf4f0e0, 0xd89a4a, 0x8a5a34, 0x8f9a3c, 0xd8302a, 0x8fc45a]; SEEDS.forEach((s, i) => { const g = new THREE.Group(); hold(g); g.name = 'ch4_seed_' + s.id; P.mesh(new THREE.SphereGeometry(0.2, 12, 8), P.std(SC[i], SC[i], 0.2), 0, 0, 0, g); g.position.set(s.at[0], s.y, s.at[1]); this.seeds.push(g); });
@@ -68,6 +75,7 @@ export class Side4 {
     // 三连弹：三朵花和瞭望台（会合、叫醒机器人以后才长出来）
     this.tri = TRI.map((q) => new Sneeze(P, q, 1.05, UP_Y)); for (const f of this.tri) f.g.visible = false;
     { const [x, y, z] = NEST; P.box(x, y - 0.1, z, 2.8, 0.2, 2.8, 0xa9784a); P.col(x, y - 0.1, z, 2.8, 0.2, 2.8, false); for (const s of [-1, 1]) { P.col(x + s * 1.35, y + 0.6, z, 0.1, 1.2, 2.8, false); P.col(x, y + 0.6, z + s * 1.35, 2.8, 1.2, 0.1, false); } }
+    for (const [[x, y, z], h] of [[VINE_G.b, 1.5], [VINE_N.b, 1.4]] as const) P.col(x, y - h / 2 + 0.1, z, 0.2, h, 0.2, false); // 绑藤的两根木桩
     // 光之叶：叫醒机器人以后，能感应附近的碎片
     { const s = new THREE.Shape(); s.moveTo(0, -0.2); s.quadraticCurveTo(0.2, -0.02, 0, 0.26); s.quadraticCurveTo(-0.2, -0.02, 0, -0.2); this.mote = new THREE.Mesh(P.track(new THREE.ShapeGeometry(s, 10)), P.track(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 0.80, 0.16), side: THREE.DoubleSide, transparent: true, opacity: 0.95 }))); this.mote.visible = false; hold(this.mote); }
     // 种子集齐：满屋子飘花瓣
@@ -79,7 +87,7 @@ export class Side4 {
   private get late() { const s = this.P.s; return s.stage === 'sing' && s.sung; }
   private get below() { return this.P.local().y < 1.5; }
   /** 正在喷水、弹来弹去、滑藤：不能走动 */
-  get hold() { return !!this.spray || this.moveT > 0 || (!!this.run && this.run.phase !== 'up'); }
+  get hold() { return !!this.spray || this.vine.lead || this.pop.lead || (!!this.run && this.run.phase !== 'up'); }
   private get off() { const P = this.P, st = P.s.stage; return P.robot.inside || st === 'gate' || st === 'flood' || st === 'done'; }
   private once(k: string) { if (this.s.seen.includes(k)) return false; this.s.seen.push(k); this.P.save(); return true; }
   private here(id: CharId) { return this.P.g.squad.includes(id); }
@@ -116,16 +124,22 @@ export class Side4 {
   }
   private bowT = 9;
   // ---------- 滑藤、弹回来 ----------
-  private carry(toDown: boolean) {
-    const P = this.P; this.moveT = 1.3; P.g.ui.fade(true); P.sfx(toDown ? 'slide' : 'sneeze'); P.now('oudi', toDown ? '抓紧藤条——滑下去喽！' : '一个接一个，弹回上面去！', 1.8);
-    this.moved = () => { const c: XZ = toDown ? SLIDE_TO : [-7.6, -13.8]; let n = 0; for (const id of [...SIX, ...(toDown ? [] : OUT)]) { if (P.posts.has(id)) continue; P.place(id, [c[0] + ((n % 3) - 1) * 1.1, c[1] + (toDown ? 0.9 : -0.9) * Math.floor(n / 3)], toDown ? 0 : Math.PI); n++; } if (toDown) OUT.forEach((id, i) => P.place(id, [21.9, 1.2 + i * 2.4], Math.PI / 2)); P.g.crumbs = []; P.ball.foot(); P.look(toDown ? Math.PI : 0); P.g.ui.fade(false); };
+  /** 领队抓住藤滑到花圃，镜头跟着；别的伙伴一个接一个跟下来（守着岗位的不动），派派和佑佑从外面绕到种子库 */
+  private slide() {
+    const P = this.P, w = P.g.active, ids = [w, ...P.g.squad.filter((id) => id !== w && !OUT.includes(id) && !P.posts.has(id))]; P.now('oudi', '抓紧藤条——滑下去喽！', 1.8); P.g.crumbs = [];
+    this.vine.go(VINE_G, ids, SLIDE_TO, 0.85, () => { OUT.forEach((id, i) => P.place(id, [21.9, 1.2 + i * 2.4], Math.PI / 2)); P.g.crumbs = []; });
+  }
+  /** 站上喷嚏花，一个喷嚏弹回北平台；派派和佑佑从外面跑上来会合 */
+  private bounceUp() {
+    const P = this.P, w = P.g.active, ids = [w, ...P.g.squad.filter((id) => id !== w && !OUT.includes(id) && !P.posts.has(id))]; P.now('oudi', '一个接一个，弹回上面去！', 1.8); P.g.crumbs = []; OUT.forEach((id, i) => P.place(id, [3 + i * 1.2, -14.4], -Math.PI / 2));
+    this.pop.go(ids, POP_TO, 1.75, () => { P.g.crumbs = []; OUT.forEach((id, i) => P.send(id, [-4.4 + i * 1.1, -16])); });
   }
   // ---------- 穹顶三连弹 ----------
   private triPost(at: XZ) { return [...this.P.posts].find(([, p]) => Math.hypot(p.at[0] - at[0], p.at[1] - at[1]) < 0.3)?.[0]; }
   private stand(k: number): XZ { const q = TRI[k]; return [q[0] + (k === 1 ? 1.25 : -1.25), q[1] + 0.5]; }
   private get win() { return this.s.tfails >= 3 ? 0.8 : 0.45; }
   private triE(): boolean {
-    const P = this.P, w = P.g.active; if (!this.late || this.grow < 1) return false; const up = this.run?.phase === 'up';
+    const P = this.P, w = P.g.active; if (!this.late || this.grow < 1 || this.pop.any) return false; const up = this.run?.phase === 'up';
     if (up) { this.down(); return true; }
     const d = TRI.map((q) => P.dist(q)), k = d.indexOf(Math.min(...d)); if (d[k] > 2) return false; const on = TRI.map((_, i) => this.triPost(this.stand(i))), miss = on.findIndex((x) => !x);
     if (miss < 0) { this.start(); return true; }
@@ -143,7 +157,7 @@ export class Side4 {
     if (first) { P.shot([-1.5, 9.2, -13.5], [-4, 11.5, -10], [5.4, 9.6, -20.6], 4.2); P.now(null, '（弹到了穹顶下面的瞭望台！）', 2.4); P.then('oudi', '三连弹！我们做到啦！', 2.2); P.then('youyou', '上面看得见整座岛吧？', 2); P.then('paipai', '听，远处那片林子里有风铃声。', 2.8); }
     this.all();
   }
-  private down() { const P = this.P, R = this.run!; R.phase = 'down'; P.clearPosts(); P.sfx('slide'); P.fly(R.id, [2, -15.4], 1.5, 0.6, () => { this.run = null; if (P.g.active !== R.id) P.sw(R.id); }); }
+  private down() { const P = this.P, R = this.run!; R.phase = 'down'; P.clearPosts(); if (P.g.active !== R.id) P.sw(R.id); this.vine.go(VINE_N, [R.id], [[3.3, -13.4]], 0.7, () => { this.run = null; }); }
 
   /** 正在三连弹：F 归这里管（主流程这时锁着别的键） */
   grab(key: 'F' | 'E'): boolean {
@@ -170,8 +184,8 @@ export class Side4 {
       P.post(w, { at: [LEVER[0] - 0.7, LEVER[1]], pose: 'hold', look: LEVER }); P.progress(); P.sfx('lever'); P.now(w, '我拉住这根杆子！', 1.6); P.then('jiaxun', P.past('valves') ? '下面的小铁门开了！谁去拿？' : '下面有扇小铁门在动……可是水还太高。', 2.8); return true;
     }
     if (this.below && P.dist(NOOK) < 1.5 && !this.s.shards.includes(2)) { if (this.shardOn(2)) this.got(2); else P.now('jiashuo', P.past('valves') ? '小铁门关着。上面好像有根杆子连着它。' : '小铁门泡在水里，打不开。', 2.8); return true; }
-    if (this.late && !this.below && P.dist(SLIDE) < 1.5) { this.carry(true); return true; }
-    if (this.late && this.below && FLOWERS.some((f) => P.dist(f) < 2.8)) { this.carry(false); return true; }
+    if (this.late && !this.below && P.dist(SLIDE) < 1.5) { if (!this.pop.any) this.slide(); return true; }
+    if (this.late && this.below && FLOWERS.some((f) => P.dist(f) < 2.8)) { if (!this.vine.any && !this.pop.any) this.bounceUp(); return true; } // 后面的人还没滑完，先等等
     return false;
   }
   /** 手里有壶、旁边没有别的事：随便喷着玩 */
@@ -183,7 +197,7 @@ export class Side4 {
     if (P.past('valves') && this.below && P.dist(LIB) < 1.9) k.push(['E', '种子图书馆']);
     else if (P.local().y > 2 && P.dist(LEVER) < 1.4 && !this.s.shards.includes(2) && !P.posts.has(P.g.active)) k.push(['E', '拉住杆子']);
     else if (this.below && P.dist(NOOK) < 1.5 && !this.s.shards.includes(2)) k.push(['E', this.shardOn(2) ? '拿碎片' : '看看铁门']);
-    else if (this.late && !this.below && P.dist(SLIDE) < 1.5) k.push(['E', '滑到下面']); else if (this.late && this.below && FLOWERS.some((f) => P.dist(f) < 2.8)) k.push(['E', '弹回上面']);
+    else if (this.late && !this.below && !this.pop.any && P.dist(SLIDE) < 1.5) k.push(['E', '滑到下面']); else if (this.late && this.below && !this.vine.any && FLOWERS.some((f) => P.dist(f) < 2.8)) k.push(['E', '弹回上面']);
     else if (this.late && this.grow >= 1 && !this.below && TRI.some((q) => P.dist(q) < 2) && !P.posts.has(P.g.active)) k.push(['E', TRI.every((_, i) => this.triPost(this.stand(i))) ? '站到花上' : '守这朵花']);
   }
   /** 三连弹时按键条上的 F 什么时候亮 */
@@ -197,7 +211,7 @@ export class Side4 {
 
   // ---------- 每帧 ----------
   update(dt: number, t: number) {
-    const P = this.P, s = this.s, ui = P.g.ui; if (this.moveT > 0) { const b = this.moveT; this.moveT -= dt; if (b > 0.6 && this.moveT <= 0.6) { this.moved?.(); this.moved = null; } }
+    const P = this.P, s = this.s, ui = P.g.ui;
     this.triTick(dt); this.look(dt, t); if (this.off) return;
     if (this.late && this.grow < 1) { this.grow = Math.min(1, this.grow + dt * 0.5); if (this.grow >= 1 && this.once('tri')) { P.then('youyou', '机器人浇了浇水……地上长出三朵喷嚏花！', 3); P.then('oudi', '三个人守三朵花，就能一直弹到穹顶！', 3); P.then('hanhan', '想回下面找找，就走到藤条那里滑下去。', 3); } }
     if (this.spray || P.panelOpen || P.busy) return; const p = P.local();
@@ -247,5 +261,5 @@ export class Side4 {
     return row('jar', '种子图书馆', s.filed.length, 6, s.filed.length === 6 ? '六颗都认全了！' : s.found.length === 6 ? '都带到种子库的罐子那里。' : '上面有 3 颗，下面有 3 颗。') + row('can', '喷水壶', s.fed.length, 6, s.fed.length === 6 ? '六处都开花了！' : s.can ? '小苗、花盆、高花篮，要用不同的水。' : '水退了一些，花圃边上能找到壶。')
       + row('gem', '岛之碎片', n.length, 4, !n.includes(0) ? '苗床边上有一块。' : !n.includes(1) ? '种子图书馆集齐了，会出现一块。' : !n.includes(2) ? '一个人拉杆子，另一个人去铁门。' : !n.includes(3) ? '最高的那块，在穹顶下面。' : '四块都齐了！') + row('bounce', '穹顶三连弹', s.triple ? 1 : 0, 1, s.triple ? '弹到瞭望台了！' : '叫醒机器人以后，再来找三朵花。');
   }
-  dispose() { this.run = null; this.petals.dispose(); this.tex.dispose(); }
+  dispose() { this.vine.dispose(); this.pop.dispose(); this.run = null; this.petals.dispose(); this.tex.dispose(); }
 }
