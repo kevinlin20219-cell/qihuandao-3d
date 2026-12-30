@@ -23,7 +23,7 @@ const dir = (k: IsleId): XZ => { const c = ISLE[k], dx = c[0] - TREE[0], dz = c[
 export const BRIDGE = Object.fromEntries(ISLES.map((k) => { const u = dir(k), c = ISLE[k]; return [k, { u, p: [TREE[0] + u[0] * DECK_R, TREE[1] + u[1] * DECK_R] as XZ, q: [c[0] - u[0] * ISLE_R, c[1] - u[1] * ISLE_R] as XZ }]; })) as Record<IsleId, { u: XZ; p: XZ; q: XZ }>;
 /** 路牌：桥头旁边（站在平台上看，偏一点） */
 export const SIGN = Object.fromEntries(ISLES.map((k) => { const u = dir(k), s = u[0] < 0 ? 1 : -1; return [k, [TREE[0] + u[0] * 9.3 + u[1] * 1.9 * s, TREE[1] + u[1] * 9.3 - u[0] * 1.9 * s] as XZ]; })) as Record<IsleId, XZ>;
-export const BED: XZ = [0, -22.6], SIT: XZ = [0, -25.6], SLIDE: XZ = [3.9, -20.4];
+export const BED: XZ = [0, -22.6], SIT: XZ = [0, -25.6], SLIDE: XZ = [3.9, -20.4], /** 弯树根旁的木牌 */ SLIDE_SIGN: XZ = [2.2, -19.9];
 /** 八个人站在大树前面 */
 export const FRONT: Record<CharId, XZ> = { hanhan: [0, -20.4], tangtuan: [-1.6, -20.9], paipai: [1.6, -20.9], jiaxun: [-3.2, -21.6], jiashuo: [-2.6, -20.2], youyou: [3, -21.4], beibei: [2.7, -20.1], oudi: [4.3, -21.9] };
 /** 种幼苗时大家围着苗床站（甲溯不在，他在桥头） */

@@ -35,7 +35,7 @@ export function dress(A: Ch7Art, P: Ch7Play) {
   { const l = any(P.lead); if (A.has('land.solid_path')) { A.hide(...l.halo); for (const o of [l.mine, ...l.pools]) o.layers.disableAll(); l.pools.forEach((o: THREE.Object3D) => (o.visible = false)); }
     const wm = (a: XZ, b: XZ, y: number, hw: number) => A.land.add(new THREE.Mesh(P.track(stream([a, b], hw, y, { step: 0.5 })), A.M.water)); wm([-6, 79.4], [-6, 87.4], 0.325, 0.71); wm([9.1, 129.6], [9.1, 131.6], 0.285, 0.18); const d = any(P.dawn), g = P.track(leafGeo()); g.scale(0.55, 0.55, 0.55); g.translate(-0.3, 0, 0); d.leaves.geometry = g; d.leaves.material.side = THREE.DoubleSide; }
   // 苗床、滑下去的树根、小水壶
-  if (A.has('slide')) { A.skin(any(P.ring).slide, [['slide', 'solid']]); const pl = any(P.plant); A.skin(pl.mound, [['mound', 'solid']]); A.skin(pl.pot, [['waterpot', 'solid']]); }
+  if (A.has('slide')) { A.skin(any(P.ring).slide, [['slide', 'solid']]); if (A.has('signpost')) { const R = any(P.ring); A.skin(R.post, [['signpost', 'solid']], [R.board, R.board.userData.back]); } const pl = any(P.plant); A.skin(pl.mound, [['mound', 'solid']]); A.skin(pl.pot, [['waterpot', 'solid']]); }
   // 雾
   { const m = any(P.mist), g = P.track(new THREE.SphereGeometry(1, 26, 18)); m.im.geometry = g; m.puffs.geometry = g; m.im.material = A.M.mist; m.puffs.material = A.M.puff;
     // 先画一层看不见的“身子”挡住里面：一团整的软云，不会看见一圈圈球边
