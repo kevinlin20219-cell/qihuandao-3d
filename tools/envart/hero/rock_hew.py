@@ -106,60 +106,80 @@ def blobs(X,Y,Z,C,N,A,k):
           h=dx*N[t,0]+dy*N[t,1]+dz*N[t,2]; q=np.sqrt(max(r2-h*h,0.)); e=np.sqrt((q/A[t,0])**2+(h/A[t,1])**2); s+=np.exp(-k*(e-1.)*A[t,1]*1.6)
         o[i,j,l]=-np.log(s+1e-9)/k
   return o
-def moss(V,F,seed,cover=.5,thick=.056,size=(.075,.20),vox=.018,faces=1500,ymin=.35,bias=(0,0),scale=1.,flat=.80,big=.07):
-  """在朝上的面上挑几片地方，撒扁圆包；靠台沿的几个往下挂"""
+def cells(P,f,seed):
+  """一簇簇小绒团：离最近的团心多远，团心 1、团缝 0"""
+  Q=P*f; I=np.floor(Q); b=np.full(len(P),9.)
+  for x in(-1,0,1):
+    for y in(-1,0,1):
+      for z in(-1,0,1): g=I+(x,y,z); h=np.sin(g@np.array([[127.1,269.5,113.5],[311.7,183.3,271.9],[74.7,246.1,124.6]])+seed)*43758.5; b=np.minimum(b,((g+.15+.7*(h-np.floor(h))-Q)**2).sum(1))
+  return np.clip(1-np.sqrt(b)*1.15,0,1)
+def moss(V,F,seed,cover=.5,thick=.064,vox=.020,faces=2700,ymin=.35,bias=(0,0),scale=1.,flat=.80,big=.07,tufts=820,tall=.027,foot=.50,spots=()):
+  """苔从石面往外长：f = 离石面多远 − 这里该长多厚。厚度中间大、往外慢慢到 0，所以边上贴着石头收掉，不翘、不悬空。再插一层短绒毛"""
   from skimage.measure import marching_cubes
-  q=np.random.default_rng(seed); n=nz(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])); A=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)/2; T=BVHTree.FromPolygons(V.tolist(),F.tolist())
-  up=(n[:,1]>flat)&(V[F].mean(1)[:,1]>ymin)&(groups(V,F,9.)[4]>big*scale); w=A*up
-  if w.sum()<.05: return None
-  t=q.choice(len(F),6000,p=w/w.sum()); b=q.dirichlet((1,1,1),6000); P=(V[F[t]]*b[...,None]).sum(1); N=n[t]
-  free=np.array([T.ray_cast(Vector(p+m*.02),Vector((0,1,0)),1.2)[0] is None for p,m in zip(P,N)]); P,N=P[free],N[free]
-  # 哪里长：几个中心，离得近的地方长得满，边缘自己收圆
+  from scipy.spatial import cKDTree
+  q=np.random.default_rng(seed); n=nz(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])); A=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)/2; T=BVHTree.FromPolygons(V.tolist(),F.tolist()); S=groups(V,F,9.)[4]
+  t=q.choice(len(F),26000,p=A/A.sum()); b=q.dirichlet((1,1,1),26000); P=(V[F[t]]*b[...,None]).sum(1); N=n[t]   # 石面上撒满点，每点算「适合长苔」几分
   wv=lambda p,f,s: sum(np.sin(p@(nz(np.random.default_rng(s+i).normal(size=3))*f*(.7+.5*i))+i*1.7) for i in range(4))/4
-  g=wv(P,2.1/scale,seed*7+1)+.75*wv(P,4.6/scale,seed*7+2)+P[:,0]*bias[0]+P[:,2]*bias[1]; keep=g>np.quantile(g,1-cover); P,N,g=P[keep],N[keep],g[keep]; g=(g-g.min())/max(np.ptp(g),1e-6)
-  C,M,R=[],[],[]
-  for p,m,e in zip(P,N,g):
-    r=q.uniform(*size)*(.55+.60*min(1.,e*2.2))
-    if all(np.linalg.norm(p-c)>.62*(r+s[0])*.92 for c,s in zip(C,R)): C.append(p+m*thick*.10); M.append(m); R.append((r,thick*(.55+.85*q.random()**1.5)*(.50+.70*min(1.,e*2.0))))
-  E=[]   # 靠台沿的往下挂一截
-  for c,m,(r,h) in zip(list(C),list(M),list(R)):
-    if q.random()>.30: continue
-    for a in q.permutation(8)[:4]:
-      d=np.array([np.cos(a*.785),0,np.sin(a*.785)]); s=c+d*r*.95
-      if T.ray_cast(Vector(s+np.array([0,.06,0])),Vector((0,-1,0)),.20)[0] is not None: continue
-      z=T.find_nearest(Vector(s-np.array([0,q.uniform(.05,.15),0]))); 
-      if z[0] is None or z[1][1]>.6 or np.linalg.norm(np.array(z[0])-c)>r*1.35: continue
-      E.append((np.array(z[0]),np.array(z[1]),r*q.uniform(.38,.85),h*q.uniform(.6,.95))); break
-  for p,m,r,h in E: C.append(p); M.append(m); R.append((r,h))
-  for c,m,(a_,h) in zip(list(C),list(M),list(R)):   # 每垫外头铺一圈薄的
-    for _ in range(2):
-      d=nz(np.cross(m,q.normal(size=3))); z=T.find_nearest(Vector(c+d*a_*q.uniform(.7,1.5)-np.array([0,q.uniform(0,.05),0])))
-      if z[0] is None or z[1][1]<-.1: continue
-      C.append(np.array(z[0])); M.append(np.array(z[1])); R.append((a_*q.uniform(.7,1.15),thick*q.uniform(.22,.40)))
-  C,M,R=np.array(C),np.array(M),np.array(R); lo,hi=C.min(0)-.40,C.max(0)+.40; X,Y,Z=[np.arange(lo[k],hi[k],vox) for k in range(3)]; D=blobs(X,Y,Z,C,M,R,62./scale); G3=np.stack(np.meshgrid(X,Y,Z,indexing='ij'),-1).reshape(-1,3); near=np.abs(D.ravel())<.09; wn=np.zeros(D.size); wn[near]=noise3(G3[near],15./scale,seed)*.013*scale+noise3(G3[near],32./scale,seed+1)*.006*scale; D=D+wn.reshape(D.shape).astype(np.float32)   # 包不是正圆，表面坑坑洼洼
-  
-  p,f,_,_=marching_cubes(D,0.); f=f[:,::-1]; p=p*vox+lo; o=mk('m',p,f.astype(int)); s=o.modifiers.new('s','SMOOTH'); s.factor=.5; s.iterations=2; p,f=get(o)
-  for x in range(len(p)):   # 悬出石头外面的拉回来，贴着石面走
-    z=T.find_nearest(Vector(p[x])); a=np.array(z[0]); k=np.linalg.norm(p[x]-a); lim=thick*1.05
-    if k>lim*.5: p[x]=a+(p[x]-a)*(lim*(1-.5*np.exp(-(k-lim*.5)/(lim*.5)))/k)
-  c=np.array([ (lambda z:(np.array(p_)-np.array(z[0]))@np.array(z[1]))(T.find_nearest(Vector(p_))) for p_ in p]); keep=(c[f]>-.018).any(1); f=f[keep]; u,i=np.unique(f,return_inverse=True); p=p[u]; f=i.reshape(-1,3); c=c[u]
-  if len(f)<40: return None
-  par=np.arange(len(p))
-  while True:   # 连成一片的归一组，零零碎碎的小垫子不要
-    m=np.minimum(np.minimum(par[f[:,0]],par[f[:,1]]),par[f[:,2]]); z=par.copy(); [np.minimum.at(z,f[:,k],m) for k in range(3)]
+  K=cKDTree(P); nook=np.clip([((P[x].mean(0)-p)@m)/(.05*scale) for x,p,m in zip(K.query_ball_point(P,.16*scale),P,N)],-.6,1.2)   # 凹进去的地方（台阶根、石缝）更爱长
+  up=np.clip((N[:,1]-.45)/.35,0,1)*(S[t]>big*scale*.6)*(P[:,1]>ymin); free=np.array([u>0 and T.ray_cast(Vector(p+m*.02),Vector((0,1,0)),1.2)[0] is None for p,m,u in zip(P,N,up)])
+  g=wv(P,2.0/scale,seed*7+1)+.85*wv(P,4.4/scale,seed*7+2)+.28*wv(P,10./scale,seed*7+3)+1.3*nook+P[:,0]*bias[0]+P[:,2]*bias[1]; ok=free&(up>.8)
+  if ok.sum()<60: return None
+  w=np.where(free,up,0.)*np.clip((g-np.quantile(g[ok],1-cover))/(1.05*np.std(g[ok]))+.20,0,1)
+  if foot: w=np.maximum(w,foot*np.clip(1-(P[:,1]-.02)/(.17*scale+.13*scale*wv(P,5./scale,seed+5)),0,1)*np.clip(wv(P,3.2/scale,seed+9)*3.2-.55,0,1)*(N[:,1]>-.25)*(P[:,1]>-.25))   # 石脚往上爬一点
+  mk_=np.where(free,up,0.)>.5; NB=K.query_ball_point(P,.105*scale); w=np.array([w[x].mean()/max(mk_[x].mean(),.40)**.40 for x in NB])   # 除掉「周围有多少能长」：不然总是离石棱一截就缩回来，成了一个个椭圆饼
+  w=np.minimum(w,1.)   # 抹匀：过了台沿还能往下挂一小截，越挂越薄
+  e=np.nonzero(free&(up>.6)&(w>.004)&(w<.30))[0]   # 外圈零星几小撮
+  if len(e):
+    for x in q.choice(e,0):
+      r_=scale*q.uniform(.035,.060); y=K.query_ball_point(P[x],r_*2.2); w[y]=np.maximum(w[y],.62*np.exp(-(np.linalg.norm(P[y]-P[x],axis=1)/r_)**2))
+  for a in spots: w=np.maximum(w,(a[4] if len(a)>4 else .8)*np.exp(-(np.linalg.norm(P-np.array(a[:3]),axis=1)/a[3])**2))
+  far_=np.array([w[x].mean() for x in K.query_ball_point(P,.17*scale)])*np.clip(N[:,1]*1.6-.15,0,1)   # 更外面一大圈：薄薄一层，着色器里打成由密到疏的小点
+  wn=np.array([w[x].mean() for x in K.query_ball_point(P,.20*scale)])   # 这一带长得宽不宽：窄条、末梢自己变薄，不结成圆疙瘩
+  # 下面的 .18 是最厚能算到多高，苔不能比它厚，不然顶上会开个口
+  ok=np.maximum(w,far_)>.03; lo,hi=P[ok].min(0)-.18,P[ok].max(0)+.18; X,Y,Z=[np.arange(lo[k],hi[k]+vox,vox) for k in range(3)]; G=np.stack(np.meshgrid(X,Y,Z,indexing='ij'),-1).reshape(-1,3); d,k=K.query(G,k=6,distance_upper_bound=.18); f=np.full(len(G),.18); m=np.isfinite(d[:,5]); H=np.full(len(G),-.03)
+  wt=1/(d[m]+.01)**2; ww=(w[k[m]]*wt).sum(1)/wt.sum(1); w3=(far_[k[m]]*wt).sum(1)/wt.sum(1); wd_=np.clip(((wn[k[m]]*wt).sum(1)/wt.sum(1)-.08)/.26,.34,1.); inn=lambda p: (lambda c: c(c,Vector(p),0))(lambda c,x,k: (lambda h: k%2 if h[0] is None or k>12 else c(c,h[0]+Vector((0,1e-4,0)),k+1))(T.ray_cast(x,Vector((.0013,1,.0007)))))
+  f[m]=[(-1 if inn(p) else 1)*T.find_nearest(Vector(p))[3] for p in G[m]]   # 里外用「往上穿过几层面」判，靠最近那个面的朝向会在棱边上判错，长出刺来
+  e=np.clip((ww-.10)/.75+(.17*wv(G[m],17./scale,seed+21)+.13*wv(G[m],31./scale,seed+22))*np.clip(ww*8,0,1)*np.clip(1.6-ww*2,0,1),0,1);   # 边上一凸一凹，不要一圈圆滑的
+  cu=.6*cells(G[m],7.5/scale,seed)+.4*cells(G[m],14./scale,seed+3); st=lambda a,b: (lambda x: x*x*(3-2*x))(np.clip((e-a)/(b-a),0,1)); big_=cells(G[m],4.6/scale,seed+11)
+  H[m]=thick*(.09*st(0,.10)+.34*e*(.65+.55*cu)+1.12*wd_*st(.12,1.)*(.14+.86*big_**.8)*(.64+.50*cu))-.012*(1-np.clip(e*6,0,1)); H[m]=np.maximum(H[m],np.where(w3>.05,.0030+.0110*np.clip(w3*2.2,0,1),-.02)); D=(f-H).reshape(len(X),len(Y),len(Z))
+  from scipy.ndimage import maximum_filter as mx,minimum_filter as mn; W_=np.zeros(len(G)); W_[m]=ww; W_=mx(W_.reshape(D.shape),7); D=np.where(W_>.22,np.minimum(D,mx(mn(D,7),7)),D)   # 石缝口的苔别搭成小拱桥、留个窟窿：窄缝填实
+  p,f,_,_=marching_cubes(D,0.); f=f[:,::-1].astype(int); p=p*vox+lo; o=mk('m',p,f); s=o.modifiers.new('s','SMOOTH'); s.factor=.5; s.iterations=3; p,f=get(o)
+  hh=lambda p: np.array([(np.array(x)-np.array(a[0]))@np.array(a[1]) for x in p for a in[T.find_nearest(Vector(x))]]); c=hh(p); m=np.array([T.find_nearest(Vector(x))[1][1] for x in p[f].mean(1)])   # 竖面上的薄片也不要；特意让它往下挂的地方（spots）留着薄边
+  for a_ in spots: m[np.linalg.norm(p[f].mean(1)-np.array(a_[:3]),axis=1)<a_[3]*2.2]=1.
+  f=f[(c[f]>(thick*.055+.036*np.clip((.60-m)/.25,0,1))[:,None]).any(1)]; par=np.arange(len(p))   # 埋在石头里的底面、薄到着色器会裁掉的都不要，不然竖面上的零碎靠它和主苔连着，清不掉
+  while True:
+    m=par[f].min(1); z=par.copy(); [np.minimum.at(z,f[:,k],m) for k in range(3)]
     if (z==par).all(): break
     par=z
-  cnt=np.bincount(par[f[:,0]],minlength=len(p)); f=f[cnt[par[f[:,0]]]>.10*cnt.max()]; u,i=np.unique(f,return_inverse=True); p=p[u]; f=i.reshape(-1,3)
-  o=mk('m2',p,f); d=o.modifiers.new('d','DECIMATE'); d.ratio=min(1.,faces/len(f)); p,f=get(o); c=np.array([(lambda z:(np.array(p_)-np.array(z[0]))@np.array(z[1]))(T.find_nearest(Vector(p_))) for p_ in p])
+  cnt=np.bincount(par[f[:,0]],minlength=len(p)); r_=par[f[:,0]]; m=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); ny=np.bincount(r_,m[:,1],len(p))/np.maximum(np.bincount(r_,np.linalg.norm(m,axis=1),len(p)),1e-9); ny=ny*np.sign(ny[np.argmax(cnt)]); f=f[(cnt[r_]>.20*cnt.max())&((ny[r_]>.45)|(cnt[r_]==cnt.max()))];   # 太小的、整片贴在竖面上的单块不要：看着像贴纸
+  u,i=np.unique(f,return_inverse=True); p=p[u]; f=i.reshape(-1,3); o=mk('m2',p,f); d=o.modifiers.new('d','DECIMATE'); d.ratio=min(1.,faces/len(f)); p,f=get(o); c=hh(p)
   if (np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])@[0,1,0]).sum()<0: f=f[:,::-1]
-  fn=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); N=np.zeros_like(p); [np.add.at(N,f[:,k],fn) for k in range(3)]; return p,f,nz(N),np.clip(c/thick,0,1.6)
+  fn=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]]); N=np.zeros_like(p); [np.add.at(N,f[:,k],fn) for k in range(3)]; N=nz(N); h=np.clip(c/(thick*.92),0,1.1); base=(p,f,N,h)
+  # 短绒毛：一丛三根小尖，根暗尖亮，朝外斜着长。只有近模有
+  a=np.linalg.norm(fn,axis=1); hf=h[f].mean(1); w=a*np.where(hf>.13,.9,.06)*np.clip((N[f].mean(1)[:,1]-.05)/.4,.10,1); t=q.choice(len(f),tufts,p=w/w.sum()); b=q.dirichlet((1,1,1),tufts); PP=(p[f[t]]*b[...,None]).sum(1); NN=nz((N[f[t]]*b[...,None]).sum(1)); HH=(h[f[t]]*b).sum(1); Tp,Tf,Tn,Th=[],[],[],[]
+  for x,m,v in zip(PP,NN,HH):
+    r=q.random()*6.28; u=nz(np.cross(m,[.3,.1,.9])); y=np.cross(m,u)
+    for j in range(4):
+      an=r+j*1.57+q.normal()*.3; d=u*np.cos(an)+y*np.sin(an); sd=np.cross(m,d); L=tall*scale*q.uniform(.65,1.25)*(.28+.80*min(1,v*1.6)); wd=L*.36; k=len(Tp)
+      Tp+=[x-m*.006-sd*wd,x-m*.006+sd*wd,x+m*L*.85+d*L*.55]; Tn+=[m,m,nz(m+d*.25)]; Th+=[v*.75,v*.75,min(1.1,v*.8+.42)]; Tf.append([k,k+1,k+2])
+  return base+((np.array(Tp),np.array(Tf),np.array(Tn),np.array(Th)),)
 def pack(V,F,ang,q,sun=None,step=.34,moss_=None,R=1.1,occ=None,ground=-.05):
   """石头 + 苔 → 点、面、角法线、颜色"""
   n,A,g,wid,S=groups(V,F); tone={k:q.random() for k in np.unique(g)}; bev=(wid<.055)&(n[:,1]>-.4); T=BVHTree.FromPolygons(V.tolist(),F.tolist()) if occ is None else occ
   cn=np.repeat(n[:,None],3,1); C=corner(V,F,ang); smooth=False; P=V[F].reshape(-1,3); N=cn.reshape(-1,3); G=np.repeat(np.where(bev,1.,np.array([tone[k] for k in g])*.45),3)
   key=np.c_[np.round(P,4),np.round(N*50),np.round(G*40)]; _,a,b=np.unique(key,axis=0,return_index=True,return_inverse=True); P,N,G=P[a],N[a],G[a]; f=b.reshape(-1,3); ao=sky(P,N,T,R)*(.58+.42*np.clip((P[:,1]+.10)/.42,0,1)**.8); col=np.c_[np.clip(ao,.02,1)*255,G*0,np.where(G>.9,74,52+np.round(G/.45*20)),np.zeros(len(P))]
   if moss_ is None: return P,f,N,col
-  p,mf,mn,h=moss_; hh=np.clip(h/1.1,0,1); c2=np.c_[np.clip(.62+.38*hh,0,1)*255,hh*0,84+np.round(hh*22),np.zeros(len(p))]; return np.r_[P,p],np.r_[f,mf+len(P)],np.r_[N,mn],np.r_[col,c2]
+  p,mf,mn,h=moss_[:4]
+  if len(moss_)>4: a=moss_[4]; mf=np.r_[mf,a[1]+len(p)]; p=np.r_[p,a[0]]; mn=np.r_[mn,a[2]]; h=np.r_[h,a[3]]
+  hh=np.clip(h/1.1,0,1); c2=np.c_[np.clip(.55+.45*hh,0,1)*255,hh*0,84+np.round(hh*22),np.zeros(len(p))]; return np.r_[P,p],np.r_[f,mf+len(P)],np.r_[N,mn],np.r_[col,c2]
+def remoss(near,far,s,seed,**kw):
+  """石头一个面都不动，剥掉旧苔、长上新苔。near、far = 包里的模型，s = 打包时乘过的倍数"""
+  bpy.ops.wm.read_factory_settings(use_empty=True)
+  def strip(m): F=np.asarray(m['i'],int).reshape(-1,3); F=F[m['c'][F[:,0],2]<79]; u,i=np.unique(F,return_inverse=True); return {k:m[k][u].copy() for k in 'pnuc'},i.reshape(-1,3)
+  def add(m,F,p,f,n,h): hh=np.clip(h/1.1,0,1); k=len(p); z=np.zeros(k); return dict(p=np.r_[m['p'],(p*s).astype('f4')],n=np.r_[m['n'],np.c_[np.round(n*127),z].astype('i1')],u=np.r_[m['u'],np.zeros((k,2),'u2')],c=np.r_[m['c'],np.c_[np.clip(.55+.45*hh,0,1)*255,z,84+np.round(hh*22),z].astype('u1')],i=np.r_[F,f+len(m['p'])].astype('u2'))
+  m,F=strip(near); g,G=strip(far); _,a,b=np.unique(np.round(m['p'],4),axis=0,return_index=True,return_inverse=True); V=m['p'][a].astype(float)/s; W=b.reshape(-1)[F]; W=W[(W[:,0]!=W[:,1])&(W[:,1]!=W[:,2])&(W[:,0]!=W[:,2])]
+  p,f,n,h,t=moss(V,W,seed,**kw); o=mk('fm',p,f); d=o.modifiers.new('d','DECIMATE'); d.ratio=min(1.,240/len(f)); p2,f2=get(o); fn=np.cross(p2[f2[:,1]]-p2[f2[:,0]],p2[f2[:,2]]-p2[f2[:,0]]); N=np.zeros_like(p2); [np.add.at(N,f2[:,k],fn) for k in range(3)]; N=nz(N); j=[int(np.argmin(((p-x)**2).sum(1))) for x in p2]
+  return add(m,F,np.r_[p,t[0]],np.r_[f,t[1]+len(p)],np.r_[n,t[2]],np.r_[h,t[3]]),add(g,G,p2+N*(-.012+.026*np.clip(h[j]/.30,0,1))[:,None],f2,N,np.maximum(h[j],.3))
 def hew(r,seed,bev=.020,chips=9,steps=4,bend=1.,chip=(.04,.11),floor=-.75,step=.60,moss_kw=None,far=True,ch=None):
   bpy.ops.wm.read_factory_settings(use_empty=True); q=np.random.default_rng(seed); PL=np.array(r.pl,float); O=[]
   for b in range(len(r.off)-1):
