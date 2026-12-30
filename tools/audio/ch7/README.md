@@ -16,3 +16,9 @@
 5. `finish_voice.py` 统一音量（口头禅最响）→ `tools/pack_voice.py` → `site/voice/voice_ch7_v001/`。
 - 改了台词要重录：重跑 1–5（已录的不会重录），再跑 `tests/ch7_full_playthrough.py`，它会查有没有漏配、有没有一句话被下一句切断。
 - 演出会等一句话说完（`chapter7_play.ts` 的 `tickScript`）。
+
+## 声调念错了怎么修（12-30，用户听出「紧」念成第四声）
+- 原因：词典里是第三声，合成时念歪；`tts_common.py` 的核对只比拼音、不比声调，所以漏过。
+- `tone_pick.py measure` 量每句「紧」的音高和识别结果（听成「近、进」就是错的）；`make 次数 编号…` 重念多遍，按声调挑；`tone_fix.py 编号…` 只把那一个音节压成第三声；`patch_voice.py 编号=wav …` 放进一个新小包，索引指过去，旧包不动。
+- 换别的字：改 `tone_pick.py` 里的「紧」和它的同音字。**以后录新句子，三声字后面跟「了」的都要这样查一遍。**
+- 这次换了 17 句，在 `voice_6.wasm`。整套重打包（`pack_voice.py`）会丢掉它们，重打以前先把这 17 句的 mp3 取出来。
