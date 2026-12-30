@@ -9,7 +9,7 @@ import type { Actor } from '../actor';
 interface Arm { side: 1 | -1; arm: THREE.Bone; fore: THREE.Bone; hand: THREE.Bone; tips: { b: THREE.Bone; q: THREE.Quaternion }[]; rest: [THREE.Quaternion, THREE.Quaternion, THREE.Quaternion]; l1: number; l2: number; grip: THREE.Quaternion }
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 export class Hold {
-  protected arms: Arm[] = []; protected chest: THREE.Bone | null = null; protected neck: THREE.Bone | null = null; protected model: THREE.Object3D | null = null; private lift = 0; private up = 0; private look = 0; private t = 0; private bob = 0; private y0 = 0;
+  protected arms: Arm[] = []; protected chest: THREE.Bone | null = null; protected neck: THREE.Bone | null = null; protected model: THREE.Object3D | null = null; private lift = 0; private up = 0; private look = 0; private t = 0; private bob = 0; private y0 = 0; private raw = new THREE.Quaternion(); private left = new THREE.Quaternion(9, 9, 9, 9);
   constructor(protected pot: THREE.Object3D, /** 花盆半径、盆底到原点的高度 */ private r = .15, private scale = 1) {}
   /** 从模型的初始姿势里量出骨头长度、手掌朝向 */
   protected bind(m: THREE.Object3D) {
@@ -24,9 +24,11 @@ export class Hold {
       this.arms.push({ side, arm, fore, hand, tips, rest: [local(arm), local(fore), local(hand)], l1: pos(fore).distanceTo(pos(arm)), l2: p.distanceTo(pos(fore)), grip: g });
     }
   }
+  /** 脖子放回低头以前的角度。站着的动作不一定每帧都重写脖子，不先放回去，低头会一帧帧叠上去，头就转起圈来。放下花盆时也要调一次 */
+  release() { const n = this.neck; if (n && n.quaternion.equals(this.left)) n.quaternion.copy(this.raw); this.left.set(9, 9, 9, 9); }
   /** 每帧画之前调一次 */
   update(a: Actor, dt: number, { cheer = false, raise = 0 }: { cheer?: boolean; raise?: number } = {}) {
-    const m = a.model as THREE.Object3D | null; if (!m) return false; if (m !== this.model) this.bind(m); if (!this.chest || this.arms.length < 2) return false;
+    const m = a.model as THREE.Object3D | null; if (!m) return false; this.release(); if (m !== this.model) this.bind(m); if (this.neck) this.raw.copy(this.neck.quaternion); if (!this.chest || this.arms.length < 2) return false;
     this.t += dt; const h = a.def.height, y = a.yaw, F = V().set(Math.sin(y), 0, Math.cos(y)), L = V().set(Math.cos(y), 0, -Math.sin(y)), UP = V().set(0, 1, 0), v = Math.hypot(a.vel.x, a.vel.z), ez = (x: number, to: number, k: number) => x + (to - x) * Math.min(1, dt * k);
     this.lift = ez(this.lift, cheer ? 1 : 0, 5); this.up = ez(this.up, raise, 7); const c = this.t % 9; this.look = ez(this.look, v < .2 && !cheer && !raise && c > 5.2 && c < 8 ? 1 : 0, 3); m.updateWorldMatrix(true, true);
     // 花盆：跟着胸口走，上下起伏只留一半，免得抖
@@ -34,7 +36,7 @@ export class Hold {
     const s = this.scale, r = this.r * s, P = V().copy(C).addScaledVector(F, h * (.098 + .05 * this.lift + .065 * this.up) + r * .92); const pk = a.pick?.active ? a.pick : null; if (pk) { this.y0 = ez(this.y0, rel, 30); this.bob = 0; } /* 抱着花盆捡东西：腾出一只手，花盆跟着身子蹲下去 */ P.y = a.pos.y + this.y0 + this.bob - h * (.088 - .045 * this.lift - .10 * this.up) + Math.sin(this.t * 1.7) * .003; const tilt = Math.sin(this.t * 1.1) * .02 - .05 * this.look;
     this.pot.position.copy(this.pot.parent ? this.pot.parent.worldToLocal(P.clone()) : P); this.pot.quaternion.setFromEuler(new THREE.Euler(tilt, y, Math.sin(this.t * .9) * .015, 'YXZ')); this.pot.scale.setScalar(s);
     // 低头看小苗
-    if (this.neck && this.look > .01) { const w = Q(), pq = Q(); this.neck.getWorldQuaternion(w); this.neck.parent!.getWorldQuaternion(pq); this.neck.quaternion.copy(pq.invert().multiply(Q().setFromAxisAngle(L, .30 * this.look)).multiply(w)); this.neck.updateWorldMatrix(false, true); }
+    if (this.neck && this.look > .01) { const w = Q(), pq = Q(); this.neck.getWorldQuaternion(w); this.neck.parent!.getWorldQuaternion(pq); this.neck.quaternion.copy(pq.invert().multiply(Q().setFromAxisAngle(L, .30 * this.look)).multiply(w)); this.left.copy(this.neck.quaternion); this.neck.updateWorldMatrix(false, true); }
     const X = Q(), D = V();
     for (const A of this.arms) {
       if (pk && pk.side === A.side) continue;

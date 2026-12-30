@@ -50,7 +50,7 @@ export class Ch4Art {
   private hold: Hold | null = null; private grip = new THREE.Object3D(); private held = false; private hdt = 0;
   /** 北北双手抱着小苗。Hold 要的原点在盆身中间，这一章的花盆原点在盆底：先摆一个看不见的点，再把花盆挂上去 */
   private carry() {
-    const P = this.P, a = P.g.actors.beibei, q = P.seeds.plant; if (!this.ready || !this.held || !a?.model) { this.hdt = 0; return; } if (!a.root.visible) { q.visible = false; this.hdt = 0; return; } /* 她挡住镜头被藏起来时，花盆一起藏 */
+    const P = this.P, a = P.g.actors.beibei, q = P.seeds.plant; if (!this.ready || !this.held || !a?.model) { this.hold?.release(); this.hdt = 0; return; } if (!a.root.visible) { q.visible = false; this.hdt = 0; return; } /* 她挡住镜头被藏起来时，花盆一起藏 */
     if (!this.hold) { this.hold = new Hold(this.grip, .162, .68); P.root.add(this.grip); this.un.push(() => this.grip.removeFromParent()); }
     if (this.hold.update(a, Math.min(.1, this.hdt), { cheer: a.pose === 'cheer' })) { q.quaternion.copy(this.grip.quaternion); q.scale.copy(this.grip.scale); q.position.set(0, -.120 * this.grip.scale.y, 0).applyQuaternion(q.quaternion).add(this.grip.position); } this.hdt = 0;
   }
