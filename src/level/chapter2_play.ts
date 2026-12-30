@@ -116,7 +116,7 @@ export class Ch2Play {
   private slotTex: THREE.Texture[] = []; private fontOn = false; private redraw: (() => void)[] = []; // 画布上的字：字体到了重画一遍
   private turtle: { body: THREE.Object3D; stone: THREE.Mesh; fulcrum: THREE.Mesh; heard: boolean; seen: boolean; rhythm: { t: number; beat: number } | null; pop: number; calm: number };
   private exitCol: RAPIER.Collider | null = null;
-  private beacon!: THREE.Mesh; private beaconT = 0;
+  private beacon!: THREE.Mesh; private beaconT = 0; /** 石龟旁的站位光圈：轮到谁，谁的位置一直亮着（任务卡写的「发光的圈」） */ private stRing!: THREE.Group;
   // 提示
   private step: string = 'tracks'; private tier = 0; private stepIdle = 0; stepErr = 0;
   /** 12-27 加内容的总管 */ x2!: Ch2Extra;
@@ -138,6 +138,15 @@ export class Ch2Play {
     this.sample = this.buildCove(); this.buildMats(); this.buildBoathouse(); this.buildRaft(); this.leverRig = this.buildPractice(); this.turtle = this.buildTurtle();
     this.beacon = this.mesh(new THREE.CylinderGeometry(0.35, 0.35, 6, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     this.beacon.position.y = 3; this.root.add(this.beacon);
+    { // 站位光圈：地上一个圈，外面一圈矮光，草高也看得见
+      const wall = new THREE.CylinderGeometry(0.78, 0.7, 0.55, 40, 1, true), p = wall.attributes.position, c = new Float32Array(p.count * 4);
+      for (let i = 0; i < p.count; i++) c.set([1, 0.86, 0.5, p.getY(i) > 0 ? 0 : 0.75], i * 4);
+      wall.setAttribute('color', new THREE.BufferAttribute(c, 4)); wall.translate(0, 0.275, 0);
+      const flat = new THREE.RingGeometry(0.56, 0.72, 40); flat.rotateX(-Math.PI / 2); flat.translate(0, 0.04, 0);
+      this.stRing = new THREE.Group(); this.stRing.name = 'ch2_turtle_ring'; this.stRing.visible = false;
+      this.stRing.add(this.mesh(wall, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })), this.mesh(flat, new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.85, depthWrite: false })));
+      this.root.add(this.stRing);
+    }
     this.exitCol = g.ph.box(sh.world(40, 1, 68.2), { x: 8, y: 2, z: 0.4 }); this.cols.push(this.exitCol);
     this.hud = this.buildHud(); this.x2 = new Ch2Extra(this);
     void this.loadArt().catch((e) => console.error('第二章美术没装完', e)).finally(() => this.loadVeil(false)); // 遮罩等木筏、水闸、道具都装好才拉开（12-29；以前地形一好就拉开，后面的还在下）
@@ -1347,6 +1356,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
       T.calm = Math.min(1, T.calm + dt / 2); T.body.rotation.y *= 1 - Math.min(1, dt * 2); T.body.position.y = 0.7 + T.calm * 0.10 + Math.sin(t * 0.8) * 0.03;
     }
     if (this.footRings.length) { const a = T.body.rotation.y, c = Math.cos(a), s = Math.sin(a); for (const [m, x, z] of this.footRings) { m.position.x = TURTLE.x + x * c + z * s; m.position.z = TURTLE.z - x * s + z * c; m.rotation.y = a; } }
+    { const p = this.ringSpot(); this.stRing.visible = !!p; if (p) { this.stRing.position.set(p.x, 0, p.z); const k = 0.75 + Math.sin(t * 3) * 0.25; for (const m of this.stRing.children) ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = k; } }
     if (this.beaconT > 0) { this.beaconT -= dt; (this.beacon.material as THREE.MeshBasicMaterial).opacity = Math.min(0.35, this.beaconT * 0.2) * (0.7 + Math.sin(t * 5) * 0.3); }
   }
 
@@ -1377,6 +1387,13 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return m
         return 'heartbeat';
       default: return 'done';
     }
+  }
+  /** 石龟旁现在该亮哪个站位；换成派派、北北时亮她自己还没去过的那个 */
+  private ringSpot(): THREE.Vector3 | null {
+    if (this.s.stage !== 'turtle') return null;
+    const st = this.currentStep(); if (st === 'fulcrum' || st === 'heartbeat') return PUSH_ST;
+    if (st !== 'see_stone') return null;
+    return this.turtle.heard || (this.g.active === 'paipai' && !this.turtle.seen) ? LOOK_ST : TOUCH_ST;
   }
   private hintTarget(st: Step): THREE.Vector3 | null {
     const s = this.s;
