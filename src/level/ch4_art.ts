@@ -38,7 +38,7 @@ export class Ch4Art {
       const fx = this.fx = new Ch4Fx(); this.belly = bellyLook(sh.world(0, 0, 0)); this.glass(w, fx); this.look();
       try { const R = Q.renderer as THREE.WebGLRenderer, rt = R.getRenderTarget(); R.setRenderTarget(Q.composer?.readBuffer ?? null); const job = R.compileAsync(w.group, Q.camera, Q.scene); R.setRenderTarget(rt); this.job = job.catch(() => 0).then(() => { this.job = null; }); await Promise.race([job.catch(() => 0), new Promise((ok) => setTimeout(ok, 6000))]); } catch { /* 编不了就边画边编 */ }
       if (this.dead) return; // 着色器编完由 dispose() 里排着的那一步来释放
-      P.root.add(w.group, fx.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (w.group.visible) w.cull(c); P.side.vine.draw(); this.carry(); if (this.held) P.side.vine.regrip('beibei'); }; this.un.push(() => { (window as any).__qhdPreRender = undefined; });
+      P.root.add(w.group, fx.group); (window as any).__qhdPreRender = (c: THREE.PerspectiveCamera) => { if (w.group.visible) w.cull(c); P.side.vine.draw(); P.side.pop.draw(); this.carry(); if (this.held) { P.side.vine.regrip('beibei'); P.side.pop.regrip('beibei'); } }; this.un.push(() => { (window as any).__qhdPreRender = undefined; });
       this.dress(w, fx); this.ready = true;
       // 五个新角色的正式模型也到了再揭幕布，不让孩子看见替身小人（最多再等 15 秒）
       const DM = (window as any).__DEFAULT_MODELS ?? {}, ids = ['youyou', 'beibei', 'oudi', 'jiaxun', 'jiashuo'].filter((id) => DM[id] && P.g.actors[id as 'oudi']); for (let i = 0; i < 100 && !this.dead && ids.some((id) => !P.g.actors[id as 'oudi']?.root.getObjectByName('model_' + id)); i++) await new Promise((ok) => setTimeout(ok, 150));

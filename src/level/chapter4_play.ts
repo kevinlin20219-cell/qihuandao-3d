@@ -165,7 +165,7 @@ export class Ch4Play {
     if (this.yaw0 !== null && this.cam) { this.cam.yaw = this.yaw0; this.yaw0 = null; }
     const g = this.g, inp = g.input, part = this.part(), panel = !!this.panelEl, locked = panel || this.busy, inside = this.robot.inside; this.s.time += dt;
     if (!panel) {
-      if (!inside && !this.busy && !this.shout) for (let i = 0; i < g.squad.length; i++) if (inp.pressed('Digit' + (i + 1)) && !this.side.vine.away(g.squad[i])) this.sw(g.squad[i]); // 还挂在藤上的人先不换
+      if (!inside && !this.busy && !this.shout) for (let i = 0; i < g.squad.length; i++) if (inp.pressed('Digit' + (i + 1)) && !this.side.vine.away(g.squad[i]) && !this.side.pop.away(g.squad[i])) this.sw(g.squad[i]); // 还挂在藤上、飞在半空的人先不换
       if (inp.pressed('Enter')) g.ui.skipLine();
       if (inp.pressed('KeyH')) this.hint(); if (inp.pressed('KeyN')) this.openNotes();
       if (this.shout) { if (inp.pressed('KeyF')) this.judge(); }
@@ -178,7 +178,7 @@ export class Ch4Play {
       }
     } else if (inp.pressed('Escape')) this.closePanel();
     this.tickShout(dt); this.tickScript(dt);
-    this.walk(dt, inside ? 0 : camYaw, locked || !!this.shout); this.tickFlights(dt); this.side.vine.tick(dt); this.checkFalls();
+    this.walk(dt, inside ? 0 : camYaw, locked || !!this.shout); this.tickFlights(dt); this.side.vine.tick(dt); this.side.pop.tick(dt); this.checkFalls();
     for (const a of Object.values(g.actors)) { a.sync(dt, t); a.setActiveLook(a === g.leader); }
     if (this.part() === part) part.update(dt, t);
     this.side.update(dt, t); this.audio.update(dt, t);

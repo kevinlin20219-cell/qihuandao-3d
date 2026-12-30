@@ -17,7 +17,7 @@ const on = (L: Line, t: number) => V(L.a[0] + (L.b[0] - L.a[0]) * t, L.a[1] + (L
 const U0 = 0.05, U1 = 0.9, MOUNT = 0.6, SLIDE = 2.5, DROP = 0.42, GAP = 0.75;
 
 /** 挂在藤上的姿势：量好肩膀和胳膊，算出身子该在哪；画之前把两只手放到藤上、腿收起来 */
-class Hang extends Hold {
+export class Hang extends Hold {
   private legs: { up: THREE.Bone; low: THREE.Bone; foot: THREE.Bone; rest: [THREE.Quaternion, THREE.Quaternion, THREE.Quaternion] }[] = []; private sh = V(); private len = 0; private saved = new Map<THREE.Bone, THREE.Quaternion>(); private dirty = false;
   constructor(readonly a: Actor) { super(new THREE.Object3D()); }
   private get h() { return this.a.def.height; }
@@ -33,6 +33,8 @@ class Hang extends Hold {
   }
   /** 抓的地方 → 脚底该在哪（世界坐标） */
   root(grip: THREE.Vector3, q: THREE.Quaternion) { return grip.clone().sub(V(-this.len * 0.46, this.len * 0.80, this.len * 0.32).add(this.sh).applyQuaternion(q)); }
+  /** 两只手举过头顶时，手该在哪 */
+  over(pos: THREE.Vector3, q: THREE.Quaternion) { return V(0, this.len * 0.92, this.len * 0.22).add(this.sh).applyQuaternion(q).add(pos); }
   /** 放回没改以前的样子：每帧开头调一次 */
   release() { if (!this.dirty) return; this.dirty = false; for (const [b, q] of this.saved) b.quaternion.copy(q); this.saved.clear(); this.a.root.rotation.set(0, this.a.yaw, 0); }
   /** 画之前调：w = 姿势用几成（抓上去时从 0 到 1，松手时退回 0） */
@@ -55,10 +57,26 @@ class Hang extends Hold {
     if (w < 1) for (const [b, q0] of this.saved) if (!right || this.arms.some((A) => A.side < 0 && (b === A.arm || b === A.fore || b === A.hand || A.tips.some((t) => t.b === b)))) b.quaternion.copy(q0.clone().slerp(b.quaternion, w));
   }
 }
+/** 跟着人走的镜头：从现在的位置出发，移到旁边跟着，最后接上平时的跟随镜头（滑藤、花弹人都用） */
+export class RideCam {
+  private s: { p: THREE.Vector3; l: THREE.Vector3 } | null = null; private follow = V();
+  constructor(private P: Ch4Play) {}
+  get on() { return !!this.s; }
+  /** yaw = 结束以后镜头的方向 */
+  start(yaw: number) { const P = this.P, c = (window as any).__qhd?.camera as THREE.Camera | undefined; P.look(yaw); this.s = c && P.cam ? { p: c.position.clone(), l: P.cam.target.clone() } : null; this.follow.copy(this.body()); if (this.s) this.set(this.s.p.clone(), this.s.l.clone()); }
+  private body() { const a = this.P.g.leader; return a.pos.clone().add(V(0, a.def.height * 0.8, 0)); }
+  /** t = 过了几秒，end = 一共几秒，off = 镜头离人多远，ahead = 往前看多少 */
+  step(dt: number, t: number, end: number, off: THREE.Vector3, ahead: THREE.Vector3) {
+    if (!this.s) return; const g = this.P.g, c = this.P.cam!, p = this.s.p.clone(), l = this.s.l.clone(), k = ss(t / 1.0), z = ss((t - (end - 1.3)) / 1.3); this.follow.lerp(this.body(), Math.min(1, dt * 9)); p.lerp(this.follow.clone().add(off), k); l.lerp(this.follow.clone().add(ahead), k);
+    const y = c.yaw, d3 = V(Math.sin(y) * Math.cos(c.pitch), Math.sin(c.pitch), Math.cos(y) * Math.cos(c.pitch)), hit = g.ph.ray(c.target, d3, c.dist + 0.3), d = hit === null ? c.dist : Math.min(c.dist, Math.max(1, hit - 0.3)); p.lerp(c.target.clone().addScaledVector(d3, d), z); l.lerp(c.target, z); this.set(p, l);
+  }
+  private set(p: THREE.Vector3, l: THREE.Vector3) { const g = this.P.g; if (g.cinematic) { g.cinematic.from.copy(p); g.cinematic.to.copy(p); g.cinematic.look.copy(l); g.cinematic.t = 0; } else g.cinematic = { t: 0, dur: 60, from: p, to: p.clone(), look: l }; }
+  stop() { if (this.s) this.P.g.cinematic = null; this.s = null; }
+}
 interface Ride { id: CharId; L: Line; t: number; from: THREE.Vector3; to: XZ; hang: Hang; lead: boolean; pos: THREE.Vector3; q: THREE.Quaternion; y0: number; grip: THREE.Vector3; w: number; tuck: number; kick: number; lift: number; on: boolean; done?: () => void }
 export class Vine {
-  private rides: Ride[] = []; private hangs = new Map<CharId, Hang>(); private cam0: { p: THREE.Vector3; l: THREE.Vector3 } | null = null; private follow = V(); private shot: THREE.Vector3 | null = null;
-  constructor(private P: Ch4Play) {}
+  private rides: Ride[] = []; private hangs = new Map<CharId, Hang>(); private cam: RideCam;
+  constructor(private P: Ch4Play) { this.cam = new RideCam(P); }
   /** 领队还在藤上：不能走、不能按别的 */
   get lead() { return this.rides.some((r) => r.lead); }
   /** 还有人没滑完 */
@@ -66,13 +84,13 @@ export class Vine {
   away(id: CharId) { return this.rides.some((r) => r.id === id); }
   /** 滑下去：ids 第一个是领队；to 是每个人落地的位置；yaw = 落地以后镜头的方向 */
   go(L: Line, ids: CharId[], to: XZ[], yaw: number, done?: () => void) {
-    const P = this.P, C = (window as any).__qhd, c = C?.camera as THREE.Camera | undefined; if (this.rides.length) return;
+    const P = this.P; if (this.rides.length) return;
     ids.forEach((id, i) => {
       const a = P.g.actors[id]; P.unpost(id); P.pins.delete(id); let hang = this.hangs.get(id); if (!hang) this.hangs.set(id, (hang = new Hang(a))); hang.measure();
       this.rides.push({ id, L, t: -i * GAP, from: a.pos, to: to[i % to.length], hang, lead: !i, pos: a.pos, q: Q(), y0: 0, grip: V(), w: 0, tuck: 0, kick: 0, lift: 0, on: false, done: i ? undefined : done });
       if (i) P.send(id, [L.a[0] + (i % 2 ? -0.5 : 0.5), L.a[2] - 1.1 - Math.floor((i - 1) / 2) * 0.8]); // 后面的人先到藤边上排队
     });
-    P.look(yaw); this.cam0 = c && P.cam ? { p: c.position.clone(), l: P.cam.target.clone() } : null; if (this.cam0) this.shoot(0);
+    this.cam.start(yaw);
   }
   /** 每一步的开头（骨骼动作更新以前）：先把上一帧改过的姿势放回去，再往下滑一点 */
   tick(dt: number) {
@@ -90,26 +108,16 @@ export class Vine {
       else { const k = Math.min(1, (r.t - MOUNT - SLIDE) / DROP), end = P.W(r.to[0], r.to[1]), from = P1, y1 = Math.atan2(end.x - from.x, end.z - from.z); r.pos.lerpVectors(from, end, k); r.pos.y = from.y + (end.y - from.y) * k * k + 0.22 * Math.sin(k * Math.PI); { const y = turn(face, y1, ss(k)); r.q.copy(tilt(1 - ss(k), y)); a.teleport(r.pos.clone(), y); } r.w = 1 - ss(k * 1.5); r.tuck = 0.25 + 0.35 * Math.sin(k * Math.PI); r.kick = 0; if (k >= 1) { this.land(r); continue; } }
       r.lift = r.L.over ? ss((0.17 - Math.abs(g - r.L.over)) / 0.1) : 0; r.grip.copy(grip); P.pins.set(r.id, { p: r.pos.clone(), yaw: a.yaw });
     }
-    const L = this.rides.find((r) => r.lead); if (L && this.cam0) this.shoot(dt, L);
+    const L = this.rides.find((r) => r.lead); if (L) { const D = V(L.L.b[0] - L.L.a[0], 0, L.L.b[2] - L.L.a[2]).normalize(), end = MOUNT + SLIDE + DROP, u = Math.min(1, L.t / end); this.cam.step(dt, L.t, end, V(D.z, 0, -D.x).multiplyScalar(3.5).addScaledVector(D, 0.1 + 1.6 * u).add(V(0, 0.45 + 0.5 * u, 0)), D.multiplyScalar(0.5)); }
   }
   private land(r: Ride) {
     const P = this.P; this.rides = this.rides.filter((x) => x !== r); P.pins.delete(r.id); P.sfx('step_w'); if (r.id === 'oudi') P.ball.foot(); if (!r.lead) return;
-    P.g.cinematic = null; this.cam0 = null; this.shot = null; r.done?.();
-  }
-  /** 镜头：从现在的位置出发，移到旁边跟着人往下走，最后接上平时的跟随镜头 */
-  private shoot(dt: number, r?: Ride) {
-    const P = this.P, c = P.cam!, g = P.g, s = this.cam0!, t = r ? r.t : 0, end = MOUNT + SLIDE + DROP, a = g.leader, body = a.pos.clone().add(V(0, a.def.height * 0.8, 0)); if (!this.shot) { this.follow.copy(body); this.shot = s.p.clone(); }
-    this.follow.lerp(body, Math.min(1, dt * 9)); let p = s.p.clone(), l = s.l.clone();
-    if (r) {
-      const D = V(r.L.b[0] - r.L.a[0], 0, r.L.b[2] - r.L.a[2]).normalize(), S = V(D.z, 0, -D.x), u = Math.min(1, t / end), F = this.follow.clone().addScaledVector(S, 3.5).addScaledVector(D, 0.1 + 1.6 * u).add(V(0, 0.45 + 0.5 * u, 0)), k = ss(t / 1.0); p.lerp(F, k); l.lerp(this.follow.clone().addScaledVector(D, 0.5), k);
-      const y = c.yaw, d3 = V(Math.sin(y) * Math.cos(c.pitch), Math.sin(c.pitch), Math.cos(y) * Math.cos(c.pitch)), hit = g.ph.ray(c.target, d3, c.dist + 0.3), d = hit === null ? c.dist : Math.min(c.dist, Math.max(1, hit - 0.3)), z = ss((t - (end - 1.3)) / 1.3); p.lerp(c.target.clone().addScaledVector(d3, d), z); l.lerp(c.target, z);
-    }
-    if (g.cinematic) { g.cinematic.from.copy(p); g.cinematic.to.copy(p); g.cinematic.look.copy(l); g.cinematic.t = 0; } else g.cinematic = { t: 0, dur: 60, from: p, to: p.clone(), look: l };
+    this.cam.stop(); r.done?.();
   }
   /** 画每一帧之前：把抓藤的姿势摆上（要等骨骼动作更新完，由 ch4_art.ts 调） */
   draw() { for (const r of this.rides) if (r.on) this.put(r); }
   /** 抱着花盆的人：花盆摆好以后，右手再放回藤上（左手搂着花盆） */
   regrip(id: CharId) { const r = this.rides.find((x) => x.id === id && x.on); if (r) this.put(r, true); }
   private put(r: Ride, right = false) { r.hang.pose(r.pos, r.q, r.grip, V(r.L.b[0] - r.L.a[0], r.L.b[1] - r.L.a[1], r.L.b[2] - r.L.a[2]).normalize(), r.w, r.tuck, r.kick, r.lift, right); }
-  dispose() { for (const h of this.hangs.values()) h.release(); if (this.cam0) this.P.g.cinematic = null; this.rides = []; this.hangs.clear(); this.cam0 = null; }
+  dispose() { for (const h of this.hangs.values()) h.release(); this.cam.stop(); this.rides = []; this.hangs.clear(); }
 }
