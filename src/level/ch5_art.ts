@@ -92,7 +92,7 @@ export class Ch5Art {
     const put = (n: string, to: THREE.Object3D = R, k?: KitMat, shadow = true) => { const o = K.mesh(n, k, shadow); if (o) to.add(o); return o; };
     /** 会亮的：跟着灰盒那份材质的亮度走 */ const lit = (c: [number, number, number], m: THREE.MeshStandardMaterial, g = 1) => { const k = K.mat(); k.glow.set(c[0], c[1], c[2], 0); this.track.push({ k, f: () => m.emissiveIntensity * g }); return k; }, WARM: [number, number, number] = [1, .70, .36], BAM: [number, number, number] = [.55, .75, .25];
     const ids = new Set(['ch5_land', 'ch5_ground', 'ch5_trunks', 'ch5_crowns', 'ch5_big_trunk', 'ch5_weeping', 'ch5_stills', 'ch5_baked']); R.traverse((o) => { if (ids.has(o.name) && o.parent?.name !== 'ch5_ball') hide(o); });
-    for (const n of ['path', 'mist', 'glade', 'lake', 'tree', 'sroot', 'sleaf', 'snest', 'sstump']) { const o = put('st_' + n); if (o) { const b = o.geometry.boundingSphere!; this.statics.push({ o, c: b.center.clone().add(P.O), r: b.radius }); } }
+    for (const n of ['path', 'mist', 'glade', 'lake', 'tree', 'hana', 'sroot', 'sleaf', 'snest', 'sstump']) { const o = put('st_' + n); if (o) { const b = o.geometry.boundingSphere!; this.statics.push({ o, c: b.center.clone().add(P.O), r: b.radius }); } } { const o = put('hana1'); if (o) { const b = o.geometry.boundingSphere!; this.statics.push({ o, c: b.center.clone().add(P.O), r: 4, far: 22 }); } } /* 赏花席桌上的小东西：远了不画 */
     // 风铃、小灯
     const any = (x: unknown) => x as Record<string, any>; for (const b of any(P.bells).g as { all: THREE.Group; swing: THREE.Group; lamp: THREE.MeshStandardMaterial }[]) { const l = b.all.children.find((o) => (o as THREE.Mesh).material === b.lamp)!; off(b.swing); put('furin', b.swing); const g = put('furinG', b.swing, this.glass ??= K.mat({ glass: true }), false); if (g) g.renderOrder = 9; const k = lit(WARM, b.lamp); this.lampAt.push({ x: b.all.position.x, z: b.all.position.z, f: () => b.lamp.emissiveIntensity * .5 }); hide(l); put('bpaper', l, k); }
     (any(P.gate).leaf as THREE.Group[]).forEach((g, i) => put(i ? 'gleafR' : 'gleafL', g));
@@ -170,14 +170,14 @@ export class Ch5Art {
   /** 佑佑双手抱着旅行幼苗 */
   private pot5: HeroSprout | null = null;
   private carry() { const T = this.P.tree as unknown as { sprout: THREE.Object3D; held: boolean }, a = this.P.g.actors.youyou; if (!a?.model || !a.root.visible) return; this.hold ??= new Hold(T.sprout, .125, .92); T.held = this.hold.update(a, Math.min(.1, this.hdt), { cheer: a.pose === 'cheer' }); this.pot5?.set(this.P.s.sung ? 4 : 3); this.pot5?.update(Math.min(.1, this.hdt), performance.now() / 1000); this.hdt = 0; }
-  private fru = new THREE.Frustum(); private sph = new THREE.Sphere(); private tiny: { o: THREE.Mesh }[] = []; private statics: { o: THREE.Mesh; c: THREE.Vector3; r: number }[] = [];
+  private fru = new THREE.Frustum(); private sph = new THREE.Sphere(); private tiny: { o: THREE.Mesh }[] = []; private statics: { o: THREE.Mesh; c: THREE.Vector3; r: number; far?: number }[] = [];
   /** 镜头外面、离得又远的人和小兽先不画；大件静物离远了不投影子；鼓面和花盘上的小花瓣走近才画 */
   private thin(c: THREE.PerspectiveCamera) {
     const P = this.P, O = P.O; this.fru.setFromProjectionMatrix(this.m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const see = (x: number, y: number, z: number, r: number, near: number) => { this.sph.center.set(x, y, z); this.sph.radius = r; return Math.hypot(c.position.x - x, c.position.z - z) < near || this.fru.intersectsSphere(this.sph); };
     for (const a of Object.values(P.g.actors)) if (a.model) a.model.visible = see(a.pos.x, a.pos.y + .7, a.pos.z, 2.4, 6);
     for (const x of this.furs) { const s = x.b.size, v = see(O.x + x.b.at[0], .6 * s, O.z + x.b.at[1], 2.2 * s, 5 * s) && Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]) < (c.position.y < 6 ? 58 : 100) * s; const d2 = Math.hypot(c.position.x - O.x - x.b.at[0], c.position.z - O.z - x.b.at[1]); if (d2 < .80 * s + .25 && c.position.y < 1.5 * s + .3) { x.body.visible = x.ear.visible = x.hand.visible = false; continue; } /* 镜头钻进肚子里：先不画 */ x.body.visible = v; x.ear.visible = v && d2 < 36 * s; x.hand.visible = v && d2 < 26 * s; }
     for (const s of this.tiny) { s.o.getWorldPosition(this.sph.center); s.o.layers.mask = this.sph.center.distanceTo(c.position) < 13 ? 1 : 0; }
-    for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < s.r + 104; }
+    for (const s of this.statics) { const d = Math.hypot(c.position.x - s.c.x, c.position.z - s.c.z); s.o.castShadow = d < s.r + 9; s.o.visible = d < (s.far ?? s.r + 104); }
   }
   update(dt: number, _t: number) {
     this.hdt += dt; this.fdt += dt; const w = this.world, P = this.P; if (!this.ready || !w) return; w.sak.bloom.set(P.sh.blooms); w.sak.pit.value = P.side.pits.visible ? 1 : 0; { const p5 = P.local(); w.sak.lead.set(p5.x, p5.y + 1.05, p5.z, 0); } const L = P.look5, q = (window as any).__qhd, f = (q.scene as THREE.Scene).fog as THREE.Fog | null; if (f) w.setFog(f.color, Math.min(1, L.mist * 1.05)); if (this.sunL) this.sunL.shadow.intensity = .82 - .46 * Math.min(1, L.mist); /* 雾浓的时候影子也淡 */

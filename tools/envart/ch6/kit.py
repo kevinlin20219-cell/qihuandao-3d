@@ -103,10 +103,10 @@ def noise2(seed,oct=4):
       for (a1,a2),p in zip(k,ph): v=v+a*np.sin(a1*x*3+a2*z*3+p)
     return v/4.2
   return f
-def pillow(m,w,d,t,R=None,c=(0,0,0),seed=0,nu=None,nv=None,lip=.05,droop=0.,col=(1,1,1),pw=3.2,lump=.22,taperu=None):
+def pillow(m,w,d,t,R=None,c=(0,0,0),seed=0,nu=None,nv=None,lip=.05,droop=0.,col=(1,1,1),pw=3.2,lump=.22,taperu=None,wave=.6,lipw=.7):
   """一块积雪：盖在 w×d 的平面上（本地 x、z），厚 t，四边圆、边上探出去 lip、往下垂 droop"""
   nu=nu or int(np.clip(w/.16,5,26)); nv=nv or int(np.clip(d/.16,5,26)); f=noise2(seed); u=np.sin(np.linspace(-1,1,nu)*np.pi/2)*.5+np.linspace(-1,1,nu)*.5; v=np.sin(np.linspace(-1,1,nv)*np.pi/2)*.5+np.linspace(-1,1,nv)*.5; A,B=np.meshgrid(u,v,indexing='ij'); e=np.clip(1-np.abs(A)**pw,0,1)**(1/2.2)*np.clip(1-np.abs(B)**pw,0,1)**(1/2.2)
-  x=A*(w/2+lip*(1+.7*f(B*2+seed,A*0+1.3))); z=B*(d/2+lip*(1+.7*f(A*2+3.1,B*0+seed))); h=t*e*(1+lump*f(x*.9+seed,z*.9)); ed=np.maximum(np.abs(A),np.abs(B)); y=h-droop*ss(.80,1,ed)*(1+.6*f(x*2.3,z*2.3+seed)); y=np.where(ed>.999,y-t*.10,y)
+  x=A*(w/2+lip*(1+lipw*f(B*2+seed,A*0+1.3))); z=B*(d/2+lip*(1+lipw*f(A*2+3.1,B*0+seed))); h=t*e*(1+lump*f(x*.9+seed,z*.9)); ed=np.maximum(np.abs(A),np.abs(B)); y=h-droop*ss(.80,1,ed)*(1+wave*f(x*2.3,z*2.3+seed)); y=np.where(ed>.999,y-t*.10,y)
   if taperu is not None: x=x*taperu(B)
   P=np.stack([x,y,z],-1); 
   if R is not None: P=P@R.T

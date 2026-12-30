@@ -20,8 +20,8 @@ export function stream(pts: P2[], hw: number, y: number, o: { a0?: number; foam?
 /** 圆圆的一小池水：aE.x 从中间 0 到边上 1 */
 export function pool(R: number, y: number) { const n = 22, P = [0, y, 0], N = [0, 1, 0], E = [0, 0, 0.5, 0], H = [R, 0], I: number[] = []; for (let i = 0; i <= n; i++) { const a = i / n * 6.2832; P.push(Math.cos(a) * R, y, Math.sin(a) * R); N.push(0, 1, 0); E.push(1, 0.6 + Math.sin(a) * 0.5, 0, 0); H.push(R, 0); if (i < n) I.push(0, i + 2, i + 1); } const g = new THREE.BufferGeometry(), at = (q: string, d: number[], k: number) => g.setAttribute(q, new THREE.Float32BufferAttribute(d, k)); at('position', P, 3); at('normal', N, 3); at('aE', E, 4); at('uv', H, 2); g.setIndex(I); return g; }
 
-export function water7(U: Uni) {
-  return new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `
+export function water7(U: Uni, /** 树林里的小渠：清透的青绿，映的是树影不是蓝天，白条很淡 */ brook = false) {
+  return new THREE.ShaderMaterial({ uniforms: U, defines: brook ? { BROOK: 1 } : {}, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: `
 attribute vec4 aE; varying vec3 vW, vN; varying vec4 vE; varying float vH; void main() { vE = aE; vH = uv.x; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `
 uniform vec3 uSky, uSun, uHor, uMid, uLamp; uniform float uT; varying vec3 vW, vN; varying vec4 vE; varying float vH; ${FOG} ${NOISE}
 float hgt(vec2 p) { return vn(p * vec2(12., 3.)) * .62 + vn(p * vec2(27., 7.) + 5.) * .38; }
@@ -30,8 +30,16 @@ void main() {
   float h0 = hgt(p), hx = hgt(p + vec2(.022, 0.)) - h0, hs = hgt(p + vec2(0., .06)) - h0; vec3 N0 = normalize(vN); if (!gl_FrontFacing) N0 = -N0;
   vec3 N = normalize(N0 + (F2 > .5 ? vec3(hx, hs * .4, hx) : vec3(hx, 0., hs)) * 1.7 * (.25 + .75 * nk)); float nv = max(dot(N, V), 0.), fr = .04 + .66 * pow(1. - nv, 3.); vec3 R = reflect(-V, N); if (R.y < 0.) R.y = -R.y;
   vec3 amb = uSky * .95 + uSun * .42 + .07, refl = mix(uHor, uMid, smoothstep(.02, .55, R.y)) * .92, body = mix(vec3(.035, .20, .30), vec3(.12, .46, .58), h0 * .7 + .12) * amb, foam = vec3(.84, .93, 1.) * (uSky * .88 + uSun * .60 + .07);
+
+#ifdef BROOK
+  float dp = smoothstep(.0, .30, eb); body = mix(vec3(.060, .078, .046), mix(vec3(.010, .064, .070), vec3(.028, .135, .130), h0 * .9), dp) * amb; refl = mix(vec3(.030, .070, .040) * amb, mix(uHor, uMid, .55) * .55, smoothstep(.45, .95, R.y + (vn(p * vec2(3., .9) + 8.) - .5) * .7));
+#endif
   float st = smoothstep(.56, .84, vn(vec2(x * 34., s * 1.7)) * .62 + vn(vec2(x * 71. + 3., s * 3.9)) * .38) * .42, bank = smoothstep(.062, .004, eb + (vn(vec2(s * 9., vE.x * 1.7 + 3.)) - .42) * .075) * .72;
   float a = mix(.30, .60, smoothstep(.0, .12, eb)), f = max(bank, st * nk + .10 * (1. - nk)); f = max(f, vE.z * smoothstep(.40, .74, vn(vec2(x * 26., s * 8.)) * .7 + vE.z * .42));
+
+#ifdef BROOK
+  a = mix(.45, .84, smoothstep(.0, .26, eb)); f = max(f * .15, vE.z * .5 * smoothstep(.45, .8, vn(vec2(x * 26., s * 8.))));
+#endif
   if (F2 > .0) { float q = vn(vec2(x * 38., s * 4.2)) * .6 + vn(vec2(x * 83., s * 9.)) * .4, ed = smoothstep(-.10, .22, (1. - abs(vE.x)) + (q - .62) * .8); f = mix(f, smoothstep(.36, .74, q + vE.w * .22) * .88, F2); a = mix(a, .56, F2) * mix(1., ed, F2); a *= 1. - smoothstep(.70, 1., vE.w) * smoothstep(.66, .34, q) * .8; f *= mix(1., ed, F2); }
   vec3 c = mix(body, refl, fr) + uSun * pow(max(dot(R, uL), 0.), 70.) * 1.5 * nk; float al = mix(a, 1., fr * .6); c = mix(c, foam, f); al = max(al, f * .94);
   gl_FragColor = vec4(fogged(c, vW), al);

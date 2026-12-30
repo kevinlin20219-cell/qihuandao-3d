@@ -5,7 +5,7 @@ import type { Ch7Play } from './chapter7_play';
 import { ISLES, PIT, RACK, RACK_DX, SIGN, slab, TREE, WHEEL, type XZ } from './ch7_layout';
 import { drops7, pit7, shaft7, SUN7 } from './ch7_mat';
 import { MistArt } from './ch7_mistart';
-import { pool, stream, WheelWater } from './ch7_water';
+import { pool, stream, water7, WheelWater } from './ch7_water';
 
 const any = (x: unknown) => x as any;
 /** 一片对折的叶子：小苗用 */
@@ -17,6 +17,12 @@ function leafGeo() {
 function leafPic(c: CanvasRenderingContext2D) {
   const g = c.createLinearGradient(0, 0, 256, 0); g.addColorStop(0, '#5f9c3c'); g.addColorStop(0.5, '#7fc04c'); g.addColorStop(1, '#b9e070'); c.fillStyle = g; c.fillRect(0, 0, 256, 256); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const x = 44 + i * 26; c.strokeStyle = 'rgba(52,110,40,.42)'; c.lineWidth = 9; c.beginPath(); c.moveTo(x, 128); c.quadraticCurveTo(x + 18, 128 + s * 44, x + 46, 128 + s * 92); c.stroke(); c.strokeStyle = 'rgba(226,246,170,.75)'; c.lineWidth = 3.5; c.stroke(); }
   c.strokeStyle = 'rgba(60,118,44,.5)'; c.lineWidth = 13; c.beginPath(); c.moveTo(0, 128); c.lineTo(250, 128); c.stroke(); c.strokeStyle = '#e6f6b4'; c.lineWidth = 6; c.stroke();
+}
+/** 水渠：小路那块地面和坑边那块叠在一起，高出来半米，把渠埋了一截。渠里的地压到底下，两旁的地不高过渠沿，长在渠里的草和落叶不画 */
+function canal(A: Ch7Art) {
+  for (const o of A.land.children as THREE.Mesh[]) { const g = o.geometry, p = g?.attributes.position; if (!p || !/^c7a_land\.(ground|leaf|hleaf|solid)_(path|pit)$/.test(o.name)) continue; const inR = (i: number, w: number) => Math.abs(p.getX(i) + 6) < w && p.getZ(i) > 79.1 && p.getZ(i) < 87.5;
+    if (o.name.includes('ground')) { for (let i = 0; i < p.count; i++) { if (inR(i, 0.80)) { if (p.getY(i) > 0.12) p.setY(i, -0.06); } else if (inR(i, 2.4)) p.setY(i, Math.min(p.getY(i), 0.29 + 0.35 * Math.max(0, (Math.abs(p.getX(i) + 6) - 1.25) / 1.15))); } p.needsUpdate = true; }
+    else if (!o.name.includes('solid_pit')) { const x = g.index!; for (let t = 0; t < x.count; t += 3) { const a = x.getX(t), b = x.getX(t + 1), c = x.getX(t + 2); if ([a, b, c].some((i) => inR(i, 0.82) && p.getY(i) < 0.8)) { x.setX(t + 1, a); x.setX(t + 2, a); } } x.needsUpdate = true; } }
 }
 export function dress(A: Ch7Art, P: Ch7Play) {
   P.side.skin(A);
@@ -31,11 +37,11 @@ export function dress(A: Ch7Art, P: Ch7Play) {
     s.leaves.forEach((o: THREE.Mesh, i: number) => { o.geometry = g; o.userData.k = 0.21 - i * 0.008; o.position.set(0, 0.10 + i * 0.043, 0); o.rotation.set(0, i * 2.3, 0.42 + i * 0.05, 'YXZ'); });
     { const st = s.top.children[0] as THREE.Mesh, q = P.track(new THREE.CylinderGeometry(0.007, 0.019, 0.42, 8, 10)), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const v = a.getY(i) + 0.21; a.setX(i, a.getX(i) + Math.sin(v * 9) * 0.008); a.setZ(i, a.getZ(i) + Math.sin(v * 7 + 1) * 0.006); } q.computeVertexNormals(); st.geometry = q; const m = st.material as THREE.MeshStandardMaterial; m.color.set(0x7fae4a); } if (A.has('pot7')) A.skin(s.pot, [['pot7', 'solid']])[0].position.y = -0.085; }
   // 地面：树根、树底的土、路灯、水渠、金叶子
-  if (A.has('hangroot')) { const g = A.geo('hangroot'); for (const o of sh.roots.children) { (o as THREE.Mesh).geometry = g; (o as THREE.Mesh).material = A.M.solid; } A.hide(sh.clod); A.clod = A.mesh('clod', 'solid', sh.tree); if (A.has('clod_leaf')) A.clod.add(A.mesh('clod_leaf', 'leaf')); }
+  if (A.has('clod')) { /* 八条垂下来的根在 ch7_hang.ts */ A.hide(sh.clod); A.clod = A.mesh('clod', 'solid', sh.tree); if (A.has('clod_leaf')) A.clod.add(A.mesh('clod_leaf', 'leaf')); }
   { const l = any(P.lead); if (A.has('land.solid_path')) { A.hide(...l.halo); for (const o of [l.mine, ...l.pools]) o.layers.disableAll(); l.pools.forEach((o: THREE.Object3D) => (o.visible = false)); }
-    const wm = (a: XZ, b: XZ, y: number, hw: number) => A.land.add(new THREE.Mesh(P.track(stream([a, b], hw, y, { step: 0.5 })), A.M.water)); wm([-6, 79.4], [-6, 87.4], 0.325, 0.71); wm([9.1, 129.6], [9.1, 131.6], 0.285, 0.18); const d = any(P.dawn), g = P.track(leafGeo()); g.scale(0.55, 0.55, 0.55); g.translate(-0.3, 0, 0); d.leaves.geometry = g; d.leaves.material.side = THREE.DoubleSide; }
+    const wm = (a: XZ, b: XZ, y: number, hw: number) => A.land.add(new THREE.Mesh(P.track(stream([a, b], hw, y, { step: 0.5 })), A.M.water)); canal(A); { const m = P.track(water7(A.U, true)), add = (g: THREE.BufferGeometry, x = 0, z = 0) => { const o = new THREE.Mesh(P.track(g), m); o.name = 'c7a_canal'; o.position.set(x, 0, z); A.land.add(o); }; add(stream([[-6, 87.42], [-6, 79.42]], 0.71, 0.345, { step: 0.5, foam: 0.6 })); add(stream([[-5.95, 79.52], [-5.95, 79.20]], 0.24, 0.372, { a0: 8, fall: { drop: 0.33, v: 0.45 } })); add(pool(0.46, 0.045), -5.95, 78.98); /* 渠到这里断了：水漫过渠头，落在石头中间的小水洼里 */ } wm([9.1, 129.6], [9.1, 131.6], 0.285, 0.18); const d = any(P.dawn), g = P.track(leafGeo()); g.scale(0.55, 0.55, 0.55); g.translate(-0.3, 0, 0); d.leaves.geometry = g; d.leaves.material.side = THREE.DoubleSide; }
   // 苗床、滑下去的树根、小水壶
-  if (A.has('slide')) { A.skin(any(P.ring).slide, [['slide', 'solid']]); const pl = any(P.plant); A.skin(pl.mound, [['mound', 'solid']]); A.skin(pl.pot, [['waterpot', 'solid']]); }
+  if (A.has('slide')) { A.skin(any(P.ring).slide, [['slide', 'solid']]); const pl = any(P.plant); A.skin(pl.pot, [['waterpot', 'solid']]); }
   // 雾
   { const m = any(P.mist), g = P.track(new THREE.SphereGeometry(1, 26, 18)); m.im.geometry = g; m.puffs.geometry = g; m.im.material = A.M.mist; m.puffs.material = A.M.puff;
     // 先画一层看不见的“身子”挡住里面：一团整的软云，不会看见一圈圈球边
