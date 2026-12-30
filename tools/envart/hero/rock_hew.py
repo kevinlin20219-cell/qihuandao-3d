@@ -135,7 +135,8 @@ def moss(V,F,seed,cover=.5,thick=.112,vox=.020,faces=2700,ymin=.35,bias=(0,0),sc
   for a in spots: w=np.maximum(w,(a[4] if len(a)>4 else .8)*np.exp(-(np.linalg.norm(P-np.array(a[:3]),axis=1)/a[3])**2))
   far_=np.array([w[x].mean() for x in K.query_ball_point(P,.17*scale)])*np.clip(N[:,1]*1.6-.15,0,1)   # 更外面一大圈：薄薄一层，着色器里打成由密到疏的小点
   wn=np.array([w[x].mean() for x in K.query_ball_point(P,.20*scale)])   # 这一带长得宽不宽：窄条、末梢自己变薄，不结成圆疙瘩
-  ok=np.maximum(w,far_)>.03; lo,hi=P[ok].min(0)-.12,P[ok].max(0)+.12; X,Y,Z=[np.arange(lo[k],hi[k]+vox,vox) for k in range(3)]; G=np.stack(np.meshgrid(X,Y,Z,indexing='ij'),-1).reshape(-1,3); d,k=K.query(G,k=6,distance_upper_bound=.12); f=np.full(len(G),.12); m=np.isfinite(d[:,5]); H=np.full(len(G),-.03)
+  # 下面的 .18 是最厚能算到多高，苔不能比它厚，不然顶上会开个口
+  ok=np.maximum(w,far_)>.03; lo,hi=P[ok].min(0)-.18,P[ok].max(0)+.18; X,Y,Z=[np.arange(lo[k],hi[k]+vox,vox) for k in range(3)]; G=np.stack(np.meshgrid(X,Y,Z,indexing='ij'),-1).reshape(-1,3); d,k=K.query(G,k=6,distance_upper_bound=.18); f=np.full(len(G),.18); m=np.isfinite(d[:,5]); H=np.full(len(G),-.03)
   wt=1/(d[m]+.01)**2; ww=(w[k[m]]*wt).sum(1)/wt.sum(1); w3=(far_[k[m]]*wt).sum(1)/wt.sum(1); wd_=np.clip(((wn[k[m]]*wt).sum(1)/wt.sum(1)-.08)/.26,.34,1.); inn=lambda p: (lambda c: c(c,Vector(p),0))(lambda c,x,k: (lambda h: k%2 if h[0] is None or k>12 else c(c,h[0]+Vector((0,1e-4,0)),k+1))(T.ray_cast(x,Vector((.0013,1,.0007)))))
   f[m]=[(-1 if inn(p) else 1)*T.find_nearest(Vector(p))[3] for p in G[m]]   # 里外用「往上穿过几层面」判，靠最近那个面的朝向会在棱边上判错，长出刺来
   e=np.clip((ww-.10)/.75+(.17*wv(G[m],17./scale,seed+21)+.13*wv(G[m],31./scale,seed+22))*np.clip(ww*8,0,1)*np.clip(1.6-ww*2,0,1),0,1);   # 边上一凸一凹，不要一圈圆滑的
