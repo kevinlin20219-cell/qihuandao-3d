@@ -722,7 +722,9 @@ async function boot() {
       }
     }
 
-    if (playing && !paused && !finished) {
+    // 加载遮罩（各章的 .qveil）或地图还盖着：游戏整个停住，对白和开场剧情等看得见画面了再从头开始（用户 12-29 20:38）
+    const covered = !(window as any).__qhdManual && !!document.querySelector('.qveil,#qmap'); // 自动通关测试是手动快进的，不等遮罩
+    if (playing && !paused && !finished && !covered) {
       // 镜头输入
       cam.yaw -= input.mouseDX * 0.0032;
       cam.pitch = THREE.MathUtils.clamp(cam.pitch + input.mouseDY * 0.0026, -0.15, 1.1);
@@ -741,7 +743,7 @@ async function boot() {
       for (const a of Object.values(game.actors)) a.sync(dt, t);
       game.level.update(dt, t);
     }
-    ui.update(dt);
+    if (!covered) ui.update(dt);
 
     // 镜头位置
     const lead = game.leader;

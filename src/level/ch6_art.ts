@@ -24,7 +24,7 @@ export class Ch6Art {
   constructor(private P: Ch6Play, private base: string) { this.U = uniforms6(P.sh.world(0, 0, 0)); this.res.push(this.H); this.group.name = 'ch6_art'; }
 
   private cover(on: boolean) {
-    if (on) { this.veil = veil('ch6veil', '雪正在落下来……', 'house'); this.veilT = window.setTimeout(() => this.cover(false), 45000); }
+    if (on) { this.veil = veil('ch6veil', '雪正在落下来……', 'house'); this.veilT = window.setTimeout(() => this.cover(false), 180000); }
     else if (this.veil) { clearTimeout(this.veilT); const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
   }
   private async load() {

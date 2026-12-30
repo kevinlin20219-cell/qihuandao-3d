@@ -16,11 +16,11 @@ swap('rockB',6.75,-35.7,'rockE',.6,1.12)   # 实验桌右前方：原来那块�
 try_ch1.wr(F,P)
 print(len(heropack.take(E+'/../../../site/models/hero_v1/trees.wasm',H+'/../../../site/models/ch1_env/common.wasm',['tree*','treeA=treeG','treeA_b=treeG_b'])),'个树模型')
 S_=E+'/../../../site/models/'; print(sum(len(heropack.take(S_+f'hero_v1/{n}.wasm',S_+'ch1_env/common.wasm',g)) for n,g in(('pines',['fir*','pinA*']),('shrub',['shr*']),('low',['shr*','fern*','vine*']))),'个针叶树、灌木、蕨、藤')   # 12-27 晚：位置、大小用原来的布点
-for f in('bramblefix.py','lupinfix.py','placefix.py'): subprocess.run([sys.executable,H+'/'+f],check=True)
+for f in('bramblefix.py','lupinfix.py','hydrfix.py','placefix.py'): subprocess.run([sys.executable,H+'/'+f],check=True)
 P=try_ch1.rd(open(F,'rb').read())   # 12-27 夜：路中间那块像揉皱纸的白石板，换成平的、小一点
 swap('stepC',1.05,-.36,'stepB',.35,.52,.018)
 sys.path.insert(0,H+'/../ch12'); from flat import flat; try_ch1.wr(F,flat(P))   # 小尖石换成平顶的：要在往下坐、写碰撞清单以前换，画面和碰撞才是同一块
-import colrock; colrock.chip(); colrock.settle(); colrock.poke(); colrock.skirt(); colrock.collar()
+import colrock; colrock.chip(); colrock.settle(); colrock.poke(); colrock.skirt(); colrock.collar(); colrock.bank(); colrock.hydrclear()
 # 人走得到的地方的大石头 → src/level/ch1_rocks.ts：游戏里照新形状补碰撞；旧石头的碰撞由最后的 colrock.py 拿掉
 P=try_ch1.rd(open(F,'rb').read()); L=[]
 for k in P:
@@ -54,8 +54,11 @@ M['willowAk'],M['willowAkF']=part(M['willowA'],True),part(M['willowAF'],True); h
 P=try_ch1.rd(open(F,'rb').read()); q=try_ch1.xyz(P['willow']); nest=np.hypot(q[:,0]-21.35,q[:,2]+2.19)<.2; assert nest.sum()==1; P['willowN']=P['willow'][~nest]; P['willowK']=P['willow'][nest].copy(); P['willow']=P['willow'][nest]
 # 鸟窝左后那两棵树挨得太近，粗的那棵被叶团齐齐切断，近看像断桩：前面种三丛高灌木挡住树干中段；坡右石头后面那块小石头，上缘被暗处的叶子切得像破了洞，前面种两小丛（12-28，只加外观，没有碰撞）
 for x_,y_,z_,sz,yw in((22.95,.10,-12.25,1.50,30),(23.75,.12,-12.10,1.30,120),(22.25,.08,-13.00,1.35,200),(6.98,1.40,-25.62,.74,70),(6.95,1.40,-26.20,.60,160)): V=P['bushA'][:1].copy(); V['p'][0]=[round(x_*128)+32768,round(y_*128)+32768,round(z_*128)+32768,round(sz*3000)]; V['y']=yw; P['bushA']=np.concatenate([P['bushA'],V])
+# 坡路左手那丛绣球花被上面灌木的黑叶子压住半颗，往路边挪 70 厘米（12-29，只有外观）
+q=try_ch1.xyz(P['hydr']); j_=int(np.hypot(q[:,0]+7.93,q[:,2]+19.53).argmin()); assert np.hypot(q[j_,0]+7.93,q[j_,2]+19.53)<.1; P['hydr']['p'][j_][:3]=[round(-7.45*128)+32768,round(.12*128)+32768,round(-20.10*128)+32768]
 # 峡谷右边崖肩（13_canyonE）：一片草长在斜石面上，根埋在石头里，远看是黑碎叶。拿掉，换三丛矮蕨和灌木盖住（12-29，只有外观）
 for k in('grass','grassT'): q=try_ch1.xyz(P[k]); P[k]=P[k][~((q[:,0]>9.9)&(q[:,0]<11.9)&(q[:,2]>-52.6)&(q[:,2]<-51.25)&(q[:,1]>.6))]
 for k,x_,y_,z_,sz,yw in(('bushB',10.62,1.22,-51.85,.62,40),('bushB',11.30,1.42,-52.05,.55,150),('fern',10.25,1.02,-52.0,.75,90)): V=P[k][:1].copy(); V['p'][0]=[round(x_*128)+32768,round(y_*128)+32768,round(z_*128)+32768,round(sz*3000)]; V['y']=yw; P[k]=np.concatenate([P[k],V])
 try_ch1.wr(F,P)
 sys.path.insert(0,H+'/../ch12'); from tuck import tuck; g=G1+'common.wasm'; heropack.write(g,tuck(heropack.read(g)))   # 灌木顶上悬空的叶团往里靠
+import subprocess as _sp; _sp.check_call([sys.executable,os.path.dirname(os.path.abspath(__file__))+"/../hero/hew_def.py","put",G1+"common.wasm"])   # 通用精修第七轮：石头换成重切的（README「第七轮」）。这一句必须在最后，不然旧石头会写回来

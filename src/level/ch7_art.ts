@@ -26,7 +26,7 @@ export class Ch7Art {
   constructor(private P: Ch7Play, private base: string) { this.U = uniforms7(P.sh.world(0, 0, 0)); this.sky.name = 'c7a_sky'; this.land.name = 'c7a_land'; this.both.name = 'c7a_both'; }
 
   private cover(on: boolean) {
-    if (on) { this.veil = veil('ch7veil', '雾慢慢散开……', 'theme'); this.veilT = window.setTimeout(() => this.cover(false), 45000); }
+    if (on) { this.veil = veil('ch7veil', '雾慢慢散开……', 'theme'); this.veilT = window.setTimeout(() => this.cover(false), 180000); }
     else if (this.veil) { clearTimeout(this.veilT); const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
   }
   private async load() {

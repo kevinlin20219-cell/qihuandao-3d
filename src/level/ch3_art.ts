@@ -27,7 +27,7 @@ export class Ch3Art {
   constructor(private P: Ch3Play, private base: string) {}
 
   private cover(on: boolean) {
-    if (on) { this.veil = veil('ch3veil', '星光湖正在入夜……', 'night'); this.veilT = window.setTimeout(() => this.cover(false), 45000); }
+    if (on) { this.veil = veil('ch3veil', '星光湖正在入夜……', 'night'); this.veilT = window.setTimeout(() => this.cover(false), 180000); }
     else if (this.veil) { clearTimeout(this.veilT); const d = this.veil; this.veil = null; d.style.opacity = '0'; setTimeout(() => d.remove(), 900); }
   }
   private async load() {
@@ -60,7 +60,7 @@ export class Ch3Art {
   /** 灰盒换成正式模型 */
   private dress(w: Ch3World, fx: Ch3Fx) {
     const P = this.P, sh = P.sh, hide = () => { const m = new THREE.MeshBasicMaterial({ visible: false }); this.res.push(m); return m; }, H = hide(), off = (o: THREE.Object3D) => o.traverse((c) => { const m = c as THREE.Mesh; if (m.isMesh) { m.material = H; m.castShadow = false; } });
-    const put = (name: string, to: THREE.Object3D, p: V3 = [0, 0, 0], s = 1, ry = 0) => { const o = w.prop(name, 'wood'); if (!o) return null; o.position.set(...p); o.scale.setScalar(s); o.rotation.y = ry; to.add(o); return o; };
+    const put = (name: string, to: THREE.Object3D, p: V3 = [0, 0, 0], s = 1, ry = 0) => { const o = w.props.prop(name) ?? w.prop(name, 'wood'); if (!o) return null; o.position.set(...p); o.scale.setScalar(s); o.rotation.y = ry; to.add(o); return o; };
     // 灰盒地形、挡坎、塔、树影、星星、航线上的芦苇
     const ids = new Set([...WALK.map((r) => 'ch3_' + r.id), 'ch3_bed', 'ch3_campfire', 'ch3_tower', 'ch3_reeds', 'ch3_trees', 'ch3_stars', 'ch3_clump']); ids.delete('ch3_star_road');
     P.root.traverse((c) => { if (ids.has(c.name) || /^ch3_edge_/.test(c.name)) { if ((c as THREE.Mesh).isMesh) { (c as THREE.Mesh).material = H; c.castShadow = false; } else c.visible = false; } });
@@ -77,7 +77,7 @@ export class Ch3Art {
     { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + Math.PI / 2, r = i % 2 ? .075 : .17; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ShapeGeometry(s); this.res.push(g);
       for (const b of P.tower.boards) { b.material = hide(); put('board3', b, [0, -.28, 0]); const m = new THREE.MeshBasicMaterial({ color: 0x6a5a34 }); this.res.push(m); const o = new THREE.Mesh(g, m); o.position.set(-.035, .02, 0); o.rotation.y = -Math.PI / 2; b.add(o); this.stars.push({ m: o, b }); } }
     // 实验桌的铜盆、水泵下的木桶：盛着水
-    for (const [x, y, z, rr] of [[TABLE[0], .934, TABLE[1], .555], [PUMP[0], .255, PUMP[1] + 1.02, .235]]) { const g = new THREE.CircleGeometry(rr, 28); g.rotateX(-Math.PI / 2); this.res.push(g); const o = new THREE.Mesh(g, fx.basin); o.position.set(x, y, z); P.root.add(o); } fx.stream.position.set(PUMP[0], 0, PUMP[1]);
+    for (const [x, y, z, rr] of [[TABLE[0], .934, TABLE[1], w.props.on ? .492 : .555], [PUMP[0], .255, PUMP[1] + 1.02, .235]]) { const g = new THREE.CircleGeometry(rr, 28); g.rotateX(-Math.PI / 2); this.res.push(g); const o = new THREE.Mesh(g, fx.basin); o.position.set(x, y, z); P.root.add(o); } fx.stream.position.set(PUMP[0], 0, PUMP[1]);
     // 灯塔上层的窗：点亮灯塔以后才亮（台词说的是「灯塔没有亮」）
     this.clasp = put('clasp', P.root, [-19.38, .085, 11.24]); if (this.clasp) { /* 扣子在一个小方洞里：深色的洞 + 一圈木框 */ const hg = new THREE.PlaneGeometry(.74, .50), hm = new THREE.MeshBasicMaterial({ color: 0x06090f }), fg = new THREE.BoxGeometry(1, .05, .055), fm = new THREE.MeshLambertMaterial({ color: 0x6a4526 }); hg.rotateX(-Math.PI / 2); this.res.push(hg, hm, fg, fm); const h = new THREE.Mesh(hg, hm); h.position.y = .012; this.clasp.add(h); for (const [x, z, l, r] of [[0, -.27, .84, 0], [0, .27, .84, 0], [-.39, 0, .50, Math.PI / 2], [.39, 0, .50, Math.PI / 2]]) { const f = new THREE.Mesh(fg, fm); f.position.set(x, .03, z); f.scale.x = l; f.rotation.y = r; this.clasp.add(f); } } this.windows = put('towerL', P.root, [TOWER[0], 0, TOWER[1]]); P.root.traverse((o) => { if (/tower3|towerL|lan3|lamp3|glass/.test(o.name)) this.towers.push(o); }); /* 灯塔的倒影另外画，不进环境倒影 */ { const g = w.geo('tower3'); if (g) fx.mirror(g, (w.woodMat as THREE.MeshLambertMaterial | null)?.map ?? null, [TOWER[0], 0, TOWER[1]]); }
     // 没捉的萤火虫：一颗颗小光点，不是白球

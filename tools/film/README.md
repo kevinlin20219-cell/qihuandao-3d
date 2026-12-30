@@ -69,4 +69,5 @@
 - 帧放 `$FW/frames_hq/<场景>/`，`cut.py` 优先用它，没有才退回 `frames/` 旧帧，并在最后报出来。成片帧存在 `$FW/cut_f`，只删要改的帧就只重做那几帧。
 - `used_all.json` 漏了 hill 718–766（片名两秒的慢动作 `between()` 要用）、night 324，补渲过。
 - 例外：river 240–251、green 373–384 用原来的拖影（`SHUT=1`），减了拖影水滴像胶囊、花蕊像塑料球；hill 569 用 `CLIP=.5` 单独渲，去掉贴着镜头的白花。
-- 游戏用的 `opening.mp4`：1920×1080，`-crf 21 -maxrate 4900k`。
+- 游戏用的 `opening.mp4`：1920×1080，`-preset slower -crf 26 -maxrate 11M -bufsize 22M`（33 MB）。码率卡在 4900k 时，细节多的樱花、雪林会压掉一半以上。
+- 樱花、雪山 12-29 晚重渲（镜头放慢，`SHUT=.25`、48 采样），旧的快镜头帧在 `frames_hq_bak/fast`。

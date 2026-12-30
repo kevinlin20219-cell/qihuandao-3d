@@ -35,7 +35,7 @@ def tear(a,b,k):
 _t={}
 # 第六版（12-28）：f 一律是成片帧号；每段写明用哪一场、帧号差多少（见 edl.py）
 import edl; O=edl.OFF
-SEG=[(0,67,'leaf',10),(86,148,'wood',0),(155,231,'river',14),(238,246,'uw2',0),(259,300,'night',12),(313,358,'green',17),(369,409,'cherry2',17),(426,462,'snow2',0),(471,567,'sky3',0),(577,595,'hill',-10),(596,634,'hillB',-10),(635,663,'hillC',-24),(664,711,'hillD',-27),(712,810,'hill',-43)]
+SEG=[(0,67,'leaf',10),(86,148,'wood',0),(155,231,'river',14),(238,246,'uw2',0),(259,300,'night',12),(313,358,'green',17),(369,405,'cherry2',17),(426,462,'snow2',0),(471,567,'sky3',0),(577,595,'hill',-10),(596,634,'hillB',-10),(635,663,'hillC',-24),(664,711,'hillD',-27),(712,810,'hill',-43)]
 def between(n,x):
     i=int(np.floor(x)); k=x-i
     if k<.02 or i>=767: return rd(n,min(767,i))
@@ -43,6 +43,7 @@ def between(n,x):
 def wd(f):
     i,z=edl.WOOD.get(f,(f,1.)); a=rd('wood',i); return a if z==1. else cv2.warpAffine(a,np.float32([[z,0,W*(1-z)/2],[0,z,H*(1-z)/2]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 def pick(f):
+    if f==148: return np.clip(rd('wood',148).astype(np.float32)*np.array((1.,.80,.56),np.float32),0,255).astype(np.uint8)   # 一片黄叶贴着镜头，单帧偏亮偏黄，压到和前后一样
     if f in(86,87): return wd(f)
     if 68<=f<=85: g=f+10; s0=min(86,int(round(trans.drop_src(g)[1]))); return trans.drop(rd('leaf',s0),wd(f),g)
     if 149<=f<=154: return trans.gate(rd('wood',149),rd('river',f+14),f)
@@ -52,8 +53,8 @@ def pick(f):
         if trans.GLASS is None: trans.GLASS=rd('green',354)
         return trans.beam(rd('night',f+12),rd('green',f+17),f+12)
     if 359<=f<=368: return trans.petals(rd('green',min(384,f+17)),rd('cherry2',f+17),f+17)
-    if 410<=f<=420: return trans.tilt(rd('cherry2',f+17),rd('snow2',f),f+17)
-    if 421<=f<=425: return trans.U(trans.flakes(rd('snow2',f),rd('cherry2',min(440,f+17)),.63*(426-f)/6,-.25))
+    if 406<=f<=422: return trans.tilt(rd('cherry2',f+17),rd('snow2',f),f+17)
+    if 423<=f<=425: return trans.U(trans.flakes(rd('snow2',f),rd('cherry2',min(440,f+17)),.63*(426-f)/6,-.25))
     if 463<=f<=470: return cv2.addWeighted(rd('snow2',f),1-(f-462)/9,rd('sky3',f+10),(f-462)/9,0)
     if 471<=f<=472: return rd('sky3',473)   # 第七版剪掉了这两帧，只供量色
     if 568<=f<=576: return tear(rd('sky3',f),rd('hill',f-10),(f-567)/10)
@@ -65,7 +66,7 @@ def frame(n,raw_=False):
     f=n if raw_ else edl.old(n); im=pick(f); im=grade.apply(im,f) if grade else im; t=(f-43)/24.; return title.over(im[...,::-1],t) if t>=29.2 else im[...,::-1]
 try: import grade
 except ImportError: grade=None
-def enc(out,crf,vf='',mr='9M',bs='18M',ab='192k'):
+def enc(out,crf,vf='',mr='22M',bs='30M',ab='192k'):
     """把 cut_f 里的成片帧和配乐压成片子"""
     subprocess.check_call(['ffmpeg','-y','-loglevel','error','-framerate','24','-i',CF+'/%04d.jpg','-i',FW+'/score.wav','-map','0:v','-map','1:a','-c:v','libx264','-preset','slow','-crf',crf,'-maxrate',mr,'-bufsize',bs,'-pix_fmt','yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-vf',vf+'scale=in_range=pc:in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv','-c:a','aac','-b:a',ab,'-shortest','-movflags','+faststart',out+'.tmp.mp4']); os.replace(out+'.tmp.mp4',out); print(out,os.path.getsize(out)/1e6,'MB')
 if __name__=='__main__':
