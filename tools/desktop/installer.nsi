@@ -7,7 +7,7 @@ OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\QiHuanDao"
 InstallDirRegKey HKCU "${KEY}" "InstallLocation"
 RequestExecutionLevel user
-SetCompressor zlib
+SetCompressor lzma ; 不能用 zlib：ARM 版 makensis 压出来的数据是坏的（12-31 拆包核对发现）
 BrandingText "奇幻岛 ${VER}"
 VIProductVersion "${VER4}"
 VIAddVersionKey /LANG=2052 "ProductName" "奇幻岛"
@@ -29,7 +29,12 @@ VIAddVersionKey /LANG=2052 "LegalCopyright" "奇幻岛"
 Section
   SetOutPath "$INSTDIR"
   ClearErrors
-  File /r "${APP}/*"
+  File /r /x site "${APP}/*"
+  SetOutPath "$INSTDIR\resources\site"
+  SetCompress off ; 游戏文件本来就压过，原样存
+  File /r "${APP}/resources/site/*"
+  SetCompress auto
+  SetOutPath "$INSTDIR"
   IfErrors 0 +3
     MessageBox MB_ICONSTOP "没装完整。请先关掉正在运行的奇幻岛，看看磁盘还有没有 1.5 GB 空位，再装一次。" /SD IDOK
     Abort
