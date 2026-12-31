@@ -1,0 +1,52 @@
+# 试装桌面安装包：只在推 installer 分支时跑，不碰公网
+name: Installer test
+on:
+  push:
+    branches: [installer]
+permissions:
+  contents: read
+env:
+  SITE: 83dfc5a27a6fc74fac3338c99ba631f8964fb8c5
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: tools/desktop }
+      - run: |
+          mkdir -p ~/o; for s in tools "site $SITE" "win $HOME/o" "mac-arm64 $HOME/o" "mac-x64 $HOME/o"; do bash tools/desktop/make.sh $s; done
+          cd ~/o; mv *exe win.exe; mv *苹果* arm64.dmg; mv *Intel* x64.dmg
+      - { uses: actions/upload-artifact@v4, with: { name: win, path: ~/o/win.exe, retention-days: 1, compression-level: 0 } }
+      - { uses: actions/upload-artifact@v4, with: { name: arm64, path: ~/o/arm64.dmg, retention-days: 1, compression-level: 0 } }
+      - { uses: actions/upload-artifact@v4, with: { name: x64, path: ~/o/x64.dmg, retention-days: 1, compression-level: 0 } }
+  win:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - { uses: actions/download-artifact@v4, with: { name: win } }
+      - shell: pwsh
+        run: |
+          Start-Process .\win.exe -ArgumentList /S -Wait
+          $d="$env:LOCALAPPDATA\Programs\QiHuanDao"; $n=(Get-ChildItem $d -Recurse -File).Count; "装好了 $n 个文件"
+          Get-ChildItem "$env:USERPROFILE\Desktop","$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Filter *.lnk | % Name
+          $env:QHD_OUT="$pwd\out"; $p=Start-Process "$d\QiHuanDao.exe" -ArgumentList "--selftest" -PassThru; $p.WaitForExit(2400000) | Out-Null; "退出码 $($p.ExitCode)"
+          Get-Content out\result.json -Encoding utf8
+          Start-Process "$d\uninstall.exe" -ArgumentList /S -Wait; Start-Sleep 25; "卸载以后文件夹还在吗：$(Test-Path $d)"; if (Test-Path $d) { Get-ChildItem $d -Recurse | Select -First 10 | % FullName }
+          "存档还在吗：$(Test-Path "$env:APPDATA\QiHuanDao-selftest")"
+          Get-ChildItem out\*.jpg | % { "IMG $($_.BaseName) " + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) }
+          exit $p.ExitCode
+  mac:
+    needs: build
+    strategy: { fail-fast: false, matrix: { include: [{ os: macos-latest, a: arm64 }, { os: macos-15-intel, a: x64 }] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    steps:
+      - { uses: actions/download-artifact@v4, with: { name: '${{ matrix.a }}' } }
+      - run: |
+          sw_vers; hdiutil verify ${{ matrix.a }}.dmg 2>&1 | tail -1; hdiutil attach ${{ matrix.a }}.dmg -nobrowse | tail -1; ls -la /Volumes/QiHuanDao
+          cp -R /Volumes/QiHuanDao/QiHuanDao.app /Applications/; hdiutil detach /Volumes/QiHuanDao | tail -1
+          codesign --verify --deep --strict --verbose=1 /Applications/QiHuanDao.app; mdls -name kMDItemDisplayName /Applications/QiHuanDao.app || true
+          /usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' /Applications/QiHuanDao.app/Contents/Info.plist
+          export QHD_OUT=$PWD/out; c=0; /Applications/QiHuanDao.app/Contents/MacOS/QiHuanDao --selftest > log.txt 2>&1 || c=$?; echo "退出码 $c"; cat out/result.json || tail -30 log.txt
+          for f in out/*.jpg; do echo "IMG $(basename $f .jpg) $(base64 -i $f | tr -d '\n')"; done; exit $c
