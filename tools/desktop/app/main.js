@@ -13,6 +13,7 @@ app.setName('奇幻岛');
 // 存档位置固定用英文名，以后换显示名字也不会丢进度
 app.setPath('userData', path.join(app.getPath('appData'), SELFTEST ? 'QiHuanDao-selftest' : 'QiHuanDao'));
 app.commandLine.appendSwitch('force_high_performance_gpu'); // 双显卡的电脑用独立显卡
+if (SELFTEST) app.commandLine.appendSwitch('enable-unsafe-swiftshader'); // 测试机没有显卡，用软件画
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
 /** 从 site 文件夹取文件；开场动画要能分段读（Range），不然不能跳着播 */
