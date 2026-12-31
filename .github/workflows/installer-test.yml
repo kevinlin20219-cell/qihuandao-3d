@@ -9,7 +9,7 @@ env:
   SITE: 83dfc5a27a6fc74fac3338c99ba631f8964fb8c5
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04-arm
     steps:
       - uses: actions/checkout@v4
         with: { sparse-checkout: tools/desktop }

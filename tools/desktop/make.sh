@@ -14,9 +14,7 @@ tools)
   npm init -y >/dev/null; npm i --no-audit --no-fund --silent @electron/packager@20.3.1
   curl -fsSL https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-$A-unknown-linux-musl.tar.gz | tar xz -C bin --strip-components=1
   mkdir -p deb; cd deb
-  get() { f=$(curl -fsSL "$UB/$1" | grep -oE "$2" | sort -V | tail -1); echo "  $f"; curl -fsSL "$UB/$1$f" -o x.deb; dpkg -x x.deb .; }
-  get pool/universe/n/nsis/ "nsis-common_[^\"<>]*_all.deb"; get pool/universe/n/nsis/ "nsis_3.08[^\"<>]*_$DA.deb"
-  get pool/universe/h/hfsprogs/ "hfsprogs_540[^\"<>]*3build[0-9]+_$DA.deb"
+  for f in n/nsis/nsis-common_3.08-2_all n/nsis/nsis_3.08-2_$DA h/hfsprogs/hfsprogs_540.1.linux3-5build1_$DA; do curl -fsSL "$UB/pool/universe/$f.deb" -o x.deb; dpkg -x x.deb .; done
   cd ..; ln -sf "$W/deb/usr/bin/makensis" bin/; ln -sf "$(find $W/deb -name 'mkfs.hfsplus' | head -1)" bin/
   rm -rf libdmg; git clone -q --depth 1 https://github.com/mozilla/libdmg-hfsplus.git libdmg
   which cmake >/dev/null || python3 -m pip install -q --user cmake; export PATH="$HOME/.local/bin:$PATH"
