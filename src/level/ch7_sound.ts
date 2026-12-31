@@ -38,6 +38,13 @@ export class Ch7Sound {
     const ac = this.ac!, old = this.cur, g = ac.createGain(), t = ac.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + (old ? 2 : 1.2)); g.connect(this.mus!); this.cur = { name: n, g, next: 0, src: [] }; this.log.push('♪' + n);
     if (old) { old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, 0.7); setTimeout(() => { for (const s of old.src) try { s.stop(); } catch { /* */ } old.g.disconnect(); if (old.name !== this.cur?.name) this.songs.delete(old.name); }, 3600); }
   }
+  private reel: { g: GainNode; src: AudioBufferSourceNode[] } | null = null;
+  /** 结束动画：片尾曲按 [什么时候放、从哪里放、放多久] 剪着放；null = 放完了，换回平常的 */
+  film(cuts: [number, number, number][] | null) {
+    const ac = this.ac; if (this.reel) { const r = this.reel; this.reel = null; if (ac) { r.g.gain.setTargetAtTime(0, ac.currentTime, 0.4); setTimeout(() => { for (const s of r.src) try { s.stop(); } catch { /* */ } r.g.disconnect(); }, 2500); } } if (!ac || !cuts) return;
+    const old = this.cur; this.cur = null; if (old) { old.g.gain.cancelScheduledValues(ac.currentTime); old.g.gain.setTargetAtTime(0, ac.currentTime, 0.5); setTimeout(() => { for (const s of old.src) try { s.stop(); } catch { /* */ } old.g.disconnect(); }, 3000); }
+    const g = ac.createGain(), t0 = ac.currentTime + 0.1, R = (this.reel = { g, src: [] as AudioBufferSourceNode[] }); g.connect(this.mus!); this.log.push('♪film'); void this.song('finale').then((b) => { if (!b || this.reel !== R || this.dead) return; const late = Math.max(0, ac.currentTime + 0.03 - t0); for (const [w, o, d] of cuts) { const skip = Math.max(0, late - w), s = ac.createBufferSource(), k = ac.createGain(), a = t0 + w + skip; if (skip >= d) continue; s.buffer = b; k.gain.setValueAtTime(0.0001, a); k.gain.linearRampToValueAtTime(1, a + 0.08); k.gain.setValueAtTime(1, t0 + w + d - 0.02); k.gain.linearRampToValueAtTime(0.0001, t0 + w + d + 0.3); s.connect(k).connect(g); s.start(a, o + skip, d - skip + 0.4); R.src.push(s); } });
+  }
   /** 曲子首尾相接：下一遍在上一遍的余音里开始 */
   private again() {
     const c = this.cur!, ac = this.ac!; if (c.next && ac.currentTime < c.next - 1.5) return; const at = c.next || ac.currentTime + 0.05; c.next = ac.currentTime + 1e6;
@@ -90,8 +97,8 @@ export class Ch7Sound {
 
   update(dt: number) {
     this.voice();
-    if ((this.poll -= dt) <= 0) { this.poll = 0.3; let mute = false, m = true; try { mute = localStorage.getItem('qhd_mute') === '1'; m = localStorage.getItem('qhd_music') !== '0'; } catch { /* */ } this.on = !mute; this.musOn = m && !mute; if (this.ac) { const say = this.P.g.ui.busy(), off = this.hush(), t = this.ac.currentTime; this.mus!.gain.setTargetAtTime(!this.musOn ? 0 : off ? 0.1 : say ? 0.24 : 0.55, t, off ? 0.25 : say ? 0.18 : 0.7); this.out.gain.setTargetAtTime(mute ? 0 : say ? 0.55 : 0.85, t, 0.15); } }
-    if (this.ac && this.music && this.ac.state === 'running') { const w = this.want(); if (this.cur?.name !== w) this.play(w); this.again(); }
+    if ((this.poll -= dt) <= 0) { this.poll = 0.3; let mute = false, m = true; try { mute = localStorage.getItem('qhd_mute') === '1'; m = localStorage.getItem('qhd_music') !== '0'; } catch { /* */ } this.on = !mute; this.musOn = m && !mute; if (this.ac) { const say = this.P.g.ui.busy() || !!this.P.side?.crown.end.talking, off = this.hush(), t = this.ac.currentTime; this.mus!.gain.setTargetAtTime(!this.musOn ? 0 : off ? 0.1 : say ? (this.reel ? 0.4 : 0.24) : this.reel ? 0.75 : 0.55, t, off ? 0.25 : say ? 0.18 : 0.7); this.out.gain.setTargetAtTime(mute ? 0 : say ? 0.55 : 0.85, t, 0.15); } }
+    if (this.ac && this.music && this.ac.state === 'running' && !this.reel) { const w = this.want(); if (this.cur?.name !== w) this.play(w); this.again(); }
     if (this.ac && this.wind) { const T = this.ac.currentTime; this.wind.gain.setTargetAtTime(0.012 + this.gale * 0.3, T, 0.3); this.side?.pan.setTargetAtTime(this.from * 0.85, T, 0.2); this.tone?.frequency.setTargetAtTime(this.exhale ? 300 : 620, T, 0.35); }
     // 脚步：草地上轻轻的
     const p = this.P.local(), d = Math.hypot(p.x - this.last.x, p.z - this.last.z), v = d / Math.max(dt, 1e-3); this.last = { x: p.x, z: p.z }; if (d > 1.2 || v < 0.5 || this.P.busy) this.stepD = Math.min(this.stepD, 0.4);
