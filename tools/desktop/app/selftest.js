@@ -2,8 +2,8 @@
 const fs = require('fs'), path = require('path');
 let count = 0, last = Date.now(); const bad = [];
 /** 外壳取文件的函数包一层：数取了几个、哪些没找到 */
-module.exports.watch = (serve) => async (req) => { count++; last = Date.now(); const r = await serve(req); if (r.status >= 400) bad.push(r.status + ' ' + req.url); return r; };
-Object.assign(module.exports = async (app, win, ses) => {
+const watch = (serve) => async (req) => { count++; last = Date.now(); const r = await serve(req); if (r.status >= 400) bad.push(r.status + ' ' + req.url); return r; };
+module.exports = Object.assign(async (app, win, ses) => {
   const out = process.env.QHD_OUT || app.getPath('temp'); fs.mkdirSync(out, { recursive: true });
   const R = { version: app.getVersion(), arch: process.arch, electron: process.versions.electron, errors: [], missing: [], chapters: [] };
   const save = () => fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify(R, null, 1));
@@ -44,4 +44,4 @@ Object.assign(module.exports = async (app, win, ses) => {
     R.kept = await js(`localStorage.getItem('qhd_selftest')`); R.done = true;
   } catch (e) { R.errors.push('自检 ' + (e && e.stack || e)); }
   save(); app.exit(R.done && R.chapters.every((c) => c.ok) && !R.missing.length && !R.errors.length ? 0 : 1);
-}, { watch: module.exports.watch });
+}, { watch });
