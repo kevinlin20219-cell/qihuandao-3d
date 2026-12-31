@@ -99,6 +99,10 @@ def nest4():
   C=[(x*1.32,z*1.32) for x,z in((-1,-1),(1,-1),(1,1),(-1,1))]
   for i,(x,z) in enumerate(C):
     log(b,(x,-.34,z),(x,1.02,z),.062,.056,8); blob(b,(x,1.07,z),(.078,.065,.078),BRASS,1,10,7); rope(b,V(x,.98,z),V(x*.55,3.55,z*.55),0,.026); ring(b,V(x,.92,z),.068,.022,m=12,sw_=4); x2,z2=C[(i+1)%4]; mids=[(x*(1-t)+x2*t,z*(1-t)+z2*t) for t in(1/3,2/3)]
+    if i==2:                                                              # 南边正中间开一个口，给滑藤用：两根柱子接高（横杆和藤在 nvine4 里），绳子只拉到柱子
+      for s_ in(-1,1):
+        mx=s_*VGW; log(b,(mx,-.02,z),(mx,VG_N+.10,z),.052,.046,8); blob(b,(mx,VG_N+.15,z),(.066,.055,.066),BRASS,1,10,7); [rope(b,V(s_*1.32,y,z),V(mx,y,z),.03,.020) for y in(.46,.86)]
+      continue
     for y in(.46,.86): rope(b,V(x,y,z),V(x2,y,z2),.05,.020)
     for mx,mz in mids: log(b,(mx,-.02,mz),(mx,.88,mz),.034,.030,6)
   # 望远镜：三脚架、铜镜筒
@@ -148,20 +152,39 @@ def wok2():
   for k in range(16): a=k*.39+r.uniform(-.1,.1); d=dirv(a); strand(b,d*.38+V(0,.08,0),V(-d[2],0,d[0]),r.uniform(.5,1.5),int(r.integers(8)),r.random(),-.12,1.5)
   for k in range(17): a=k*.75+.3; hibi(b,dirv(a)*(.46 if k%2 else .30)+V(0,.12+.20*((k+1)%2)-.18*(k%3==0),0),nz(dirv(a)+V(0,.35,0)),.30,[0,2,1][k%3],r.random())
   return b
-# ---------------------------------------------------------------- 滑藤：直接用第四章局部坐标，从北平台栏杆缺口拉到花圃地面
+# ---------------------------------------------------------------- 滑藤：直接用第四章局部坐标。人是双手抓着藤、挂在下面滑的，所以藤要从玻璃隔断（顶上 2.82 米）上面跨过去
+# 两根藤的两头和垂度，src/level/ch4_vine.ts 照抄这几个数（人顺着同一条线滑），要改两边一起改；改完跑 python3 tools/envart/ch4/vine4.py（只换这三个模型）
+VINE_G=((-9.20,5.55,-12.12),(-8.85,1.42,-3.30),.10)                      # 北平台 → 花圃
+VINE_N=((5.60,10.55,-19.08),(2.30,4.30,-12.42),.14)                      # 瞭望台 → 北平台
+VGW,VG_N=.46,1.95                                                         # 瞭望台门架：半宽、横杆离台面多高
+def vline(A,Z,sag):
+  """从 A 拉到 Z，中间往下坠 sag"""
+  A,Z=V(*A),V(*Z); n=int(np.linalg.norm(Z-A)/.22); return [A+(Z-A)*t-V(0,sag*4*t*(1-t),0) for t in np.linspace(0,1,n+1)]
+def vrun(b,A,Z,sag,r):
+  """一整根藤：主藤加两股缠着的细藤，隔一段长几片垂着的叶子、一朵小花；上头在横杆上绕几圈，下头绑在木桩上"""
+  P=vline(A,Z,sag); n=len(P); d=nz(P[-1]-P[0]); side=nz(V(-d[2],0,d[0])); up=np.cross(side,d); up=up if up[1]>0 else -up; u,v=sw(14); tube(b,P,np.linspace(.082,.066,n),9,(*sw(MOSS),*sw(MOSS)))
+  for off in(0,np.pi): pipe(b,[p+side*np.cos(i*.85+off)*.080+up*np.sin(i*.85+off)*.080 for i,p in enumerate(P)],.026,MOSS,5)
+  for i in range(2,n-1,3): a=np.arctan2(side[2],side[0]); [strip(b,P[i]-up*.03,dirv(a+(0 if q else np.pi)+r.normal(0,.5)),r.uniform(.20,.30),.115,BAN,up=.30,droop=1.7,seg=3,ao=(.7,1.),wind=.2,rnd=r.random()) for q in range(2) if r.random()<.8]
+  for i in range(5,n-2,9): s_=1 if (i//9)%2 else -1; hibi(b,P[i]+side*s_*.09+up*.05,nz(side*s_+V(0,.6,0)),.19,(i//9)%3,r.random())
+  # 木桩：藤头绕两圈，桩脚长几片叶子
+  y0=Z[1]-1.46 if Z[1]<3 else 3.; e=nz(V(d[0],0,d[2]))*.02; log(b,(Z[0]+e[0],y0,Z[2]+e[2]),(Z[0]+e[0],Z[1]+.16,Z[2]+e[2]),.105,.085,9); blob(b,(Z[0]+e[0],Z[1]+.20,Z[2]+e[2]),(.105,.060,.105),BRASS,1,10,7)
+  for k in range(3): oring(b,V(Z[0]+e[0],Z[1]-.05+k*.055,Z[2]+e[2]),.112,.030,V(0,1,0),V(1,0,0),V(0,0,1),14,6,MOSS)
+  strand(b,V(Z[0]+e[0]+.08,Z[1]-.03,Z[2]+e[2]+.07),V(1,0,.4),.62,3,.5,-.10,1.1)
+def vsign(b,x,y,z,yb):
+  """指路的小木牌：两根短绳挂在横杆下面，箭头往下（两面都看得见）"""
+  [rope(b,(x+dx,y,z),(x+dx,yb+.12,z),0,.010) for dx in(-.10,.10)]; beam(b,(x-.16,yb,z),(x+.16,yb,z),.035,.26,k=2)
+  for s in(-1,1): q=z+s*.024; I=[[0,1,2],[3,4,5],[3,5,6]] if s>0 else [[0,2,1],[3,5,4],[3,6,5]]; b.add([[x-.085,yb-.01,q],[x,yb-.09,q],[x+.085,yb-.01,q],[x-.030,yb-.01,q],[x+.030,yb-.01,q],[x+.030,yb+.09,q],[x-.030,yb+.09,q]],(0,0,s),np.tile(sw(YEL),(7,1)),[1,0,.5,0],I)
+def vknot(b,A,w):
+  """横杆，和绕在上面的藤"""
+  X,Y,Z=A; log(b,(X-w-.12,Y,Z),(X+w+.12,Y,Z),.056,.052,7); [oring(b,V(X+dx,Y,Z),.080,.030,V(1,0,0),V(0,1,0),V(0,0,1),12,6,MOSS) for dx in(-.11,-.04,.04,.11)]
 def svine4():
-  b=B(); r=rg(58); u,v=sw(14); X=-9.2
-  for s in(-1,1): log(b,(X+s*.55,2.9,-12.12),(X+s*.55,4.30,-12.12),.080,.070,8); blob(b,(X+s*.55,4.36,-12.12),(.095,.075,.095),BRASS,1,10,7)
-  log(b,(X-.62,4.12,-12.12),(X+.62,4.12,-12.12),.056,.052,7)
-  P=smooth([[X,4.18,-12.10],[X+.02,3.90,-11.80],[X+.15,2.85,-11.0],[X+.35,1.70,-10.1],[X+.55,.82,-9.3],[X+.70,.28,-8.75],[X+.78,.05,-8.35]],7); tube(b,P,np.linspace(.100,.080,len(P)),9,(*sw(MOSS),*sw(MOSS)))
-  for off in(0,np.pi): Q=[p+V(np.cos(i*.62+off)*.105,np.sin(i*.62+off)*.095,0) for i,p in enumerate(P)]; pipe(b,Q,.032,MOSS,5)
-  for i in range(3,len(P)-2,2): a=r.random()*6.28; [strip(b,P[i],dirv(a+q*2.6),r.uniform(.28,.42),.16,BAN,up=.5,droop=1.2,seg=3,ao=(.7,1.),wind=.2,rnd=r.random()) for q in range(2)]
-  for i in range(5,len(P)-3,8): hibi(b,P[i]+V(.10,.10,.04),nz(V(.5,.8,.4)),.22,(i//8)%3,r.random())
-  [oring(b,V(X+dx,4.12,-12.12),.074,.024,V(1,0,0),V(0,1,0),V(0,0,1),12,6,4) for dx in(-.10,0,.10)]
-  # 指路的小木牌：两根短绳挂在横杆下面，箭头往下（两面都看得见）
-  bx=X-.36; [rope(b,(bx+dx,4.10,-12.12),(bx+dx,3.92,-12.12),0,.010) for dx in(-.10,.10)]; beam(b,(bx-.16,3.80,-12.12),(bx+.16,3.80,-12.12),.035,.26,k=2)
-  for s in(-1,1): z=-12.12+s*.024; I=[[0,1,2],[3,4,5],[3,5,6]] if s>0 else [[0,2,1],[3,5,4],[3,6,5]]; b.add([[bx-.085,3.79,z],[bx,3.71,z],[bx+.085,3.79,z],[bx-.030,3.79,z],[bx+.030,3.79,z],[bx+.030,3.89,z],[bx-.030,3.89,z]],(0,0,s),np.tile(sw(YEL),(7,1)),[1,0,.5,0],I)
-  return b
+  """北平台：栏杆缺口上的木门架、藤、花圃里的木桩"""
+  b=B(); r=rg(58); A,Z,sag=VINE_G; X,Y,z=A
+  for s in(-1,1): log(b,(X+s*.55,2.9,z),(X+s*.55,Y+.14,z),.080,.068,8); blob(b,(X+s*.55,Y+.20,z),(.095,.075,.095),BRASS,1,10,7); bar(b,(X+s*.55,Y-.42,z),(X+s*.22,Y-.04,z),.05,s=2)
+  vknot(b,A,.55); vsign(b,X-.30,Y,z,Y-.52); vrun(b,A,Z,sag,r); return b
+def nvine4():
+  """瞭望台：横杆、藤、平台边上的木桩（两根柱子在 nest4 里）"""
+  b=B(); r=rg(59); A,Z,sag=VINE_N; vknot(b,A,VGW); vsign(b,A[0]-.24,A[1],A[2],A[1]-.42); vrun(b,A,Z,sag,r); return b
 def sign4():
   """出口外的路牌：一块牌指着林子，上面刻着一只风铃（下一章的地方）；一块指回温室，刻着小苗"""
   b=B(); log(b,(0,-.4,0),(.03,2.25,0),.080,.066,9); lathe(b,[(.12,2.22),(.09,2.30),(.03,2.42),(0,2.46)],12,TERRA)
@@ -178,4 +201,4 @@ def sign4():
   for k in range(3): strip(b,V(0,.05,0),dirv(k*2.1+.4),.42,.12,BAN,up=1.2,droop=1.1,seg=3,ao=(.6,1.),wind=.15)
   return b
 def all_():
-  M={f.__name__:f() for f in(*SEEDS4,lib4,jarl,sign4,lev4,lbar4,nook4,idoor4,nest4,wcan4,wtray4,wdry0,wok0,wpot4,wdry1,wok1,wdry2,wok2,svine4)}; M['whook4']=whook4(3.5); M['whook4b']=whook4(3.4); return M
+  M={f.__name__:f() for f in(*SEEDS4,lib4,jarl,sign4,lev4,lbar4,nook4,idoor4,nest4,wcan4,wtray4,wdry0,wok0,wpot4,wdry1,wok1,wdry2,wok2,svine4,nvine4)}; M['whook4']=whook4(3.5); M['whook4b']=whook4(3.4); return M

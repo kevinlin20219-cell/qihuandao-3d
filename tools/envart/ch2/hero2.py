@@ -44,3 +44,4 @@ print(len(heropack.take(V1+'wild.wasm',D+'models.wasm',['*'])),'个白桦、小�
 print('大石头',int(big.sum()),'小石头',int((~big).sum()),'拷进模型',len(N),'包',os.path.getsize(D+'models.wasm')//1024,'KB')
 for f in('camp.py','deer.py','animals.py'): subprocess.check_call([sys.executable,H+'/'+f])   # 营地重做、小动物的散步路线（12-29）
 import subprocess as _sp; _sp.check_call([sys.executable,os.path.dirname(os.path.abspath(__file__))+"/../hero/hew_def.py","put",D+"models.wasm"])   # 通用精修第七轮：石头换成重切的（README「第七轮」）。这一句必须在最后，不然旧石头会写回来
+subprocess.check_call([sys.executable,H+'/sluice.py'])   # 水闸旁边那 28 块石头（12-31）。要用重切过的石头来量大小，所以跟在上一句后面

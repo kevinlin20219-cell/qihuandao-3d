@@ -107,6 +107,8 @@ export class Ch7Play {
   W(x: number, z: number, y = floorY(x, z) + 0.05) { return this.sh.world(x, y, z); }
   local(a: Actor = this.g.leader) { const q = a.pos; return new THREE.Vector3(q.x - this.O.x, q.y, q.z - this.O.z); }
   dist(p: XZ, a: Actor = this.g.leader) { const q = this.local(a); return Math.hypot(q.x - p[0], q.z - p[1]); }
+  /** 光柱该多亮：镜头或人靠近就淡掉，不然钻进光里整个画面发黄 */
+  beamK(p: XZ) { const c = (window as any).__qhd?.camera?.position, d = c ? Math.hypot(c.x - this.O.x - p[0], c.z - this.O.z - p[1]) : 9; return Math.max(0, Math.min(1, (d - 1.6) / 1.8)) * Math.max(0.25, Math.min(1, (this.dist(p) - 0.8) / 2)); }
   near(id: CharId, p: XZ, r: number) { return this.g.active === id && this.dist(p) < r; }
   place(id: CharId, p: XZ, yaw = Math.PI) { this.g.actors[id]?.teleport(this.W(p[0], p[1]), yaw); }
   now(who: CharId | null, text: string, dur = 2.6) { const u = this.g.ui; if (this.inScript && u.current && (u as unknown as { lineT: number }).lineT > 0.35) this.cuts.push(`${u.current.text} ← ${text}`); this.saidAt = performance.now(); u.say(who, text, dur, undefined, true); }
@@ -137,7 +139,7 @@ export class Ch7Play {
   past(st: Ch7Stage) { return ORDER.indexOf(this.s.stage) > ORDER.indexOf(st); }
   /** 一小段演出：隔几秒做一件事；期间不能走动 */
   play(steps: [number, () => void][]) { this.script = { t: 0, steps: steps.slice(), said: performance.now() - this.saidAt < 120 }; }
-  get busy() { return !!this.script || this.flights.has(this.g.active) || !!this.g.cinematic; }
+  get busy() { return !!this.side?.crown.end.on || !!this.script || this.flights.has(this.g.active) || !!this.g.cinematic; }
   isFlying(id: CharId) { return this.flights.has(id); }
   shot(from: [number, number, number], to: [number, number, number], look: [number, number, number], dur: number) { this.g.cinematic = { t: 0, dur, from: this.sh.world(...from), to: this.sh.world(...to), look: this.sh.world(...look) }; }
   /** 飘起来、滑下去：沿一道弧线到 to（局部坐标，带高度） */
@@ -318,10 +320,11 @@ export class Ch7Play {
     this.panel('跳到某一段（试玩用）', jumpHtml('第七章', L.map(([n]) => n)).replace('再点「第七章」', document.documentElement.dataset.ch7solo ? '再点「继续冒险」' : '再点「第七章」'), acts);
   }
   result() {
-    const g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch7solo;
+    const more = this.side.left(), g = this.g, m = Math.floor(this.s.time / 60), sec = Math.round(this.s.time % 60), solo = document.documentElement.dataset.ch7solo;
     this.panel('第七章完成！', finale('八片光之叶，都回到大树上了！', ALL, ALL, [['c7tree', '大树回家'], ['leaf', '种下小苗'], ['c7photo', '八人合影']], `奇幻岛亮了。用时 ${m ? `${m} 分 ` : ''}${sec} 秒`)
-      + `<div class="row" style="justify-content:center"><button data-a="stay">在岛上逛逛</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : MAP_BTN}</div>`, {
-      stay: () => this.closePanel(), notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
+      + (more ? `<div class="ch7more" style="text-align:center;border:calc(2px*var(--u)) solid #e0a63c;background:#fff3cf;border-radius:calc(10px*var(--u));padding:calc(10px*var(--u)) calc(16px*var(--u));margin:calc(4px*var(--u)) 0 calc(12px*var(--u))"><div style="font-size:calc(23px*var(--u));font-weight:700;color:#9a5a10;line-height:1.4">支线任务已开启！</div><div style="line-height:1.5">${more}</div></div>` : '')
+      + `<div class="row" style="justify-content:center"><button data-a="stay">继续逛逛</button><button class="alt" data-a="notes">看实验笔记</button><button class="alt" data-a="again">再玩一次</button>${solo ? '' : MAP_BTN}</div>`, {
+      stay: () => { this.closePanel(); this.side.invite(); }, notes: () => this.openNotes(0, () => this.result()), ch1: () => { this.closePanel(); g.enterChapter('ch1'); },
       again: () => this.panel('从头再玩一次？', `<p class="q">这一章会从头开始。</p>${this.s.side.shards.length ? '<p>拿到的碎片和投影灯，都还在。</p>' : ''}<div class="row end"><button class="alt" data-a="yes">从头开始</button><button data-a="no">先不了</button></div>`, { no: () => this.result(), yes: () => { this.closePanel(); g.enterChapter('ch1'); writeChapter('ch7', { ...FRESH7(), side: { ...this.s.side, sky: false } } as unknown as Record<string, unknown>); g.enterChapter('ch7'); } }) }, 'fine');
   }
 
