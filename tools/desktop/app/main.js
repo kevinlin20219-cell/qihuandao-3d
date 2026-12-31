@@ -13,7 +13,7 @@ app.setName('奇幻岛');
 // 存档位置固定用英文名，以后换显示名字也不会丢进度
 app.setPath('userData', path.join(app.getPath('appData'), SELFTEST ? 'QiHuanDao-selftest' : 'QiHuanDao'));
 app.commandLine.appendSwitch('force_high_performance_gpu'); // 双显卡的电脑用独立显卡
-if (SELFTEST) app.commandLine.appendSwitch('enable-unsafe-swiftshader'); // 测试机没有显卡，用软件画
+if (SELFTEST) { app.commandLine.appendSwitch('enable-unsafe-swiftshader'); if (process.env.QHD_SOFT) { app.commandLine.appendSwitch('use-angle', 'swiftshader'); app.commandLine.appendSwitch('ignore-gpu-blocklist'); } } // 测试机没有显卡，用软件画
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 
 /** 从 site 文件夹取文件；开场动画要能分段读（Range），不然不能跳着播 */
@@ -59,7 +59,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(() => {
-    protocol.handle('app', serve);
+    protocol.handle('app', SELFTEST ? require('./selftest.js').watch(serve) : serve);
     // 游戏全在本机，外面的地址一律不连；权限只给锁鼠标和全屏
     session.defaultSession.webRequest.onBeforeRequest((d, cb) => cb({ cancel: /^(https?|wss?|ftp):/i.test(d.url) }));
     session.defaultSession.setPermissionRequestHandler((_w, p, cb) => cb(p === 'pointerLock' || p === 'fullscreen'));

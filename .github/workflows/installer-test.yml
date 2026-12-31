@@ -48,5 +48,5 @@ jobs:
           cp -R /Volumes/QiHuanDao/QiHuanDao.app /Applications/; hdiutil detach /Volumes/QiHuanDao | tail -1
           codesign --verify --deep --strict --verbose=1 /Applications/QiHuanDao.app; mdls -name kMDItemDisplayName /Applications/QiHuanDao.app || true
           /usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' /Applications/QiHuanDao.app/Contents/Info.plist
-          export QHD_OUT=$PWD/out; c=0; /Applications/QiHuanDao.app/Contents/MacOS/QiHuanDao --selftest > log.txt 2>&1 || c=$?; echo "退出码 $c"; cat out/result.json || tail -30 log.txt
+          export QHD_OUT=$PWD/out; [ ${{ matrix.a }} = x64 ] && export QHD_SOFT=1; c=0; /Applications/QiHuanDao.app/Contents/MacOS/QiHuanDao --selftest > log.txt 2>&1 || c=$?; echo "退出码 $c"; cat out/result.json || tail -30 log.txt
           for f in out/*.jpg; do echo "IMG $(basename $f .jpg) $(base64 -i $f | tr -d '\n')"; done; exit $c

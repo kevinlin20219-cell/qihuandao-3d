@@ -1,16 +1,19 @@
 // 自检：安装后带 --selftest 打开，逐章进去看有没有报错、缺文件，结果写到 QHD_OUT 文件夹。平时不会跑到。
 const fs = require('fs'), path = require('path');
-module.exports = async (app, win, ses) => {
+let count = 0, last = Date.now(); const bad = [];
+/** 外壳取文件的函数包一层：数取了几个、哪些没找到 */
+module.exports.watch = (serve) => async (req) => { count++; last = Date.now(); const r = await serve(req); if (r.status >= 400) bad.push(r.status + ' ' + req.url); return r; };
+Object.assign(module.exports = async (app, win, ses) => {
   const out = process.env.QHD_OUT || app.getPath('temp'); fs.mkdirSync(out, { recursive: true });
   const R = { version: app.getVersion(), arch: process.arch, electron: process.versions.electron, errors: [], missing: [], chapters: [] };
   const save = () => fs.writeFileSync(path.join(out, 'result.json'), JSON.stringify(R, null, 1));
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), js = (c) => win.webContents.executeJavaScript(c, true);
   win.webContents.on('console-message', (e) => { if (e.level === 'error') R.errors.push('['+stage+'] '+String(e.message).slice(0, 300)); });
-  ses.webRequest.onCompleted((d) => { if (d.statusCode >= 400) R.missing.push(d.statusCode + ' ' + d.url); });
+  R.missing = bad;
   win.webContents.on('render-process-gone', (_e, d) => { R.errors.push('页面崩了 ' + d.reason); save(); app.exit(2); });
   let stage = '开头';
-  // 等文件都下完：资源个数 6 秒不变。没等就换页，会把正在下的打断，报假的「加载失败」
-  const idle = async () => { let n = -1, t = Date.now(), t0 = t; while (Date.now() - t < 6000 && Date.now() - t0 < 180000) { const k = await js('performance.getEntriesByType("resource").length').catch(() => -2); if (k !== n) { n = k; t = Date.now(); } await wait(500); } return n; };
+  // 等文件都取完：8 秒没有新的请求。没等就换页，会把正在取的打断，报假的「加载失败」
+  const idle = async () => { const t0 = Date.now(); while (Date.now() - last < 8000 && Date.now() - t0 < 300000) await wait(500); return count; };
   const shot = async (n) => { try { const i = await win.webContents.capturePage(); fs.writeFileSync(path.join(out, n + '.jpg'), i.resize({ width: 960 }).toJPEG(70)); } catch (e) { R.errors.push('截图 ' + e); } };
   const until = async (c, ms) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await js(c)) return true; } catch { /* 页面在换 */ } await wait(500); } return false; };
   try {
@@ -18,7 +21,7 @@ module.exports = async (app, win, ses) => {
     R.video = await js(`(async()=>{const r=await fetch('film/opening.mp4',{headers:{range:'bytes=100-199'}});return [r.status,(await r.arrayBuffer()).byteLength,r.headers.get('content-range')]})()`);
     R.outside = await js(`fetch('https://example.com').then(()=>'连上了',()=>'连不上')`);
     R.gpu = await js(`(()=>{const g=document.createElement('canvas').getContext('webgl2');const x=g&&g.getExtension('WEBGL_debug_renderer_info');return g?String(x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'有'):'没有 WebGL2'})()`);
-    await js(`localStorage.setItem('qhd_selftest','1')`); await shot('0'); R.files0 = await js('performance.setResourceTimingBufferSize(5000)').then(idle); save();
+    await js(`localStorage.setItem('qhd_selftest','1')`); await shot('0'); R.files0 = await idle(); save();
     // 下面和检查公网包一样：一帧一帧推，不等显卡（测试机没有真显卡）
     win.webContents.debugger.attach();
     await win.webContents.debugger.sendCommand('Page.enable');
@@ -41,4 +44,4 @@ module.exports = async (app, win, ses) => {
     R.kept = await js(`localStorage.getItem('qhd_selftest')`); R.done = true;
   } catch (e) { R.errors.push('自检 ' + (e && e.stack || e)); }
   save(); app.exit(R.done && R.chapters.every((c) => c.ok) && !R.missing.length && !R.errors.length ? 0 : 1);
-};
+}, { watch: module.exports.watch });
