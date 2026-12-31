@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CHARS, type CharId } from '../data/characters';
 import { option, type Task } from '../ui2/ui2';
 import type { Ch7Play } from './chapter7_play';
-import { ALL, CAMERA, CROWN, NOTE, PHOTO, PIT, SEATS, SEAT_OF, SLIDE, type XZ } from './ch7_layout';
+import { ALL, CAMERA, CROWN, FRONT, NOTE, PHOTO, PIT, SEATS, SEAT_OF, SLIDE, type XZ } from './ch7_layout';
 import type { Part, Step } from './ch7_state';
 import { face } from './ch7_pairs';
 import { reach } from './ch3_pose';
@@ -43,7 +43,7 @@ export class Dawn implements Part {
   /** 身边有什么能按 E 的（支线要用） */
   near(): 'slide' | 'stone' | 'camera' | 'tree' | null { const P = this.P; if (this.tour) return P.dist(SLIDE) < 2 ? 'slide' : null; return P.dist(NOTE) < 2 ? 'stone' : P.dist(CAMERA) < 2 ? 'camera' : P.dist(PIT) < 9.6 ? 'tree' : null; }
   /** 换到天上、地面：站好位置 */
-  private move(up: boolean) { const P = this.P; this.tour = up; P.s.side.sky = up; P.save(); P.world(up ? 'sky' : 'ground'); P.sh.shine(1, true); if (up) { P.gather(); P.sproutAt = 'bed'; } else { P.sh.treeY(0, true); this.line(); P.sproutAt = 'off'; } P.setSquad(FOUR, FOUR[0]); P.resetCam(); P.look7.set('gold', true); }
+  private move(up: boolean) { const P = this.P; this.tour = up; P.s.side.sky = up; P.save(); P.world(up ? 'sky' : 'ground'); P.sh.shine(1, true); if (up) { P.gather(ALL, { ...FRONT, youyou: [-4.4, -20.7], beibei: [-4.9, -22.6], oudi: [5.6, -24.6] }); P.sproutAt = 'bed'; } else { P.sh.treeY(0, true); this.line(); P.sproutAt = 'off'; } P.setSquad(FOUR, FOUR[0]); P.resetCam(); P.look7.set('gold', true); }
   /** 从树顶滑下来 */
   land() { this.move(false); }
   /** 拍一张：在哪里 */
