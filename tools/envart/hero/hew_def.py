@@ -76,7 +76,15 @@ def moss(names=None):
   for k in names or ALL:
     r,kw=globals()[k](); N[k],N[k+'_f']=H.remoss(N[k],N[k+'_f'],SCALE(k),kw['seed']+3,**kw['moss_kw']); print(k,len(N[k]['i']),'面',len(N[k]['p']),'点，远',len(N[k+'_f']['i']),flush=True)
   for m in N.values(): b=np.abs(m['n'][:,:3].astype(int)).max(1)<20; m['n'][b,:3]=(0,127,0)
-  bad=W.check(N); print(*bad,sep='\n'); W.write(OUT,N); return len(bad)
+  _trim(N); bad=W.check(N); print(*bad,sep='\n'); W.write(OUT,N); return len(bad)
+def _trim(N,low=.27):
+  """插在薄苔上的绒毛小片拿掉：那里的苔会被裁掉露出石头，只剩小片的尖，近看是一颗颗黑点。别的一点不动，重复跑结果一样"""
+  for k,m in N.items():
+    i=np.asarray(m['i']).reshape(-1,3).astype(int); b=m['c'][:,2].astype(int); one=(np.bincount(i.ravel(),minlength=len(b))==1)[i].all(1); bad=one&(b[i].min(1)>79)&(b[i].min(1)<84+22*low)
+    if bad.any(): u,j=np.unique(i[~bad],return_inverse=True); m['i']=j.reshape(-1,3).astype('<u2'); [m.__setitem__(x,m[x][u].copy()) for x in 'pnuc']
+    print(k,'拿掉小片',int(bad.sum()),'剩',len(m['i']),'面')
+def trim():
+  import heropack as W; N=W.read(OUT); _trim(N); bad=W.check(N); print(*bad,sep='\n'); W.write(OUT,N); return len(bad)
 def put(files):
   import heropack as W,os; N=W.read(OUT)
   for f in files:
@@ -89,5 +97,6 @@ if __name__=='__main__':
   a=sys.argv[1:]
   if a[:1]==['build']: sys.exit(build(a[1:])>0)
   if a[:1]==['moss']: sys.exit(moss(a[1:])>0)
+  if a[:1]==['trim']: sys.exit(trim()>0)
   if a[:1]==['put'] and len(a)>1: put(a[1:])
   else: sys.exit(__doc__)
