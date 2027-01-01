@@ -1,5 +1,5 @@
 const g=G(), V=g.leader.pos.constructor, L=()=>g.leader; const vis=()=>{for(const a of Object.values(g.actors)) if(!a.__v){a.__v=1;a.setFade=()=>{};Object.defineProperty(a.root,'visible',{get:()=>true,set(){}})}}; vis();
 document.querySelectorAll('.hud,#hud').forEach(e=>e.style.display='none');
 const sh=async(n,id,az,d,el,h,fw=.18)=>{await open(id); const A=g.actors[id],r=A.root.position,H=A.def.height/1.3,y0=A.root.rotation.y,y=y0+az,p=[r.x+Math.sin(y0)*fw,r.y+h*A.def.height,r.z+Math.cos(y0)*fw]; d*=H; __qhd.camOverride={pos:[p[0]+Math.sin(y)*Math.cos(el)*d,p[1]+Math.sin(el)*d,p[2]+Math.cos(y)*Math.cos(el)*d],look:p}; await shot(n); __qhd.camOverride=null;};
-const open=async id=>{let m=null; g.actors[id].model.traverse(o=>{if(o.morphTargetDictionary&&o.morphTargetDictionary.blink!==undefined)m=o}); const K=()=>m?m.morphTargetInfluences[m.morphTargetDictionary.blink]:0; for(let i=0,ok=0;i<40&&ok<1;i++){ if(K()<.03){ok++;break} await step(1)} await log('眼',id,K());};
+const open=async id=>{let m=null; g.actors[id].model.traverse(o=>{if(o.morphTargetDictionary&&o.morphTargetDictionary.blink!==undefined)m=o}); const K=()=>m?m.morphTargetInfluences[m.morphTargetDictionary.blink]:0; for(let i=0,ok=0;i<40&&ok<1;i++){ if(K()<.03){ok++;break} await step(1)} g.actors[id].blinkT=9; await log('眼',id,K());};
 const C=g[g.chapter+'Play'];

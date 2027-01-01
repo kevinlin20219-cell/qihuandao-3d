@@ -1,3 +1,3 @@
 # jr.sh 端口 输出目录 章…
 cd /home/claude/w; export VW=1280 VH=800 OUT=$2/; mkdir -p $2; p=$1; shift 2
-for c in $*; do cat /tmp/jh.js /tmp/j$c.js > /tmp/jx$p.js; j=""; [ $c = 2 ] && j=jam; [ $c = 3 ] && j=j1; echo "- $c"; J=$j timeout 400 python3 act.py $p /tmp/jx$p.js chapter=$c 2>&1 | grep -v 图; done
+for c in $*; do cat /tmp/jh.js /tmp/j$c.js > /tmp/jx$p.js; j=""; [ $c = 2 ] && j=${J2:-jam}; [ $c = 3 ] && j=j1; echo "- $c"; J=$j timeout 400 python3 act.py $p /tmp/jx$p.js chapter=$c 2>&1 | grep -v 图; done
