@@ -1,0 +1,1 @@
+await step(30); window.X=1; g.active='tangtuan'; C.leaves.pumpE(); const q=C.posts.get('tangtuan'); g.actors.tangtuan.teleport(C.W(...q.at),0); C.post('tangtuan',q); await step(50); const A=C.leaves.arm; for(let k=0;k<25;k++){ await sh('05_pump','tangtuan',.8,1.35,.3,.58,.25); const z=A.rotation.z; await log(z); if(z>-.11&&z<-.03) break; await step(1);} return 1

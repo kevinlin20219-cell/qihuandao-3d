@@ -5,7 +5,7 @@ import type { Actor } from '../actor';
 import type { CharId } from '../data/characters';
 import { pic, type Task } from '../ui2/ui2';
 import { Mark } from './ch1_bench';
-import { gripBar, squat } from './ch3_pose';
+import { gripRope, squat } from './ch3_pose';
 import { BRACE, LEVER } from './chapter2_rescue_kit';
 import type { Ch2Extra } from './ch2_extra';
 import { barkTex, logGeo, logLen, Ropes, stakes, PROPS_UNDER } from './ch2_props';
@@ -184,7 +184,7 @@ export class Jam {
   private hand = new Map<CharId, THREE.Vector3>();
   private lines(t: number) {
     const R = this.ropes, x = this.x; R.begin(); STAKES.forEach((k, n) => { const L = this.logs[k.log]; if (L.k > (k.log === 3 ? .10 : .985) || (k.log === 3 && this.s.got > 3)) return; const tip = this.tip(k.log, k.side, t), d = k.side === 'west' ? 1 : -1, post = new THREE.Vector3(k.at[0] + d * .18, .72, k.at[1]), who: CharId | null = this.act?.log === k.log ? (k.side === 'west' ? 'tangtuan' : this.x.id === 'beibei' ? 'beibei' : 'youyou') : k.log === 3 && this.post[k.side] ? (k.side === 'west' ? 'tangtuan' : 'beibei') : null, h = who ? this.hand.get(who) : null;
-      if (L.k > .06 && !who) { R.add(tip, post, .02); return; } if (!h) { R.add(tip, post, .16); return; } R.add(tip, h, 0); R.add(h, new THREE.Vector3(h.x - d * 1.6, .06, h.z + .1), .12); void n; }); R.end(); void x;
+      if (L.k > .06 && !who) { R.add(tip, post, .02); return; } if (!h) { R.add(tip, post, .16); return; } R.add(tip, h, 0); { const a = this.x.g.actors[who!], o = this.x.loc(a), z = Math.sign(h.z - o.z || 1) || 1, V = (x: number, y: number, e: number) => new THREE.Vector3(o.x - d * x, y, o.z + z * e); /* 绳尾从手里垂到身边的地上，弯着拖在草里，不穿过身体 */ R.curve([h, V(-.27, h.y - .05, .12), V(-.27, h.y - .22, .22), V(-.20, .16, .32), V(-.06, .03, .42), V(.18, .015, .58), V(.46, .01, .70), V(.72, -.02, .80)]); } void n; }); R.end(); void x;
   }
   /** 头顶的纸片标记：每根绳桩一个（画着是哪种木头），线索没找到的地方也有一个 */
   private tagsOn(dt: number) {
@@ -195,7 +195,7 @@ export class Jam {
   /** 动画之后：拉绳子的手、往后仰的身子 */
   bones(_dt: number, t: number, keep: (a: Actor) => void) {
     this.hand.clear(); if (!this.on && this.wait <= 0) return; const x = this.x, A = this.act, L: [CharId, number][] = []; if (A) { if (A.log === 1) L.push(['tangtuan', 0]); else L.push([x.id === 'beibei' ? 'beibei' : 'youyou', 0], [x.id === 'beibei' ? 'youyou' : 'beibei', 1]); } if (this.post.west) L.push(['tangtuan', 0]); if (this.post.east) L.push(['beibei', 0]);
-    for (const [id, n] of L) { const a = x.g.actors[id]; if (!a) continue; const h = a.def.height, sy = Math.sin(a.yaw), cy = Math.cos(a.yaw), pull = A?.log === 1 ? .10 + .05 * Math.sin(this.step * 9) : A ? .08 * Math.max(0, 1 - A.t * 3) : this.call ? .03 : 0, p = a.root.position, c = new THREE.Vector3(p.x + sy * (.40 - pull), p.y + h * .52, p.z + cy * (.40 - pull)); if (a.model) { keep(a); squat(a, h * .05, -.20 - pull * 1.6, -.2, .7); gripBar(a, c, .05); } const O = x.origin; if (n === 0) this.hand.set(id, new THREE.Vector3(c.x - O.x, c.y - O.y, c.z - O.z)); }
+    for (const [id, n] of L) { const a = x.g.actors[id]; if (!a) continue; const h = a.def.height, sy = Math.sin(a.yaw), cy = Math.cos(a.yaw), pull = A?.log === 1 ? .10 + .05 * Math.sin(this.step * 9) : A ? .08 * Math.max(0, 1 - A.t * 3) : this.call ? .03 : 0, p = a.root.position, c = new THREE.Vector3(p.x + sy * (.40 - pull), p.y + h * .52, p.z + cy * (.40 - pull)); if (a.model) { keep(a); squat(a, h * .05, -.20 - pull * 1.6, -.2, .7); gripRope(a, c); } const O = x.origin; if (n === 0) this.hand.set(id, new THREE.Vector3(c.x - O.x, c.y - O.y, c.z - O.z)); }
     void t;
   }
 

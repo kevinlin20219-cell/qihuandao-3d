@@ -274,7 +274,7 @@ class Fix:
             if p['mat']=='skin': p['paint']=(lambda pf,h:(lambda q:(lambda r:(np.clip(r[0]*h,0,1),r[1]))(pf(q))))(p['paint'],ga if p['name']=='wrist' else g)
         print('  肤色',s.id,g.round(2),np.round(ga,2),flush=True)
     def save(s,tex_extra=1024,rays=32):
-        s.stains(); s.holes(); s.overlap(); s.unify_skin()
+        s.stains(); s.holes(); s.overlap(); import handfix; handfix.fix(s); s.unify_skin()
         D=f'{BK}/{s.id}'; os.makedirs(D,exist_ok=True); [os.remove(f'{D}/{f}') for f in os.listdir(D) if not os.path.isdir(f'{D}/{f}')]; o=s.o; w=lambda n,a,t:np.ascontiguousarray(np.asarray(a,t)).tofile(f'{D}/{n}.bin'); v,n,f,uv=s.join_face()
         # 脸片边上往里往外垫一圈皮肤：脸片和原来脸颊之间的细缝后面不再漏出黑底
         e=np.sort(np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]),1); e0=np.concatenate([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]); _,iv,ct=np.unique(e,axis=0,return_inverse=True,return_counts=True); E=e0[ct[iv.ravel()]==1]; bi=np.unique(E); re=np.full(len(v),-1); re[bi]=np.arange(len(bi)); tn=np.zeros((len(v),3)); d_=unit(v[E[:,1]]-v[E[:,0]]); o_=np.cross(d_,n[E[:,0]]); np.add.at(tn,E[:,0],o_); np.add.at(tn,E[:,1],o_); tn=unit(tn+1e-9); sk_=(v[bi]+tn[bi]*.0075-n[bi]*.0032).astype(np.float32); nv0=len(v); q0,q1=E[:,0],E[:,1]; r0,r1=nv0+re[q0],nv0+re[q1]; v=np.vstack([v,sk_]).astype(np.float32); n=np.vstack([n,n[bi]]).astype(np.float32); uv=np.vstack([uv,uv[bi]]).astype(np.float32); f=np.vstack([f,np.c_[q0,r0,r1],np.c_[q0,r1,q1]]).astype(np.int32)

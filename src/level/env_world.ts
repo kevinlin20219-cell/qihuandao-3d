@@ -4,6 +4,7 @@
 // 每章写一份 EnvCfg（参考 ch2_world.ts），不改这个文件；要加新能力，加可选字段、默认值保持第二章的样子。
 // 资源由 tools/envart 生成：共用的在 models/env_common/，每章自己的在各章目录。
 import * as THREE from 'three';
+import { roundMush } from './env_mush';
 import { HERO_TEX, heroRockFrag } from './hero_rock';
 import { HERO_BARK, HERO_LEAF, HERO_LOW, HERO_PINE, LEAF_AIRY, LEAF_LOW, LEAF_PINE, LEAF_SHRUB, heroLeafFrag, type LeafLook } from './hero_leaf';
 
@@ -235,6 +236,7 @@ ${this.GRASS}${this.CLOUD}vec3 gN; float gAO, gCS;`)
       at('position', new Float32Array(mb.slice(p, p += nv * 12)), 3, false); at('normal', new Int8Array(mb.slice(p, p += nv * 4)), 4, true); at('uv', new Uint16Array(mb.slice(p, p += nv * 4)), 2, true); at('vcol', new Uint8Array(mb.slice(p, p += nv * 4)), 4, true);
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(mb.slice(p, p += ni * 2)), 1)); this.geos.push(g); geo.set(k, g);
     }
+    roundMush(geo.get('mush'));
   }
   private vegetation(pb: ArrayBuffer, leaf: THREE.Texture, T: U) {
     const geo = this.geoMap, wl = this.cfg.level;

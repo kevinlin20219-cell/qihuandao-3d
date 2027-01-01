@@ -192,7 +192,16 @@ export class Ch1Extra {
   /** 主角走完以后：推石头、托举时位置由这里管 */
   lead(dt: number) { const a = this.g.leader; if (this.relay.leadPush(dt)) return; if (this.pushT > 0) { this.pushT = Math.max(0, this.pushT - dt); const T = this.g.actors.tangtuan; T.lockYaw = this.pushT > 0; T.pose = this.pushT > .2 ? 'push' : 'idle'; T.pushMoving = false; T.yaw = Math.atan2(STONE0[0] - T.pos.x, STONE0[1] - T.pos.z); } this.side.lead(a, dt); }
   drive(a: Actor, dt: number): boolean { return this.relay.drive(a, dt) || this.side.drive(a, dt); }
+  /** 桥头挂绳扣的那根柱子原来是一整块橙色、没有木纹：换成倒了角、有木纹的木桩（大小和位置不变） */
+  private post = false; private postT = 0;
+  private dressPost(dt: number) {
+    if (this.post || (this.postT -= dt) > 0) return; this.postT = 1; const q = this.g.scene.getObjectByName('VIS_post'); let m: THREE.Mesh | null = null; q?.traverse((o) => { if (!m && (o as THREE.Mesh).isMesh) m = o as THREE.Mesh; }); const M = m as THREE.Mesh | null; if (!M) return; this.post = true;
+    for (const p of this.g.level.pickups) if (p.id === 'iron_hook') p.item.traverse((o) => { const h = o as THREE.Mesh, t = h.material as THREE.MeshStandardMaterial; if (h.isMesh && t?.isMeshStandardMaterial && !t.userData.ironed) { h.material = t.clone(); const u = h.material as THREE.MeshStandardMaterial; u.userData.ironed = true; u.color.setRGB(1.25, 1.3, 1.38); u.metalness = .35; u.roughness = .36; } }); // 铁钩原来黑得像橡皮棍，提亮成铁
+    const near = this.g.scene.getObjectByName('FILM_bridge_post_near_L') as THREE.Mesh | undefined; if (!near?.isMesh) { this.post = false; return; } // 跟桥头那两根大桩用同一份木头
+    M.geometry.computeBoundingBox(); near.geometry.computeBoundingBox(); const b = M.geometry.boundingBox!, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), n = near.geometry.boundingBox!, ns = n.getSize(new THREE.Vector3()), nc = n.getCenter(new THREE.Vector3()), g = near.geometry.clone(); for (const k of ['position', 'normal', 'uv', 'color']) { const q = g.getAttribute(k) as THREE.BufferAttribute | undefined; if (!q) continue; const f = new Float32Array(q.count * q.itemSize); for (let i = 0; i < q.count; i++) for (let j = 0; j < q.itemSize; j++) f[i * q.itemSize + j] = q.getComponent(i, j); g.setAttribute(k, new THREE.BufferAttribute(f, q.itemSize)); } /* 原来是压缩过的整数，直接缩放会坏 */ g.translate(-nc.x, -nc.y, -nc.z); g.scale(s.x / ns.x, s.y / ns.y, s.z / ns.z); g.translate(c.x, c.y, c.z); M.geometry = g; M.material = near.material; M.receiveShadow = true;
+  }
   update(dt: number, t: number) {
+    this.dressPost(dt);
     const s = this.s, g = this.g, S = this.st, V = g.level.mechVis; this.idle += dt; if (this.busyT > 0) this.busyT = Math.max(0, this.busyT - dt);
     // 架子上那块石头：装好以前不在；没有正式模型时换灰盒的显隐
     const seat = s.weight === 4 || S < 0; if (V.weight) V.weight.visible = seat; else if (V.counterweight[0]) V.counterweight[0].visible = seat; if (V.weightRope && !(this.busyT > 0 && s.weight === 3)) V.weightRope.visible = seat;
@@ -217,7 +226,7 @@ export class Ch1Extra {
   /** 动画之后：抱木头的手、托举的坐姿……摆之前先把骨头记下来，下一步开头放回去 */
   bones(dt: number, t: number) {
     const K = (a: Actor) => this.keepBones(a); this.relay.bones(dt, K); this.side.bones(dt, t, K);
-    if (this.wood && !this.dark) this.g.squad.forEach((id, i) => { const a = this.g.actors[id], m = this.carry[i], r = a.root.position; if (!m) return; m.position.copy(a.pick?.bring ?? this.armful(a)); m.rotation.set(0, a.yaw, 0, 'YXZ'); if (a.model) { K(a); gripBar(a, m.position, .30); } });
+    if (this.wood && !this.dark) this.g.squad.forEach((id, i) => { const a = this.g.actors[id], m = this.carry[i], r = a.root.position; if (!m) return; m.position.copy(a.pick?.bring ?? this.armful(a)); m.rotation.set(0, a.yaw, 0, 'YXZ'); if (a.model) { K(a); gripBar(a, m.position, .18, .120); } });
     this.sticks();
   }
   private armful(a: Actor) { const r = a.root.position; return new THREE.Vector3(r.x + Math.sin(a.yaw) * .34, r.y + a.def.height * .60, r.z + Math.cos(a.yaw) * .34); }

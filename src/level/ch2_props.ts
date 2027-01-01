@@ -38,13 +38,20 @@ export function stakes() {
 }
 /** 绳子：几段合成一次画。set(第几段, 从, 到)；没设的不画 */
 export class Ropes {
-  im: THREE.InstancedMesh; private o = new THREE.Object3D(); private n = 0; private a = new THREE.Vector3(); private b = new THREE.Vector3(); private geo: G; private mat: THREE.Material;
-  constructor(max: number) { { const c = cord([[0, 0, -.5], [0, 0, 0], [0, 0, .5]], .034, { seg: 5, R: 8, col: [.88, .84, .78] }); this.geo = c; }  this.mat = propMat(); this.im = new THREE.InstancedMesh(this.geo, this.mat, max); this.im.name = 'ch2x_ropes'; this.im.frustumCulled = false; this.im.count = 0; }
-  begin() { this.n = 0; }
-  /** 两点之间的一段；sag = 中间垂下去多少（分成 4 截） */
-  add(p: THREE.Vector3, q: THREE.Vector3, sag = 0) { const N = sag > .01 ? 5 : 1; for (let i = 0; i < N; i++) { const f = (k: number, v: THREE.Vector3) => { v.lerpVectors(p, q, k); v.y -= sag * 4 * k * (1 - k); return v; }; f(i / N, this.a); f((i + 1) / N, this.b); if (this.n >= this.im.instanceMatrix.count) return; this.o.position.copy(this.a).add(this.b).multiplyScalar(.5); this.o.scale.set(1, 1, this.a.distanceTo(this.b) * 1.02); this.o.lookAt(this.b); this.o.updateMatrix(); this.im.setMatrixAt(this.n++, this.o.matrix); } }
-  end() { this.im.count = this.n; this.im.visible = this.n > 0; this.im.instanceMatrix.needsUpdate = true; }
-  dispose() { this.geo.dispose(); this.im.dispose(); }
+  /** 长的、短的各一种：短的每截 15 厘米，弯的地方用，绳纹和长的一样粗细 */ im: THREE.InstancedMesh; private sm: THREE.InstancedMesh; private o = new THREE.Object3D(); private n = 0; private k = 0; private a = new THREE.Vector3(); private b = new THREE.Vector3(); private c = new THREE.Vector3(); private d = new THREE.Vector3(); private mat: THREE.Material;
+  constructor(max: number) {
+    const col: [number, number, number] = [.88, .84, .78], L = cord([[0, 0, -.5], [0, 0, 0], [0, 0, .5]], .034, { seg: 5, R: 8, col }), S = cord([[0, 0, -.0765], [0, 0, .0765]], .034, { seg: 1, R: 8, col }); this.mat = propMat();
+    this.im = new THREE.InstancedMesh(L, this.mat, max); this.sm = new THREE.InstancedMesh(S, this.mat, max * 4); this.im.name = 'ch2x_ropes'; this.sm.name = 'ch2x_ropes_s'; for (const m of [this.im, this.sm]) { m.frustumCulled = false; m.count = 0; } this.im.add(this.sm);
+  }
+  begin() { this.n = this.k = 0; }
+  private put(m: THREE.InstancedMesh, i: number, p: THREE.Vector3, q: THREE.Vector3, len: number) { if (i >= m.instanceMatrix.count) return; this.o.position.copy(p).add(q).multiplyScalar(.5); this.o.scale.set(1, 1, p.distanceTo(q) / len * 1.02); this.o.lookAt(q); this.o.updateMatrix(); m.setMatrixAt(i, this.o.matrix); }
+  private piece(p: THREE.Vector3, q: THREE.Vector3) { const l = p.distanceTo(q); if (l > .6) { if (this.n < this.im.instanceMatrix.count) this.put(this.im, this.n++, p, q, 1); return; } const N = Math.max(1, Math.round(l / .153)); for (let i = 0; i < N; i++) if (this.k < this.sm.instanceMatrix.count) this.put(this.sm, this.k++, this.c.lerpVectors(p, q, i / N), this.d.lerpVectors(p, q, (i + 1) / N), .153); }
+  /** 两点之间的一段；sag = 中间垂下去多少（分成几截） */
+  add(p: THREE.Vector3, q: THREE.Vector3, sag = 0) { const N = sag > .01 ? 5 : Math.max(1, Math.round(p.distanceTo(q))); for (let i = 0; i < N; i++) { const f = (k: number, v: THREE.Vector3) => { v.lerpVectors(p, q, k); v.y -= sag * 4 * k * (1 - k); return v; }; this.piece(f(i / N, this.a), f((i + 1) / N, this.b)); } }
+  /** 弯着放的一段：沿曲线每 15 厘米一截 */
+  curve(P: THREE.Vector3[]) { const v = new THREE.CatmullRomCurve3(P, false, 'centripetal'), n = Math.max(2, Math.round(v.getLength() / .153)), q = v.getSpacedPoints(n); for (let i = 0; i < n; i++) this.piece(q[i], q[i + 1]); }
+  end() { for (const [m, c] of [[this.im, this.n], [this.sm, this.k]] as [THREE.InstancedMesh, number][]) { m.count = c; m.instanceMatrix.needsUpdate = true; } this.im.visible = this.n + this.k > 0; }
+  dispose() { for (const m of [this.im, this.sm]) { m.geometry.dispose(); m.dispose(); } }
 }
 /** 石头上刻的字和画：画在透明小片上，贴在石头前面 */
 export function carve(w: number, h: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void) {

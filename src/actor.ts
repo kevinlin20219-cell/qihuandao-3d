@@ -1,6 +1,8 @@
 import { noMirror } from './light_pass';
 import * as THREE from 'three';
 import { PickUp, type PickOpts } from './pickup';
+import { reach } from './level/ch3_pose';
+import { handsOf } from './hands';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Physics, GROUP_CHAR, QUERY_CHAR } from './physics';
 import type { CharDef } from './data/characters';
@@ -9,6 +11,8 @@ const skinBase = new THREE.MeshStandardMaterial({ color: 0xf2d2b4, roughness: 0.
 const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1b1410 });
 
 /** 一个可控的角色：灰盒外观 + Rapier 运动学角色控制器。 */
+/** 这些动作手里是握着东西的：大概多粗（半径，米） */
+const GRIP_R: Record<string, number> = { row: .022, pump: .024, pry: .028, crouch_grab_rope: .018, bridge_grip_left: .018, bridge_grip_right: .018 };
 export class Actor {
   def: CharDef;
   root = new THREE.Group();
@@ -263,7 +267,7 @@ export class Actor {
     A.actions.walk.setEffectiveTimeScale(ws);
     A.actions.run.setEffectiveTimeScale(rs);
     if (O) for (const n of ['walk', 'run'] as const) O.masked[n].setEffectiveTimeScale(A.actions[n].getEffectiveTimeScale());
-    if (this.rightBusy > 0) this.rightBusy--; this.pick?.undo(); A.mixer.update(dt); this.pick?.tick(dt);
+    if (this.rightBusy > 0) this.rightBusy--; const H = handsOf(this.model); this.pick?.undo(); H?.undo(); A.mixer.update(dt); if (H) this.fingers(H, fi, f, o); this.pick?.tick(dt);
     this.updateBlink(dt);
     if (this.flag) this.applyFlag(dt, Math.min(1, Math.max(f, c, fi, pw, o)));
   }
@@ -271,6 +275,17 @@ export class Actor {
   pick: PickUp | null = null; /** 大于 0 = 右手正提着东西（提灯），捡东西用左手 */ rightBusy = 0; /** 脚下地面多高（捡东西挑站的地方用） */ groundAt: (q: THREE.Vector3) => number | null;
   pickUp(o: THREE.Object3D | null | undefined, opts?: PickOpts): boolean {
     if ((!o && !opts?.at) || !this.anim || !this.root.parent) return false; let sc: THREE.Object3D = this.root; while (sc.parent) sc = sc.parent; this.pick ??= new PickUp(this); this.interWant = null; return this.pick.start(o ?? null, sc, opts);
+  }
+  /** 动作文件里的手没握紧、欢呼时像爪子：动作算完以后，只把手指（欢呼时加上手腕）摆好。src/hands.ts */
+  private fingers(H: NonNullable<ReturnType<typeof handsOf>>, fi: number, f: number, o: number) {
+    const s01 = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b), I = this.inter;
+    if (I?.cur && fi > .01) { const r = GRIP_R[I.cur]; if (r) { const S = I.sets[I.cur], k = (a: THREE.AnimationAction) => a.time / Math.max(.01, a.getClip().duration), w = fi * (I.state === 'enter' ? s01(.45, .85, k(S.enter)) : I.state === 'loop' ? 1 : 1 - s01(.08, .45, k(S.exit))); for (const s of ['Left', 'Right'] as const) if (!/_(left|right)$/.test(I.cur) || I.cur.endsWith(s.toLowerCase())) H.grip(s, r, w); } }
+    if (!this.oneShot && (this.pose === 'idle' || this.pose === 'walk' || this.pose === 'run') && fi < .99) { const w = (1 - fi) * (this.pose === 'run' ? .55 : .85); H.relax('Left', w); H.relax('Right', w * (1 - o)); } // 走路、站着：手放松，不再像张开的爪子
+    if (this.obs?.prop?.visible && o > .01) H.grip('Right', .016, o);
+    if (this.oneShot?.name === 'cheer' && f > .01) { // 欢呼：手举过肩膀，手腕就立直、手心朝前、五指张开
+      const F = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), h = this.def.height;
+      for (const s of ['Left', 'Right'] as const) { const q = H.h[s]!; q.fore.updateWorldMatrix(true, true); q.fore.getWorldPosition(a); q.hand.getWorldPosition(b); q.fore.parent!.getWorldPosition(c); const w = f * s01(-.02 * h, .12 * h, b.y - c.y); if (w < .01) continue; H.hold(q.fore.parent!); H.hold(q.fore); { const L = a.distanceTo(c) + b.distanceTo(a), k = s === 'Left' ? 1 : -1, T = c.clone().addScaledVector(F, L * .16); T.x += F.z * k * L * .50; T.z -= F.x * k * L * .50; T.y += L * .80; reach(this, s, b.clone().lerp(T, .72 * w)); } q.fore.getWorldPosition(a); q.hand.getWorldPosition(b); /* 手往上、往外举开，不贴着脸 */ const d = b.clone().sub(a).normalize(); d.y += .55; d.addScaledVector(F, -.12); H.turn(s, d, F, w * .9); H.open(s, w); }
+    }
   }
   private baseW = { idle: 1, walk: 0, run: 0 };
   /** 眨眼：模型带 blink 形态键（models/v2）时，每隔 2.2～5.5 秒眨一次，偶尔连眨两下；没有这个键的模型不受影响 */
@@ -471,6 +486,9 @@ export class Actor {
     prop.position.set(0, -0.042 * 1.5, 0); prop.rotation.set(0, 0, 0); prop.scale.setScalar(1.5); // 原来的镜片太小，玩家镜头里看不出手上有东西
     prop.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } }); // 镜片不往脸上投影
     prop.visible = false; prop.name = 'prop_magnifier';
+    prop.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || m.name !== 'lens') return; // 镜片：原来几乎全透明，像个空铁环。中间淡蓝、边上一圈亮、斜着两道反光
+      const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!, r = g.createRadialGradient(64, 64, 20, 64, 64, 63); r.addColorStop(0, 'rgba(190,226,240,.16)'); r.addColorStop(.8, 'rgba(170,214,236,.26)'); r.addColorStop(1, 'rgba(236,250,255,.70)'); g.fillStyle = r; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill(); g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.80)'; g.lineWidth = 9; g.beginPath(); g.arc(64, 64, 46, 3.5, 4.5); g.stroke(); g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 46, 4.75, 5.0); g.stroke();
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const d = new THREE.Mesh(new THREE.CircleGeometry(.039, 32), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: true })); d.rotation.x = -Math.PI / 2; d.position.y = .001; d.name = 'lens_glint'; m.add(d); });
     sock.add(prop); this.obs.prop = prop;
     return true;
   }
