@@ -1,0 +1,324 @@
+diff --git a/src/actor.ts b/src/actor.ts
+index b05aa4f..6cba833 100644
+--- a/src/actor.ts
++++ b/src/actor.ts
+@@ -1,6 +1,7 @@
+ import { noMirror } from './light_pass';
+ import * as THREE from 'three';
+ import { PickUp, type PickOpts } from './pickup';
++import { handsOf } from './hands';
+ import RAPIER from '@dimforge/rapier3d-compat';
+ import { Physics, GROUP_CHAR, QUERY_CHAR } from './physics';
+ import type { CharDef } from './data/characters';
+@@ -9,6 +10,8 @@ const skinBase = new THREE.MeshStandardMaterial({ color: 0xf2d2b4, roughness: 0.
+ const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1b1410 });
+ 
+ /** 一个可控的角色：灰盒外观 + Rapier 运动学角色控制器。 */
++/** 这些动作手里是握着东西的：大概多粗（半径，米） */
++const GRIP_R: Record<string, number> = { row: .022, pump: .024, pry: .028, crouch_grab_rope: .018, bridge_grip_left: .018, bridge_grip_right: .018 };
+ export class Actor {
+   def: CharDef;
+   root = new THREE.Group();
+@@ -263,7 +266,7 @@ export class Actor {
+     A.actions.walk.setEffectiveTimeScale(ws);
+     A.actions.run.setEffectiveTimeScale(rs);
+     if (O) for (const n of ['walk', 'run'] as const) O.masked[n].setEffectiveTimeScale(A.actions[n].getEffectiveTimeScale());
+-    if (this.rightBusy > 0) this.rightBusy--; this.pick?.undo(); A.mixer.update(dt); this.pick?.tick(dt);
++    if (this.rightBusy > 0) this.rightBusy--; const H = handsOf(this.model); this.pick?.undo(); H?.undo(); A.mixer.update(dt); if (H) this.fingers(H, fi, f, o); this.pick?.tick(dt);
+     this.updateBlink(dt);
+     if (this.flag) this.applyFlag(dt, Math.min(1, Math.max(f, c, fi, pw, o)));
+   }
+@@ -272,6 +275,16 @@ export class Actor {
+   pickUp(o: THREE.Object3D | null | undefined, opts?: PickOpts): boolean {
+     if ((!o && !opts?.at) || !this.anim || !this.root.parent) return false; let sc: THREE.Object3D = this.root; while (sc.parent) sc = sc.parent; this.pick ??= new PickUp(this); this.interWant = null; return this.pick.start(o ?? null, sc, opts);
+   }
++  /** 动作文件里的手没握紧、欢呼时像爪子：动作算完以后，只把手指（欢呼时加上手腕）摆好。src/hands.ts */
++  private fingers(H: NonNullable<ReturnType<typeof handsOf>>, fi: number, f: number, o: number) {
++    const s01 = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b), I = this.inter;
++    if (I?.cur && fi > .01) { const r = GRIP_R[I.cur]; if (r) { const S = I.sets[I.cur], k = (a: THREE.AnimationAction) => a.time / Math.max(.01, a.getClip().duration), w = fi * (I.state === 'enter' ? s01(.45, .85, k(S.enter)) : I.state === 'loop' ? 1 : 1 - s01(.08, .45, k(S.exit))); for (const s of ['Left', 'Right'] as const) if (!/_(left|right)$/.test(I.cur) || I.cur.endsWith(s.toLowerCase())) H.grip(s, r, w); } }
++    if (this.obs?.prop?.visible && o > .01) H.grip('Right', .016, o);
++    if (this.oneShot?.name === 'cheer' && f > .01) { // 欢呼：手举过肩膀，手腕就立直、手心朝前、五指张开
++      const F = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), h = this.def.height;
++      for (const s of ['Left', 'Right'] as const) { const q = H.h[s]!; q.fore.updateWorldMatrix(true, true); q.fore.getWorldPosition(a); q.hand.getWorldPosition(b); q.fore.parent!.getWorldPosition(c); const w = f * s01(-.02 * h, .12 * h, b.y - c.y); if (w < .01) continue; const d = b.clone().sub(a).normalize(); d.y += .55; d.addScaledVector(F, -.12); H.turn(s, d, F, w * .9); H.open(s, w); }
++    }
++  }
+   private baseW = { idle: 1, walk: 0, run: 0 };
+   /** 眨眼：模型带 blink 形态键（models/v2）时，每隔 2.2～5.5 秒眨一次，偶尔连眨两下；没有这个键的模型不受影响 */
+   private lids: { m: THREE.Mesh; i: number; drawn?: boolean }[] = [];
+diff --git a/src/hands.ts b/src/hands.ts
+new file mode 100644
+index 0000000..dc98096
+--- /dev/null
++++ b/src/hands.ts
+@@ -0,0 +1,70 @@
++// 八个孩子的手：握住东西、张开。按每个人自己的手指长短算，不改动作文件；动作算完以后再叠上去，下一帧先还原。
++//   握：四根手指绕着东西弯过去，拇指从对面扣到食指外侧。粗的握得松，细的握得紧。
++//   用法：const H = handsOf(actor.model); H.grip('Right', 半径, 力度 0～1); H.bar('Right', 半径, P, X) → 东西的中心 P、横轴 X（都是世界坐标）
++import * as THREE from 'three';
++export type Side = 'Left' | 'Right';
++type Bone = THREE.Object3D;
++const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), FN = ['Index', 'Middle', 'Ring', 'Pinky'] as const, clamp = THREE.MathUtils.clamp;
++interface Pose { q: THREE.Quaternion[]; c: THREE.Vector3 }
++interface Hand {
++  side: Side; hand: Bone; fore: Bone; bones: Bone[]; /** 初始姿势：每根骨头自己的角度、在手掌坐标里的位置和方向 */ rest: THREE.Quaternion[]; rw: THREE.Quaternion[]; p: THREE.Vector3[];
++  /** 手掌坐标里：手指朝哪、食指→小指、手心朝哪 */ f: THREE.Vector3; ax: THREE.Vector3; pal: THREE.Vector3; L: number; fr: number; cache: Map<string, Pose>;
++}
++const all = new WeakMap<THREE.Object3D, Hands | null>();
++export function handsOf(m: THREE.Object3D | null | undefined): Hands | null { if (!m) return null; let h = all.get(m); if (h === undefined) { h = new Hands(m); if (!h.h.Left || !h.h.Right) h = null; all.set(m, h); } return h; }
++
++export class Hands {
++  h: Partial<Record<Side, Hand>> = {}; private saved = new Map<Bone, THREE.Quaternion>();
++  constructor(m: THREE.Object3D) {
++    let sk: THREE.Skeleton | null = null; m.traverse((o) => { const s = (o as THREE.SkinnedMesh).skeleton; if (s && !sk && s.bones.some((b) => /LeftForeArm$/.test(b.name))) sk = s; }); if (!sk) return; const S = sk as THREE.Skeleton;
++    for (const side of ['Left', 'Right'] as const) {
++      const at = (n: string) => S.bones.findIndex((b) => b.name.endsWith(side + n)), ih = at('Hand'), fi = at('ForeArm'); if (ih < 0 || fi < 0) continue; const ids: number[] = []; for (const n of ['Thumb', ...FN]) for (const k of [1, 2, 3, 4]) ids.push(at('Hand' + n + k)); if (ids.some((i) => i < 0)) continue;
++      const inv = S.boneInverses[ih], M = ids.map((i) => inv.clone().multiply(S.boneInverses[i].clone().invert())), p = M.map((q) => V().setFromMatrixPosition(q)), rw = M.map((q) => { const r = Q(); q.decompose(V(), r, V()); return r; });
++      const f = p[8].clone().normalize(), ax = p[16].clone().sub(p[4]); ax.addScaledVector(f, -ax.dot(f)).normalize(); const pal = V().crossVectors(ax, f).multiplyScalar(side === 'Left' ? 1 : -1).normalize();
++      const rest = rw.map((q, i) => (i % 4 ? rw[i - 1].clone().invert().multiply(q) : q.clone()));
++      this.h[side] = { side, hand: S.bones[ih], fore: S.bones[fi], bones: ids.map((i) => S.bones[i]), rest, rw, p, f, ax, pal, L: p[8].length(), fr: p[4].distanceTo(p[8]) * .46, cache: new Map() };
++    }
++  }
++  /** 手掌坐标里的一段长度在画面上是多少米 */
++  private scale(h: Hand) { return V().setFromMatrixScale(h.hand.matrixWorld).x; }
++  private keep(b: Bone) { if (!this.saved.has(b)) this.saved.set(b, b.quaternion.clone()); }
++  /** 下一帧动作算之前调：把改过的骨头放回去 */
++  undo() { for (const [b, q] of this.saved) b.quaternion.copy(q); this.saved.clear(); }
++
++  /** 握住半径 r（手掌坐标）的圆棍时，每节手指的角度 */
++  private pose(h: Hand, r: number): Pose {
++    const key = 'g' + Math.round(r / h.L * 50), old = h.cache.get(key); if (old) return old; r = Math.round(r / h.L * 50) * h.L / 50;
++    const R = r + h.fr, phi = .42, mid = h.p[4].clone().add(h.p[8]).add(h.p[12]).add(h.p[16]).multiplyScalar(.25), c = mid.clone().addScaledVector(h.pal, R * Math.cos(phi)).addScaledVector(h.f, R * Math.sin(phi)), q: THREE.Quaternion[] = h.rest.map((x) => x.clone());
++    const dirAt = (a: number, fan: number) => h.f.clone().multiplyScalar(Math.cos(a)).addScaledVector(h.pal, Math.sin(a)).addScaledVector(h.ax, fan).normalize();
++    FN.forEach((_, n) => { const i = 4 + n * 4; let ang = -phi, used = 0, w = Q(), prev = 0; for (let k = 0; k < 3; k++) {
++      const l = h.p[i + k + 1].distanceTo(h.p[i + k]), th = 2.3 * Math.asin(Math.min(1, l / 2 / R)), want = ang + th / 2; ang += th; let d = clamp(want - prev, .12, k === 0 ? 1.30 : k === 1 ? 1.62 : 1.15); d = Math.min(d, 3.95 - used); prev += d; used += d;
++      const dir = dirAt(prev, k === 0 ? (n - 1.5) * .02 : 0), now = h.p[i + k + 1].clone().sub(h.p[i + k]).normalize(), target = Q().setFromUnitVectors(now, now).multiply(h.rw[i + k]); // 先按初始姿势，再把这一节转到该去的方向（绕指节横轴转，手指不扭）
++      const a0 = Math.atan2(now.dot(h.pal), now.dot(h.f)), turn = Q().setFromAxisAngle(V().crossVectors(h.f, h.pal).normalize(), prev - a0), after = now.clone().applyQuaternion(turn), fix = Q().setFromUnitVectors(after, dir); target.copy(fix.multiply(turn).multiply(h.rw[i + k])); q[i + k] = (k ? w.clone().invert() : Q()).multiply(target); w = target;
++    } });
++    // 拇指：三节依次转，让指尖落到「棍子对面、食指旁边」
++    const ci = h.p[4].clone().addScaledVector(h.pal, R * Math.cos(phi)).addScaledVector(h.f, R * Math.sin(phi)), slim = clamp(1 - r / (h.fr * 2.2), 0, 1), goal = ci.clone().addScaledVector(h.pal, R * .62 + h.fr * (.5 + 1.5 * slim)).addScaledVector(h.f, -R * .35).addScaledVector(h.ax, -h.fr * (.9 - 1.5 * slim));
++    const P = [0, 1, 2, 3].map((k) => h.p[k].clone()), W = [0, 1, 2].map((k) => h.rw[k].clone()), lim = [.95, .75, .95], sum = [Q(), Q(), Q()];
++    for (let it = 0; it < 14; it++) for (let k = 2; k >= 0; k--) { const a = P[3].clone().sub(P[k]).normalize(), b = goal.clone().sub(P[k]).normalize(), d = Q().setFromUnitVectors(a, b), t = d.clone().multiply(sum[k]), an = 2 * Math.acos(clamp(Math.abs(t.w), 0, 1)); if (an > lim[k]) { t.slerp(Q(), 1 - lim[k] / an); d.copy(t).multiply(sum[k].clone().invert()); } sum[k].copy(t); for (let j = k; j < 3; j++) { W[j].premultiply(d); P[j + 1].sub(P[k]).applyQuaternion(d).add(P[k]); } }
++    for (let k = 0; k < 3; k++) q[k] = (k ? W[k - 1].clone().invert() : Q()).multiply(W[k]);
++    const o = { q, c }; h.cache.set(key, o); return o;
++  }
++  private set(h: Hand, q: THREE.Quaternion[], w: number) { h.bones.forEach((b, i) => { if (i % 4 === 3) return; this.keep(b); b.quaternion.slerp(q[i], w); }); h.hand.updateWorldMatrix(false, true); }
++  /** 手指握住半径 r 米的东西，w = 力度 */
++  grip(side: Side, r: number, w = 1) { const h = this.h[side]; if (!h || w <= .001) return; h.hand.updateWorldMatrix(true, false); this.set(h, this.pose(h, r / this.scale(h)).q, w); }
++  /** 握着半径 r 米的棍子时，棍子中心在哪、朝哪（世界坐标，方向是小指→食指） */
++  bar(side: Side, r: number, P: THREE.Vector3, X?: THREE.Vector3) { const h = this.h[side]; if (!h) return false; h.hand.updateWorldMatrix(true, false); P.copy(this.pose(h, r / this.scale(h)).c).applyMatrix4(h.hand.matrixWorld); X?.copy(h.ax).negate().transformDirection(h.hand.matrixWorld); return true; }
++  private want(h: Hand, f: THREE.Vector3, palm: THREE.Vector3) { const a = f.clone().normalize(), p = palm.clone(); p.addScaledVector(a, -p.dot(a)).normalize(); const B = (x: THREE.Vector3, y: THREE.Vector3) => Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, V().crossVectors(x, y))); return B(a, p).multiply(B(h.f, h.pal).invert()); }
++  /** 手掌按 f、palm 的方向摆好时，从手腕到「棍子中心」的距离和方向（世界坐标）：先算好手腕该去哪 */
++  offset(side: Side, r: number, f: THREE.Vector3, palm: THREE.Vector3) { const h = this.h[side]; if (!h) return V(); h.hand.updateWorldMatrix(true, false); const s = this.scale(h); return this.pose(h, r / s).c.clone().multiplyScalar(s).applyQuaternion(this.want(h, f, palm)); }
++  /** 把手掌转到：手指朝 f、手心朝 palm（世界方向），w = 转多少 */
++  turn(side: Side, f: THREE.Vector3, palm: THREE.Vector3, w = 1) {
++    const h = this.h[side]; if (!h) return; h.hand.updateWorldMatrix(true, false); const want = this.want(h, f, palm);
++    this.keep(h.hand); h.hand.quaternion.slerp(h.hand.parent!.getWorldQuaternion(Q()).invert().multiply(want), w); h.hand.updateWorldMatrix(false, true);
++  }
++  /** 手掌现在朝哪（世界方向） */
++  dirs(side: Side) { const h = this.h[side]; if (!h) return null; h.hand.updateWorldMatrix(true, false); const t = (v: THREE.Vector3) => v.clone().transformDirection(h.hand.matrixWorld); return { f: t(h.f), pal: t(h.pal), ax: t(h.ax) }; }
++  /** 五指伸直张开 */
++  open(side: Side, w = 1) {
++    const h = this.h[side]; if (!h || w <= .001) return; let o = h.cache.get('open'); if (!o) { const q = h.rest.map((x) => x.clone()); [-.20, -.04, .11, .28].forEach((fan, n) => { let W = Q(); for (let k = 0; k < 3; k++) { const i = 4 + n * 4 + k, now = h.p[i + 1].clone().sub(h.p[i]).normalize(), t = Q().setFromUnitVectors(now, h.f.clone().addScaledVector(h.ax, fan).addScaledVector(h.pal, .05 + k * .05).normalize()).multiply(h.rw[i]); q[i] = (k ? W.clone().invert() : Q()).multiply(t); W = t; } }); o = { q, c: V() }; h.cache.set('open', o); } this.set(h, o.q, w);
++  }
++}
+diff --git a/src/level/ch1_extra.ts b/src/level/ch1_extra.ts
+index c06c8a4..eb2298e 100644
+--- a/src/level/ch1_extra.ts
++++ b/src/level/ch1_extra.ts
+@@ -217,7 +217,7 @@ export class Ch1Extra {
+   /** 动画之后：抱木头的手、托举的坐姿……摆之前先把骨头记下来，下一步开头放回去 */
+   bones(dt: number, t: number) {
+     const K = (a: Actor) => this.keepBones(a); this.relay.bones(dt, K); this.side.bones(dt, t, K);
+-    if (this.wood && !this.dark) this.g.squad.forEach((id, i) => { const a = this.g.actors[id], m = this.carry[i], r = a.root.position; if (!m) return; m.position.copy(a.pick?.bring ?? this.armful(a)); m.rotation.set(0, a.yaw, 0, 'YXZ'); if (a.model) { K(a); gripBar(a, m.position, .30); } });
++    if (this.wood && !this.dark) this.g.squad.forEach((id, i) => { const a = this.g.actors[id], m = this.carry[i], r = a.root.position; if (!m) return; m.position.copy(a.pick?.bring ?? this.armful(a)); m.rotation.set(0, a.yaw, 0, 'YXZ'); if (a.model) { K(a); gripBar(a, m.position, .18, .115); } });
+     this.sticks();
+   }
+   private armful(a: Actor) { const r = a.root.position; return new THREE.Vector3(r.x + Math.sin(a.yaw) * .34, r.y + a.def.height * .60, r.z + Math.cos(a.yaw) * .34); }
+diff --git a/src/level/ch1_relay.ts b/src/level/ch1_relay.ts
+index 9dc610b..1107941 100644
+--- a/src/level/ch1_relay.ts
++++ b/src/level/ch1_relay.ts
+@@ -203,7 +203,7 @@ export class Relay {
+     for (const a of Object.values(this.g.actors)) {
+       const l = this.heldBy(a.def.id), t = this.dip.get(a), aim = this.aim?.log.by === a.def.id || (this.aim && a === this.g.leader); if (!a.model) continue;
+       if (l || t !== undefined || aim) { keep(a); const q = aim ? .85 : t === undefined ? 0 : Math.sin(Math.min(1, t) * Math.PI); if (q > .02) squat(a, a.def.height * .20 * q, .62 * q, .05, .5); }
+-      if (l && !aim) { if (l.k >= 1) this.inHand(a, l); gripBar(a, l.m.position, .30); }
++      if (l && !aim) { if (l.k >= 1) this.inHand(a, l); gripBar(a, l.m.position, .18, LOG_R); }
+       if (a.def.id === 'tangtuan' && a.pose === 'push') { keep(a); const c = this.at(), hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); for (const s of [1, -1]) reach(a, s > 0 ? 'Left' : 'Right', V().set(c.x - hx * .47 + hz * s * .24, GY + LOG_R * 2 + .56, c.z - hz * .47 - hx * s * .24)); }
+     }
+   }
+diff --git a/src/level/ch2_jam.ts b/src/level/ch2_jam.ts
+index f8d5d23..9aefd50 100644
+--- a/src/level/ch2_jam.ts
++++ b/src/level/ch2_jam.ts
+@@ -5,7 +5,7 @@ import type { Actor } from '../actor';
+ import type { CharId } from '../data/characters';
+ import { pic, type Task } from '../ui2/ui2';
+ import { Mark } from './ch1_bench';
+-import { gripBar, squat } from './ch3_pose';
++import { gripRope, squat } from './ch3_pose';
+ import { BRACE, LEVER } from './chapter2_rescue_kit';
+ import type { Ch2Extra } from './ch2_extra';
+ import { barkTex, logGeo, logLen, Ropes, stakes, PROPS_UNDER } from './ch2_props';
+@@ -195,7 +195,7 @@ export class Jam {
+   /** 动画之后：拉绳子的手、往后仰的身子 */
+   bones(_dt: number, t: number, keep: (a: Actor) => void) {
+     this.hand.clear(); if (!this.on && this.wait <= 0) return; const x = this.x, A = this.act, L: [CharId, number][] = []; if (A) { if (A.log === 1) L.push(['tangtuan', 0]); else L.push([x.id === 'beibei' ? 'beibei' : 'youyou', 0], [x.id === 'beibei' ? 'youyou' : 'beibei', 1]); } if (this.post.west) L.push(['tangtuan', 0]); if (this.post.east) L.push(['beibei', 0]);
+-    for (const [id, n] of L) { const a = x.g.actors[id]; if (!a) continue; const h = a.def.height, sy = Math.sin(a.yaw), cy = Math.cos(a.yaw), pull = A?.log === 1 ? .10 + .05 * Math.sin(this.step * 9) : A ? .08 * Math.max(0, 1 - A.t * 3) : this.call ? .03 : 0, p = a.root.position, c = new THREE.Vector3(p.x + sy * (.40 - pull), p.y + h * .52, p.z + cy * (.40 - pull)); if (a.model) { keep(a); squat(a, h * .05, -.20 - pull * 1.6, -.2, .7); gripBar(a, c, .05); } const O = x.origin; if (n === 0) this.hand.set(id, new THREE.Vector3(c.x - O.x, c.y - O.y, c.z - O.z)); }
++    for (const [id, n] of L) { const a = x.g.actors[id]; if (!a) continue; const h = a.def.height, sy = Math.sin(a.yaw), cy = Math.cos(a.yaw), pull = A?.log === 1 ? .10 + .05 * Math.sin(this.step * 9) : A ? .08 * Math.max(0, 1 - A.t * 3) : this.call ? .03 : 0, p = a.root.position, c = new THREE.Vector3(p.x + sy * (.40 - pull), p.y + h * .52, p.z + cy * (.40 - pull)); if (a.model) { keep(a); squat(a, h * .05, -.20 - pull * 1.6, -.2, .7); gripRope(a, c); } const O = x.origin; if (n === 0) this.hand.set(id, new THREE.Vector3(c.x - O.x, c.y - O.y, c.z - O.z)); }
+     void t;
+   }
+ 
+diff --git a/src/level/ch3_pose.ts b/src/level/ch3_pose.ts
+index 736a275..ef2e62e 100644
+--- a/src/level/ch3_pose.ts
++++ b/src/level/ch3_pose.ts
+@@ -1,6 +1,7 @@
+ // 坐着的姿势：在动画之后把腿弯到坐姿（大腿放平、小腿垂下），上身照常跟着动画动。没有正式模型的灰盒小人不处理。
+ import * as THREE from 'three';
+ import type { Actor } from '../actor';
++import { handsOf } from '../hands';
+ 
+ /** 坐下时整个人要降多少（米）：臀部落到座板上 */
+ export const sitDrop = (a: Actor) => (a.model ? a.def.height * .42 - .20 : 0);
+@@ -50,16 +51,43 @@ export function carry(a: Actor, w: number, bob: number, out: THREE.Vector3) {
+   // 手腕：手指顺着小臂略往下，手背朝上；提把横着握（食指在左）
+   const p = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3()), H = p(g.h); F.copy(H).sub(p(g.f)).normalize(); F.y -= .12; F.normalize(); K.set(cy, 0, -sy);
+   basis(M1, p(g.mid).sub(H), p(g.idx).sub(p(g.pky))); basis(M2, F, K); q3.setFromRotationMatrix(M2.multiply(M1.transpose())); g.h.getWorldQuaternion(q2); q1.copy(q3).multiply(q2); q2.slerp(q1, w); g.h.parent!.getWorldQuaternion(q1).invert(); g.h.quaternion.copy(q1.multiply(q2));
++  const H8 = handsOf(m); if (H8) { H8.grip('Right', .019, w); H8.bar('Right', .019, out); return true; } // 手指和拇指真的扣住木把（src/hands.ts）
+   for (const s of g.seg) s.b.quaternion.copy(s.q0).multiply(q1.setFromAxisAngle(s.ax, s.a * w)); g.h.updateWorldMatrix(false, true);
+   const A1 = p(g.idx), B1 = p(g.pky), H2 = p(g.h); out.copy(A1).add(B1).multiplyScalar(.5); F.copy(out).sub(H2); const l = F.length(); F.normalize(); K.copy(A1).sub(B1).normalize(); N.copy(K).cross(F).normalize(); out.addScaledVector(N, l * .30).addScaledVector(F, l * .02); return true;
+ }
+ /** 不用手提的时候挂在腰边：胯骨右侧（世界坐标） */
+ export function belt(a: Actor, out: THREE.Vector3) { const h = a.model?.getObjectByName('Hips') ?? a.model?.getObjectByName('mixamorigHips') ?? a.model?.getObjectByName('mixamorig:Hips'); if (h) h.getWorldPosition(out); else out.set(a.pos.x, a.pos.y + a.def.height * .48, a.pos.z); const r = a.def.height * .135; out.x -= Math.cos(a.yaw) * r; out.z += Math.sin(a.yaw) * r; out.y += .02; return out; }
+-/** 两只手握住一根横杆：C = 握的地方（世界坐标），两手左右分开 half 米 */
+-export function gripBar(a: Actor, C: THREE.Vector3, half: number) {
+-  const m = a.model; if (!m) return; const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), T = new THREE.Vector3();
++/** 两只手握住一根横杆：C = 握的地方（世界坐标），两手左右分开 half 米，r = 杆子半径；粗木头（7 厘米以上）从下面托住，手指从前面包上来 */
++export function gripBar(a: Actor, C: THREE.Vector3, half: number, r = .030) {
++  const m = a.model; if (!m) return; const H8 = handsOf(m); const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), T = new THREE.Vector3();
++  if (H8) {
++    if (r >= .07) { const q = handPair(a, r, half, 0, (k) => [new THREE.Vector3(-k * .15, .66, .74), new THREE.Vector3(0, .75, -.66)]); pull(C, q, .16); return place(a, C, q, r, 1.6); }
++    // 手从肩膀朝杆子伸过去，手心压在杆子上：杆子低就往下压，杆子高就往上抓
++    const q = handPair(a, r, half, 0, (_k, S) => { const d = C.clone().sub(S), fw = Math.max(.02, d.x * sy + d.z * cy), n = Math.atan2(d.y, fw) * (d.y > 0 ? .95 : .8) - .12, c = Math.cos(n), u = Math.sin(n); return [new THREE.Vector3(0, u, c), new THREE.Vector3(0, -c, u)]; }); return place(a, C, q, r);
++  }
+   for (const side of ['Left', 'Right'] as const) { const k = side === 'Left' ? 1 : -1, g = gripOf(m, side); T.set(C.x + cy * k * half - sy * .045, C.y + .035, C.z - sy * k * half - cy * .045); reach(a, side, T); if (g) { for (const s of g.seg) s.b.quaternion.copy(s.q0).multiply(q1.setFromAxisAngle(s.ax, s.a * .8)); g.h.updateWorldMatrix(false, true); } }
+ }
++interface Pair { side: 'Left' | 'Right'; f: THREE.Vector3; pal: THREE.Vector3; S: THREE.Vector3; len: number; o: THREE.Vector3 }
++/** 两只手怎么摆：dir 给出每只手的手指朝向和手心朝向（x = 他的左边、y = 上、z = 前） */
++function handPair(a: Actor, r: number, half: number, ahead: number, dir: (k: number, S: THREE.Vector3) => [THREE.Vector3, THREE.Vector3]): Pair[] {
++  const H8 = handsOf(a.model)!, cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), D3 = (v: THREE.Vector3) => v.set(cy * v.x + sy * v.z, v.y, -sy * v.x + cy * v.z), W = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
++  return (['Left', 'Right'] as const).map((side) => { const k = side === 'Left' ? 1 : -1, h = H8.h[side]!, S = W(h.fore.parent!), E = W(h.fore), [f, pal] = dir(k, S); D3(f); D3(pal); return { side, f, pal, S, len: (E.distanceTo(S) + W(h.hand).distanceTo(E)) * .92, o: D3(new THREE.Vector3(k * half, 0, k * ahead)).sub(H8.offset(side, r, f, pal)) }; });
++}
++/** 够不着就把东西往身边挪，最多挪 max 米 */
++function pull(C: THREE.Vector3, two: Pair[], max: number) { const C0 = C.clone(), v = new THREE.Vector3(); for (let i = 0; i < 4; i++) for (const q of two) { v.copy(C).add(q.o).sub(q.S); const d = v.length(); if (d > q.len) C.addScaledVector(v, (q.len - d) / d); } v.copy(C).sub(C0); const d = v.length(); if (d > max) C.copy(C0).addScaledVector(v, max / d); }
++function place(a: Actor, C: THREE.Vector3, two: Pair[], r: number, bend = .85) {
++  const H8 = handsOf(a.model)!; for (const q of two) {
++    for (let i = 0; i < 3; i++) { // 手腕最多弯 50 度：弯过头手套和小臂会断开，就让整只手顺着小臂转回来一点
++      reach(a, q.side, C.clone().add(q.o)); const h = H8.h[q.side]!, d = h.hand.getWorldPosition(new THREE.Vector3()).sub(h.fore.getWorldPosition(new THREE.Vector3())).normalize(), f = q.f.clone().normalize(), n = d.angleTo(f); if (n <= bend + .02) break;
++      const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(f, d).normalize(), n - bend); q.o.add(H8.offset(q.side, r, q.f, q.pal)); q.f.applyQuaternion(R); q.pal.applyQuaternion(R); q.o.sub(H8.offset(q.side, r, q.f, q.pal));
++    }
++    reach(a, q.side, C.clone().add(q.o)); H8.turn(q.side, q.f, q.pal); H8.grip(q.side, r);
++  }
++}
++/** 两手一前一后抓住一根朝前拉的绳子：C = 两手中间（世界坐标，够不着会改成够得着的地方），r = 绳子半径 */
++export function gripRope(a: Actor, C: THREE.Vector3, r = .033, gap = .05) {
++  if (!handsOf(a.model)) return gripBar(a, C, gap, r); const q = handPair(a, r, 0, gap, (k) => [new THREE.Vector3(-k * .50, -.45, .70), new THREE.Vector3(-k * .75, .65, 0)]); pull(C, q, 1); place(a, C, q, r);
++}
+ /** 蹲下：胯往下放 drop 米，两脚留在原地、膝盖向前弯，上身前倾 lean 弧度（在动画之后调） */
+ const squats = new WeakMap<THREE.Object3D, Record<string, THREE.Object3D>>();
+ export function squat(a: Actor, drop: number, lean: number, fwd = -.35, head = .45) {
+diff --git a/src/pickup.ts b/src/pickup.ts
+index 336dce0..deda000 100644
+--- a/src/pickup.ts
++++ b/src/pickup.ts
+@@ -6,6 +6,7 @@
+ import * as THREE from 'three';
+ import { Hold } from './level/ch5_hold';
+ import type { Actor } from './actor';
++import { handsOf, type Side } from './hands';
+ 
+ export interface PickOpts { /** 强制用两只手 / 一只手 */ hands?: 1 | 2; /** 东西中心在哪（不给就量它的外框） */ at?: THREE.Vector3; /** 拿在手里最大多大（米） */ max?: number; /** 不走过去，就在原地伸手 */ stay?: boolean; /** 捡起来以后一直抱着、不收进书包（小鸟、木头、水车）：不复制东西，关卡每帧把它放到 actor.pick.bring；to = 站起来以后抱在哪 */ keep?: () => THREE.Vector3; /** 拿到以后不收，往旁边一扔（落叶） */ toss?: boolean; /** 快一点（1 = 平常） */ speed?: number }
+ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), UP = V(0, 1, 0);
+@@ -18,10 +19,12 @@ const SKIP = /^(Ring|Torus|Circle|Plane)/;
+ 
+ type Leg = { up: THREE.Object3D; leg: THREE.Object3D; foot: THREE.Object3D };
+ export class PickUp extends Hold {
+-  private item = new THREE.Group(); private home = V(); private home_q = Q(); private rad = .1; private wide = .1; private half = .1; private k1 = 1; private clock = -1; private walkT = 0; private stand = V(); private gap = .3; private near = 9; private stall = 0; private tries = 0; private face = 0; side: 1 | -1 = 1; private two = false; private low = 1; private saved: [THREE.Object3D, THREE.Quaternion, THREE.Vector3][] = []; private hips: THREE.Object3D | null = null; private spine: THREE.Object3D[] = []; private head: THREE.Object3D | null = null; private legs: Leg[] = []; private from = V(); active = false; private iq = Q(); private to: (() => THREE.Vector3) | null = null; private toss = false; private speed = 1; private fly: THREE.Vector3 | null = null; /** keep 的时候，东西这一刻该在哪；不在捡就是空 */ bring: THREE.Vector3 | null = null;
++  /** 捏在哪（相对东西中心）、长的那个方向、是不是细长的（铁钩、藤条：竖着握在拳头里；松果、碎片：托在手心） */
++  private off = V(); private long = V(0, 1, 0); private bend = V(1, 0, 0); /** 双手拿的长棍子：半径；不是棍子就是 0 */ private pole = 0; private rod = false; private sign = 0; private item = new THREE.Group(); private home = V(); private home_q = Q(); private rad = .1; private wide = .1; private half = .1; private k1 = 1; private clock = -1; private walkT = 0; private stand = V(); private gap = .3; private near = 9; private stall = 0; private tries = 0; private face = 0; side: 1 | -1 = 1; private two = false; private low = 1; private saved: [THREE.Object3D, THREE.Quaternion, THREE.Vector3][] = []; private hips: THREE.Object3D | null = null; private spine: THREE.Object3D[] = []; private head: THREE.Object3D | null = null; private legs: Leg[] = []; private from = V(); active = false; private iq = Q(); private to: (() => THREE.Vector3) | null = null; private toss = false; private speed = 1; private fly: THREE.Vector3 | null = null; /** keep 的时候，东西这一刻该在哪；不在捡就是空 */ bring: THREE.Vector3 | null = null;
+   constructor(private a: Actor) { super(new THREE.Group()); }
+ 
+   start(src: THREE.Object3D | null, scene: THREE.Object3D, o: PickOpts = {}): boolean {
++    this.rod = false; this.pole = 0; this.sign = 0; this.off.set(0, 0, 0);
+     const a = this.a, m = a.model as THREE.Object3D | null; if (!m) return false; this.cancel(); if (m !== this.model) this.rig(m); if (this.arms.length < 2 || !this.hips || this.legs.length < 2) return false;
+     this.to = o.keep ?? null; this.toss = !!o.toss; this.speed = o.speed ?? 1; this.bring = null; this.fly = null; const c = src ? src.clone(true) : new THREE.Group(); src?.updateWorldMatrix(true, true); c.visible = true; const drop: THREE.Object3D[] = []; if (src) this.bake(src, c);
+     c.traverse((n) => { const q = n as THREE.Mesh; if ((n as THREE.Sprite).isSprite || (n as THREE.Points).isPoints || (n as THREE.Light).isLight || (q.isMesh && SKIP.test(q.geometry?.type ?? '')) || /glow|halo|ring|COL_|MK_/i.test(n.name)) drop.push(n); }); drop.forEach((n) => n !== c && n.removeFromParent());
+@@ -30,11 +33,19 @@ export class PickUp extends Hold {
+     const h = a.def.height, cap = o.max ?? (this.two ? (mid.y - a.pos.y > h * .34 ? h * .38 : h * .62) : h * .25); this.k1 = Math.min(this.two ? 1 : 1.35, cap / this.wide); // 太小的拿到眼前放大一点点，远远也看得清
+     this.rad = clamp(Math.min(size.x, size.y, size.z) / 2, .02, .16); this.half = this.wide / 2; if (this.to) { this.k1 = 1; this.two = true; this.half = Math.min(this.half, .3); }
+     // 东西挂在一个空架子上，架子原点就是东西的中心
+-    this.item = new THREE.Group(); this.item.name = 'pickup_item'; this.item.position.copy(mid); this.item.updateMatrixWorld(true); this.item.add(c); c.position.sub(mid); this.home.copy(mid); this.home_q.identity(); this.iq.identity(); scene.add(this.item); this.item.visible = !this.to; c.traverse((n) => { (n as THREE.Mesh).frustumCulled = false; });
++    this.item = new THREE.Group(); this.item.name = 'pickup_item'; this.item.position.copy(mid); this.item.updateMatrixWorld(true); this.item.add(c); { const r0 = this.rad; this.shape(c, mid); if (this.two) { this.pole = this.rod && this.rad < .045 ? this.rad : 0; this.rad = r0; this.rod = false; if (!this.pole) this.off.set(0, 0, 0); } } c.position.sub(mid); this.home.copy(mid); this.home_q.identity(); this.iq.identity(); scene.add(this.item); this.item.visible = !this.to; c.traverse((n) => { (n as THREE.Mesh).frustumCulled = false; });
+     const p = a.pos; // 太高、太远够不着的：自己飘到面前来，伸手接住
+     if (!this.to && (mid.y - p.y > h * 1.02 || mid.y - p.y < -.6 || Math.hypot(mid.x - p.x, mid.z - p.z) > (o.stay ? h * .35 : 1.9))) { this.fly = mid.clone(); const d = V(mid.x - p.x, 0, mid.z - p.z); if (d.length() < .1) d.set(Math.sin(a.yaw), 0, Math.cos(a.yaw)); d.normalize(); mid.set(p.x + d.x * h * .3, p.y + h * .62, p.z + d.z * h * .3); this.home.copy(mid); }
+     this.low = clamp(1 - (mid.y - p.y - h * .10) / (h * .46), .12, 1); this.plan(p, mid, o.stay || !!this.fly); if (this.fly) { this.turnSide(); mid.set(p.x + Math.sin(this.face) * h * .3, mid.y, p.z + Math.cos(this.face) * h * .3); this.home.copy(mid); } if (this.to) this.bring = mid.clone(); this.clock = -1; this.walkT = this.stall = this.tries = 0; this.near = 9; this.active = true; return true;
+   }
++  /** 看看东西是细长的还是一团的；细长的挑最细的那一段来握 */
++  private shape(c: THREE.Object3D, mid: THREE.Vector3) {
++    const P: THREE.Vector3[] = []; c.updateWorldMatrix(true, true); c.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const a = m.geometry.attributes.position, st = Math.max(1, Math.floor(a.count / 1500)); for (let i = 0; i < a.count; i += st) P.push(V().fromBufferAttribute(a as THREE.BufferAttribute, i).applyMatrix4(m.matrixWorld)); }); if (P.length < 8) return; const B = new THREE.Box3().setFromPoints(P), cc = B.getCenter(V()); void mid; for (const p of P) p.sub(cc);
++    const M = P.reduce((s, p) => s.add(p), V()).multiplyScalar(1 / P.length), k = [0, 0, 0, 0, 0, 0]; for (const p of P) { const x = p.x - M.x, y = p.y - M.y, z = p.z - M.z; k[0] += x * x; k[1] += y * y; k[2] += z * z; k[3] += x * y; k[4] += y * z; k[5] += z * x; }
++    const mul = (v: THREE.Vector3) => V(k[0] * v.x + k[3] * v.y + k[5] * v.z, k[3] * v.x + k[1] * v.y + k[4] * v.z, k[5] * v.x + k[4] * v.y + k[2] * v.z), e = V(.5, .7, .6); for (let i = 0; i < 30; i++) e.copy(mul(e)).normalize(); const s1 = mul(e).length(), rest = k[0] + k[1] + k[2] - s1; if (s1 < rest * 2.2) return;
++    { const w = V(.3, .2, .9); w.addScaledVector(e, -w.dot(e)).normalize(); for (let n = 0; n < 30; n++) { w.copy(mul(w)); w.addScaledVector(e, -w.dot(e)).normalize(); } const q = P.map((p) => p.clone().sub(M).dot(w)), hi = Math.max(...q), lo = Math.min(...q); this.bend.copy(w).multiplyScalar(hi > -lo ? 1 : -1); } // 弯钩往哪边弯
++    const t = P.map((p) => p.dot(e)), lo = Math.min(...t), hi = Math.max(...t); let best = 9; for (let b = 0; b < 7; b++) { const m0 = lo + (hi - lo) * (.18 + b * .09), q = P.filter((_, i) => Math.abs(t[i] - m0) < (hi - lo) * .07); if (q.length < 4) continue; const ce = q.reduce((s, p) => s.add(p), V()).multiplyScalar(1 / q.length); let r = 0; for (const p of q) { const d = p.clone().sub(ce); d.addScaledVector(e, -d.dot(e)); r = Math.max(r, d.length()); } const sc = r + Math.abs(b - 3) * .002; if (sc < best) { best = sc; this.off.copy(ce); this.rad = clamp(r, .008, .05); } } if (best < 9) { this.rod = true; this.long.copy(e); }
++  }
+   /** 跟着骨头动的东西（鹿角上的断木）：把这一刻的样子定下来，变成普通模型，才能拿在手里 */
+   private bake(src: THREE.Object3D, c: THREE.Object3D) {
+     const A: THREE.Object3D[] = [], B: THREE.Object3D[] = []; src.traverse((o) => A.push(o)); c.traverse((o) => B.push(o)); A.forEach((o, i) => { const s = o as THREE.SkinnedMesh; if (!s.isSkinnedMesh || !B[i]) return; s.skeleton.update(); const g = s.geometry.clone(), p = g.attributes.position, v = V(), q = new Float32Array(p.count * 3); for (let k = 0; k < p.count; k++) { s.getVertexPosition(k, v); v.toArray(q, k * 3); } g.setAttribute('position', new THREE.BufferAttribute(q, 3)); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.morphAttributes = {}; g.computeVertexNormals(); const m = new THREE.Mesh(g, s.material); m.position.copy(B[i].position); m.quaternion.copy(B[i].quaternion); m.scale.copy(B[i].scale); m.castShadow = true; this.baked.push(g); const P = B[i].parent; if (P) { P.add(m); B[i].removeFromParent(); } });
+@@ -101,7 +112,7 @@ export class PickUp extends Hold {
+     const lean = c * .62 + (this.low < .35 ? 0 : 0); for (const b of this.spine) { this.keep(b); if (lean > .002) this.spin(b, Q().setFromAxisAngle(L, lean / this.spine.length)); }
+     if (t < T3 && c > .01 && !this.two) this.spin(this.spine[this.spine.length - 1], Q().setFromAxisAngle(UP, -side * .30 * c)); // 肩膀跟着手送出去一点
+     // ---- 东西在哪 ----
+-    const chest = V().setFromMatrixPosition(this.chest!.matrixWorld), show = this.two ? chest.clone().addScaledVector(F, h * .20 + this.rad).addScaledVector(UP, -h * .035) : chest.clone().addScaledVector(F, h * .205).addScaledVector(out, h * .085).addScaledVector(UP, h * (.055 + .012 * Math.sin(t * 5)));
++    const chest = V().setFromMatrixPosition(this.chest!.matrixWorld), show = this.two ? chest.clone().addScaledVector(F, h * .20 + this.rad).addScaledVector(UP, -h * .035) : chest.clone().addScaledVector(F, h * .205).addScaledVector(out, h * (this.rod ? .15 : .085)).addScaledVector(UP, h * ((this.rod ? -.055 : .055) + .012 * Math.sin(t * 5)));
+     const pack = chest.clone().addScaledVector(F, -h * .115).addScaledVector(out, h * .125).addScaledVector(UP, -h * .13), over = chest.clone().addScaledVector(F, h * .06).addScaledVector(out, h * .20).addScaledVector(UP, -h * .09); // 从身边绕到后面，塞进书包侧袋
+     const at = V(); if (this.to) show.copy(this.to()); if (t < T2) { at.copy(this.home); if (this.fly) { const k = ease(t / T1); at.lerpVectors(this.fly, this.home, k); at.y += Math.sin(Math.PI * k) * .15; } this.from.copy(this.home); } else if (t < T4) { at.lerpVectors(this.from, show, up); at.addScaledVector(F, Math.sin(Math.PI * up) * h * .03); } else { const A = show.clone().lerp(over, bag), B = over.clone().lerp(pack, bag); at.copy(A.lerp(B, bag)); }
+     const sc = (1 + (this.k1 - 1) * up) * (t > T4 ? Math.max(.02, 1 - ease((bag - .55) / .45)) : 1); this.item.scale.setScalar(sc); this.item.visible = !this.to && t < T5 - .02;
+@@ -111,17 +122,28 @@ export class PickUp extends Hold {
+     for (const A of this.arms) {
+       const near = A.side === side; if (!near && !this.two) { if (c > .02) this.rest(A, c, F, L, h); continue; }
+       for (const b of [A.arm, A.fore, A.hand]) this.keep(b); const o2 = L.clone().multiplyScalar(A.side), q0 = [A.arm.quaternion.clone(), A.fore.quaternion.clone(), A.hand.quaternion.clone()];
+-      // 手指往哪、手心朝哪：地上的从上面抓，举起来以后手心朝上托着
+-      const f0 = F.clone().multiplyScalar(.62).addScaledVector(UP, -.72).addScaledVector(o2, -.22).normalize(), p0 = UP.clone().multiplyScalar(-.80).addScaledVector(F, -.55).addScaledVector(o2, -.35), f1 = F.clone().multiplyScalar(.80).addScaledVector(o2, -.42).addScaledVector(UP, .10).normalize(), p1 = UP.clone().addScaledVector(F, -.30).addScaledVector(o2, -.12), air = 1 - ease((this.low - .25) / .3), v = clamp(Math.max(up, air), 0, 1);
+-      const f = f0.clone().lerp(f1, v).normalize(), pm = p0.clone().lerp(p1, v); if (this.two) { f.copy(F).multiplyScalar(.75).addScaledVector(UP, -.35 * (1 - up)).addScaledVector(o2, -.25).normalize(); pm.copy(UP).multiplyScalar(.75 * up + .1).addScaledVector(o2, -1); } if (bag > 0) { f.lerp(F.clone().multiplyScalar(-.45).addScaledVector(UP, -.85).addScaledVector(o2, -.1), bag).normalize(); pm.lerp(o2.clone().multiplyScalar(-1), bag); } pm.addScaledVector(f, -pm.dot(f)).normalize();
+-      const grab = at.clone(); if (this.two) grab.addScaledVector(o2, Math.min(h * .15, this.half * sc * .8)); g0.copy(grab).addScaledVector(pm, -(r + h * .010)).addScaledVector(f, -h * .052); // 手腕的位置
+-      this.reach2(A.arm, A.fore, A.hand, g0, UP.clone().multiplyScalar(-1 + .8 * bag).addScaledVector(o2, .75).addScaledVector(F, -.55 + .3 * down - .5 * bag)); const tn = V().crossVectors(pm, f).multiplyScalar(A.side).normalize(), B = new THREE.Matrix4().makeBasis(f, tn, V().crossVectors(f, tn)); A.hand.quaternion.copy(A.hand.parent!.getWorldQuaternion(Q()).invert().multiply(Q().setFromRotationMatrix(B).multiply(A.grip)));
+-      const tips = A.tips; for (const q of tips) { this.keep(q.b); q.b.quaternion.slerp(q.q, w * (.25 + .75 * grip)); }
++      const H = handsOf(m)!, sd: Side = A.side > 0 ? 'Left' : 'Right', air = 1 - ease((this.low - .25) / .3), v = clamp(Math.max(up, air), 0, 1), bendy = UP.clone().multiplyScalar(-1 + .8 * bag).addScaledVector(o2, .75).addScaledVector(F, -.55 + .3 * down - .5 * bag);
++      if (this.pole) { // 长棍子：两手一前一后，从下面握住
++        const E = this.long.clone().applyQuaternion(this.iq).normalize(), rr = this.pole * sc; if (Math.abs(E.dot(F)) > Math.abs(E.dot(o2)) ? E.dot(F) < 0 : E.dot(o2) * A.side < 0) E.negate(); // 都朝前（或者都朝左）
++        const f = V().crossVectors(E, UP).normalize(), ahead = F.clone().addScaledVector(o2, -1); if (f.dot(ahead) < 0) f.negate(); f.addScaledVector(UP, -.15).normalize(); const pm = UP.clone(); pm.addScaledVector(f, -pm.dot(f)).normalize();
++        g0.copy(at).add(this.off.clone().applyQuaternion(this.iq).multiplyScalar(sc)).addScaledVector(E, A.side * h * .085).sub(H.offset(sd, rr, f, pm)); this.reach2(A.arm, A.fore, A.hand, g0, bendy); H.turn(sd, f, pm); H.open(sd, w * (1 - grip) * .8); H.grip(sd, rr, w * grip);
++      } else if (this.two) { // 大件：两只手掌从两边夹住、托着
++        const f = F.clone().multiplyScalar(.75).addScaledVector(UP, -.35 * (1 - up)).addScaledVector(o2, -.25).normalize(), pm = UP.clone().multiplyScalar(.75 * up + .1).addScaledVector(o2, -1); pm.addScaledVector(f, -pm.dot(f)).normalize(); const grab = at.clone().addScaledVector(o2, Math.min(h * .15, this.half * sc * .8)); g0.copy(grab).addScaledVector(pm, -(r + h * .010)).addScaledVector(f, -h * .052);
++        this.reach2(A.arm, A.fore, A.hand, g0, bendy); H.turn(sd, f, pm); H.grip(sd, Math.max(.05, r), w * (.25 + .6 * grip));
++      } else {
++        // 手指往哪、手心朝哪：地上的从上面抓；举起来以后，细长的竖着握在拳头里，一团的托在手心
++        const f0 = V(), p0 = V(), f1 = V(), p1 = V(), E = this.long;
++        if (this.rod && Math.abs(E.y) < .7) { f0.crossVectors(UP, E).normalize(); if (f0.dot(F.clone().addScaledVector(o2, -.4)) < 0) f0.negate(); f0.addScaledVector(UP, -.45); p0.copy(UP).negate().addScaledVector(F, -.2); } else if (this.rod) { f0.copy(F).addScaledVector(o2, -.55); p0.copy(o2).negate().addScaledVector(F, -.5); } else { f0.copy(F).multiplyScalar(.62).addScaledVector(UP, -.72).addScaledVector(o2, -.22); p0.copy(UP).multiplyScalar(-.80).addScaledVector(F, -.55).addScaledVector(o2, -.35); }
++        if (this.rod) { f1.copy(o2).multiplyScalar(-.62).addScaledVector(F, .78).addScaledVector(UP, .05); p1.copy(o2).multiplyScalar(-.78).addScaledVector(F, -.62); } else { f1.copy(F).multiplyScalar(.72).addScaledVector(o2, -.52).addScaledVector(UP, .22); p1.copy(UP).addScaledVector(F, -.35).addScaledVector(o2, -.25); }
++        const f = f0.normalize().lerp(f1.normalize(), v).normalize(), pm = p0.normalize().lerp(p1.normalize(), v); if (bag > 0) { f.lerp(F.clone().multiplyScalar(-.45).addScaledVector(UP, -.85).addScaledVector(o2, -.1), bag).normalize(); pm.lerp(o2.clone().multiplyScalar(-1), bag); } pm.addScaledVector(f, -pm.dot(f)).normalize();
++        const rr = (this.rod ? this.rad : Math.min(this.rad, h * .05)) * sc; g0.copy(at).add(this.off.clone().applyQuaternion(this.iq).multiplyScalar(sc)).sub(H.offset(sd, rr, f, pm)); // 手腕去哪：让东西正好落在手心里
++        this.reach2(A.arm, A.fore, A.hand, g0, bendy); H.turn(sd, f, pm); H.open(sd, w * (1 - grip) * .8); H.grip(sd, rr, w * grip);
++      }
+       if (w < 1) [A.arm, A.fore, A.hand].forEach((b, i) => { const q = b.quaternion.clone(); b.quaternion.copy(q0[i]).slerp(q, w); }); A.arm.updateWorldMatrix(false, true);
+-      // 抓住以后，东西老老实实待在手心里（手没够到的那一点也不会露馅）
+-      if (near && !this.two && t >= T1 + T.grab * .5) { const hp = V().setFromMatrixPosition(A.hand.matrixWorld), hq = A.hand.getWorldQuaternion(Q()).multiply(A.grip.clone().invert()), fx = V(1, 0, 0).applyQuaternion(hq), n = V().crossVectors(fx, V(0, 1, 0).applyQuaternion(hq)).multiplyScalar(A.side), pal = n.dot(pm) < 0 ? n.negate() : n, inHand = hp.addScaledVector(fx, h * .052).addScaledVector(pal, r + h * .010); at.lerp(inHand, ease((t - T1 - T.grab * .5) / .14)); }
++      // 抓住以后，东西老老实实待在手心里，跟着手转
++      if (near && !this.two && t >= T1 + T.grab * .5) { const P = V(), X = V(), rr = (this.rod ? this.rad : Math.min(this.rad, h * .05)) * sc, k = ease((t - T1 - T.grab * .5) / .14); H.bar(sd, rr, P, X); if (this.rod) { if (!this.sign) this.sign = X.dot(this.long) >= 0 ? 1 : -1; const q0 = Q().setFromUnitVectors(this.long.clone().multiplyScalar(this.sign), X), b = this.bend.clone().applyQuaternion(q0), c = o2.clone().addScaledVector(X, -o2.dot(X)).normalize(); /* 举起来以后，弯的那一头朝外，正面对着镜头 */ q0.premultiply(Q().setFromAxisAngle(X, Math.atan2(V().crossVectors(b, c).dot(X), b.dot(c)) * v)); this.iq.copy(Q().slerp(q0, k)); } P.sub(this.off.clone().applyQuaternion(this.iq).multiplyScalar(sc)); at.lerp(P, k); }
+     }
+-    if (t >= T2) this.iq.slerp(Q().setFromAxisAngle(UP, Math.sin(t * 2.2) * .5), Math.min(1, dt * 4)); this.item.position.copy(at); this.item.quaternion.copy(this.iq);
++    if (t >= T2 && !this.rod) this.iq.slerp(Q().setFromAxisAngle(UP, Math.sin(t * 2.2) * .5), Math.min(1, dt * 4)); this.item.position.copy(at); this.item.quaternion.copy(this.iq);
+     // ---- 眼睛看着东西 ----
+     if (this.head) { this.keep(this.head); const n = V().setFromMatrixPosition(this.head.matrixWorld).addScaledVector(UP, h * .10), d = at.clone().sub(n), k = w * (t > T4 ? 1 - bag : 1), yaw = clamp(Math.atan2(d.dot(L), Math.max(.02, d.dot(F))), -.7, .7), pit = clamp(Math.atan2(-d.y, Math.hypot(d.dot(L), d.dot(F))) - lean, -.3, .62); this.spin(this.head, Q().setFromAxisAngle(UP, yaw * k * .75).multiply(Q().setFromAxisAngle(L, pit * k * .75))); }
+   }

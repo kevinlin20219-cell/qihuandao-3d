@@ -15,18 +15,21 @@ def paipai(s):
     Q=X[m].copy(); up=Q[:,1]>.8610; Q[:]=np.where(up[:,None],[.5660,.8680,.0075],[.5660,.8535,.0075]); s.P[m]=(Q+[s.x0,0,0]).astype(np.float32) # 整根收成指缝里的两个点（手背一个、手心一个），中间的面自然就没了
     w=np.zeros((m.sum(),4),np.float32); w[:,:3]=.56,.22,.22; ji=np.zeros((m.sum(),4),s.JI.dtype); ji[:,:3]=[nm.index('LeftHand'),nm.index('LeftHandRing1'),nm.index('LeftHandPinky1')]; s.JW[m],s.JI[m]=w,ji # 指缝跟着手掌动，握拳时不冒尖
     F=o.F[s.keep]; near=np.unique(F[np.isin(weld(s.P)[F],weld(s.P)[m]).any(1)]); normals(s,near); o.P[:]=s.P
-    # 右手：左手镜像，按右手骨头的长短缩放
-    J=s.r.j; f=np.nonzero(s.keep&(o.mat==0)&((s.P[o.F]-[s.x0,0,0])[:,:,0].min(1)>.428)&((s.P[o.F])[:,:,1].min(1)>.78))[0]; vi,F=np.unique(o.F[f],return_inverse=True); F=F.reshape(-1,3); V=(s.P[vi]-[s.x0,0,0])*[-1,1,1]; N=s.N[vi]*[-1,1,1]
+    # 右手和袖口以外的小臂：左边镜像，按右边骨头的长短缩放（接缝藏在袖口里；只换手的话手腕有一圈台阶）
+    J=s.r.j; xn=(s.P[o.F]-[s.x0,0,0])[:,:,0].min(1); xx=(s.P[o.F]-[s.x0,0,0])[:,:,0].max(1); f=np.nonzero(s.keep&(o.mat==0)&((xn>.375)|((xx>.372)&(xn>.3)&(s.lab==2)))&((s.P[o.F])[:,:,1].min(1)>.78))[0]; vi,F=np.unique(o.F[f],return_inverse=True); F=F.reshape(-1,3); V=(s.P[vi]-[s.x0,0,0])*[-1,1,1]; N=s.N[vi]*[-1,1,1]
     jl=lambda k:(J['Left'+k]-[s.x0,0,0])*[-1,1,1]; jr=lambda k:J['Right'+k]-[s.x0,0,0]; r=.80; out=np.zeros_like(V); nn=np.zeros_like(V); W=np.zeros(len(V))
     def rot(a,b): # a 方向转到 b 方向
         v=np.cross(a,b); c=a@b; K=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]); return np.eye(3)+K+K@K/(1+c)
+    t0=.06; Ll,Lr=(np.linalg.norm(j('Hand')-j('ForeArm')) for j in(jl,jr)); sl=(Lr-t0)/(Ll-t0); sm=lambda x:(lambda u:u*u*(3-2*u))(np.clip(x,0,1))
     for b in set(s.JI[vi].ravel()):
         k=nm[b]; w=(s.JW[vi]*(s.JI[vi]==b)).sum(1)
         if not w.any(): continue
-        k=k.replace('Left',''); k='Hand' if not k.startswith('Hand') else k; nx='HandMiddle1' if k=='Hand' else k[:-1]+str(int(k[-1])+1)
-        a,a1,c,c1=jl(k),jl(nx),jr(k),jr(nx); d,e=U(a1-a),U(c1-c); R=rot(d,e); g=np.linalg.norm(c1-c)/np.linalg.norm(a1-a); q=V-a; t=q@d; lo=np.where((t<0)&(k=='Hand'),.95,np.clip(g,.66,.9) if k!='Hand' else g); out+=w[:,None]*(c+((t*lo)[:,None]*d+(q-t[:,None]*d)*r)@R.T); nn+=w[:,None]*(N@R.T); W+=w
+        k=k.replace('Left','')
+        if not k.startswith('Hand'): a,a1,c,c1=jl('ForeArm'),jl('Hand'),jr('ForeArm'),jr('Hand'); d=U(a1-a); R=rot(d,U(c1-c)); q=V-a; t=q@d; out+=w[:,None]*(c+((np.where(t<t0,t,t0+(t-t0)*sl))[:,None]*d+(q-t[:,None]*d)*(1-(1-r)*sm((t-t0)/(Ll-t0)))[:,None])@R.T); nn+=w[:,None]*(N@R.T); W+=w; continue
+        nx='HandMiddle1' if k=='Hand' else k[:-1]+str(int(k[-1])+1)
+        a,a1,c,c1=jl(k),jl(nx),jr(k),jr(nx); d,e=U(a1-a),U(c1-c); R=rot(d,e); g=np.linalg.norm(c1-c)/np.linalg.norm(a1-a); q=V-a; t=q@d; lo=np.where((t<0)&(k=='Hand'),sl,np.clip(g,.66,.9) if k!='Hand' else g); pr=np.where((t<0)&(k=='Hand'),1-(1-r)*sm(1+t/(Ll-t0)),r)[:,None]; out+=w[:,None]*(c+((t*lo)[:,None]*d+(q-t[:,None]*d)*pr)@R.T); nn+=w[:,None]*(N@R.T); W+=w
     out/=W[:,None]; ji=s.JI[vi].copy(); mp=np.array([nm.index(k.replace('Left','Right')) for k in nm]); ji=mp[ji]
-    s.kill(o.mat==1); s.mir=getattr(s,'mir',[])+[('handR',(out+[s.x0,0,0]).astype(np.float32),U(nn).astype(np.float32),F[:,::-1].astype(np.uint32),o.U[vi],nm,ji.astype(np.uint16),s.JW[vi])]
+    s.kill((o.mat==1)|((o.mat==0)&(((s.lab==2)&(xn<-.380)&(xx<-.3))|(xx<-.378))&((s.P[o.F])[:,:,1].min(1)>.78))); s.mir=getattr(s,'mir',[])+[('handR',(out+[s.x0,0,0]).astype(np.float32),U(nn).astype(np.float32),F[:,::-1].astype(np.uint32),o.U[vi],nm,ji.astype(np.uint16),s.JW[vi])]
 def weights(s,sd,P):
     "每个点归最近的那根手指；沿手指方向，过关节时平滑地从上一节换到下一节"
     J=s.r.j; h,f,ax,pal=frame(s,sd); L=np.linalg.norm(J[sd+'HandMiddle1']-h); nm=list(s.o.names); FN=['Thumb','Index','Middle','Ring','Pinky']; sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); d=[]; W=np.zeros((len(P),len(nm)))

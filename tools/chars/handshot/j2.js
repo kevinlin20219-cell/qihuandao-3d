@@ -1,0 +1,2 @@
+await step(30); {const a=g.actors.beibei; a.holding=true; await step(20); const r=a.root.position,yy=a.root.rotation.y,p=[r.x-Math.cos(yy)*.24,r.y+.46,r.z+Math.sin(yy)*.24],y=yy-.75; __qhd.camOverride={pos:[p[0]+Math.sin(y)*.55,p[1]+.1,p[2]+Math.cos(y)*.55],look:p}; await shot('11_hand'); __qhd.camOverride=null; a.holding=false;}
+const J=C.x2.jam; J.post.west=true; J.post.east=true; await step(20); await sh('04_rope','beibei',.95,1.35,.35,.52,.25); return 1
