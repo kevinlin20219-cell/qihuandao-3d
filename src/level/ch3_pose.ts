@@ -1,6 +1,7 @@
 // 坐着的姿势：在动画之后把腿弯到坐姿（大腿放平、小腿垂下），上身照常跟着动画动。没有正式模型的灰盒小人不处理。
 import * as THREE from 'three';
 import type { Actor } from '../actor';
+import { handsOf } from '../hands';
 
 /** 坐下时整个人要降多少（米）：臀部落到座板上 */
 export const sitDrop = (a: Actor) => (a.model ? a.def.height * .42 - .20 : 0);
@@ -50,15 +51,42 @@ export function carry(a: Actor, w: number, bob: number, out: THREE.Vector3) {
   // 手腕：手指顺着小臂略往下，手背朝上；提把横着握（食指在左）
   const p = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3()), H = p(g.h); F.copy(H).sub(p(g.f)).normalize(); F.y -= .12; F.normalize(); K.set(cy, 0, -sy);
   basis(M1, p(g.mid).sub(H), p(g.idx).sub(p(g.pky))); basis(M2, F, K); q3.setFromRotationMatrix(M2.multiply(M1.transpose())); g.h.getWorldQuaternion(q2); q1.copy(q3).multiply(q2); q2.slerp(q1, w); g.h.parent!.getWorldQuaternion(q1).invert(); g.h.quaternion.copy(q1.multiply(q2));
+  const H8 = handsOf(m); if (H8) { H8.grip('Right', .019, w); H8.bar('Right', .019, out); return true; } // 手指和拇指真的扣住木把（src/hands.ts）
   for (const s of g.seg) s.b.quaternion.copy(s.q0).multiply(q1.setFromAxisAngle(s.ax, s.a * w)); g.h.updateWorldMatrix(false, true);
   const A1 = p(g.idx), B1 = p(g.pky), H2 = p(g.h); out.copy(A1).add(B1).multiplyScalar(.5); F.copy(out).sub(H2); const l = F.length(); F.normalize(); K.copy(A1).sub(B1).normalize(); N.copy(K).cross(F).normalize(); out.addScaledVector(N, l * .30).addScaledVector(F, l * .02); return true;
 }
 /** 不用手提的时候挂在腰边：胯骨右侧（世界坐标） */
 export function belt(a: Actor, out: THREE.Vector3) { const h = a.model?.getObjectByName('Hips') ?? a.model?.getObjectByName('mixamorigHips') ?? a.model?.getObjectByName('mixamorig:Hips'); if (h) h.getWorldPosition(out); else out.set(a.pos.x, a.pos.y + a.def.height * .48, a.pos.z); const r = a.def.height * .135; out.x -= Math.cos(a.yaw) * r; out.z += Math.sin(a.yaw) * r; out.y += .02; return out; }
-/** 两只手握住一根横杆：C = 握的地方（世界坐标），两手左右分开 half 米 */
-export function gripBar(a: Actor, C: THREE.Vector3, half: number) {
-  const m = a.model; if (!m) return; const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), T = new THREE.Vector3();
+/** 两只手握住一根横杆：C = 握的地方（世界坐标），两手左右分开 half 米，r = 杆子半径；粗木头（7 厘米以上）从下面托住，手指从前面包上来 */
+export function gripBar(a: Actor, C: THREE.Vector3, half: number, r = .030) {
+  const m = a.model; if (!m) return; const H8 = handsOf(m); const cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), T = new THREE.Vector3();
+  if (H8) {
+    if (r >= .07) { r *= .92; const q = handPair(a, r, half, 0, (k) => [new THREE.Vector3(-k * .15, .66, .74), new THREE.Vector3(0, .75, -.66)]); for (const p of q) { p.o.x += sy * .035; p.o.z += cy * .035; } /* 手再往前托一点，手指从前面扣上来 */ pull(C, q, .16); return place(a, C, q, r, 1.6); }
+    // 手从肩膀朝杆子伸过去，手心压在杆子上：杆子低就往下压，杆子高就往上抓
+    const q = handPair(a, r, half, 0, (_k, S) => { const d = C.clone().sub(S), fw = Math.max(.02, d.x * sy + d.z * cy), n = Math.atan2(d.y, fw) * (d.y > 0 ? .95 : .8) - .12, c = Math.cos(n), u = Math.sin(n); return [new THREE.Vector3(0, u, c), new THREE.Vector3(0, -c, u)]; }); return place(a, C, q, r);
+  }
   for (const side of ['Left', 'Right'] as const) { const k = side === 'Left' ? 1 : -1, g = gripOf(m, side); T.set(C.x + cy * k * half - sy * .045, C.y + .035, C.z - sy * k * half - cy * .045); reach(a, side, T); if (g) { for (const s of g.seg) s.b.quaternion.copy(s.q0).multiply(q1.setFromAxisAngle(s.ax, s.a * .8)); g.h.updateWorldMatrix(false, true); } }
+}
+interface Pair { side: 'Left' | 'Right'; f: THREE.Vector3; pal: THREE.Vector3; S: THREE.Vector3; len: number; o: THREE.Vector3 }
+/** 两只手怎么摆：dir 给出每只手的手指朝向和手心朝向（x = 他的左边、y = 上、z = 前） */
+function handPair(a: Actor, r: number, half: number, ahead: number, dir: (k: number, S: THREE.Vector3) => [THREE.Vector3, THREE.Vector3]): Pair[] {
+  const H8 = handsOf(a.model)!, cy = Math.cos(a.yaw), sy = Math.sin(a.yaw), D3 = (v: THREE.Vector3) => v.set(cy * v.x + sy * v.z, v.y, -sy * v.x + cy * v.z), W = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+  return (['Left', 'Right'] as const).map((side) => { const k = side === 'Left' ? 1 : -1, h = H8.h[side]!, S = W(h.fore.parent!), E = W(h.fore), [f, pal] = dir(k, S); D3(f); D3(pal); return { side, f, pal, S, len: (E.distanceTo(S) + W(h.hand).distanceTo(E)) * .92, o: D3(new THREE.Vector3(k * half, 0, k * ahead)).sub(H8.offset(side, r, f, pal)) }; });
+}
+/** 够不着就把东西往身边挪，最多挪 max 米 */
+function pull(C: THREE.Vector3, two: Pair[], max: number) { const C0 = C.clone(), v = new THREE.Vector3(); for (let i = 0; i < 4; i++) for (const q of two) { v.copy(C).add(q.o).sub(q.S); const d = v.length(); if (d > q.len) C.addScaledVector(v, (q.len - d) / d); } v.copy(C).sub(C0); const d = v.length(); if (d > max) C.copy(C0).addScaledVector(v, max / d); }
+function place(a: Actor, C: THREE.Vector3, two: Pair[], r: number, bend = .85) {
+  const H8 = handsOf(a.model)!; for (const q of two) {
+    for (let i = 0; i < 3; i++) { // 手腕最多弯 50 度：弯过头手套和小臂会断开，就让整只手顺着小臂转回来一点
+      reach(a, q.side, C.clone().add(q.o)); const h = H8.h[q.side]!, d = h.hand.getWorldPosition(new THREE.Vector3()).sub(h.fore.getWorldPosition(new THREE.Vector3())).normalize(), f = q.f.clone().normalize(), n = d.angleTo(f); if (n <= bend + .02) break;
+      const R = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3().crossVectors(f, d).normalize(), n - bend); q.o.add(H8.offset(q.side, r, q.f, q.pal)); q.f.applyQuaternion(R); q.pal.applyQuaternion(R); q.o.sub(H8.offset(q.side, r, q.f, q.pal));
+    }
+    reach(a, q.side, C.clone().add(q.o)); H8.turn(q.side, q.f, q.pal); H8.grip(q.side, r);
+  }
+}
+/** 两手一前一后抓住一根朝前拉的绳子：C = 两手中间（世界坐标，够不着会改成够得着的地方），r = 绳子半径 */
+export function gripRope(a: Actor, C: THREE.Vector3, r = .033, gap = .05) {
+  if (!handsOf(a.model)) return gripBar(a, C, gap, r); const q = handPair(a, r, 0, gap, (k) => [new THREE.Vector3(-k * .50, -.45, .70), new THREE.Vector3(-k * .75, .65, 0)]); pull(C, q, 1); place(a, C, q, r);
 }
 /** 蹲下：胯往下放 drop 米，两脚留在原地、膝盖向前弯，上身前倾 lean 弧度（在动画之后调） */
 const squats = new WeakMap<THREE.Object3D, Record<string, THREE.Object3D>>();

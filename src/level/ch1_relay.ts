@@ -203,7 +203,7 @@ export class Relay {
     for (const a of Object.values(this.g.actors)) {
       const l = this.heldBy(a.def.id), t = this.dip.get(a), aim = this.aim?.log.by === a.def.id || (this.aim && a === this.g.leader); if (!a.model) continue;
       if (l || t !== undefined || aim) { keep(a); const q = aim ? .85 : t === undefined ? 0 : Math.sin(Math.min(1, t) * Math.PI); if (q > .02) squat(a, a.def.height * .20 * q, .62 * q, .05, .5); }
-      if (l && !aim) { if (l.k >= 1) this.inHand(a, l); gripBar(a, l.m.position, .30); }
+      if (l && !aim) { if (l.k >= 1) this.inHand(a, l); gripBar(a, l.m.position, .18, LOG_R); }
       if (a.def.id === 'tangtuan' && a.pose === 'push') { keep(a); const c = this.at(), hx = Math.sin(c.yaw), hz = Math.cos(c.yaw); for (const s of [1, -1]) reach(a, s > 0 ? 'Left' : 'Right', V().set(c.x - hx * .47 + hz * s * .24, GY + LOG_R * 2 + .56, c.z - hz * .47 - hx * s * .24)); }
     }
   }

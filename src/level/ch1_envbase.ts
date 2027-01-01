@@ -2,6 +2,7 @@
 // 为什么单独留：第一章是金色斜阳的森林，颜色、远山、石头都要自己调；通用引擎以后再改，不会影响第一章的画面。
 // 贴图和模型：第一章自己的都在 models/ch1_env/（common.wasm 里是从共用模型拷来的那些），共用目录只用 det1、watn 两张没变过的图。
 import * as THREE from 'three';
+import { roundMush } from './env_mush';
 import { HERO_TEX, heroRockFrag } from './hero_rock';
 import { HERO_BARK, HERO_LEAF, HERO_LOW, HERO_PINE, LEAF_GOLD, LEAF_GREEN, LEAF_LOW, LEAF_PINE, LEAF_SHRUB, heroLeafFrag, type LeafLook } from './hero_leaf';
 
@@ -224,6 +225,7 @@ vec3 gN; float gAO, gCS, crk = 0., topE = 0., blk = .5;`)
       at('position', new Float32Array(mb.slice(p, p += nv * 12)), 3, false); at('normal', new Int8Array(mb.slice(p, p += nv * 4)), 4, true); at('uv', new Uint16Array(mb.slice(p, p += nv * 4)), 2, true); at('vcol', new Uint8Array(mb.slice(p, p += nv * 4)), 4, true);
       g.setIndex(new THREE.BufferAttribute(new Uint16Array(mb.slice(p, p += ni * 2)), 1)); this.geos.push(g); geo.set(k, g);
     }
+    roundMush(geo.get('mush'));
   }
   private vegetation(pb: ArrayBuffer, leaf: THREE.Texture, T: U) {
     const geo = this.geoMap, wl = this.cfg.level;
